@@ -108,7 +108,7 @@ internal sealed class NumberFormat(int decimals, int separators, int negative, s
         return FormNumbers.Normalize(symbol.Length > 0 ? typed.Replace(symbol, "", StringComparison.Ordinal) : typed, CommaDecimal);
     }
 
-    internal override string Expected => $"a number, such as {FormNumbers.ToDisplay(1234.5, decimals == 0 ? 0 : 2, separators)}";
+    internal override string Expected => MessageText.Format(Messages.ANumberSuchAs, FormNumbers.ToDisplay(1234.5, decimals == 0 ? 0 : 2, separators));
 }
 
 /// <summary><c>AFPercent_Format(nDec, sepStyle, bPercentPrepend)</c>: 0.05 is shown as 5%.</summary>
@@ -147,7 +147,7 @@ internal sealed class PercentFormat(int decimals, int separators, bool percentFi
         return sign + whole[..^2] + ("." + whole[^2..] + fraction).TrimEnd('0').TrimEnd('.');
     }
 
-    internal override string Expected => "a percentage, such as 5%";
+    internal override string Expected => Messages.APercentageSuchAs5;
 }
 
 /// <summary>Dates and times by mask.</summary>
@@ -168,7 +168,7 @@ internal sealed class DateFormat(string mask) : FormFieldFormat
         return Display(formatted)?.Text == formatted ? formatted : typed.Trim();
     }
 
-    internal override string Expected => $"a date or time as {mask}, such as {FormDates.Format(DateTime.Today.AddHours(14).AddMinutes(30), mask)}";
+    internal override string Expected => MessageText.Format(Messages.ADateOrTimeAsSuch, mask, FormDates.Format(DateTime.Today.AddHours(14).AddMinutes(30), mask));
 }
 
 /// <summary><c>AFSpecial_Format(n)</c>: 0 is a ZIP code, 1 ZIP+4, 2 a phone number, 3 a Social Security number.</summary>
@@ -202,10 +202,10 @@ internal sealed class SpecialFormat(int kind) : FormFieldFormat
 
     internal override string Expected => kind switch
     {
-        0 => "a 5-digit ZIP code",
-        1 => "a 9-digit ZIP code, such as 12345-6789",
-        2 => "a phone number of 7 or 10 digits",
-        _ => "a 9-digit Social Security number",
+        0 => Messages.A5DigitZIPCode,
+        1 => Messages.A9DigitZIPCodeSuch,
+        2 => Messages.APhoneNumberOf7Or,
+        _ => Messages.A9DigitSocialSecurityNumber,
     };
 }
 
@@ -248,5 +248,5 @@ internal sealed class MaskFormat(string mask) : FormFieldFormat
         return text.ToString();
     }
 
-    internal override string Expected => $"text that fits {mask}";
+    internal override string Expected => MessageText.Format(Messages.TextThatFits, mask);
 }

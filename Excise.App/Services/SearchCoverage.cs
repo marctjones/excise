@@ -24,16 +24,14 @@ internal sealed class SearchCoverage
     {
         // Every page was read and none has text, a comment or a form value.
         if (PagesWithoutText.Count > 0 && UnsearchedPages.Count == 0 && !_foundText)
-            return "This document has no text to search";
+            return Strings.ThisDocumentHasNoTextTo;
 
         var notes = new List<string>(2);
         if (UnsearchedPages.Count > 0)
-            notes.Add($"{Pages(UnsearchedPages.Count)} could not be searched");
+            notes.Add(UiText.Plural(nameof(Strings.PagesCouldNotBeSearched_Other), UnsearchedPages.Count));
         if (PagesWithoutText.Count > 0)
-            notes.Add($"{Pages(PagesWithoutText.Count)} {(PagesWithoutText.Count == 1 ? "has" : "have")} no text to search");
+            notes.Add(UiText.Plural(nameof(Strings.PagesHaveNoTextToSearch_Other), PagesWithoutText.Count));
         return notes.Count == 0 ? counter : $"{counter} ({string.Join(", ", notes)})";
-
-        static string Pages(int count) => count == 1 ? "1 page" : $"{count} pages";
     }
 
     /// <summary>Records a page that was read.</summary>

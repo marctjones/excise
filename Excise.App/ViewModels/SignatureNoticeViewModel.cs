@@ -60,17 +60,17 @@ internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
 
     public NoticeSeverity SignatureNoticeSeverity => _signatureReport?.Severity ?? NoticeSeverity.Informational;
 
-    public string SignatureNoticeTitle => _unchecked > 0 ? "Signatures not checked" : _signatureReport?.Title ?? "Signed with a certificate";
+    public string SignatureNoticeTitle => _unchecked > 0 ? Strings.SignaturesNotChecked : _signatureReport?.Title ?? Strings.SignedWithACertificate;
 
     public string SignatureNoticeMessage => _unchecked switch
     {
-        0 => _signatureReport?.Message ?? "Checking\u2026",
-        1 => "The file you opened holds an electronic signature or seal. Excise shows seals but can't check whether they are genuine.",
-        _ => $"The file you opened holds {_unchecked} electronic signatures or seals. Excise shows seals but can't check whether they are genuine.",
+        0 => _signatureReport?.Message ?? Strings.Checking,
+        1 => Strings.TheFileYouOpenedHoldsAn,
+        _ => UiText.Format(Strings.TheFileYouOpenedHoldsElectronic, _unchecked),
     };
 
     /// <summary>No button until there is something to show.</summary>
-    public string? SignatureNoticeActionLabel => _signatureReport == null ? null : "Details\u2026";
+    public string? SignatureNoticeActionLabel => _signatureReport == null ? null : Strings.Details3;
 
     /// <summary>There are certificate signatures in the PDF, or around it.</summary>
     private bool HasSignatures => _documentService.HasSignatures || _host.SignedFilePath != null;
@@ -205,7 +205,7 @@ internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
     {
         try
         {
-            var copy = PrivateTempFile.CreateUntilExit("excise-signed-", $"{Path.GetFileNameWithoutExtension(_host.DocumentPath)} (as signed).pdf");
+            var copy = PrivateTempFile.CreateUntilExit("excise-signed-", UiText.Format(Strings.AsSignedPdf, Path.GetFileNameWithoutExtension(_host.DocumentPath)));
             await Task.Run(() =>
             {
                 using var from = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -215,7 +215,7 @@ internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
                 {
                     var read = from.Read(buffer, 0, (int)Math.Min(buffer.Length, left));
                     if (read == 0)
-                        throw new EndOfStreamException("The file is shorter than it was when it was checked.");
+                        throw new EndOfStreamException(Strings.TheFileIsShorterThanIt);
                     to.Write(buffer, 0, read);
                     left -= read;
                 }
@@ -226,7 +226,7 @@ internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
         catch (Exception ex)
         {
             _logger.LogError(ex, "Could not open the signed version of {Path}", path);
-            _toastService.ShowError("The signed version could not be opened", ex.Message);
+            _toastService.ShowError(Strings.TheSignedVersionCouldNotBe, ex.Message);
         }
 #pragma warning restore CA1031
     }

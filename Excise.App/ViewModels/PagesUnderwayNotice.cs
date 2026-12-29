@@ -15,7 +15,6 @@ namespace Excise.App.ViewModels;
 /// </summary>
 internal sealed class PagesUnderwayNotice
 {
-    private const string Prefix = "Preparing pages…";
     private const int MostPagesNamed = 10;
 
     private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(250);
@@ -57,18 +56,18 @@ internal sealed class PagesUnderwayNotice
             }
             _thumbnails.NotifyActivity(); // Pictures of pages nobody looks at yet can wait.
             var (done, total) = parts.Progress;
-            Say(parts.Whole.IsCompleted ? string.Empty : string.Create(CultureInfo.CurrentCulture, $"{Prefix} {done:N0}/{total:N0}"));
+            Say(parts.Whole.IsCompleted ? string.Empty : UiText.Format(Strings.PreparingPages, done, total));
         }
 
         if (parts.Whole.Exception?.InnerException is { } reason)
-            _toasts.ShowError($"{name} could not be prepared", reason.Message);
+            _toasts.ShowError(UiText.Format(Strings.CouldNotBePrepared, name), reason.Message);
         else if (parts.Failures is { Count: > 0 } failures)
             Tell(failures);
     }
 
     private void Say(string text)
     {
-        if (string.IsNullOrEmpty(_status()) || _status() == "Opening PDF…" || _status().StartsWith(Prefix, StringComparison.Ordinal))
+        if (string.IsNullOrEmpty(_status()) || _status() == Strings.OpeningPDF || UiText.IsLike(_status(), Strings.PreparingPages))
             _setStatus(text);
     }
 
@@ -76,12 +75,12 @@ internal sealed class PagesUnderwayNotice
     {
         if (failures.Count == 1)
         {
-            _toasts.ShowWarning("A damaged page is empty here", failures[0].Reason.Message); // It names the page.
+            _toasts.ShowWarning(Strings.ADamagedPageIsEmptyHere, failures[0].Reason.Message); // It names the page.
             return;
         }
         var named = string.Join(", ", failures.Take(MostPagesNamed).Select(failure => failure.Part + 1));
         _toasts.ShowWarning(
-            $"{failures.Count} damaged pages are empty here",
-            $"Pages {named}{(failures.Count > MostPagesNamed ? " and others" : string.Empty)}.");
+            UiText.Plural(nameof(Strings.DamagedPagesAreEmptyHere_Other), failures.Count),
+            failures.Count > MostPagesNamed ? UiText.Format(Strings.PagesAndOthers, named) : UiText.Format(Strings.Pages6, named));
     }
 }

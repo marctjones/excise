@@ -82,10 +82,10 @@ internal static class HiddenTextCollector
         {
             var why = _last.State switch
             {
-                PageContentWalk.GlyphState.Covered => $"Covered by {_last.Cover?.Name}.",
-                PageContentWalk.GlyphState.BackgroundColored => "Nearly the same color as what is behind it.",
-                PageContentWalk.GlyphState.Clipped => "Outside the area its part of the page draws in.",
-                _ => "Set to be invisible.",
+                PageContentWalk.GlyphState.Covered => MessageText.Format(Messages.CoveredBy, _last.Cover?.Name),
+                PageContentWalk.GlyphState.BackgroundColored => Messages.NearlyTheSameColorAsWhat,
+                PageContentWalk.GlyphState.Clipped => Messages.OutsideTheAreaItsPartOf,
+                _ => Messages.SetToBeInvisible,
             };
             return new HiddenTextBlock(KindOf(_last.State), why, _text.ToString(), _area);
         }

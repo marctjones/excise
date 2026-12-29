@@ -78,7 +78,7 @@ internal sealed class DocumentSaveActions
         if (_document.FileState.SaveRoute == SaveRoute.InPlace && _document.FileState.IsOriginalFile && !_document.FileState.HasUnsavedChanges)
         {
             _logger.LogInformation("Save: the original has no unsaved changes, so it is not written");
-            _toastService.ShowInfo("There are no changes to save");
+            _toastService.ShowInfo(Strings.ThereAreNoChangesToSave);
             return false;
         }
 
@@ -144,9 +144,8 @@ internal sealed class DocumentSaveActions
 
     internal Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync() =>
         _dialogService.AskToReplaceOriginalAsync(
-            "Replace the Original?",
-            $"Saving replaces {Path.GetFileName(_document.WorkingPath)} with your edited version. "
-            + "To keep the file as it was, save a copy instead. Excise won't ask again while this document is open.");
+            Strings.ReplaceTheOriginal,
+            UiText.Format(Strings.SavingReplacesWithYourEditedVersion, Path.GetFileName(_document.WorkingPath)));
 
     // File Menu Commands
 
@@ -181,7 +180,7 @@ internal sealed class DocumentSaveActions
         // null there, so the command returned having written nothing. Every GUI
         // test that wanted to save therefore called SaveFileAsAsync(path)
         // directly, which cannot catch the command being mis-wired.
-        var filePath = await _picker.PickSavePdfPathAsync("Save PDF As", _document.Image != null
+        var filePath = await _picker.PickSavePdfPathAsync(Strings.SavePDFAs, _document.Image != null
             ? Path.GetFileName(_document.SuggestionPath)
             : _filenames.SuggestCopyFilename(_document.WorkingPath), isSaveAs: true);
 

@@ -22,7 +22,7 @@ internal partial class HelpSheet : UserControl
         var guide = Guide();
         foreach (var topic in guide.Topics)
             Topics.Children.Add(Row(topic.Title, () => open(topic.Title, Page(topic.Title, [.. UserGuidePage.Build(topic)]))));
-        Topics.Children.Add(Row("About Excise", () => open("About Excise", About(open))));
+        Topics.Children.Add(Row(Strings.AboutExcise, () => open(Strings.AboutExcise, About(open))));
     }
 
     internal static UserGuide Guide() => HelpActions.Guide(mac: false, GuideResource);
@@ -36,11 +36,11 @@ internal partial class HelpSheet : UserControl
             var title = $"{package.Id} {package.Version}";
             components.Children.Add(Row(title, () => open(title, Page(title, [.. LicensePage.Build(package, openUrl: null)]))));
         }
-        return Page("About Excise",
+        return Page(Strings.AboutExcise,
             new TextBlock { Text = $"{about.AppName} {about.AppVersion}", FontWeight = FontWeight.SemiBold },
             new TextBlock { Text = about.Copyright, TextWrapping = TextWrapping.Wrap },
             new TextBlock { Text = about.ProjectUrl, TextWrapping = TextWrapping.Wrap },
-            new TextBlock { Text = "Excise is made with these. Tap one for its license.", TextWrapping = TextWrapping.Wrap },
+            new TextBlock { Text = Strings.ExciseIsMadeWithTheseTap, TextWrapping = TextWrapping.Wrap },
             components);
     }
 

@@ -103,7 +103,7 @@ internal sealed class AnnotationCommandSupport
         catch (Exception ex)
         {
             Logger.LogError(ex, "Error adding {Kind} annotation", request.Kind);
-            Toasts.ShowError($"Failed to add {failureDescription}", ex.Message);
+            Toasts.ShowError(UiText.Format(Strings.FailedToAdd, failureDescription), ex.Message);
         }
 #pragma warning restore CA1031
     }

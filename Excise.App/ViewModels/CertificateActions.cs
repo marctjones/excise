@@ -52,8 +52,8 @@ internal sealed class CertificateActions(
     /// <summary>What to know about a certificate just made.</summary>
     internal string Describe(NewCertificate made) =>
         made.IsInstallFailed
-            ? $"The certificate is saved, but it could not be added to {installed.PlaceName}. Choose its file when you sign."
-            : "Your certificate is ready. Keep its file and password: together they are the only backup.";
+            ? UiText.Format(Strings.TheCertificateIsSavedButIt, installed.PlaceName)
+            : Strings.YourCertificateIsReadyKeepIts;
 
     /// <summary>Show a certificate and its fingerprint, and keep it as trusted if the user says so.</summary>
     public async Task<bool> TrustAsync(byte[] certificate)
@@ -80,7 +80,7 @@ internal sealed class CertificateActions(
     {
         var files = await filePicker.OpenFilesAsync(new OpenFilesRequest
         {
-            Title = "Choose a Certificate to Trust",
+            Title = Strings.ChooseACertificateToTrust,
             AllowMultiple = false,
             Filters = [FilePickerFilters.PublicCertificate],
         });
@@ -95,20 +95,20 @@ internal sealed class CertificateActions(
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogWarning(ex, "Not a certificate: {Path}", path);
-            return "That file is not a certificate.";
+            return Strings.ThatFileIsNotACertificate;
         }
 
         using (certificate)
         {
             if (certificate.NotAfter < DateTime.Now)
-                return $"{CertificateText.NameOf(certificate)}'s certificate has expired. Ask for a current one.";
+                return UiText.Format(Strings.SCertificateHasExpiredAskFor, CertificateText.NameOf(certificate));
             // A chain must end at a certificate that vouches for itself.
             if (CertificateText.IsIssuer(certificate) && !CertificateText.IsSelfIssued(certificate))
-                return $"This certificate was itself issued by {CertificateText.IssuerOf(certificate)}. Add that issuer's certificate instead.";
+                return UiText.Format(Strings.ThisCertificateWasItselfIssuedBy, CertificateText.IssuerOf(certificate));
             return await TrustAsync(certificate) switch
             {
-                true => $"You now trust {CertificateText.NameOf(certificate)}.",
-                null => "The change could not be saved. Check that your disk is not full.",
+                true => UiText.Format(Strings.YouNowTrust, CertificateText.NameOf(certificate)),
+                null => Strings.TheChangeCouldNotBeSaved,
                 false => null,
             };
         }

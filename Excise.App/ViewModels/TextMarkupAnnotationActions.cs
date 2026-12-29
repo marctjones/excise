@@ -19,7 +19,7 @@ internal sealed class TextMarkupAnnotationActions
             return;
 
         // #642: /P bit 6 gates adding/modifying annotations.
-        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, "Adding a highlight annotation"))
+        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.AddingAHighlightAnnotation))
         {
             return;
         }
@@ -33,7 +33,7 @@ internal sealed class TextMarkupAnnotationActions
         // since there is nothing to answer (#2459).
         if (!_support.TryGetCurrentTextSelectionContentRect(out var pageNumber, out var contentRect))
         {
-            _support.Toasts.ShowInfo("Select text before adding a highlight.");
+            _support.Toasts.ShowInfo(Strings.SelectTextBeforeAddingAHighlight);
             return;
         }
 
@@ -48,7 +48,7 @@ internal sealed class TextMarkupAnnotationActions
                 contentRect,
                 contents,
                 LineRects: _support.CurrentTextSelectionLineRectsFor()),
-            "highlight");
+            Strings.Highlight2);
     }
 
     /// <summary>
@@ -76,6 +76,7 @@ internal sealed class TextMarkupAnnotationActions
     /// </summary>
     private async Task AddTextMarkupFromSelectionAsync(
         string kind,
+        string name,
         AnnotationRectKind annotationKind)
     {
         if (!_support.Documents.IsDocumentLoaded)
@@ -83,14 +84,14 @@ internal sealed class TextMarkupAnnotationActions
 
         // #642: /P bit 6 gates adding/modifying annotations — same gate as
         // Highlight, and it must not be skipped just because this path is new.
-        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, $"Adding a {kind} annotation"))
+        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, UiText.Format(Strings.AddingAAnnotation, name)))
         {
             return;
         }
 
         if (!_support.TryGetCurrentTextSelectionContentRect(out var pageNumber, out var contentRect))
         {
-            _support.Toasts.ShowInfo($"Select text before adding a {kind.ToLowerInvariant()}.");
+            _support.Toasts.ShowInfo(UiText.Format(Strings.SelectTextBeforeAddingA, name));
             return;
         }
 
@@ -100,15 +101,15 @@ internal sealed class TextMarkupAnnotationActions
             new AnnotationRectRequest(
                 annotationKind, pageNumber, contentRect, contents,
                 LineRects: _support.CurrentTextSelectionLineRectsFor()),
-            kind.ToLowerInvariant());
+            name);
     }
 
     public Task AddUnderlineAnnotationFromSelectionAsync() =>
-        AddTextMarkupFromSelectionAsync("Underline", AnnotationRectKind.Underline);
+        AddTextMarkupFromSelectionAsync("Underline", Strings.Underline, AnnotationRectKind.Underline);
 
     public Task AddStrikeOutAnnotationFromSelectionAsync() =>
-        AddTextMarkupFromSelectionAsync("StrikeOut", AnnotationRectKind.StrikeOut);
+        AddTextMarkupFromSelectionAsync("StrikeOut", Strings.Strikethrough2, AnnotationRectKind.StrikeOut);
 
     public Task AddSquigglyAnnotationFromSelectionAsync() =>
-        AddTextMarkupFromSelectionAsync("Squiggly", AnnotationRectKind.Squiggly);
+        AddTextMarkupFromSelectionAsync("Squiggly", Strings.Squiggly, AnnotationRectKind.Squiggly);
 }

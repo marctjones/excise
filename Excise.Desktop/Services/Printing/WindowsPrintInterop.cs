@@ -46,7 +46,7 @@ internal sealed class Win32PrintDialog : IWindowsPrintDialog
         if (ownerHwnd == 0)
             return WindowsPrintTicket.Fail(WindowsDocumentPrinter.NeedsWindowMessage);
         if (pageCount < 1)
-            return WindowsPrintTicket.Fail("The document has no pages to print.");
+            return WindowsPrintTicket.Fail(Strings.TheDocumentHasNoPagesTo);
 
         var ranges = stackalloc PrintDlgExInterop.PRINTPAGERANGE[MaxPageRanges];
         ranges[0] = new PrintDlgExInterop.PRINTPAGERANGE { nFromPage = 1, nToPage = (uint)pageCount };
@@ -82,13 +82,13 @@ internal sealed class Win32PrintDialog : IWindowsPrintDialog
             if (dialog.dwResultAction != PrintDlgExInterop.PD_RESULT_PRINT)
                 return WindowsPrintTicket.Cancelled;
             if (dialog.hDevMode == 0 || dialog.hDevNames == 0)
-                return WindowsPrintTicket.Fail("The print dialog returned no printer.");
+                return WindowsPrintTicket.Fail(Strings.ThePrintDialogReturnedNoPrinter);
 
             var settings = new PrinterSettings();
             settings.SetHdevmode(dialog.hDevMode);
             settings.SetHdevnames(dialog.hDevNames);
             if (!settings.IsValid)
-                return WindowsPrintTicket.Fail($"The printer \"{settings.PrinterName}\" is not available.");
+                return WindowsPrintTicket.Fail(UiText.Format(Strings.ThePrinterIsNotAvailable, settings.PrinterName));
             _lastSettings = settings;
 
             var chosen = new List<PrintPageRange>();
@@ -146,7 +146,7 @@ internal sealed class GdiPrintSpooler : IWindowsPrintSpooler
         CancellationToken cancellationToken)
     {
         if (ticket.NativeSettings is not PrinterSettings settings)
-            return DocumentPrintResult.Fail("The print dialog returned no printer settings.");
+            return DocumentPrintResult.Fail(Strings.ThePrintDialogReturnedNoPrinterSettings);
 
         using var document = new PrintDocument
         {
@@ -204,7 +204,7 @@ internal sealed class GdiPrintSpooler : IWindowsPrintSpooler
                     return;
                 }
 
-                DrawSheet(e.Graphics ?? throw new InvalidOperationException("The printer gave no drawing surface."),
+                DrawSheet(e.Graphics ?? throw new InvalidOperationException(Strings.ThePrinterGaveNoDrawingSurface),
                     sheets, next, cancellationToken);
                 next++;
                 e.HasMorePages = next < sheets.SheetCount;
@@ -232,13 +232,13 @@ internal sealed class GdiPrintSpooler : IWindowsPrintSpooler
         catch (Exception ex) when (ex is InvalidPrinterException or Win32Exception or ExternalException)
         {
             _logger.LogError(ex, "The printer rejected the job");
-            return DocumentPrintResult.Fail($"The printer rejected the job: {ex.Message}");
+            return DocumentPrintResult.Fail(UiText.Format(Strings.ThePrinterRejectedTheJob, ex.Message));
         }
 
         if (failure != null)
         {
             _logger.LogError(failure, "Printing failed on sheet {Sheet}", next + 1);
-            return DocumentPrintResult.Fail($"Printing failed on sheet {next + 1}: {failure.Message}");
+            return DocumentPrintResult.Fail(UiText.Format(Strings.PrintingFailedOnSheet, next + 1, failure.Message));
         }
         if (cancelled)
         {
@@ -325,7 +325,7 @@ internal readonly record struct PrintDeviceCaps(
             PrintDlgExInterop.GetDeviceCaps(hdc, PrintDlgExInterop.HORZRES),
             PrintDlgExInterop.GetDeviceCaps(hdc, PrintDlgExInterop.VERTRES));
         if (caps.DpiX <= 0 || caps.DpiY <= 0 || caps.PrintableWidth <= 0 || caps.PrintableHeight <= 0)
-            throw new InvalidOperationException("The printer reported no printable area.");
+            throw new InvalidOperationException(Strings.ThePrinterReportedNoPrintableArea);
         return caps;
     }
 
@@ -453,13 +453,13 @@ internal static partial class PrintDlgExInterop
     internal static string DescribeFailure(int hresult, uint extendedError) => extendedError switch
     {
         PDERR_NODEFAULTPRN or PDERR_NODEVICES =>
-            "No printer is installed. Add one in Windows Settings > Bluetooth & devices > Printers & scanners.",
-        PDERR_PRINTERNOTFOUND => "The selected printer could not be found.",
+            Strings.NoPrinterIsInstalledAddOne,
+        PDERR_PRINTERNOTFOUND => Strings.TheSelectedPrinterCouldNotBe,
         _ => hresult switch
         {
-            E_OUTOFMEMORY => "The print dialog ran out of memory.",
-            E_INVALIDARG or E_HANDLE => $"The print dialog could not be shown (0x{hresult:X8}).",
-            _ => $"The print dialog failed (0x{hresult:X8}, 0x{extendedError:X}).",
+            E_OUTOFMEMORY => Strings.ThePrintDialogRanOutOf,
+            E_INVALIDARG or E_HANDLE => UiText.Format(Strings.ThePrintDialogCouldNotBe, hresult),
+            _ => UiText.Format(Strings.ThePrintDialogFailed0x0x, hresult, extendedError),
         },
     };
 }

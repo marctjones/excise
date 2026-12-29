@@ -138,9 +138,9 @@ internal sealed class ViewerLockBadge
     {
         var locked = _lockBadgeAnnotation is { } a && (a.IsLocked || a.IsContentsLocked);
         _viewer.LockBadgeIcon.Data = locked ? ClosedLockGeometry : OpenLockGeometry;
-        var label = locked ? "Locked. Click to unlock" : "Click to lock";
+        var label = locked ? Messages.LockedClickToUnlock : Messages.ClickToLock;
         ToolTip.SetTip(_viewer.LockBadge, label);
-        AutomationProperties.SetName(_viewer.LockBadge, locked ? "Unlock annotation" : "Lock annotation");
+        AutomationProperties.SetName(_viewer.LockBadge, locked ? Messages.UnlockAnnotation2 : Messages.LockAnnotation2);
     }
 
 

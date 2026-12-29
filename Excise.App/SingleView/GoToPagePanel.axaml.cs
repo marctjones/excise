@@ -17,7 +17,7 @@ internal partial class GoToPagePanel : UserControl
     {
         _navigation = navigation;
         InitializeComponent();
-        Range.Text = pageCount == 1 ? "The document has 1 page" : $"Page, 1 to {pageCount}";
+        Range.Text = pageCount == 1 ? Strings.TheDocumentHas1Page : UiText.Format(Strings.Page1To, pageCount);
         AutomationProperties.SetName(Typed, Range.Text);
         Typed.Text = navigation.CurrentPageLabel;
         // Letters are needed only for labels.

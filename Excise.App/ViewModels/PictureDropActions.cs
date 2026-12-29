@@ -48,10 +48,10 @@ internal sealed class PictureDropActions
         && pdfX >= box.Left && pdfX <= box.Right && pdfY >= box.Bottom && pdfY <= box.Top;
 
     /// <summary>Add Picture Here: the frame opens where it was dropped, to move or resize before it is written.</summary>
-    public Task AddHereAsync(string path, int pageNumber, double pdfX, double pdfY) => TryAsync("add the picture", async () =>
+    public Task AddHereAsync(string path, int pageNumber, double pdfX, double pdfY) => TryAsync(Strings.AddThePicture, async () =>
     {
         if (PageAt(pageNumber) is not { } page
-            || !_annotationHost.EnsureDocumentPermission(DocumentAction.Annotate, "Adding a picture"))
+            || !_annotationHost.EnsureDocumentPermission(DocumentAction.Annotate, Strings.AddingAPicture))
             return;
 
         var picture = ImagePages.ToPicture(path);
@@ -62,7 +62,7 @@ internal sealed class PictureDropActions
         using var preview = ImagePages.ToDocument(path);
 
         await _window.BeginPlacementAsync(
-            new PlacementRequest("picture", SignaturePictures.ToPreview(preview.GetPage(1)), width, height, (on, rect) => Add(picture, on, rect))
+            new PlacementRequest(Strings.Picture, SignaturePictures.ToPreview(preview.GetPage(1)), width, height, (on, rect) => Add(picture, on, rect))
             {
                 StartAt = (pageNumber, CentredAt(page, pageNumber, pdfX, pdfY, width, height)),
             },
@@ -70,16 +70,16 @@ internal sealed class PictureDropActions
     });
 
     /// <summary>Place as Signature.</summary>
-    public Task PlaceAsSignatureAsync(string path, int pageNumber, double pdfX, double pdfY) => TryAsync("place the signature", () =>
+    public Task PlaceAsSignatureAsync(string path, int pageNumber, double pdfX, double pdfY) => TryAsync(Strings.PlaceTheSignature, () =>
         PageAt(pageNumber) is { } page
             ? _signatures.PlaceFileAsync(path, (width, height) => (pageNumber, CentredAt(page, pageNumber, pdfX, pdfY, width, height)))
             : Task.CompletedTask);
 
     /// <summary>Add as Watermark…: ask how and on which pages, then draw it into them.</summary>
-    public Task AddWatermarkAsync(string path, int pageNumber) => TryAsync("add the watermark", async () =>
+    public Task AddWatermarkAsync(string path, int pageNumber) => TryAsync(Strings.AddTheWatermark2, async () =>
     {
         if (PageAt(pageNumber) == null
-            || !_pages.EnsureDocumentPermission(DocumentAction.ModifyContents, "Adding a watermark"))
+            || !_pages.EnsureDocumentPermission(DocumentAction.ModifyContents, Strings.AddingAWatermark))
             return;
 
         var picture = ImagePages.ToPicture(path);
@@ -92,7 +92,7 @@ internal sealed class PictureDropActions
         var pageCount = _pages.TotalPages;
         var before = _documentService.GetCurrentDocument()!.AddWatermark(numbers, picture, options);
         await ChangedAsync(1);
-        _history.Push("Add watermark",
+        _history.Push(Strings.AddWatermark2,
             () =>
             {
                 Document().RemoveWatermark(before);
@@ -108,7 +108,7 @@ internal sealed class PictureDropActions
         PdfDocument Document() =>
             _documentService.GetCurrentDocument() is { } document && document.PageCount == pageCount
                 ? document
-                : throw new InvalidOperationException("The page count changed since the watermark was added; it cannot be undone safely.");
+                : throw new InvalidOperationException(Strings.ThePageCountChangedSinceThe);
     });
 
     private Task ChangedAsync(int direction)
@@ -125,12 +125,12 @@ internal sealed class PictureDropActions
         {
             var annotation = AddTo();
             _annotationHost.MarkAnnotationEdited();
-            _annotationHost.RecordAnnotationAdd("Add picture", pageNumber, annotation, AddTo);
+            _annotationHost.RecordAnnotationAdd(Strings.AddPicture, pageNumber, annotation, AddTo);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
-            Failed("add the picture", ex);
+            Failed(Strings.AddThePicture, ex);
         }
 #pragma warning restore CA1031
     }
@@ -152,7 +152,7 @@ internal sealed class PictureDropActions
     private void Failed(string what, Exception ex)
     {
         _logger.LogError(ex, "Could not {What}", what);
-        _toastService.ShowError($"Could not {what}", ex.Message);
+        _toastService.ShowError(UiText.Format(Strings.CouldNot, what), ex.Message);
     }
 
     /// <summary>A box of a size as seen, centred on a content point but kept on the page.</summary>

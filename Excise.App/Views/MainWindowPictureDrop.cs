@@ -46,11 +46,11 @@ internal sealed class MainWindowPictureDrop
             PlacementRect = new Rect(at, new Size(1, 1)),
             ItemsSource = new object[]
             {
-                Item("Add _Picture Here", () => actions.AddHereAsync(path, page, x, y)),
-                Item("Place as _Signature", () => actions.PlaceAsSignatureAsync(path, page, x, y)),
-                Item("Add as _Watermark...", () => actions.AddWatermarkAsync(path, page)),
+                Item(Strings.AddPictureHere_Menu, () => actions.AddHereAsync(path, page, x, y)),
+                Item(Strings.PlaceAsSignature_Menu, () => actions.PlaceAsSignatureAsync(path, page, x, y)),
+                Item(Strings.AddAsWatermark_Menu, () => actions.AddWatermarkAsync(path, page)),
                 new Separator(),
-                Item("_Open as New Document", () => MainWindowDropSurface.AcceptDroppedFilesAsync(viewModel, files, insertAt: null)),
+                Item(Strings.OpenAsNewDocument_Menu, () => MainWindowDropSurface.AcceptDroppedFilesAsync(viewModel, files, insertAt: null)),
             },
         };
         menu.Closed += (_, _) => PictureDropMenu = null;

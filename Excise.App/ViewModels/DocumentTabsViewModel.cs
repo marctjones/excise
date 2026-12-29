@@ -227,14 +227,14 @@ internal sealed class DocumentTabViewModel : ReactiveObject
 
     /// <summary>The file name, or "Untitled" for a tab with no document.</summary>
     public string Title =>
-        Session.FilePath is { } path ? System.IO.Path.GetFileName(path) : "Untitled";
+        Session.FilePath is { } path ? System.IO.Path.GetFileName(path) : Strings.Untitled;
 
     /// <summary>The label: the title, with a marker for unsaved edits.</summary>
     public string DisplayTitle => HasUnsavedChanges ? $"{Title} •" : Title;
 
     public string? FilePath => Session.FilePath;
 
-    public string ToolTip => FilePath ?? "No document open";
+    public string ToolTip => FilePath ?? Strings.NoDocumentOpen;
 
     public bool HasUnsavedChanges => Session.ViewModel.HasUnsavedDocumentChanges;
 
@@ -249,15 +249,15 @@ internal sealed class DocumentTabViewModel : ReactiveObject
     /// acceptance: "tabs are announced with position and unsaved state").
     /// </summary>
     public string AccessibleName =>
-        $"{Title}, tab {_position} of {_count}" + (HasUnsavedChanges ? ", unsaved changes" : string.Empty);
+        HasUnsavedChanges ? UiText.Format(Strings.TabOfUnsavedChanges, Title, _position, _count) : UiText.Format(Strings.TabOf, Title, _position, _count);
 
-    public string CloseButtonName => $"Close {Title}";
+    public string CloseButtonName => UiText.Format(Strings.Close2, Title);
 
     /// <summary>Reveal in Finder on macOS, in the file manager elsewhere.</summary>
     public string RevealHeader =>
-        OperatingSystem.IsMacOS() ? "Reveal in Finder"
-        : OperatingSystem.IsWindows() ? "Show in Explorer"
-        : "Show in File Manager";
+        OperatingSystem.IsMacOS() ? Strings.RevealInFinder
+        : OperatingSystem.IsWindows() ? Strings.ShowInExplorer
+        : Strings.ShowInFileManager;
 
     public bool HasFilePath => FilePath != null;
 

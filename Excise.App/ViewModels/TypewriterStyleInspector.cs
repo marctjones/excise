@@ -166,7 +166,7 @@ internal sealed class TypewriterStyleInspector : ViewModelBase
         if (StylesEqual(current, next))
             return;
 
-        _host.RecordTypewriterEdit("Change text style", () =>
+        _host.RecordTypewriterEdit(Strings.ChangeTextStyle, () =>
         {
             var i = _host.IndexOfTypewriterOperation(id);
             if (i < 0)

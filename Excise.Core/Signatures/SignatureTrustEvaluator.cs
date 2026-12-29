@@ -117,7 +117,7 @@ public class SignatureTrustEvaluator
                 {
                     Status = SignatureTrustStatus.Trusted,
                     IsIssuerRecognised = true,
-                    Details = $"signer chains to trusted root: {root}"
+                    Details = MessageText.Format(Messages.SignerChainsToTrustedRoot, root)
                 };
             }
 
@@ -142,7 +142,7 @@ public class SignatureTrustEvaluator
                 ExpiredOn = signer.NotAfter < now ? new DateTimeOffset(signer.NotAfter)
                     : expired.Count > 0 ? new DateTimeOffset(expired.Min()) : null,
                 Details = string.IsNullOrWhiteSpace(statusText)
-                    ? "signer does not chain to a trusted root"
+                    ? Messages.SignerDoesNotChainToA
                     : statusText
             };
         }
@@ -151,7 +151,7 @@ public class SignatureTrustEvaluator
             return new SignatureTrustResult
             {
                 Status = SignatureTrustStatus.Indeterminate,
-                Details = $"trust evaluation failed: {ex.Message}"
+                Details = MessageText.Format(Messages.TrustEvaluationFailed, ex.Message)
             };
         }
         finally

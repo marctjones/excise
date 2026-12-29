@@ -176,6 +176,6 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
     public Task ToggleAnnotationLockAsync(int pageNumber, PdfAnnotation annotation)
         => _lifetime.ToggleAnnotationLockAsync(pageNumber, annotation);
 
-    public Task DeleteAnnotationAsync(int pageNumber, PdfAnnotation annotation, string undoName = "Delete annotation")
+    public Task DeleteAnnotationAsync(int pageNumber, PdfAnnotation annotation, string? undoName = null)
         => _lifetime.DeleteAnnotationAsync(pageNumber, annotation, undoName);
 }

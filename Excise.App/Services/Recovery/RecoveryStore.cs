@@ -20,17 +20,17 @@ internal sealed record UnsavedWork(string CopyPath, RecoveryHeader Header)
         try
         {
             if (!File.Exists(Header.Path))
-                return "The original file is gone or has moved.";
+                return Strings.TheOriginalFileIsGoneOr;
             var now = OnDiskFileState.Capture(Header.Path);
             // Copying or restoring a file can round its time by less than a millisecond.
             return now.Length == Header.Length
                 && (now.LastWriteTimeUtc - Header.LastWriteTimeUtc).Duration() < TimeSpan.FromMilliseconds(1)
                 ? null
-                : "The original file has changed since.";
+                : Strings.TheOriginalFileHasChangedSince;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return "The original file can't be read.";
+            return Strings.TheOriginalFileCantBeRead;
         }
     }
 }

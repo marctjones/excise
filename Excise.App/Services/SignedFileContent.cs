@@ -7,7 +7,7 @@ using Excise.Core.Signatures;
 namespace Excise.App.Services;
 
 /// <summary>A signed file holds something else than a PDF, which the user may want to save.</summary>
-internal sealed class NotAPdfInsideException(byte[] content) : Exception("The signed file does not hold a PDF.")
+internal sealed class NotAPdfInsideException(byte[] content) : Exception(Strings.TheSignedFileDoesNotHold)
 {
     internal byte[] Content { get; } = content;
 }
@@ -43,7 +43,7 @@ internal static class SignedFileContent
         var named = Path.GetExtension(name).ToLowerInvariant();
         var (kind, extension) = Sniff(content, named);
         if (kind == null)
-            return (named.Length > 1 ? $"a {UnicodeTextSafety.EscapeForDisplay(named)} file" : "a file of a kind Excise does not know", name);
+            return (named.Length > 1 ? UiText.Format(Strings.AFile, UnicodeTextSafety.EscapeForDisplay(named)) : Strings.AFileOfAKindExcise, name);
         // "invoice.p7m" says nothing about what is inside; "invoice.xml.p7m" does.
         return (kind, named.Length > 1 ? name : name + extension);
     }
@@ -52,26 +52,26 @@ internal static class SignedFileContent
     {
         var text = content.StartsWith("\uFEFF"u8) ? content[3..] : content;
         if (text.StartsWith("<?xml"u8))
-            return ("an XML file", ".xml");
+            return (Strings.AnXMLFile, ".xml");
         if (text.StartsWith(@"{\rtf"u8))
-            return ("an RTF document", ".rtf");
+            return (Strings.AnRTFDocument, ".rtf");
         if (text.StartsWith("Content-Type:"u8) || text.StartsWith("MIME-Version:"u8))
-            return ("an email message", ".eml");
+            return (Strings.AnEmailMessage, ".eml");
         if (content.StartsWith("PK\u0003\u0004"u8))
             return named switch
             {
-                ".docx" => ("a Word document", named),
-                ".xlsx" => ("an Excel workbook", named),
-                ".pptx" => ("a PowerPoint presentation", named),
-                ".odt" or ".ods" or ".odp" => ("an OpenDocument file", named),
-                _ => ("a ZIP archive", ".zip"),
+                ".docx" => (Strings.AWordDocument, named),
+                ".xlsx" => (Strings.AnExcelWorkbook, named),
+                ".pptx" => (Strings.APowerPointPresentation, named),
+                ".odt" or ".ods" or ".odp" => (Strings.AnOpenDocumentFile, named),
+                _ => (Strings.AZIPArchive, ".zip"),
             };
         if (content.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]))
-            return ("a picture", ".jpg");
+            return (Strings.APicture, ".jpg");
         if (content.StartsWith((ReadOnlySpan<byte>)[0x89, (byte)'P', (byte)'N', (byte)'G']))
-            return ("a picture", ".png");
+            return (Strings.APicture, ".png");
         if (TiffFile.IsTiff(content))
-            return ("a picture", ".tif");
+            return (Strings.APicture, ".tif");
         return (null, "");
     }
 }

@@ -31,5 +31,5 @@ internal sealed class SearchMatch
     private int ContextMatchEnd => Math.Min(Context.Length, ContextMatchStart + MatchedText.Length);
 
     /// <summary>What a screen reader says for the row in the results list (#2472).</summary>
-    public string AccessibleName => $"{MatchedText}, page {PageNumber}: {Context}";
+    public string AccessibleName => UiText.Format(Strings.Page5, MatchedText, PageNumber, Context);
 }

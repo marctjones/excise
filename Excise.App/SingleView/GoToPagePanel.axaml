@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Excise.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctl="using:Excise.App.Controls"
              x:Class="Excise.App.SingleView.GoToPagePanel">
@@ -9,15 +10,15 @@
             <TextBlock x:Name="Range" Classes="field-label"/>
             <TextBox x:Name="Typed" MinHeight="48" VerticalContentAlignment="Center" TextInputOptions.ReturnKeyType="Go"
                      TextChanged="OnTextChanged"/>
-            <TextBlock x:Name="Problem" Classes="error" Text="There is no such page." IsVisible="False"
+            <TextBlock x:Name="Problem" Classes="error" Text="{x:Static l:Strings.ThereIsNoSuchPage}" IsVisible="False"
                        AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
         </ScrollViewer>
         <Border Grid.Row="1" Classes="dialog-footer">
             <ctl:DialogButtonPanel>
-                <Button ctl:DialogButtonPanel.Role="Cancel" Content="Cancel" Classes="dialog-button"
+                <Button ctl:DialogButtonPanel.Role="Cancel" Content="{x:Static l:Strings.Cancel}" Classes="dialog-button"
                         IsCancel="True" Click="OnCancelClicked"/>
-                <Button ctl:DialogButtonPanel.Role="Primary" Content="Go" Classes="dialog-button accent"
+                <Button ctl:DialogButtonPanel.Role="Primary" Content="{x:Static l:Strings.Go}" Classes="dialog-button accent"
                         IsDefault="True" Click="OnGoClicked"/>
             </ctl:DialogButtonPanel>
         </Border>

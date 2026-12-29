@@ -45,6 +45,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- What the viewer says is in Excise.Core's Localization/Messages.resx (#2946). -->
+    <Using Include="Excise.Core.Localization" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 

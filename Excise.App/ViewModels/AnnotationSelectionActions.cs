@@ -69,7 +69,7 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
         _host = host;
         _window = window;
         MovedCommand = ViewerEventCommand.CreateFromTask<AnnotationMovedEventArgs>(
-            toastService, "Moving the annotation", e => MoveAsync(e.PageNumber, e.Annotation, e.Dx, e.Dy));
+            toastService, Strings.MovingTheAnnotation, e => MoveAsync(e.PageNumber, e.Annotation, e.Dx, e.Dy));
     }
 
     /// <summary>The viewer's drag of an annotation, bound in MainWindow.axaml.</summary>
@@ -92,11 +92,11 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
             return;
         if (annotation.IsLocked)
         {
-            _toastService.ShowWarning("This annotation is locked", "Its author locked it, so it can't be moved.");
+            _toastService.ShowWarning(Strings.ThisAnnotationIsLocked, Strings.ItsAuthorLockedItSoIt);
             return;
         }
         var name = NameOf(annotation);
-        if (!_host.EnsureDocumentPermission(DocumentAction.Annotate, $"Moving a {name}"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.Annotate, UiText.Format(Strings.MovingA, name)))
             return;
 
         var before = AnnotationGeometry.Read(document, annotation);
@@ -105,7 +105,7 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
         var locator = PdfAnnotationLocator.For(document, pageNumber, annotation);
         after.MoveTo(annotation);
         _host.MarkAnnotationEdited();
-        _history.Push($"Move {name}",
+        _history.Push(UiText.Format(Strings.Move2, name),
             () => MoveAgainAsync(locator, before, dirtyDelta: -1),
             () => MoveAgainAsync(locator, after, dirtyDelta: +1));
         await _host.RefreshAfterDocumentMutationAsync();
@@ -114,7 +114,7 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
     private async Task MoveAgainAsync(PdfAnnotationLocator locator, AnnotationGeometry place, int dirtyDelta)
     {
         if (_documentService.GetCurrentDocument() is not { } document || locator.Find(document) is not { } target)
-            throw new InvalidOperationException("The annotation is no longer in the document.");
+            throw new InvalidOperationException(Strings.TheAnnotationIsNoLongerIn);
         place.MoveTo(target);
         _host.AdjustAnnotationBookkeeping(dirtyDelta);
         await _host.RefreshAfterDocumentMutationAsync();
@@ -125,7 +125,7 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
     internal async Task CopyAsync()
     {
         if (Selected is { } selected
-            && _host.EnsureDocumentPermission(DocumentAction.Extract, $"Copying a {NameOf(selected.Annotation)}"))
+            && _host.EnsureDocumentPermission(DocumentAction.Extract, UiText.Format(Strings.CopyingA, NameOf(selected.Annotation))))
             await PutOnClipboardAsync(selected, cut: false);
     }
 
@@ -136,12 +136,12 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
         var name = NameOf(selected.Annotation);
         if (selected.Annotation.IsLocked)
         {
-            _toastService.ShowWarning("This annotation is locked", "Unlock it with Unlock Annotation in its right-click menu to cut it.");
+            _toastService.ShowWarning(Strings.ThisAnnotationIsLocked, Strings.UnlockItWithUnlockAnnotationIn);
             return;
         }
-        if (_host.EnsureDocumentPermission(DocumentAction.Annotate, $"Cutting a {name}")
+        if (_host.EnsureDocumentPermission(DocumentAction.Annotate, UiText.Format(Strings.CuttingA, name))
             && await PutOnClipboardAsync(selected, cut: true))
-            await _annotations.DeleteAnnotationAsync(selected.PageNumber, selected.Annotation, $"Cut {name}");
+            await _annotations.DeleteAnnotationAsync(selected.PageNumber, selected.Annotation, UiText.Format(Strings.Cut, name));
     }
 
     internal Task DeleteAsync() =>
@@ -167,13 +167,13 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
             if (await _clipboard.SetAsync(copy, picture, text))
                 return true;
             _logger.LogWarning("OS clipboard unavailable; the annotation was not copied");
-            _toastService.ShowError("Nothing was copied", "The clipboard is not available.");
+            _toastService.ShowError(Strings.NothingWasCopied, Strings.TheClipboardIsNotAvailable);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error copying an annotation");
-            _toastService.ShowError("Nothing was copied", ex.Message);
+            _toastService.ShowError(Strings.NothingWasCopied, ex.Message);
         }
 #pragma warning restore CA1031
         return false;
@@ -195,7 +195,7 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
         // Read now: the menu that asked for this forgets them when it closes.
         var pageNumber = _window.CommandTargetPageIndex + 1;
         (double, double)? at = _window.ContextMenuPagePoint is { } point ? (point.X, point.Y) : null;
-        if (!_documentService.IsDocumentLoaded || !_host.EnsureDocumentPermission(DocumentAction.Annotate, "Pasting"))
+        if (!_documentService.IsDocumentLoaded || !_host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.Pasting))
             return;
 
         try
@@ -206,24 +206,24 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
                 return;
             if (copied == null || PdfAnnotationTransfer.Paste(document, pageNumber, copied, at) is not { } added)
             {
-                _toastService.ShowInfo("Nothing to paste on the page",
-                    "Copy a note, stamp, signature or shape in Excise first. Text goes into a text box or a form field.");
+                _toastService.ShowInfo(Strings.NothingToPasteOnThePage,
+                    Strings.CopyANoteStampSignatureOr);
                 return;
             }
 
             var locator = PdfAnnotationLocator.For(document, pageNumber, added);
             _host.MarkAnnotationEdited();
-            _history.Push($"Paste {NameOf(added)}",
+            _history.Push(UiText.Format(Strings.Paste, NameOf(added)),
                 undo: async () =>
                 {
                     if (_documentService.GetCurrentDocument() is not { } now || locator.Find(now) is not { } pasted)
-                        throw new InvalidOperationException("The annotation is no longer in the document.");
+                        throw new InvalidOperationException(Strings.TheAnnotationIsNoLongerIn);
                     now.RemoveAnnotationThread(pageNumber, pasted);
                     await RefreshAsync(-1);
                 },
                 redo: async () =>
                 {
-                    var now = _documentService.GetCurrentDocument() ?? throw new InvalidOperationException("No document is open.");
+                    var now = _documentService.GetCurrentDocument() ?? throw new InvalidOperationException(Strings.NoDocumentIsOpen);
                     locator = PdfAnnotationLocator.For(now, pageNumber, PdfAnnotationTransfer.Paste(now, pageNumber, copied, at)!);
                     await RefreshAsync(+1);
                 });
@@ -235,7 +235,7 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error pasting an annotation");
-            _toastService.ShowError("Could not paste", ex.Message);
+            _toastService.ShowError(Strings.CouldNotPaste, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -250,14 +250,14 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
     /// <summary>What the Annotate menu calls it.</summary>
     private static string NameOf(PdfAnnotation annotation) => annotation.Subtype switch
     {
-        PdfAnnotationSubtype.Text => "note",
-        PdfAnnotationSubtype.Stamp => PdfSignaturePictures.IsSignaturePicture(annotation) ? "signature" : "stamp",
-        PdfAnnotationSubtype.FreeText => "text box",
-        PdfAnnotationSubtype.Line => annotation.LineEndings is { } ends && (ends.Start, ends.End) != ("None", "None") ? "arrow" : "line",
-        PdfAnnotationSubtype.Square => "square",
-        PdfAnnotationSubtype.Circle => "circle",
-        PdfAnnotationSubtype.Polygon => "polygon",
-        PdfAnnotationSubtype.PolyLine => "polyline",
-        _ => "drawing",
+        PdfAnnotationSubtype.Text => Strings.Note2,
+        PdfAnnotationSubtype.Stamp => PdfSignaturePictures.IsSignaturePicture(annotation) ? Strings.Signature3 : Strings.Stamp,
+        PdfAnnotationSubtype.FreeText => Strings.TextBox2,
+        PdfAnnotationSubtype.Line => annotation.LineEndings is { } ends && (ends.Start, ends.End) != ("None", "None") ? Strings.Arrow2 : Strings.Line2,
+        PdfAnnotationSubtype.Square => Strings.Square,
+        PdfAnnotationSubtype.Circle => Strings.Circle,
+        PdfAnnotationSubtype.Polygon => Strings.Polygon,
+        PdfAnnotationSubtype.PolyLine => Strings.Polyline2,
+        _ => Strings.Drawing2,
     };
 }

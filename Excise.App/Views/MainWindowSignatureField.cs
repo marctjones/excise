@@ -53,13 +53,13 @@ internal sealed class MainWindowSignatureField
         {
             new MenuItem
             {
-                Header = "Place My _Signature",
+                Header = Strings.PlaceMySignature3_Menu,
                 IsEnabled = viewModel.CanAnnotateContent,
                 Command = ReactiveCommand.CreateFromTask(() => viewModel.PlaceSignatureInFieldAsync(pageNumber, field)),
             },
             new MenuItem
             {
-                Header = "Sign with _Certificate...",
+                Header = Strings.SignWithCertificate_Menu,
                 Command = ReactiveCommand.CreateFromTask(() => viewModel.SignDocumentAsync(field.FullName)),
             },
         },

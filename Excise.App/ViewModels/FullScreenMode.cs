@@ -37,7 +37,7 @@ internal sealed class FullScreenMode : ViewModelBase
             return;
         IsOn = !IsOn;
         if (IsOn)
-            _toastService.ShowInfo($"Press Esc or {Key} to leave full screen");
+            _toastService.ShowInfo(UiText.Format(Strings.PressEscOrToLeaveFull, Key));
     }
 
     private static string Key => CommandShortcutPolicy.GetDisplayText(

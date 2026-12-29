@@ -147,10 +147,9 @@ internal sealed class SearchedTermRedaction
 
             var missing = _notFound[term];
             if (missing.Count > 0)
-                warnings.Add($"{missing.Count} marked {(missing.Count == 1 ? "match" : "matches")} of “{term.Text}”, on " +
-                    $"{Pages(missing)}, {(missing.Count == 1 ? "was" : "were")} not found where marked and not removed.");
+                warnings.Add(UiText.Plural(nameof(Strings.MarkedMatchesOfOnWereNot_Other), missing.Count, term.Text, Pages(missing)));
             foreach (var page in _typed.Where(t => t.Term == term))
-                warnings.Add($"Text you added on page {page.PageNumber} holds “{term.Text}”. Redaction does not remove added text.");
+                warnings.Add(UiText.Format(Strings.TextYouAddedOnPageHolds, page.PageNumber, term.Text));
             if (outcome == null) continue;
 
             var failed = outcome.FailedPages.ToList();
@@ -180,13 +179,13 @@ internal sealed class SearchedTermRedaction
         var pictures = ImageTextCoverage.PagesThatMayHoldImageText(_document)
             .Where(p => pagesGoingOut == null || pagesGoingOut.Contains(p - 1)).ToList();
         if (pictures.Count > 0)
-            notes.Add($"Text inside pictures was not searched. {Capital(Pages(pictures))} {(pictures.Count == 1 ? "has" : "have")} pictures.");
+            notes.Add(UiText.Plural(nameof(Strings.TextInsidePicturesWasNotSearched_Other), pictures.Count, RedactionReviewFinder.PageList(pictures.Distinct().ToList())));
         // #1715: with the spacing kept, the gap is as wide as what was in it. The other settings close it, or
         // leave a gap that is not as wide as the text was.
         if (!_redaction.CloseWidth)
-            notes.Add("The spacing of the lines was kept, so the size of a gap can hint at how long the removed text was.");
+            notes.Add(Strings.TheSpacingOfTheLinesWas);
         else if (_redaction.Width == WidthPolicy.QuantizeGap)
-            notes.Add("Gaps were rounded up, so the size of one can still hint roughly at how long the removed text was.");
+            notes.Add(Strings.GapsWereRoundedUpSoThe);
         return notes;
     }
 
@@ -194,8 +193,6 @@ internal sealed class SearchedTermRedaction
     internal static string Pages(IEnumerable<int> pages)
     {
         var distinct = pages.Distinct().Order().ToList();
-        return $"{(distinct.Count == 1 ? "page" : "pages")} {RedactionReviewFinder.PageList(distinct)}";
+        return UiText.Plural(nameof(Strings.Pages4_Other), distinct.Count, RedactionReviewFinder.PageList(distinct));
     }
-
-    private static string Capital(string text) => char.ToUpperInvariant(text[0]) + text[1..];
 }

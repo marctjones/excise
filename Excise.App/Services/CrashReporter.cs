@@ -24,7 +24,7 @@ namespace Excise.App.Services;
 /// </remarks>
 internal sealed class CrashReporter
 {
-    internal const string UiErrorTitle = "Something went wrong";
+    internal static string UiErrorTitle => Strings.SomethingWentWrong;
     private const int ReportsKept = 20;
 
     private readonly ILogger _logger;
@@ -67,9 +67,9 @@ internal sealed class CrashReporter
         if (!Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             return false;
 
-        var where = report is null ? "The details are in the log." : $"A report was saved to {report}.";
+        var where = report is null ? Strings.TheDetailsAreInTheLog : UiText.Format(Strings.AReportWasSavedTo, report);
         _notifyUser?.Invoke(UiErrorTitle,
-            $"{ex.Message} {where} Save your work and restart excise if anything looks wrong.");
+            UiText.Format(Strings.SaveYourWorkAndRestartExcise, ex.Message, where));
         return true;
     }
 

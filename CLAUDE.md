@@ -52,6 +52,9 @@ unless Marc asks for the full run. The tag is the one package build.
 - Redaction engine: `Excise.Core/Redaction/`. The app's `Services/RedactionService.cs` only calls it.
 - Content streams: `Excise.Core/Content/`. Text extraction: `Excise.Core/Text/`.
 - App: XAML in `Views/`, state and commands in `ViewModels/`, logic in `Services/`.
+- Texts a person reads: `Excise.App/Localization/Strings.resx`; what the engine and the viewer say is in
+  `Excise.Core/Localization/Messages.resx`. Code uses `Strings.Name`, `UiText.Format` and `UiText.Plural`, XAML
+  `{x:Static l:Strings.Name}`. Text written into a PDF, logs and the command line stay English in the code.
 - Spacing and corners: use the scale at the top of `Excise.App/Styles/Sizes.axaml`. A panel sets one
   gap; items carry no margin, padding or corner numbers.
 - Design: `docs/architecture/README.md`. Redaction in depth: `REDACTION_AI_GUIDELINES.md`.

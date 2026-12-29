@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Excise.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
              x:Class="Excise.App.SingleView.SettingsSheet"
@@ -9,36 +10,36 @@
     <!-- The preferences that mean something on a phone (#2695), with their explanations as text: a finger shows no tooltip. -->
     <ScrollViewer>
         <StackPanel Classes="dialog-body" Spacing="16">
-            <TextBlock Classes="dialog-title" Text="Settings" AutomationProperties.HeadingLevel="1"/>
+            <TextBlock Classes="dialog-title" Text="{x:Static l:Strings.Settings}" AutomationProperties.HeadingLevel="1"/>
             <StackPanel Spacing="4">
-                <TextBlock Classes="field-label" Text="Appearance"/>
+                <TextBlock Classes="field-label" Text="{x:Static l:Strings.Appearance}"/>
                 <ComboBox Classes="enum-labels" MinHeight="48" HorizontalAlignment="Stretch"
                           ItemsSource="{Binding AppearanceOptions}" SelectedItem="{Binding SelectedAppearance}"
-                          AutomationProperties.Name="Appearance"/>
-                <TextBlock Classes="help" Text="For the bars and panels. Dark Pages, in More, is for the pages."/>
+                          AutomationProperties.Name="{x:Static l:Strings.Appearance}"/>
+                <TextBlock Classes="help" Text="{x:Static l:Strings.ForTheBarsAndPanelsDark}"/>
             </StackPanel>
             <CheckBox IsChecked="{Binding RunFormCalc}" MinHeight="48"
-                      AutomationProperties.Name="Run form calculations and scripts"
-                      AutomationProperties.HelpText="Some forms work out their own totals and show the fields that apply. Their scripts can't reach anything outside the form.">
+                      AutomationProperties.Name="{x:Static l:Strings.RunFormCalculationsAndScripts}"
+                      AutomationProperties.HelpText="{x:Static l:Strings.SomeFormsWorkOutTheirOwn}">
                 <StackPanel Spacing="2">
-                    <TextBlock Text="Run form calculations and scripts"/>
-                    <TextBlock Classes="help" Text="Some forms work out their own totals and show the fields that apply. Their scripts can't reach anything outside the form."/>
+                    <TextBlock Text="{x:Static l:Strings.RunFormCalculationsAndScripts}"/>
+                    <TextBlock Classes="help" Text="{x:Static l:Strings.SomeFormsWorkOutTheirOwn}"/>
                 </StackPanel>
             </CheckBox>
             <CheckBox IsChecked="{Binding EnforceDocumentRestrictions}" MinHeight="48"
-                      AutomationProperties.Name="Enforce document restrictions"
-                      AutomationProperties.HelpText="Refuse copying or editing when a document's author restricted it.">
+                      AutomationProperties.Name="{x:Static l:Strings.EnforceDocumentRestrictions}"
+                      AutomationProperties.HelpText="{x:Static l:Strings.RefuseCopyingOrEditingWhenA}">
                 <StackPanel Spacing="2">
-                    <TextBlock Text="Enforce document restrictions"/>
-                    <TextBlock Classes="help" Text="Refuse copying or editing when a document's author restricted it."/>
+                    <TextBlock Text="{x:Static l:Strings.EnforceDocumentRestrictions}"/>
+                    <TextBlock Classes="help" Text="{x:Static l:Strings.RefuseCopyingOrEditingWhenA}"/>
                 </StackPanel>
             </CheckBox>
             <CheckBox IsChecked="{Binding KeepUnsavedWork}" MinHeight="48"
-                      AutomationProperties.Name="Keep unsaved work"
-                      AutomationProperties.HelpText="Changes that you have not saved come back if the app is ended. They are kept on this device only.">
+                      AutomationProperties.Name="{x:Static l:Strings.KeepUnsavedWork}"
+                      AutomationProperties.HelpText="{x:Static l:Strings.ChangesThatYouHaveNotSaved}">
                 <StackPanel Spacing="2">
-                    <TextBlock Text="Keep unsaved work"/>
-                    <TextBlock Classes="help" Text="Changes that you have not saved come back if the app is ended. They are kept on this device only."/>
+                    <TextBlock Text="{x:Static l:Strings.KeepUnsavedWork}"/>
+                    <TextBlock Classes="help" Text="{x:Static l:Strings.ChangesThatYouHaveNotSaved}"/>
                 </StackPanel>
             </CheckBox>
         </StackPanel>

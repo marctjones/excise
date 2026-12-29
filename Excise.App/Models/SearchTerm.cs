@@ -44,12 +44,12 @@ internal sealed record SearchTerm(
         get
         {
             var rules = new List<string>();
-            if (CaseSensitive) rules.Add("match case");
-            if (WholeWord) rules.Add("whole words");
-            if (!HyphenAsSpace) rules.Add("exact hyphens");
-            if (ClosedCompounds) rules.Add("without spaces");
-            if (!IgnoreAccents) rules.Add("exact accents");
-            if (WordForms) rules.Add("word forms");
+            if (CaseSensitive) rules.Add(Strings.MatchCase);
+            if (WholeWord) rules.Add(Strings.WholeWords2);
+            if (!HyphenAsSpace) rules.Add(Strings.ExactHyphens);
+            if (ClosedCompounds) rules.Add(Strings.WithoutSpaces);
+            if (!IgnoreAccents) rules.Add(Strings.ExactAccents);
+            if (WordForms) rules.Add(Strings.WordForms);
             return string.Join(", ", rules);
         }
     }

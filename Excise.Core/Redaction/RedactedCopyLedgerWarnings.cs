@@ -19,10 +19,7 @@ internal static class RedactedCopyLedgerWarnings
         if (uncheckableAlt > 0)
         {
             work.Warnings.Add(
-                $"Carrier structure-tree /Alt: {uncheckableAlt} alternate-text element(s) " +
-                "have no link to the content they describe, so they could NOT be " +
-                "checked — read them before sharing this copy, or use the maximum output " +
-                "profile to drop them.");
+                MessageText.Format(Messages.CarrierStructureTreeAltAlternateText, uncheckableAlt));
         }
 
         // #1751: a width-closing policy that could not close a line says so.

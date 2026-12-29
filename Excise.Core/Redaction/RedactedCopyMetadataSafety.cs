@@ -54,7 +54,7 @@ internal static class RedactedCopyMetadataSafety
         {
             work.AddFailure(
                 RedactedCopySafetyFailureStage.MetadataScrub,
-                "Metadata scrub could not be completed.");
+                Messages.MetadataScrubCouldNotBeCompleted);
         }
     }
 
@@ -73,7 +73,7 @@ internal static class RedactedCopyMetadataSafety
         {
             work.AddFailure(
                 RedactedCopySafetyFailureStage.MetadataInspection,
-                "XMP metadata could not be inspected before scrub.");
+                Messages.XMPMetadataCouldNotBeInspected);
             return false;
         }
     }

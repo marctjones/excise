@@ -67,13 +67,13 @@ internal static class EditingStateText
         state switch
         {
             RedactionIndicatorState.Marked =>
-                $"{Count(marked, "area", "areas")} marked for redaction, not yet removed",
+                UiText.Plural(nameof(Strings.AreasMarkedForRedactionNotYet_Other), marked),
             RedactionIndicatorState.AppliedNotSaved =>
-                $"{Count(appliedNotSaved, "redaction", "redactions")} applied, not yet saved to a file",
+                UiText.Plural(nameof(Strings.RedactionsAppliedNotYetSavedTo_Other), appliedNotSaved),
             RedactionIndicatorState.RedactedCopySaved when lastOutput is not null =>
                 lastOutput.SourcePreserved
-                    ? $"Redacted copy: {Path.GetFileName(lastOutput.OutputPath)}; original {Path.GetFileName(lastOutput.SourcePath)} not changed"
-                    : $"Redacted copy saved over the original: {Path.GetFileName(lastOutput.OutputPath)}",
+                    ? UiText.Format(Strings.RedactedCopyOriginalNotChanged, Path.GetFileName(lastOutput.OutputPath), Path.GetFileName(lastOutput.SourcePath))
+                    : UiText.Format(Strings.RedactedCopySavedOverTheOriginal, Path.GetFileName(lastOutput.OutputPath)),
             _ => string.Empty,
         };
 
@@ -92,9 +92,9 @@ internal static class EditingStateText
         state switch
         {
             ChangesIndicatorState.SaveFailed => saveFailure ?? string.Empty,
-            ChangesIndicatorState.Unsaved => $"{Count(unsavedEdits, "unsaved change", "unsaved changes")}",
+            ChangesIndicatorState.Unsaved => UiText.Plural(nameof(Strings.UnsavedChanges2_Other), unsavedEdits),
             ChangesIndicatorState.SavedCopy when lastOutput is not null =>
-                $"Saved copy: {Path.GetFileName(lastOutput.OutputPath)}; original {Path.GetFileName(lastOutput.SourcePath)} not changed",
+                UiText.Format(Strings.SavedCopyOriginalNotChanged, Path.GetFileName(lastOutput.OutputPath), Path.GetFileName(lastOutput.SourcePath)),
             _ => string.Empty,
         };
 
@@ -109,6 +109,4 @@ internal static class EditingStateText
         var comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), comparison);
     }
-
-    private static string Count(int n, string singular, string plural) => $"{n} {(n == 1 ? singular : plural)}";
 }

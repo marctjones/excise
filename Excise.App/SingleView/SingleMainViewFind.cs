@@ -52,7 +52,7 @@ internal sealed class SingleMainViewFind
     internal void OnFindTypingFinished(object? sender, EventArgs e) => _view.Viewer.Focus();
 
     internal void OnFindOptionsRequested(object? sender, EventArgs e) =>
-        _ = _view.Panels.CreateSheet("Find options", new FindOptions()).ShowAsync<object?>();
+        _ = _view.Panels.CreateSheet(Strings.FindOptions, new FindOptions()).ShowAsync<object?>();
 
     internal void OnSideFindClicked(object? sender, RoutedEventArgs e)
     {

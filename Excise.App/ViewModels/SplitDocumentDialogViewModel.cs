@@ -40,9 +40,7 @@ internal sealed class SplitDocumentDialogViewModel : ReactiveObject
 
     public bool HasOutline { get; }
 
-    public string Summary => PageCount == 1
-        ? $"{DocumentName} has 1 page."
-        : $"{DocumentName} has {PageCount} pages.";
+    public string Summary => UiText.Plural(nameof(Strings.HasPages_Other), PageCount, DocumentName);
 
     public SplitDocumentMode Mode
     {
@@ -114,9 +112,9 @@ internal sealed class SplitDocumentDialogViewModel : ReactiveObject
         SplitDocumentMode.Single => Files(PageCount),
         SplitDocumentMode.Every when PagesPerFile is { } n && n >= 1 =>
             Files((int)Math.Ceiling(PageCount / (double)n)),
-        SplitDocumentMode.Every => "Enter how many pages go in each file.",
-        SplitDocumentMode.Bookmarks => "Makes one file for each top-level entry in the Outline.",
-        _ => BoundaryError ?? (Boundaries() is { Length: > 0 } b ? Files(1 + b.Count(i => i > 0)) : "Enter the pages that start a new file."),
+        SplitDocumentMode.Every => Strings.EnterHowManyPagesGoIn,
+        SplitDocumentMode.Bookmarks => Strings.MakesOneFileForEachTop,
+        _ => BoundaryError ?? (Boundaries() is { Length: > 0 } b ? Files(1 + b.Count(i => i > 0)) : Strings.EnterThePagesThatStartA),
     };
 
     public bool HasError => Mode == SplitDocumentMode.Boundaries && BoundaryError != null;
@@ -154,9 +152,9 @@ internal sealed class SplitDocumentDialogViewModel : ReactiveObject
             foreach (var part in BoundaryText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
                 if (!int.TryParse(part, out var page))
-                    return $"“{part}” isn't a page number.";
+                    return UiText.Format(Strings.IsntAPageNumber, part);
                 if (page < 1 || page > PageCount)
-                    return $"There is no page {page}; the document has {PageCount}.";
+                    return UiText.Format(Strings.ThereIsNoPageTheDocument, page, PageCount);
             }
             return null;
         }
@@ -168,7 +166,7 @@ internal sealed class SplitDocumentDialogViewModel : ReactiveObject
             .Select(p => int.Parse(p, System.Globalization.CultureInfo.InvariantCulture) - 1)
             .Distinct().Order().ToArray();
 
-    private static string Files(int count) => count == 1 ? "Makes 1 file." : $"Makes {count} files.";
+    private static string Files(int count) => UiText.Plural(nameof(Strings.MakesFiles_Other), count);
 
     private void RaiseOutcome()
     {

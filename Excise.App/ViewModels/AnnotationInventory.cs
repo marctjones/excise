@@ -58,9 +58,7 @@ internal sealed class AnnotationInventory : ViewModelBase
     /// </summary>
     public string? RedactMarkNotice => RedactMarkCount <= 0
         ? null
-        : $"This document contains {RedactMarkCount} redaction mark" +
-          (RedactMarkCount == 1 ? "" : "s") +
-          " that have not been applied. excise does not apply them for you.";
+        : UiText.Plural(nameof(Strings.ThisDocumentContainsRedactionMarksThat_Other), RedactMarkCount);
 
     /// <summary>
     /// Read the document again after an edit. Milliseconds for a thousand pages once they are loaded,

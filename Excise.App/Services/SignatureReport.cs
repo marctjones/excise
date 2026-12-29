@@ -60,18 +60,18 @@ internal sealed record CheckedSignature(SignatureVerificationResult Result, Sign
     {
         get
         {
-            var certificate = Result.SealedBy != null ? "the seal's certificate"
-                : Signer is { } name ? $"{name}'s certificate" : "the signer's certificate";
+            var certificate = Result.SealedBy != null ? Strings.TheSealsCertificate
+                : Signer is { } name ? UiText.Format(Strings.SCertificate, name) : Strings.TheSignersCertificate;
             if (Result.IsForAnotherPurpose)
-                return $"{certificate} was not issued for {(Result.IsTimestamp ? "timestamps" : "signing documents")}";
+                return Result.IsTimestamp ? UiText.Format(Strings.WasNotIssuedForTimestamps, certificate) : UiText.Format(Strings.WasNotIssuedForSigningDocuments, certificate);
             if (Result is { IsCertificateCancelled: true, Cancellation.CancelledOn: { } cancelled })
-                return string.Create(CultureInfo.CurrentCulture, $"{certificate} was cancelled by its issuer on {cancelled.ToLocalTime():d}");
+                return UiText.Format(Strings.WasCancelledByItsIssuerOn, certificate, cancelled.ToLocalTime());
             var expired = Result.ExpiredOn is { } date
-                ? string.Create(CultureInfo.CurrentCulture, $"expired on {date.ToLocalTime():d}") : null;
+                ? UiText.Format(Strings.ExpiredOn, date.ToLocalTime()) : null;
             if (expired != null && Result.IsIssuerRecognised)
-                return Result.IsIssuerExpired ? $"the certificate of the issuer of {certificate} {expired}" : $"{certificate} {expired}";
-            var unknown = $"this computer does not recognise who issued {certificate}";
-            return expired == null || Result.IsIssuerExpired ? unknown : $"{unknown}, which {expired}";
+                return Result.IsIssuerExpired ? UiText.Format(Strings.TheCertificateOfTheIssuerOf, certificate, expired) : $"{certificate} {expired}";
+            var unknown = UiText.Format(Strings.ThisComputerDoesNotRecogniseWho, certificate);
+            return expired == null || Result.IsIssuerExpired ? unknown : UiText.Format(Strings.Which, unknown, expired);
         }
     }
 
@@ -85,11 +85,12 @@ internal sealed record CheckedSignature(SignatureVerificationResult Result, Sign
             if (!changes.BreaksLimit && !isLocked)
                 return "";
             // A name is only given as a fact when the certificate is recognised.
-            var by = changes.LimitedBy != null && changes.LimitedBy != Signer ? "An earlier signer"
-                : Result.State == SignatureVerificationState.ValidTrusted && Signer is { } name ? name : "The signer";
+            var by = changes.LimitedBy != null && changes.LimitedBy != Signer ? Strings.AnEarlierSigner
+                : Result.State == SignatureVerificationState.ValidTrusted && Signer is { } name ? name : Strings.TheSigner;
             return changes.Limit == ChangeLimit.FillingAndSigning
-                ? $"{by} allowed only filling in and signing, but something else was added."
-                : $"{by} allowed no changes after signing, but {(isLocked ? "someone signed the file again" : "something was added")}.";
+                ? UiText.Format(Strings.AllowedOnlyFillingInAndSigning, by)
+                : isLocked ? UiText.Format(Strings.AllowedNoChangesAfterSigningBut, by)
+                : UiText.Format(Strings.AllowedNoChangesAfterSigningButSomethingWas, by);
         }
     }
 
@@ -101,48 +102,51 @@ internal sealed record CheckedSignature(SignatureVerificationResult Result, Sign
             var isSeal = Result.SealedBy != null;
             var intact = (isSeal, Result.CoversWholeDocument || (isSeal && Result.IsFollowedOnlyByEvidence)) switch
             {
-                (false, true) => "The file has not changed since signing",
-                (false, false) => "What was signed has not changed",
-                (true, true) => $"The file has not changed since {Signer} sealed it",
-                (true, false) => $"What {Signer} sealed has not changed",
+                (false, true) => Strings.TheFileHasNotChangedSince,
+                (false, false) => Strings.WhatWasSignedHasNotChanged,
+                (true, true) => UiText.Format(Strings.TheFileHasNotChangedSinceSealedIt, Signer),
+                (true, false) => UiText.Format(Strings.WhatSealedHasNotChanged, Signer),
             };
-            var doubt = Result.State == SignatureVerificationState.ValidTrusted ? "" : $", and {Doubt}";
-            var after = isSeal ? $"after {Signer} sealed it" : "after this signature";
+            var doubt = Result.State == SignatureVerificationState.ValidTrusted ? "" : UiText.Format(Strings.And, Doubt);
+            var after = isSeal ? UiText.Format(Strings.AfterSealedIt, Signer) : Strings.AfterThisSignature;
             var sentence = Finding switch
             {
                 SignatureFinding.Confirmed or SignatureFinding.FilledInAsAllowed or SignatureFinding.FilledInUnasked
                     when isSeal => $"{intact}.",
                 // An earlier signer's part is intact, but the file has the later signatures in it too.
                 SignatureFinding.Confirmed or SignatureFinding.FilledInAsAllowed or SignatureFinding.FilledInUnasked
-                    when !Result.CoversWholeDocument => "What was signed has not changed.",
-                SignatureFinding.Confirmed => "Not changed since signing.",
+                    when !Result.CoversWholeDocument => Strings.WhatWasSignedHasNotChanged2,
+                SignatureFinding.Confirmed => Strings.NotChangedSinceSigning,
                 SignatureFinding.CertificateExpired or SignatureFinding.CertificateCancelled
                     or SignatureFinding.SignerNotConfirmed or SignatureFinding.NotForSigning =>
-                    $"{intact}, but {Doubt}.",
+                    UiText.Format(Strings.But, intact, Doubt),
                 SignatureFinding.SignedThoughLocked => $"{intact}{doubt}.",
                 SignatureFinding.BoxAddedByNext =>
-                    $"The next signer added a signature box {after}{doubt}. Check that the box hides nothing.",
+                    UiText.Format(Strings.TheNextSignerAddedASignature, after, doubt),
                 SignatureFinding.AnswerChangedByNext => $"{intact}{doubt}.",
                 SignatureFinding.AddedToBeforeNext =>
-                    $"Something was added to the file {after} and before the next signature{doubt}.",
-                SignatureFinding.AddedTo => $"Something was added to the file {after}{doubt}.",
+                    UiText.Format(Strings.SomethingWasAddedToTheFile, after, doubt),
+                SignatureFinding.AddedTo => UiText.Format(Strings.SomethingWasAddedToTheFile2, after, doubt),
                 SignatureFinding.DoesNotMatch =>
-                    $"The file changed after {Signer ?? "it"} {(Signer == null ? "was signed" : "signed it")}, or the signature is damaged.",
-                _ => $"Excise could not check it: {Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(Result.StatusMessage).TrimEnd('.')}.",
+                    Signer == null ? Strings.TheFileChangedAfterItWas
+                    : UiText.Format(Strings.TheFileChangedAfterSignedIt, Signer),
+                _ => UiText.Format(Strings.ExciseCouldNotCheckIt, Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(Result.StatusMessage).TrimEnd('.')),
             };
-            return string.Join(' ', new[] { sentence, isSeal ? "The seal does not show who signed." : "", BrokenLimit, Answers("The next signer filled in", Result.BeforeNext.FilledIn),
-                Answers("The next signer changed", Result.BeforeNext.ChangedAnswers) }.Where(s => s.Length > 0));
+            return string.Join(' ', new[] { sentence, isSeal ? Strings.TheSealDoesNotShowWho : "", BrokenLimit, Answers(changed: false, Result.BeforeNext.FilledIn),
+                Answers(changed: true, Result.BeforeNext.ChangedAnswers) }.Where(s => s.Length > 0));
         }
     }
 
     private const int NamesShown = 5;
 
-    private static string Answers(string what, IReadOnlyList<string> fields)
+    private static string Answers(bool changed, IReadOnlyList<string> fields)
     {
         if (fields.Count == 0)
             return "";
         var names = string.Join(", ", fields.Take(NamesShown).Select(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay));
-        return fields.Count > NamesShown ? $"{what}: {names} and {fields.Count - NamesShown} more." : $"{what}: {names}.";
+        if (fields.Count > NamesShown)
+            names = UiText.Format(Strings.AndMore, names, fields.Count - NamesShown);
+        return changed ? UiText.Format(Strings.TheNextSignerChanged, names) : UiText.Format(Strings.TheNextSignerFilledIn, names);
     }
 }
 
@@ -197,72 +201,74 @@ internal sealed class SignatureReport
     private static (NoticeSeverity, string, string) Summarize(IReadOnlyList<CheckedSignature> signatures)
     {
         if (signatures.Count == 0)
-            return (NoticeSeverity.Informational, "No certificate signatures", "Nobody signed this file with a certificate.");
+            return (NoticeSeverity.Informational, Strings.NoCertificateSignatures, Strings.NobodySignedThisFileWithA);
 
         var people = signatures.Where(s => !s.Result.IsTimestamp).ToList();
         var worst = signatures.MaxBy(s => s.Finding)!;
         if (people.Count == 0 && worst.Finding == SignatureFinding.Confirmed)
-            return (NoticeSeverity.Success, "Dated by a timestamp service", worst.Sentence);
+            return (NoticeSeverity.Success, Strings.DatedByATimestampService, worst.Sentence);
         var isOne = people.Count <= 1;
         var signedBy = SignatureText.SignedBy(
-            people.Where(s => s.Result.SealedBy == null).Select(s => s.Signer ?? "someone").ToList(),
+            people.Where(s => s.Result.SealedBy == null).Select(s => s.Signer ?? Strings.Someone).ToList(),
             people.Select(s => s.Result.SealedBy).OfType<string>().ToList());
         var isOnlySealed = people.Count > 0 && people.All(s => s.Result.SealedBy != null);
         return worst.Finding switch
         {
             SignatureFinding.DoesNotMatch =>
-                (NoticeSeverity.Error, isOne ? "Signature does not match" : "A signature does not match", worst.Sentence),
+                (NoticeSeverity.Error, isOne ? Strings.SignatureDoesNotMatch : Strings.ASignatureDoesNotMatch, worst.Sentence),
             SignatureFinding.CouldNotCheck =>
-                (NoticeSeverity.Warning, isOne ? "Signature could not be checked" : "A signature could not be checked", worst.Sentence),
+                (NoticeSeverity.Warning, isOne ? Strings.SignatureCouldNotBeChecked : Strings.ASignatureCouldNotBeChecked, worst.Sentence),
             // A name is only given as a fact when the certificate is recognised.
             SignatureFinding.AddedTo =>
                 (NoticeSeverity.Warning,
                     signatures.Any(s => s.Finding == SignatureFinding.SignerNotConfirmed || s.Result.State != SignatureVerificationState.ValidTrusted)
-                        ? "Signed, then added to" : $"{signedBy}, then added to",
+                        ? Strings.SignedThenAddedTo : UiText.Format(Strings.ThenAddedTo, signedBy),
                     worst.Sentence),
             SignatureFinding.AddedToBeforeNext =>
                 (NoticeSeverity.Warning,
-                    IsEveryoneConfirmed(signatures) ? $"{signedBy}, added to in between" : "Signed, added to in between",
+                    IsEveryoneConfirmed(signatures) ? UiText.Format(Strings.AddedToInBetween, signedBy) : Strings.SignedAddedToInBetween,
                     BetweenSignatures(signatures, worst, (first, next) =>
-                        $"{first} signed an earlier version. The file was added to before {next} signed it. {worst.BrokenLimit}".TrimEnd())),
+                        UiText.Format(Strings.SignedAnEarlierVersionTheFile, first, next, worst.BrokenLimit).TrimEnd())),
             SignatureFinding.SignedThoughLocked =>
                 (NoticeSeverity.Warning,
-                    IsEveryoneConfirmed(signatures) ? $"{signedBy}, after the file was locked" : "Signed again after the file was locked",
+                    IsEveryoneConfirmed(signatures) ? UiText.Format(Strings.AfterTheFileWasLocked, signedBy) : Strings.SignedAgainAfterTheFileWas,
                     worst.Sentence),
             SignatureFinding.AnswerChangedByNext =>
                 (NoticeSeverity.Warning,
-                    IsEveryoneConfirmed(signatures) ? $"{signedBy}, with a changed answer" : "Signed, with a changed answer",
+                    IsEveryoneConfirmed(signatures) ? UiText.Format(Strings.WithAChangedAnswer, signedBy) : Strings.SignedWithAChangedAnswer,
                     BetweenSignatures(signatures, worst, (first, next) =>
-                        $"{next} changed {Count(worst.Result.BeforeNext.ChangedAnswers, "answer")} that {(worst.Result.BeforeNext.ChangedAnswers.Count == 1 ? "was" : "were")} there when {first} signed.")),
+                        UiText.Plural(nameof(Strings.ChangedAnswersThatWereThereWhen_Other), worst.Result.BeforeNext.ChangedAnswers.Count, next, first))),
             SignatureFinding.FilledInUnasked =>
                 (NoticeSeverity.Informational, signedBy, BetweenSignatures(signatures, worst, (first, next) =>
-                    $"{next} filled in {Count(worst.Result.BeforeNext.FilledIn, "field")} after {first} signed. {first}'s signature does not say whether that was allowed.")),
+                    UiText.Plural(nameof(Strings.FilledInFieldsAfterSignedS_Other), worst.Result.BeforeNext.FilledIn.Count, next, first))),
             SignatureFinding.FilledInAsAllowed =>
                 (NoticeSeverity.Success, signedBy, BetweenSignatures(signatures, worst, (_, next) =>
-                    $"{next} filled in {Count(worst.Result.BeforeNext.FilledIn, "field")} before signing, as allowed.")),
+                    UiText.Plural(nameof(Strings.FilledInFieldsBeforeSigningAs_Other), worst.Result.BeforeNext.FilledIn.Count, next))),
             SignatureFinding.BoxAddedByNext =>
                 (NoticeSeverity.Warning,
-                    IsEveryoneConfirmed(signatures) ? signedBy : "Signed, not every signer confirmed",
+                    IsEveryoneConfirmed(signatures) ? signedBy : Strings.SignedNotEverySignerConfirmed,
                     BetweenSignatures(signatures, worst, (first, next) =>
-                        $"{next}'s signature box was added after {first} signed. Check that it hides nothing.")),
+                        UiText.Format(Strings.SSignatureBoxWasAddedAfter, next, first))),
             SignatureFinding.CertificateExpired or SignatureFinding.CertificateCancelled =>
                 (NoticeSeverity.Warning,
-                    (isOnlySealed ? signedBy : "Signed")
-                        + (worst.Finding == SignatureFinding.CertificateExpired ? ", certificate expired" : ", certificate cancelled"),
-                    isOne ? worst.Sentence : $"The file has not changed since the last signature, but {worst.Doubt}."),
+                    (isOnlySealed, worst.Finding == SignatureFinding.CertificateExpired) switch
+                    {
+                        (true, true) => UiText.Format(Strings.CertificateExpired, signedBy),
+                        (true, false) => UiText.Format(Strings.CertificateCancelled, signedBy),
+                        (false, true) => Strings.SignedCertificateExpired,
+                        _ => Strings.SignedCertificateCancelled,
+                    },
+                    isOne ? worst.Sentence : UiText.Format(Strings.TheFileHasNotChangedSinceTheLast, worst.Doubt)),
             SignatureFinding.NotForSigning when !isOne =>
-                (NoticeSeverity.Warning, "Signed, not every signer confirmed",
-                    $"The file has not changed since the last signature, but {worst.Doubt}."),
+                (NoticeSeverity.Warning, Strings.SignedNotEverySignerConfirmed,
+                    UiText.Format(Strings.TheFileHasNotChangedSinceTheLast, worst.Doubt)),
             SignatureFinding.SignerNotConfirmed or SignatureFinding.NotForSigning =>
-                (NoticeSeverity.Warning, isOne ? "Signed, signer not confirmed" : "Signed, not every signer confirmed",
+                (NoticeSeverity.Warning, isOne ? Strings.SignedSignerNotConfirmed : Strings.SignedNotEverySignerConfirmed,
                     isOne ? worst.Sentence
-                        : "The file has not changed since the last signature, but this computer does not recognise who issued every certificate."),
+                        : Strings.TheFileHasNotChangedSinceTheLastSignatureButThis),
             _ => (NoticeSeverity.Success, signedBy, isOne || !signatures[^1].Result.CoversWholeDocument ? worst.Sentence : LastCoversAll),
         };
     }
-
-    private static string Count(IReadOnlyList<string> fields, string noun) =>
-        fields.Count == 1 ? $"1 {noun}" : $"{fields.Count} {noun}s";
 
     private static bool IsEveryoneConfirmed(IReadOnlyList<CheckedSignature> signatures) =>
         signatures.All(s => s.Result.State == SignatureVerificationState.ValidTrusted);
@@ -281,5 +287,5 @@ internal sealed class SignatureReport
             : first.Sentence;
     }
 
-    private const string LastCoversAll = "The last signature covers the whole file.";
+    private static string LastCoversAll => Strings.TheLastSignatureCoversTheWhole;
 }

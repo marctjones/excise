@@ -122,7 +122,7 @@ internal sealed class TypewriterEditorBox
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,
         };
-        ToolTip.SetTip(_deleteButton, "Delete typewriter text");
+        ToolTip.SetTip(_deleteButton, Messages.DeleteTypewriterText);
         _deleteButton.Click += (_, _) => _sink.DeleteRequested(operation);
         Grid.SetRowSpan(_deleteButton, 2);
         shell.Children.Add(_deleteButton);

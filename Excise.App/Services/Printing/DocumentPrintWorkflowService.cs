@@ -236,7 +236,7 @@ internal sealed class DocumentPrintWorkflowService
     {
         var pages = PaperPdf.Write(
             copy, stream, asImage,
-            pageStarted: number => status?.Report($"Preparing page {number} of {copy.PageCount} for printing…"),
+            pageStarted: number => status?.Report(UiText.Format(Strings.PreparingPageOfForPrinting, number, copy.PageCount)),
             encryption: encryption,
             cancellationToken: cancellationToken);
         for (var i = 0; i < pages.Count; i++)

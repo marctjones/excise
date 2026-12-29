@@ -54,14 +54,14 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
             return;
 
         // #642: /P bit 6 gates adding or modifying annotations.
-        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, "Adding a free-text annotation"))
+        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.AddingAFreeTextAnnotation))
         {
             return;
         }
 
         if (!_shapes.TryGetCurrentShapeContentRect(out var pageNumber, out var contentRect))
         {
-            _support.Toasts.ShowInfo("Drag a box on the page before adding a text box.");
+            _support.Toasts.ShowInfo(Strings.DragABoxOnThePage);
             return;
         }
 
@@ -121,7 +121,7 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
                 FitFreeTextRect(rect, contents.Trim()),
                 contents.Trim(),
                 FontSize: DefaultFreeTextFontSize),
-            "text box");
+            Strings.TextBox2);
     }
 
     /// <summary>The size of the text placed last, in points, while Excise is open.</summary>
@@ -146,11 +146,11 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
         sample.Pages.AddBlank(width, height);
         sample.AddFreeTextAnnotation(1, new PdfRectangle(0, 0, width, height), text, fontSize: size);
         var used = size;
-        return new PlacementRequest("text", SignaturePictures.ToPreview(sample.GetPage(1)), width, height,
+        return new PlacementRequest(Strings.Text2, SignaturePictures.ToPreview(sample.GetPage(1)), width, height,
             (page, rect) => _ = _support.CommitRectAnnotationAsync(
                 new AnnotationRectRequest(
                     AnnotationRectKind.FreeText, page, rect, text, text, FontSize: used, KeepUpright: true),
-                "text"))
+                Strings.Text2))
         {
             SizeUsed = (placed, _) => _placedTextSize = used = size * placed / width,
         };

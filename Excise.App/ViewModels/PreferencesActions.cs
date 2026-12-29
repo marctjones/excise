@@ -27,8 +27,8 @@ internal sealed class PreferencesActions
         // and always through the one path the old Save button used.
         preferencesViewModel.ApplyRequested = () => _vm.ApplySavedPreferences(preferencesViewModel);
         preferencesViewModel.ConfirmReset = () => _vm._dialogService.ShowConfirmAsync(
-            "Reset to Defaults",
-            "Restore every preference to its default, including the redaction profile and carrier policies? This takes effect at once.");
+            Strings.ResetToDefaults,
+            Strings.RestoreEveryPreferenceToItsDefault);
 
         if (_vm._dialogs.HasOwner)
         {

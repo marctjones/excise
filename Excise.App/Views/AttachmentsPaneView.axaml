@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Excise.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
              xmlns:models="using:Excise.App.Models"
@@ -16,7 +17,7 @@
         <Border Grid.Row="0" Classes="pane-header"
                 ToolTip.Tip="{Binding AttachmentsSummary}">
             <DockPanel>
-                <TextBlock Classes="pane-title" Text="Attachments"/>
+                <TextBlock Classes="pane-title" Text="{x:Static l:Strings.Attachments}"/>
                 <TextBlock Classes="caption" Text="{Binding AttachmentsCountText}"
                            HorizontalAlignment="Right"/>
             </DockPanel>
@@ -29,7 +30,7 @@
                  IsVisible="{Binding HasAttachments}"
                  Background="Transparent"
                  BorderThickness="0"
-                 AutomationProperties.Name="Attachments">
+                 AutomationProperties.Name="{x:Static l:Strings.Attachments}">
             <!-- The row container is what a screen reader lands
                  on, so it carries "name, size" (#1563). -->
             <ListBox.Styles>
@@ -57,24 +58,24 @@
         <WrapPanel Grid.Row="2" Classes="pane-actions"
                    IsVisible="{Binding HasAttachments}">
             <Button x:Name="SaveAttachmentButton" Classes="compact"
-                    Content="Save…"
+                    Content="{x:Static l:Strings.Save2}"
                     Command="{Binding SaveSelectedAttachmentCommand}"
                     IsEnabled="{Binding SelectedAttachment, Converter={x:Static ObjectConverters.IsNotNull}}"
                     access:CommandAccessibility.CommandId="document.saveAttachment"
-                    ToolTip.Tip="Save the selected attachment to a location you choose. excise never opens or runs attachments."
-                    AutomationProperties.Name="Save Attachment"/>
+                    ToolTip.Tip="{x:Static l:Strings.SaveTheSelectedAttachmentToA}"
+                    AutomationProperties.Name="{x:Static l:Strings.SaveAttachment}"/>
             <Button x:Name="SaveAllAttachmentsButton" Classes="compact"
-                    Content="Save All…"
+                    Content="{x:Static l:Strings.SaveAll}"
                     Command="{Binding SaveAllAttachmentsCommand}"
                     access:CommandAccessibility.CommandId="document.saveAllAttachments"
-                    ToolTip.Tip="Save every attachment into a folder you choose. Existing files are never overwritten."
-                    AutomationProperties.Name="Save All Attachments"/>
+                    ToolTip.Tip="{x:Static l:Strings.SaveEveryAttachmentIntoAFolder}"
+                    AutomationProperties.Name="{x:Static l:Strings.SaveAllAttachments}"/>
             <Button x:Name="RemoveAllAttachmentsButton" Classes="compact"
-                    Content="Remove All"
+                    Content="{x:Static l:Strings.RemoveAll}"
                     Command="{Binding RemoveAllAttachmentsCommand}"
                     access:CommandAccessibility.CommandId="document.removeAllAttachments"
-                    ToolTip.Tip="Strip the document's embedded files. Undoable; save afterwards to keep the change."
-                    AutomationProperties.Name="Remove All Attachments"/>
+                    ToolTip.Tip="{x:Static l:Strings.StripTheDocumentsEmbeddedFilesUndoable}"
+                    AutomationProperties.Name="{x:Static l:Strings.RemoveAllAttachments}"/>
         </WrapPanel>
     </Grid>
 </UserControl>

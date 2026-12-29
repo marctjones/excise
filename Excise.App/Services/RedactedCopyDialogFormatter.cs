@@ -11,24 +11,24 @@ internal sealed class RedactedCopyDialogFormatter
     /// <summary>The report for a new file another command redacted (#2561): the open document stays as it was.</summary>
     /// <summary>The window's title: never "Success" when a marked area was left as it was (#2661), or when a kept attachment may still hold the text (#2764).</summary>
     public static string Title(RedactedCopySafetyReport report) =>
-        report.SkippedRedactionAreaCount > 0 ? "Some Areas Were Not Redacted"
-        : !report.AttachmentsScrubbed && report.AttachmentResults.Any(file => !file.IsClean) ? "Check the Attachments"
-        : "Success";
+        report.SkippedRedactionAreaCount > 0 ? Strings.SomeAreasWereNotRedacted
+        : !report.AttachmentsScrubbed && report.AttachmentResults.Any(file => !file.IsClean) ? Strings.CheckTheAttachments
+        : Strings.Success;
 
     public string FormatNewFile(string savedPath, RedactedCopySafetyReport report) =>
-        Format(savedPath, report, "Redacted file saved to:",
-            "The open document is not changed, and its marked areas are still pending.");
+        Format(savedPath, report, Strings.RedactedFileSavedTo,
+            Strings.TheOpenDocumentIsNotChanged);
 
     /// <param name="sourcePath">The file the redactions were applied to. Null keeps the
     /// sentence callers relied on before #1989, which assumed a separate output.</param>
     public string Format(string savedPath, RedactedCopySafetyReport report, string? sourcePath = null) =>
-        Format(savedPath, report, "Redacted PDF saved to:",
+        Format(savedPath, report, Strings.RedactedPDFSavedTo,
             // #1989: say what became of the original, from the paths, not by assumption.
             sourcePath is not null && Excise.App.ViewModels.EditingStateText.SamePath(savedPath, sourcePath)
-                ? "The redacted copy replaced the original file. Document reloaded."
+                ? Strings.TheRedactedCopyReplacedTheOriginal
                 : sourcePath is not null
-                    ? $"Original file not changed, so it still contains everything: {sourcePath}. Document reloaded."
-                    : "Original file preserved. Document reloaded.");
+                    ? UiText.Format(Strings.OriginalFileNotChangedSoIt, sourcePath)
+                    : Strings.OriginalFilePreservedDocumentReloaded);
 
     private static string Format(string savedPath, RedactedCopySafetyReport report, string heading, string original)
     {
@@ -39,8 +39,8 @@ internal sealed class RedactedCopyDialogFormatter
         if (report.SkippedRedactionAreaCount is > 0 and var skipped)
         {
             lines.Add(skipped == 1
-                ? "1 marked area was not redacted. Its content is still in this file."
-                : $"{skipped} marked areas were not redacted. Their content is still in this file.");
+                ? Strings.N1MarkedAreaWasNotRedacted
+                : UiText.Format(Strings.MarkedAreasWereNotRedactedTheir, skipped));
             lines.Add(string.Empty);
         }
         lines.AddRange(
@@ -54,36 +54,36 @@ internal sealed class RedactedCopyDialogFormatter
         AddSearchedTerms(lines, report);
         lines.AddRange(
         [
-            "Verification report:",
-            $"- Content removal: {FormatContentVerification(report)}",
-            $"- Metadata scrub: {FormatMetadataScrub(report)}",
-            $"- Embedded files: {FormatEmbeddedFiles(report)}",
-            $"- Hidden text audit: {FormatHiddenTextAudit(report)}",
-            $"- Raster redaction audit: {FormatRasterRedactionAudit(report)}",
+            Strings.VerificationReport,
+            UiText.Format(Strings.ContentRemoval, FormatContentVerification(report)),
+            UiText.Format(Strings.MetadataScrub, FormatMetadataScrub(report)),
+            UiText.Format(Strings.EmbeddedFiles, FormatEmbeddedFiles(report)),
+            UiText.Format(Strings.HiddenTextAudit, FormatHiddenTextAudit(report)),
+            UiText.Format(Strings.RasterRedactionAudit, FormatRasterRedactionAudit(report)),
         ]);
 
         // #1574: the XFA form is removed whole; say so, the form behaves
         // differently in Acrobat afterwards.
         foreach (var xfa in report.XfaRemovals ?? Array.Empty<string>())
-            lines.Add($"- XFA form: {xfa}");
+            lines.Add(UiText.Format(Strings.XFAForm, xfa));
 
         // #1586: what the output profile removed WITHOUT a term match — every
         // script, a hidden layer, the thumbnails. The user did not ask for each
         // of these individually, so the report is the only place they learn it
         // happened; a silent removal reads as "the tool mangled my document".
-        lines.Add($"- Output profile: {report.Profile}");
+        lines.Add(UiText.Format(Strings.OutputProfile2, report.Profile));
         foreach (var removal in report.Removals)
-            lines.Add($"  - removed {removal}");
+            lines.Add("  " + UiText.Format(Strings.Removed, removal));
 
         lines.Add(string.Empty);
         lines.Add(report.ReviewedTerms.Count > 0
-            ? "Apart from the searched text, removed text is not repeated in this report."
-            : "Removed text is not repeated in this report.");
+            ? Strings.ApartFromTheSearchedTextRemoved
+            : Strings.RemovedTextIsNotRepeatedIn);
 
         if (report.Warnings.Count > 0)
         {
             lines.Add(string.Empty);
-            lines.Add("Warnings:");
+            lines.Add(Strings.Warnings);
             // #2057: survivors and refusals first; the per-line width notes become one
             // summary line. The report itself still holds every one of them.
             lines.AddRange(RedactionNoteSummary.Condense(report.Warnings).Select(warning => $"- {warning}"));
@@ -100,20 +100,20 @@ internal sealed class RedactedCopyDialogFormatter
     {
         foreach (var outcome in report.ReviewedTerms)
         {
-            lines.Add($"Removed {Matches(outcome.Removed)} of “{outcome.Term}”.");
+            lines.Add(UiText.Format(Strings.RemovedOf, Matches(outcome.Removed), outcome.Term));
             if (outcome.LeftPages.Count > 0)
-                lines.Add($"- You left {Matches(outcome.LeftPages.Count)}, on {SearchedTermRedaction.Pages(outcome.LeftPages)}.");
+                lines.Add(UiText.Format(Strings.YouLeftOn, Matches(outcome.LeftPages.Count), SearchedTermRedaction.Pages(outcome.LeftPages)));
             if (outcome.FailedPages.Count > 0)
-                lines.Add($"- Could not remove {Matches(outcome.FailedPages.Count)}, on {SearchedTermRedaction.Pages(outcome.FailedPages)}.");
+                lines.Add(UiText.Format(Strings.CouldNotRemoveOn, Matches(outcome.FailedPages.Count), SearchedTermRedaction.Pages(outcome.FailedPages)));
             if (outcome.LostPages.Count > 0)
-                lines.Add($"- {Matches(outcome.LostPages.Count)} you left could not be kept, on {SearchedTermRedaction.Pages(outcome.LostPages)}.");
+                lines.Add(UiText.Format(Strings.YouLeftCouldNotBeKept, Matches(outcome.LostPages.Count), SearchedTermRedaction.Pages(outcome.LostPages)));
             var split = outcome.Report.HyphenatedCandidates.Select(c => (c.PageNumber, Text: c.ToString()))
                 .Concat(outcome.Report.WordWrapCandidates.Select(c => (c.PageNumber, Text: c.ToString()))).Distinct();
             foreach (var (page, text) in split)
-                lines.Add($"- Check page {page}: {text} may be the same text split across lines. It was not removed.");
+                lines.Add(UiText.Format(Strings.CheckPageMayBeTheSame, page, text));
             if (outcome.LeftPages.Count == 0 && outcome.FailedPages.Count == 0 && outcome.RestatedCount == 0
                 && report.RemainingTermCount == 0)
-                lines.Add($"- Excise no longer finds “{outcome.Term}” in the pages of this copy.");
+                lines.Add(UiText.Format(Strings.ExciseNoLongerFindsInThe, outcome.Term));
         }
 
         if (report.ReviewedTerms.Count == 0) return;
@@ -121,7 +121,7 @@ internal sealed class RedactedCopyDialogFormatter
         lines.Add(string.Empty);
     }
 
-    private static string Matches(int count) => count == 1 ? "1 match" : $"{count} matches";
+    private static string Matches(int count) => UiText.Plural(nameof(Strings.Matches2_Other), count);
 
     private static string FormatContentVerification(RedactedCopySafetyReport report) =>
         report.ContentVerificationStatus switch
@@ -129,18 +129,18 @@ internal sealed class RedactedCopyDialogFormatter
             // #2569: the lines about each searched text say which and where.
             RedactedContentVerificationStatus.Verified when report.ReviewedTerms.Count > 0 =>
                 report.ReviewedTerms.Any(t => t.LeftPages.Count > 0)
-                    ? "verified; removed text no longer appears in extracted text, except the matches you left"
-                    : "verified; removed text no longer appears in extracted text",
+                    ? Strings.VerifiedRemovedTextNoLongerAppears
+                    : Strings.VerifiedRemovedTextNoLongerAppearsInExtracted,
             RedactedContentVerificationStatus.Warning when report.ReviewedTerms.Count > 0 =>
-                "needs manual review; see the searched text above and any warnings",
+                Strings.NeedsManualReviewSeeTheSearched,
             RedactedContentVerificationStatus.Verified =>
-                $"verified {report.CheckedTermCount} captured selection preview(s) no longer appear in extracted text",
+                UiText.Format(Strings.VerifiedCapturedSelectionPreviewSNo, report.CheckedTermCount),
             RedactedContentVerificationStatus.Warning =>
-                $"{report.RemainingTermCount} captured selection preview(s) still appear in extracted text",
+                UiText.Format(Strings.CapturedSelectionPreviewSStillAppear, report.RemainingTermCount),
             _ when report.RequestedTermCount == 0 =>
-                "not checked; no captured selection previews were available",
+                Strings.NotCheckedNoCapturedSelectionPreviews,
             _ =>
-                "not checked; captured previews were too short for reliable matching"
+                Strings.NotCheckedCapturedPreviewsWereToo
         };
 
     /// <summary>
@@ -155,19 +155,18 @@ internal sealed class RedactedCopyDialogFormatter
     private static string FormatMetadataScrub(RedactedCopySafetyReport report)
     {
         if (report.FailedStages.Contains(RedactedCopySafetyFailureStage.MetadataScrub))
-            return "failed; see warnings";
+            return Strings.FailedSeeWarnings;
         if (!report.MetadataScrubbed)
-            return "not requested";
+            return Strings.NotRequested;
 
         var xmp = report switch
         {
             { PdfAIdentificationPreserved: true } =>
-                "XMP metadata removed except the PDF/A identification (pdfaid), which says that " +
-                "the file is PDF/A",
-            { HadXmpMetadata: true } => "XMP metadata removed",
-            _ => "no XMP metadata found",
+                Strings.XMPMetadataRemovedExceptThePDF,
+            { HadXmpMetadata: true } => Strings.XMPMetadataRemoved,
+            _ => Strings.NoXMPMetadataFound,
         };
-        return $"{report.InfoFieldsScrubbed} Info field(s) removed; {xmp}";
+        return UiText.Format(Strings.InfoFieldSRemoved, report.InfoFieldsScrubbed, xmp);
     }
 
     /// <summary>
@@ -180,44 +179,45 @@ internal sealed class RedactedCopyDialogFormatter
         if (report.FailedStages.Contains(RedactedCopySafetyFailureStage.AttachmentInspection) ||
             report.FailedStages.Contains(RedactedCopySafetyFailureStage.AttachmentScrub))
         {
-            return "not fully verified; see warnings";
+            return Strings.NotFullyVerifiedSeeWarnings;
         }
 
         var files = report.AttachmentResults;
         if (!report.AttachmentsScrubbed)
         {
             if (files.Count == 0)
-                return "kept (the document has none)";
+                return Strings.KeptTheDocumentHasNone;
             var notClean = files.Count(f => !f.IsClean);
-            return $"{files.Count} kept" +
-                   (notClean > 0 ? $", {notClean} NOT checked or not clean — see warnings" : "") +
-                   ": " + string.Join("; ", files);
+            return notClean > 0
+                ? UiText.Format(Strings.KeptNOTCheckedOrNotClean, files.Count, notClean, string.Join("; ", files))
+                : UiText.Format(Strings.Kept, files.Count, string.Join("; ", files));
         }
 
         var stillThere = files.Count(f => !f.IsClean);
         return files.Count == 0
-            ? "none found"
-            : (stillThere > 0 ? $"{files.Count} found, {stillThere} NOT fully removed — see warnings: " : $"{files.Count} removed: ")
-              + string.Join("; ", files.Select(f =>
-                f.SizeBytes is { } size ? $"{f.Name} ({size:N0} bytes)" : f.Name));
+            ? Strings.NoneFound
+            : stillThere > 0 ? UiText.Format(Strings.FoundNOTFullyRemovedSeeWarnings, files.Count, stillThere, Names())
+            : UiText.Format(Strings.Removed2, files.Count, Names());
+
+        string Names() => string.Join("; ", files.Select(f => f.SizeBytes is { } size ? UiText.Format(Strings.Bytes, f.Name, size) : f.Name));
     }
 
     private static string FormatHiddenTextAudit(RedactedCopySafetyReport report) =>
         report.HiddenTextAuditStatus switch
         {
-            RedactedContentVerificationStatus.Verified => "no structurally hidden text found",
+            RedactedContentVerificationStatus.Verified => Strings.NoStructurallyHiddenTextFound,
             RedactedContentVerificationStatus.Warning =>
-                $"{report.HiddenTextFindingCount} finding(s) need manual review",
-            _ => "not checked"
+                UiText.Format(Strings.FindingSNeedManualReview, report.HiddenTextFindingCount),
+            _ => Strings.NotChecked
         };
 
     private static string FormatRasterRedactionAudit(RedactedCopySafetyReport report) =>
         report.RasterRedactionAuditStatus switch
         {
             RedactedContentVerificationStatus.Verified =>
-                "no raster image content remains in redaction areas",
+                Strings.NoRasterImageContentRemainsIn,
             RedactedContentVerificationStatus.Warning =>
-                $"{report.RemainingRasterOverlapCount} raster image invocation(s) need manual review",
-            _ => "not checked"
+                UiText.Format(Strings.RasterImageInvocationSNeedManual, report.RemainingRasterOverlapCount),
+            _ => Strings.NotChecked
         };
 }

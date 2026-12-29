@@ -41,33 +41,34 @@ internal sealed class ShapeAnnotationActions
     /// </summary>
     private async Task AddShapeFromDragAsync(
         string kind,
+        string name,
         AnnotationRectKind annotationKind)
     {
         if (!_support.Documents.IsDocumentLoaded)
             return;
 
         // #642: /P bit 6 gates adding or modifying annotations.
-        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, $"Adding a {kind} annotation"))
+        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, UiText.Format(Strings.AddingAAnnotation, name)))
         {
             return;
         }
 
         if (!TryGetCurrentShapeContentRect(out var pageNumber, out var contentRect))
         {
-            _support.Toasts.ShowInfo($"Drag a box on the page before adding a {kind.ToLowerInvariant()}.");
+            _support.Toasts.ShowInfo(UiText.Format(Strings.DragABoxOnThePageBeforeAdding, name));
             return;
         }
 
         await _support.CommitRectAnnotationAsync(
             new AnnotationRectRequest(annotationKind, pageNumber, contentRect, kind),
-            kind.ToLowerInvariant());
+            name);
     }
 
     public Task AddSquareAnnotationFromDragAsync() =>
-        AddShapeFromDragAsync("Square", AnnotationRectKind.Square);
+        AddShapeFromDragAsync("Square", Strings.Square, AnnotationRectKind.Square);
 
     public Task AddCircleAnnotationFromDragAsync() =>
-        AddShapeFromDragAsync("Circle", AnnotationRectKind.Circle);
+        AddShapeFromDragAsync("Circle", Strings.Circle, AnnotationRectKind.Circle);
 
     /// <summary>
     /// Shape annotations (#912) come from a DRAG. Until #1792's follow-up this

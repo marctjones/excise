@@ -54,11 +54,11 @@ internal sealed class SigningRules
         get
         {
             if (_permission == NoChanges)
-                return $"{Start(_permissionBy)} locked this file when signing. Nobody can add a signature.";
+                return MessageText.Format(Messages.LockedThisFileWhenSigningNobody, Start(_permissionBy));
             if (EmptyFields.Count > 0 || NewFieldName != null)
                 return null;
             var by = _permission != null ? _permissionBy : _locks.Find(l => l.LocksNewFields)?.By;
-            return $"This file has no empty signature field, and {Middle(by)} allowed no new ones.";
+            return MessageText.Format(Messages.ThisFileHasNoEmptySignature, Middle(by));
         }
     }
 
@@ -68,9 +68,9 @@ internal sealed class SigningRules
         if (Refusal is { } refusal)
             return refusal;
         if (LockOn(fieldName) is { } fieldLock)
-            return $"{Start(fieldLock.By)} locked this signature field when signing.";
+            return MessageText.Format(Messages.LockedThisSignatureFieldWhenSigning, Start(fieldLock.By));
         return _permission != null && !_fieldNames.Contains(fieldName)
-            ? $"{Start(_permissionBy)} allowed no new signature fields. Sign one of the empty ones."
+            ? MessageText.Format(Messages.AllowedNoNewSignatureFieldsSign, Start(_permissionBy))
             : null;
     }
 
@@ -90,9 +90,9 @@ internal sealed class SigningRules
     internal string? RefusalToFill(string fieldName)
     {
         if (_permission == NoChanges)
-            return $"{Start(_permissionBy)} locked this file when signing.";
+            return MessageText.Format(Messages.LockedThisFileWhenSigning, Start(_permissionBy));
         return LockOn(fieldName) is { } fieldLock
-            ? $"{Start(fieldLock.By)} locked this field when signing."
+            ? MessageText.Format(Messages.LockedThisFieldWhenSigning, Start(fieldLock.By))
             : null;
     }
 
@@ -114,7 +114,7 @@ internal sealed class SigningRules
             }
 
             var signer = SignerName.Of(document, signature);
-            signers.Add(signer ?? "Someone");
+            signers.Add(Start(signer));
             ReadReferences(document, signature, signer);
             if (Dictionary(document, field, "Lock") is { } fieldLock)
             {
@@ -206,9 +206,9 @@ internal sealed class SigningRules
     private static int? Number(PdfDocument document, PdfDictionary owner, string key) =>
         document.Resolve(owner.GetOptional(key) ?? PdfNull.Instance) is PdfInteger number ? (int)number.Value : null;
 
-    private static string Start(string? signer) => signer ?? "Someone";
+    private static string Start(string? signer) => signer ?? Messages.Someone;
 
-    private static string Middle(string? signer) => signer ?? "the signer";
+    private static string Middle(string? signer) => signer ?? Messages.TheSigner;
 
     private sealed record FieldLock(string Action, IReadOnlyList<string> Names, string? By)
     {

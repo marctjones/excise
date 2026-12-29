@@ -79,14 +79,14 @@ internal sealed class CertificateSigningActions
     {
         if (_documentService.GetCurrentDocument() == null)
         {
-            _toastService.ShowWarning("Open a document before signing");
+            _toastService.ShowWarning(Strings.OpenADocumentBeforeSigning);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(_host.WorkingFilePath) || !File.Exists(_host.WorkingFilePath))
         {
-            _toastService.ShowWarning("Save the document before signing",
-                "A signature covers the bytes on disk, so the file must exist first.");
+            _toastService.ShowWarning(Strings.SaveTheDocumentBeforeSigning,
+                Strings.ASignatureCoversTheBytesOn);
             return;
         }
 
@@ -110,8 +110,8 @@ internal sealed class CertificateSigningActions
                 Enum.TryParse<SignatureShows>(settings.SignatureShows, out var shows) ? shows : SignatureShows.NameAndDate,
                 picture, isNew, HasBox: isNew || box != null,
                 signers.Count == 0 ? null : signers.Count == 1
-                    ? $"{signers[0]}'s signature will stay valid."
-                    : "The signatures in this file will stay valid.",
+                    ? UiText.Format(Strings.SSignatureWillStayValid, signers[0])
+                    : Strings.TheSignaturesInThisFileWill,
                 emptyBoxesLeft));
             await _dialogs.ShowDialogAsync(dialog);
             if (!dialog.WantsNew)
@@ -119,7 +119,7 @@ internal sealed class CertificateSigningActions
             if (await _certificates.CreateAsync() is { } made)
             {
                 if (made.IsInstallFailed)
-                    _toastService.ShowWarning("New certificate", _certificates.Describe(made));
+                    _toastService.ShowWarning(Strings.NewCertificate3, _certificates.Describe(made));
                 settings = _settingsStore.Load();
             }
         }
@@ -179,7 +179,7 @@ internal sealed class CertificateSigningActions
         var box = plan.Box(DateTimeOffset.Now);
         var (width, height) = box.SizeFor(Math.Clamp(textSize, SignatureBox.ReadableTextSize, 72));
         return _host.BeginPlacementAsync(
-            new PlacementRequest("certificate signature", box.Preview(), width, height,
+            new PlacementRequest(Strings.CertificateSignature, box.Preview(), width, height,
                 (page, rect) => Signing = FinishSigningAsync(plan, (page, rect), (page, rect)))
             {
                 StartAt = startAt,
@@ -208,8 +208,8 @@ internal sealed class CertificateSigningActions
                 var (width, height) = page.Rotation is 90 or 270
                     ? (shown.Rect.Height, shown.Rect.Width) : (shown.Rect.Width, shown.Rect.Height);
                 var size = plan.Box(DateTimeOffset.Now).TextSizeIn(width, height);
-                if (size < SignatureBox.ReadableTextSize && !await _dialogService.ShowConfirmAsync("Too Small to Read",
-                        "The text in this signature box will be too small to read. The signature is valid all the same. Sign anyway?"))
+                if (size < SignatureBox.ReadableTextSize && !await _dialogService.ShowConfirmAsync(Strings.TooSmallToRead,
+                        Strings.TheTextInThisSignatureBox))
                 {
                     if (place != null)
                     {
@@ -232,7 +232,7 @@ internal sealed class CertificateSigningActions
         catch (Exception ex)
         {
             _logger.LogError(ex, "Signing failed for {Input}", plan.InputPath);
-            _toastService.ShowError("Signing failed", ex.Message);
+            _toastService.ShowError(Strings.SigningFailed, ex.Message);
         }
 #pragma warning restore CA1031
         finally
@@ -247,8 +247,8 @@ internal sealed class CertificateSigningActions
     {
         if (_host.WorkingFilePath == plan.InputPath && _host.EditRevision == plan.EditRevision && _fileState.PendingRedactionsCount == 0)
             return WarnedThatFileChangedOnDisk();
-        _toastService.ShowWarning("The document changed while you were signing",
-            "Choose Sign with Certificate again, so that your signature covers what you see.");
+        _toastService.ShowWarning(Strings.TheDocumentChangedWhileYouWere,
+            Strings.ChooseSignWithCertificateAgainSo);
         return true;
     }
 
@@ -260,8 +260,8 @@ internal sealed class CertificateSigningActions
     {
         if (_documentService.GetCurrentDocument()?.SourceFileState is not { } opened || !opened.HasChangedOnDisk())
             return false;
-        _toastService.ShowWarning("Another program changed this file",
-            "Your signature would cover a version you haven't seen. Open the file again, then sign it.");
+        _toastService.ShowWarning(Strings.AnotherProgramChangedThisFile,
+            Strings.YourSignatureWouldCoverAVersion);
         return true;
     }
 
@@ -272,7 +272,7 @@ internal sealed class CertificateSigningActions
         {
             var path = await _filePicker.SaveFileAsync(new SaveFileRequest
             {
-                Title = "Save Signed Copy",
+                Title = Strings.SaveSignedCopy,
                 DefaultExtension = "pdf",
                 SuggestedFileName = SuggestSignedFilename(_host.SuggestionPath),
                 Filters = [FilePickerFilters.Pdf],
@@ -281,8 +281,8 @@ internal sealed class CertificateSigningActions
                 return null;
             if (!PdfDocumentLifetime.PathsReferToSameFile(path, inputPath))
                 return path;
-            await _dialogService.ShowMessageAsync("Choose Another Name",
-                "The signed copy is a new file, so that you keep the unsigned one. Give it another name or folder.");
+            await _dialogService.ShowMessageAsync(Strings.ChooseAnotherName,
+                Strings.TheSignedCopyIsANew);
         }
     }
 
@@ -315,8 +315,8 @@ internal sealed class CertificateSigningActions
             // Edits left on screen would raise the question about unsaved changes, so opening waits for a click.
             var opens = !_fileState.HasUnsavedChanges;
             _toastService.ShowSuccess(
-                signedBy.Count > 1 ? $"{SignatureText.SignedBy(signedBy)}. The last signature covers the whole file" : "Document signed",
-                $"Signed copy written to {Path.GetFileName(outputPath)}",
+                signedBy.Count > 1 ? UiText.Format(Strings.TheLastSignatureCoversTheWholeFile, SignatureText.SignedBy(signedBy)) : Strings.DocumentSigned,
+                UiText.Format(Strings.SignedCopyWrittenTo, Path.GetFileName(outputPath)),
                 opens ? null : ToastService.ToastAction.Open(outputPath, _host.OpenSavedFileAsync));
             if (opens)
                 await _host.OpenSavedFileAsync(outputPath);
@@ -325,7 +325,7 @@ internal sealed class CertificateSigningActions
         {
             // Rewriting the file would break the signatures in it, so there is nothing else to offer.
             _logger.LogWarning(ex, "Could not add a signature to {Input}", plan.InputPath);
-            _toastService.ShowError("Excise can't add a signature to this file without rewriting it", ex.Message);
+            _toastService.ShowError(Strings.ExciseCantAddASignatureTo, ex.Message);
         }
     }
 
@@ -338,15 +338,15 @@ internal sealed class CertificateSigningActions
     {
         if (_fileState.PendingRedactionsCount > 0 || _fileState.AppliedRedactionsCount > 0)
         {
-            _toastService.ShowWarning("Finish redacting before signing",
-                "Save the redacted copy, then sign that one. A signature on this file would cover the text you marked.");
+            _toastService.ShowWarning(Strings.FinishRedactingBeforeSigning,
+                Strings.SaveTheRedactedCopyThenSign);
             return null;
         }
 
         if (_documentService.GetCurrentDocument() is { IsEncrypted: true })
         {
-            _toastService.ShowWarning("Excise can't sign a password-protected file",
-                "Save an unprotected copy first, then sign that one.");
+            _toastService.ShowWarning(Strings.ExciseCantSignAPasswordProtected,
+                Strings.SaveAnUnprotectedCopyFirstThen);
             return null;
         }
 
@@ -361,26 +361,26 @@ internal sealed class CertificateSigningActions
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Could not read the signatures of {Input}", _host.WorkingFilePath);
-            _toastService.ShowError("Excise can't sign this file", ex.Message);
+            _toastService.ShowError(Strings.ExciseCantSignThisFile, ex.Message);
             return null;
         }
 #pragma warning restore CA1031
 
         if (rules.Refusal is { } refusal)
         {
-            _toastService.ShowWarning("This file can't be signed again", refusal);
+            _toastService.ShowWarning(Strings.ThisFileCantBeSignedAgain, refusal);
             return null;
         }
         // A form's only empty box is the one to sign; with several, the user says which by clicking it.
         var field = fieldName ?? (rules.EmptyFields is [var only] ? only : rules.NewFieldName);
         if (field == null)
         {
-            _toastService.ShowInfo("Click the signature box to sign in", "This file has several, and allows no new ones.");
+            _toastService.ShowInfo(Strings.ClickTheSignatureBoxToSign, Strings.ThisFileHasSeveralAndAllows);
             return null;
         }
         if (rules.RefusalToSign(field) is { } fieldRefusal)
         {
-            _toastService.ShowWarning("This box can't be signed", fieldRefusal);
+            _toastService.ShowWarning(Strings.ThisBoxCantBeSigned, fieldRefusal);
             return null;
         }
 
@@ -389,10 +389,10 @@ internal sealed class CertificateSigningActions
         {
             if (rules.Signers.Count == 0)
             {
-                const string message = "A certificate signature covers the saved file. Without saving, your changes are not in the signed copy.";
+                var message = Strings.ACertificateSignatureCoversTheSaved;
                 var decision = _fileState.SaveRoute == SaveRoute.AskToReplaceOriginal
-                    ? await _dialogService.AskToSaveOriginalAsync("Unsaved Changes", message) // #2614
-                    : await _dialogService.ShowUnsavedChangesAsync("Unsaved Changes", message, "Save and Continue");
+                    ? await _dialogService.AskToSaveOriginalAsync(Strings.UnsavedChanges, message) // #2614
+                    : await _dialogService.ShowUnsavedChangesAsync(Strings.UnsavedChanges, message, Strings.SaveAndContinue);
                 switch (decision)
                 {
                     case UnsavedChangesDecision.Save:
@@ -416,16 +416,16 @@ internal sealed class CertificateSigningActions
             {
                 (answers, _) = _host.AnswersForSignedFile();
             }
-            if (rules.Signers.Count > 0 && answers == null && !await _dialogService.ShowConfirmAsync("Unsaved Changes",
-                    $"Saving these edits would break {SignatureText.SignatureOf(rules.Signers)}. Sign without them?"))
+            if (rules.Signers.Count > 0 && answers == null && !await _dialogService.ShowConfirmAsync(Strings.UnsavedChanges,
+                    UiText.Format(Strings.SavingTheseEditsWouldBreakSign, SignatureText.SignatureOf(rules.Signers))))
                 return null;
         }
 
         if (isBroken)
         {
-            var choice = await _dialogService.ChooseAsync("A Signature Does Not Match",
-                "The file changed after it was signed, or a signature in it is damaged. Your signature would not repair that.",
-                ["Show the details first", "Sign anyway"], defaultIndex: 0, "Continue");
+            var choice = await _dialogService.ChooseAsync(Strings.ASignatureDoesNotMatch2,
+                Strings.TheFileChangedAfterItWasSignedOr,
+                [Strings.ShowTheDetailsFirst, Strings.SignAnyway], defaultIndex: 0, Strings.Continue);
             if (choice == 0)
                 await _notice.ShowDetailsAsync();
             if (choice != 1)
@@ -476,8 +476,8 @@ internal sealed class CertificateSigningActions
 
         var signers = SigningRules.For(_documentService.GetCurrentDocument()!).Signers;
         var confirmed = await _dialogService.ShowConfirmAsync(
-            "This Document Is Signed",
-            $"{reason} Saving will break {SignatureText.SignatureOf(signers)}. Save anyway?".TrimStart());
+            Strings.ThisDocumentIsSigned,
+            UiText.Format(Strings.SavingWillBreakSaveAnyway, reason, SignatureText.SignatureOf(signers)).TrimStart());
         if (confirmed)
             _hasWarnedAboutSignedDocumentThisSession = true;
         return (confirmed, null);

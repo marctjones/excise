@@ -232,7 +232,7 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
         await _outgoing.FinishTyping();
         var revision = _host.ContentRevision;
         ShowReport(null);
-        var work = Begin("Checking the document…");
+        var work = Begin(Strings.CheckingTheDocument);
         try
         {
             using var copy = await _outgoing.PrepareAsync(MarkedAreasDecision.Keep);
@@ -254,7 +254,7 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
         {
             _logger.LogError(ex, "The check for hidden content failed");
             if (IsCurrent(work))
-                _toastService.ShowError("Could not check for hidden content", ex.Message);
+                _toastService.ShowError(Strings.CouldNotCheckForHiddenContent, ex.Message);
         }
 #pragma warning restore CA1031
         finally
@@ -314,22 +314,24 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
         if (report.PagesNotFullyChecked is { Count: > 0 } pages)
         {
             const int most = 10;
-            var list = string.Join(", ", pages.Take(most)) + (pages.Count > most ? $" and {pages.Count - most} more" : "");
-            notes.Add(pages.Count == 1
-                ? $"Page {list} could not be read in full, so it may hold more."
-                : $"These pages could not be read in full, so they may hold more: {list}.");
+            var list = FirstPages(pages, most);
+            notes.Add(UiText.Plural(nameof(Strings.ThesePagesCouldNotBeRead_Other), pages.Count, list));
         }
         if (!report.IsFileFullyChecked)
-            notes.Add("The file is damaged. Its attachments, scripts and details could not all be read.");
+            notes.Add(Strings.TheFileIsDamagedItsAttachments);
         if (report.UncheckedDrawing is { Count: > 0 } skipped)
         {
             const int most = 10;
-            var list = string.Join(", ", skipped.Take(most)) + (skipped.Count > most ? $" and {skipped.Count - most} more" : "");
-            notes.Add(skipped.Count == 1
-                ? $"Page {list} draws text in a tiling pattern, a soft mask or a Type 3 font. That text was not checked."
-                : $"These pages draw text in a tiling pattern, a soft mask or a Type 3 font. That text was not checked: {list}.");
+            var list = FirstPages(skipped, most);
+            notes.Add(UiText.Plural(nameof(Strings.ThesePagesDrawTextInA_Other), skipped.Count, list));
         }
         return notes.Count == 0 ? null : string.Join(Environment.NewLine, notes);
+    }
+
+    private static string FirstPages(IReadOnlyList<int> pages, int most)
+    {
+        var list = string.Join(", ", pages.Take(most));
+        return pages.Count > most ? UiText.Format(Strings.AndMore, list, pages.Count - most) : list;
     }
 
     /// <summary>The document or its undo steps changed.</summary>
@@ -374,8 +376,7 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
     public bool HasSeveralPlaces => Finding is { Places.Count: > 1 };
 
     public string PlaceText => Finding is { } finding && HasSeveralPlaces
-        ? string.Create(CultureInfo.CurrentCulture,
-            $"Page {finding.Places[_placeIndex].PageNumber}, place {_placeIndex + 1} of {finding.Places.Count}")
+        ? UiText.Format(Strings.PagePlaceOf, finding.Places[_placeIndex].PageNumber, _placeIndex + 1, finding.Places.Count)
         : string.Empty;
 
     /// <summary>The viewer should scroll this place into view.</summary>
@@ -450,11 +451,11 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
         if (_host.MarkForRedaction(places) is not { } added)
             return;
         if (added == 0)
-            _toastService.ShowInfo("Already marked for redaction");
+            _toastService.ShowInfo(Strings.AlreadyMarkedForRedaction);
         else
             _toastService.ShowSuccess(
-                added == 1 ? "1 area marked for redaction" : $"{added} areas marked for redaction",
-                "Nothing is removed until you choose Apply Redactions.");
+                UiText.Plural(nameof(Strings.AreasMarkedForRedaction_Other), added),
+                Strings.NothingIsRemovedUntilYouChoose);
     }
 
     // ── Saving a cleaned copy (#2688) ─────────────────────────────────
@@ -480,7 +481,7 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
     /// <summary>Ask where, then write a copy without the ticked kinds. The open document and its file stay as they are.</summary>
     internal async Task SaveCleanedCopyAsync()
     {
-        if (!CanSave || !_host.EnsureDocumentPermission(DocumentAction.ModifyContents, "Removing hidden content"))
+        if (!CanSave || !_host.EnsureDocumentPermission(DocumentAction.ModifyContents, Strings.RemovingHiddenContent))
             return;
 
         var choices = Ticked().ToHashSet();
@@ -493,7 +494,7 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
             var source = _documentService.CurrentFilePath;
             var path = await _outgoing.PickNewFileAsync(() => _filePicker.SaveFileAsync(new SaveFileRequest
             {
-                Title = "Save Cleaned Copy",
+                Title = Strings.SaveCleanedCopy2,
                 DefaultExtension = "pdf",
                 SuggestedFileName = SuggestedName(source),
                 SuggestedStartDirectory = FormFieldActions.SuggestedStartDirectoryOf(source ?? string.Empty),
@@ -502,7 +503,7 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
             if (path == null || IsBusy)
                 return;
 
-            work = Begin("Making the cleaned copy…");
+            work = Begin(Strings.MakingTheCleanedCopy);
             using var copy = await _outgoing.PrepareAsync(decision);
             if (copy == null)
                 return;
@@ -522,19 +523,19 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
             work = null;
 
             await _outgoing.ReportAsync(copy, path);
-            await _dialogService.ShowMessageAsync("Cleaned Copy Saved", ResultMessage(path, cleaned, certification));
-            _toastService.ShowSuccess("Cleaned copy saved", Path.GetFileName(path),
+            await _dialogService.ShowMessageAsync(Strings.CleanedCopySaved, ResultMessage(path, cleaned, certification));
+            _toastService.ShowSuccess(Strings.CleanedCopySaved2, Path.GetFileName(path),
                 ToastService.ToastAction.Open(path, _host.OpenSavedFileAsync));
         }
         catch (OperationCanceledException)
         {
-            _toastService.ShowInfo("Stopped. No copy was saved.");
+            _toastService.ShowInfo(Strings.StoppedNoCopyWasSaved);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Could not save a cleaned copy");
-            _toastService.ShowError("The cleaned copy was not saved", ex.Message);
+            _toastService.ShowError(Strings.TheCleanedCopyWasNotSaved, ex.Message);
         }
 #pragma warning restore CA1031
         finally
@@ -551,20 +552,20 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
     internal static string ResultMessage(string path, CleanedCopy cleaned, IReadOnlyList<string> certification)
     {
         var text = new StringBuilder();
-        text.AppendLine(CultureInfo.CurrentCulture, $"Saved to {path}");
+        text.AppendLine(UiText.Format(Strings.SavedTo, path));
 
-        Section("Removed", cleaned.Removals.Where(r => r.Found > r.Left)
+        Section(Strings.Removed3, cleaned.Removals.Where(r => r.Found > r.Left)
             .Select(r => $"{HiddenContentWords.FullTitle(r.Choice)}: {r.Found - r.Left}"));
 
         var still = cleaned.StillThere.Findings.Select(HiddenContentChoices.For)
             .GroupBy(c => c).OrderBy(g => g.Key is { } choice ? (int)choice : -1);
-        Section("Still in the copy", still.Select(g => $"{HiddenContentWords.FullTitle(g.Key)}: {g.Count()}"
-            + (g.Key == null ? " (mark it for redaction to remove it)"
-                : cleaned.Removals.Any(r => r.Choice == g.Key) ? " (could not be removed)" : "")));
+        Section(Strings.StillInTheCopy, still.Select(g => $"{HiddenContentWords.FullTitle(g.Key)}: {g.Count()}"
+            + (g.Key == null ? (" " + Strings.MarkItForRedactionToRemove)
+                : cleaned.Removals.Any(r => r.Choice == g.Key) ? (" " + Strings.CouldNotBeRemoved) : "")));
 
         const int most = 8;
-        Section("Could not be removed", cleaned.NotRemoved.Take(most).Select(r => $"{Capital(r.Carrier)}: {r.RefusedReason}")
-            .Concat(cleaned.NotRemoved.Count > most ? [$"and {cleaned.NotRemoved.Count - most} more"] : []));
+        Section(Strings.CouldNotBeRemoved2, cleaned.NotRemoved.Take(most).Select(r => $"{Capital(r.Carrier)}: {r.RefusedReason}")
+            .Concat(cleaned.NotRemoved.Count > most ? [UiText.Format(Strings.AndMore2, cleaned.NotRemoved.Count - most)] : []));
 
         if (cleaned.SignaturesRemoved > 0)
             Paragraph(SignatureText.RemovedFromCopy(cleaned.SignaturesRemoved));
@@ -572,7 +573,7 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
             Paragraph(line);
         if (NotesOf(cleaned.StillThere) is { } notes)
             Paragraph(notes);
-        Paragraph("Text inside pictures was not checked.");
+        Paragraph(Strings.TextInsidePicturesWasNotChecked);
         return text.ToString().TrimEnd();
 
         void Section(string title, IEnumerable<string> lines)

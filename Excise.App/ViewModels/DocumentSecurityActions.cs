@@ -95,11 +95,11 @@ internal sealed class DocumentSecurityActions
         // Open button can be pressed.
         await _host.ShowSecurityDialogAsync(dialogViewModel);
         if (savedPath != null)
-            ShowSaved("Document Security", savedPath);
+            ShowSaved(Strings.DocumentSecurity, savedPath);
     }
 
     private void ShowSaved(string title, string path) =>
-        _toastService.ShowSuccess(title, $"Saved to {Path.GetFileName(path)}",
+        _toastService.ShowSuccess(title, UiText.Format(Strings.SavedTo, Path.GetFileName(path)),
             ToastService.ToastAction.Open(path, _host.OpenSavedFileAsync));
 
     /// <summary>
@@ -111,7 +111,7 @@ internal sealed class DocumentSecurityActions
     internal async Task<string?> ApplySecurityWithPickerAsync(
         string? userPassword, string? ownerPassword, int permissions)
     {
-        return await PickAndWriteAsync("Save Protected PDF As", "_protected", document =>
+        return await PickAndWriteAsync(Strings.SaveProtectedPDFAs, "_protected", document =>
             Protection(document, userPassword, ownerPassword, PdfEncryptionAlgorithm.Aes256, permissions));
     }
 
@@ -165,13 +165,12 @@ internal sealed class DocumentSecurityActions
     internal async Task<string?> RemoveProtectionWithPickerAsync()
     {
         var confirmed = await _dialogService.ShowConfirmAsync(
-            "Remove Password Protection",
-            "This saves an unprotected copy of the document. Anyone with the file will be able to open it " +
-            "without a password. Continue?");
+            Strings.RemovePasswordProtection,
+            Strings.ThisSavesAnUnprotectedCopyOf);
         if (!confirmed)
             return null;
 
-        return await PickAndWriteAsync("Save Unprotected PDF As", "_unprotected", protection: null);
+        return await PickAndWriteAsync(Strings.SaveUnprotectedPDFAs, "_unprotected", protection: null);
     }
 
     /// <summary>
@@ -206,7 +205,7 @@ internal sealed class DocumentSecurityActions
 
         var outputPath = await RemoveRestrictionsWithPickerAsync();
         if (outputPath != null)
-            ShowSaved("Restrictions removed", outputPath);
+            ShowSaved(Strings.RestrictionsRemoved, outputPath);
     }
 
     /// <summary>
@@ -220,13 +219,13 @@ internal sealed class DocumentSecurityActions
         if (document == null || !document.IsEncrypted)
             return null;
 
-        var confirmed = await _dialogService.ShowConfirmAsync("Remove Restrictions", RemoveRestrictionsMessage(document.Permissions));
+        var confirmed = await _dialogService.ShowConfirmAsync(Strings.RemoveRestrictions2, RemoveRestrictionsMessage(document.Permissions));
         if (!confirmed)
             return null;
 
         // Marc decided on 2026-12-18 that the copy drops the open password too; the document is open, so
         // that password was already given.
-        return await PickAndWriteAsync("Save Unrestricted PDF As", "_unrestricted", protection: null);
+        return await PickAndWriteAsync(Strings.SaveUnrestrictedPDFAs, "_unrestricted", protection: null);
     }
 
     /// <summary>The confirmation: what stops being enforced, and that the copy has no password.</summary>
@@ -234,13 +233,12 @@ internal sealed class DocumentSecurityActions
     {
         var denied = DocumentRestrictions.Denied(permissions);
         var what = denied.Count == 0
-            ? "This document's author set no restrictions a reader enforces."
-            : $"This document's author restricted: {DocumentRestrictions.Describe(denied)}. The copy allows all of these.";
+            ? Strings.ThisDocumentsAuthorSetNoRestrictions
+            : UiText.Format(Strings.ThisDocumentsAuthorRestrictedTheCopy, DocumentRestrictions.Describe(denied));
         var password = HasOpenPassword
-            ? "The copy has no password and no encryption: anyone with the file can open it, without this document's open password."
-            : "The copy has no password and no encryption: anyone with the file can open it.";
-        return $"{what} {password} The open document is not changed.\n\n" +
-               "Only do this with documents you are entitled to print, copy and edit, such as your own. Continue?";
+            ? Strings.TheCopyHasNoPasswordAnd
+            : Strings.TheCopyHasNoPasswordAndNoEncryption;
+        return UiText.Format(Strings.TheOpenDocumentIsNotChangedOnlyDo, what, password);
     }
 
     internal string SuggestSecuredFileName(string suffix)

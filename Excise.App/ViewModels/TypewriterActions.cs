@@ -75,7 +75,7 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
             return;
 
         // Defence in depth for callers that bypass the mode toggle (#642).
-        if (!_host.EnsureDocumentPermission(DocumentAction.ModifyContents, "Adding text (typewriter)"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.ModifyContents, Strings.AddingTextTypewriter))
         {
             return;
         }
@@ -89,7 +89,7 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
             string.Empty,
             _style.BuildInspectorStyle());
 
-        RecordTypewriterEdit("Add text box", () =>
+        RecordTypewriterEdit(Strings.AddTextBox, () =>
         {
             TypewriterTextOperations.Add(created);
             RefreshTypewriterEditState();
@@ -106,7 +106,7 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
         if (operationIndex < 0 || TypewriterTextOperations[operationIndex].Text == text)
             return;
 
-        RecordTypewriterEdit("Edit text", () =>
+        RecordTypewriterEdit(Strings.EditText, () =>
         {
             var index = IndexOfTypewriterOperation(operationId);
             if (index < 0)
@@ -147,9 +147,8 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
             return;
 
         _toastService.ShowWarning(
-            "This text cannot be saved as typed",
-            $"The font '{font.BaseFont}' has no character for {listed}. Remove them, or saving " +
-            "will be refused rather than writing '?' in their place.");
+            Strings.ThisTextCannotBeSavedAs,
+            UiText.Format(Strings.TheFontHasNoCharacterFor, font.BaseFont, listed));
     }
 
     public void OnTypewriterTextBoundsChanged(Guid operationId, PdfRectangle rect, int pageNumber)
@@ -157,7 +156,7 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
         if (IndexOfTypewriterOperation(operationId) < 0)
             return;
 
-        RecordTypewriterEdit("Move text box", () =>
+        RecordTypewriterEdit(Strings.MoveTextBox, () =>
         {
             var index = IndexOfTypewriterOperation(operationId);
             if (index < 0)
@@ -174,7 +173,7 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
         if (IndexOfTypewriterOperation(operationId) < 0)
             return;
 
-        RecordTypewriterEdit("Delete text box", () =>
+        RecordTypewriterEdit(Strings.DeleteTextBox, () =>
         {
             var index = IndexOfTypewriterOperation(operationId);
             if (index < 0)
@@ -333,7 +332,7 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
         var discarded = TypewriterTextOperations.Count;
         // #1813: discarding unsaved edits is itself undoable, through the same snapshot memento the
         // other typewriter edits use, so a mis-click on the discard command cannot lose the work.
-        RecordTypewriterEdit("Discard type-over edits", ClearPendingTypewriterText);
+        RecordTypewriterEdit(Strings.DiscardTypeOverEdits, ClearPendingTypewriterText);
         _logger.LogInformation("Discarded {Count} pending typewriter edit(s)", discarded);
     }
 

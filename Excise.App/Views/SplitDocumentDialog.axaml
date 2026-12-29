@@ -1,10 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
         x:Class="Excise.App.Views.SplitDocumentDialog"
         x:DataType="vm:SplitDocumentDialogViewModel"
-        Title="Split Document"
+        Title="{x:Static l:Strings.SplitDocument}"
         Width="440" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
@@ -18,39 +19,39 @@
         <TextBlock Classes="help" Text="{Binding Summary}"/>
 
         <StackPanel Spacing="4">
-          <TextBlock Text="Start a new file" Classes="field-label"/>
+          <TextBlock Text="{x:Static l:Strings.StartANewFile}" Classes="field-label"/>
           <RadioButton x:Name="SplitSingleRadio" GroupName="SplitMode"
-                       Content="At every page"
+                       Content="{x:Static l:Strings.AtEveryPage}"
                        IsChecked="{Binding OnePagePerFile}"
-                       AutomationProperties.Name="One page per file"/>
+                       AutomationProperties.Name="{x:Static l:Strings.OnePagePerFile}"/>
           <StackPanel Orientation="Horizontal" Spacing="8">
             <RadioButton x:Name="SplitEveryRadio" GroupName="SplitMode"
-                         Content="Every" VerticalAlignment="Center"
+                         Content="{x:Static l:Strings.Every}" VerticalAlignment="Center"
                          IsChecked="{Binding EveryFewPages}"
-                         AutomationProperties.Name="Every few pages"/>
+                         AutomationProperties.Name="{x:Static l:Strings.EveryFewPages}"/>
             <NumericUpDown x:Name="SplitPagesPerFileBox" Width="120"
                            Minimum="1" Maximum="{Binding PageCount}" Increment="1" FormatString="0"
                            Value="{Binding PagesPerFile}"
-                           AutomationProperties.Name="Pages in each file"/>
-            <TextBlock Text="pages" VerticalAlignment="Center"/>
+                           AutomationProperties.Name="{x:Static l:Strings.PagesInEachFile}"/>
+            <TextBlock Text="{x:Static l:Strings.Pages2}" VerticalAlignment="Center"/>
         </StackPanel>
         <RadioButton x:Name="SplitOutlineRadio" GroupName="SplitMode"
-                     Content="At each top-level Outline entry"
+                     Content="{x:Static l:Strings.AtEachTopLevelOutlineEntry}"
                      IsEnabled="{Binding HasOutline}"
                      IsChecked="{Binding AtOutlineEntries}"
-                     ToolTip.Tip="This document has no Outline."
+                     ToolTip.Tip="{x:Static l:Strings.ThisDocumentHasNoOutline2}"
                      ToolTip.ShowOnDisabled="True"
-                     AutomationProperties.Name="At each top-level outline entry"/>
+                     AutomationProperties.Name="{x:Static l:Strings.AtEachTopLevelOutlineEntry2}"/>
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
           <RadioButton x:Name="SplitPagesRadio" GroupName="SplitMode"
-                       Content="At pages:" VerticalAlignment="Center"
+                       Content="{x:Static l:Strings.AtPages}" VerticalAlignment="Center"
                        IsChecked="{Binding AtChosenPages}"
-                       AutomationProperties.Name="At chosen pages"/>
+                       AutomationProperties.Name="{x:Static l:Strings.AtChosenPages}"/>
           <TextBox Grid.Column="1" x:Name="SplitPagesBox"
                    PlaceholderText="5, 10"
                    Text="{Binding BoundaryText}"
-                   AutomationProperties.Name="Pages that start a new file"
-                   AutomationProperties.HelpText="Page numbers separated by commas, such as 5, 10"/>
+                   AutomationProperties.Name="{x:Static l:Strings.PagesThatStartANewFile}"
+                   AutomationProperties.HelpText="{x:Static l:Strings.PageNumbersSeparatedByCommasSuch}"/>
         </Grid>
 
         </StackPanel>
@@ -62,14 +63,14 @@
 
       <Border Grid.Row="1" Classes="dialog-footer">
           <ctl:DialogButtonPanel>
-              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="SplitCancelButton" Content="Cancel"
+              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="SplitCancelButton" Content="{x:Static l:Strings.Cancel}"
                       Classes="dialog-button"
                       IsCancel="True" Command="{Binding CancelCommand}"
-                      AutomationProperties.Name="Cancel Split Document"/>
-              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="SplitConfirmButton" Content="Split..."
+                      AutomationProperties.Name="{x:Static l:Strings.CancelSplitDocument}"/>
+              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="SplitConfirmButton" Content="{x:Static l:Strings.Split}"
                       Classes="dialog-button accent"
                       IsDefault="True" Command="{Binding ConfirmCommand}"
-                      AutomationProperties.Name="Split and choose a folder"/>
+                      AutomationProperties.Name="{x:Static l:Strings.SplitAndChooseAFolder}"/>
           </ctl:DialogButtonPanel>
       </Border>
     </Grid>

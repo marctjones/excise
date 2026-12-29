@@ -134,7 +134,7 @@ internal sealed class SignatureStore(ILogger<SignatureStore> logger)
         foreach (var path in Directory.EnumerateFiles(Folder, "*.png").Order(StringComparer.Ordinal))
         {
             if (Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out var id))
-                found.Add(new StoredSignature { Id = id, Name = Unused("Signature", found), IsUsual = found.Count == 0 });
+                found.Add(new StoredSignature { Id = id, Name = Unused(Strings.Signature, found), IsUsual = found.Count == 0 });
         }
         return found;
     }
@@ -154,7 +154,7 @@ internal sealed class SignatureStore(ILogger<SignatureStore> logger)
 
     private static string Unused(string name, List<StoredSignature> signatures)
     {
-        name = string.IsNullOrWhiteSpace(name) ? "Signature" : name.Trim();
+        name = string.IsNullOrWhiteSpace(name) ? Strings.Signature : name.Trim();
         var candidate = name;
         for (var number = 2; signatures.Any(s => s.Name == candidate); number++)
             candidate = $"{name} {number}";

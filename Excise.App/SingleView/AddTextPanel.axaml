@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Excise.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctl="using:Excise.App.Controls"
              x:Class="Excise.App.SingleView.AddTextPanel">
@@ -15,14 +16,14 @@
     <Grid RowDefinitions="*,Auto">
         <Grid RowDefinitions="*,Auto" RowSpacing="8" Classes="dialog-body">
             <TextBox x:Name="Typed" AcceptsReturn="True" TextInputOptions.Multiline="True" TextInputOptions.ReturnKeyType="Return" TextWrapping="Wrap" MaxHeight="192"
-                     AutomationProperties.Name="The text to add" TextChanged="OnTextChanged"/>
+                     AutomationProperties.Name="{x:Static l:Strings.TheTextToAdd}" TextChanged="OnTextChanged"/>
             <TextBlock x:Name="Problem" Grid.Row="1" Classes="error" IsVisible="False" AutomationProperties.LiveSetting="Polite"/>
         </Grid>
         <Border Grid.Row="1" Classes="dialog-footer">
             <ctl:DialogButtonPanel>
-                <Button ctl:DialogButtonPanel.Role="Cancel" Content="Cancel" Classes="dialog-button"
+                <Button ctl:DialogButtonPanel.Role="Cancel" Content="{x:Static l:Strings.Cancel}" Classes="dialog-button"
                         IsCancel="True" Click="OnCancelClicked"/>
-                <Button x:Name="PlaceButton" ctl:DialogButtonPanel.Role="Primary" Content="Place" Classes="dialog-button accent"
+                <Button x:Name="PlaceButton" ctl:DialogButtonPanel.Role="Primary" Content="{x:Static l:Strings.Place}" Classes="dialog-button accent"
                         IsEnabled="False" Click="OnPlaceClicked"/>
             </ctl:DialogButtonPanel>
         </Border>

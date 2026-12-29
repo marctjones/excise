@@ -131,12 +131,12 @@ internal sealed class CommentImportRun(PdfDocument document, FormsDataFile file)
     {
         "Text" or "FreeText" or "Line" or "Square" or "Circle" or "Polygon" or "PolyLine" or "Highlight" or "Underline"
             or "Squiggly" or "StrikeOut" or "Stamp" or "Caret" or "Ink" => null,
-        "FileAttachment" => "attached files",
-        "Link" => "links",
-        "Redact" => "redaction marks",
-        "Widget" => "form fields",
-        "Sound" or "Movie" or "Screen" or "RichMedia" or "3D" => "sound, video and 3D",
-        _ => "other annotations",
+        "FileAttachment" => Messages.AttachedFiles,
+        "Link" => Messages.Links,
+        "Redact" => Messages.RedactionMarks,
+        "Widget" => Messages.FormFields,
+        "Sound" or "Movie" or "Screen" or "RichMedia" or "3D" => Messages.SoundVideoAnd3D,
+        _ => Messages.OtherAnnotations,
     };
 
     private static Dictionary<string, PdfAnnotation> ByName(PdfDocument document, int pageNumber)

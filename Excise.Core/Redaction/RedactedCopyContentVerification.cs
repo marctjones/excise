@@ -27,7 +27,7 @@ internal static class RedactedCopyContentVerification
         CheckReviewedTerms(work);
         foreach (var left in work.Document.RedactionLedger.MarkedLettersLeft)
         {
-            work.Warnings.Add($"Marked text was not fully removed: {left}. Do not share this copy.");
+            work.Warnings.Add(MessageText.Format(Messages.MarkedTextWasNotFullyRemoved, left));
             work.ContentStatus = RedactedContentVerificationStatus.Warning;
         }
     }
@@ -59,7 +59,7 @@ internal static class RedactedCopyContentVerification
         {
             work.AddFailure(
                 RedactedCopySafetyFailureStage.ContentVerification,
-                "Damaged parts of the document could not be checked for the redacted text.");
+                Messages.DamagedPartsOfTheDocumentCould);
         }
     }
 
@@ -102,7 +102,7 @@ internal static class RedactedCopyContentVerification
             if (work.RemainingTermCount > 0)
             {
                 work.Warnings.Add(
-                    $"{work.RemainingTermCount} requested redaction term(s) still appear in extracted page text.");
+                    MessageText.Format(Messages.RequestedRedactionTermSStillAppear, work.RemainingTermCount));
                 work.ContentStatus = RedactedContentVerificationStatus.Warning;
                 return;
             }
@@ -113,7 +113,7 @@ internal static class RedactedCopyContentVerification
         {
             work.AddFailure(
                 RedactedCopySafetyFailureStage.ContentVerification,
-                "Removed-text verification could not be completed.");
+                Messages.RemovedTextVerificationCouldNotBe);
             work.ContentStatus = RedactedContentVerificationStatus.Warning;
         }
     }
@@ -138,7 +138,7 @@ internal static class RedactedCopyContentVerification
                 foreach (var row in outcome.Report.Carriers.Where(c => c.RefusedReason != null))
                     work.Warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");
                 if (outcome.RestatedCount > 0)
-                    work.Warnings.Add($"{outcome.RestatedCount} marked-content value(s) still read '{outcome.Term}' to other programs.");
+                    work.Warnings.Add(MessageText.Format(Messages.MarkedContentValueSStillRead, outcome.RestatedCount, outcome.Term));
             }
 
             var unclean = outcomes.Count(o => o.FailedPages.Count > 0 || o.LostPages.Count > 0 || o.RestatedCount > 0
@@ -154,7 +154,7 @@ internal static class RedactedCopyContentVerification
         {
             work.AddFailure(
                 RedactedCopySafetyFailureStage.ContentVerification,
-                "Removed-text verification could not be completed.");
+                Messages.RemovedTextVerificationCouldNotBe);
             work.ContentStatus = RedactedContentVerificationStatus.Warning;
             work.Reviewed = [];
         }

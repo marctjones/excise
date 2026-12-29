@@ -30,8 +30,8 @@ internal sealed class HistoryActions
         // deliberately avoided — it forces ReactiveUI's global initialization,
         // which the rest of the view-model (and the headless test host) does not rely
         // on, and an empty undo/redo is a harmless no-op regardless.
-        UndoCommand = ReactiveCommand.CreateFromTask(() => ReplayAsync(Store.UndoAsync, "undo", () => Store.UndoDescription));
-        RedoCommand = ReactiveCommand.CreateFromTask(() => ReplayAsync(Store.RedoAsync, "redo", () => Store.RedoDescription));
+        UndoCommand = ReactiveCommand.CreateFromTask(() => ReplayAsync(Store.UndoAsync, isUndo: true, () => Store.UndoDescription));
+        RedoCommand = ReactiveCommand.CreateFromTask(() => ReplayAsync(Store.RedoAsync, isUndo: false, () => Store.RedoDescription));
     }
 
     internal EditHistoryService Store { get; } = new();
@@ -42,7 +42,7 @@ internal sealed class HistoryActions
     internal ReactiveCommand<Unit, Unit> UndoCommand { get; }
     internal ReactiveCommand<Unit, Unit> RedoCommand { get; }
 
-    private async Task ReplayAsync(Func<Task> replay, string verb, Func<string?> describe)
+    private async Task ReplayAsync(Func<Task> replay, bool isUndo, Func<string?> describe)
     {
         if (BeforeReplay != null)
             await BeforeReplay();
@@ -54,8 +54,8 @@ internal sealed class HistoryActions
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Could not {Verb} {Description}", verb, description);
-            _toastService.ShowError($"Couldn't {verb} \"{description}\"", ex.Message);
+            _logger.LogError(ex, "Could not {Verb} {Description}", isUndo ? "undo" : "redo", description);
+            _toastService.ShowError(isUndo ? UiText.Format(Strings.CouldntUndo, description) : UiText.Format(Strings.CouldntRedo, description), ex.Message);
         }
 #pragma warning restore CA1031
     }

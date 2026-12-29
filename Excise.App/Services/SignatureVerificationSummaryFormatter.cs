@@ -24,24 +24,22 @@ internal sealed class SignatureVerificationSummaryFormatter
             // document-supplied identity claims, and this summary is where a
             // user decides whether to trust the signature. A bidi override in a
             // Subject DN can make an untrusted signer read as a trusted one.
-            summary.AppendLine(CultureInfo.InvariantCulture,
-                $"Signature: {(result.IsAroundFile ? "around the file (.p7m)" : Safe(ValueOrUnknown(result.SignatureName)))}");
-            summary.AppendLine(CultureInfo.InvariantCulture, $"Overall: {(result.IsForAnotherPurpose ? AnotherPurpose : FormatOverallState(result.State))}");
-            summary.AppendLine(CultureInfo.InvariantCulture, $"CMS signature check: {(result.IsValid ? "passed" : "failed")} ({(result.IsAroundFile ? "the file inside" : "CMS bytes and ByteRange digest only")})");
-            summary.AppendLine(CultureInfo.InvariantCulture, $"Signer: {Safe(ValueOrUnknown(result.SignedBy))}");
+            summary.AppendLine(UiText.Format(Strings.Signature2, result.IsAroundFile ? Strings.AroundTheFileP7m : Safe(ValueOrUnknown(result.SignatureName))));
+            summary.AppendLine(UiText.Format(Strings.Overall, result.IsForAnotherPurpose ? AnotherPurpose : FormatOverallState(result.State)));
+            summary.AppendLine(result.IsAroundFile ? UiText.Format(Strings.CMSSignatureCheckTheFileInside, result.IsValid ? Strings.Passed : Strings.Failed) : UiText.Format(Strings.CMSSignatureCheckCMSBytesAnd, result.IsValid ? Strings.Passed : Strings.Failed));
+            summary.AppendLine(UiText.Format(Strings.Signer, Safe(ValueOrUnknown(result.SignedBy))));
             if (Excise.Core.Primitives.UnicodeTextSafety.ContainsBidiControl(result.SignedBy))
             {
                 summary.AppendLine(
-                    "  \u26a0 The signer name contains text-direction control characters, " +
-                    "which can make an identity display differently from what it is.");
+                    "  " + Strings.TheSignerNameContainsTextDirection);
             }
             summary.AppendLine(result.SigningTime == default
-                ? "Signing time: not extracted"
-                : $"Signing time: {result.SigningTime:g}");
+                ? Strings.SigningTimeNotExtracted
+                : UiText.Format(Strings.SigningTime, result.SigningTime));
 
             if (!string.IsNullOrWhiteSpace(result.StatusMessage))
             {
-                summary.AppendLine(CultureInfo.InvariantCulture, $"Details: {Safe(result.StatusMessage)}");
+                summary.AppendLine(UiText.Format(Strings.Details2, Safe(result.StatusMessage)));
             }
 
             if (result.UnsignedTrailingContentBytes > 0)
@@ -51,17 +49,16 @@ internal sealed class SignatureVerificationSummaryFormatter
                 // the ByteRange digest nor the CMS object — a place to carry data that a
                 // "valid signature" verdict says nothing about.
                 summary.AppendLine(
-                    $"  ⚠ {result.UnsignedTrailingContentBytes} bytes of non-zero data follow the " +
-                    "signature object inside /Contents. They are not covered by the signature.");
+                    "  " + UiText.Format(Strings.BytesOfNonZeroDataFollow, result.UnsignedTrailingContentBytes));
             }
 
             if (!result.IsAroundFile)
             {
-                summary.AppendLine(CultureInfo.InvariantCulture, $"ByteRange structure: {FormatByteRangeStructureStatus(result)}");
-                summary.AppendLine(CultureInfo.InvariantCulture, $"Signed byte-range digest: {FormatByteRangeDigestStatus(result)}");
-                summary.AppendLine(CultureInfo.InvariantCulture, $"Covers whole document: {(result.CoversWholeDocument ? "yes" : "no")}");
+                summary.AppendLine(UiText.Format(Strings.ByteRangeStructure, FormatByteRangeStructureStatus(result)));
+                summary.AppendLine(UiText.Format(Strings.SignedByteRangeDigest, FormatByteRangeDigestStatus(result)));
+                summary.AppendLine(UiText.Format(Strings.CoversWholeDocument, result.CoversWholeDocument ? Strings.Yes2 : Strings.No2));
             }
-            summary.AppendLine(CultureInfo.InvariantCulture, $"Certificate trust chain: {FormatTrustStatus(result)}");
+            summary.AppendLine(UiText.Format(Strings.CertificateTrustChain, FormatTrustStatus(result)));
         }
 
         if (results.Count > 0)
@@ -69,30 +66,30 @@ internal sealed class SignatureVerificationSummaryFormatter
             summary.AppendLine();
         }
 
-        summary.AppendLine("Signer trust is checked against the configured certificate trust store; certificate revocation (CRL/OCSP) is not looked up online.");
+        summary.AppendLine(Strings.SignerTrustIsCheckedAgainstThe);
         return summary.ToString().TrimEnd();
     }
 
     private static string ValueOrUnknown(string value) =>
-        string.IsNullOrWhiteSpace(value) ? "unknown" : value;
+        string.IsNullOrWhiteSpace(value) ? Strings.Unknown : value;
 
-    private const string AnotherPurpose =
-        "valid signature, but the signer is UNTRUSTED (cryptographically valid; the certificate was issued for another purpose)";
+    private static string AnotherPurpose =>
+        Strings.ValidSignatureButTheSignerIs;
 
     // The strong phrase "trusted signer" is reserved for ValidTrusted: no other
     // state may emit wording that overclaims trust (#466 acceptance criterion).
     private static string FormatOverallState(SignatureVerificationState state) => state switch
     {
         SignatureVerificationState.ValidTrusted =>
-            "VALID signature from a trusted signer (cryptographically valid; the certificate is trusted)",
+            Strings.VALIDSignatureFromATrustedSigner,
         SignatureVerificationState.ValidUntrusted =>
-            "valid signature, but the signer is UNTRUSTED (cryptographically valid; signer does not chain to a trusted root)",
+            Strings.ValidSignatureButTheSignerIsUNTRUSTEDCryptographically,
         SignatureVerificationState.ValidTrustUnknown =>
-            "valid signature; signer trust could not be determined",
+            Strings.ValidSignatureSignerTrustCouldNot,
         SignatureVerificationState.Invalid =>
-            "INVALID — the document does not match the signature (modified after signing, or the signature is broken)",
+            Strings.INVALIDTheDocumentDoesNotMatch,
         _ =>
-            "could not be verified (malformed or unsupported signature)"
+            Strings.CouldNotBeVerifiedMalformedOr
     };
 
     /// <summary>#1205 — make invisible/bidi controls explicit on a trust display.</summary>
@@ -110,9 +107,9 @@ internal sealed class SignatureVerificationSummaryFormatter
         return result.TrustStatus switch
         {
             SignatureTrustStatus.Trusted => $"trusted{details}",
-            SignatureTrustStatus.Untrusted => $"UNTRUSTED{details}",
-            SignatureTrustStatus.Indeterminate => $"could not be evaluated{details}",
-            _ => "not evaluated (requires a cryptographically valid signature)"
+            SignatureTrustStatus.Untrusted => UiText.Format(Strings.UNTRUSTED, details),
+            SignatureTrustStatus.Indeterminate => UiText.Format(Strings.CouldNotBeEvaluated, details),
+            _ => Strings.NotEvaluatedRequiresACryptographicallyValid
         };
     }
 
@@ -120,19 +117,19 @@ internal sealed class SignatureVerificationSummaryFormatter
     {
         if (!result.ByteRangeStructureChecked)
         {
-            return "not checked";
+            return Strings.NotChecked;
         }
 
-        return result.ByteRangeStructureValid ? "passed" : "failed";
+        return result.ByteRangeStructureValid ? Strings.Passed : Strings.Failed;
     }
 
     private static string FormatByteRangeDigestStatus(SignatureVerificationResult result)
     {
         if (!result.ByteRangeIntegrityChecked)
         {
-            return "not checked";
+            return Strings.NotChecked;
         }
 
-        return result.ByteRangeIntegrityValid ? "passed" : "failed";
+        return result.ByteRangeIntegrityValid ? Strings.Passed : Strings.Failed;
     }
 }

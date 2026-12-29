@@ -317,7 +317,7 @@ public class SignatureVerificationService
                     Check(countersigner, new CmsProcessableByteArray(signer.GetSignature()), ref signers);
             }
             if (results.Count == 0)
-                results.Add(new SignatureVerificationResult { IsAroundFile = true, StatusMessage = "it has no signature in it" });
+                results.Add(new SignatureVerificationResult { IsAroundFile = true, StatusMessage = Messages.ItHasNoSignatureInIt });
 
             void Check(SignerInformation signer, CmsProcessable signed, ref int count)
             {
@@ -330,7 +330,7 @@ public class SignatureVerificationService
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not (OperationCanceledException or SignedEnvelopeException))
         {
             _diagnostics?.Invoke($"Failed to read the signatures around the file: {ex}");
-            results.Add(new SignatureVerificationResult { IsAroundFile = true, StatusMessage = "the signature data is damaged" });
+            results.Add(new SignatureVerificationResult { IsAroundFile = true, StatusMessage = Messages.TheSignatureDataIsDamaged });
         }
         return results;
     }
@@ -343,20 +343,20 @@ public class SignatureVerificationService
         {
             if (cms.GetCertificates().EnumerateMatches(signer.SignerID).FirstOrDefault() is not { } certificate)
             {
-                result.StatusMessage = "the signer's certificate is not in the file";
+                result.StatusMessage = Messages.TheSignersCertificateIsNotIn;
                 return result;
             }
             result.SignerName = Excise.Core.Signatures.SignerName.Of(certificate);
             VerifySigner(cms, signer, certificate, content, new SignatureEvidence(), result);
             if (result.ByteRangeIntegrityChecked)
                 result.StatusMessage = result.IsValid
-                    ? "The signature matches the file inside" : "The signature does not match the file inside";
+                    ? Messages.TheSignatureMatchesTheFileInside : Messages.TheSignatureDoesNotMatchThe;
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not OperationCanceledException)
         {
             _diagnostics?.Invoke($"Failed to verify a signature around the file: {ex}");
             result.IsValid = false;
-            result.StatusMessage = $"Verification failed: {ex.Message}";
+            result.StatusMessage = MessageText.Format(Messages.VerificationFailed, ex.Message);
         }
         return result;
     }
@@ -446,7 +446,7 @@ public class SignatureVerificationService
         {
             // #2702: a null written out is no value (ISO 32000-2 §7.3.7). Anything else was a signature once.
             if (valueObj is not PdfNull)
-                results.Add(new SignatureVerificationResult { SignatureName = name, StatusMessage = "the signature data is damaged" });
+                results.Add(new SignatureVerificationResult { SignatureName = name, StatusMessage = Messages.TheSignatureDataIsDamaged });
             _diagnostics?.Invoke($"Signature field {name} value is not a dictionary");
             return;
         }
@@ -473,7 +473,7 @@ public class SignatureVerificationService
                 result.ByteRangeStructureChecked = true;
                 result.ByteRangeStructureValid = false;
                 result.ByteRangeStructureMessage = "missing or invalid ByteRange array";
-                result.StatusMessage = "Invalid or missing ByteRange";
+                result.StatusMessage = Messages.InvalidOrMissingByteRange;
                 results.Add(result);
                 return;
             }
@@ -486,7 +486,7 @@ public class SignatureVerificationService
             if (contents == null || contents.Bytes.Length == 0)
             {
                 result.IsValid = false;
-                result.StatusMessage = "Empty signature content";
+                result.StatusMessage = Messages.EmptySignatureContent;
                 results.Add(result);
                 return;
             }
@@ -501,7 +501,7 @@ public class SignatureVerificationService
             if (!byteRangeValidation.IsValid)
             {
                 result.IsValid = false;
-                result.StatusMessage = $"Invalid ByteRange: {byteRangeValidation.Error}";
+                result.StatusMessage = MessageText.Format(Messages.InvalidByteRange, byteRangeValidation.Error);
                 results.Add(result);
                 return;
             }
@@ -520,7 +520,7 @@ public class SignatureVerificationService
             if (!contentsRead.IsValid)
             {
                 result.IsValid = false;
-                result.StatusMessage = $"Invalid signature content: {contentsRead.Error}";
+                result.StatusMessage = MessageText.Format(Messages.InvalidSignatureContent, contentsRead.Error);
                 results.Add(result);
                 return;
             }
@@ -548,7 +548,7 @@ public class SignatureVerificationService
         {
             _diagnostics?.Invoke($"Failed to verify signature {name}: {ex}");
             result.IsValid = false;
-            result.StatusMessage = $"Verification failed: {ex.Message}";
+            result.StatusMessage = MessageText.Format(Messages.VerificationFailed, ex.Message);
         }
 
         results.Add(result);
@@ -646,7 +646,7 @@ public class SignatureVerificationService
                 result.IsValid = false;
                 result.ByteRangeIntegrityChecked = true;
                 result.ByteRangeIntegrityValid = false;
-                result.StatusMessage = "Signature verification failed or ByteRange digest mismatch";
+                result.StatusMessage = Messages.SignatureVerificationFailedOrByteRangeDigest;
                 return;
             }
             // BouncyCastle.Cryptography 2.x dropped the legacy
@@ -674,12 +674,12 @@ public class SignatureVerificationService
             if (!signerFound)
             {
                 result.IsValid = false;
-                result.StatusMessage = "No signer information found in CMS signature";
+                result.StatusMessage = Messages.NoSignerInformationFoundInCMS;
             }
             else if (!certificateFound)
             {
                 result.IsValid = false;
-                result.StatusMessage = "No matching signing certificate found in CMS signature";
+                result.StatusMessage = Messages.NoMatchingSigningCertificateFoundIn;
             }
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not OperationCanceledException)
@@ -712,7 +712,7 @@ public class SignatureVerificationService
             // never tested for, so integrity stays UNCHECKED (#1494).
             result.IsValid = false;
             result.StatusMessage =
-                "Signing certificate was not valid at the claimed signing time: " + ex.Message;
+                MessageText.Format(Messages.SigningCertificateWasNotValidAt, ex.Message);
             return false;
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not OperationCanceledException)
@@ -724,11 +724,11 @@ public class SignatureVerificationService
             {
                 result.ByteRangeIntegrityChecked = true;
                 result.ByteRangeIntegrityValid = false;
-                result.StatusMessage = $"Signature verification failed or ByteRange digest mismatch: {ex.Message}";
+                result.StatusMessage = MessageText.Format(Messages.SignatureVerificationFailedOrByteRangeDigestMismatch, ex.Message);
             }
             else
             {
-                result.StatusMessage = $"Signature could not be verified: {ex.Message}";
+                result.StatusMessage = MessageText.Format(Messages.SignatureCouldNotBeVerified, ex.Message);
             }
             return false;
         }
@@ -738,11 +738,11 @@ public class SignatureVerificationService
         result.ByteRangeIntegrityValid = signatureValid;
         if (!signatureValid)
         {
-            result.StatusMessage = "Signature verification failed or ByteRange digest mismatch";
+            result.StatusMessage = Messages.SignatureVerificationFailedOrByteRangeDigest;
             return true;
         }
 
-        result.StatusMessage = "Signature is cryptographically valid and ByteRange digest matches";
+        result.StatusMessage = Messages.SignatureIsCryptographicallyValidAndByteRange;
         ExtractSigningTime(signer, result);
 
         // Trust is ADDITIONAL to validity, never a replacement:
@@ -784,14 +784,14 @@ public class SignatureVerificationService
             {
                 result.IsForAnotherPurpose = true;
                 result.TrustStatus = SignatureTrustStatus.Untrusted;
-                result.TrustDetails = "the certificate was not issued for " + (result.IsTimestamp ? "timestamps" : "signing documents");
+                result.TrustDetails = result.IsTimestamp ? Messages.NotIssuedForTimestamps : Messages.NotIssuedForSigning;
             }
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             _diagnostics?.Invoke($"Trust-chain evaluation failed for signer {result.SignedBy}: {ex}");
             result.TrustStatus = SignatureTrustStatus.Indeterminate;
-            result.TrustDetails = $"trust evaluation failed: {ex.Message}";
+            result.TrustDetails = MessageText.Format(Messages.TrustEvaluationFailed, ex.Message);
         }
     }
 
@@ -845,7 +845,7 @@ public class SignatureVerificationService
                 && proven is { } time && result.CertificateValid is var (from, to) && time >= from && time <= to)
             {
                 result.TrustStatus = SignatureTrustStatus.Trusted;
-                result.TrustDetails = "a certificate has expired, but a trusted timestamp shows that the signature is older";
+                result.TrustDetails = Messages.ACertificateHasExpiredButA;
                 result.ExpiredOn = null;
             }
             else if (result is { SealedBy: not null, IsForAnotherPurpose: false, ExpiredOn: not null, Cancellation.CancelledOn: null }
@@ -853,7 +853,7 @@ public class SignatureVerificationService
                 && result.CertificateValid is var (start, end) && own >= start && own <= end)
             {
                 result.TrustStatus = SignatureTrustStatus.Trusted;
-                result.TrustDetails = "a certificate has expired since; the service's own date is from before, and the evidence in the seal fits it";
+                result.TrustDetails = Messages.ACertificateHasExpiredSinceThe;
                 result.ExpiredAfterSealing = result.ExpiredOn;
                 result.ExpiredOn = null;
             }
@@ -861,7 +861,7 @@ public class SignatureVerificationService
             {
                 result.IsCertificateCancelled = true;
                 result.TrustStatus = SignatureTrustStatus.Untrusted;
-                result.TrustDetails = "the issuer cancelled the certificate, according to evidence in the file";
+                result.TrustDetails = Messages.TheIssuerCancelledTheCertificateAccording;
             }
         }
     }

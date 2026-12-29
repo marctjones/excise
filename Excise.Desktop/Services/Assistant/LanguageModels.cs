@@ -18,17 +18,17 @@ internal sealed class LanguageModels(ISecretStore secrets) : ILanguageModels
             case AssistantProvider.Claude:
                 var key = await secrets.ReadAsync(cancellationToken).ConfigureAwait(false);
                 if (string.IsNullOrWhiteSpace(key))
-                    throw NotSetUp("Add your Claude API key in Preferences first.");
+                    throw NotSetUp(Strings.AddYourClaudeAPIKeyIn);
                 return MessagesApiModel.ForClaude(key.Trim(), settings.ClaudeModel);
 
             case AssistantProvider.LocalServer:
                 // The Claude key is not read here, so it can't reach another server.
                 if (AssistantSettings.ReadServerAddress(settings.LocalAddress) is not { } address)
-                    throw NotSetUp("The model server's address must start with https://, or with http:// for this computer.");
+                    throw NotSetUp(Strings.TheModelServersAddressMustStart);
                 return MessagesApiModel.ForServer(address, settings.LocalModel);
 
             default:
-                throw NotSetUp("Choose an assistant in Preferences first.");
+                throw NotSetUp(Strings.ChooseAnAssistantInPreferencesFirst);
         }
     }
 

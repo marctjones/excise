@@ -81,14 +81,14 @@ internal sealed class DocumentWriteActions
             if (answers == null
                 && _documentService.GetCurrentDocument()?.DescribeUnreadableObjects() is { } lost
                 && !await _dialogService.ShowConfirmAsync(
-                    "Save Without the Damaged Parts?", lost + " To keep them, cancel and leave the original file as it is."))
+                    Strings.SaveWithoutTheDamagedParts, UiText.Format(Strings.ToKeepThemCancelAndLeave, lost)))
             {
                 _logger.LogInformation("Save cancelled: parts of the file cannot be read");
                 return false;
             }
 
             var outcome = await _document.WhileBusyAsync(
-                "Saving…", _status, () => _saver.SaveAsync(filePath, answers, _editRevision));
+                Strings.Saving, _status, () => _saver.SaveAsync(filePath, answers, _editRevision));
             if (!outcome.Succeeded)
             {
                 // #1803: a failed save was silent. #1989: say why and what to do next.
@@ -122,11 +122,11 @@ internal sealed class DocumentWriteActions
             _bookmarks.DocumentSaved(target, _documentService.GetCurrentDocument()!);
             _logger.LogInformation("Document saved to: {FilePath}", target);
             if (filePath == null && _writeBack.Copies == null)
-                _toastService.ShowSuccess("Document saved");
+                _toastService.ShowSuccess(Strings.DocumentSaved);
             if (filePath != null && signedFile != null)
                 _toastService.ShowInfo(
-                    "Saved without the signature around it",
-                    $"The signature stays in {Path.GetFileName(signedFile)}, which was not changed.");
+                    Strings.SavedWithoutTheSignatureAroundIt,
+                    UiText.Format(Strings.TheSignatureStaysInWhichWas, Path.GetFileName(signedFile)));
             _xfaNotice.ReportCertificationRemovals(_documentService.LastSaveCertificationRemovals);
             _xfaNotice.ReportStaleAnswers(_documentService.LastSaveStaleXfaAnswers);
             if (!await _writeBack.WriteBackAsync(target))

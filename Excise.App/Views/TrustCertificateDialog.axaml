@@ -1,10 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
         x:Class="Excise.App.Views.TrustCertificateDialog"
         x:DataType="vm:TrustCertificateDialogViewModel"
-        Title="Trust a Certificate"
+        Title="{x:Static l:Strings.TrustACertificate2}"
         Width="480" SizeToContent="Height" MinWidth="400" MaxHeight="640"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
@@ -18,19 +19,19 @@
         </StackPanel>
         <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap"/>
         <StackPanel Spacing="4">
-          <TextBlock Classes="field-label" Text="SHA-256 fingerprint"/>
+          <TextBlock Classes="field-label" Text="{x:Static l:Strings.SHA256Fingerprint}"/>
           <SelectableTextBlock x:Name="TrustFingerprint" Text="{Binding Fingerprint}" TextWrapping="Wrap" FontFamily="{DynamicResource MonospaceFontFamily}"
-                               AutomationProperties.Name="SHA-256 fingerprint"/>
+                               AutomationProperties.Name="{x:Static l:Strings.SHA256Fingerprint}"/>
         </StackPanel>
-        <CheckBox x:Name="TrustCompared" IsChecked="{Binding HasCompared}" Content="I compared the fingerprint and it is the same"/>
+        <CheckBox x:Name="TrustCompared" IsChecked="{Binding HasCompared}" Content="{x:Static l:Strings.IComparedTheFingerprintAndIt}"/>
       </StackPanel>
       </ScrollViewer>
 
     <Border Grid.Row="1" Classes="dialog-footer">
         <ctl:DialogButtonPanel>
-            <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="TrustCancelButton" Content="Cancel"
+            <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="TrustCancelButton" Content="{x:Static l:Strings.Cancel}"
                     Classes="dialog-button" IsCancel="True" Command="{Binding CancelCommand}"/>
-            <Button ctl:DialogButtonPanel.Role="Primary" x:Name="TrustConfirmButton" Content="Trust"
+            <Button ctl:DialogButtonPanel.Role="Primary" x:Name="TrustConfirmButton" Content="{x:Static l:Strings.Trust2}"
                     Classes="dialog-button accent" IsDefault="True" Command="{Binding TrustCommand}" IsEnabled="{Binding HasCompared}"/>
         </ctl:DialogButtonPanel>
     </Border>

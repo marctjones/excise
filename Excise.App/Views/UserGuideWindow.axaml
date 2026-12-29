@@ -1,9 +1,10 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:m="using:Excise.App.Models"
         x:Class="Excise.App.Views.UserGuideWindow"
         x:DataType="m:UserGuide"
-        Title="Excise Help"
+        Title="{x:Static l:Strings.ExciseHelp}"
         Width="820" Height="640" MinWidth="560" MinHeight="360"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False">
@@ -12,17 +13,17 @@
     <Grid ColumnDefinitions="220,*">
         <Border Background="{DynamicResource SidebarBackgroundBrush}">
             <DockPanel Margin="12" VerticalSpacing="8">
-                <TextBox DockPanel.Dock="Top" x:Name="SearchBox" PlaceholderText="Search help"
-                         AutomationProperties.Name="Search help"/>
+                <TextBox DockPanel.Dock="Top" x:Name="SearchBox" PlaceholderText="{x:Static l:Strings.SearchHelp}"
+                         AutomationProperties.Name="{x:Static l:Strings.SearchHelp}"/>
                 <Panel>
-                    <ListBox x:Name="TopicList" AutomationProperties.Name="Help topics" Background="Transparent">
+                    <ListBox x:Name="TopicList" AutomationProperties.Name="{x:Static l:Strings.HelpTopics}" Background="Transparent">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="m:UserGuideTopic">
                                 <TextBlock Text="{Binding Title}"/>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <TextBlock x:Name="NothingFound" Classes="help" Text="Nothing found." IsVisible="False"/>
+                    <TextBlock x:Name="NothingFound" Classes="help" Text="{x:Static l:Strings.NothingFound}" IsVisible="False"/>
                 </Panel>
             </DockPanel>
         </Border>

@@ -36,7 +36,7 @@ internal sealed class NoteAnnotationActions
             return;
 
         // #642: /P bit 6 gates adding/modifying annotations.
-        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, "Adding a sticky note"))
+        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.AddingAStickyNote))
         {
             return;
         }
@@ -60,13 +60,13 @@ internal sealed class NoteAnnotationActions
                     pageNumber,
                     contentRect,
                     contents.Trim()),
-                "sticky note");
+                Strings.StickyNote);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _support.Logger.LogError(ex, "Error adding sticky-note annotation");
-            _support.Toasts.ShowError("Failed to add sticky note", ex.Message);
+            _support.Toasts.ShowError(Strings.FailedToAddStickyNote, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -106,7 +106,7 @@ internal sealed class NoteAnnotationActions
     private PdfRectangle GetDefaultStickyNoteRect(int pageNumber)
     {
         var document = _support.Documents.GetCurrentDocument()
-            ?? throw new InvalidOperationException("No document loaded");
+            ?? throw new InvalidOperationException(Strings.NoDocumentLoaded);
 
         if (pageNumber < 1 || pageNumber > document.PageCount)
             throw new ArgumentOutOfRangeException(nameof(pageNumber));

@@ -29,8 +29,8 @@ internal sealed class HiddenContentPageContentRemover(
                 var page = copy.GetPage(number);
                 PageContentWalk.Run(page, page.GetAnnotations(), layers, fonts, cancellationToken, marks);
                 if (marks.KeptSomeText)
-                    notRemoved.Add(new CarrierResult($"page {number}", false,
-                        "some of its hidden text shapes or covers what else it shows, so that text was left in place"));
+                    notRemoved.Add(new CarrierResult(MessageText.Format(Messages.Page, number), false,
+                        Messages.SomeOfItsHiddenTextShapes));
                 var own = marks.TakePage();
                 if (own.ChangesAnything)
                     changed |= Rewrite(page, own);
@@ -39,8 +39,8 @@ internal sealed class HiddenContentPageContentRemover(
             {
                 marks.TakePage();
                 marks.SawEveryForm = false;
-                notRemoved.Add(new CarrierResult($"page {number}", false,
-                    "its content could not be read or written back, so nothing was taken out of it"));
+                notRemoved.Add(new CarrierResult(MessageText.Format(Messages.Page, number), false,
+                    Messages.ItsContentCouldNotBeRead));
             }
             progress.Report(new HiddenContentProgress(number, copy.PageCount));
         }
@@ -55,7 +55,7 @@ internal sealed class HiddenContentPageContentRemover(
             var name = $"form XObject {form.ObjectNumber ?? 0} {form.GenerationNumber ?? 0} R";
             if (elsewhere?.Contains(form) != false)
                 notRemoved.Add(new CarrierResult(name, false,
-                    "it may show in another place, so its hidden content was left in place"));
+                    Messages.ItMayShowInAnotherPlace));
             else
                 changed |= Rewrite(form, name, own);
         }
@@ -64,7 +64,7 @@ internal sealed class HiddenContentPageContentRemover(
 
     private bool Rewrite(PdfPage page, StreamMarks marks)
     {
-        var name = $"page {page.PageNumber}";
+        var name = MessageText.Format(Messages.Page, page.PageNumber);
         var content = page.GetContentStream(trackSourceSpans: true);
         var properties = MarkedContentCarrierScrubber.PagePropertyLists(page);
         if (Apply(content, marks, properties, name, out var emptied) is not { } kept)
@@ -92,7 +92,7 @@ internal sealed class HiddenContentPageContentRemover(
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            notRemoved.Add(new CarrierResult(name, false, "its content could not be written back, so nothing was taken out of it"));
+            notRemoved.Add(new CarrierResult(name, false, Messages.ItsContentCouldNotBeWritten));
             return false;
         }
     }
@@ -103,16 +103,16 @@ internal sealed class HiddenContentPageContentRemover(
         emptied = [];
         if (marks.Apply(content.Operators) is not { } applied)
         {
-            notRemoved.Add(new CarrierResult(name, false, "its content was not read the same way twice, so nothing was taken out of it"));
+            notRemoved.Add(new CarrierResult(name, false, Messages.ItsContentWasNotReadThe));
             return null;
         }
         emptied = applied.Emptied;
         if (marks.IsIncomplete)
-            notRemoved.Add(new CarrierResult(name, false, "some of its hidden text could not be taken out of the text around it"));
+            notRemoved.Add(new CarrierResult(name, false, Messages.SomeOfItsHiddenTextCould));
         MarkedContentCarrierScrubber.Scrub(content.Operators, emptied, [], copy, out var shared, properties);
         foreach (var list in shared)
-            notRemoved.Add(new CarrierResult($"{name}, property list {list}", false,
-                "it describes removed text and is also used by content that stays"));
+            notRemoved.Add(new CarrierResult(MessageText.Format(Messages.PropertyList, name, list), false,
+                Messages.ItDescribesRemovedTextAndIs));
         return new ContentStream(applied.Operators)
         {
             SourceBytes = content.SourceBytes,

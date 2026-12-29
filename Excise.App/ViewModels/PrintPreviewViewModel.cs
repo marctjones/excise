@@ -64,7 +64,7 @@ internal sealed class PrintPreviewViewModel : ReactiveObject, IAsyncDisposable
         private set => this.RaiseAndSetIfChanged(ref _problem, value);
     }
 
-    public string Position => $"Sheet {_index + 1} of {_pages.Count}";
+    public string Position => UiText.Format(Strings.SheetOf, _index + 1, _pages.Count);
 
     /// <summary>Completes when the sheet in view is drawn.</summary>
     internal Task Drawn { get; private set; } = Task.CompletedTask;
@@ -143,7 +143,7 @@ internal sealed class PrintPreviewViewModel : ReactiveObject, IAsyncDisposable
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             ShowImage(null);
-            Problem = $"This sheet cannot be shown: {ex.Message}";
+            Problem = UiText.Format(Strings.ThisSheetCannotBeShown, ex.Message);
         }
     }
 

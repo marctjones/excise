@@ -35,7 +35,7 @@ internal sealed class AndroidDocumentPrinter(Func<Activity?> screen, ILogger log
             return copy.PageCount;
         });
         if (screen() is not { } activity || activity.GetSystemService(Context.PrintService) is not PrintManager manager)
-            return DocumentPrintResult.Fail("Android's print service is not available.");
+            return DocumentPrintResult.Fail(Strings.AndroidsPrintServiceIsNotAvailable);
 
         using var pagesToPrint = new Pages(request, pages, logger);
         using var job = manager.Print(request.JobTitle, pagesToPrint, null);

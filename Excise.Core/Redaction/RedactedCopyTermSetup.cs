@@ -34,15 +34,14 @@ internal static class RedactedCopyTermSetup
         if (request.SkippedRedactionAreaCount > 0)
         {
             work.Warnings.Add(
-                $"{request.SkippedRedactionAreaCount} redaction area(s) were skipped because their page no longer exists.");
+                MessageText.Format(Messages.RedactionAreaSWereSkippedBecause, request.SkippedRedactionAreaCount));
         }
 
         // #2276: a file repaired on open is redacted as the parser reconstructed it.
         // What the damage cut off or overwrote was never read, so it was never
         // checked; say so rather than let the copy pass as a plain success.
         foreach (var loadWarning in request.SourceLoadWarnings ?? work.Document.LoadWarnings)
-            work.Warnings.Add(RedactedCopySafetyPolicy.SourceRepairedNotePrefix + loadWarning +
-                " The redaction covers only what the repair recovered.");
+            work.Warnings.Add(MessageText.Format(Messages.TheRedactionCoversOnlyWhatThe, RedactedCopySafetyPolicy.SourceRepairedNotePrefix, loadWarning));
     }
 
     internal static string[] CleanTerms(IEnumerable<string?> raw) => raw

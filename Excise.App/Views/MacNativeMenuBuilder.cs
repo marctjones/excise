@@ -357,27 +357,27 @@ internal static class MacNativeMenuBuilder
             // Key.Tab to the NSMenuItem key equivalent "\t" (KeyTransform.mm), and an item's
             // native validation asks its IsEnabled, which Avalonia keeps in step with
             // Command.CanExecute — hence the live CanExecute on TabCommand.
-            Item = new NativeMenuItem("Window") { Menu = new NativeMenu() };
+            Item = new NativeMenuItem(Strings.Window) { Menu = new NativeMenu() };
             var menu = Item.Menu;
             // The standard window commands come first, as in every Mac app (Apple HIG, Window menu).
-            menu.Items.Add(new NativeMenuItem("Minimize")
+            menu.Items.Add(new NativeMenuItem(Strings.Minimize)
             {
                 Command = new WindowCommand(source, MinimizeWindow),
                 Gesture = new KeyGesture(Key.M, KeyModifiers.Meta),
             });
-            menu.Items.Add(new NativeMenuItem("Zoom") { Command = new WindowCommand(source, ZoomWindow) });
+            menu.Items.Add(new NativeMenuItem(Strings.Zoom) { Command = new WindowCommand(source, ZoomWindow) });
             menu.Items.Add(new NativeMenuItemSeparator());
-            menu.Items.Add(TabItem("Show Previous Tab", vm => vm.CanSwitchTabs, vm => vm.SwitchTab(-1),
+            menu.Items.Add(TabItem(Strings.ShowPreviousTab, vm => vm.CanSwitchTabs, vm => vm.SwitchTab(-1),
                 new KeyGesture(Key.Tab, KeyModifiers.Control | KeyModifiers.Shift)));
-            menu.Items.Add(TabItem("Show Next Tab", vm => vm.CanSwitchTabs, vm => vm.SwitchTab(+1),
+            menu.Items.Add(TabItem(Strings.ShowNextTab, vm => vm.CanSwitchTabs, vm => vm.SwitchTab(+1),
                 new KeyGesture(Key.Tab, KeyModifiers.Control)));
             // The same two actions as the in-window Window menu, on the same tabs (#2457).
-            menu.Items.Add(TabItem("Move Tab to New Window",
+            menu.Items.Add(TabItem(Strings.MoveTabToNewWindow,
                 vm => vm.SessionHost?.CanMoveToNewWindow == true, vm => vm.MoveToNewWindowCommand.Execute().Subscribe()));
-            menu.Items.Add(TabItem("Merge All Windows",
+            menu.Items.Add(TabItem(Strings.MergeAllWindows,
                 vm => vm.SessionHost?.CanMergeAllWindows == true, vm => vm.MergeAllWindowsCommand.Execute().Subscribe()));
             menu.Items.Add(new NativeMenuItemSeparator());
-            menu.Items.Add(new NativeMenuItem("Bring All to Front") { Command = new WindowCommand(source, BringAllToFront) });
+            menu.Items.Add(new NativeMenuItem(Strings.BringAllToFront) { Command = new WindowCommand(source, BringAllToFront) });
             _fixedItemCount = menu.Items.Count;
 
             source.PropertyChanged += (_, e) =>

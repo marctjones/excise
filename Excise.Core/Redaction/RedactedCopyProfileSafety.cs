@@ -56,10 +56,7 @@ internal static class RedactedCopyProfileSafety
         if (!RedactionFeatureStripper.DestroysAccessibility(work.Redaction))
             return;
         work.Warnings.Add(
-            "Maximum profile: this copy is NO LONGER accessible or interactive. Forms and " +
-            "annotations are flattened, and bookmarks, links, comments, field names and " +
-            "alternate text have been removed. It will not pass PDF/UA and will not read " +
-            "correctly to a screen reader.");
+            Messages.MaximumProfileThisCopyIsNO);
     }
 
     private static IEnumerable<RedactedFeatureRemoval> RemovalsOf(ReviewedTermOutcome outcome) =>

@@ -116,8 +116,8 @@ internal sealed class EditingStateIndicators : ViewModelBase
         if (count > 0)
         {
             _toasts.ShowWarning(
-                $"{count} {(count == 1 ? "area is" : "areas are")} still marked for redaction and {(count == 1 ? "was" : "were")} NOT removed from the saved file",
-                "Choose Apply Redactions to write a redacted copy.");
+                UiText.Plural(nameof(Strings.AreasAreStillMarkedForRedaction_Other), count),
+                Strings.ChooseApplyRedactionsToWriteA);
         }
     }
 

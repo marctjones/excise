@@ -124,14 +124,14 @@ internal sealed class PageOrganizationWorkflowService
         }
 
         var password = await _dialogService.PromptPasswordAsync(
-            "Password Required", $"Enter the password to open {Path.GetFileName(path)}.");
+            Strings.PasswordRequired2, UiText.Format(Strings.EnterThePasswordToOpen, Path.GetFileName(path)));
         if (password is null)
             return (null, null);
         var document = await Task.Run(() => PdfDocument.Open(path, new PdfOpenOptions { UserPassword = password }));
         if (await Task.Run(() => document.HasLockedAttachmentsOnPages))
         {
             document.Dispose();
-            throw new PdfEncryptionNotSupportedException("The password was not accepted.");
+            throw new PdfEncryptionNotSupportedException(Strings.ThePasswordWasNotAccepted);
         }
         return (document, password);
     }

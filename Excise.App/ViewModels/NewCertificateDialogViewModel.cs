@@ -58,12 +58,12 @@ internal sealed class NewCertificateDialogViewModel : ReactiveObject
     private string _repeatedPassword = string.Empty;
     public string RepeatedPassword { get => _repeatedPassword; set => Set(ref _repeatedPassword, value); }
 
-    public string PasswordHelp => $"At least {ShortestPassword} characters. Nobody can recover it, so keep it somewhere safe.";
+    public string PasswordHelp => UiText.Format(Strings.AtLeastCharactersNobodyCanRecover, ShortestPassword);
 
     /// <summary>Where the certificate goes.</summary>
     public string PlaceText => _installed.PlaceName is { } place
-        ? $"You choose where to save the file next. The certificate is also added to {place}, so that you don't need the file each time you sign."
-        : "You choose where to save the file next. You need the file and its password each time you sign.";
+        ? UiText.Format(Strings.YouChooseWhereToSaveThe, place)
+        : Strings.YouChooseWhereToSaveTheFileNext;
 
     public bool CanCreate => !IsBusy && Name.Trim().Length > 0 && Password.Length > 0;
 
@@ -101,10 +101,10 @@ internal sealed class NewCertificateDialogViewModel : ReactiveObject
         var email = Email.Trim();
         // A certificate holds an address as plain ASCII.
         if (email.Length > 0 && (!email.All(c => char.IsAscii(c) && c > ' ') || email.IndexOf('@', StringComparison.Ordinal) is < 1 || email.EndsWith('@')))
-            return "The email address is not complete.";
+            return Strings.TheEmailAddressIsNotComplete;
         if (Password.Length < ShortestPassword)
-            return $"The password needs at least {ShortestPassword} characters.";
-        return Password == RepeatedPassword ? null : "The two passwords are not the same.";
+            return UiText.Format(Strings.ThePasswordNeedsAtLeastCharacters, ShortestPassword);
+        return Password == RepeatedPassword ? null : Strings.TheTwoPasswordsAreNotThe;
     }
 
     private async Task CreateAsync()
@@ -121,11 +121,11 @@ internal sealed class NewCertificateDialogViewModel : ReactiveObject
         {
             var path = await _filePicker.SaveFileAsync(new SaveFileRequest
             {
-                Title = "Save Your Certificate",
+                Title = Strings.SaveYourCertificate,
                 DefaultExtension = "p12",
                 // The year keeps a renewed certificate from replacing the one it follows.
                 SuggestedFileName = AttachmentFileNames.ToSafeFileName(
-                    string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{name.Replace('/', '-').Replace('\\', '-')} certificate {DateTime.Now:yyyy}.p12"), 1),
+                    UiText.Format(Strings.CertificateP12, name.Replace('/', '-').Replace('\\', '-'), DateTime.Now), 1),
                 Filters = [FilePickerFilters.Pkcs12Certificate],
             });
             if (string.IsNullOrEmpty(path))
@@ -135,7 +135,7 @@ internal sealed class NewCertificateDialogViewModel : ReactiveObject
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Could not make a certificate");
-            Problem = $"The certificate could not be saved. {ex.Message}";
+            Problem = UiText.Format(Strings.TheCertificateCouldNotBeSaved, ex.Message);
             return;
         }
         finally

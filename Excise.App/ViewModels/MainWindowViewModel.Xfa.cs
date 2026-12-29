@@ -13,18 +13,18 @@ namespace Excise.App.ViewModels;
 /// </summary>
 internal partial class MainWindowViewModel
 {
-    internal const string DynamicXfaNoticeTitle = XfaNoticeViewModel.DynamicXfaNoticeTitle;
-    internal const string DynamicXfaNoticeMessage = XfaNoticeViewModel.DynamicXfaNoticeMessage;
-    internal const string LaidOutXfaNoticeTitle = XfaNoticeViewModel.LaidOutXfaNoticeTitle;
-    internal const string LaidOutXfaNoticeMessage = XfaNoticeViewModel.LaidOutXfaNoticeMessage;
-    internal const string LaidOutSavedCopyXfaNoticeMessage = XfaNoticeViewModel.LaidOutSavedCopyXfaNoticeMessage;
-    internal const string IncompleteXfaNoticeTitle = XfaNoticeViewModel.IncompleteXfaNoticeTitle;
-    internal const string IncompleteXfaNoticeMessage = XfaNoticeViewModel.IncompleteXfaNoticeMessage;
-    internal const string CannotCompleteXfaNoticeTitle = XfaNoticeViewModel.CannotCompleteXfaNoticeTitle;
-    internal const string CertifiedXfaNoticeSuffix = XfaNoticeViewModel.CertifiedXfaNoticeSuffix;
-    internal const string CertificationRemovedToastTitle = XfaNoticeViewModel.CertificationRemovedToastTitle;
-    internal const string StaticXfaNoticeTitle = XfaNoticeViewModel.StaticXfaNoticeTitle;
-    internal const string StaticXfaNoticeMessage = XfaNoticeViewModel.StaticXfaNoticeMessage;
+    internal static string DynamicXfaNoticeTitle => XfaNoticeViewModel.DynamicXfaNoticeTitle;
+    internal static string DynamicXfaNoticeMessage => XfaNoticeViewModel.DynamicXfaNoticeMessage;
+    internal static string LaidOutXfaNoticeTitle => XfaNoticeViewModel.LaidOutXfaNoticeTitle;
+    internal static string LaidOutXfaNoticeMessage => XfaNoticeViewModel.LaidOutXfaNoticeMessage;
+    internal static string LaidOutSavedCopyXfaNoticeMessage => XfaNoticeViewModel.LaidOutSavedCopyXfaNoticeMessage;
+    internal static string IncompleteXfaNoticeTitle => XfaNoticeViewModel.IncompleteXfaNoticeTitle;
+    internal static string IncompleteXfaNoticeMessage => XfaNoticeViewModel.IncompleteXfaNoticeMessage;
+    internal static string CannotCompleteXfaNoticeTitle => XfaNoticeViewModel.CannotCompleteXfaNoticeTitle;
+    internal static string CertifiedXfaNoticeSuffix => XfaNoticeViewModel.CertifiedXfaNoticeSuffix;
+    internal static string CertificationRemovedToastTitle => XfaNoticeViewModel.CertificationRemovedToastTitle;
+    internal static string StaticXfaNoticeTitle => XfaNoticeViewModel.StaticXfaNoticeTitle;
+    internal static string StaticXfaNoticeMessage => XfaNoticeViewModel.StaticXfaNoticeMessage;
 
     /// <summary>The XFA banner. Raises the same property names as the forwarding members below.</summary>
     internal XfaNoticeViewModel XfaNotice { get; private set; }

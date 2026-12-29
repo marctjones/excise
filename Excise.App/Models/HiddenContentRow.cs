@@ -69,7 +69,7 @@ internal sealed class HiddenContentKindRow : HiddenContentRow
 
     public override string AutomationName =>
         (GroupTitle == null ? "" : $"{GroupTitle}. ") + $"{Title}, {CountText}"
-        + (IsRemovable ? IsTicked ? ", ticked" : ", not ticked" : "");
+        + (IsRemovable ? ", " + (IsTicked ? Strings.Ticked : Strings.NotTicked) : "");
 }
 
 /// <summary>
@@ -82,7 +82,7 @@ internal sealed class HiddenContentFindingRow : HiddenContentRow
         Kind = finding.Kind;
         Explanation = Clean(finding.Explanation) ?? string.Empty;
         Name = Clean(finding.Name);
-        Text = finding.IsValueWithheld ? "Password, not shown" : Clean(finding.Text);
+        Text = finding.IsValueWithheld ? Strings.PasswordNotShown : Clean(finding.Text);
         Places = [.. finding.Places.Select(p => new HiddenContentRowPlace(
             p.PageNumber, p.Area is { } area ? PdfPageRect.FromContentPoints(p.PageNumber, area) : null))];
     }
@@ -111,8 +111,8 @@ internal sealed class HiddenContentFindingRow : HiddenContentRow
             return pages switch
             {
                 [] => string.Empty,
-                [var only] => string.Create(CultureInfo.CurrentCulture, $"Page {only}"),
-                _ => string.Create(CultureInfo.CurrentCulture, $"{pages.Count} pages"),
+                [var only] => UiText.Format(Strings.Page2, only),
+                _ => UiText.Plural(nameof(Strings.Pages3_Other), pages.Count),
             };
         }
     }
@@ -138,56 +138,56 @@ internal static class HiddenContentWords
 {
     public static string Title(HiddenContentGroup group) => group switch
     {
-        HiddenContentGroup.Text => "Text you cannot see",
-        HiddenContentGroup.FieldsAndComments => "Hidden fields and annotations",
-        HiddenContentGroup.Layers => "Layers not shown",
-        HiddenContentGroup.OutsidePage => "Outside the visible page",
-        _ => "In the file, not on a page",
+        HiddenContentGroup.Text => Strings.TextYouCannotSee,
+        HiddenContentGroup.FieldsAndComments => Strings.HiddenFieldsAndAnnotations,
+        HiddenContentGroup.Layers => Strings.LayersNotShown,
+        HiddenContentGroup.OutsidePage => Strings.OutsideTheVisiblePage,
+        _ => Strings.InTheFileNotOnA,
     };
 
     /// <summary>Null is covered text, the one kind without a checkbox.</summary>
     public static string Title(HiddenContentChoice? choice) => choice switch
     {
-        null => "Covered text",
-        HiddenContentChoice.BackgroundColoredText => "Text in the background color",
-        HiddenContentChoice.InvisibleText => "Invisible text",
-        HiddenContentChoice.ClippedText => "Cut-off text",
-        HiddenContentChoice.ScanTextLayer => "Searchable text of scans",
-        HiddenContentChoice.HiddenFields => "Hidden fields",
-        HiddenContentChoice.PrintOnlyFields => "Fields shown only in print",
-        HiddenContentChoice.HiddenComments => "Hidden annotations",
-        HiddenContentChoice.PrintOnlyComments => "Annotations shown only in print",
-        HiddenContentChoice.HiddenLayers => "Layers that are off",
-        HiddenContentChoice.PrintOnlyLayers => "Layers shown only in print",
-        HiddenContentChoice.ExtendedLayerContent => "Extended layer content",
-        HiddenContentChoice.TextOutsidePage => "Text",
-        HiddenContentChoice.PicturesOutsidePage => "Pictures",
-        HiddenContentChoice.DrawingsOutsidePage => "Lines and shapes",
-        HiddenContentChoice.PrinterMarks => "Printer's marks",
-        HiddenContentChoice.Attachments => "Attachments",
-        HiddenContentChoice.Scripts => "Scripts",
-        _ => "Document details",
+        null => Strings.CoveredText,
+        HiddenContentChoice.BackgroundColoredText => Strings.TextInTheBackgroundColor,
+        HiddenContentChoice.InvisibleText => Strings.InvisibleText,
+        HiddenContentChoice.ClippedText => Strings.CutOffText,
+        HiddenContentChoice.ScanTextLayer => Strings.SearchableTextOfScans,
+        HiddenContentChoice.HiddenFields => Strings.HiddenFields,
+        HiddenContentChoice.PrintOnlyFields => Strings.FieldsShownOnlyInPrint,
+        HiddenContentChoice.HiddenComments => Strings.HiddenAnnotations,
+        HiddenContentChoice.PrintOnlyComments => Strings.AnnotationsShownOnlyInPrint,
+        HiddenContentChoice.HiddenLayers => Strings.LayersThatAreOff,
+        HiddenContentChoice.PrintOnlyLayers => Strings.LayersShownOnlyInPrint,
+        HiddenContentChoice.ExtendedLayerContent => Strings.ExtendedLayerContent,
+        HiddenContentChoice.TextOutsidePage => Strings.Text,
+        HiddenContentChoice.PicturesOutsidePage => Strings.Pictures,
+        HiddenContentChoice.DrawingsOutsidePage => Strings.LinesAndShapes,
+        HiddenContentChoice.PrinterMarks => Strings.PrintersMarks,
+        HiddenContentChoice.Attachments => Strings.Attachments,
+        HiddenContentChoice.Scripts => Strings.Scripts,
+        _ => Strings.DocumentDetails,
     };
 
     /// <summary>As <see cref="Title(HiddenContentChoice?)"/>, for a list without the group headings.</summary>
     public static string FullTitle(HiddenContentChoice? choice) => choice switch
     {
-        HiddenContentChoice.TextOutsidePage => "Text outside the visible page",
-        HiddenContentChoice.PicturesOutsidePage => "Pictures outside the visible page",
-        HiddenContentChoice.DrawingsOutsidePage => "Lines and shapes outside the visible page",
+        HiddenContentChoice.TextOutsidePage => Strings.TextOutsideTheVisiblePage,
+        HiddenContentChoice.PicturesOutsidePage => Strings.PicturesOutsideTheVisiblePage,
+        HiddenContentChoice.DrawingsOutsidePage => Strings.LinesAndShapesOutsideTheVisible,
         _ => Title(choice),
     };
 
     /// <summary>What removing it does that a reader may not expect; null for nothing.</summary>
     public static string? Consequence(HiddenContentChoice? choice) => choice switch
     {
-        null => "Removing covered text can change how the page looks. Mark it for redaction instead.",
-        HiddenContentChoice.ScanTextLayer => "Without it, the scanned pages can no longer be searched or copied from.",
-        HiddenContentChoice.HiddenFields => "A form's calculations can stop working without its hidden fields.",
+        null => Strings.RemovingCoveredTextCanChangeHow,
+        HiddenContentChoice.ScanTextLayer => Strings.WithoutItTheScannedPagesCan,
+        HiddenContentChoice.HiddenFields => Strings.AFormsCalculationsCanStopWorking,
         HiddenContentChoice.PrintOnlyFields or HiddenContentChoice.PrintOnlyComments or HiddenContentChoice.PrintOnlyLayers =>
-            "Without it, a printed copy looks different.",
-        HiddenContentChoice.PrinterMarks => "A print shop may need these.",
-        HiddenContentChoice.Scripts => "A form's calculations and checks can stop working without its scripts.",
+            Strings.WithoutItAPrintedCopyLooks,
+        HiddenContentChoice.PrinterMarks => Strings.APrintShopMayNeedThese,
+        HiddenContentChoice.Scripts => Strings.AFormsCalculationsAndChecksCan,
         _ => null,
     };
 }

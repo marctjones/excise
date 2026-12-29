@@ -35,7 +35,7 @@ public sealed class PdfCommandMetadata
         IsDestructive = isDestructive;
         IsSecuritySensitive = isSecuritySensitive;
         HasSpecificDisabledReason = disabledReason != null;
-        DisabledReason = disabledReason ?? "This command is not available in the current document state.";
+        DisabledReason = disabledReason ?? Messages.ThisCommandIsNotAvailableIn;
         Parameters = parameters ?? Array.Empty<PdfCommandParameterMetadata>();
         ResultFields = resultFields ?? Array.Empty<string>();
     }

@@ -34,7 +34,7 @@ internal static class FormsDataExport
                 field.FullName, several ?? (field.Value is { } value ? [value] : isButton ? ["Off"] : []), isButton));
         }
         if (passwords > 0)
-            file.AddNote(passwords == 1 ? "A password field was left out." : $"{passwords} password fields were left out.");
+            file.AddNote(MessageText.Plural(nameof(Messages.PasswordFieldsLeftOut_Other), passwords));
         return file;
     }
 
@@ -83,11 +83,11 @@ internal static class FormsDataExport
         }
 
         if (hidden > 0)
-            file.AddNote(hidden == 1 ? "A hidden comment was left out." : $"{hidden} hidden comments were left out.");
+            file.AddNote(MessageText.Plural(nameof(Messages.HiddenCommentsLeftOut_Other), hidden));
         if (attached > 0)
-            file.AddNote(attached == 1 ? "A file attached to a page was left out." : $"{attached} files attached to pages were left out.");
+            file.AddNote(MessageText.Plural(nameof(Messages.FilesAttachedToPagesLeftOut_Other), attached));
         if (signatures > 0)
-            file.AddNote(signatures == 1 ? "A signature picture was left out." : $"{signatures} signature pictures were left out.");
+            file.AddNote(MessageText.Plural(nameof(Messages.SignaturePicturesLeftOut_Other), signatures));
         return file;
     }
 

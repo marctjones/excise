@@ -64,7 +64,7 @@ internal static class SignedEnvelope
     {
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         if (file.Length > LargestFile)
-            throw new SignedEnvelopeException($"Signed files over {LargestFile / 1024 / 1024} MB can't be opened.");
+            throw new SignedEnvelopeException(MessageText.Format(Messages.SignedFilesOverMBCantBe, LargestFile / 1024 / 1024));
         var bytes = new byte[file.Length];
         file.ReadExactly(bytes);
         return bytes;
@@ -82,7 +82,7 @@ internal static class SignedEnvelope
             if (Unwrap(layer.Content, isOutermost: false) is not { } next)
                 yield break;
             if (count == MostLayers)
-                throw new SignedEnvelopeException($"It has more than {MostLayers} signed files inside each other.");
+                throw new SignedEnvelopeException(MessageText.Format(Messages.ItHasMoreThanSignedFiles, MostLayers));
             layer = next;
         }
     }
@@ -111,7 +111,7 @@ internal static class SignedEnvelope
             if (type.Equals(CmsObjectIdentifiers.EnvelopedData) || type.Equals(CmsObjectIdentifiers.EncryptedData)
                 || type.Equals(CmsObjectIdentifiers.SignedAndEnvelopedData) || type.Equals(AuthEnvelopedData))
                 throw new SignedEnvelopeException(
-                    "It is an encrypted message. Open it in the mail program that has your certificate, and save the document from there.");
+                    Messages.ItIsAnEncryptedMessageOpen);
             if (type.Equals(CmsObjectIdentifiers.SignedData))
                 return (cms, ReadSignedContent(cms));
         }
@@ -125,7 +125,7 @@ internal static class SignedEnvelope
             var signedData = SignedData.GetInstance(ContentInfo.GetInstance(Asn1Object.FromByteArray(cms)).Content);
             return signedData.EncapContentInfo.Content switch
             {
-                null => throw new SignedEnvelopeException("It holds only a signature. The document it belongs to is a separate file."),
+                null => throw new SignedEnvelopeException(Messages.ItHoldsOnlyASignatureThe),
                 Asn1OctetString content => content.GetOctets(),
                 _ => throw Damaged(),
             };
@@ -138,7 +138,7 @@ internal static class SignedEnvelope
     }
 
     private static SignedEnvelopeException Damaged(Exception? inner = null) =>
-        new("The file is damaged or isn't a signed file.", inner);
+        new(Messages.TheFileIsDamagedOrIsnt, inner);
 
     /// <summary>The binary form; null when the bytes are neither that nor base64 of it.</summary>
     private static byte[]? Decode(byte[] bytes)

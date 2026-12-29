@@ -21,7 +21,7 @@ internal partial class AddTextPanel : UserControl
         var text = Typed.Text ?? string.Empty;
         var missing = PdfFont.Helvetica(12).FindUnencodableCharacters(text);
         Problem.IsVisible = missing.Count > 0;
-        Problem.Text = $"The font for this text has no {string.Join(" ", missing.Take(8))}.";
+        Problem.Text = UiText.Format(Strings.TheFontForThisTextHas, string.Join(" ", missing.Take(8)));
         PlaceButton.IsEnabled = missing.Count == 0 && !string.IsNullOrWhiteSpace(text);
     }
 

@@ -27,18 +27,26 @@ internal sealed class ReviewedMatch(FoundTextMatch match) : ReactiveObject
     public string PageText => $"p.{Match.PageNumber}";
 
     /// <summary>Said when the match is not plain visible page text.</summary>
-    public string Tag => Match.IsHidden ? "Hidden on the page" : Match.Place switch
+    public string Tag => Match.IsHidden ? Strings.HiddenOnThePage : Match.Place switch
     {
-        TextMatchPlace.FormField => "Form field",
-        TextMatchPlace.Comment => "Comment",
+        TextMatchPlace.FormField => Strings.FormField,
+        TextMatchPlace.Comment => Strings.Comment,
         _ => string.Empty,
     };
+
+    private string TagInSentence => Match.IsHidden ? Strings.HiddenOnThePage2 : Match.Place == TextMatchPlace.FormField ? Strings.FormField2 : Strings.Comment2;
 
     public bool HasTag => Tag.Length > 0;
 
     /// <summary>What a screen reader says for the row.</summary>
     public string AccessibleName =>
-        $"{(IsTicked ? "Ticked" : "Not ticked")}, page {Match.PageNumber}{(HasTag ? ", " + Tag.ToLowerInvariant() : "")}: {Before}{Text}{After}";
+        (HasTag, IsTicked) switch
+        {
+            (true, true) => UiText.Format(Strings.TickedPage, Match.PageNumber, TagInSentence, Before, Text, After),
+            (true, false) => UiText.Format(Strings.NotTickedPage, Match.PageNumber, TagInSentence, Before, Text, After),
+            (false, true) => UiText.Format(Strings.TickedPage2, Match.PageNumber, Before, Text, After),
+            _ => UiText.Format(Strings.NotTickedPage2, Match.PageNumber, Before, Text, After),
+        };
 
     /// <summary>Where the page draws it, one area per line.</summary>
     public IReadOnlyList<PdfPageRect> Areas { get; } =
@@ -59,5 +67,5 @@ internal sealed record ReviewNote(string Text, IReadOnlyList<int> Pages, PdfPage
         return Pages[0];
     }
 
-    public string ShowName => $"Show: {Text}";
+    public string ShowName => UiText.Format(Strings.Show2, Text);
 }

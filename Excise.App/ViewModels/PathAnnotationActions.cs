@@ -27,7 +27,7 @@ internal sealed class PathAnnotationActions
             return;
 
         // #642: /P bit 6 gates adding or modifying annotations.
-        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, "Adding an ink annotation"))
+        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.AddingAnInkAnnotation))
         {
             return;
         }
@@ -48,7 +48,7 @@ internal sealed class PathAnnotationActions
                 if (result.ValidationMessage is not null)
                 {
                     await _support.Dialogs.ShowMessageAsync(
-                        "Add Polygon",
+                        Strings.AddPolygon2,
                         result.ValidationMessage);
                 }
                 return;
@@ -65,10 +65,19 @@ internal sealed class PathAnnotationActions
         catch (Exception ex)
         {
             _support.Logger.LogError(ex, "Error adding {Kind} annotation", kind);
-            _support.Toasts.ShowError($"Failed to add {kind.ToString().ToLowerInvariant()}", ex.Message);
+            _support.Toasts.ShowError(UiText.Format(Strings.FailedToAdd, NameOf(kind)), ex.Message);
         }
 #pragma warning restore CA1031
     }
+
+    private static string NameOf(PathAnnotationKind kind) => kind switch
+    {
+        PathAnnotationKind.Line => Strings.Line2,
+        PathAnnotationKind.Arrow => Strings.Arrow2,
+        PathAnnotationKind.Polygon => Strings.Polygon,
+        PathAnnotationKind.PolyLine => Strings.Polyline2,
+        _ => Strings.Ink,
+    };
 
     private static AnnotationPathKind ToWorkflowPathKind(PathAnnotationKind kind) => kind switch
     {

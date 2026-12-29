@@ -77,7 +77,7 @@ internal sealed class LinuxPrintDialogViewModel : FieldValidatingViewModel
 
     public bool ChoosesPrinter => !SystemDialog;
 
-    public string PrintLabel => SystemDialog ? "Print…" : "Print";
+    public string PrintLabel => SystemDialog ? Strings.Print2 : Strings.Print;
 
     public IReadOnlyList<PrintPaper> Papers { get; } = PrintPaper.All;
 
@@ -112,7 +112,7 @@ internal sealed class LinuxPrintDialogViewModel : FieldValidatingViewModel
 
     /// <summary>What the page-range box's placeholder says.</summary>
     public string PageRangePlaceholder =>
-        PageCount == 1 ? "All pages" : $"All pages (1-{PageCount.ToString(CultureInfo.InvariantCulture)})";
+        PageCount == 1 ? Strings.AllPages : UiText.Format(Strings.AllPages1, PageCount);
 
     /// <summary>The queue the job goes to. Never null while <see cref="Queues"/> is not empty.</summary>
     public CupsPrintQueue? SelectedQueue
@@ -185,11 +185,11 @@ internal sealed class LinuxPrintDialogViewModel : FieldValidatingViewModel
 
         var queue = SelectedQueue;
         if (queue == null || string.IsNullOrWhiteSpace(queue.Name))
-            SetFieldError(nameof(SelectedQueue), "Choose a printer.");
+            SetFieldError(nameof(SelectedQueue), Strings.ChooseAPrinter);
 
         if (!int.TryParse(CopiesText?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int copies) ||
             copies < 1 || copies > PrintPageSequence.MaxCopies)
-            SetFieldError(nameof(CopiesText), $"Copies must be a whole number from 1 to {PrintPageSequence.MaxCopies}.");
+            SetFieldError(nameof(CopiesText), UiText.Format(Strings.CopiesMustBeAWholeNumber, PrintPageSequence.MaxCopies));
 
         if (!PrintPageRangeText.TryParse(PageRangeText, PageCount, out var ranges, out var rangeError))
             SetFieldError(nameof(PageRangeText), rangeError);

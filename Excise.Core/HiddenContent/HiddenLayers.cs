@@ -39,7 +39,7 @@ internal sealed class HiddenLayers(PdfDocument document)
             var groups = Groups(dictionary);
             var names = groups.Select(g => (document.Resolve(g.GetOptional("Name") ?? PdfNull.Instance) as PdfString)?.Value)
                 .Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList();
-            var name = names.Count > 0 ? string.Join(", ", names) : "Unnamed layer";
+            var name = names.Count > 0 ? string.Join(", ", names) : Messages.UnnamedLayer;
             // Two layers of one name are one row: a reader cannot tell them apart.
             var key = (name, groups.Any(IsPrinted));
             if (!_byName.TryGetValue(key, out layer))

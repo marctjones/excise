@@ -212,7 +212,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
                 _searchMatchClosedCompounds, !_searchIgnoreAccents, _searchMatchWordForms,
             ];
             var count = changed.Count(c => c);
-            return count == 0 ? "Options" : $"Options ({count} changed)";
+            return count == 0 ? Strings.Options : UiText.Format(Strings.OptionsChanged, count);
         }
     }
 
@@ -361,15 +361,15 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         get
         {
             if (_patternTimedOut)
-                return "The pattern took too long, so the search stopped";
+                return Strings.ThePatternTookTooLongSo;
 
             string counter;
             if (SearchMatches.Count == 0)
-                counter = "No matches";
+                counter = Strings.NoMatches;
             else if (CurrentSearchMatchIndex >= 0 && CurrentSearchMatchIndex < SearchMatches.Count)
-                counter = $"{CurrentSearchMatchIndex + 1} of {SearchMatches.Count}";
+                counter = UiText.Format(Strings.Of, CurrentSearchMatchIndex + 1, SearchMatches.Count);
             else
-                counter = $"{SearchMatches.Count} matches";
+                counter = UiText.Plural(nameof(Strings.Matches3_Other), SearchMatches.Count);
 
             return _coverage.AddTo(counter);
         }
@@ -516,7 +516,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         }
 
         var request = _searchSession.Begin(CurrentQuery);
-        _host.OperationStatus = "Searching…";
+        _host.OperationStatus = Strings.Searching;
         _ = Task.Run(() => ExecuteSearchAsync(request, debounceDelay));
     }
 
@@ -577,7 +577,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         {
             if (!_searchSession.IsCurrent(request)) return;
             IsSearching = true;
-            SearchProgressText = "Searching…";
+            SearchProgressText = Strings.Searching;
         });
     }
 
@@ -596,9 +596,8 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
 
     private static string FormatSearchProgress(PdfSearchService.SearchProgress progress) =>
         progress.PagesScanned == 0
-            ? $"Searching… 0 of {progress.TotalPages} pages"
-            : $"Searching… page {progress.PagesScanned} of {progress.TotalPages} — " +
-              $"{progress.MatchesFound} match{(progress.MatchesFound == 1 ? "" : "es")} so far";
+            ? UiText.Format(Strings.Searching0OfPages, progress.TotalPages)
+            : UiText.Plural(nameof(Strings.SearchingPageOfMatchesSoFar_Other), progress.MatchesFound, progress.PagesScanned, progress.TotalPages);
 
     private void QueueSearchResults(
         DocumentSearchRequest request,
@@ -751,5 +750,5 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     }
 
     private static bool IsSearchOperationStatus(string status) =>
-        status.StartsWith("Searching", StringComparison.Ordinal);
+        status == Strings.Searching;
 }

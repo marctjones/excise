@@ -137,20 +137,20 @@ internal sealed class DocumentPropertiesDialogViewModel : ReactiveObject
                 rows.Add(new DocumentPropertyRow(label, value.Trim()));
         }
 
-        Add("Application", document.Creator);
-        Add("PDF producer", document.Producer);
-        Add("Created", FormatDate(document.Info?.GetStringOrNull("CreationDate")));
-        Add("Modified", FormatDate(document.Info?.GetStringOrNull("ModDate")));
-        Add("PDF version", document.Version);
-        Add("Pages", document.PageCount.ToString("N0", CultureInfo.CurrentCulture));
-        Add("Page size", DescribePageSize(document));
+        Add(Strings.Application, document.Creator);
+        Add(Strings.PDFProducer, document.Producer);
+        Add(Strings.Created, FormatDate(document.Info?.GetStringOrNull("CreationDate")));
+        Add(Strings.Modified2, FormatDate(document.Info?.GetStringOrNull("ModDate")));
+        Add(Strings.PDFVersion, document.Version);
+        Add(Strings.Pages, document.PageCount.ToString("N0", CultureInfo.CurrentCulture));
+        Add(Strings.PageSize, DescribePageSize(document));
         if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
-            Add("File size", MainWindowViewModel.FormatFileSize(new FileInfo(filePath).Length));
-        Add("Security", DescribeSecurity(document, hasOpenPassword));
+            Add(Strings.FileSize, MainWindowViewModel.FormatFileSize(new FileInfo(filePath).Length));
+        Add(Strings.Security, DescribeSecurity(document, hasOpenPassword));
         if (document.IsEncrypted)
         {
             var denied = DocumentRestrictions.Denied(document.Permissions);
-            Add("Restrictions", denied.Count == 0 ? "None" : DocumentRestrictions.Describe(denied));
+            Add(Strings.Restrictions, denied.Count == 0 ? Strings.None : DocumentRestrictions.Describe(denied));
         }
         return rows;
     }
@@ -168,7 +168,7 @@ internal sealed class DocumentPropertiesDialogViewModel : ReactiveObject
         {
             var page = document.GetPage(n);
             if (Math.Abs(page.VisualWidth - width) > 1 || Math.Abs(page.VisualHeight - height) > 1)
-                return $"{text}; other pages differ";
+                return UiText.Format(Strings.OtherPagesDiffer, text);
         }
         return text;
     }
@@ -178,8 +178,8 @@ internal sealed class DocumentPropertiesDialogViewModel : ReactiveObject
         var portrait = new PageSize(Math.Min(widthPoints, heightPoints), Math.Max(widthPoints, heightPoints));
         var named = new (string Name, PageSize Size, bool Metric)[]
         {
-            ("Letter", PageSize.Letter, false),
-            ("Legal", PageSize.Legal, false),
+            (Strings.Letter, PageSize.Letter, false),
+            (Strings.Legal, PageSize.Legal, false),
             ("A4", PageSize.A4, true),
             ("A3", PageSize.A3, true),
             ("A5", PageSize.A5, true),
@@ -187,8 +187,8 @@ internal sealed class DocumentPropertiesDialogViewModel : ReactiveObject
 
         var metric = named.Name != null ? named.Metric : RegionInfo.CurrentRegion.IsMetric;
         var size = metric
-            ? $"{Millimetres(widthPoints)} × {Millimetres(heightPoints)} mm"
-            : $"{Inches(widthPoints)} × {Inches(heightPoints)} in";
+            ? UiText.Format(Strings.Mm2, Millimetres(widthPoints), Millimetres(heightPoints))
+            : UiText.Format(Strings.In3, Inches(widthPoints), Inches(heightPoints));
         return named.Name != null ? $"{size} ({named.Name})" : size;
 
         static string Millimetres(double points) =>
@@ -198,9 +198,9 @@ internal sealed class DocumentPropertiesDialogViewModel : ReactiveObject
     }
 
     internal static string DescribeSecurity(PdfDocument document, bool hasOpenPassword) =>
-        !document.IsEncrypted ? "None"
-        : hasOpenPassword ? "Encrypted, password to open"
-        : "Encrypted, no password to open";
+        !document.IsEncrypted ? Strings.None
+        : hasOpenPassword ? Strings.EncryptedPasswordToOpen
+        : Strings.EncryptedNoPasswordToOpen;
 
     internal static string? FormatDate(string? raw) =>
         PdfDate.Parse(raw) is { } date

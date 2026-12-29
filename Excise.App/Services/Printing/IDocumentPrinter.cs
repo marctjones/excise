@@ -97,9 +97,8 @@ internal interface IDocumentPrinter
 /// </summary>
 internal sealed class UnsupportedDocumentPrinter : IDocumentPrinter
 {
-    internal const string DefaultReason =
-        "Printing is available on macOS, Windows and Linux (through CUPS). On this platform, use " +
-        "File > Save As and print the PDF from your system's PDF viewer.";
+    internal static string DefaultReason =>
+        Strings.PrintingIsAvailableOnMacOSWindows;
 
     public bool IsSupported => false;
 

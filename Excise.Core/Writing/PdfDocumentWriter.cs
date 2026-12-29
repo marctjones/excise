@@ -475,8 +475,7 @@ public class PdfDocumentWriter
             && IsCrossReferencePlumbing(SaveSession.Resolve(pagesRef)))
         {
             throw new PdfParseException(
-                $"Cannot save: the document's page tree root ({pagesRef}) is a cross-reference " +
-                "stream, not a /Pages node. The file is damaged, and saving it would write no pages.");
+                MessageText.Format(Messages.CannotSaveTheDocumentsPageTree, pagesRef));
         }
 
         if (_document.LoadedPages is not { } pages)
@@ -486,16 +485,14 @@ public class PdfDocumentWriter
             // #2185: the pages shown were found by scanning; the tree the
             // writer emits does not reach them, so the save would drop them.
             throw new PdfParseException(
-                "Cannot save: the document's page tree is damaged and its pages were recovered by " +
-                "scanning the file. Saving it would drop those pages.");
+                Messages.CannotSaveTheDocumentsPageTreeIsDamaged);
         }
         foreach (var page in pages.LoadedLeaves)
         {
             if (IsCrossReferencePlumbing(page.Dictionary))
             {
                 throw new PdfParseException(
-                    $"Cannot save: page {page.PageNumber} of the damaged page tree is a cross-reference " +
-                    "stream, not a page. Saving it would drop that page.");
+                    MessageText.Format(Messages.CannotSavePageOfTheDamaged, page.PageNumber));
             }
         }
     }

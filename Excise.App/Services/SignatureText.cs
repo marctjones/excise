@@ -10,8 +10,8 @@ internal static class SignatureText
     /// <summary>"Signed by Ann Lee", or "Signed by 2 people".</summary>
     internal static string SignedBy(IReadOnlyList<string> signers) => signers.Distinct().ToList() switch
     {
-        [var only] => $"Signed by {only}",
-        var several => string.Create(CultureInfo.InvariantCulture, $"Signed by {several.Count} people"),
+        [var only] => UiText.Format(Strings.SignedBy, only),
+        var several => UiText.Plural(nameof(Strings.SignedByPeople_Other), several.Count),
     };
 
     /// <summary>"Sealed by DocuSign", or "Signed by Ann Lee, sealed by DocuSign".</summary>
@@ -19,16 +19,16 @@ internal static class SignatureText
     {
         if (services.Count == 0)
             return SignedBy(signers);
-        var sealedBy = $"ealed by {string.Join(" and ", services.Distinct())}";
-        return signers.Count == 0 ? $"S{sealedBy}" : $"{SignedBy(signers)}, s{sealedBy}";
+        var sealedBy = UiText.List(services.Distinct().ToList());
+        return signers.Count == 0 ? UiText.Format(Strings.SealedBy, sealedBy) : UiText.Format(Strings.SealedBy2, SignedBy(signers), sealedBy);
     }
 
     /// <summary>"Ann Lee's signature", or "the signatures in it".</summary>
     internal static string SignatureOf(IReadOnlyList<string> signers) =>
-        signers is [var only] ? $"{only}'s signature" : "the signatures in it";
+        signers is [var only] ? UiText.Format(Strings.SSignature, only) : Strings.TheSignaturesInIt;
 
     /// <summary>What a redacted, cleaned or flattened copy lost.</summary>
     internal static string RemovedFromCopy(int count) => count == 1
-        ? "Its certificate signature was left out, because it would not match the copy."
-        : "Its certificate signatures were left out, because they would not match the copy.";
+        ? Strings.ItsCertificateSignatureWasLeftOut
+        : Strings.ItsCertificateSignaturesWereLeftOut;
 }

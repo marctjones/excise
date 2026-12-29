@@ -52,13 +52,14 @@ internal sealed class NewSignatureDialogViewModel : ReactiveObject
     /// <summary>Whether the picture goes onto the page next.</summary>
     public bool IsPlacing { get; }
 
-    public string Title => IsInitials ? "New Initials" : "New Signature";
+    public string Title => IsInitials ? Strings.NewInitials : Strings.NewSignature;
 
     public string Explanation =>
-        $"This is a picture of your {(IsInitials ? "initials" : "signature")}, not a certificate signature. " +
-        "Excise saves it in your user account and never sends it anywhere.";
+        IsInitials
+            ? Strings.ThisIsAPictureOfYour
+            : Strings.ThisIsAPictureOfYourSignatureNot;
 
-    public string TypePrompt => IsInitials ? "Your initials" : "Your name";
+    public string TypePrompt => IsInitials ? Strings.YourInitials : Strings.YourName;
 
     private int _selectedTab;
     public int SelectedTab
@@ -132,7 +133,7 @@ internal sealed class NewSignatureDialogViewModel : ReactiveObject
         var missing = SignaturePictures.MissingLetters(TypedText);
         TypedProblem = missing.Count == 0
             ? null
-            : $"The handwriting font has no {string.Join(" ", missing.Take(8))}. Use Draw instead.";
+            : UiText.Format(Strings.TheHandwritingFontHasNoUse, string.Join(" ", missing.Take(8)));
         _typed = missing.Count == 0 ? SignaturePictures.FromText(TypedText, Ink) : null;
         TypedPreview = _typed == null ? null : SignaturePictures.ToPreview(_typed);
         this.RaisePropertyChanged(nameof(TypedProblem));
@@ -167,7 +168,7 @@ internal sealed class NewSignatureDialogViewModel : ReactiveObject
     {
         var files = await _filePicker.OpenFilesAsync(new OpenFilesRequest
         {
-            Title = "Choose a picture of your signature",
+            Title = Strings.ChooseAPictureOfYourSignature,
             Filters = [FilePickerFilters.Images],
         });
         if (files.Count > 0)
@@ -194,7 +195,7 @@ internal sealed class NewSignatureDialogViewModel : ReactiveObject
         _imported = picture;
         ImportPreview = picture == null ? null : SignaturePictures.ToPreview(picture);
         ImportProblem = picture == null
-            ? $"Excise can't find a signature in “{Path.GetFileName(path)}”. Choose a PNG, JPEG or similar picture."
+            ? UiText.Format(Strings.ExciseCantFindASignatureIn, Path.GetFileName(path))
             : null;
         this.RaisePropertyChanged(nameof(ImportPreview));
         this.RaisePropertyChanged(nameof(ImportProblem));
@@ -216,7 +217,7 @@ internal sealed class NewSignatureDialogViewModel : ReactiveObject
         }
     }
 
-    public string ConfirmText => !IsPlacing ? "Save" : KeepsForNextTime ? "Save and Place" : "Place";
+    public string ConfirmText => !IsPlacing ? Strings.Save : KeepsForNextTime ? Strings.SaveAndPlace : Strings.Place;
 
     public bool CanConfirm => SelectedTab switch
     {
@@ -231,7 +232,7 @@ internal sealed class NewSignatureDialogViewModel : ReactiveObject
     public DecodedStampImage? Result { get; private set; }
 
     /// <summary>What to call it in the list of saved signatures.</summary>
-    public string SuggestedName => SelectedTab == TypeTab ? TypedText.Trim() : IsInitials ? "Initials" : "Signature";
+    public string SuggestedName => SelectedTab == TypeTab ? TypedText.Trim() : IsInitials ? Strings.Initials : Strings.Signature;
 
     private void Confirm()
     {

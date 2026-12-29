@@ -44,7 +44,7 @@ internal sealed class LinuxDocumentPrinter(
         catch (Exception ex)
         {
             logger.LogError(ex, "Printing through the portal failed");
-            return DocumentPrintResult.Fail($"Printing failed: {ex.Message}");
+            return DocumentPrintResult.Fail(UiText.Format(Strings.PrintingFailed, ex.Message));
         }
 #pragma warning restore CA1031
         return await cups.PrintAsync(request);

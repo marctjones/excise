@@ -13,7 +13,7 @@ internal static class HiddenContentAttachmentRemover
             return;
         if (copy.Catalog.GetOptional("Collection") != null)
             notRemoved.Add(new CarrierResult("attachments", false,
-                "the document is a portfolio, whose attachments are its content, so they were left in place"));
+                Messages.TheDocumentIsAPortfolioWhose));
         else
             Remove(copy, notRemoved);
     }
@@ -27,7 +27,7 @@ internal static class HiddenContentAttachmentRemover
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             notRemoved.Add(new CarrierResult("attachments", false,
-                "some page of the document is damaged, so attachments may have been left in place"));
+                Messages.SomePageOfTheDocumentIs));
         }
     }
 }

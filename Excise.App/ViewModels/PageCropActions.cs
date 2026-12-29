@@ -38,7 +38,7 @@ internal sealed class PageCropActions
 
     /// <summary>The /P gate for the Crop tool. Cropping is not page assembly, so bit 4 governs it.</summary>
     public bool EnsureAllowed() =>
-        _host.EnsureDocumentPermission(DocumentAction.ModifyContents, "Cropping pages");
+        _host.EnsureDocumentPermission(DocumentAction.ModifyContents, Strings.CroppingPages2);
 
     /// <summary>
     /// Ask which pages <paramref name="keep"/> applies to and crop them.
@@ -52,7 +52,7 @@ internal sealed class PageCropActions
             return false;
         if (keep.Width < PageCropMargins.MinimumSide || keep.Height < PageCropMargins.MinimumSide)
         {
-            _toastService.ShowInfo("That area is too small to crop to", "Drag over the part of the page to keep.");
+            _toastService.ShowInfo(Strings.ThatAreaIsTooSmallTo, Strings.DragOverThePartOfThe);
             return false;
         }
 
@@ -80,15 +80,15 @@ internal sealed class PageCropActions
             var skipped = target.Count - previous.Count;
             if (skipped > 0)
                 _toastService.ShowInfo(
-                    skipped == 1 ? "1 page was too small to crop" : $"{skipped} pages were too small to crop",
-                    "They are unchanged.");
+                    UiText.Plural(nameof(Strings.PagesWereTooSmallToCrop_Other), skipped),
+                    Strings.TheyAreUnchanged);
             return true;
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error cropping pages");
-            _toastService.ShowError("Failed to crop", ex.Message);
+            _toastService.ShowError(Strings.FailedToCrop, ex.Message);
             return false;
         }
 #pragma warning restore CA1031
@@ -97,7 +97,7 @@ internal sealed class PageCropActions
     private void PushUndo(IReadOnlyList<PageCropBox> previous)
     {
         var other = previous;
-        _history.Push(previous.Count == 1 ? "Crop page" : "Crop pages",
+        _history.Push(previous.Count == 1 ? Strings.CropPage : Strings.CropPages2,
             () => SwapAsync(direction: -1),
             () => SwapAsync(direction: 1));
 

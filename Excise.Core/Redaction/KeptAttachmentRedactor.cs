@@ -51,27 +51,27 @@ internal sealed class KeptAttachmentRedactor(
     {
         if (_terms.Count == 0)
             return Unchanged(file, AttachmentDisposition.KeptNotChecked, terms.Count == 0
-                ? "there was no term to look for (area redaction); the file may contain the redacted text"
-                : $"the term is shorter than {MinTermLength} characters, so attachments were not searched");
+                ? Messages.ThereWasNoTermToLook
+                : MessageText.Format(Messages.TheTermIsShorterThanCharacters, MinTermLength));
 
         // #1582: the name-tree key is a second name the file is listed
         // under, and a reader shows it. When it holds the term the file
         // goes, as it does when /F or /UF holds it (#1151).
         if (file is { NameTreeKey: { } treeKey, FileSpec: not null } && Holds(treeKey))
             return Unchanged(file, AttachmentDisposition.Removed,
-                "removed: its name in the document's attachment list held the term") with { Unlist = true };
+                Messages.RemovedItsNameInTheDocuments) with { Unlist = true };
 
         var bytes = DecodedBytes(file.Payload);
         if (bytes == null)
             return Unchanged(file, AttachmentDisposition.KeptNotChecked,
-                file.Payload == null ? "the file's content is not embedded" : "the file's content could not be decoded");
+                file.Payload == null ? Messages.TheFilesContentIsNotEmbedded : Messages.TheFilesContentCouldNotBe);
 
         return Classify(file, bytes) switch
         {
             FileKind.Text => RedactTextFile(file, bytes),
             FileKind.Pdf => RedactNestedPdf(file, bytes),
             _ => Unchanged(file, AttachmentDisposition.KeptNotChecked,
-                $"excise does not inspect {DescribeType(file)}; it may contain the redacted text"),
+                MessageText.Format(Messages.ExciseDoesNotInspectItMay, DescribeType(file))),
         };
     }
 
@@ -90,22 +90,22 @@ internal sealed class KeptAttachmentRedactor(
         {
             if (ContainsTerm(bytes))
                 return Unchanged(file, AttachmentDisposition.KeptNotClean,
-                    "the term can be read in it in another text encoding than the file's own, so it was not cut out");
+                    Messages.TheTermCanBeReadIn);
             return outcome.Doubt != null
                 ? Unchanged(file, AttachmentDisposition.KeptNotClean, outcome.Doubt)
                 : Unchanged(file, AttachmentDisposition.KeptTermNotFound,
-                    "only this text was looked for, and its amounts and dates in other common forms");
+                    Messages.OnlyThisTextWasLookedFor);
         }
 
         byte[] content = [.. preamble, .. encoding.GetBytes(redacted)];
         if (ContainsTerm(content))
             return Rewritten(file, content, AttachmentDisposition.KeptNotClean,
-                "the term was cut out but can still be read in another encoding of the file");
+                Messages.TheTermWasCutOutBut);
         if (outcome.Doubt != null)
-            return Rewritten(file, content, AttachmentDisposition.KeptNotClean, $"text was cut out of it, but {outcome.Doubt}");
+            return Rewritten(file, content, AttachmentDisposition.KeptNotClean, MessageText.Format(Messages.TextWasCutOutOfIt, outcome.Doubt));
         return Rewritten(file, content, AttachmentDisposition.KeptTermRemoved, outcome.CutValues
-            ? "the term was cut out of the text, amounts and dates also where they are written another way"
-            : "the term was cut out of the text");
+            ? Messages.TheTermWasCutOutOf
+            : Messages.TheTermWasCutOutOfTheText);
     }
 
     /// <summary>The file's text without the terms, with the encoding and byte order mark to write it back in.</summary>
@@ -129,7 +129,7 @@ internal sealed class KeptAttachmentRedactor(
     {
         if (depth >= MaxNestedPdfDepth)
             throw new AttachmentRedactionRefusedException(file.Name,
-                $"it is a PDF nested more than {MaxNestedPdfDepth} levels deep");
+                MessageText.Format(Messages.ItIsAPDFNestedMore, MaxNestedPdfDepth));
 
         using var nested = OpenNested(file, bytes);
         var reports = _terms.Select(term => redactNested(nested, term)).ToList();
@@ -140,13 +140,13 @@ internal sealed class KeptAttachmentRedactor(
 
         if (reports.FirstOrDefault(r => !r.IsCleanSuccess) is { } unclean)
             return Rewritten(file, content, AttachmentDisposition.KeptNotClean,
-                $"nested PDF redacted, but not cleanly: {unclean}");
+                MessageText.Format(Messages.NestedPDFRedactedButNotCleanly, unclean));
         var removed = reports.Sum(r => r.VerifiedRemovals);
         return removed > 0
             ? Rewritten(file, content, AttachmentDisposition.KeptTermRemoved,
-                $"nested PDF redacted with the same options ({removed} removed)")
+                MessageText.Format(Messages.NestedPDFRedactedWithTheSame, removed))
             : Rewritten(file, content, AttachmentDisposition.KeptTermNotFound,
-                "nested PDF redacted with the same options; no occurrence on its pages");
+                Messages.NestedPDFRedactedWithTheSameOptionsNo);
     }
 
     private static PdfDocument OpenNested(Found file, byte[] bytes)
@@ -160,7 +160,7 @@ internal sealed class KeptAttachmentRedactor(
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             throw new AttachmentRedactionRefusedException(file.Name,
-                $"it is a PDF excise could not open, or one protected by a password ({ex.Message})");
+                MessageText.Format(Messages.ItIsAPDFExciseCould, ex.Message));
         }
     }
 
@@ -202,8 +202,8 @@ internal sealed class KeptAttachmentRedactor(
     private static string DescribeType(Found file)
     {
         var extension = Path.GetExtension(file.Name);
-        if (extension.Length > 0) return $"{extension} files";
-        return file.Payload?.GetNameOrNull("Subtype") is { } mime ? $"{mime} files" : "files of this type";
+        if (extension.Length > 0) return MessageText.Format(Messages.Files, extension);
+        return file.Payload?.GetNameOrNull("Subtype") is { } mime ? MessageText.Format(Messages.Files, mime) : Messages.FilesOfThisType;
     }
 
     private static bool StartsWithPdfHeader(byte[] bytes)

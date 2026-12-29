@@ -1,4 +1,5 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:l="using:Excise.App.Localization"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ctl="using:Excise.App.Controls">
 
@@ -50,7 +51,7 @@
                                     Classes="toolbar-button"
                                     Padding="7"
                                     IsVisible="{TemplateBinding IsClosable}"
-                                    AutomationProperties.Name="Close">
+                                    AutomationProperties.Name="{x:Static l:Strings.Close}">
                                 <PathIcon Width="16" Height="16"
                                           Foreground="{TemplateBinding Foreground}"
                                           Data="{StaticResource IconDismiss}"/>

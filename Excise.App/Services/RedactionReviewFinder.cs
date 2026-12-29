@@ -51,19 +51,19 @@ internal static class RedactionReviewFinder
     {
         var notes = new List<ReviewNote>();
         foreach (var candidate in found.HyphenatedCandidates)
-            notes.Add(new ReviewNote($"Page {candidate.PageNumber}: {candidate} may be one word split across lines.", [candidate.PageNumber]));
+            notes.Add(new ReviewNote(UiText.Format(Strings.PageMayBeOneWordSplit, candidate.PageNumber, candidate), [candidate.PageNumber]));
         foreach (var candidate in found.WordWrapCandidates)
-            notes.Add(new ReviewNote($"Page {candidate.PageNumber}: {candidate} may be one phrase split across lines.", [candidate.PageNumber]));
+            notes.Add(new ReviewNote(UiText.Format(Strings.PageMayBeOnePhraseSplit, candidate.PageNumber, candidate), [candidate.PageNumber]));
         foreach (var page in found.UnreadPages)
-            notes.Add(new ReviewNote($"Page {page.PageNumber}: {page.Reason}.", [page.PageNumber]));
+            notes.Add(new ReviewNote(UiText.Format(Strings.Page6, page.PageNumber, page.Reason), [page.PageNumber]));
         foreach (var typed in typedText)
             if (TermMatch.Holds(typed.Text, [term.Text], options.Rules))
                 notes.Add(new ReviewNote(
-                    $"Page {typed.PageNumber}: text you added holds it, and redaction does not remove added text. Edit or delete that text.",
+                    UiText.Format(Strings.PageTextYouAddedHoldsIt, typed.PageNumber),
                     [typed.PageNumber], PdfPageRect.FromContentPoints(typed.PageNumber, typed.Bounds)));
         if (pictures.Count > 0)
             notes.Add(new ReviewNote(
-                $"{(pictures.Count == 1 ? "Page" : "Pages")} {PageList(pictures)} {(pictures.Count == 1 ? "has" : "have")} pictures. Text inside pictures is not searched.",
+                UiText.Plural(nameof(Strings.PagesHavePicturesTextInsidePictures_Other), pictures.Count, PageList(pictures)),
                 pictures));
         return notes;
     }

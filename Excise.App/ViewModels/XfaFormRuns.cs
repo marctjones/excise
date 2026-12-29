@@ -107,7 +107,7 @@ internal sealed class XfaFormRuns : ViewModelBase
                     return;
                 }
                 if (attempt == 2)
-                    throw new InvalidOperationException("the form changed while it was being updated.");
+                    throw new InvalidOperationException(Strings.TheFormChangedWhileItWas);
             }
         }
         finally

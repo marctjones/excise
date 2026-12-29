@@ -59,11 +59,7 @@ public enum RedactedCopySafetyFailureStage
 public sealed class UnresolvedRedactAnnotationsException : System.InvalidOperationException
 {
     public UnresolvedRedactAnnotationsException(int annotationCount)
-        : base($"This document contains {annotationCount} unresolved redaction mark" +
-               (annotationCount == 1 ? "" : "s") +
-               " (/Redact annotations). excise will not produce a safe-redacted copy " +
-               "from it, because the marked content has NOT been removed. Apply or " +
-               "remove the marks deliberately first, or save an ordinary copy instead.")
+        : base(MessageText.Plural(nameof(Messages.UnresolvedRedactionMarks_Other), annotationCount))
         => AnnotationCount = annotationCount;
 
     /// <summary>How many unresolved <c>/Redact</c> annotations were found.</summary>

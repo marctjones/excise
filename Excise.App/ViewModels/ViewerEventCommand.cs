@@ -41,7 +41,7 @@ internal static class ViewerEventCommand
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            toasts.ShowError($"{what} failed", ex.Message);
+            toasts.ShowError(UiText.Format(Strings.Failed2, what), ex.Message);
         }
     }
 }

@@ -66,10 +66,10 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
     public bool RemoveRoutesToRestrictions => IsEncrypted && !HasOpenPassword && _removeRestrictionsAsync != null;
 
     /// <summary>The footer's extra button.</summary>
-    public string RemoveButtonText => RemoveRoutesToRestrictions ? "Remove Restrictions..." : "Remove Protection";
+    public string RemoveButtonText => RemoveRoutesToRestrictions ? Strings.RemoveRestrictions : Strings.RemoveProtection;
 
     /// <summary>The extra button's accessible name, which tests and screen readers find it by.</summary>
-    public string RemoveButtonAutomationName => RemoveRoutesToRestrictions ? "Remove Restrictions" : "Remove Password Protection";
+    public string RemoveButtonAutomationName => RemoveRoutesToRestrictions ? Strings.RemoveRestrictions2 : Strings.RemovePasswordProtection;
 
     /// <summary>What the document restricts, as one sentence for the dialog; null when it restricts nothing.</summary>
     public string? RestrictionSummary
@@ -77,7 +77,7 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
         get
         {
             var denied = DocumentRestrictions.Denied(_documentPermissions);
-            return denied.Count == 0 ? null : $"This document restricts: {DocumentRestrictions.Describe(denied)}.";
+            return denied.Count == 0 ? null : UiText.Format(Strings.ThisDocumentRestricts, DocumentRestrictions.Describe(denied));
         }
     }
 
@@ -132,7 +132,7 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
     /// <summary>Shown once the confirmation has been typed and differs; null otherwise.</summary>
     public string? PasswordMismatchMessage =>
         !string.IsNullOrEmpty(ConfirmNewUserPassword) && !UserPasswordsMatch
-            ? "The two passwords to open do not match."
+            ? Strings.TheTwoPasswordsToOpenDo
             : null;
 
     private bool _revealPasswords;
@@ -286,7 +286,7 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
     /// <summary>Only meaningful on an already-encrypted document — nothing to remove otherwise.</summary>
     public bool CanRemove => !IsBusy && !IsDone && IsEncrypted;
 
-    public string CloseButtonText => IsBusy ? "Working..." : "Close";
+    public string CloseButtonText => IsBusy ? Strings.Working : Strings.Close;
 
     private string? _errorMessage;
     public string? ErrorMessage
@@ -430,8 +430,8 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
 
         if (IsEncrypted && !_verifyCurrentPassword(CurrentPassword))
         {
-            SetFieldError(nameof(CurrentPassword), "Current password is incorrect.");
-            ErrorMessage = "Current password is incorrect.";
+            SetFieldError(nameof(CurrentPassword), Strings.CurrentPasswordIsIncorrect);
+            ErrorMessage = Strings.CurrentPasswordIsIncorrect;
             return;
         }
 
@@ -439,8 +439,8 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
         // encrypt with a password the user did not type twice.
         if (!UserPasswordsMatch)
         {
-            SetFieldError(nameof(ConfirmNewUserPassword), "The two passwords to open do not match.");
-            ErrorMessage = "The two passwords to open do not match.";
+            SetFieldError(nameof(ConfirmNewUserPassword), Strings.TheTwoPasswordsToOpenDo);
+            ErrorMessage = Strings.TheTwoPasswordsToOpenDo;
             return;
         }
 
@@ -456,14 +456,14 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
                 return;
             }
 
-            ResultMessage = $"Password protection applied. Saved to {outputPath}";
+            ResultMessage = UiText.Format(Strings.PasswordProtectionAppliedSavedTo, outputPath);
             IsDone = true;
             Completed?.Invoke(this, outputPath);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
-            ErrorMessage = $"Failed to apply password protection: {ex.Message}";
+            ErrorMessage = UiText.Format(Strings.FailedToApplyPasswordProtection, ex.Message);
         }
 #pragma warning restore CA1031
         finally
@@ -485,8 +485,8 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
 
         if (!_verifyCurrentPassword(CurrentPassword))
         {
-            SetFieldError(nameof(CurrentPassword), "Current password is incorrect.");
-            ErrorMessage = "Current password is incorrect.";
+            SetFieldError(nameof(CurrentPassword), Strings.CurrentPasswordIsIncorrect);
+            ErrorMessage = Strings.CurrentPasswordIsIncorrect;
             return;
         }
 
@@ -501,14 +501,14 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
                 return;
             }
 
-            ResultMessage = $"Password protection removed. Saved to {outputPath}";
+            ResultMessage = UiText.Format(Strings.PasswordProtectionRemovedSavedTo, outputPath);
             IsDone = true;
             Completed?.Invoke(this, outputPath);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
-            ErrorMessage = $"Failed to remove password protection: {ex.Message}";
+            ErrorMessage = UiText.Format(Strings.FailedToRemovePasswordProtection, ex.Message);
         }
 #pragma warning restore CA1031
         finally
@@ -530,14 +530,14 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
             if (outputPath == null)
                 return;
 
-            ResultMessage = $"Restrictions removed. Saved to {outputPath}";
+            ResultMessage = UiText.Format(Strings.RestrictionsRemovedSavedTo, outputPath);
             IsDone = true;
             Completed?.Invoke(this, outputPath);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
-            ErrorMessage = $"Failed to remove restrictions: {ex.Message}";
+            ErrorMessage = UiText.Format(Strings.FailedToRemoveRestrictions, ex.Message);
         }
 #pragma warning restore CA1031
         finally

@@ -51,7 +51,7 @@ internal sealed class AnnotationGestureActions
         var armed = _annotationTools.IsShapeAnnotationMode && _annotationTools.ShapeAnnotationKind == ShapeAnnotationKind.ImageStamp;
         if (!armed)
         {
-            if (!_permissions.EnsureDocumentPermission(DocumentAction.Annotate, "Adding an image stamp"))
+            if (!_permissions.EnsureDocumentPermission(DocumentAction.Annotate, Strings.AddingAnImageStamp))
                 return false;
             if (!await _annotations.StageImageStampAsync())
                 return false;

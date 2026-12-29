@@ -40,8 +40,8 @@ internal interface IOperationStatus
 /// </summary>
 internal sealed class OutgoingCopyActions
 {
-    private const string RedactingStatus = "Redacting the new file…";
-    private const string WritingStatus = "Writing the new file…";
+    private static string RedactingStatus => Strings.RedactingTheNewFile;
+    private static string WritingStatus => Strings.WritingTheNewFile;
 
     private readonly ILogger _logger;
     private readonly PdfDocumentService _documentService;
@@ -80,14 +80,14 @@ internal sealed class OutgoingCopyActions
         if (count == 0)
             return MarkedAreasDecision.Keep;
 
-        var decision = await _dialogService.AskAboutMarkedAreasAsync("Areas Marked for Redaction", Question(count));
+        var decision = await _dialogService.AskAboutMarkedAreasAsync(Strings.AreasMarkedForRedaction2, Question(count));
         _logger.LogInformation("{Count} marked area(s) would go into the new file: {Decision}", count, decision);
         return decision;
     }
 
-    internal static string Question(int count, string file = "new") => count == 1
-        ? $"1 area is marked for redaction but not removed.\n\nThe {file} file would still contain what is under it."
-        : $"{count} areas are marked for redaction but not removed.\n\nThe {file} file would still contain what is under them.";
+    internal static string Question(int count) => UiText.Plural(nameof(Strings.AreasAreMarkedForRedactionBut_Other), count);
+
+    internal static string QuestionBeforeSave(int count) => UiText.Plural(nameof(Strings.AreasAreMarkedForRedactionButNotRemoved_Other), count);
 
     /// <summary>The same question for Save and Save As (#2617), once the caller has finished typing.</summary>
     internal async Task<MarkedAreasDecision> AskBeforeSaveAsync()
@@ -96,7 +96,7 @@ internal sealed class OutgoingCopyActions
         if (count == 0)
             return MarkedAreasDecision.Keep;
 
-        var decision = await _dialogService.AskToSaveMarkedAreasAsync("Areas Marked for Redaction", Question(count, "saved"));
+        var decision = await _dialogService.AskToSaveMarkedAreasAsync(Strings.AreasMarkedForRedaction2, QuestionBeforeSave(count));
         _logger.LogInformation("{Count} marked area(s) would stay in the saved file: {Decision}", count, decision);
         return decision;
     }
@@ -113,9 +113,10 @@ internal sealed class OutgoingCopyActions
             var isOpen = _documentService.CurrentFilePath is { } open && EditingStateText.SamePath(path, open);
             if (!isOpen && sources?.Any(source => EditingStateText.SamePath(path, source)) != true)
                 return path;
-            await _dialogService.ShowMessageAsync("Choose Another Name",
-                (isOpen ? "That is the document you have open. " : "That is one of the files you are combining. ")
-                + "This command makes a new file, so that you keep the one you have. Give it another name or folder.");
+            await _dialogService.ShowMessageAsync(Strings.ChooseAnotherName,
+                isOpen
+                    ? Strings.ThatIsTheDocumentYouHave
+                    : Strings.ThatIsOneOfTheFiles);
         }
         return null;
     }
@@ -237,16 +238,14 @@ internal sealed class OutgoingCopyActions
         new(original, original, _documentService.CurrentFilePath, _documentService.GetReEncryptionOptions(), safetyReport: null);
 
     private PdfDocument RequireDocument() =>
-        _documentService.GetCurrentDocument() ?? throw new InvalidOperationException("No document loaded.");
+        _documentService.GetCurrentDocument() ?? throw new InvalidOperationException(Strings.NoDocumentLoaded2);
 }
 
 /// <summary>The message when a redaction failed and nothing was written (#1989).</summary>
 internal static class RedactionsNotApplied
 {
-    public const string Title = "Redactions Not Applied";
+    public static string Title => Strings.RedactionsNotApplied;
 
     public static string Message(Exception ex, int count) =>
-        $"Could not create the redacted copy: {ex.Message}\n\n" +
-        $"Nothing was removed and no file was written. Your {count} marked {(count == 1 ? "area is" : "areas are")} " +
-        "still pending; fix the problem and choose Apply Redactions again.";
+        UiText.Plural(nameof(Strings.CouldNotCreateTheRedactedCopy_Other), count, ex.Message);
 }

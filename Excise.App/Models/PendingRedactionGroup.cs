@@ -26,7 +26,7 @@ internal sealed class PendingRedactionGroup(SearchTerm term) : ReactiveObject
 
     public string RulesText => Term.RulesText;
     public bool HasRules => RulesText.Length > 0;
-    public string RemoveName => $"Remove all marks of {Term.Text}";
+    public string RemoveName => UiText.Format(Strings.RemoveAllMarksOf, Term.Text);
 
     public bool IsExpanded
     {
@@ -38,7 +38,7 @@ internal sealed class PendingRedactionGroup(SearchTerm term) : ReactiveObject
         }
     }
 
-    public string ToggleText => IsExpanded ? "Hide Matches" : "Show Matches";
+    public string ToggleText => IsExpanded ? Strings.HideMatches : Strings.ShowMatches;
 
     public void Toggle() => IsExpanded = !IsExpanded;
 }

@@ -22,7 +22,7 @@ internal sealed class RepairNoticeViewModel : ViewModelBase
         _document = document;
     }
 
-    public string Title => "Document was repaired to open";
+    public string Title => Strings.DocumentWasRepairedToOpen;
 
     /// <summary>Whether the banner is showing; its close button writes false back.</summary>
     public bool IsOpen
@@ -48,8 +48,7 @@ internal sealed class RepairNoticeViewModel : ViewModelBase
             return;
         }
 
-        Message = string.Join(" ", warnings.Distinct()) +
-            " Other readers may show this file differently, and a redaction covers only what the repair recovered.";
+        Message = UiText.Format(Strings.OtherReadersMayShowThisFile, string.Join(" ", warnings.Distinct()));
         IsOpen = true;
     }
 

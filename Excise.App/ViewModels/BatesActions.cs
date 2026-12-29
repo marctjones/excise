@@ -134,7 +134,7 @@ internal sealed class BatesActions
             var document = _documentService.GetCurrentDocument();
             if (document == null || document.Pages.Count != target.Length)
                 throw new InvalidOperationException(
-                    "The page count changed since Bates numbering was applied; it cannot be undone safely.");
+                    Strings.ThePageCountChangedSinceBates);
 
             for (var i = 0; i < target.Length; i++)
                 document.Pages[i].SetContentStreamBytes(target[i]);
@@ -144,7 +144,7 @@ internal sealed class BatesActions
             await _reload.RefreshAfterDocumentMutationAsync();
         }
 
-        _history.Push("Bates numbering",
+        _history.Push(Strings.BatesNumbering2,
             undo: async () =>
             {
                 stamped = SnapshotPageContent(_documentService.GetCurrentDocument()!);
@@ -178,7 +178,7 @@ internal sealed class BatesActions
 
             var last = options.StartNumber + document.Pages.Count - 1;
             _toastService.ShowSuccess(
-                $"Bates numbers applied ({document.Pages.Count} page(s)) — save to persist",
+                UiText.Format(Strings.BatesNumbersAppliedPageSSave, document.Pages.Count),
                 $"{options.Prefix}{options.StartNumber.ToString(new string('0', options.NumberOfDigits), CultureInfo.InvariantCulture)}{options.Suffix}" +
                 $" … {options.Prefix}{last.ToString(new string('0', options.NumberOfDigits), CultureInfo.InvariantCulture)}{options.Suffix}");
 
@@ -189,7 +189,7 @@ internal sealed class BatesActions
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogError(ex, "Failed to apply Bates numbers");
-            _toastService.ShowError("Could not apply Bates numbers", ex.Message);
+            _toastService.ShowError(Strings.CouldNotApplyBatesNumbers, ex.Message);
         }
     }
 }

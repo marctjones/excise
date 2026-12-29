@@ -25,6 +25,16 @@
     <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
+  <!-- What the engine says to a person (#2946): Localization/Messages.resx is the English, and Messages.fr.resx
+       and the rest are the translations. The build makes the Messages class from the English file. A program
+       that uses the library gets English; only the app asks for a translation. -->
+  <ItemGroup>
+    <EmbeddedResource Update="Localization\Messages.resx" StronglyTypedLanguage="CSharp"
+                      StronglyTypedNamespace="Excise.Core.Localization" StronglyTypedClassName="Messages"
+                      StronglyTypedFileName="$(IntermediateOutputPath)Messages.g.cs" LogicalName="Excise.Core.Localization.Messages.resources" />
+    <Using Include="Excise.Core.Localization" />
+  </ItemGroup>
+
   <!-- Predefined (registered) CJK CMaps — Adobe cmap-resources / mapping-resources-pdf,
        BSD-3-Clause (see Resources/CMaps/LICENSE.md). Loaded by PredefinedCMapProvider. #515 -->
   <ItemGroup>

@@ -28,11 +28,11 @@ internal sealed class PanelDialogPresenter(IWindowHost host, ToastService toasts
         switch (dialogViewModel)
         {
             case DocumentPropertiesDialogViewModel properties:
-                dialog = surface.CreateDialog("Document Properties", new DocumentPropertiesPanel { DataContext = properties });
+                dialog = surface.CreateDialog(Strings.DocumentProperties, new DocumentPropertiesPanel { DataContext = properties });
                 properties.CloseRequested += Close;
                 break;
             case SignaturesDialogViewModel signatures:
-                dialog = surface.CreateDialog("Signatures", new SignaturesPanel { DataContext = signatures });
+                dialog = surface.CreateDialog(Strings.Signatures, new SignaturesPanel { DataContext = signatures });
                 signatures.CloseRequested += Close;
                 break;
             case NewSignatureDialogViewModel made:
@@ -61,5 +61,5 @@ internal sealed class PanelDialogPresenter(IWindowHost host, ToastService toasts
     /// <inheritdoc />
     public void ShowInvoiceData(Models.InvoiceReport report) => NotAvailable();
 
-    private void NotAvailable() => toasts.ShowInfo("Not available on this device yet");
+    private void NotAvailable() => toasts.ShowInfo(Strings.NotAvailableOnThisDeviceYet);
 }

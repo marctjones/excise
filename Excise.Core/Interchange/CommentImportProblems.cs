@@ -17,20 +17,18 @@ internal sealed class CommentImportProblems
     internal IReadOnlyList<string> Sentences()
     {
         var sentences = new List<string>();
-        void Say(int count, string single, string several)
+        void Say(int count, string otherName)
         {
             if (count > 0)
-                sentences.Add(count == 1 ? single : $"{count} {several}");
+                sentences.Add(MessageText.Plural(otherName, count));
         }
-        Say(MissingPages, "A comment is for a page this PDF does not have.", "comments are for pages this PDF does not have.");
+        Say(MissingPages, nameof(Messages.CommentsForMissingPages_Other));
         foreach (var (kind, count) in _leftOut)
-            sentences.Add($"{(count == 1 ? "1 item" : $"{count} items")} not imported: {kind}.");
-        Say(Damaged, "A comment is damaged and was not imported.", "comments are damaged and were not imported.");
-        Say(Orphans, "A reply answers a comment that is not there, so it stands alone.", "replies answer comments that are not there, so they stand alone.");
-        Say(LostStates, "A review state belongs to a comment that is not there and was not imported.",
-            "review states belong to comments that are not there and were not imported.");
-        Say(Changed, "A comment in the file differs from the same comment in the PDF. Both are kept.",
-            "comments in the file differ from the same comments in the PDF. Both are kept.");
+            sentences.Add(MessageText.Plural(nameof(Messages.ItemsNotImported_Other), count, kind));
+        Say(Damaged, nameof(Messages.CommentsDamaged_Other));
+        Say(Orphans, nameof(Messages.RepliesWithoutComment_Other));
+        Say(LostStates, nameof(Messages.ReviewStatesWithoutComment_Other));
+        Say(Changed, nameof(Messages.CommentsDifferFromPdf_Other));
         return sentences;
     }
 }

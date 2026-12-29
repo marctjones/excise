@@ -24,25 +24,24 @@ internal sealed class SignedFileContentActions(
         var name = UnicodeTextSafety.EscapeForDisplay(Path.GetFileName(signedPath));
         var report = await CheckAsync(signedPath, content);
         if (!await dialogService.ShowConfirmAsync(
-                "Not a PDF",
-                $"\u201C{name}\u201D holds {kind}, which Excise can't show.\n\n{report.Title}. {report.Message}\n\n"
-                + "Do you want to save the file inside without its signature?"))
+                Strings.NotAPDF,
+                UiText.Format(Strings.HoldsWhichExciseCantShowDo, name, kind, report.Title, report.Message)))
             return;
 
-        var target = await filePicker.SaveFileAsync(new SaveFileRequest { Title = "Save File", SuggestedFileName = fileName });
+        var target = await filePicker.SaveFileAsync(new SaveFileRequest { Title = Strings.SaveFile, SuggestedFileName = fileName });
         if (string.IsNullOrWhiteSpace(target))
             return;
         try
         {
             await Task.Run(() => AtomicFileReplace.Write(target, stream => stream.Write(content)));
             DownloadedFileMark.Apply(target, logger);
-            toastService.ShowSuccess($"Saved {Path.GetFileName(target)}");
+            toastService.ShowSuccess(UiText.Format(Strings.Saved2, Path.GetFileName(target)));
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to save the content of {SignedPath} to {Path}", signedPath, target);
-            toastService.ShowError("Could not save the file", ex.Message);
+            toastService.ShowError(Strings.CouldNotSaveTheFile, ex.Message);
         }
 #pragma warning restore CA1031
     }

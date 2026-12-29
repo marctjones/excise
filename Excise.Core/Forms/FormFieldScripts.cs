@@ -113,11 +113,13 @@ internal sealed class FormFieldScripts
         {
             var names = calculated.Take(Named)
                 .Select(f => UnicodeTextSafety.EscapeForDisplay(string.IsNullOrWhiteSpace(f.Tooltip) ? f.FullName : f.Tooltip.Trim()));
-            var more = calculated.Count > Named ? $" and {calculated.Count - Named} more" : "";
-            return $"These fields won't update by themselves: {string.Join(", ", names)}{more}. Check them before you rely on the form.";
+            var list = string.Join(", ", names);
+            return calculated.Count > Named
+                ? MessageText.Plural(nameof(Messages.FieldsWontUpdateAndMore_Other), calculated.Count - Named, list)
+                : MessageText.Format(Messages.FieldsWontUpdate, list);
         }
         return others > 0
-            ? "Some fields format or check what you type with custom scripts. Your text is kept exactly as you type it."
+            ? Messages.SomeFieldsFormatOrCheckWhat
             : null;
     }
 
@@ -131,7 +133,7 @@ internal sealed class FormFieldScripts
             return typed;
         var value = Input?.Accept(typed);
         if (value == null && Input != null)
-            throw new ArgumentException($"Enter {Input.Expected}.");
+            throw new ArgumentException(MessageText.Format(Messages.Enter, Input.Expected));
         value ??= typed;
         if (Range?.Problem(value) is { } problem)
             throw new ArgumentException(problem);
@@ -159,9 +161,9 @@ internal sealed record FormRange(double? Least, double? Most)
             return null;
         return (Least, Most) switch
         {
-            ({ } least, { } most) => $"The value must be between {FormNumbers.ToText(least)} and {FormNumbers.ToText(most)}.",
-            ({ } least, null) => $"The value must be {FormNumbers.ToText(least)} or more.",
-            _ => $"The value must be {FormNumbers.ToText(Most!.Value)} or less.",
+            ({ } least, { } most) => MessageText.Format(Messages.TheValueMustBeBetweenAnd, FormNumbers.ToText(least), FormNumbers.ToText(most)),
+            ({ } least, null) => MessageText.Format(Messages.TheValueMustBeOrMore, FormNumbers.ToText(least)),
+            _ => MessageText.Format(Messages.TheValueMustBeOrLess, FormNumbers.ToText(Most!.Value)),
         };
     }
 }

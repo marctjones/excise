@@ -65,7 +65,7 @@ internal sealed class OpenDocument : ViewModelBase
     /// <summary>Where the names and folders of new files come from: the image's own, as a PDF.</summary>
     public string SuggestionPath => Image?.SuggestionPath ?? WorkingPath;
 
-    public string Name => string.IsNullOrEmpty(WorkingPath) ? "No document open" : Path.GetFileName(FilePath);
+    public string Name => string.IsNullOrEmpty(WorkingPath) ? Strings.NoDocumentOpen : Path.GetFileName(FilePath);
 
     /// <inheritdoc cref="DocumentStateManager.GetSaveButtonText"/>
     public string SaveButtonText => FileState.GetSaveButtonText();
@@ -171,17 +171,17 @@ internal sealed class OpenDocument : ViewModelBase
     {
         var others = new List<string>();
         if (FileState.RemovedPagesCount + FileState.PageEditsCount > 0)
-            others.Add("pages");
+            others.Add(Strings.Pages2);
         if (FileState.AnnotationEditsCount > 0)
-            others.Add("comments");
+            others.Add(Strings.Comments2);
         if (FileState.TypewriterEditsCount + FileState.FlattenedTypewriterEditsCount > 0)
-            others.Add("text on the page");
+            others.Add(Strings.TextOnThePage);
         if (FileState.PendingRedactionsCount + FileState.AppliedRedactionsCount > 0)
-            others.Add("redactions");
+            others.Add(Strings.Redactions);
         if (others.Count > 0)
-            return (null, $"Only answers in a form can be added to a signed file, and you changed {string.Join(" and ", others)}.");
+            return (null, UiText.Format(Strings.OnlyAnswersInAFormCan, UiText.List(others)));
         if (FileState.UndoneSavedEditsCount > 0) // #2617
-            return (null, "Only answers in a form can be added to a signed file, and you undid a change that was already saved.");
+            return (null, Strings.OnlyAnswersInAFormCanBeAdded);
         try
         {
             return _documentService.AnswersForSignedFile();

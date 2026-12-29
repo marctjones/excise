@@ -1,10 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
         x:Class="Excise.App.Views.PictureWatermarkDialog"
         x:DataType="vm:PictureWatermarkDialogViewModel"
-        Title="Add Watermark"
+        Title="{x:Static l:Strings.AddWatermark}"
         Width="420" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
@@ -15,46 +16,46 @@
       <StackPanel Classes="dialog-body" Spacing="16">
 
         <StackPanel Spacing="4">
-          <TextBlock Text="Draw it" Classes="field-label"/>
-          <RadioButton x:Name="WatermarkOnTopRadio" GroupName="WatermarkLayer" Content="On top of the page"
+          <TextBlock Text="{x:Static l:Strings.DrawIt}" Classes="field-label"/>
+          <RadioButton x:Name="WatermarkOnTopRadio" GroupName="WatermarkLayer" Content="{x:Static l:Strings.OnTopOfThePage}"
                        IsChecked="{Binding IsOnTop}"/>
-          <RadioButton x:Name="WatermarkBehindRadio" GroupName="WatermarkLayer" Content="Behind the page"
+          <RadioButton x:Name="WatermarkBehindRadio" GroupName="WatermarkLayer" Content="{x:Static l:Strings.BehindThePage}"
                        IsChecked="{Binding IsBehind}"/>
           <TextBlock Classes="help" TextWrapping="Wrap"
                      IsVisible="{Binding #WatermarkBehindRadio.IsChecked}"
-                     Text="A scanned page, or one with a colored background, will cover it."/>
+                     Text="{x:Static l:Strings.AScannedPageOrOneWith}"/>
         </StackPanel>
 
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" RowSpacing="8" RowDefinitions="Auto,Auto">
           <Label Grid.Row="0" Target="{Binding #WatermarkOpacityBox}" Classes="form-label">
             <Label.Content>
-              <OnPlatform x:TypeArguments="x:String" Default="Opacity" Windows="_Opacity"/>
+              <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.Opacity}" Windows="{x:Static l:Strings.Opacity_Menu}"/>
             </Label.Content>
           </Label>
           <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8">
             <NumericUpDown x:Name="WatermarkOpacityBox" Width="120"
                            Minimum="5" Maximum="100" Increment="5" FormatString="0"
                            Value="{Binding Opacity}"
-                           AutomationProperties.Name="Watermark opacity in percent"/>
+                           AutomationProperties.Name="{x:Static l:Strings.WatermarkOpacityInPercent}"/>
             <TextBlock Text="%" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
           </StackPanel>
 
           <Label Grid.Row="1" Target="{Binding #WatermarkSizeBox}" Classes="form-label">
             <Label.Content>
-              <OnPlatform x:TypeArguments="x:String" Default="Size" Windows="_Size"/>
+              <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.Size}" Windows="{x:Static l:Strings.Size_Menu}"/>
             </Label.Content>
           </Label>
           <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
             <NumericUpDown x:Name="WatermarkSizeBox" Width="120"
                            Minimum="5" Maximum="100" Increment="5" FormatString="0"
                            Value="{Binding Size}"
-                           AutomationProperties.Name="Watermark size in percent of the page"/>
-            <TextBlock Text="% of the page" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                           AutomationProperties.Name="{x:Static l:Strings.WatermarkSizeInPercentOfThe}"/>
+            <TextBlock Text="{x:Static l:Strings.OfThePage}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
           </StackPanel>
         </Grid>
 
         <StackPanel IsVisible="{Binding HasChoice}" Spacing="4">
-          <TextBlock Text="Pages" Classes="field-label"/>
+          <TextBlock Text="{x:Static l:Strings.Pages}" Classes="field-label"/>
           <RadioButton GroupName="WatermarkPages" Content="{Binding AllPagesLabel}" IsChecked="{Binding OnAllPages}"/>
           <RadioButton GroupName="WatermarkPages" Content="{Binding SelectedPagesLabel}"
                        IsVisible="{Binding HasSelectedPages}" IsChecked="{Binding OnSelectedPages}"/>
@@ -64,14 +65,14 @@
 
       <Border Grid.Row="1" Classes="dialog-footer">
           <ctl:DialogButtonPanel>
-              <Button ctl:DialogButtonPanel.Role="Cancel" Content="Cancel"
+              <Button ctl:DialogButtonPanel.Role="Cancel" Content="{x:Static l:Strings.Cancel}"
                       Classes="dialog-button"
                       IsCancel="True" Command="{Binding CancelCommand}"
-                      AutomationProperties.Name="Cancel Add Watermark"/>
-              <Button ctl:DialogButtonPanel.Role="Primary" Content="Add"
+                      AutomationProperties.Name="{x:Static l:Strings.CancelAddWatermark}"/>
+              <Button ctl:DialogButtonPanel.Role="Primary" Content="{x:Static l:Strings.Add}"
                       Classes="dialog-button accent"
                       IsDefault="True" Command="{Binding ConfirmCommand}"
-                      AutomationProperties.Name="Add the watermark"/>
+                      AutomationProperties.Name="{x:Static l:Strings.AddTheWatermark}"/>
           </ctl:DialogButtonPanel>
       </Border>
     </Grid>

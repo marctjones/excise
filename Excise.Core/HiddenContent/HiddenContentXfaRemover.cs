@@ -20,8 +20,8 @@ internal sealed class HiddenContentXfaRemover(
         if (!before.Findings.Any(f => IsChosen(f) && (f.IsInXfa || f.Kind == HiddenContentKind.HiddenField)))
             return;
         if (isDynamic)
-            notRemoved.Add(new CarrierResult("XFA form", false,
-                "the document is a dynamic XFA form, which its hidden fields and scripts are part of, so they were left in place"));
+            notRemoved.Add(new CarrierResult(Messages.XFAForm, false,
+                Messages.TheDocumentIsADynamicXFA));
         else
             copy.RemoveXfaForm();
     }

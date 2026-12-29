@@ -114,8 +114,7 @@ public static class PdfDocumentOptimizer
         if (graph.HasSignatureDictionary)
         {
             warnings.Add(
-                "The document is digitally signed. The optimized copy is a rewritten file, " +
-                "so its signatures will no longer validate.");
+                Messages.TheDocumentIsDigitallySignedThe);
         }
 
         var skipped = new Dictionary<string, int>(StringComparer.Ordinal);

@@ -139,4 +139,8 @@
     </ItemGroup>
   </Target>
 
+  <ItemGroup>
+    <Using Include="Excise.App.Localization" />
+  </ItemGroup>
+
 </Project>

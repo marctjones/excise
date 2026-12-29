@@ -45,7 +45,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         AutomationProperties.SetName(messageText, title);
         AutomationProperties.SetHelpText(messageText, message);
 
-        var okButton = FooterButton("OK", title, "Close this message.", DialogButtonRole.Primary, isDefault: true);
+        var okButton = FooterButton(Strings.OK, title, Strings.CloseThisMessage, DialogButtonRole.Primary, isDefault: true);
         okButton.IsCancel = true;
 
         var dialog = CreateDialog(surface, title, messageText, null, okButton);
@@ -74,8 +74,8 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         AutomationProperties.SetName(textBox, title);
         AutomationProperties.SetHelpText(textBox, message);
 
-        var okButton = FooterButton("OK", title, "Accept the entered value.", DialogButtonRole.Primary, isDefault: true);
-        var cancelButton = FooterButton("Cancel", title, "Close this prompt without applying a value.", DialogButtonRole.Cancel, isDefault: false);
+        var okButton = FooterButton(Strings.OK, title, Strings.AcceptTheEnteredValue, DialogButtonRole.Primary, isDefault: true);
+        var cancelButton = FooterButton(Strings.Cancel, title, Strings.CloseThisPromptWithoutApplyingA, DialogButtonRole.Cancel, isDefault: false);
 
         // The input sits below the scrolling message: a long prompt scrolls, the
         // field the user has to type in never scrolls away (#1622).
@@ -104,8 +104,8 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         AutomationProperties.SetName(passwordBox, title);
         AutomationProperties.SetHelpText(passwordBox, message);
 
-        var okButton = FooterButton("OK", title, "Accept the entered password.", DialogButtonRole.Primary, isDefault: true);
-        var cancelButton = FooterButton("Cancel", title, "Close this password prompt without applying a password.", DialogButtonRole.Cancel, isDefault: false);
+        var okButton = FooterButton(Strings.OK, title, Strings.AcceptTheEnteredPassword, DialogButtonRole.Primary, isDefault: true);
+        var cancelButton = FooterButton(Strings.Cancel, title, Strings.CloseThisPasswordPromptWithoutApplying, DialogButtonRole.Cancel, isDefault: false);
 
         var dialog = CreateDialog(surface, title, Body(message), passwordBox, okButton, cancelButton);
         okButton.Click += (_, _) => dialog.Close(passwordBox.Text ?? string.Empty);
@@ -137,8 +137,8 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         AutomationProperties.SetName(messageText, title);
         AutomationProperties.SetHelpText(messageText, message);
 
-        var continueButton = FooterButton("Continue", title, "Proceed with this action.", DialogButtonRole.Primary, isDefault: false);
-        var cancelButton = FooterButton("Cancel", title, "Do not proceed with this action.", DialogButtonRole.Cancel, isDefault: true);
+        var continueButton = FooterButton(Strings.Continue, title, Strings.ProceedWithThisAction, DialogButtonRole.Primary, isDefault: false);
+        var cancelButton = FooterButton(Strings.Cancel, title, Strings.DoNotProceedWithThisAction, DialogButtonRole.Cancel, isDefault: true);
         cancelButton.IsCancel = true;
 
         var dialog = CreateDialog(surface, title, messageText, null, continueButton, cancelButton);
@@ -180,7 +180,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         AutomationProperties.SetName(messageText, title);
 
         var actionButton = FooterButton(actionText, title, null, DialogButtonRole.Primary, isDefault: true);
-        var cancelButton = FooterButton("Cancel", title, null, DialogButtonRole.Cancel, isDefault: false);
+        var cancelButton = FooterButton(Strings.Cancel, title, null, DialogButtonRole.Cancel, isDefault: false);
 
         var dialog = CreateDialog(
             surface, title, new StackPanel { Spacing = 8, Children = { messageText, choices } }, null, actionButton, cancelButton);
@@ -213,9 +213,9 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
 
         (string Text, int Answer)[] choices = buttons switch
         {
-            XfaQuestionButtons.OkCancel => [("OK", XfaQuestion.Ok), ("Cancel", XfaQuestion.Cancel)],
-            XfaQuestionButtons.YesNo => [("Yes", XfaQuestion.Yes), ("No", XfaQuestion.No)],
-            _ => [("Yes", XfaQuestion.Yes), ("No", XfaQuestion.No), ("Cancel", XfaQuestion.Cancel)],
+            XfaQuestionButtons.OkCancel => [(Strings.OK, XfaQuestion.Ok), (Strings.Cancel, XfaQuestion.Cancel)],
+            XfaQuestionButtons.YesNo => [(Strings.Yes, XfaQuestion.Yes), (Strings.No, XfaQuestion.No)],
+            _ => [(Strings.Yes, XfaQuestion.Yes), (Strings.No, XfaQuestion.No), (Strings.Cancel, XfaQuestion.Cancel)],
         };
         var footer = new Button[choices.Length];
         for (var i = 0; i < choices.Length; i++)
@@ -277,14 +277,14 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         AutomationProperties.SetHelpText(messageText, message);
 
         var saveButton = FooterButton(
-            string.IsNullOrWhiteSpace(saveActionText) ? "Save" : saveActionText, title,
-            "Save the changes, then continue.",
+            string.IsNullOrWhiteSpace(saveActionText) ? Strings.Save : saveActionText, title,
+            Strings.SaveTheChangesThenContinue,
             DialogButtonRole.Primary, isDefault: true);
         var discardButton = FooterButton(
-            "Don't Save", title, "Continue and permanently lose the unsaved changes.",
+            Strings.DontSave, title, Strings.ContinueAndPermanentlyLoseTheUnsaved,
             DialogButtonRole.Extra, isDefault: false);
         var cancelButton = FooterButton(
-            "Cancel", title, "Keep the document open with its unsaved changes.",
+            Strings.Cancel, title, Strings.KeepTheDocumentOpenWithIts,
             DialogButtonRole.Cancel, isDefault: false);
         cancelButton.IsCancel = true;
 
@@ -315,16 +315,16 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         AutomationProperties.SetHelpText(messageText, message);
 
         var replaceButton = FooterButton(
-            "Replace Original", title, "Save the changes over the file you opened, then continue.",
+            Strings.ReplaceOriginal, title, Strings.SaveTheChangesOverTheFile,
             DialogButtonRole.Primary, isDefault: false);
         var copyButton = FooterButton(
-            "Save a Copy…", title, "Choose a new file for the changes, leave the opened file as it was, then continue.",
+            Strings.SaveACopy, title, Strings.ChooseANewFileForThe,
             DialogButtonRole.Primary, isDefault: true);
         var discardButton = FooterButton(
-            "Don't Save", title, "Continue and permanently lose the unsaved changes.",
+            Strings.DontSave, title, Strings.ContinueAndPermanentlyLoseTheUnsaved,
             DialogButtonRole.Extra, isDefault: false);
         var cancelButton = FooterButton(
-            "Cancel", title, "Keep the document open with its unsaved changes.",
+            Strings.Cancel, title, Strings.KeepTheDocumentOpenWithIts,
             DialogButtonRole.Cancel, isDefault: false);
         cancelButton.IsCancel = true;
 
@@ -356,13 +356,13 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         AutomationProperties.SetHelpText(messageText, message);
 
         var replaceButton = FooterButton(
-            "Replace", title, "Save the changes over the file you opened.",
+            Strings.Replace, title, Strings.SaveTheChangesOverTheFileYouOpened,
             DialogButtonRole.Primary, isDefault: false);
         var copyButton = FooterButton(
-            "Save a Copy…", title, "Choose a new file for the changes and leave the opened file as it was.",
+            Strings.SaveACopy, title, Strings.ChooseANewFileForTheChangesAnd,
             DialogButtonRole.Primary, isDefault: true);
         var cancelButton = FooterButton(
-            "Cancel", title, "Do not save.", DialogButtonRole.Cancel, isDefault: false);
+            Strings.Cancel, title, Strings.DoNotSave, DialogButtonRole.Cancel, isDefault: false);
         cancelButton.IsCancel = true;
 
         var dialog = CreateDialog(surface, title, messageText, null, replaceButton, copyButton, cancelButton);
@@ -392,13 +392,13 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         AutomationProperties.SetHelpText(messageText, message);
 
         var redactButton = FooterButton(
-            "Redact in the New File", title, "Remove the marked content from the new file.",
+            Strings.RedactInTheNewFile, title, Strings.RemoveTheMarkedContentFromThe,
             DialogButtonRole.Primary, isDefault: true);
         var keepButton = FooterButton(
-            "Keep Marked Content", title, "Write the new file with the marked content in it.",
+            Strings.KeepMarkedContent, title, Strings.WriteTheNewFileWithThe,
             DialogButtonRole.Extra, isDefault: false);
         var cancelButton = FooterButton(
-            "Cancel", title, "Do not write a new file.", DialogButtonRole.Cancel, isDefault: false);
+            Strings.Cancel, title, Strings.DoNotWriteANewFile, DialogButtonRole.Cancel, isDefault: false);
         cancelButton.IsCancel = true;
 
         var dialog = CreateDialog(surface, title, messageText, null, redactButton, keepButton, cancelButton);
@@ -427,7 +427,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         var applyButton = ApplyRedactionsButton(title);
         var keepButton = SaveAnywayButton(title);
         var cancelButton = FooterButton(
-            "Cancel", title, "Do not save.", DialogButtonRole.Cancel, isDefault: false);
+            Strings.Cancel, title, Strings.DoNotSave, DialogButtonRole.Cancel, isDefault: false);
         cancelButton.IsCancel = true;
 
         var dialog = CreateDialog(surface, title, messageText, null, applyButton, keepButton, cancelButton);
@@ -456,10 +456,10 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         var applyButton = ApplyRedactionsButton(title);
         var keepButton = SaveAnywayButton(title);
         var discardButton = FooterButton(
-            "Don't Save", title, "Continue and permanently lose the unsaved changes.",
+            Strings.DontSave, title, Strings.ContinueAndPermanentlyLoseTheUnsaved,
             DialogButtonRole.Extra, isDefault: false);
         var cancelButton = FooterButton(
-            "Cancel", title, "Keep the document open with its unsaved changes.",
+            Strings.Cancel, title, Strings.KeepTheDocumentOpenWithIts,
             DialogButtonRole.Cancel, isDefault: false);
         cancelButton.IsCancel = true;
 
@@ -474,11 +474,11 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     }
 
     private static Button ApplyRedactionsButton(string title) => FooterButton(
-        "Apply Redactions…", title, "Remove the marked content and save the result as a new file.",
+        Strings.ApplyRedactions2, title, Strings.RemoveTheMarkedContentAndSave,
         DialogButtonRole.Primary, isDefault: true);
 
     private static Button SaveAnywayButton(string title) => FooterButton(
-        "Save Anyway", title, "Save the file with the marked content still in it.",
+        Strings.SaveAnyway, title, Strings.SaveTheFileWithTheMarked,
         DialogButtonRole.Extra, isDefault: false);
 
     /// <summary>Message body text: wraps, and is selectable so a long report can be copied.</summary>

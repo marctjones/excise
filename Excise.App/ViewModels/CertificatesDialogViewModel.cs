@@ -29,15 +29,15 @@ internal sealed class CertificateItem : ReactiveObject
         var isMine = known is null or { Role: CertificateRole.Mine };
         Note = known switch
         {
-            { Role: CertificateRole.Issuer } => "Issuer: every certificate it issued is trusted.",
-            { KeyFile: { } file } => $"Its private key is in {file}",
+            { Role: CertificateRole.Issuer } => Strings.IssuerEveryCertificateItIssuedIs,
+            { KeyFile: { } file } => UiText.Format(Strings.ItsPrivateKeyIsIn, file),
             _ => null,
         };
         CanExport = isMine;
         // An installed one is the system's to delete.
         CanRemove = known != null && !(isMine && isInstalled);
-        RemoveText = isMine ? "Remove from List" : "Stop Trusting";
-        RemoveQuestion = isMine ? "Remove it from this list? Its file is not deleted." : "Stop trusting it?";
+        RemoveText = isMine ? Strings.RemoveFromList : Strings.StopTrusting;
+        RemoveQuestion = isMine ? Strings.RemoveItFromThisListIts : Strings.StopTrustingIt;
         CopyCommand = ReactiveCommand.CreateFromTask(() => owner.CopyFingerprintAsync(this));
         ExportCommand = ReactiveCommand.CreateFromTask(() => owner.ExportAsync(this));
         AskRemoveCommand = ReactiveCommand.Create(() => { IsConfirmingRemoval = true; });
@@ -123,7 +123,7 @@ internal sealed class CertificatesDialogViewModel : ReactiveObject
     /// <summary>Reading the certificates, which goes on after the window has opened.</summary>
     internal Task Loading { get; }
 
-    private string? _mineText = "Looking for certificates on this computer...";
+    private string? _mineText = Strings.LookingForCertificatesOnThisComputer;
 
     /// <summary>What the first list says instead of certificates, or null.</summary>
     public string? MineText { get => _mineText; private set => this.RaiseAndSetIfChanged(ref _mineText, value); }
@@ -172,10 +172,10 @@ internal sealed class CertificatesDialogViewModel : ReactiveObject
             AddRow(Mine, certificate, mine.Find(c => c.Certificate.AsSpan().SequenceEqual(certificate)), isInstalled: true);
         foreach (var file in mine.Where(c => !found.Exists(f => f.AsSpan().SequenceEqual(c.Certificate))))
             AddRow(Mine, file.Certificate, file, isInstalled: false);
-        MineText = isUnread ? "The certificates on this computer could not be read." : NoneOfMine;
+        MineText = isUnread ? Strings.TheCertificatesOnThisComputerCould : NoneOfMine;
     }
 
-    private string? NoneOfMine => Mine.Count == 0 ? "You have no certificate to sign with yet." : null;
+    private string? NoneOfMine => Mine.Count == 0 ? Strings.YouHaveNoCertificateToSign : null;
 
     private void AddRow(ObservableCollection<CertificateItem> rows, byte[] certificate, KnownCertificate? known, bool isInstalled)
     {
@@ -186,21 +186,21 @@ internal sealed class CertificatesDialogViewModel : ReactiveObject
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
-            Status = "One certificate could not be read.";
+            Status = Strings.OneCertificateCouldNotBeRead;
         }
     }
 
     internal async Task CopyFingerprintAsync(CertificateItem item) =>
         Status = await _clipboard.SetTextAsync(new CopiedText(item.Fingerprint, null))
-            ? $"The fingerprint of {item.Name}'s certificate is copied."
-            : "The fingerprint could not be copied.";
+            ? UiText.Format(Strings.TheFingerprintOfSCertificateIs, item.Name)
+            : Strings.TheFingerprintCouldNotBeCopied;
 
     /// <summary>Save the certificate without its private key, to send to somebody.</summary>
     internal async Task ExportAsync(CertificateItem item)
     {
         var path = await _filePicker.SaveFileAsync(new SaveFileRequest
         {
-            Title = "Save Certificate to Share",
+            Title = Strings.SaveCertificateToShare,
             DefaultExtension = "cer",
             SuggestedFileName = AttachmentFileNames.ToSafeFileName($"{item.Name.Replace('/', '-').Replace('\\', '-')}.cer", 1),
             Filters = [FilePickerFilters.PublicCertificate],
@@ -210,11 +210,11 @@ internal sealed class CertificatesDialogViewModel : ReactiveObject
         try
         {
             Excise.Core.IO.AtomicFileReplace.Write(path, stream => stream.Write(item.Certificate));
-            Status = $"Saved {Path.GetFileName(path)}. It holds no private key, so you can send it to anyone.";
+            Status = UiText.Format(Strings.SavedItHoldsNoPrivateKey, Path.GetFileName(path));
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
-            Status = $"The certificate could not be saved. {ex.Message}";
+            Status = UiText.Format(Strings.TheCertificateCouldNotBeSaved, ex.Message);
         }
     }
 
@@ -224,7 +224,7 @@ internal sealed class CertificatesDialogViewModel : ReactiveObject
             return;
         if (!_known.Remove(known))
         {
-            Status = "The change could not be saved. Check that your disk is not full.";
+            Status = Strings.TheChangeCouldNotBeSaved;
             return;
         }
         Mine.Remove(item);

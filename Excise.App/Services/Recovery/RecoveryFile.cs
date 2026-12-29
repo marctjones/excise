@@ -10,7 +10,7 @@ using System.Threading;
 namespace Excise.App.Services.Recovery;
 
 /// <summary>The password given does not open this recovery copy.</summary>
-internal sealed class RecoveryPasswordException() : Exception("The password does not open this copy.");
+internal sealed class RecoveryPasswordException() : Exception(Strings.ThePasswordDoesNotOpenThis);
 
 /// <summary>
 /// The key for the recovery copies of one open document with a password (#2664). It is made from the
@@ -69,7 +69,7 @@ internal static class RecoveryFile
         {
             using var pieces = new PieceWriter(payload);
             if (!wholeDocument.TryCopySourceTo(pieces))
-                throw new IOException("The document can no longer be read.");
+                throw new IOException(Strings.TheDocumentCanNoLongerBe);
             pieces.Finish();
         }
         changes.Write(payload);
@@ -86,18 +86,18 @@ internal static class RecoveryFile
             Span<byte> signature = stackalloc byte[8];
             source.ReadExactly(signature);
             if (!signature.SequenceEqual(Signature) || ReadInt(source) != FormatVersion)
-                throw new InvalidDataException("This is not a copy this version of Excise can read.");
+                throw new InvalidDataException(Strings.ThisIsNotACopyThis);
             var length = ReadInt(source);
             if (length is < 0 or > MaxHeaderLength)
-                throw new InvalidDataException("The copy is damaged.");
+                throw new InvalidDataException(Strings.TheCopyIsDamaged);
             headerBytes = new byte[length];
             source.ReadExactly(headerBytes);
             return JsonSerializer.Deserialize(headerBytes, ExciseJsonContext.Default.RecoveryHeader)
-                ?? throw new InvalidDataException("The copy is damaged.");
+                ?? throw new InvalidDataException(Strings.TheCopyIsDamaged);
         }
         catch (Exception ex) when (ex is EndOfStreamException or JsonException)
         {
-            throw new InvalidDataException("The copy is damaged.", ex);
+            throw new InvalidDataException(Strings.TheCopyIsDamaged, ex);
         }
     }
 
@@ -116,17 +116,17 @@ internal static class RecoveryFile
             using var payload = new ChunkReader(source, cipher);
             var stateLength = ReadInt(payload);
             if (stateLength < 0)
-                throw new InvalidDataException("The copy is damaged.");
+                throw new InvalidDataException(Strings.TheCopyIsDamaged);
             var stateBytes = new byte[stateLength];
             payload.ReadExactly(stateBytes);
             var state = JsonSerializer.Deserialize(stateBytes, ExciseJsonContext.Default.RecoveryState)
-                ?? throw new InvalidDataException("The copy is damaged.");
+                ?? throw new InvalidDataException(Strings.TheCopyIsDamaged);
             var document = header.IsWholeDocument ? ExtractDocument(payload, header) : null;
             return new RecoveredWork(header, state, DocumentChanges.Read(payload), document, password);
         }
         catch (Exception ex) when (ex is EndOfStreamException or JsonException or ArgumentException)
         {
-            throw new InvalidDataException("The copy is damaged.", ex);
+            throw new InvalidDataException(Strings.TheCopyIsDamaged, ex);
         }
     }
 
@@ -139,7 +139,7 @@ internal static class RecoveryFile
         for (var left = ReadInt(payload); left != 0; left = ReadInt(payload))
         {
             if (left < 0)
-                throw new InvalidDataException("The copy is damaged.");
+                throw new InvalidDataException(Strings.TheCopyIsDamaged);
             while (left > 0)
             {
                 var count = Math.Min(left, buffer.Length);
@@ -213,14 +213,14 @@ internal sealed class ChunkCipher(byte[] key, byte[] noncePrefix, byte[] header)
         catch (AuthenticationTagMismatchException ex)
         {
             // A wrong password fails on the first chunk already.
-            throw isFirst ? new RecoveryPasswordException() : new InvalidDataException("The copy is damaged.", ex);
+            throw isFirst ? new RecoveryPasswordException() : new InvalidDataException(Strings.TheCopyIsDamaged, ex);
         }
     }
 
     private void Prepare(Span<byte> nonce, Span<byte> bound, bool isLast)
     {
         if (noncePrefix.Length != NoncePrefixLength)
-            throw new InvalidDataException("The copy is damaged.");
+            throw new InvalidDataException(Strings.TheCopyIsDamaged);
         noncePrefix.CopyTo(nonce);
         BinaryPrimitives.WriteUInt32LittleEndian(nonce[NoncePrefixLength..], checked(_next++));
         _headerHash.CopyTo(bound);
@@ -260,7 +260,7 @@ internal sealed class ChunkWriter(Stream destination, ChunkCipher? cipher, Cance
     {
         // An IOException, so that the half-written file is removed as after any failed write.
         if (stop.IsCancellationRequested)
-            throw new IOException("The copy is no longer needed.");
+            throw new IOException(Strings.TheCopyIsNoLongerNeeded);
         RecoveryFile.WriteInt(destination, isLast ? ~_count : _count);
         var plain = _chunk.AsSpan(0, _count);
         if (cipher == null)
@@ -306,7 +306,7 @@ internal sealed class ChunkReader(Stream source, ChunkCipher? cipher) : ReadOnce
         if (_wasLast)
             length = ~length;
         if (length > ChunkWriter.ChunkLength)
-            throw new InvalidDataException("The copy is damaged.");
+            throw new InvalidDataException(Strings.TheCopyIsDamaged);
         var bytes = new byte[length];
         source.ReadExactly(bytes);
         if (cipher != null)

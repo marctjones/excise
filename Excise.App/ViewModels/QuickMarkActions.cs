@@ -51,15 +51,15 @@ internal sealed class QuickMarkActions
 
     public Task PlaceAsync(PdfQuickMark mark)
     {
-        if (!_documentService.IsDocumentLoaded || !_host.EnsureDocumentPermission(DocumentAction.Annotate, "Placing a mark"))
+        if (!_documentService.IsDocumentLoaded || !_host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.PlacingAMark))
             return Task.CompletedTask;
 
         var (name, label) = mark switch
         {
-            PdfQuickMark.Check => ("check mark", "Check mark"),
-            PdfQuickMark.Cross => ("cross", "Cross"),
-            PdfQuickMark.Dot => ("dot", "Dot"),
-            _ => ("date", DateText(DateTime.Today, CultureInfo.CurrentCulture)),
+            PdfQuickMark.Check => (Strings.CheckMark, "Check mark"),
+            PdfQuickMark.Cross => (Strings.Cross2, "Cross"),
+            PdfQuickMark.Dot => (Strings.Dot2, "Dot"),
+            _ => (Strings.Date2, DateText(DateTime.Today, CultureInfo.CurrentCulture)),
         };
         var height = mark == PdfQuickMark.Date ? _dateHeight : _markHeight;
         return _window.BeginPlacementAsync(
@@ -107,13 +107,13 @@ internal sealed class QuickMarkActions
         {
             var annotation = AddTo();
             _host.MarkAnnotationEdited();
-            _host.RecordAnnotationAdd($"Place {name}", pageNumber, annotation, AddTo);
+            _host.RecordAnnotationAdd(UiText.Format(Strings.Place2, name), pageNumber, annotation, AddTo);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error placing a quick mark");
-            _toastService.ShowError($"The {name} could not be placed", ex.Message);
+            _toastService.ShowError(UiText.Format(Strings.TheCouldNotBePlaced, name), ex.Message);
         }
 #pragma warning restore CA1031
     }

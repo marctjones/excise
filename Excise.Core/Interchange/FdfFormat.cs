@@ -21,7 +21,7 @@ internal static class FdfFormat
     {
         var (parsed, trailer) = ParseObjects(data);
         if (trailer?.ContainsKey("Encrypt") == true)
-            throw new FormsDataException("The file is encrypted. Excise cannot read encrypted FDF files.");
+            throw new FormsDataException(Messages.TheFileIsEncryptedExciseCannot);
 
         var numbers = parsed.ToDictionary(o => o.Key, _ => file.Objects.AddIndirectObject(PdfNull.Instance));
         var copies = new Dictionary<int, PdfObject>();
@@ -36,7 +36,7 @@ internal static class FdfFormat
             : null;
         root = root?.ContainsKey("FDF") == true ? root : copies.Values.OfType<PdfDictionary>().LastOrDefault(d => d.ContainsKey("FDF"));
         if (root == null || Dictionary(file, root, "FDF") is not { } fdf)
-            throw new FormsDataException("The file has no form data or comments.");
+            throw new FormsDataException(Messages.TheFileHasNoFormData);
 
         ReadContents(file, fdf);
     }
@@ -82,7 +82,7 @@ internal static class FdfFormat
                         throw;
                     }
                     if (objects.Count > MaxObjects)
-                        throw new FormsDataException("The file has too many objects.");
+                        throw new FormsDataException(Messages.TheFileHasTooManyObjects);
                 }
                 else if (token.IsKeyword("trailer") && parser.ParseObject() is PdfDictionary found)
                 {
@@ -92,7 +92,7 @@ internal static class FdfFormat
             catch (PdfParseException ex)
             {
                 if (++damaged > MaxDamagedObjects)
-                    throw new FormsDataException("The file is damaged and cannot be read.", ex);
+                    throw new FormsDataException(Messages.TheFileIsDamagedAndCannot, ex);
                 if (parser.Position <= start)
                     parser.Seek(start + 1);
             }
@@ -132,13 +132,13 @@ internal static class FdfFormat
             ReadAnnotations(file, annotations);
 
         if (fdf.ContainsKey("JavaScript"))
-            file.AddNote("The file contains scripts. Excise did not run them.");
+            file.AddNote(Messages.TheFileContainsScriptsExciseDid);
         if (fdf.ContainsKey("Pages"))
-            file.AddNote("The file asks for new pages to be made from templates. Excise did not add them.");
+            file.AddNote(Messages.TheFileAsksForNewPages);
         if (fdf.ContainsKey("Differences"))
-            file.AddNote("The file contains other changes to the PDF, which Excise did not apply.");
+            file.AddNote(Messages.TheFileContainsOtherChangesTo);
         if (fdf.ContainsKey("EmbeddedFDFs"))
-            file.AddNote("The file contains further data files, which Excise did not read.");
+            file.AddNote(Messages.TheFileContainsFurtherDataFiles);
     }
 
     /// <summary>A file specification (§7.11): a string, or a dictionary with the name in <c>/UF</c> or <c>/F</c>.</summary>
@@ -154,7 +154,7 @@ internal static class FdfFormat
     private static void ReadFields(FormsDataFile file, PdfArray fields, string parent, Encoding? encoding, int depth)
     {
         if (depth > FormsDataFile.MaxDepth)
-            throw new FormsDataException("The form fields in the file are nested too deeply.");
+            throw new FormsDataException(Messages.TheFormFieldsInTheFile);
         foreach (var item in fields)
         {
             if (file.Objects.Resolve(item) is not PdfDictionary field)

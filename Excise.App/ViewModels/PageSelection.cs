@@ -53,14 +53,14 @@ internal sealed class PageSelection
             var selected = Indices;
             return selected.Count switch
             {
-                0 => "Page",
-                1 => $"Page {selected[0] + 1}",
-                _ => $"{selected.Count} Pages",
+                0 => Strings.Page,
+                1 => UiText.Format(Strings.Page2, selected[0] + 1),
+                _ => UiText.Format(Strings.Pages5, selected.Count),
             };
         }
     }
 
-    public string Summary => Count == 0 ? "No pages selected" : $"{Count} selected";
+    public string Summary => Count == 0 ? Strings.NoPagesSelected : UiText.Format(Strings.Selected2, Count);
 
     /// <summary>Report this thumbnail's mark changes through <see cref="Changed"/>.</summary>
     public void Track(PageThumbnail thumbnail)

@@ -18,15 +18,15 @@ internal sealed record CopyHistoryEntry(string Text, int PageNumber, DateTime Co
     /// </summary>
     public string PreviewText { get; } = UnicodeTextSafety.EscapeForDisplay(Shorten(Text));
 
-    public string PageText => string.Create(CultureInfo.CurrentCulture, $"Page {PageNumber}");
+    public string PageText => UiText.Format(Strings.Page2, PageNumber);
 
     public string TimeText => CopiedAt.ToString("t", CultureInfo.CurrentCulture);
 
     public bool HasUnicodeNotice => UnicodeTextSafety.ContainsPotentiallyMisleadingControl(Text);
 
     public string UnicodeNotice => !HasUnicodeNotice ? string.Empty
-        : UnicodeTextSafety.ContainsBidiControl(Text) ? "Contains bidirectional formatting controls"
-        : "Contains invisible Unicode controls";
+        : UnicodeTextSafety.ContainsBidiControl(Text) ? Strings.ContainsBidirectionalFormattingControls
+        : Strings.ContainsInvisibleUnicodeControls;
 
     /// <summary>What a screen reader says for the row.</summary>
     public string AutomationName =>

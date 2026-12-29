@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Excise.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
              xmlns:ctl="using:Excise.App.Controls"
@@ -10,20 +11,20 @@
       <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Classes="dialog-body" Spacing="12">
           <StackPanel Spacing="4">
-            <TextBlock Classes="field-label" Text="Title"/>
-            <TextBox Text="{Binding Title}" IsReadOnly="{Binding IsReadOnly}" AutomationProperties.Name="Title"/>
+            <TextBlock Classes="field-label" Text="{x:Static l:Strings.Title}"/>
+            <TextBox Text="{Binding Title}" IsReadOnly="{Binding IsReadOnly}" AutomationProperties.Name="{x:Static l:Strings.Title}"/>
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Classes="field-label" Text="Author"/>
-            <TextBox Text="{Binding Author}" IsReadOnly="{Binding IsReadOnly}" AutomationProperties.Name="Author"/>
+            <TextBlock Classes="field-label" Text="{x:Static l:Strings.Author}"/>
+            <TextBox Text="{Binding Author}" IsReadOnly="{Binding IsReadOnly}" AutomationProperties.Name="{x:Static l:Strings.Author}"/>
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Classes="field-label" Text="Subject"/>
-            <TextBox Text="{Binding Subject}" IsReadOnly="{Binding IsReadOnly}" AutomationProperties.Name="Subject"/>
+            <TextBlock Classes="field-label" Text="{x:Static l:Strings.Subject}"/>
+            <TextBox Text="{Binding Subject}" IsReadOnly="{Binding IsReadOnly}" AutomationProperties.Name="{x:Static l:Strings.Subject}"/>
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Classes="field-label" Text="Keywords"/>
-            <TextBox Text="{Binding Keywords}" IsReadOnly="{Binding IsReadOnly}" AutomationProperties.Name="Keywords"/>
+            <TextBlock Classes="field-label" Text="{x:Static l:Strings.Keywords}"/>
+            <TextBox Text="{Binding Keywords}" IsReadOnly="{Binding IsReadOnly}" AutomationProperties.Name="{x:Static l:Strings.Keywords}"/>
           </StackPanel>
 
           <Separator/>
@@ -47,12 +48,12 @@
 
       <Border Grid.Row="1" Classes="dialog-footer">
         <ctl:DialogButtonPanel>
-          <Button ctl:DialogButtonPanel.Role="Cancel" Content="Cancel" Classes="dialog-button"
+          <Button ctl:DialogButtonPanel.Role="Cancel" Content="{x:Static l:Strings.Cancel}" Classes="dialog-button"
                   IsCancel="True" Command="{Binding CancelCommand}"
-                  AutomationProperties.Name="Cancel Document Properties"/>
-          <Button ctl:DialogButtonPanel.Role="Primary" Content="OK" Classes="dialog-button accent"
+                  AutomationProperties.Name="{x:Static l:Strings.CancelDocumentProperties}"/>
+          <Button ctl:DialogButtonPanel.Role="Primary" Content="{x:Static l:Strings.OK}" Classes="dialog-button accent"
                   IsDefault="True" Command="{Binding ConfirmCommand}"
-                  AutomationProperties.Name="Keep these properties"/>
+                  AutomationProperties.Name="{x:Static l:Strings.KeepTheseProperties}"/>
         </ctl:DialogButtonPanel>
       </Border>
     </Grid>

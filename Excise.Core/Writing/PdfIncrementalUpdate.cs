@@ -64,14 +64,14 @@ internal sealed class PdfIncrementalUpdate : IDisposable
         try
         {
             if (document.IsEncrypted)
-                throw new CannotAppendException(CannotAppendReason.Encrypted, "The file is password-protected.");
+                throw new CannotAppendException(CannotAppendReason.Encrypted, Messages.TheFileIsPasswordProtected);
             if (document.WasRepairedToOpen || !StartsWithHeader(source))
-                throw new CannotAppendException(CannotAppendReason.Damaged, "The file is damaged and had to be repaired to open.");
+                throw new CannotAppendException(CannotAppendReason.Damaged, Messages.TheFileIsDamagedAndHad);
 
             var (section, isStream) = LastSection(source);
             var size = Math.Max(document.Trailer.GetInt("Size", 0), document.NextFreeObjectNumber);
             if (size > LargestObjectNumber - 100_000)
-                throw new CannotAppendException(CannotAppendReason.Damaged, "The file has no free object numbers.");
+                throw new CannotAppendException(CannotAppendReason.Damaged, Messages.TheFileHasNoFreeObject);
             document.ReserveObjectNumbersBelow(size);
             return new PdfIncrementalUpdate(source, document, section, isStream, size);
         }
@@ -89,7 +89,7 @@ internal sealed class PdfIncrementalUpdate : IDisposable
     internal void Include(PdfObject changed)
     {
         _named.Add(Document.FindObjectNumber(changed)
-            ?? throw new CannotAppendException(CannotAppendReason.Damaged, "The file stores a part that has to change where it cannot be added to."));
+            ?? throw new CannotAppendException(CannotAppendReason.Damaged, Messages.TheFileStoresAPartThat));
     }
 
     /// <summary>
@@ -193,7 +193,7 @@ internal sealed class PdfIncrementalUpdate : IDisposable
         PdfDictionary trailer, long previous, int firstNewObject)
     {
         if (section > LargestTableOffset)
-            throw new CannotAppendException(CannotAppendReason.TooLarge, "The file is too large for its cross-reference table.");
+            throw new CannotAppendException(CannotAppendReason.TooLarge, Messages.TheFileIsTooLargeFor);
 
         var table = new StringBuilder("xref\n0 1\n0000000000 65535 f \n");
         foreach (var (first, count) in Runs(offsets.Keys))

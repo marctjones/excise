@@ -240,7 +240,7 @@ internal class PdfDocumentService
         catch (OperationCanceledException)
         {
             _logger.LogWarning("XFA layout timed out after {Seconds} s", XfaLayoutTimeLimit.TotalSeconds);
-            return FailedXfaLayout(document, "Laying out the form took too long.", timedOut: true);
+            return FailedXfaLayout(document, Strings.LayingOutTheFormTookToo, timedOut: true);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -327,7 +327,7 @@ internal class PdfDocumentService
     /// </summary>
     internal Func<WrittenDocument> PlanWrite(string? filePath, FormAnswers? answers)
     {
-        var document = _currentDocument ?? throw new InvalidOperationException("No document loaded");
+        var document = _currentDocument ?? throw new InvalidOperationException(Strings.NoDocumentLoaded);
         var openPath = _currentFilePath;
         var savePath = filePath ?? openPath ?? throw new ArgumentException("File path is required");
         var password = _currentUserPassword;
@@ -352,7 +352,7 @@ internal class PdfDocumentService
     internal HeldDocument ShowWritten(WrittenDocument written)
     {
         if (!ReferenceEquals(written.Source, _currentDocument))
-            throw new InvalidOperationException("Another document was opened during the save.");
+            throw new InvalidOperationException(Strings.AnotherDocumentWasOpenedDuringThe);
 
         // #2024: the reopened copy no longer carries what was removed.
         LastSaveCertificationRemovals = written.Source.CertificationRemovals?.ToArray() ?? Array.Empty<string>();
@@ -388,7 +388,7 @@ internal class PdfDocumentService
     /// </summary>
     internal void Exchange(HeldDocument held)
     {
-        var current = _currentDocument ?? throw new InvalidOperationException("No document loaded");
+        var current = _currentDocument ?? throw new InvalidOperationException(Strings.NoDocumentLoaded);
         held.Document.SourceFileState = current.SourceFileState;
         _currentDocument = held.Document;
         (held.XfaLayout, XfaLayout) = (XfaLayout, held.XfaLayout);
@@ -402,7 +402,7 @@ internal class PdfDocumentService
     /// <summary>Remove multiple pages by 0-based indices (in any order).</summary>
     public void RemovePages(IEnumerable<int> pageIndices, bool ignorePermissions = false)
     {
-        var document = RequireAssemble(ignorePermissions, "removing pages");
+        var document = RequireAssemble(ignorePermissions, Strings.RemovingPages);
         foreach (var index in pageIndices.OrderByDescending(i => i))
         {
             if (index < 0 || index >= PageCount)
@@ -416,7 +416,7 @@ internal class PdfDocumentService
     /// <summary>Move a page from one 0-based position to another.</summary>
     public void MovePage(int fromIndex, int toIndex, bool ignorePermissions = false)
     {
-        var document = RequireAssemble(ignorePermissions, "moving pages");
+        var document = RequireAssemble(ignorePermissions, Strings.MovingPages);
         if (fromIndex < 0 || fromIndex >= PageCount)
             throw new ArgumentOutOfRangeException(nameof(fromIndex));
         if (toIndex < 0 || toIndex >= PageCount)
@@ -429,7 +429,7 @@ internal class PdfDocumentService
     /// <summary>Move selected pages one position earlier or later while preserving their relative order.</summary>
     public IReadOnlyList<int> MovePages(IEnumerable<int> pageIndices, int delta, bool ignorePermissions = false)
     {
-        var document = RequireAssemble(ignorePermissions, "moving pages");
+        var document = RequireAssemble(ignorePermissions, Strings.MovingPages);
         if (delta is not (-1 or 1))
             throw new ArgumentOutOfRangeException(nameof(delta), "Delta must be -1 or 1.");
 
@@ -472,7 +472,7 @@ internal class PdfDocumentService
     /// </summary>
     public void InsertBlankPage(int insertAtIndex, int likePageIndex, bool ignorePermissions = false)
     {
-        var document = RequireAssemble(ignorePermissions, "inserting a page");
+        var document = RequireAssemble(ignorePermissions, Strings.InsertingAPage);
         if (insertAtIndex < 0 || insertAtIndex > PageCount)
             throw new ArgumentOutOfRangeException(nameof(insertAtIndex));
 
@@ -492,8 +492,8 @@ internal class PdfDocumentService
     public IReadOnlyList<PageCropBox> CropPages(
         PdfRectangle keep, int drawnOnPageIndex, IEnumerable<int> pageIndices, bool ignorePermissions = false)
     {
-        var document = _currentDocument ?? throw new InvalidOperationException("No document loaded");
-        PermissionGate(DocumentAction.ModifyContents, ignorePermissions)(document, "cropping pages");
+        var document = _currentDocument ?? throw new InvalidOperationException(Strings.NoDocumentLoaded);
+        PermissionGate(DocumentAction.ModifyContents, ignorePermissions)(document, Strings.CroppingPages);
 
         var drawnOn = document.GetPage(drawnOnPageIndex + 1);
         var margins = PageCropMargins.FromKeptArea(drawnOn, keep);
@@ -517,7 +517,7 @@ internal class PdfDocumentService
     /// </summary>
     public IReadOnlyList<PageCropBox> RestoreCropBoxes(IReadOnlyList<PageCropBox> boxes)
     {
-        var document = _currentDocument ?? throw new InvalidOperationException("No document loaded");
+        var document = _currentDocument ?? throw new InvalidOperationException(Strings.NoDocumentLoaded);
         var replaced = new List<PageCropBox>(boxes.Count);
         foreach (var (index, box) in boxes)
         {
@@ -541,11 +541,11 @@ internal class PdfDocumentService
         IReadOnlyList<(PdfDocument Document, string Name)> sources, int insertAtIndex,
         IEnumerable<int>? pageIndices = null, bool ignorePermissions = false)
     {
-        var document = RequireAssemble(ignorePermissions, "inserting pages");
+        var document = RequireAssemble(ignorePermissions, Strings.InsertingPages);
         if (insertAtIndex < 0 || insertAtIndex > PageCount)
             throw new ArgumentOutOfRangeException(nameof(insertAtIndex));
         foreach (var (source, name) in sources)
-            AssembleGate(ignorePermissions)(source, $"inserting pages from '{name}'");
+            AssembleGate(ignorePermissions)(source, UiText.Format(Strings.InsertingPagesFrom, name));
 
         var chosen = pageIndices?.ToList();
         var cursor = insertAtIndex;
@@ -577,8 +577,8 @@ internal class PdfDocumentService
         string outputPath, IEnumerable<int> pageIndices, bool ignorePermissions = false, OutgoingCopy? copy = null)
     {
         // The gate and the protection are the open document's: a prepared copy has neither.
-        var original = copy?.Original ?? _currentDocument ?? throw new InvalidOperationException("No document loaded");
-        AssembleGate(ignorePermissions)(original, "extracting pages");
+        var original = copy?.Original ?? _currentDocument ?? throw new InvalidOperationException(Strings.NoDocumentLoaded);
+        AssembleGate(ignorePermissions)(original, Strings.ExtractingPages);
         var document = copy?.Document ?? original;
         if (string.IsNullOrWhiteSpace(outputPath))
             throw new ArgumentException("Output path is required", nameof(outputPath));
@@ -625,7 +625,7 @@ internal class PdfDocumentService
         string outputFolder, SplitDocumentSpecification specification, bool ignorePermissions = false,
         OutgoingCopy? copy = null)
     {
-        var original = copy?.Original ?? _currentDocument ?? throw new InvalidOperationException("No document loaded");
+        var original = copy?.Original ?? _currentDocument ?? throw new InvalidOperationException(Strings.NoDocumentLoaded);
         var baseName = SplitBaseName(copy != null ? copy.SourcePath : _currentFilePath);
         var result = PdfDocumentAssembly.Split(
             copy?.Document ?? original, original, copy != null ? copy.Encryption : GetReEncryptionOptions(),
@@ -648,7 +648,7 @@ internal class PdfDocumentService
     /// <summary>The loaded document, once <see cref="AssembleGate"/> admits <paramref name="operation"/> on it.</summary>
     private PdfDocument RequireAssemble(bool ignorePermissions, string operation)
     {
-        var document = _currentDocument ?? throw new InvalidOperationException("No document loaded");
+        var document = _currentDocument ?? throw new InvalidOperationException(Strings.NoDocumentLoaded);
         AssembleGate(ignorePermissions)(document, operation);
         return document;
     }
@@ -669,8 +669,7 @@ internal class PdfDocumentService
         if (!ignorePermissions)
         {
             throw new InvalidOperationException(
-                $"Blocked by document permissions: {operation} requires " +
-                $"{action.Requirement()}, which this document denies ({permissions}).");
+                UiText.Format(Strings.BlockedByDocumentPermissionsRequiresWhich, operation, action.Requirement(), permissions));
         }
         _logger.LogWarning(
             "Overriding document permissions ({Permissions}): {Action} proceeds because " +
@@ -712,7 +711,7 @@ internal class PdfDocumentService
     /// </summary>
     public void RotatePage(int pageIndex, int degrees, bool ignorePermissions = false)
     {
-        var document = RequireAssemble(ignorePermissions, "rotating pages");
+        var document = RequireAssemble(ignorePermissions, Strings.RotatingPages);
         if (pageIndex < 0 || pageIndex >= PageCount)
             throw new ArgumentOutOfRangeException(nameof(pageIndex));
 

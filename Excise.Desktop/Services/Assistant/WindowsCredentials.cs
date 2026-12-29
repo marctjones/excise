@@ -15,7 +15,7 @@ internal sealed unsafe partial class WindowsCredentials(string target = "Excise:
     private const uint PersistLocalMachine = 2;
     private const int NotFound = 1168;
 
-    public string? PlaceName => "Windows Credential Manager";
+    public string? PlaceName => Strings.WindowsCredentialManager;
 
     public Task<string?> ReadAsync(CancellationToken cancellationToken) => Task.Run(Read, cancellationToken);
 
@@ -26,7 +26,7 @@ internal sealed unsafe partial class WindowsCredentials(string target = "Excise:
     private string? Read()
     {
         if (!CredRead(target, Generic, 0, out var credential))
-            return Marshal.GetLastPInvokeError() is var error && error == NotFound ? null : throw Failure("read", error);
+            return Marshal.GetLastPInvokeError() is var error && error == NotFound ? null : throw Failure(Strings.WindowsCouldNotReadKey, error);
         try
         {
             return new string((char*)credential->Blob, 0, (int)credential->BlobSize / sizeof(char));
@@ -51,18 +51,18 @@ internal sealed unsafe partial class WindowsCredentials(string target = "Excise:
                 Persist = PersistLocalMachine,
             };
             if (!CredWrite(&credential, 0))
-                throw Failure("save", Marshal.GetLastPInvokeError());
+                throw Failure(Strings.WindowsCouldNotSaveKey, Marshal.GetLastPInvokeError());
         }
     }
 
     private void Delete()
     {
         if (!CredDelete(target, Generic, 0) && Marshal.GetLastPInvokeError() is var error && error != NotFound)
-            throw Failure("delete", error);
+            throw Failure(Strings.WindowsCouldNotDeleteKey, error);
     }
 
-    private static IOException Failure(string what, int error) =>
-        new($"Windows could not {what} the API key: {Marshal.GetPInvokeErrorMessage(error)}");
+    private static IOException Failure(string message, int error) =>
+        new(UiText.Format(message, Marshal.GetPInvokeErrorMessage(error)));
 
     /// <summary><c>CREDENTIALW</c>.</summary>
     [StructLayout(LayoutKind.Sequential)]

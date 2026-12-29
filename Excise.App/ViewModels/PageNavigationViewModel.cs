@@ -326,8 +326,8 @@ internal sealed class PageNavigationViewModel : ViewModelBase
         PageBoxText = label;
         var number = CurrentPage.ToString(System.Globalization.CultureInfo.InvariantCulture);
         PageCountText = label == number
-            ? $"of {TotalPages}"
-            : $"({number} of {TotalPages})";
+            ? UiText.Format(Strings.Of2, TotalPages)
+            : UiText.Format(Strings.Of3, number, TotalPages);
     }
 
     private void CommitPageBox()

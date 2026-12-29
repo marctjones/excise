@@ -80,14 +80,14 @@ internal sealed class SidebarActions : ViewModelBase
 
     public string SidebarTitle => ActiveSidebarPane switch
     {
-        SidebarPane.Outline => "Outline",
-        SidebarPane.Bookmarks => "Bookmarks",
-        SidebarPane.Comments => "Comments",
-        SidebarPane.Attachments => "Attachments",
-        SidebarPane.CopyHistory => "Copy History",
-        SidebarPane.Assistant => "Assistant",
-        SidebarPane.HiddenContent => "Hidden Content",
-        _ => "Thumbnails",
+        SidebarPane.Outline => Strings.Outline,
+        SidebarPane.Bookmarks => Strings.Bookmarks,
+        SidebarPane.Comments => Strings.Comments,
+        SidebarPane.Attachments => Strings.Attachments,
+        SidebarPane.CopyHistory => Strings.CopyHistory,
+        SidebarPane.Assistant => Strings.Assistant,
+        SidebarPane.HiddenContent => Strings.HiddenContent,
+        _ => Strings.Thumbnails,
     };
 
     public bool IsThumbnailsSidebarVisible

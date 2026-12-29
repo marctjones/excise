@@ -54,7 +54,7 @@ internal sealed class PageImageCopyActions
     }
 
     internal bool EnsureAllowed() =>
-        _permissions.EnsureDocumentPermission(DocumentAction.Extract, "Copying the page as an image");
+        _permissions.EnsureDocumentPermission(DocumentAction.Extract, Strings.CopyingThePageAsAnImage);
 
     internal Task CopyPageAsync() => CopyAsync(_host.CommandTargetPageIndex, area: null);
 
@@ -78,20 +78,20 @@ internal sealed class PageImageCopyActions
             if (!await _clipboard.SetImageAsync(image))
             {
                 _logger.LogWarning("OS clipboard unavailable; the image was not copied");
-                _toastService.ShowError("The image was not copied", "The clipboard is not available.");
+                _toastService.ShowError(Strings.TheImageWasNotCopied, Strings.TheClipboardIsNotAvailable);
                 return;
             }
 
             _logger.LogInformation("Copied page {Page} as a {Width}x{Height} image", pageIndex + 1, image.Width, image.Height);
             _toastService.ShowInfo(
-                area == null ? $"Page {pageIndex + 1} copied as an image" : "Area copied as an image",
-                marks.Length == 0 ? null : "Areas marked for redaction are black in it.");
+                area == null ? UiText.Format(Strings.PageCopiedAsAnImage, pageIndex + 1) : Strings.AreaCopiedAsAnImage,
+                marks.Length == 0 ? null : Strings.AreasMarkedForRedactionAreBlack);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error copying the page as an image");
-            _toastService.ShowError("The image was not copied", ex.Message);
+            _toastService.ShowError(Strings.TheImageWasNotCopied, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -130,7 +130,7 @@ internal sealed class PageImageCopyActions
         {
             var part = Pixels(PdfPageRect.FromContentPoints(page.PageNumber, wanted));
             if (part.Width <= 0 || part.Height <= 0)
-                throw new InvalidOperationException("The area is outside the page.");
+                throw new InvalidOperationException(Strings.TheAreaIsOutsideThePage);
             var result = new SKBitmap(part.Width, part.Height, image.ColorType, image.AlphaType);
             using var canvas = new SKCanvas(result);
             canvas.DrawBitmap(image, -part.Left, -part.Top);

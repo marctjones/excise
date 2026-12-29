@@ -43,7 +43,7 @@ internal sealed class CertificateChoice
     {
         Path = path;
         Name = System.IO.Path.GetFileName(path);
-        Detail = "Certificate file";
+        Detail = Strings.CertificateFile;
     }
 
     public SigningCertificate? Installed { get; }
@@ -132,7 +132,7 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
     /// <summary>Reading the installed certificates, which goes on after the window has opened.</summary>
     internal Task Loading { get; }
 
-    private string? _listText = "Looking for certificates on this computer...";
+    private string? _listText = Strings.LookingForCertificatesOnThisComputer;
 
     /// <summary>What the list says instead of certificates, or null.</summary>
     public string? ListText { get => _listText; private set => this.RaiseAndSetIfChanged(ref _listText, value); }
@@ -153,8 +153,8 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
     public string? LeftOutText => LeftOut.Count switch
     {
         0 => null,
-        1 => "1 certificate on this computer can't sign",
-        var several => string.Create(CultureInfo.CurrentCulture, $"{several} certificates on this computer can't sign"),
+        1 => Strings.N1CertificateOnThisComputerCant,
+        var several => UiText.Format(Strings.CertificatesOnThisComputerCantSign, several),
     };
 
     private async Task LoadInstalledAsync(IInstalledCertificates installed)
@@ -166,7 +166,7 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
-            ListText = "The certificates on this computer could not be read.";
+            ListText = Strings.TheCertificatesOnThisComputerCould;
             return;
         }
 
@@ -179,7 +179,7 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
         for (var i = 0; i < found.Usable.Count; i++)
             Certificates.Insert(i, new CertificateChoice(found.Usable[i]));
         LeftOut = found.LeftOut;
-        ListText = found.Usable.Count == 0 ? "No signing certificates on this computer." : null;
+        ListText = found.Usable.Count == 0 ? Strings.NoSigningCertificatesOnThisComputer : null;
         // The one used last, unless the user has already chosen.
         Selected ??= Certificates.FirstOrDefault(c => c.Installed is { } i && i.Certificate.Thumbprint == _start.InstalledThumbprint)
             ?? Certificates.FirstOrDefault(c => c.Path != null)
@@ -210,7 +210,7 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
     {
         var files = await _filePicker.OpenFilesAsync(new OpenFilesRequest
         {
-            Title = "Choose a Certificate",
+            Title = Strings.ChooseACertificate,
             AllowMultiple = false,
             Filters = [FilePickerFilters.Pkcs12Certificate],
         });
@@ -269,9 +269,9 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
 
     public string? ShowsExplanation => Shows switch
     {
-        SignatureShows.Nothing when HasBox => "The signature is as valid, and readers list it, but the page looks unsigned.",
-        SignatureShows.Nothing => "This form's signature field has no box on the page.",
-        SignatureShows.PictureNameAndDate when _start.Picture == null => "You have no signature picture yet. You make one in the next step.",
+        SignatureShows.Nothing when HasBox => Strings.TheSignatureIsAsValidAnd,
+        SignatureShows.Nothing => Strings.ThisFormsSignatureFieldHasNo,
+        SignatureShows.PictureNameAndDate when _start.Picture == null => Strings.YouHaveNoSignaturePictureYet,
         _ => null,
     };
 
@@ -319,9 +319,8 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
     public string? LockWarning => (LocksDocument, _start.EmptyBoxesLeft) switch
     {
         (false, _) or (_, 0) => null,
-        (_, 1) => "This form has another signature box, which is still empty. Nobody can sign there once you lock the document.",
-        (_, var several) => string.Create(CultureInfo.CurrentCulture,
-            $"This form has {several} other signature boxes, which are still empty. Nobody can sign there once you lock the document."),
+        (_, 1) => Strings.ThisFormHasAnotherSignatureBox,
+        (_, var several) => UiText.Format(Strings.ThisFormHasOtherSignatureBoxes, several),
     };
 
     private IImage? _preview;
@@ -331,12 +330,12 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
 
     private void RefreshPreview() => Preview = Shows == SignatureShows.Nothing
         ? null
-        : new SignatureBox(Selected?.Installed?.Name ?? "Your Name", DateTimeOffset.Now, Reason, Location, ShowsPicture ? _start.Picture : null).Preview();
+        : new SignatureBox(Selected?.Installed?.Name ?? Strings.YourName2, DateTimeOffset.Now, Reason, Location, ShowsPicture ? _start.Picture : null).Preview();
 
     // ── Continue ────────────────────────────────────────────────────────────
 
     /// <summary>A click on the page comes next, unless a form's box is signed or nothing shows.</summary>
-    public string ConfirmText => (_start.IsNewField && Shows != SignatureShows.Nothing) || NeedsPicture ? "Continue" : "Sign...";
+    public string ConfirmText => (_start.IsNewField && Shows != SignatureShows.Nothing) || NeedsPicture ? Strings.Continue : Strings.Sign2;
 
     public bool CanConfirm => HasCertificate && !IsBusy;
 
@@ -376,19 +375,19 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
             {
                 if (selected.Installed == null)
                     certificate.Dispose();
-                Problem = $"This certificate can't sign. {problem}";
+                Problem = UiText.Format(Strings.ThisCertificateCantSign, problem);
                 return;
             }
             Result = certificate;
         }
         catch (CryptographicException)
         {
-            Problem = "The password is wrong, or this is not a certificate file.";
+            Problem = Strings.ThePasswordIsWrongOrThis;
             return;
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
-            Problem = $"The certificate could not be opened. {ex.Message}";
+            Problem = UiText.Format(Strings.TheCertificateCouldNotBeOpened, ex.Message);
             return;
         }
         finally

@@ -23,7 +23,7 @@ internal sealed unsafe partial class MacKeychain(string service = "Excise") : IS
     private readonly byte[] _service = Encoding.UTF8.GetBytes(service);
     private readonly byte[] _account = Encoding.UTF8.GetBytes(Account);
 
-    public string? PlaceName => "your Mac's keychain";
+    public string? PlaceName => Strings.YourMacsKeychain;
 
     public Task<string?> ReadAsync(CancellationToken cancellationToken) => Task.Run(Read, cancellationToken);
 
@@ -39,7 +39,7 @@ internal sealed unsafe partial class MacKeychain(string service = "Excise") : IS
             0, (uint)_service.Length, _service, (uint)_account.Length, _account, &length, &data, null);
         if (status == NotFound)
             return null;
-        Check(status, "read");
+        Check(status, Strings.KeychainCouldNotRead);
         try
         {
             return Encoding.UTF8.GetString((byte*)data, (int)length);
@@ -57,12 +57,12 @@ internal sealed unsafe partial class MacKeychain(string service = "Excise") : IS
         if (item == 0)
         {
             Check(SecKeychainAddGenericPassword(
-                0, (uint)_service.Length, _service, (uint)_account.Length, _account, (uint)bytes.Length, bytes, 0), "save");
+                0, (uint)_service.Length, _service, (uint)_account.Length, _account, (uint)bytes.Length, bytes, 0), Strings.KeychainCouldNotSave);
             return;
         }
         try
         {
-            Check(SecKeychainItemModifyAttributesAndData(item, 0, (uint)bytes.Length, bytes), "save");
+            Check(SecKeychainItemModifyAttributesAndData(item, 0, (uint)bytes.Length, bytes), Strings.KeychainCouldNotSave);
         }
         finally
         {
@@ -77,7 +77,7 @@ internal sealed unsafe partial class MacKeychain(string service = "Excise") : IS
             return;
         try
         {
-            Check(SecKeychainItemDelete(item), "delete");
+            Check(SecKeychainItemDelete(item), Strings.KeychainCouldNotDelete);
         }
         finally
         {
@@ -93,14 +93,14 @@ internal sealed unsafe partial class MacKeychain(string service = "Excise") : IS
             0, (uint)_service.Length, _service, (uint)_account.Length, _account, null, null, &item);
         if (status == NotFound)
             return 0;
-        Check(status, "find");
+        Check(status, Strings.KeychainCouldNotFind);
         return item;
     }
 
-    private static void Check(int status, string what)
+    private static void Check(int status, string message)
     {
         if (status != 0)
-            throw new IOException($"The keychain could not {what} the API key (error {status}).");
+            throw new IOException(UiText.Format(message, status));
     }
 
     [LibraryImport(Security)]

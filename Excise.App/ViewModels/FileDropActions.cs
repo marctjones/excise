@@ -41,7 +41,7 @@ internal sealed class FileDropActions
     {
         if (pdfPaths.Any(Services.DraggedPages.IsOne))
         {
-            _showStatus("Drop pages on the thumbnails to add them.");
+            _showStatus(Strings.DropPagesOnTheThumbnailsTo);
             return false;
         }
 
@@ -52,7 +52,7 @@ internal sealed class FileDropActions
             if (pdfPaths.Count == 0)
             {
                 _logger.LogInformation("Drop ignored: no local, existing PDF or picture among {Count} dropped item(s)", droppedItemCount);
-                _showStatus("Dropped item is not a PDF or a picture.");
+                _showStatus(Strings.DroppedItemIsNotAPDF);
                 return false;
             }
 
@@ -68,13 +68,13 @@ internal sealed class FileDropActions
             // saying nothing happened, but a dialog for every stray drag would
             // be noise — a status line is the proportionate signal.
             _logger.LogInformation("Drop ignored: no local, existing PDF or picture among {Count} dropped item(s)", droppedItemCount);
-            _showStatus("Dropped item is not a PDF or a picture.");
+            _showStatus(Strings.DroppedItemIsNotAPDF);
             return false;
         }
 
         // #1233: a drop REPLACES the open document, so it destroys unsaved
         // edits exactly as File ▸ Open does and must ask the same question.
-        if (!await _unsavedChanges.ConfirmDiscardUnsavedChangesAsync("open the dropped document"))
+        if (!await _unsavedChanges.ConfirmDiscardUnsavedChangesAsync(Strings.OpenTheDroppedDocument))
         {
             _logger.LogInformation("Drop of {Path} cancelled at the unsaved-changes prompt", path);
             return false;
@@ -93,7 +93,7 @@ internal sealed class FileDropActions
     {
         if (paths.Count == 0)
         {
-            _showStatus("Only PDFs and pictures can be added as pages.");
+            _showStatus(Strings.OnlyPDFsAndPicturesCanBe);
             return;
         }
 

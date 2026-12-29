@@ -33,6 +33,9 @@ internal sealed record PlacementRequest(
     /// <summary>A signature picture, which a flattened copy fixes in place (#2589).</summary>
     public bool IsSignature { get; init; }
 
+    /// <summary>Of a signature picture: it is of initials.</summary>
+    public bool IsInitials { get; init; }
+
     /// <summary>Saving the document drops the item instead of writing it: it is not part of the document (#2557).</summary>
     public bool IsDroppedBySaving { get; init; }
 
@@ -117,15 +120,15 @@ internal sealed class PagePlacementViewModel : ReactiveObject
     public IImage? Preview => Request.Preview;
 
     /// <summary>The frame's accessible name.</summary>
-    public string AccessibleName => $"Placing {Request.ItemName}";
+    public string AccessibleName => UiText.Format(Strings.Placing, Request.ItemName);
 
     /// <summary>What the status bar says while the frame is open.</summary>
     public string Instructions => (IsPlaced, Request.Repeats) switch
     {
-        (false, true) => $"Click where the {Request.ItemName} goes, Esc to stop",
-        (false, false) => $"Click where the {Request.ItemName} goes, Esc to cancel",
-        (true, true) => "Click for another, drag to move, drag a corner to resize, Esc to stop",
-        _ => "Drag to move, drag a corner to resize, Enter to finish, Esc to cancel",
+        (false, true) => UiText.Format(Strings.ClickWhereTheGoesEscTo, Request.ItemName),
+        (false, false) => UiText.Format(Strings.ClickWhereTheGoesEscToCancel, Request.ItemName),
+        (true, true) => Strings.ClickForAnotherDragToMove,
+        _ => Strings.DragToMoveDragACornerToResize,
     };
 
     private double _widthDips;

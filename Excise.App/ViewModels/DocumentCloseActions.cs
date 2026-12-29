@@ -79,7 +79,7 @@ internal sealed class DocumentCloseActions
     /// </summary>
     internal async Task CloseDocumentAsync()
     {
-        if (!await _prompt.ConfirmDiscardUnsavedChangesAsync("close this document"))
+        if (!await _prompt.ConfirmDiscardUnsavedChangesAsync(Strings.CloseThisDocument))
             return;
 
         // #1463: with other documents open, closing this one closes its
@@ -180,7 +180,7 @@ internal sealed class DocumentCloseActions
             return;
         }
 
-        if (!await _prompt.ConfirmDiscardUnsavedChangesAsync("quit excise"))
+        if (!await _prompt.ConfirmDiscardUnsavedChangesAsync(Strings.QuitExcise))
             return;
 
         _windowHost.RequestShutdown();

@@ -27,13 +27,13 @@ internal sealed class ViewerAutomationProperties
     internal void Update()
     {
         string name = _viewer.Document == null
-            ? "PDF viewer, no document loaded"
-            : $"PDF viewer, page {_viewer.CurrentPage} of {_viewer.Document.PageCount}";
+            ? Messages.PDFViewerNoDocumentLoaded
+            : MessageText.Format(Messages.PDFViewerPageOf, _viewer.CurrentPage, _viewer.Document.PageCount);
         AutomationProperties.SetName(_viewer, name);
 
         string status = _viewer.Document == null
-            ? $"No document loaded; zoom {_viewer.ZoomLevel:P0}; {ViewModeDescription(_viewer.ViewMode)}"
-            : $"Page {_viewer.CurrentPage} of {_viewer.Document.PageCount}; zoom {_viewer.ZoomLevel:P0}; {ViewModeDescription(_viewer.ViewMode)}";
+            ? MessageText.Format(Messages.NoDocumentLoadedZoom, _viewer.ZoomLevel, ViewModeDescription(_viewer.ViewMode))
+            : MessageText.Format(Messages.PageOfZoom, _viewer.CurrentPage, _viewer.Document.PageCount, _viewer.ZoomLevel, ViewModeDescription(_viewer.ViewMode));
         AutomationProperties.SetItemStatus(_viewer, status);
 
         AutomationProperties.SetHelpText(_viewer, BuildHelpText());
@@ -78,7 +78,7 @@ internal sealed class ViewerAutomationProperties
 
     private string BuildHelpText()
     {
-        const string keys = "Use Page Up and Page Down to change pages. Use Control plus Plus, Minus, or 0 to change zoom.";
+        var keys = Messages.UsePageUpAndPageDown;
         if (_viewer.Document == null || _viewer.CurrentPage < 1 || _viewer.CurrentPage > _viewer.Document.PageCount)
             return keys;
 
@@ -88,7 +88,7 @@ internal sealed class ViewerAutomationProperties
         string preview = CurrentPageTextPreview();
         return string.IsNullOrWhiteSpace(preview)
             ? $"{ViewModeDescription(_viewer.ViewMode)}. {keys}"
-            : $"{ViewModeDescription(_viewer.ViewMode)}. Current page text preview: {preview}. {keys}";
+            : MessageText.Format(Messages.CurrentPageTextPreview, ViewModeDescription(_viewer.ViewMode), preview, keys);
     }
 
     private string CurrentPageTextPreview()
@@ -126,5 +126,5 @@ internal sealed class ViewerAutomationProperties
     }
 
     private static string ViewModeDescription(PdfViewMode mode) =>
-        mode == PdfViewMode.Continuous ? "continuous reading view" : "single-page view";
+        mode == PdfViewMode.Continuous ? Messages.ContinuousReadingView : Messages.SinglePageView;
 }

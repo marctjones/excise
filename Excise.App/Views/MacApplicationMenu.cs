@@ -28,13 +28,13 @@ internal static class MacApplicationMenu
 
         var menu = new NativeMenu();
 
-        var about = new NativeMenuItem("About Excise");
+        var about = new NativeMenuItem(Strings.AboutExcise);
         about.Click += (_, _) => Invoke(currentViewModel, vm => vm.AboutCommand);
         menu.Add(about);
 
         menu.Add(new NativeMenuItemSeparator());
 
-        var preferences = new NativeMenuItem("Settings…")
+        var preferences = new NativeMenuItem(Strings.Settings2)
         {
             Gesture = new KeyGesture(Key.OemComma, KeyModifiers.Meta)
         };

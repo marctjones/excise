@@ -42,8 +42,8 @@ internal sealed class InstalledCertificates : IInstalledCertificates
 
     // .NET's own store on Linux is a folder that keeps private keys without a password, so there the file is all.
     public string? PlaceName =>
-        OperatingSystem.IsMacOS() ? "your Mac's keychain"
-        : OperatingSystem.IsWindows() ? "your Windows account"
+        OperatingSystem.IsMacOS() ? Strings.YourMacsKeychain
+        : OperatingSystem.IsWindows() ? Strings.YourWindowsAccount
         : null;
 
     public void Add(byte[] pkcs12, string password)
@@ -80,7 +80,7 @@ internal sealed class InstalledCertificates : IInstalledCertificates
             }
             catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
-                leftOut.Add("One certificate could not be read.");
+                leftOut.Add(Strings.OneCertificateCouldNotBeRead);
             }
             certificate.Dispose();
         }

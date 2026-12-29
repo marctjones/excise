@@ -17,8 +17,8 @@ namespace Excise.App.Services.Printing;
 /// </remarks>
 internal sealed class LinuxPrintChooserDialog : ILinuxPrintDialog
 {
-    internal const string NeedsWindowMessage =
-        "The printer chooser needs the excise window, and none was found.";
+    internal static string NeedsWindowMessage =>
+        Strings.ThePrinterChooserNeedsTheExcise;
 
     public async Task<LinuxPrintTicket> ShowAsync(
         Window? owner,

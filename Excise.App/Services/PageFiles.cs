@@ -29,7 +29,7 @@ namespace Excise.App.Services;
 /// How many electronic signatures a file holds that Excise cannot check; null for a kind that has none.
 /// </param>
 internal sealed record PageFileKind(
-    string Title,
+    string CannotOpen,
     string Noun,
     IReadOnlyList<string> Extensions,
     Func<string, CancellationToken, PdfDocument> ToDocument,
@@ -45,10 +45,10 @@ internal static class PageFiles
 {
     private static readonly PageFileKind[] Kinds =
     [
-        new("Image", "an image", ImagePages.Extensions, static (path, _) => ImagePages.ToDocument(path), ImagePages.CountPages),
-        new("DjVu File", "a DjVu file", DjVuPages.Extensions, DjVuPages.ToDocument, DjVuPages.CountPages, DjVuPages.Open),
-        new("XPS Document", "an XPS document", XpsPages.Extensions, XpsPages.ToDocument, XpsConverter.CountPages),
-        new("OFD Document", "an OFD document", OfdPages.Extensions, OfdPages.ToDocument, OfdConverter.CountPages, CountSignatures: OfdConverter.CountSignatures),
+        new(Strings.CannotOpenImage, Strings.AnImage, ImagePages.Extensions, static (path, _) => ImagePages.ToDocument(path), ImagePages.CountPages),
+        new(Strings.CannotOpenDjVuFile, Strings.ADjVuFile, DjVuPages.Extensions, DjVuPages.ToDocument, DjVuPages.CountPages, DjVuPages.Open),
+        new(Strings.CannotOpenXPSDocument, Strings.AnXPSDocument, XpsPages.Extensions, XpsPages.ToDocument, XpsConverter.CountPages),
+        new(Strings.CannotOpenOFDDocument, Strings.AnOFDDocument, OfdPages.Extensions, OfdPages.ToDocument, OfdConverter.CountPages, CountSignatures: OfdConverter.CountSignatures),
     ];
 
     /// <summary>Extensions offered in the file pickers beside .pdf.</summary>

@@ -22,7 +22,7 @@ internal static class DocumentWindowTitle
             return AppName;
 
         if (macOS)
-            return hasUnsavedChanges ? $"{documentName} — Edited" : documentName;
+            return hasUnsavedChanges ? UiText.Format(Strings.Edited, documentName) : documentName;
 
         return hasUnsavedChanges
             ? $"*{documentName} - {AppName}"

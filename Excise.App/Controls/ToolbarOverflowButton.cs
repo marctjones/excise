@@ -29,14 +29,14 @@ namespace Excise.App.Controls;
 /// </summary>
 internal sealed class ToolbarOverflowButton : Button
 {
-    internal const string AccessibleName = "More Toolbar Commands";
+    internal static string AccessibleName => Strings.MoreToolbarCommands;
 
     public ToolbarOverflowButton()
     {
         Content = "…";
         AutomationProperties.SetName(this, AccessibleName);
-        AutomationProperties.SetHelpText(this, "Commands that do not fit on the toolbar at this window width");
-        ToolTip.SetTip(this, "More");
+        AutomationProperties.SetHelpText(this, Strings.CommandsThatDoNotFitOn);
+        ToolTip.SetTip(this, Strings.More);
     }
 
     protected override Type StyleKeyOverride => typeof(Button);

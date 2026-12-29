@@ -121,8 +121,8 @@ internal sealed class SingleViewSession
         var left = _unsavedWork.Items.FirstOrDefault(item => _documents.All(d => d.Work?.CopyPath != item.Work.CopyPath));
         if (left != null && _current.IsLoaded)
             ViewModel.ToastService.ShowWarning(
-                $"Unsaved work on “{left.Name}” did not come back",
-                $"{left.Problem} It is on the start screen, which shows when no document is open.".TrimStart());
+                UiText.Format(Strings.UnsavedWorkOnDidNotCome, left.Name),
+                UiText.Format(Strings.ItIsOnTheStartScreen, left.Problem).TrimStart());
     }
 
     /// <summary>The process ends, in a test: nothing of this session runs any more.</summary>
@@ -300,9 +300,9 @@ internal sealed class SingleViewSession
         }
 
         if (!found)
-            ViewModel.ToastService.ShowError("The document could not be opened", "It may have been moved or deleted.");
+            ViewModel.ToastService.ShowError(Strings.TheDocumentCouldNotBeOpened, Strings.ItMayHaveBeenMovedOr);
         else if (unfinished && document.IsLoaded)
-            viewModel.ToastService.ShowWarning("The last save did not finish", "Your changes are here. Save the document again.");
+            viewModel.ToastService.ShowWarning(Strings.TheLastSaveDidNotFinish, Strings.YourChangesAreHereSaveThe);
         RememberDocuments();
     }
 
@@ -451,7 +451,7 @@ internal sealed class SingleViewSession
             _logger.LogError(ex, "Could not read the document another app handed over");
             if (_current.Path == null && _documents.Count > 1)
                 await ShowPreviousAsync();
-            ViewModel.ToastService.ShowError("The file could not be read");
+            ViewModel.ToastService.ShowError(Strings.TheFileCouldNotBeRead);
             return;
         }
         await App.OpenPathAsync(ViewModel, path, _logger);
