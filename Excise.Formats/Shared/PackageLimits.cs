@@ -1,12 +1,12 @@
-namespace Excise.Formats.Xps;
+namespace Excise.Formats.Shared;
 
 /// <summary>
 /// How much of a file is read and drawn before it is refused. A real document stays far below these;
 /// a small crafted zip that expands without end does not.
 /// </summary>
-internal sealed record XpsLimits
+internal sealed record PackageLimits
 {
-    public static XpsLimits Default { get; } = new();
+    public static PackageLimits Default { get; } = new();
 
     /// <summary>Entries in the zip.</summary>
     public int Entries { get; init; } = 100_000;
@@ -34,7 +34,7 @@ internal sealed record XpsLimits
 }
 
 /// <summary>
-/// The document asks for more than <see cref="XpsLimits"/> allows. It stops the whole document, where
+/// The document asks for more than <see cref="PackageLimits"/> allows. It stops the whole document, where
 /// other damage costs only the picture, font or page it is in.
 /// </summary>
-internal sealed class XpsLimitException(string message) : Exception(message);
+internal sealed class PackageLimitException(string message) : Exception(message);

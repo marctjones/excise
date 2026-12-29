@@ -2,27 +2,27 @@ using System.IO.Compression;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace Excise.Formats.Xps;
+namespace Excise.Formats.Shared;
 
 /// <summary>
 /// The zip package around an XPS document (Open Packaging Conventions): its parts by name, and the
 /// relationships between them. Parts are only read into memory. No name in the file reaches the disk or
 /// the network, and one that points outside the package finds nothing.
 /// </summary>
-internal sealed class XpsPackage : IDisposable
+internal sealed class ZipPackage : IDisposable
 {
     private readonly ZipArchive _zip;
-    private readonly XpsLimits _limits;
+    private readonly PackageLimits _limits;
     private readonly Dictionary<string, List<ZipArchiveEntry>> _parts = new(StringComparer.OrdinalIgnoreCase);
     private long _read;
 
     /// <exception cref="InvalidDataException">The stream is not a zip file.</exception>
-    public XpsPackage(Stream stream, XpsLimits limits)
+    public ZipPackage(Stream stream, PackageLimits limits)
     {
         _limits = limits;
         _zip = new ZipArchive(stream, ZipArchiveMode.Read);
         if (_zip.Entries.Count > limits.Entries)
-            throw new XpsLimitException("it has too many parts");
+            throw new PackageLimitException("it has too many parts");
         var pieces = new Dictionary<string, SortedDictionary<int, (ZipArchiveEntry Entry, bool IsLast)>>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in _zip.Entries)
         {
@@ -68,7 +68,7 @@ internal sealed class XpsPackage : IDisposable
             {
                 _read += count;
                 if (result.Length + count > _limits.PartBytes || _read > _limits.TotalBytes)
-                    throw new XpsLimitException("it unpacks to too much data");
+                    throw new PackageLimitException("it unpacks to too much data");
                 result.Write(buffer, 0, count);
             }
         }

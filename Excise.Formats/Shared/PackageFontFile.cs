@@ -2,10 +2,10 @@ using System.Buffers.Binary;
 using System.Globalization;
 using Excise.Core.Fonts;
 
-namespace Excise.Formats.Xps;
+namespace Excise.Formats.Shared;
 
 /// <summary>A font part: made readable when it is obfuscated, taken out of its collection, and measured.</summary>
-internal sealed class XpsFontFile
+internal sealed class PackageFontFile
 {
     private readonly TrueTypeFontFile _font;
     private readonly byte[]? _glyf, _loca, _vmtx, _vorg;
@@ -13,7 +13,7 @@ internal sealed class XpsFontFile
     private readonly int _verticalMetrics;
     private readonly double _ascender, _descender;
 
-    private XpsFontFile(byte[] data)
+    private PackageFontFile(byte[] data)
     {
         _font = TrueTypeFontFile.Parse(data);
         var tables = SfntTables.Read(data);
@@ -31,7 +31,7 @@ internal sealed class XpsFontFile
     public TrueTypeFontFile Font => _font;
 
     /// <exception cref="InvalidDataException">The part is not a font Excise can read.</exception>
-    public static XpsFontFile Read(byte[] data, string part, int faceIndex)
+    public static PackageFontFile Read(byte[] data, string part, int faceIndex)
     {
         try
         {
@@ -39,7 +39,7 @@ internal sealed class XpsFontFile
             // because both kinds of package use the same scheme and some producers mislabel the part.
             if (!LooksLikeFont(data))
                 Deobfuscate(data, part);
-            return new XpsFontFile(SfntWriter.IsCollection(data)
+            return new PackageFontFile(SfntWriter.IsCollection(data)
                 ? SfntWriter.FromCollection(data, faceIndex) ?? throw new NotSupportedException("The font collection has no such face.")
                 : data);
         }

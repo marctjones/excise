@@ -5,6 +5,7 @@ using Excise.Core.Document;
 using Excise.Core.Graphics;
 using SkiaSharp;
 using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Tests.Xps;
 
@@ -167,7 +168,7 @@ internal sealed class XpsFile : IDisposable
     }
 
     /// <summary>Convert it, save the PDF, and open that again, as the app does.</summary>
-    public PdfDocument ToPdf(XpsLimits? limits = null, string linkTargets = "")
+    public PdfDocument ToPdf(PackageLimits? limits = null, string linkTargets = "")
     {
         Save(linkTargets);
         using var document = XpsConverter.ToDocument(FilePath, ReadPicture, limits: limits);
@@ -178,7 +179,7 @@ internal sealed class XpsFile : IDisposable
     public string PdfPath => Path.Combine(_folder, "document.pdf");
 
     /// <summary>A plain reader of pictures; the app has its own, which also reads TIFF.</summary>
-    public static XpsPicture ReadPicture(byte[] file, string name)
+    public static PackagePicture ReadPicture(byte[] file, string name)
     {
         using var bitmap = SKBitmap.Decode(file) ?? throw new InvalidDataException("Not a picture.");
         var rgb = new byte[bitmap.Width * bitmap.Height * 3];
@@ -188,7 +189,7 @@ internal sealed class XpsFile : IDisposable
             var color = bitmap.GetPixel(i % bitmap.Width, i / bitmap.Width);
             (rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2], alpha[i]) = (color.Red, color.Green, color.Blue, color.Alpha);
         }
-        return new XpsPicture(PdfImage.FromRgb(bitmap.Width, bitmap.Height, rgb, alpha), null);
+        return new PackagePicture(PdfImage.FromRgb(bitmap.Width, bitmap.Height, rgb, alpha), null);
     }
 
     public void Dispose()

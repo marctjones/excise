@@ -3,11 +3,12 @@ using System.Xml.Linq;
 using Excise.Core;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Xps;
 
 /// <summary>Draws Glyphs elements: every glyph where XPS puts it, in the document's own fonts.</summary>
-internal sealed class XpsText(PdfDocument document, XpsPackage package, XpsPainter painter)
+internal sealed class XpsText(PdfDocument document, ZipPackage package, XpsPainter painter)
 {
     /// <summary>The slant of simulated italics, as the tangent of 20 degrees.</summary>
     private const double ItalicSlant = 0.36397;
@@ -15,7 +16,7 @@ internal sealed class XpsText(PdfDocument document, XpsPackage package, XpsPaint
     /// <summary>The line drawn around a glyph to simulate bold, in em, and how much wider that makes it (ECMA-388, 12.1.5).</summary>
     private const double BoldStroke = 0.02;
 
-    private readonly Dictionary<(string Part, int Face), XpsPdfFont.Family?> _fonts = [];
+    private readonly Dictionary<(string Part, int Face), PackageFont.Family?> _fonts = [];
 
     /// <summary>One glyph and where its origin goes, along the baseline to the right and up from it, in em.</summary>
     private readonly record struct Placed(int Glyph, double X, double Up, double Width, string? Text);
@@ -27,18 +28,18 @@ internal sealed class XpsText(PdfDocument document, XpsPackage package, XpsPaint
     }
 
     /// <returns>About where the text is.</returns>
-    public XpsBounds Draw(XElement element, XpsScope scope, XpsCanvas canvas, double opacity)
+    public PageBounds Draw(XElement element, XpsScope scope, ContentCanvas canvas, double opacity)
     {
-        var size = XpsNumbers.Number(element, "FontRenderingEmSize", 0);
+        var size = MarkupNumbers.Number(element, "FontRenderingEmSize", 0);
         if (size <= 0 || XpsBrush.Read(XpsMarkup.Property(element, "Fill", scope)) is not { } fill)
-            return XpsBounds.Empty;
-        double x = XpsNumbers.Number(element, "OriginX", 0), y = XpsNumbers.Number(element, "OriginY", 0);
+            return PageBounds.Empty;
+        double x = MarkupNumbers.Number(element, "OriginX", 0), y = MarkupNumbers.Number(element, "OriginY", 0);
         if (Font((string?)element.Attribute("FontUri"), scope) is not { } family)
             return DrawWithoutFont(element, fill, canvas, opacity, size, x, y);
 
         var style = (string?)element.Attribute("StyleSimulations") ?? "";
         var isSideways = (string?)element.Attribute("IsSideways") is "true" or "1";
-        var isRightToLeft = !isSideways && (int)XpsNumbers.Number(element, "BidiLevel", 0) % 2 != 0;
+        var isRightToLeft = !isSideways && (int)MarkupNumbers.Number(element, "BidiLevel", 0) % 2 != 0;
         var run = new Run(family, size, x, y, isSideways, IsBold: style.StartsWith("Bold", StringComparison.Ordinal),
             Slant: style.Contains("Italic", StringComparison.Ordinal) ? ItalicSlant : 0);
         var glyphs = XpsGlyphRun.Read(element, family.File.Font,
@@ -50,14 +51,14 @@ internal sealed class XpsText(PdfDocument document, XpsPackage package, XpsPaint
             run = run with { X = x + (isSideways ? -shift : shift), Y = y - shift };
         }
         if (glyphs.Count == 0)
-            return XpsBounds.Empty;
+            return PageBounds.Empty;
 
         var placed = Place(glyphs, run, isRightToLeft, out var length);
         var font = family.File.Font;
         double up = Math.Max(0.7, (double)font.Ascent / font.UnitsPerEm), down = Math.Max(0.2, Math.Abs((double)font.Descent / font.UnitsPerEm));
         var bounds = isSideways
-            ? new XpsBounds(x, y - size / 2, x + length * size, y + size / 2)
-            : new XpsBounds(isRightToLeft ? x - length * size : x, y - up * size, isRightToLeft ? x : x + length * size, y + down * size);
+            ? new PageBounds(x, y - size / 2, x + length * size, y + size / 2)
+            : new PageBounds(isRightToLeft ? x - length * size : x, y - up * size, isRightToLeft ? x : x + length * size, y + down * size);
 
         painter.Paint(fill, canvas, bounds.Grow(size), opacity, fills: true, strokes: run.IsBold, target =>
         {
@@ -73,7 +74,7 @@ internal sealed class XpsText(PdfDocument document, XpsPackage package, XpsPaint
         return bounds;
     }
 
-    private sealed record Run(XpsPdfFont.Family Family, double Size, double X, double Y, bool IsSideways, bool IsBold, double Slant);
+    private sealed record Run(PackageFont.Family Family, double Size, double X, double Y, bool IsSideways, bool IsBold, double Slant);
 
     /// <summary>The glyphs from left to right, which is how a PDF viewer expects them for either direction.</summary>
     private static List<Placed[]> Place(List<XpsGlyph> glyphs, Run run, bool isRightToLeft, out double length)
@@ -108,11 +109,11 @@ internal sealed class XpsText(PdfDocument document, XpsPackage package, XpsPaint
         return clusters;
     }
 
-    private static void Show(List<Placed[]> clusters, Run run, XpsCanvas canvas)
+    private static void Show(List<Placed[]> clusters, Run run, ContentCanvas canvas)
     {
         // Most runs need one font. One that uses a glyph for two texts changes font between clusters.
         var uses = clusters.SelectMany(c => c).Select(g => (g.Glyph, g.Text)).ToList();
-        var whole = XpsPdfFont.Conflicts(uses) ? null : run.Family.For(uses);
+        var whole = PackageFont.Conflicts(uses) ? null : run.Family.For(uses);
         var line = new Line(run, canvas);
         foreach (var cluster in clusters)
         {
@@ -136,14 +137,14 @@ internal sealed class XpsText(PdfDocument document, XpsPackage package, XpsPaint
     }
 
     /// <summary>Glyphs on one baseline in one font, written as a TJ with the gaps between them.</summary>
-    private sealed class Line(Run run, XpsCanvas canvas)
+    private sealed class Line(Run run, ContentCanvas canvas)
     {
         private readonly StringBuilder _codes = new();
-        private XpsPdfFont? _font, _set;
+        private PackageFont? _font, _set;
         private double _up, _at;
         private bool _inString;
 
-        public void Add(XpsPdfFont font, Placed glyph)
+        public void Add(PackageFont font, Placed glyph)
         {
             if (run.IsSideways)
             {
@@ -164,7 +165,7 @@ internal sealed class XpsText(PdfDocument document, XpsPackage package, XpsPaint
             if (Math.Abs(gap) >= 0.05)
             {
                 CloseString();
-                _codes.Append(XpsCanvas.Text(Math.Round(gap, 2))).Append(' ');
+                _codes.Append(ContentCanvas.Text(Math.Round(gap, 2))).Append(' ');
                 _at -= Math.Round(gap, 2) / 1000;
             }
             if (!_inString)
@@ -185,7 +186,7 @@ internal sealed class XpsText(PdfDocument document, XpsPackage package, XpsPaint
         }
 
         /// <summary>A quarter turn to the left, its top centre on the origin.</summary>
-        private void AddSideways(XpsPdfFont font, Placed glyph)
+        private void AddSideways(PackageFont font, Placed glyph)
         {
             SetFont(font);
             var top = run.Family.File.SidewaysEm(glyph.Glyph).Top;
@@ -194,10 +195,10 @@ internal sealed class XpsText(PdfDocument document, XpsPackage package, XpsPaint
             canvas.WriteRaw($"<{font.Code(glyph.Glyph):X4}> Tj");
         }
 
-        private void SetFont(XpsPdfFont font)
+        private void SetFont(PackageFont font)
         {
             if (_set != font)
-                canvas.WriteRaw($"{canvas.Name("Font", font.Reference)} {XpsCanvas.Text(run.Size)} Tf");
+                canvas.WriteRaw($"{canvas.Name("Font", font.Reference)} {ContentCanvas.Text(run.Size)} Tf");
             _set = font;
         }
 
@@ -211,19 +212,19 @@ internal sealed class XpsText(PdfDocument document, XpsPackage package, XpsPaint
 
     // ── Fonts ───────────────────────────────────────────────────────────────
 
-    private XpsPdfFont.Family? Font(string? uri, XpsScope scope)
+    private PackageFont.Family? Font(string? uri, XpsScope scope)
     {
-        if (XpsPackage.Resolve(scope.Part, uri) is not { } part)
+        if (ZipPackage.Resolve(scope.Part, uri) is not { } part)
             return null;
-        var face = XpsFontFile.FaceIndex(uri!);
+        var face = PackageFontFile.FaceIndex(uri!);
         if (_fonts.TryGetValue((part, face), out var known))
             return known;
-        XpsPdfFont.Family? family = null;
+        PackageFont.Family? family = null;
         try
         {
-            family = new XpsPdfFont.Family(document, XpsFontFile.Read(package.Read(part), part, face));
+            family = new PackageFont.Family(document, PackageFontFile.Read(package.Read(part), part, face));
         }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not XpsLimitException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not PackageLimitException)
         {
             // Its text is drawn in a standard font.
         }
@@ -231,17 +232,17 @@ internal sealed class XpsText(PdfDocument document, XpsPackage package, XpsPaint
     }
 
     /// <summary>The text in Helvetica, when its own font is missing or damaged. Letters outside Latin-1 become question marks.</summary>
-    private XpsBounds DrawWithoutFont(XElement element, XpsBrush fill, XpsCanvas canvas, double opacity, double size, double x, double y)
+    private PageBounds DrawWithoutFont(XElement element, XpsBrush fill, ContentCanvas canvas, double opacity, double size, double x, double y)
     {
         var text = (string?)element.Attribute("UnicodeString") ?? "";
         if (text.StartsWith("{}", StringComparison.Ordinal))
             text = text[2..];
         if (text.Length == 0)
-            return XpsBounds.Empty;
-        var bounds = new XpsBounds(x, y - size, x + text.Length * size / 2, y + size / 4);
+            return PageBounds.Empty;
+        var bounds = new PageBounds(x, y - size, x + text.Length * size / 2, y + size / 4);
         painter.Paint(fill, canvas, bounds.Grow(size), opacity, fills: true, strokes: false, target =>
         {
-            target.WriteRaw($"BT {XpsNote.HelveticaName(target, document)} {XpsCanvas.Text(size)} Tf");
+            target.WriteRaw($"BT {PageNote.HelveticaName(target, document)} {ContentCanvas.Text(size)} Tf");
             target.Write("Tm", 1, 0, 0, -1, x, y);
             target.WriteRaw($"<{Convert.ToHexString(Encoding.Latin1.GetBytes(text))}> Tj ET");
         });

@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Xml.Linq;
-using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Ofd;
 
@@ -31,7 +31,7 @@ internal sealed record OfdColor(double[] Parts, double Alpha)
     private static double Part(string word) =>
         word[0] == '#'
             ? uint.TryParse(word.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var hex) ? hex : 0
-            : XpsNumbers.Read(word) ?? 0;
+            : MarkupNumbers.Read(word) ?? 0;
 
     /// <summary>The operator that makes it the colour of fills; in capitals, of lines.</summary>
     public string Operator => Parts.Length switch { 1 => "g", 3 => "rg", _ => "k" };

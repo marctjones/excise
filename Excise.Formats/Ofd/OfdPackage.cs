@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
-using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Ofd;
 
@@ -15,14 +15,14 @@ internal sealed class OfdPackage : IDisposable
     /// <summary>The largest file taken into memory because something stands before its zip data.</summary>
     private const int MaxShifted = 512 << 20;
 
-    private readonly XpsPackage _parts;
-    private readonly XpsLimits _limits;
+    private readonly ZipPackage _parts;
+    private readonly PackageLimits _limits;
 
     /// <exception cref="InvalidDataException">The stream is not a zip file.</exception>
-    public OfdPackage(Stream stream, XpsLimits limits)
+    public OfdPackage(Stream stream, PackageLimits limits)
     {
         _limits = limits;
-        _parts = new XpsPackage(WithoutPrefix(stream), limits);
+        _parts = new ZipPackage(WithoutPrefix(stream), limits);
     }
 
     /// <summary>GM/T 0099 encrypts the parts and lists them in this one.</summary>
@@ -30,7 +30,7 @@ internal sealed class OfdPackage : IDisposable
 
     public bool Has(string part) => _parts.Has(part);
 
-    /// <inheritdoc cref="XpsPackage.Read"/>
+    /// <inheritdoc cref="ZipPackage.Read"/>
     public byte[] Read(string part) => _parts.Read(part);
 
     /// <summary>
@@ -45,11 +45,11 @@ internal sealed class OfdPackage : IDisposable
     {
         foreach (var start in (ReadOnlySpan<string?>)[basePart, folder, "/"])
         {
-            if (start != null && XpsPackage.Resolve(start, location) is { } part && _parts.Has(part))
+            if (start != null && ZipPackage.Resolve(start, location) is { } part && _parts.Has(part))
                 return part;
         }
         // "/Pages/Page_0/Content.xml" can mean the document's folder too.
-        return folder != null && location?.TrimStart() is ['/', ..] rooted && XpsPackage.Resolve(folder, rooted.TrimStart('/')) is { } inFolder
+        return folder != null && location?.TrimStart() is ['/', ..] rooted && ZipPackage.Resolve(folder, rooted.TrimStart('/')) is { } inFolder
             && _parts.Has(inFolder) ? inFolder : null;
     }
 

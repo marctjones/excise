@@ -1,37 +1,38 @@
 using System.Xml.Linq;
 using Excise.Core.Graphics;
+using Excise.Formats.Xps;
 
-namespace Excise.Formats.Xps;
+namespace Excise.Formats.Shared;
 
 /// <summary>A move, line, curve or close of a path.</summary>
 /// <param name="Points">None, one or three points as x, y pairs.</param>
 /// <param name="IsStroked">False for a part the outline leaves out.</param>
-internal readonly record struct XpsSegment(char Kind, double[] Points, bool IsStroked = true);
+internal readonly record struct PathSegment(char Kind, double[] Points, bool IsStroked = true);
 
 /// <summary>A geometry as lines and cubic curves, read from abbreviated syntax or from PathGeometry elements.</summary>
-internal sealed class XpsGeometry
+internal sealed class MarkupPath
 {
-    private readonly List<XpsSegment> _segments = [];
+    private readonly List<PathSegment> _segments = [];
 
     /// <summary>Where the figures that are drawn but not filled are: ranges of segments.</summary>
     private readonly List<(int Start, int End)> _unfilled = [];
     private (double X, double Y) _start, _at;
 
     public bool IsNonZero { get; private set; }
-    public XpsBounds Bounds { get; private set; } = XpsBounds.Empty;
+    public PageBounds Bounds { get; private set; } = PageBounds.Empty;
 
-    public IEnumerable<XpsSegment> Stroked => _segments;
+    public IEnumerable<PathSegment> Stroked => _segments;
 
-    public IEnumerable<XpsSegment> Filled => _unfilled.Count == 0
+    public IEnumerable<PathSegment> Filled => _unfilled.Count == 0
         ? _segments
         : _segments.Where((_, i) => !_unfilled.Exists(range => i >= range.Start && i < range.End));
 
     public bool IsEmpty => _segments.Count == 0;
 
     /// <summary>The geometry a property says; null when it is missing or has nothing to draw.</summary>
-    public static XpsGeometry? Read(XpsValue? value)
+    public static MarkupPath? Read(XpsValue? value)
     {
-        var geometry = new XpsGeometry();
+        var geometry = new MarkupPath();
         if (value?.Text is { } text)
             geometry.ReadAbbreviated(text);
         else if (value?.Element is { Name.LocalName: "PathGeometry" } element)
@@ -39,9 +40,9 @@ internal sealed class XpsGeometry
         return geometry.IsEmpty ? null : geometry;
     }
 
-    public static XpsGeometry Rectangle(XpsBounds bounds)
+    public static MarkupPath Rectangle(PageBounds bounds)
     {
-        var geometry = new XpsGeometry();
+        var geometry = new MarkupPath();
         geometry.Move(bounds.Left, bounds.Top);
         geometry.Line(bounds.Right, bounds.Top);
         geometry.Line(bounds.Right, bounds.Bottom);
@@ -57,14 +58,14 @@ internal sealed class XpsGeometry
             ReadAbbreviated(figures, readsFillRule: false);
         foreach (var figure in XpsMarkup.Children(element).Where(e => e.Name.LocalName == "PathFigure"))
             ReadFigure(figure);
-        var transform = XpsNumbers.Transform(XpsMarkup.Property(element, "Transform", scope));
+        var transform = MarkupNumbers.Transform(XpsMarkup.Property(element, "Transform", scope));
         if (transform != ContentTransform.Identity)
             Apply(transform);
     }
 
     private void ReadFigure(XElement figure)
     {
-        if (XpsNumbers.Point((string?)figure.Attribute("StartPoint")) is not { } start)
+        if (MarkupNumbers.Point((string?)figure.Attribute("StartPoint")) is not { } start)
             return;
         var first = _segments.Count;
         Move(start.X, start.Y);
@@ -86,10 +87,10 @@ internal sealed class XpsGeometry
                         Quadratic(p[0], p[1], p[2], p[3], stroked);
                     break;
                 case "ArcSegment":
-                    if (XpsNumbers.Point((string?)segment.Attribute("Point")) is { } end
-                        && XpsNumbers.Point((string?)segment.Attribute("Size")) is { } size)
+                    if (MarkupNumbers.Point((string?)segment.Attribute("Point")) is { } end
+                        && MarkupNumbers.Point((string?)segment.Attribute("Size")) is { } size)
                     {
-                        Arc(size.X, size.Y, XpsNumbers.Number(segment, "RotationAngle", 0), IsTrue(segment, "IsLargeArc"),
+                        Arc(size.X, size.Y, MarkupNumbers.Number(segment, "RotationAngle", 0), IsTrue(segment, "IsLargeArc"),
                             (string?)segment.Attribute("SweepDirection") == "Clockwise", end.X, end.Y, stroked);
                     }
                     break;
@@ -110,7 +111,7 @@ internal sealed class XpsGeometry
     /// <summary>The Points attribute in groups of <paramref name="size"/> points; a last, incomplete group is left out.</summary>
     private static IEnumerable<double[]> Groups(XElement segment, int size)
     {
-        var numbers = new XpsPathText((string?)segment.Attribute("Points") ?? "");
+        var numbers = new PathText((string?)segment.Attribute("Points") ?? "");
         while (true)
         {
             var group = new double[size * 2];
@@ -127,7 +128,7 @@ internal sealed class XpsGeometry
     /// <summary>Path data such as "F1 M 0,0 L 10,0 10,10 z". It is read up to the first error, as far as it makes sense.</summary>
     private void ReadAbbreviated(string text, bool readsFillRule = true)
     {
-        var data = new XpsPathText(text);
+        var data = new PathText(text);
         var command = '\0';
         var previous = '\0';
         (double X, double Y) control = default;
@@ -226,7 +227,7 @@ internal sealed class XpsGeometry
 
     private void Append(char kind, double[] points, bool stroked = true)
     {
-        _segments.Add(new XpsSegment(kind, points, stroked));
+        _segments.Add(new PathSegment(kind, points, stroked));
         for (var i = 0; i + 1 < points.Length; i += 2)
             Bounds = Bounds.Add(points[i], points[i + 1]);
         if (points.Length > 0)
@@ -317,7 +318,7 @@ internal sealed class XpsGeometry
 
     private void Apply(ContentTransform transform)
     {
-        Bounds = XpsBounds.Empty;
+        Bounds = PageBounds.Empty;
         foreach (var segment in _segments)
         {
             var points = segment.Points;
@@ -331,7 +332,7 @@ internal sealed class XpsGeometry
 }
 
 /// <summary>Splits path data into commands and numbers.</summary>
-internal sealed class XpsPathText(string text)
+internal sealed class PathText(string text)
 {
     private readonly string _text = text;
     private int _at;

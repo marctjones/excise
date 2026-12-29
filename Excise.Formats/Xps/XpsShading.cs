@@ -1,5 +1,6 @@
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Xps;
 
@@ -13,7 +14,7 @@ internal static class XpsShading
     /// <param name="area">What it has to cover, in the coordinates of the shape.</param>
     /// <param name="opacity">Shade the opacity, as gray, instead of the colour.</param>
     /// <returns>The shading, and the transform from its space to the shape's.</returns>
-    public static (PdfDictionary Shading, ContentTransform Transform) Build(XpsGradientBrush brush, XpsBounds area, bool opacity)
+    public static (PdfDictionary Shading, ContentTransform Transform) Build(XpsGradientBrush brush, PageBounds area, bool opacity)
     {
         var transform = brush.Transform;
         if (brush.IsRadial)
@@ -22,7 +23,7 @@ internal static class XpsShading
             var squeeze = brush.RadiusY / brush.RadiusX;
             transform = new ContentTransform(1, 0, 0, squeeze, 0, brush.End.Y - brush.End.Y * squeeze).Multiply(transform);
         }
-        var shape = transform.TryInvert(out var inverse) ? area.Through(inverse) : XpsBounds.Empty;
+        var shape = transform.TryInvert(out var inverse) ? area.Through(inverse) : PageBounds.Empty;
         var (first, last) = brush.Spread == XpsSpread.Pad || shape.IsEmpty ? (0, 1) : Periods(brush, shape);
 
         var shading = new PdfDictionary();
@@ -51,7 +52,7 @@ internal static class XpsShading
     }
 
     /// <summary>The whole repeats, counted from the gradient itself at 0 to 1, that cover the shape.</summary>
-    private static (int First, int Last) Periods(XpsGradientBrush brush, XpsBounds shape)
+    private static (int First, int Last) Periods(XpsGradientBrush brush, PageBounds shape)
     {
         double least = 0, most = 1;
         if (brush.IsRadial)

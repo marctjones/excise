@@ -1,4 +1,5 @@
 using System.Globalization;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Xps;
 
@@ -30,7 +31,7 @@ internal readonly record struct XpsColor(double R, double G, double B, double Al
 
     private static XpsColor? FromScRgb(string text)
     {
-        var numbers = XpsNumbers.List(text, 3) is { } rgb ? [1, .. rgb] : XpsNumbers.List(text, 4);
+        var numbers = MarkupNumbers.List(text, 3) is { } rgb ? [1, .. rgb] : MarkupNumbers.List(text, 4);
         return numbers is [var a, var r, var g, var b]
             ? new XpsColor(ToGamma(r), ToGamma(g), ToGamma(b), Math.Clamp(a, 0, 1))
             : null;
@@ -43,7 +44,7 @@ internal readonly record struct XpsColor(double R, double G, double B, double Al
     private static XpsColor? FromContext(string text)
     {
         var parts = text.Split([' ', ',', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
-        var numbers = parts.Skip(2).Select(p => Math.Clamp(XpsNumbers.Read(p) ?? 0, 0, 1)).ToArray();
+        var numbers = parts.Skip(2).Select(p => Math.Clamp(MarkupNumbers.Read(p) ?? 0, 0, 1)).ToArray();
         if (numbers.Length < 2)
             return null;
         var (alpha, c) = (numbers[0], numbers[1..]);

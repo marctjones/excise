@@ -1,7 +1,7 @@
 using System.Xml.Linq;
 using Excise.Core;
 using Excise.Core.Graphics;
-using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Ofd;
 
@@ -15,13 +15,13 @@ internal sealed record OfdPage(string? Id, string? Part);
 /// <param name="PageId">The page.</param>
 /// <param name="Box">The whole seal, on the page.</param>
 /// <param name="Visible">The part of it that shows, counted from the seal's corner; null for all of it.</param>
-internal sealed record OfdStamp(string Signature, string PageId, XpsBounds Box, XpsBounds? Visible);
+internal sealed record OfdStamp(string Signature, string PageId, PageBounds Box, PageBounds? Visible);
 
 /// <summary>One document of an OFD file, which can hold more than one: its pages, and what belongs to all of them.</summary>
 internal sealed class OfdDocument
 {
     /// <summary>A4 upright, for a document that does not say its size.</summary>
-    private static readonly XpsBounds DefaultArea = new(0, 0, 210, 297);
+    private static readonly PageBounds DefaultArea = new(0, 0, 210, 297);
 
     /// <summary>The largest page side, in millimetres: a page of a kilometre is damage, not a drawing.</summary>
     private const double MaxSide = 1_000_000;
@@ -58,7 +58,7 @@ internal sealed class OfdDocument
     public IReadOnlyList<OfdPage> Pages { get; }
     public XElement? Outlines => _root.Child("Outlines");
     public IEnumerable<XElement> Bookmarks => _root.Child("Bookmarks").Children("Bookmark");
-    private XpsBounds? Area { get; }
+    private PageBounds? Area { get; }
 
     /// <summary>The documents in the file, in order.</summary>
     /// <exception cref="InvalidDataException">There is none.</exception>
@@ -89,7 +89,7 @@ internal sealed class OfdDocument
         {
             return package.ReadXml(part);
         }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not XpsLimitException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not PackageLimitException)
         {
             return null;
         }
@@ -110,7 +110,7 @@ internal sealed class OfdDocument
         {
             resources.Add(_package, part, Folder);
         }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not XpsLimitException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not PackageLimitException)
         {
             // What needs the resources says so, or does without.
         }
@@ -152,7 +152,7 @@ internal sealed class OfdDocument
     public static int Order(string? name, int otherwise) => name switch { "Background" => 0, "Body" => 1, "Foreground" => 2, _ => otherwise };
 
     /// <summary>The page's size: its own, a template's or the document's.</summary>
-    public XpsBounds AreaOfPage(XElement? page)
+    public PageBounds AreaOfPage(XElement? page)
     {
         if (AreaOf(page.Child("Area")) is { } own)
             return own;
@@ -164,7 +164,7 @@ internal sealed class OfdDocument
         return Area ?? DefaultArea;
     }
 
-    private static XpsBounds? AreaOf(XElement? area) =>
+    private static PageBounds? AreaOf(XElement? area) =>
         OfdXml.Box(area.ChildText("PhysicalBox")) is { Width: > 0 and <= MaxSide, Height: > 0 and <= MaxSide } box ? box : null;
 
     // ── Signatures ──────────────────────────────────────────────────────────

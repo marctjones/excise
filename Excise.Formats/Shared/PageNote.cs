@@ -3,24 +3,24 @@ using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 
-namespace Excise.Formats.Xps;
+namespace Excise.Formats.Shared;
 
 /// <summary>A box that says what could not be shown, in the place where it would be.</summary>
-internal static class XpsNote
+internal static class PageNote
 {
     private const double MaxSize = 16, MinSize = 4;
 
     /// <summary>The width of Helvetica's letters is about half their size.</summary>
     private const double LetterWidth = 0.52;
 
-    public static void Draw(XpsCanvas canvas, PdfDocument document, XpsBounds box, string text)
+    public static void Draw(ContentCanvas canvas, PdfDocument document, PageBounds box, string text)
     {
         canvas.Save();
         var line = Math.Min(box.Width, box.Height) / 200;
         canvas.Write("w", line);
         canvas.Write("G", 0.6);
         canvas.Write("g", 0.93);
-        canvas.Path(XpsGeometry.Rectangle(box.Grow(-line)).Filled);
+        canvas.Path(MarkupPath.Rectangle(box.Grow(-line)).Filled);
         canvas.Write("B");
 
         // The size at which the text fits the box, in lines of whole words.
@@ -38,7 +38,7 @@ internal static class XpsNote
             var y = box.Top + (box.Height - lines.Count * size * 1.2) / 2 + size;
             foreach (var words in lines)
             {
-                canvas.WriteRaw($"BT {name} {XpsCanvas.Text(size)} Tf");
+                canvas.WriteRaw($"BT {name} {ContentCanvas.Text(size)} Tf");
                 canvas.Write("Tm", 1, 0, 0, -1, box.Left + (box.Width - words.Length * size * LetterWidth) / 2, y);
                 canvas.WriteRaw($"<{Convert.ToHexString(Encoding.Latin1.GetBytes(words))}> Tj ET");
                 y += size * 1.2;
@@ -48,7 +48,7 @@ internal static class XpsNote
     }
 
     /// <summary>The name of a standard Helvetica on <paramref name="canvas"/>.</summary>
-    public static string HelveticaName(XpsCanvas canvas, PdfDocument document)
+    public static string HelveticaName(ContentCanvas canvas, PdfDocument document)
     {
         var font = PdfFont.Helvetica(1).CreateFontDictionary();
         return canvas.Name("Font", document.AddIndirectObject(font));

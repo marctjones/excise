@@ -4,6 +4,7 @@ using Excise.Core;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Xps;
 
@@ -22,10 +23,10 @@ internal sealed class XpsConverter
     /// <summary>The largest page side, in units: a page of a kilometre is damage, not a drawing.</summary>
     private const double MaxSide = 4_000_000;
 
-    private readonly XpsPackage _package;
-    private readonly XpsLimits _limits;
+    private readonly ZipPackage _package;
+    private readonly PackageLimits _limits;
 
-    private XpsConverter(XpsPackage package, XpsLimits limits) => (_package, _limits) = (package, limits);
+    private XpsConverter(ZipPackage package, PackageLimits limits) => (_package, _limits) = (package, limits);
 
     /// <summary>A page as its document lists it.</summary>
     /// <param name="Document">The FixedDocument part.</param>
@@ -42,27 +43,27 @@ internal sealed class XpsConverter
     /// It is not an XPS document, or a damaged or oversized one. The message is for the user.
     /// </exception>
     public static PdfDocument ToDocument(
-        string path, XpsPictureReader readPicture, CancellationToken cancellation = default, XpsLimits? limits = null) =>
-        Run(path, limits ?? XpsLimits.Default, converter => converter.Convert(readPicture, cancellation));
+        string path, PackagePictureReader readPicture, CancellationToken cancellation = default, PackageLimits? limits = null) =>
+        Run(path, limits ?? PackageLimits.Default, converter => converter.Convert(readPicture, cancellation));
 
     /// <summary>How many pages <see cref="ToDocument"/> makes, without drawing them.</summary>
     /// <exception cref="InvalidDataException">As for <see cref="ToDocument"/>.</exception>
-    public static int CountPages(string path) => Run(path, XpsLimits.Default, converter => converter.ReadPages().Count);
+    public static int CountPages(string path) => Run(path, PackageLimits.Default, converter => converter.ReadPages().Count);
 
     /// <summary>How many digital signatures the file holds. None of them is checked.</summary>
     /// <exception cref="InvalidDataException">As for <see cref="ToDocument"/>.</exception>
-    public static int CountSignatures(string path) => Run(path, XpsLimits.Default, converter => converter.Signatures());
+    public static int CountSignatures(string path) => Run(path, PackageLimits.Default, converter => converter.Signatures());
 
-    private static T Run<T>(string path, XpsLimits limits, Func<XpsConverter, T> work)
+    private static T Run<T>(string path, PackageLimits limits, Func<XpsConverter, T> work)
     {
         var name = Path.GetFileName(path);
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         try
         {
-            using var package = new XpsPackage(file, limits);
+            using var package = new ZipPackage(file, limits);
             return work(new XpsConverter(package, limits));
         }
-        catch (XpsLimitException ex)
+        catch (PackageLimitException ex)
         {
             throw new InvalidDataException($"{name} is too large or complex: {ex.Message}.", ex);
         }
@@ -81,10 +82,10 @@ internal sealed class XpsConverter
         {
             foreach (var content in XpsMarkup.Children(_package.ReadXml(document)).Where(e => e.Name.LocalName == "PageContent"))
             {
-                var part = XpsPackage.Resolve(document, (string?)content.Attribute("Source"));
+                var part = ZipPackage.Resolve(document, (string?)content.Attribute("Source"));
                 pages.Add(new Page(document, part != null && _package.Has(part) ? part : null, content));
                 if (pages.Count > _limits.Pages)
-                    throw new XpsLimitException("it has too many pages");
+                    throw new PackageLimitException("it has too many pages");
             }
         }
         return pages.Count > 0 ? pages : throw new InvalidDataException("The document has no pages.");
@@ -97,7 +98,7 @@ internal sealed class XpsConverter
             ?? throw new InvalidDataException("The package has no fixed representation.");
         return XpsMarkup.Children(_package.ReadXml(sequence))
             .Where(e => e.Name.LocalName == "DocumentReference")
-            .Select(e => XpsPackage.Resolve(sequence, (string?)e.Attribute("Source")))
+            .Select(e => ZipPackage.Resolve(sequence, (string?)e.Attribute("Source")))
             .OfType<string>()
             .Where(_package.Has)
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -125,13 +126,13 @@ internal sealed class XpsConverter
 
     // ── Pages ───────────────────────────────────────────────────────────────
 
-    private PdfDocument Convert(XpsPictureReader readPicture, CancellationToken cancellation)
+    private PdfDocument Convert(PackagePictureReader readPicture, CancellationToken cancellation)
     {
         var pages = ReadPages();
         var document = PdfDocument.CreateNew();
         try
         {
-            var budget = new XpsBudget(_limits, cancellation);
+            var budget = new DrawingBudget(_limits, cancellation);
             var painter = new XpsPainter(document, _package, budget, readPicture);
             var navigation = new XpsNavigation(document);
             foreach (var page in pages)
@@ -154,7 +155,7 @@ internal sealed class XpsConverter
         }
     }
 
-    private int AddPage(PdfDocument document, Page page, XpsPainter painter, XpsBudget budget)
+    private int AddPage(PdfDocument document, Page page, XpsPainter painter, DrawingBudget budget)
     {
         painter.Names.Clear();
         painter.Links.Clear();
@@ -163,13 +164,13 @@ internal sealed class XpsConverter
         {
             markup = page.Part == null ? null : _package.ReadXml(page.Part);
         }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not XpsLimitException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not PackageLimitException)
         {
             // Told on the page.
         }
 
         double width = Side(markup, page.Content, "Width", DefaultWidth), height = Side(markup, page.Content, "Height", DefaultHeight);
-        var area = new XpsBounds(0, 0, width, height);
+        var area = new PageBounds(0, 0, width, height);
         var toPage = new ContentTransform(PointsPerUnit, 0, 0, -PointsPerUnit, 0, height * PointsPerUnit);
         // The stream starts in PDF coordinates, and the page's first operator turns them into XPS ones.
         var canvas = NewCanvas();
@@ -181,7 +182,7 @@ internal sealed class XpsConverter
                 painter.DrawPage(markup, page.Part!, canvas);
                 isWhole = true;
             }
-            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not XpsLimitException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not PackageLimitException)
             {
                 // Half a page could pass for a whole one, so it starts again with the message.
                 canvas = NewCanvas();
@@ -190,7 +191,7 @@ internal sealed class XpsConverter
             }
         }
         if (!isWhole)
-            XpsNote.Draw(canvas, document, area, "This page is damaged, and Excise can't show it.");
+            PageNote.Draw(canvas, document, area, "This page is damaged, and Excise can't show it.");
 
         var added = document.Pages.AddBlank(width * PointsPerUnit, height * PointsPerUnit);
         added.Dictionary["Resources"] = canvas.Resources;
@@ -199,9 +200,9 @@ internal sealed class XpsConverter
             document.Catalog.SetString("Lang", language);
         return document.PageCount;
 
-        XpsCanvas NewCanvas()
+        ContentCanvas NewCanvas()
         {
-            var fresh = new XpsCanvas(document, budget, area.Through(toPage), ContentTransform.Identity);
+            var fresh = new ContentCanvas(document, budget, area.Through(toPage), ContentTransform.Identity);
             fresh.Concatenate(toPage);
             return fresh;
         }
@@ -209,9 +210,9 @@ internal sealed class XpsConverter
 
     private static double Side(XElement? page, XElement content, string attribute, double otherwise)
     {
-        var side = page == null ? 0 : XpsNumbers.Number(page, attribute, 0);
+        var side = page == null ? 0 : MarkupNumbers.Number(page, attribute, 0);
         if (side <= 0)
-            side = XpsNumbers.Number(content, attribute, 0);
+            side = MarkupNumbers.Number(content, attribute, 0);
         return side > 0 ? Math.Min(side, MaxSide) : otherwise;
     }
 
@@ -231,11 +232,11 @@ internal sealed class XpsConverter
                 return;
             foreach (var entry in _package.ReadXml(part).Descendants().Where(e => e.Name.LocalName == "OutlineEntry"))
             {
-                navigation.AddBookmark((string?)entry.Attribute("Description") ?? "", (int)XpsNumbers.Number(entry, "OutlineLevel", 1),
+                navigation.AddBookmark((string?)entry.Attribute("Description") ?? "", (int)MarkupNumbers.Number(entry, "OutlineLevel", 1),
                     (string?)entry.Attribute("OutlineTarget"), part, fixedDocument);
             }
         }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not XpsLimitException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not PackageLimitException)
         {
             // The pages are worth showing without their bookmarks.
         }
@@ -262,7 +263,7 @@ internal sealed class XpsConverter
                 }
             }
         }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not XpsLimitException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not PackageLimitException)
         {
             // The pages are worth showing without their properties.
         }

@@ -2,14 +2,14 @@ using System.Xml.Linq;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
-using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Ofd;
 
 /// <summary>
 /// Links and bookmarks. Their targets can be on later pages, so they are written once every page is there.
 /// </summary>
-internal sealed class OfdNavigation(PdfDocument document, XpsBudget budget)
+internal sealed class OfdNavigation(PdfDocument document, DrawingBudget budget)
 {
     private readonly Dictionary<string, (int Number, ContentTransform ToPage)> _pages = [];
     private readonly Dictionary<string, XElement> _bookmarks = [];
@@ -73,7 +73,7 @@ internal sealed class OfdNavigation(PdfDocument document, XpsBudget budget)
     {
         if (destination.Text("PageID") is not { } id || !_pages.TryGetValue(id, out var page) || document.GetPageReference(page.Number) is not { } reference)
             return null;
-        double? left = XpsNumbers.Read(destination.Text("Left")), top = XpsNumbers.Read(destination.Text("Top"));
+        double? left = MarkupNumbers.Read(destination.Text("Left")), top = MarkupNumbers.Read(destination.Text("Top"));
         var (x, y) = page.ToPage.TransformPoint(left ?? 0, top ?? 0);
         PdfObject Side(double? given, double value) => given == null ? PdfNull.Instance : new PdfReal(Math.Round(value, 2));
         switch (destination.Text("Type"))

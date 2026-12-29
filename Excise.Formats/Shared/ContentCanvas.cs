@@ -4,10 +4,10 @@ using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 
-namespace Excise.Formats.Xps;
+namespace Excise.Formats.Shared;
 
 /// <summary>Counts what a document draws, and stops it at the limits.</summary>
-internal sealed class XpsBudget(XpsLimits limits, CancellationToken cancellation)
+internal sealed class DrawingBudget(PackageLimits limits, CancellationToken cancellation)
 {
     /// <summary>Stops the longer steps in between.</summary>
     public CancellationToken Cancellation => cancellation;
@@ -19,19 +19,19 @@ internal sealed class XpsBudget(XpsLimits limits, CancellationToken cancellation
     {
         cancellation.ThrowIfCancellationRequested();
         if (++_elements > limits.Elements)
-            throw new XpsLimitException("it draws too many elements");
+            throw new PackageLimitException("it draws too many elements");
     }
 
     public void CountContent(int characters)
     {
         if ((_characters += characters) > limits.ContentCharacters)
-            throw new XpsLimitException("it draws too much");
+            throw new PackageLimitException("it draws too much");
     }
 
     public void Enter()
     {
         if (++_depth > limits.Depth)
-            throw new XpsLimitException("its content is nested too deeply");
+            throw new PackageLimitException("its content is nested too deeply");
     }
 
     public void Leave() => _depth--;
@@ -44,21 +44,21 @@ internal sealed class XpsBudget(XpsLimits limits, CancellationToken cancellation
 /// One PDF content stream being written: a page, a group or a tile. Coordinates are XPS ones, y down,
 /// through the current transform.
 /// </summary>
-internal sealed class XpsCanvas
+internal sealed class ContentCanvas
 {
     private readonly PdfDocument _document;
-    private readonly XpsBudget _budget;
+    private readonly DrawingBudget _budget;
     private readonly StringBuilder _content = new();
     private readonly PdfDictionary _resources = new();
     private readonly Dictionary<(string Category, PdfReference Reference), string> _names = [];
     private readonly Stack<ContentTransform> _saved = new();
-    private readonly XpsBounds _area;
+    private readonly PageBounds _area;
 
     /// <param name="document">The PDF the resources go to.</param>
     /// <param name="budget">What is left to write.</param>
     /// <param name="area">The part of the stream's own space that can show.</param>
     /// <param name="toPage">From the stream's own space to PDF page coordinates; null in a tile, which has no one place.</param>
-    public XpsCanvas(PdfDocument document, XpsBudget budget, XpsBounds area, ContentTransform? toPage)
+    public ContentCanvas(PdfDocument document, DrawingBudget budget, PageBounds area, ContentTransform? toPage)
     {
         (_document, _budget, _area, StreamToPage) = (document, budget, area, toPage);
     }
@@ -72,7 +72,7 @@ internal sealed class XpsCanvas
     public ContentTransform? ToPage => StreamToPage is { } toPage ? Transform.Multiply(toPage) : null;
 
     /// <summary>The part of the current coordinates that can show.</summary>
-    public XpsBounds VisibleArea => Transform.TryInvert(out var inverse) ? _area.Through(inverse) : XpsBounds.Empty;
+    public PageBounds VisibleArea => Transform.TryInvert(out var inverse) ? _area.Through(inverse) : PageBounds.Empty;
 
     public PdfDictionary Resources => _resources;
 
@@ -145,14 +145,14 @@ internal sealed class XpsCanvas
         SetState(state);
     }
 
-    public void Path(IEnumerable<XpsSegment> segments)
+    public void Path(IEnumerable<PathSegment> segments)
     {
         foreach (var segment in segments)
             Write(segment.Kind.ToString(), segment.Points);
     }
 
     /// <summary>The path as an outline, without the segments that are not stroked.</summary>
-    public void Outline(XpsGeometry geometry)
+    public void Outline(MarkupPath geometry)
     {
         double[] start = [0, 0];
         var isWhole = true;
@@ -176,20 +176,20 @@ internal sealed class XpsCanvas
         }
     }
 
-    public void Clip(XpsGeometry geometry)
+    public void Clip(MarkupPath geometry)
     {
         Path(geometry.Filled);
         Write(geometry.IsNonZero ? "W" : "W*");
         Write("n");
     }
 
-    public void Clip(XpsBounds bounds) => Clip(XpsGeometry.Rectangle(bounds));
+    public void Clip(PageBounds bounds) => Clip(MarkupPath.Rectangle(bounds));
 
     /// <summary>A stream for a group over the current coordinates.</summary>
-    public XpsCanvas NewGroup() => new(_document, _budget, VisibleArea, ToPage);
+    public ContentCanvas NewGroup() => new(_document, _budget, VisibleArea, ToPage);
 
     /// <summary>A stream for a tile.</summary>
-    public XpsCanvas NewTile(XpsBounds area) => new(_document, _budget, area, null);
+    public ContentCanvas NewTile(PageBounds area) => new(_document, _budget, area, null);
 
     /// <summary>This stream as a transparency group.</summary>
     public PdfReference ToGroup(string? colorSpace = null)

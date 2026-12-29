@@ -1,11 +1,12 @@
 using System.Globalization;
 using System.Xml.Linq;
 using Excise.Core.Graphics;
+using Excise.Formats.Xps;
 
-namespace Excise.Formats.Xps;
+namespace Excise.Formats.Shared;
 
 /// <summary>Reads the numbers in XPS attributes.</summary>
-internal static class XpsNumbers
+internal static class MarkupNumbers
 {
     public static double? Read(string? text) =>
         double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) ? value : null;

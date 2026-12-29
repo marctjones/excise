@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Excise.Core.Document;
 using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.App.Services;
 
@@ -17,6 +18,6 @@ internal static class XpsPages
         {
             // The markup places the stored pixels, so a turn in the file's EXIF does not count.
             var (image, _, dpi) = ImagePages.ReadFirst(bytes, name);
-            return new XpsPicture(image, dpi);
+            return new PackagePicture(image, dpi);
         }, cancellation);
 }

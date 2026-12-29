@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using Excise.Core.Fonts;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Xps;
 
@@ -85,7 +86,7 @@ internal static class XpsGlyphRun
             : null;
 
     private static double? Hundredths(string[] fields, int at) =>
-        at < fields.Length && XpsNumbers.Read(fields[at]) is { } value ? value / 100 : null;
+        at < fields.Length && MarkupNumbers.Read(fields[at]) is { } value ? value / 100 : null;
 
     /// <summary>
     /// The text of a cluster over its glyphs, one character each and the rest on the last, so that the

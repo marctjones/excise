@@ -3,7 +3,7 @@ using System.IO.Compression;
 using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
-using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 using SkiaSharp;
 using Excise.Formats.Ofd;
 
@@ -145,7 +145,7 @@ internal sealed class OfdFile : IDisposable
     }
 
     /// <summary>Convert it, save the PDF, and open that again, as the app does.</summary>
-    public PdfDocument ToPdf(XpsLimits? limits = null)
+    public PdfDocument ToPdf(PackageLimits? limits = null)
     {
         Save();
         using (var document = OfdConverter.ToDocument(FilePath, ReadPicture, limits: limits))
@@ -154,12 +154,12 @@ internal sealed class OfdFile : IDisposable
     }
 
     /// <summary>A plain reader of pictures; the app has its own, which also reads TIFF.</summary>
-    public static XpsPicture ReadPicture(byte[] file, string name)
+    public static PackagePicture ReadPicture(byte[] file, string name)
     {
         using var bitmap = SKBitmap.Decode(file) ?? throw new InvalidDataException("Not a picture.");
         var pixels = bitmap.Pixels;
         var rgb = pixels.SelectMany(p => new[] { p.Red, p.Green, p.Blue }).ToArray();
-        return new XpsPicture(PdfImage.FromRgb(bitmap.Width, bitmap.Height, rgb, [.. pixels.Select(p => p.Alpha)]), null);
+        return new PackagePicture(PdfImage.FromRgb(bitmap.Width, bitmap.Height, rgb, [.. pixels.Select(p => p.Alpha)]), null);
     }
 
     public void Dispose()

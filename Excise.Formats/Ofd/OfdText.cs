@@ -5,7 +5,7 @@ using Excise.Core;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
-using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Ofd;
 
@@ -26,7 +26,7 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
 
     private const int BoldWeight = 600;
 
-    private readonly Dictionary<XElement, XpsPdfFont.Family?> _embedded = [];
+    private readonly Dictionary<XElement, PackageFont.Family?> _embedded = [];
     private readonly Dictionary<(XElement? Font, bool Bold, bool Italic), OfdSubstituteFont> _substitutes = [];
 
     /// <summary>How a run is shown: PDF's text rendering modes.</summary>
@@ -41,7 +41,7 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
     /// <summary>Glyphs that together stand for a text; null when it is not known.</summary>
     private sealed record Cluster(string? Text, Placed[] Glyphs);
 
-    private sealed record Font(XpsPdfFont.Family? Embedded, OfdSubstituteFont Substitute, bool MakeBold, bool MakeItalic);
+    private sealed record Font(PackageFont.Family? Embedded, OfdSubstituteFont Substitute, bool MakeBold, bool MakeItalic);
 
     /// <param name="Font">The fonts.</param>
     /// <param name="Size">The size in the stream's coordinates.</param>
@@ -56,7 +56,7 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
     /// <param name="fill">What to fill the letters with; null for nothing.</param>
     /// <param name="stroke">What to draw their outlines with; null for nothing.</param>
     /// <param name="paint">Sets the paint and calls back, once or for each paint by itself.</param>
-    public void Draw(XElement element, OfdStyle style, XpsCanvas canvas, ContentTransform data, OfdPaint? fill, OfdPaint? stroke,
+    public void Draw(XElement element, OfdStyle style, ContentCanvas canvas, ContentTransform data, OfdPaint? fill, OfdPaint? stroke,
         Action<OfdPaint?, OfdPaint?, Action<bool, bool>> paint)
     {
         if (Read(element, style, data) is not var (run, clusters))
@@ -83,7 +83,7 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
 
     /// <summary>Draw next only inside the letters.</summary>
     /// <returns>False when there are none.</returns>
-    public bool Clip(XElement element, OfdStyle style, XpsCanvas canvas, ContentTransform data)
+    public bool Clip(XElement element, OfdStyle style, ContentCanvas canvas, ContentTransform data)
     {
         if (Read(element, style, data) is not var (run, clusters))
             return false;
@@ -286,14 +286,14 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
 
     // ── Writing ─────────────────────────────────────────────────────────────
 
-    private static void Show(Run run, List<Cluster> clusters, XpsCanvas canvas, Mode mode)
+    private static void Show(Run run, List<Cluster> clusters, ContentCanvas canvas, Mode mode)
     {
         canvas.Write("BT");
         if (mode != Mode.Fill)
             canvas.Write("Tr", (int)mode);
         // Most runs need one font. One that uses a glyph for two texts changes font between clusters.
         var uses = clusters.SelectMany(Uses).ToList();
-        var whole = uses.Count == 0 || XpsPdfFont.Conflicts(uses) ? null : run.Font.Embedded!.For(uses);
+        var whole = uses.Count == 0 || PackageFont.Conflicts(uses) ? null : run.Font.Embedded!.For(uses);
         var line = new Line(run, canvas);
         foreach (var cluster in clusters)
         {
@@ -330,7 +330,7 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
     }
 
     /// <summary>Glyphs on one baseline in one font, written as a TJ with the gaps between them.</summary>
-    private sealed class Line(Run run, XpsCanvas canvas)
+    private sealed class Line(Run run, ContentCanvas canvas)
     {
         /// <summary>A jump of more than this many em starts again.</summary>
         private const double MaxGap = 2;
@@ -354,7 +354,7 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
             {
                 (_font, _along, _above) = (font, along, above);
                 if (_set != font)
-                    canvas.WriteRaw($"{canvas.Name("Font", font)} {XpsCanvas.Text(Math.Round(run.Size, 4))} Tf");
+                    canvas.WriteRaw($"{canvas.Name("Font", font)} {ContentCanvas.Text(Math.Round(run.Size, 4))} Tf");
                 _set = font;
                 canvas.Write("Tm", Round(run.Axes.A), Round(run.Axes.B), Round(run.Axes.C), Round(run.Axes.D), Math.Round(x, 4), Math.Round(y, 4));
             }
@@ -363,7 +363,7 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
             if (Math.Abs(gap) >= 0.05)
             {
                 CloseString();
-                _codes.Append(XpsCanvas.Text(gap)).Append(' ');
+                _codes.Append(ContentCanvas.Text(gap)).Append(' ');
                 _along -= gap / 1000;
             }
             if (!_inString)
@@ -414,18 +414,18 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
         return new Font(embedded, substitute, makesBold, makesItalic);
     }
 
-    private XpsPdfFont.Family? Embedded(OfdResource resource)
+    private PackageFont.Family? Embedded(OfdResource resource)
     {
         if (_embedded.TryGetValue(resource.Element, out var known))
             return known;
-        XpsPdfFont.Family? family = null;
+        PackageFont.Family? family = null;
         if (package.Find(resource.Part, resource.Element.ChildText("FontFile"), resource.Folder) is { } part)
         {
             try
             {
-                family = new XpsPdfFont.Family(document, OfdFontFile.Read(package.Read(part), part, resource.Element.Text("FontName") ?? ""));
+                family = new PackageFont.Family(document, OfdFontFile.Read(package.Read(part), part, resource.Element.Text("FontName") ?? ""));
             }
-            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not XpsLimitException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not PackageLimitException)
             {
                 // Its text is drawn in a substitute.
             }

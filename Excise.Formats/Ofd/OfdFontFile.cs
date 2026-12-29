@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 using Excise.Core.Fonts;
-using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Ofd;
 
@@ -15,11 +15,11 @@ internal static class OfdFontFile
     /// <param name="part">Its name in the package.</param>
     /// <param name="name">What the document calls the font.</param>
     /// <exception cref="InvalidDataException">It is not a font Excise can read.</exception>
-    public static XpsFontFile Read(byte[] data, string part, string name)
+    public static PackageFontFile Read(byte[] data, string part, string name)
     {
         try
         {
-            return XpsFontFile.Read(Whole(data, name), part, 0);
+            return PackageFontFile.Read(Whole(data, name), part, 0);
         }
         catch (Exception ex) when (ex is ArgumentException or IndexOutOfRangeException or OverflowException)
         {

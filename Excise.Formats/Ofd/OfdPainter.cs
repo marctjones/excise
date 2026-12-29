@@ -3,7 +3,7 @@ using Excise.Core;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
-using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Ofd;
 
@@ -17,13 +17,13 @@ internal sealed record OfdPaint(OfdColor? Color, PdfReference? Pattern, double A
 /// <summary>Something to click.</summary>
 /// <param name="Area">Where, in PDF page coordinates.</param>
 /// <param name="Action">The Action element.</param>
-internal sealed record OfdLink(XpsBounds Area, XElement Action);
+internal sealed record OfdLink(PageBounds Area, XElement Action);
 
 /// <summary>
 /// Draws the objects of a page. Shapes and letters are written in the coordinates of the PDF page, not
 /// through its transform, so that the sizes in the PDF are the ones that show.
 /// </summary>
-internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBudget budget, XpsPictureReader readPicture)
+internal sealed class OfdPainter(PdfDocument document, OfdPackage package, DrawingBudget budget, PackagePictureReader readPicture)
 {
     /// <summary>In millimetres.</summary>
     public const double DefaultLineWidth = 0.353;
@@ -56,10 +56,10 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
     public readonly record struct Frame(ContentTransform ToStream, ContentTransform Page, OfdStyle? Style, OfdResources Resources);
 
     /// <summary>Draw what is in <paramref name="parent"/>: a group's objects or an annotation's.</summary>
-    private void DrawChildren(XElement parent, XpsCanvas canvas, Frame frame) => Draw(parent.Elements(), canvas, frame);
+    private void DrawChildren(XElement parent, ContentCanvas canvas, Frame frame) => Draw(parent.Elements(), canvas, frame);
 
     /// <summary>Draw layers, groups and objects.</summary>
-    public void Draw(IEnumerable<XElement> elements, XpsCanvas canvas, Frame frame)
+    public void Draw(IEnumerable<XElement> elements, ContentCanvas canvas, Frame frame)
     {
         budget.Enter();
         foreach (var child in elements)
@@ -89,13 +89,13 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
     /// <param name="Box">Its place, in the coordinates around it; null when it states no usable one.</param>
     /// <param name="ToStream">From inside the box, without the object's transform, to the stream.</param>
     /// <param name="Transform">The object's transform.</param>
-    private sealed record Item(XElement Element, XpsBounds? Box, ContentTransform ToStream, ContentTransform Transform)
+    private sealed record Item(XElement Element, PageBounds? Box, ContentTransform ToStream, ContentTransform Transform)
     {
         /// <summary>From the object's data to the stream.</summary>
         public ContentTransform Data => Transform.Multiply(ToStream);
 
         /// <summary>The box in the object's own coordinates.</summary>
-        public XpsBounds? Own => Box is { } box ? new XpsBounds(0, 0, box.Width, box.Height) : null;
+        public PageBounds? Own => Box is { } box ? new PageBounds(0, 0, box.Width, box.Height) : null;
 
         public double Alpha { get; } = Math.Clamp(Element.Number("Alpha", 255) / 255, 0, 1);
 
@@ -105,12 +105,12 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
     private static Item Place(XElement element, ContentTransform around)
     {
         // A box with a negative side, which some programs write, still says where the object starts.
-        var corner = XpsNumbers.List(element.Text("Boundary"), 4) is [var x, var y, _, _] ? new ContentTransform(1, 0, 0, 1, x, y) : ContentTransform.Identity;
+        var corner = MarkupNumbers.List(element.Text("Boundary"), 4) is [var x, var y, _, _] ? new ContentTransform(1, 0, 0, 1, x, y) : ContentTransform.Identity;
         return new Item(element, OfdXml.Box(element.Text("Boundary")), corner.Multiply(around),
             element.Matrix("CTM") ?? ContentTransform.Identity);
     }
 
-    private void DrawObject(XElement element, XpsCanvas canvas, Frame frame)
+    private void DrawObject(XElement element, ContentCanvas canvas, Frame frame)
     {
         var item = Place(element, frame.ToStream);
         var style = new OfdStyle(element, frame.Style, frame.Resources);
@@ -129,7 +129,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
         canvas.Restore();
     }
 
-    private void DrawPath(Item item, OfdStyle style, XpsCanvas canvas, Frame frame)
+    private void DrawPath(Item item, OfdStyle style, ContentCanvas canvas, Frame frame)
     {
         var element = item.Element;
         if (OfdXml.Path(element.ChildText("AbbreviatedData"), element.IsNonZero()) is not { } geometry)
@@ -169,7 +169,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
         });
     }
 
-    private static void SetLine(XpsCanvas canvas, OfdStyle style, double width, double scale)
+    private static void SetLine(ContentCanvas canvas, OfdStyle style, double width, double scale)
     {
         canvas.Write("w", Math.Round(width, 4));
         if (style.Text("Cap") is "Round" or "Square")
@@ -178,26 +178,26 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
             canvas.Write("j", style.Text("Join") == "Round" ? 1 : 2);
         else
             canvas.Write("M", Math.Max(1, style.Number("MiterLimit", DefaultMiterLimit)));
-        var dashes = XpsNumbers.Dashes(style.Text("DashPattern"));
+        var dashes = MarkupNumbers.Dashes(style.Text("DashPattern"));
         if (dashes.Length > 0)
-            canvas.WriteRaw($"[{string.Join(' ', dashes.Select(d => XpsCanvas.Text(Math.Round(d * scale, 4))))}] {XpsCanvas.Text(Math.Round(Math.Max(0, style.Number("DashOffset", 0)) * scale, 4))} d");
+            canvas.WriteRaw($"[{string.Join(' ', dashes.Select(d => ContentCanvas.Text(Math.Round(d * scale, 4))))}] {ContentCanvas.Text(Math.Round(Math.Max(0, style.Number("DashOffset", 0)) * scale, 4))} d");
     }
 
-    private void DrawText(Item item, OfdStyle style, XpsCanvas canvas, Frame frame)
+    private void DrawText(Item item, OfdStyle style, ContentCanvas canvas, Frame frame)
     {
-        var area = item.Own ?? XpsBounds.Empty;
+        var area = item.Own ?? PageBounds.Empty;
         var fill = item.Element.Flag("Fill", true) ? ReadPaint(style.Color("FillColor"), item, style, canvas, frame, area) : null;
         var stroke = item.Element.Flag("Stroke", false) && style.Color("StrokeColor") is { } color ? ReadPaint(color, item, style, canvas, frame, area) : null;
         _text.Draw(item.Element, style, canvas, item.Data, fill, stroke, (f, s, draw) => Paint(canvas, f, s, item.Blend, draw));
     }
 
-    private void DrawImage(Item item, OfdStyle style, XpsCanvas canvas)
+    private void DrawImage(Item item, OfdStyle style, ContentCanvas canvas)
     {
         // The picture is one unit wide and high, with its first row at the top. Without a transform it fills its box.
         var transform = item.Transform;
         if (item.Element.Text("CTM") == null && item.Own is { } size)
             transform = new ContentTransform(size.Width, 0, 0, size.Height, 0, 0);
-        var square = new XpsBounds(0, 0, 1, 1);
+        var square = new PageBounds(0, 0, 1, 1);
         var place = transform.Multiply(item.ToStream);
         var image = item.Element.Text("ResourceID") == null ? null
             : _pictures.Find(style.Resources, item.Element.Text("ResourceID")) ?? _pictures.Find(style.Resources, item.Element.Text("Substitution"));
@@ -229,7 +229,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
         }
     }
 
-    private void DrawComposite(Item item, OfdStyle style, XpsCanvas canvas, Frame frame)
+    private void DrawComposite(Item item, OfdStyle style, ContentCanvas canvas, Frame frame)
     {
         if (item.Alpha <= 0 || style.Resources.Find("CompositeGraphicUnit", item.Element.Text("ResourceID"))?.Element is not { } unit
             || unit.Child("Content") is not { } content)
@@ -241,7 +241,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
     }
 
     /// <summary>Draw as one thing, with one opacity.</summary>
-    private void DrawGroup(XpsCanvas canvas, double alpha, string? blend, Action<XpsCanvas> draw)
+    private void DrawGroup(ContentCanvas canvas, double alpha, string? blend, Action<ContentCanvas> draw)
     {
         if (alpha >= 1 && blend == null)
         {
@@ -257,7 +257,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
     }
 
     /// <summary>An annotation's appearance, in its box.</summary>
-    public void DrawAppearance(XElement appearance, XpsCanvas canvas, Frame frame)
+    public void DrawAppearance(XElement appearance, ContentCanvas canvas, Frame frame)
     {
         var item = Place(appearance, frame.ToStream);
         canvas.Save();
@@ -269,7 +269,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
 
     /// <summary>Draw next only where all of the object's clips let it.</summary>
     /// <returns>False when that is nowhere.</returns>
-    private bool Clip(Item item, OfdStyle style, XpsCanvas canvas)
+    private bool Clip(Item item, OfdStyle style, ContentCanvas canvas)
     {
         if (item.Element.Child("Clips") is not { } clips)
             return true;
@@ -278,7 +278,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
         // Some programs leave out the level between.
         foreach (var clip in clips.Children("Clip").DefaultIfEmpty(clips))
         {
-            var shapes = new List<(XpsGeometry Shape, ContentTransform Place)>();
+            var shapes = new List<(MarkupPath Shape, ContentTransform Place)>();
             foreach (var area in clip.Children("Area"))
             {
                 budget.CountElement();
@@ -308,23 +308,23 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
         return true;
     }
 
-    private static void Clip(XpsCanvas canvas, XpsBounds box, ContentTransform toStream)
+    private static void Clip(ContentCanvas canvas, PageBounds box, ContentTransform toStream)
     {
         WriteBox(canvas, box, toStream);
         canvas.Write("W");
         canvas.Write("n");
     }
 
-    private static void WriteBox(XpsCanvas canvas, XpsBounds box, ContentTransform toStream)
+    private static void WriteBox(ContentCanvas canvas, PageBounds box, ContentTransform toStream)
     {
-        foreach (var segment in XpsGeometry.Rectangle(box).Filled)
+        foreach (var segment in MarkupPath.Rectangle(box).Filled)
             canvas.Write(segment.Kind.ToString(), Through(segment.Points, toStream));
     }
 
     // ── Paint ───────────────────────────────────────────────────────────────
 
     /// <summary>Run <paramref name="draw"/> with the paints set, telling it whether to fill and whether to stroke.</summary>
-    private void Paint(XpsCanvas canvas, OfdPaint? fill, OfdPaint? stroke, string? blend, Action<bool, bool> draw)
+    private void Paint(ContentCanvas canvas, OfdPaint? fill, OfdPaint? stroke, string? blend, Action<bool, bool> draw)
     {
         if (fill != null && stroke != null && (fill.Mask ?? stroke.Mask) != null)
         {
@@ -357,7 +357,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
         }
     }
 
-    private void SetState(XpsCanvas canvas, double fill, double stroke, string? blend)
+    private void SetState(ContentCanvas canvas, double fill, double stroke, string? blend)
     {
         (fill, stroke) = (Math.Round(fill, 4), Math.Round(stroke, 4));
         if (fill >= 1 && stroke >= 1 && blend == null)
@@ -381,7 +381,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
     /// <param name="frame">What is around it.</param>
     /// <param name="area">What is painted at most, in the object's own coordinates.</param>
     /// <returns>Null when nothing would show.</returns>
-    private OfdPaint? ReadPaint(XElement? color, Item item, OfdStyle style, XpsCanvas canvas, Frame frame, XpsBounds area)
+    private OfdPaint? ReadPaint(XElement? color, Item item, OfdStyle style, ContentCanvas canvas, Frame frame, PageBounds area)
     {
         if (color == null)
             return item.Alpha > 0 ? new OfdPaint(OfdColor.Black, null, item.Alpha) : null;
@@ -412,11 +412,11 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
         return new OfdPaint(OfdColor.Read(color, style.Resources), null, alpha);
     }
 
-    private static XpsBounds Visible(XpsCanvas canvas, ContentTransform toStream) =>
-        toStream.TryInvert(out var inverse) ? canvas.VisibleArea.Through(inverse) : XpsBounds.Empty;
+    private static PageBounds Visible(ContentCanvas canvas, ContentTransform toStream) =>
+        toStream.TryInvert(out var inverse) ? canvas.VisibleArea.Through(inverse) : PageBounds.Empty;
 
     /// <summary>A graphics state in which a gradient shows as far as its colours are opaque.</summary>
-    private PdfReference? Mask(OfdShading gradient, XpsBounds area, ContentTransform toStream, XpsCanvas canvas)
+    private PdfReference? Mask(OfdShading gradient, PageBounds area, ContentTransform toStream, ContentCanvas canvas)
     {
         if (canvas.VisibleArea.IsEmpty || gradient.Build(area, opacity: true) is not var (shading, transform))
             return null;
@@ -433,7 +433,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
     }
 
     /// <summary>A repeated drawing as a tiling pattern; null when it has no size.</summary>
-    private PdfReference? Tile(XElement pattern, Item item, XpsCanvas canvas, Frame frame)
+    private PdfReference? Tile(XElement pattern, Item item, ContentCanvas canvas, Frame frame)
     {
         double width = pattern.Number("Width", 0), height = pattern.Number("Height", 0);
         if (!(width > 0 && height > 0) || pattern.Child("CellContent") is not { } content)
@@ -448,7 +448,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
         var reflects = pattern.Text("ReflectMethod");
         int columns = reflects is "Column" or "RowAndColumn" ? 2 : 1, rows = reflects is "Row" or "RowAndColumn" ? 2 : 1;
         // A mirrored tile and its neighbour repeat together.
-        var cell = new XpsBounds(0, 0, stepX * (columns - 1) + width, stepY * (rows - 1) + height);
+        var cell = new PageBounds(0, 0, stepX * (columns - 1) + width, stepY * (rows - 1) + height);
         var tile = canvas.NewTile(cell);
         _tileDepth++;
         for (var column = 0; column < columns; column++)
@@ -457,7 +457,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
             {
                 var turn = new ContentTransform(column == 0 ? 1 : -1, 0, 0, row == 0 ? 1 : -1, column == 0 ? 0 : stepX + width, row == 0 ? 0 : stepY + height);
                 tile.Save();
-                Clip(tile, new XpsBounds(0, 0, width, height), turn);
+                Clip(tile, new PageBounds(0, 0, width, height), turn);
                 DrawChildren(content, tile, new Frame(turn, turn, null, frame.Resources));
                 tile.Restore();
             }
@@ -488,7 +488,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
     }
 
     /// <summary>Say in <paramref name="box"/>, in the stream's coordinates, what can't be shown there.</summary>
-    public void Note(XpsCanvas canvas, XpsBounds box, string text)
+    public void Note(ContentCanvas canvas, PageBounds box, string text)
     {
         // A note is written with y down, in units of 1/96 inch.
         const double Unit = 0.75;
@@ -496,7 +496,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, XpsBu
             return;
         canvas.Save();
         canvas.Concatenate(new ContentTransform(Unit, 0, 0, -Unit, box.Left, box.Bottom));
-        XpsNote.Draw(canvas, document, new XpsBounds(0, 0, box.Width / Unit, box.Height / Unit), text);
+        PageNote.Draw(canvas, document, new PageBounds(0, 0, box.Width / Unit, box.Height / Unit), text);
         canvas.Restore();
     }
 

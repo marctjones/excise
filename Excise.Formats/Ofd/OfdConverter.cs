@@ -4,7 +4,7 @@ using Excise.Core;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
-using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Ofd;
 
@@ -18,10 +18,10 @@ internal sealed class OfdConverter
     private const double PointsPerUnit = 72 / 25.4;
 
     private readonly OfdPackage _package;
-    private readonly XpsLimits _limits;
+    private readonly PackageLimits _limits;
     private readonly List<OfdDocument> _documents;
 
-    private OfdConverter(OfdPackage package, XpsLimits limits)
+    private OfdConverter(OfdPackage package, PackageLimits limits)
     {
         (_package, _limits) = (package, limits);
         _documents = OfdDocument.ReadAll(package);
@@ -29,7 +29,7 @@ internal sealed class OfdConverter
         if (pages == 0)
             throw new InvalidDataException("The document has no pages.");
         if (pages > limits.Pages)
-            throw new XpsLimitException("it has too many pages");
+            throw new PackageLimitException("it has too many pages");
     }
 
     /// <summary>The pages of the file as a new PDF document.</summary>
@@ -41,18 +41,18 @@ internal sealed class OfdConverter
     /// It is not an OFD document, or an encrypted, damaged or oversized one. The message is for the user.
     /// </exception>
     public static PdfDocument ToDocument(
-        string path, XpsPictureReader readPicture, CancellationToken cancellation = default, XpsLimits? limits = null) =>
-        Run(path, limits ?? XpsLimits.Default, converter => converter.Convert(readPicture, cancellation));
+        string path, PackagePictureReader readPicture, CancellationToken cancellation = default, PackageLimits? limits = null) =>
+        Run(path, limits ?? PackageLimits.Default, converter => converter.Convert(readPicture, cancellation));
 
     /// <summary>How many pages <see cref="ToDocument"/> makes, without drawing them.</summary>
     /// <exception cref="InvalidDataException">As for <see cref="ToDocument"/>.</exception>
-    public static int CountPages(string path) => Run(path, XpsLimits.Default, converter => converter._documents.Sum(d => d.Pages.Count));
+    public static int CountPages(string path) => Run(path, PackageLimits.Default, converter => converter._documents.Sum(d => d.Pages.Count));
 
     /// <summary>How many electronic signatures and seals the file holds. None of them is checked.</summary>
     /// <exception cref="InvalidDataException">As for <see cref="ToDocument"/>.</exception>
-    public static int CountSignatures(string path) => Run(path, XpsLimits.Default, converter => converter._documents.Sum(d => d.Signatures().Count));
+    public static int CountSignatures(string path) => Run(path, PackageLimits.Default, converter => converter._documents.Sum(d => d.Signatures().Count));
 
-    private static T Run<T>(string path, XpsLimits limits, Func<OfdConverter, T> work)
+    private static T Run<T>(string path, PackageLimits limits, Func<OfdConverter, T> work)
     {
         var name = Path.GetFileName(path);
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -67,7 +67,7 @@ internal sealed class OfdConverter
         {
             throw new InvalidDataException($"{name} is encrypted, and Excise can't open encrypted OFD documents.", ex);
         }
-        catch (XpsLimitException ex)
+        catch (PackageLimitException ex)
         {
             throw new InvalidDataException($"{name} is too large or complex: {ex.Message}.", ex);
         }
@@ -81,12 +81,12 @@ internal sealed class OfdConverter
 
     // ── Pages ───────────────────────────────────────────────────────────────
 
-    private PdfDocument Convert(XpsPictureReader readPicture, CancellationToken cancellation)
+    private PdfDocument Convert(PackagePictureReader readPicture, CancellationToken cancellation)
     {
         var document = PdfDocument.CreateNew();
         try
         {
-            var budget = new XpsBudget(_limits, cancellation);
+            var budget = new DrawingBudget(_limits, cancellation);
             var outline = new List<OfdNavigation.Entry>();
             foreach (var source in _documents)
             {
@@ -119,10 +119,10 @@ internal sealed class OfdConverter
     }
 
     /// <summary>From a page's millimetres, with the corner of its area anywhere, to PDF page coordinates.</summary>
-    internal static ContentTransform ToPage(XpsBounds area) =>
+    internal static ContentTransform ToPage(PageBounds area) =>
         new(PointsPerUnit, 0, 0, -PointsPerUnit, -area.Left * PointsPerUnit, area.Bottom * PointsPerUnit);
 
-    private static ContentTransform AddPage(PdfDocument document, OfdDocument source, OfdPage page, OfdPainter painter, OfdSeals seals, XpsBudget budget,
+    private static ContentTransform AddPage(PdfDocument document, OfdDocument source, OfdPage page, OfdPainter painter, OfdSeals seals, DrawingBudget budget,
         IEnumerable<OfdStamp> stamps, IEnumerable<string> annotations)
     {
         OfdDocument.Sheet? sheet = null;
@@ -130,7 +130,7 @@ internal sealed class OfdConverter
         {
             sheet = page.Part == null ? null : source.ReadPage(page.Part);
         }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not XpsLimitException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not PackageLimitException)
         {
             // Told on the page.
         }
@@ -149,7 +149,7 @@ internal sealed class OfdConverter
                     DrawAnnotations(source.ReadPage(part), painter, canvas, toPage);
                 isWhole = true;
             }
-            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not XpsLimitException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not PackageLimitException)
             {
                 // Half a page could pass for a whole one, so it starts again with the message.
                 canvas = NewCanvas();
@@ -169,11 +169,11 @@ internal sealed class OfdConverter
         added.Dictionary["Contents"] = document.AddIndirectObject(PdfStream.CreateCompressed(canvas.Content));
         return toPage;
 
-        XpsCanvas NewCanvas() => new(document, budget, bounds, ContentTransform.Identity);
+        ContentCanvas NewCanvas() => new(document, budget, bounds, ContentTransform.Identity);
     }
 
     /// <summary>Draw a page and its templates: background, body and foreground, the template first in each.</summary>
-    internal static void DrawSheet(OfdDocument source, OfdDocument.Sheet sheet, OfdPainter painter, XpsCanvas canvas, ContentTransform toPage)
+    internal static void DrawSheet(OfdDocument source, OfdDocument.Sheet sheet, OfdPainter painter, ContentCanvas canvas, ContentTransform toPage)
     {
         var layers = new List<(int Order, IEnumerable<XElement> Elements, OfdResources Resources)>();
         foreach (var (template, order) in source.Templates(sheet.Root))
@@ -206,7 +206,7 @@ internal sealed class OfdConverter
     }
 
     /// <summary>Annotations become part of the page, looking as they do in the file.</summary>
-    private static void DrawAnnotations(OfdDocument.Sheet sheet, OfdPainter painter, XpsCanvas canvas, ContentTransform toPage)
+    private static void DrawAnnotations(OfdDocument.Sheet sheet, OfdPainter painter, ContentCanvas canvas, ContentTransform toPage)
     {
         foreach (var annotation in sheet.Root.Children("Annot").Where(a => a.Flag("Visible", true)))
         {
@@ -239,7 +239,7 @@ internal sealed class OfdConverter
             {
                 document.AddEmbeddedFile(name, _package.Read(part));
             }
-            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not XpsLimitException)
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not PackageLimitException)
             {
                 // The pages are worth showing without it.
             }

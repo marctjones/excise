@@ -4,11 +4,12 @@ using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Formats.Pictures.JpegXr;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Xps;
 
 /// <summary>Something on a page that a link or bookmark can go to, or that is a link, in PDF page coordinates.</summary>
-internal readonly record struct XpsPlace(string Value, XpsBounds Bounds);
+internal readonly record struct XpsPlace(string Value, PageBounds Bounds);
 
 /// <summary>
 /// Draws the markup of XPS pages as PDF content. Text stays text with its own font, lines and curves stay
@@ -17,13 +18,13 @@ internal readonly record struct XpsPlace(string Value, XpsBounds Bounds);
 internal sealed class XpsPainter
 {
     private readonly PdfDocument _document;
-    private readonly XpsPackage _package;
-    private readonly XpsBudget _budget;
-    private readonly XpsPictureReader _readPicture;
+    private readonly ZipPackage _package;
+    private readonly DrawingBudget _budget;
+    private readonly PackagePictureReader _readPicture;
     private readonly XpsText _text;
     private readonly Dictionary<string, Picture> _pictures = new(StringComparer.OrdinalIgnoreCase);
 
-    public XpsPainter(PdfDocument document, XpsPackage package, XpsBudget budget, XpsPictureReader readPicture)
+    public XpsPainter(PdfDocument document, ZipPackage package, DrawingBudget budget, PackagePictureReader readPicture)
     {
         (_document, _package, _budget, _readPicture) = (document, package, budget, readPicture);
         _text = new XpsText(document, package, this);
@@ -39,12 +40,12 @@ internal sealed class XpsPainter
     public void Finish() => _text.Finish();
 
     /// <summary>Draw everything on a FixedPage.</summary>
-    public void DrawPage(XElement page, string part, XpsCanvas canvas) =>
+    public void DrawPage(XElement page, string part, ContentCanvas canvas) =>
         DrawChildren(page, XpsMarkup.Enter(page, new XpsScope(null, part), _package), canvas);
 
-    private XpsBounds DrawChildren(XElement parent, XpsScope scope, XpsCanvas canvas)
+    private PageBounds DrawChildren(XElement parent, XpsScope scope, ContentCanvas canvas)
     {
-        var bounds = XpsBounds.Empty;
+        var bounds = PageBounds.Empty;
         foreach (var child in XpsMarkup.Children(parent))
         {
             if (child.Name.LocalName is "Canvas" or "Path" or "Glyphs")
@@ -54,21 +55,21 @@ internal sealed class XpsPainter
     }
 
     /// <returns>Where the element is, in the coordinates around it.</returns>
-    private XpsBounds DrawElement(XElement element, XpsScope scope, XpsCanvas canvas)
+    private PageBounds DrawElement(XElement element, XpsScope scope, ContentCanvas canvas)
     {
         _budget.CountElement();
         _budget.Enter();
         scope = XpsMarkup.Enter(element, scope, _package);
         var linksBefore = Links.Count;
-        var transform = XpsNumbers.Transform(XpsMarkup.Property(element, "RenderTransform", scope));
-        var bounds = XpsBounds.Empty;
+        var transform = MarkupNumbers.Transform(XpsMarkup.Property(element, "RenderTransform", scope));
+        var bounds = PageBounds.Empty;
         // A transform that flattens everything to a line shows nothing.
         if (transform.TryInvert(out _))
         {
             canvas.Save();
             canvas.Concatenate(transform);
             var clipValue = XpsMarkup.Property(element, "Clip", scope);
-            var clip = XpsGeometry.Read(clipValue);
+            var clip = MarkupPath.Read(clipValue);
             if (clip != null)
                 canvas.Clip(clip);
             // A clip with no area leaves nothing.
@@ -83,9 +84,9 @@ internal sealed class XpsPainter
         return bounds.Through(transform);
     }
 
-    private XpsBounds DrawInside(XElement element, XpsScope scope, XpsCanvas canvas)
+    private PageBounds DrawInside(XElement element, XpsScope scope, ContentCanvas canvas)
     {
-        var opacity = Math.Clamp(XpsNumbers.Number(element, "Opacity", 1), 0, 1);
+        var opacity = Math.Clamp(MarkupNumbers.Number(element, "Opacity", 1), 0, 1);
         var mask = XpsBrush.Read(XpsMarkup.Property(element, "OpacityMask", scope));
         if (mask is XpsSolidBrush solid)
             (opacity, mask) = (opacity * solid.Color.Alpha, null);
@@ -108,7 +109,7 @@ internal sealed class XpsPainter
         return bounds;
     }
 
-    private XpsBounds Draw(XElement element, XpsScope scope, XpsCanvas canvas, double opacity) => element.Name.LocalName switch
+    private PageBounds Draw(XElement element, XpsScope scope, ContentCanvas canvas, double opacity) => element.Name.LocalName switch
     {
         "Canvas" => DrawChildren(element, scope, canvas),
         "Path" => DrawPath(element, scope, canvas, opacity),
@@ -119,7 +120,7 @@ internal sealed class XpsPainter
     /// <param name="bounds">Where, in the canvas's coordinates.</param>
     /// <param name="canvas">What it was drawn on.</param>
     /// <param name="linkIndex">Below the links inside the element, which win over its own.</param>
-    private void Register(XElement element, XpsBounds bounds, XpsCanvas canvas, int linkIndex)
+    private void Register(XElement element, PageBounds bounds, ContentCanvas canvas, int linkIndex)
     {
         if (bounds.IsEmpty || canvas.ToPage is not { } toPage)
             return;
@@ -132,15 +133,15 @@ internal sealed class XpsPainter
 
     // ── Paths ───────────────────────────────────────────────────────────────
 
-    private XpsBounds DrawPath(XElement element, XpsScope scope, XpsCanvas canvas, double opacity)
+    private PageBounds DrawPath(XElement element, XpsScope scope, ContentCanvas canvas, double opacity)
     {
-        if (XpsGeometry.Read(XpsMarkup.Property(element, "Data", scope)) is not { } geometry)
-            return XpsBounds.Empty;
+        if (MarkupPath.Read(XpsMarkup.Property(element, "Data", scope)) is not { } geometry)
+            return PageBounds.Empty;
         if (XpsBrush.Read(XpsMarkup.Property(element, "Fill", scope)) is { } fill)
             Fill(geometry, fill, canvas, opacity);
 
         var bounds = geometry.Bounds;
-        var thickness = Math.Abs(XpsNumbers.Number(element, "StrokeThickness", 1));
+        var thickness = Math.Abs(MarkupNumbers.Number(element, "StrokeThickness", 1));
         if (thickness > 0 && XpsBrush.Read(XpsMarkup.Property(element, "Stroke", scope)) is { } stroke)
         {
             bounds = bounds.Grow(thickness / 2);
@@ -154,10 +155,10 @@ internal sealed class XpsPainter
         return bounds;
     }
 
-    private static void SetPen(XElement element, XpsCanvas canvas, double thickness)
+    private static void SetPen(XElement element, ContentCanvas canvas, double thickness)
     {
         canvas.Write("w", thickness);
-        var dashes = XpsNumbers.Dashes((string?)element.Attribute("StrokeDashArray"));
+        var dashes = MarkupNumbers.Dashes((string?)element.Attribute("StrokeDashArray"));
         // A PDF line has one kind of end. That of the dashes shows most, and triangles become round.
         canvas.Write("J", (string?)element.Attribute(dashes.Length > 0 ? "StrokeDashCap" : "StrokeStartLineCap") switch
         {
@@ -166,16 +167,16 @@ internal sealed class XpsPainter
             _ => 0,
         });
         canvas.Write("j", (string?)element.Attribute("StrokeLineJoin") switch { "Round" => 1, "Bevel" => 2, _ => 0 });
-        canvas.Write("M", Math.Max(1, XpsNumbers.Number(element, "StrokeMiterLimit", 10)));
+        canvas.Write("M", Math.Max(1, MarkupNumbers.Number(element, "StrokeMiterLimit", 10)));
         if (dashes.Length > 0)
         {
-            var phase = XpsNumbers.Number(element, "StrokeDashOffset", 0) * thickness;
+            var phase = MarkupNumbers.Number(element, "StrokeDashOffset", 0) * thickness;
             var length = dashes.Sum() * thickness;
-            canvas.WriteRaw($"[{string.Join(' ', dashes.Select(d => XpsCanvas.Text(d * thickness)))}] {XpsCanvas.Text(((phase % length) + length) % length)} d");
+            canvas.WriteRaw($"[{string.Join(' ', dashes.Select(d => ContentCanvas.Text(d * thickness)))}] {ContentCanvas.Text(((phase % length) + length) % length)} d");
         }
     }
 
-    private void Fill(XpsGeometry geometry, XpsBrush brush, XpsCanvas canvas, double opacity)
+    private void Fill(MarkupPath geometry, XpsBrush brush, ContentCanvas canvas, double opacity)
     {
         if (brush is XpsTileBrush tile && (tile.Mode == XpsTileMode.None || IsOneTile(tile, geometry.Bounds)))
         {
@@ -194,7 +195,7 @@ internal sealed class XpsPainter
         });
     }
 
-    private static bool IsOneTile(XpsTileBrush tile, XpsBounds shape) =>
+    private static bool IsOneTile(XpsTileBrush tile, PageBounds shape) =>
         tile.Transform.TryInvert(out var inverse)
         && tile.Viewport.Grow(Math.Max(tile.Viewport.Width, tile.Viewport.Height) * 1e-3).Contains(shape.Through(inverse));
 
@@ -208,7 +209,7 @@ internal sealed class XpsPainter
     /// <param name="fills">It fills.</param>
     /// <param name="strokes">It draws lines.</param>
     /// <param name="draw">Fills or strokes on the canvas it is given.</param>
-    public void Paint(XpsBrush brush, XpsCanvas canvas, XpsBounds area, double opacity, bool fills, bool strokes, Action<XpsCanvas> draw)
+    public void Paint(XpsBrush brush, ContentCanvas canvas, PageBounds area, double opacity, bool fills, bool strokes, Action<ContentCanvas> draw)
     {
         if (opacity <= 0)
             return;
@@ -249,7 +250,7 @@ internal sealed class XpsPainter
     }
 
     /// <summary>Make <paramref name="brush"/> the colour of what is filled or stroked next; false when it shows nothing.</summary>
-    private bool SetPaint(XpsBrush brush, XpsCanvas canvas, XpsBounds area, double opacity, bool fills, bool strokes)
+    private bool SetPaint(XpsBrush brush, ContentCanvas canvas, PageBounds area, double opacity, bool fills, bool strokes)
     {
         switch (brush)
         {
@@ -293,7 +294,7 @@ internal sealed class XpsPainter
 
     private static PdfArray Matrix(ContentTransform m) => PdfArray.FromMatrix(m.A, m.B, m.C, m.D, m.E, m.F);
 
-    private static void UsePattern(XpsCanvas canvas, PdfReference pattern, bool fills, bool strokes)
+    private static void UsePattern(ContentCanvas canvas, PdfReference pattern, bool fills, bool strokes)
     {
         var name = canvas.Name("Pattern", pattern);
         if (fills)
@@ -302,13 +303,13 @@ internal sealed class XpsPainter
             canvas.WriteRaw($"/Pattern CS {name} SCN");
     }
 
-    private PdfReference TilingPattern(XpsTileBrush brush, XpsCanvas canvas, XpsBounds area)
+    private PdfReference TilingPattern(XpsTileBrush brush, ContentCanvas canvas, PageBounds area)
     {
         var port = brush.Viewport;
         var flipsX = brush.Mode is XpsTileMode.FlipX or XpsTileMode.FlipXY;
         var flipsY = brush.Mode is XpsTileMode.FlipY or XpsTileMode.FlipXY;
         // A flipped tile and its neighbour repeat together.
-        var cell = new XpsBounds(port.Left, port.Top, port.Right + (flipsX ? port.Width : 0), port.Bottom + (flipsY ? port.Height : 0));
+        var cell = new PageBounds(port.Left, port.Top, port.Right + (flipsX ? port.Width : 0), port.Bottom + (flipsY ? port.Height : 0));
         var content = canvas.NewTile(cell);
         for (var column = 0; column <= (flipsX ? 1 : 0); column++)
         {
@@ -338,7 +339,7 @@ internal sealed class XpsPainter
     }
 
     /// <summary>Draw one tile in its viewport.</summary>
-    private void DrawTile(XpsTileBrush brush, XpsCanvas canvas, double opacity)
+    private void DrawTile(XpsTileBrush brush, ContentCanvas canvas, double opacity)
     {
         opacity *= brush.Opacity;
         if (opacity <= 0)
@@ -371,7 +372,7 @@ internal sealed class XpsPainter
     /// Draw next only as far as <paramref name="mask"/> is opaque. A gradient's opacity is shaded as gray;
     /// anything else is drawn, and its own opacity counts.
     /// </summary>
-    private void SetMask(XpsBrush mask, XpsCanvas canvas)
+    private void SetMask(XpsBrush mask, ContentCanvas canvas)
     {
         var group = canvas.NewGroup();
         var area = group.VisibleArea;
@@ -383,7 +384,7 @@ internal sealed class XpsPainter
             if (gradient.LeavesArea)
             {
                 group.Write("g", gradient.Beyond.Alpha);
-                group.Path(XpsGeometry.Rectangle(area).Filled);
+                group.Path(MarkupPath.Rectangle(area).Filled);
                 group.Write("f");
             }
             var (shading, transform) = XpsShading.Build(gradient, area, opacity: true);
@@ -392,7 +393,7 @@ internal sealed class XpsPainter
         }
         else
         {
-            Fill(XpsGeometry.Rectangle(area), mask, group, 1);
+            Fill(MarkupPath.Rectangle(area), mask, group, 1);
         }
 
         var softMask = new PdfDictionary();
@@ -406,16 +407,16 @@ internal sealed class XpsPainter
 
     // ── Pictures ────────────────────────────────────────────────────────────
 
-    private void DrawPicture(XpsTileBrush brush, XpsCanvas canvas, double opacity)
+    private void DrawPicture(XpsTileBrush brush, ContentCanvas canvas, double opacity)
     {
         var picture = ReadPicture(brush);
         if (picture.Image == null)
         {
-            XpsNote.Draw(canvas, _document, brush.Viewport, picture.Problem);
+            PageNote.Draw(canvas, _document, brush.Viewport, picture.Problem);
             return;
         }
         // A whole picture needs no clip, which would show as a seam between turned tiles.
-        if (!brush.Viewbox.Grow(0.01).Contains(new XpsBounds(0, 0, picture.Width, picture.Height)))
+        if (!brush.Viewbox.Grow(0.01).Contains(new PageBounds(0, 0, picture.Width, picture.Height)))
             canvas.Clip(brush.Viewport);
         canvas.Concatenate(brush.BoxToPort);
         // An image fills the unit square with its first row at the top, where y is 1.
@@ -437,7 +438,7 @@ internal sealed class XpsPainter
         const string Converted = "{ColorConvertedBitmap ";
         if (source.StartsWith(Converted, StringComparison.Ordinal))
             source = source[Converted.Length..].TrimStart().Split([' ', '}'], 2)[0];
-        if (XpsPackage.Resolve(brush.Scope.Part, source) is not { } part)
+        if (ZipPackage.Resolve(brush.Scope.Part, source) is not { } part)
             return Picture.Unreadable;
         if (_pictures.TryGetValue(part, out var known))
             return known;
@@ -450,16 +451,16 @@ internal sealed class XpsPainter
             var (x, y) = dpi is { X: > 0, Y: > 0 } stated ? stated : (96, 96);
             result = new Picture(_document.GetOrAddDrawnImage(image), image.Width * 96 / x, image.Height * 96 / y, "");
         }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not XpsLimitException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not PackageLimitException)
         {
             // Shown as a note in its place.
         }
         return _pictures[part] = result;
     }
 
-    private XpsPicture ReadJpegXr(byte[] file)
+    private PackagePicture ReadJpegXr(byte[] file)
     {
         var picture = JpegXrPicture.Read(file, _budget.Cancellation);
-        return new XpsPicture(picture.ToImage(_document), picture.Dpi);
+        return new PackagePicture(picture.ToImage(_document), picture.Dpi);
     }
 }

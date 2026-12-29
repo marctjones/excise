@@ -1,6 +1,7 @@
 using System.Globalization;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Xps;
 
@@ -72,7 +73,7 @@ internal sealed class XpsNavigation(PdfDocument document)
         if (hash >= 0)
         {
             var name = Uri.UnescapeDataString(uri[(hash + 1)..]);
-            if (hash > 0 && XpsPackage.Resolve(part, uri) is { } inDocument && _names.TryGetValue((inDocument, name), out var named))
+            if (hash > 0 && ZipPackage.Resolve(part, uri) is { } inDocument && _names.TryGetValue((inDocument, name), out var named))
                 return named;
             if (_names.TryGetValue((fixedDocument, name), out named) || _anywhere.TryGetValue(name, out named))
                 return named;
@@ -80,7 +81,7 @@ internal sealed class XpsNavigation(PdfDocument document)
             if (int.TryParse(name, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number >= 1 && number <= document.PageCount)
                 return new Target(number, null);
         }
-        return XpsPackage.Resolve(part, uri) is { } page && _pages.TryGetValue(page, out var whole) ? whole : null;
+        return ZipPackage.Resolve(part, uri) is { } page && _pages.TryGetValue(page, out var whole) ? whole : null;
     }
 
     private void AddLink(int page, XpsPlace link, string fixedDocument, string part)

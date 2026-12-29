@@ -1,5 +1,5 @@
 using System.Xml.Linq;
-using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Ofd;
 
@@ -18,7 +18,7 @@ internal sealed class OfdResources(OfdResources? parent)
     {
         var root = package.ReadXml(part);
         var home = part[..(part.LastIndexOf('/') + 1)];
-        if (root.Text("BaseLoc") is { } location && XpsPackage.Resolve(home, location) is { } resolved)
+        if (root.Text("BaseLoc") is { } location && ZipPackage.Resolve(home, location) is { } resolved)
             home = resolved + "/";
         foreach (var resource in root.Elements().SelectMany(group => group.Elements()))
         {
@@ -84,7 +84,7 @@ internal sealed class OfdStyle
         return null;
     }
 
-    public double Number(string name, double otherwise) => XpsNumbers.Read(Text(name)) ?? otherwise;
+    public double Number(string name, double otherwise) => MarkupNumbers.Read(Text(name)) ?? otherwise;
 
     /// <summary>The FillColor or StrokeColor.</summary>
     public XElement? Color(string name)

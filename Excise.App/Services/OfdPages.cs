@@ -3,6 +3,7 @@ using System.Threading;
 using Excise.Core.Document;
 using Excise.Formats.Ofd;
 using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.App.Services;
 
@@ -13,5 +14,5 @@ internal static class OfdPages
 
     /// <exception cref="System.IO.InvalidDataException">The file is not an OFD document Excise can read, or is encrypted or too large.</exception>
     public static PdfDocument ToDocument(string path, CancellationToken cancellation) =>
-        OfdConverter.ToDocument(path, static (bytes, name) => new XpsPicture(ImagePages.ReadFirst(bytes, name).Item1, null), cancellation);
+        OfdConverter.ToDocument(path, static (bytes, name) => new PackagePicture(ImagePages.ReadFirst(bytes, name).Item1, null), cancellation);
 }

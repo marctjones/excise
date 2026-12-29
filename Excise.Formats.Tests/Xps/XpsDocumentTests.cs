@@ -7,6 +7,7 @@ using Excise.Rendering.Verification;
 using Excise.TestSupport;
 using Xunit;
 using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Tests.Xps;
 
@@ -251,7 +252,7 @@ public sealed class XpsDocumentTests
 
     // ── Hostile files ───────────────────────────────────────────────────────
 
-    private static void ShouldBeTooLarge(XpsFile file, XpsLimits limits)
+    private static void ShouldBeTooLarge(XpsFile file, PackageLimits limits)
     {
         FluentActions.Invoking(() => file.ToPdf(limits)).Should().Throw<InvalidDataException>().WithMessage("document.xps is too large or complex: *");
         file.Dispose();
@@ -264,16 +265,16 @@ public sealed class XpsDocumentTests
         var page = "<Path Data=\"M 0,0 H 9 V 9 z\"><Path.Fill><ImageBrush ImageSource=\"/Resources/{0}.png\" ViewboxUnits=\"Absolute\" ViewportUnits=\"Absolute\" Viewbox=\"0,0,9,9\" Viewport=\"0,0,9,9\"/></Path.Fill></Path>";
         XpsFile Bomb() => new XpsFile().Part("/Resources/a.png", new byte[1 << 20]).Part("/Resources/b.png", new byte[1 << 20])
             .Page(page.Replace("{0}", "a") + page.Replace("{0}", "b"));
-        ShouldBeTooLarge(Bomb(), new XpsLimits { PartBytes = 1 << 19 });
-        ShouldBeTooLarge(Bomb(), new XpsLimits { TotalBytes = (1 << 20) + (1 << 19) });
-        ShouldBeTooLarge(Bomb(), new XpsLimits { Entries = 5 });
+        ShouldBeTooLarge(Bomb(), new PackageLimits { PartBytes = 1 << 19 });
+        ShouldBeTooLarge(Bomb(), new PackageLimits { TotalBytes = (1 << 20) + (1 << 19) });
+        ShouldBeTooLarge(Bomb(), new PackageLimits { Entries = 5 });
     }
 
     [Fact]
     public void ContentWithoutEnd_IsRefused()
     {
         var nested = string.Concat(Enumerable.Repeat("<Canvas>", 60)) + string.Concat(Enumerable.Repeat("</Canvas>", 60));
-        ShouldBeTooLarge(new XpsFile().Page(nested), new XpsLimits { Depth = 50 });
+        ShouldBeTooLarge(new XpsFile().Page(nested), new PackageLimits { Depth = 50 });
 
         // Each drawing shows the one before it twice: thirty of them are a thousand million.
         var brushes = new StringBuilder("<FixedPage.Resources><ResourceDictionary><VisualBrush x:Key=\"b0\" ViewboxUnits=\"Absolute\" ViewportUnits=\"Absolute\" Viewbox=\"0,0,9,9\" Viewport=\"0,0,9,9\"><VisualBrush.Visual><Canvas/></VisualBrush.Visual></VisualBrush>");
@@ -283,11 +284,11 @@ public sealed class XpsDocumentTests
             brushes.Append($"<VisualBrush x:Key=\"b{i}\" ViewboxUnits=\"Absolute\" ViewportUnits=\"Absolute\" Viewbox=\"0,0,9,9\" Viewport=\"0,0,9,9\"><VisualBrush.Visual><Canvas>{use}{use}</Canvas></VisualBrush.Visual></VisualBrush>");
         }
         ShouldBeTooLarge(new XpsFile().Page(brushes + "</ResourceDictionary></FixedPage.Resources><Path Data=\"M 0,0 H 9 V 9 z\" Fill=\"{StaticResource b30}\"/>"),
-            new XpsLimits { Elements = 10_000 });
+            new PackageLimits { Elements = 10_000 });
 
         // A drawing filled with itself.
         ShouldBeTooLarge(new XpsFile().Page("<FixedPage.Resources><ResourceDictionary><VisualBrush x:Key=\"b\" ViewboxUnits=\"Absolute\" ViewportUnits=\"Absolute\" Viewbox=\"0,0,9,9\" Viewport=\"0,0,9,9\"><VisualBrush.Visual>"
-            + "<Path Data=\"M 0,0 H 9 V 9 z\" Fill=\"{StaticResource b}\"/></VisualBrush.Visual></VisualBrush></ResourceDictionary></FixedPage.Resources><Path Data=\"M 0,0 H 9 V 9 z\" Fill=\"{StaticResource b}\"/>"), XpsLimits.Default);
+            + "<Path Data=\"M 0,0 H 9 V 9 z\" Fill=\"{StaticResource b}\"/></VisualBrush.Visual></VisualBrush></ResourceDictionary></FixedPage.Resources><Path Data=\"M 0,0 H 9 V 9 z\" Fill=\"{StaticResource b}\"/>"), PackageLimits.Default);
     }
 
     [Fact]
@@ -312,7 +313,7 @@ public sealed class XpsDocumentTests
     [InlineData("/a/b.xml", "file:///etc/passwd", null)]
     [InlineData("/a/b.xml", "#only", null)]
     public void AReference_StaysInThePackage(string part, string reference, string? expected) =>
-        XpsPackage.Resolve(part, reference).Should().Be(expected);
+        ZipPackage.Resolve(part, reference).Should().Be(expected);
 
     [Fact]
     public void ACancelledConversion_Stops()

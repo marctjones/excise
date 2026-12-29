@@ -4,22 +4,22 @@ using Excise.Core.Document;
 using Excise.Core.Fonts;
 using Excise.Core.Primitives;
 
-namespace Excise.Formats.Xps;
+namespace Excise.Formats.Shared;
 
 /// <summary>
 /// An XPS font in the PDF, addressed by glyph number. A PDF font says once what text each glyph stands
 /// for, while XPS says it at every use. So when a glyph is used for a second text, that use goes to
-/// another <see cref="XpsPdfFont"/> over the same font file, and both copy as they should.
+/// another <see cref="PackageFont"/> over the same font file, and both copy as they should.
 /// </summary>
-internal sealed class XpsPdfFont
+internal sealed class PackageFont
 {
     private readonly PdfDocument _document;
-    private readonly XpsFontFile _file;
+    private readonly PackageFontFile _file;
     private readonly PdfReference _descriptor;
     private readonly Dictionary<int, int>? _glyphToCid;
     private readonly SortedDictionary<int, string?> _glyphs = [];
 
-    private XpsPdfFont(PdfDocument document, XpsFontFile file, PdfReference descriptor)
+    private PackageFont(PdfDocument document, PackageFontFile file, PdfReference descriptor)
     {
         (_document, _file, _descriptor) = (document, file, descriptor);
         Reference = document.AddIndirectObject(Dictionary);
@@ -38,19 +38,19 @@ internal sealed class XpsPdfFont
     public PdfReference Reference { get; }
 
     /// <summary>A font file in the PDF, and the fonts over it.</summary>
-    internal sealed class Family(PdfDocument document, XpsFontFile file)
+    internal sealed class Family(PdfDocument document, PackageFontFile file)
     {
-        private readonly List<XpsPdfFont> _fonts = [];
+        private readonly List<PackageFont> _fonts = [];
         private readonly PdfReference _descriptor = AddDescriptor(document, file.Font);
 
-        public XpsFontFile File { get; } = file;
+        public PackageFontFile File { get; } = file;
 
         /// <summary>The first font in which every glyph can stand for its text.</summary>
-        public XpsPdfFont For(IReadOnlyList<(int Glyph, string? Text)> uses)
+        public PackageFont For(IReadOnlyList<(int Glyph, string? Text)> uses)
         {
             var font = _fonts.Find(f => f.Fits(uses));
             if (font == null)
-                _fonts.Add(font = new XpsPdfFont(document, File, _descriptor));
+                _fonts.Add(font = new PackageFont(document, File, _descriptor));
             foreach (var (glyph, text) in uses)
             {
                 if (text != null || !font._glyphs.ContainsKey(glyph))

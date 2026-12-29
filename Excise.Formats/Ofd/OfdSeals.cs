@@ -3,7 +3,7 @@ using Excise.Core;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
-using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Ofd;
 
@@ -11,7 +11,7 @@ namespace Excise.Formats.Ofd;
 /// The pictures of electronic seals. A seal is a signed structure (GM/T 0031, GB/T 38540) that holds a
 /// picture file or a small OFD document. Only the picture is read: nothing here checks a signature.
 /// </summary>
-internal sealed class OfdSeals(PdfDocument document, OfdPackage package, XpsBudget budget, XpsLimits limits, XpsPictureReader readPicture)
+internal sealed class OfdSeals(PdfDocument document, OfdPackage package, DrawingBudget budget, PackageLimits limits, PackagePictureReader readPicture)
 {
     private const int MaxDepth = 24;
 
@@ -24,7 +24,7 @@ internal sealed class OfdSeals(PdfDocument document, OfdPackage package, XpsBudg
 
     /// <summary>Draw a seal over the page.</summary>
     /// <returns>False when its picture cannot be read.</returns>
-    public bool Draw(OfdDocument owner, OfdStamp stamp, XpsCanvas canvas, ContentTransform page)
+    public bool Draw(OfdDocument owner, OfdStamp stamp, ContentCanvas canvas, ContentTransform page)
     {
         if (!_seals.TryGetValue(stamp.Signature, out var seal))
             _seals[stamp.Signature] = seal = Read(owner, stamp.Signature);
@@ -33,7 +33,7 @@ internal sealed class OfdSeals(PdfDocument document, OfdPackage package, XpsBudg
         var box = stamp.Box;
         canvas.Save();
         if (stamp.Visible is { } part)
-            canvas.Clip(new XpsBounds(box.Left + part.Left, box.Top + part.Top, box.Left + part.Right, box.Top + part.Bottom).Intersect(box).Through(page));
+            canvas.Clip(new PageBounds(box.Left + part.Left, box.Top + part.Top, box.Left + part.Right, box.Top + part.Bottom).Intersect(box).Through(page));
         if (seal.IsPicture)
         {
             var state = new PdfDictionary();
@@ -59,7 +59,7 @@ internal sealed class OfdSeals(PdfDocument document, OfdPackage package, XpsBudg
                     return type.Trim().Equals("ofd", StringComparison.OrdinalIgnoreCase) ? ReadDocument(data) : ReadPicture(data, type);
             }
         }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not XpsLimitException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not PackageLimitException)
         {
             // Said in its place on the page.
         }
@@ -140,7 +140,7 @@ internal sealed class OfdSeals(PdfDocument document, OfdPackage package, XpsBudg
         var area = source.AreaOfPage(sheet.Root);
         var toStream = OfdConverter.ToPage(area);
         var bounds = area.Through(toStream);
-        var canvas = new XpsCanvas(document, budget, bounds, ContentTransform.Identity);
+        var canvas = new ContentCanvas(document, budget, bounds, ContentTransform.Identity);
         OfdConverter.DrawSheet(source, sheet, painter, canvas, toStream);
         painter.Finish();
         return new Seal(canvas.ToGroup(), new ContentTransform(1 / bounds.Width, 0, 0, 1 / bounds.Height, 0, 0), false);

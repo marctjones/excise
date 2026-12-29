@@ -5,7 +5,7 @@ using Excise.Core.Primitives;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using Excise.TestSupport;
-using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 using Xunit;
 using Excise.Formats.Ofd;
 
@@ -196,7 +196,7 @@ public sealed class OfdDocumentTests
         TextOf(file).ReplaceLineEndings(" ").Should().Contain("This picture can't be shown");
     }
 
-    private static void ShouldBeRefused(OfdFile file, string message, XpsLimits? limits = null) =>
+    private static void ShouldBeRefused(OfdFile file, string message, PackageLimits? limits = null) =>
         FluentActions.Invoking(() => OfdConverter.ToDocument(file.FilePath, OfdFile.ReadPicture, limits: limits))
             .Should().Throw<InvalidDataException>().WithMessage(message);
 
@@ -221,7 +221,7 @@ public sealed class OfdDocumentTests
     {
         using var file = new OfdFile().Page("<ofd:ImageObject ID=\"20\" Boundary=\"10 10 80 80\" ResourceID=\"5\"/>").Part("Doc_0/Res/quarters.png", new byte[5_000_000]);
         file.Save();
-        ShouldBeRefused(file, "document.ofd is too large or complex: *", new XpsLimits { PartBytes = 1_000_000 });
+        ShouldBeRefused(file, "document.ofd is too large or complex: *", new PackageLimits { PartBytes = 1_000_000 });
     }
 
     [Theory]

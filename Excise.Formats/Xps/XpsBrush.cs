@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using Excise.Core.Graphics;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Xps;
 
@@ -16,7 +17,7 @@ internal abstract record XpsBrush
         if (found.Element is not { } element)
             return null;
 
-        var opacity = Math.Clamp(XpsNumbers.Number(element, "Opacity", 1), 0, 1);
+        var opacity = Math.Clamp(MarkupNumbers.Number(element, "Opacity", 1), 0, 1);
         return element.Name.LocalName switch
         {
             "SolidColorBrush" => XpsColor.Read((string?)element.Attribute("Color")) is { } color
@@ -58,7 +59,7 @@ internal sealed record XpsGradientBrush(
         var holder = XpsMarkup.Children(element).FirstOrDefault(e => e.Name.LocalName.EndsWith(".GradientStops", StringComparison.Ordinal));
         var stops = (holder == null ? [] : XpsMarkup.Children(holder))
             .Where(e => e.Name.LocalName == "GradientStop")
-            .Select(e => (Offset: XpsNumbers.Number(e, "Offset", 0), Color: XpsColor.Read((string?)e.Attribute("Color"))))
+            .Select(e => (Offset: MarkupNumbers.Number(e, "Offset", 0), Color: XpsColor.Read((string?)e.Attribute("Color"))))
             .Where(s => s.Color != null)
             .Select(s => (s.Offset, Color: s.Color!.Value.WithOpacity(opacity)))
             .OrderBy(s => s.Offset)
@@ -68,15 +69,15 @@ internal sealed record XpsGradientBrush(
         stops = Within(stops, linear);
 
         var isRadial = element.Name.LocalName == "RadialGradientBrush";
-        double radiusX = Math.Abs(XpsNumbers.Number(element, "RadiusX", 0)), radiusY = Math.Abs(XpsNumbers.Number(element, "RadiusY", 0));
-        var start = XpsNumbers.Point((string?)element.Attribute(isRadial ? "GradientOrigin" : "StartPoint")) ?? (0, 0);
-        var end = XpsNumbers.Point((string?)element.Attribute(isRadial ? "Center" : "EndPoint")) ?? (0, 0);
+        double radiusX = Math.Abs(MarkupNumbers.Number(element, "RadiusX", 0)), radiusY = Math.Abs(MarkupNumbers.Number(element, "RadiusY", 0));
+        var start = MarkupNumbers.Point((string?)element.Attribute(isRadial ? "GradientOrigin" : "StartPoint")) ?? (0, 0);
+        var end = MarkupNumbers.Point((string?)element.Attribute(isRadial ? "Center" : "EndPoint")) ?? (0, 0);
         // A gradient without extent is its last colour.
         if (isRadial ? radiusX == 0 || radiusY == 0 : start == end)
             return new XpsSolidBrush(stops[^1].Color);
         return new XpsGradientBrush(isRadial, start, end, radiusX, radiusY, stops,
             (string?)element.Attribute("SpreadMethod") switch { "Reflect" => XpsSpread.Reflect, "Repeat" => XpsSpread.Repeat, _ => XpsSpread.Pad },
-            XpsNumbers.Transform(XpsMarkup.Property(element, "Transform", scope)));
+            MarkupNumbers.Transform(XpsMarkup.Property(element, "Transform", scope)));
     }
 
     /// <summary>The stops cut or extended to run from 0 to 1.</summary>
@@ -129,7 +130,7 @@ internal enum XpsTileMode { None, Tile, FlipX, FlipY, FlipXY }
 
 /// <summary>A picture or a drawing: its Viewbox is shown in the Viewport, once or repeated.</summary>
 internal sealed record XpsTileBrush(
-    XElement Element, XpsScope Scope, XpsBounds Viewbox, XpsBounds Viewport, XpsTileMode Mode,
+    XElement Element, XpsScope Scope, PageBounds Viewbox, PageBounds Viewport, XpsTileMode Mode,
     ContentTransform Transform, double Opacity) : XpsBrush
 {
     public static XpsBrush? Read(XElement element, XpsScope scope, double opacity)
@@ -138,12 +139,12 @@ internal sealed record XpsTileBrush(
             return null;
         return new XpsTileBrush(element, scope, viewbox, viewport,
             Enum.TryParse<XpsTileMode>((string?)element.Attribute("TileMode"), out var mode) ? mode : XpsTileMode.None,
-            XpsNumbers.Transform(XpsMarkup.Property(element, "Transform", scope)), opacity);
+            MarkupNumbers.Transform(XpsMarkup.Property(element, "Transform", scope)), opacity);
     }
 
-    private static XpsBounds? Box(XElement element, string attribute) =>
-        XpsNumbers.List((string?)element.Attribute(attribute), 4) is [var x, var y, var width and > 0, var height and > 0]
-            ? new XpsBounds(x, y, x + width, y + height)
+    private static PageBounds? Box(XElement element, string attribute) =>
+        MarkupNumbers.List((string?)element.Attribute(attribute), 4) is [var x, var y, var width and > 0, var height and > 0]
+            ? new PageBounds(x, y, x + width, y + height)
             : null;
 
     /// <summary>From the Viewbox to the Viewport.</summary>

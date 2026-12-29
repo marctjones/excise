@@ -11,15 +11,15 @@ the app already has one. No network, no other program and no part of Windows is 
 
 | File | What it does |
 |---|---|
-| `XpsPackage`, `XpsLimits` | The zip package: parts, relationships, safe XML, limits on size and nesting |
-| `XpsScope`, `XpsNumbers`, `XpsColor` | Resources, markup compatibility, numbers and colours |
-| `XpsPainter`, `XpsCanvas` | Walks a page's markup and writes PDF content |
-| `XpsGeometry`, `XpsBounds` | Shapes, arcs and their extent |
-| `XpsBrush`, `XpsShading`, `XpsPicture` | Plain colours, tiles, gradients and pictures |
-| `XpsFontFile`, `XpsPdfFont`, `XpsGlyphRun`, `XpsText` | Fonts, embedded as they are, and the text that each glyph stands for |
+| `ZipPackage`, `PackageLimits` | The zip package: parts, relationships, safe XML, limits on size and nesting |
+| `XpsScope`, `MarkupNumbers`, `XpsColor` | Resources, markup compatibility, numbers and colours |
+| `XpsPainter`, `ContentCanvas` | Walks a page's markup and writes PDF content |
+| `MarkupPath`, `PageBounds` | Shapes, arcs and their extent |
+| `XpsBrush`, `XpsShading`, `PackagePicture` | Plain colours, tiles, gradients and pictures |
+| `PackageFontFile`, `PackageFont`, `XpsGlyphRun`, `XpsText` | Fonts, embedded as they are, and the text that each glyph stands for |
 | `XpsNavigation` | Links, bookmarks and their targets |
 | `JpegXr/` | Decodes JPEG XR pictures |
-| `XpsNote` | The box that says what a page can't show |
+| `PageNote` | The box that says what a page can't show |
 
 ## What is left out
 

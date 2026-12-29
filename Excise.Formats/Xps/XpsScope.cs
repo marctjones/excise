@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Xps;
 
@@ -91,7 +92,7 @@ internal static class XpsMarkup
     }
 
     /// <summary>The scope inside <paramref name="element"/>: a new one when it has a resource dictionary.</summary>
-    public static XpsScope Enter(XElement element, XpsScope scope, XpsPackage package)
+    public static XpsScope Enter(XElement element, XpsScope scope, ZipPackage package)
     {
         var holder = Children(element).FirstOrDefault(e => e.Name.LocalName == element.Name.LocalName + ".Resources");
         if (holder == null || Children(holder).FirstOrDefault(e => e.Name.LocalName == "ResourceDictionary") is not { } dictionary)
@@ -100,7 +101,7 @@ internal static class XpsMarkup
         var part = scope.Part;
         if ((string?)dictionary.Attribute("Source") is { } source)
         {
-            if (XpsPackage.Resolve(scope.Part, source) is not { } remote || !package.Has(remote))
+            if (ZipPackage.Resolve(scope.Part, source) is not { } remote || !package.Has(remote))
                 return scope;
             // References inside a remote dictionary are relative to it.
             (dictionary, part) = (package.ReadXml(remote), remote);

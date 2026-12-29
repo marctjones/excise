@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Xml.Linq;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
-using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Ofd;
 
@@ -34,7 +34,7 @@ internal sealed class OfdShading
                 continue;
             _stops.Add((point.Number("Position", double.NaN), OfdColor.Read(color, resources)));
             if (_stops.Count > MaxPoints)
-                throw new XpsLimitException("a gradient in it has too many colours");
+                throw new PackageLimitException("a gradient in it has too many colours");
         }
         if (!_isMesh)
             Place();
@@ -82,7 +82,7 @@ internal sealed class OfdShading
     /// <param name="area">What it has to cover, in the object's coordinates.</param>
     /// <param name="opacity">Shade the opacity, as gray, instead of the colour.</param>
     /// <returns>The shading, and the transform from its space to the object's; null when it has no extent.</returns>
-    public (PdfDictionary Shading, ContentTransform Transform)? Build(XpsBounds area, bool opacity)
+    public (PdfDictionary Shading, ContentTransform Transform)? Build(PageBounds area, bool opacity)
     {
         var components = opacity || _stops.TrueForAll(s => s.Color.Parts.Length == 1) ? 1
             : _stops.TrueForAll(s => s.Color.Parts.Length == 4) ? 4 : 3;
@@ -102,9 +102,9 @@ internal sealed class OfdShading
 
     private (bool Before, bool After) Extends => ((int)_element.Number("Extend", 0) & 3) switch { 0 => (false, false), 1 => (true, false), 2 => (false, true), _ => (true, true) };
 
-    private (PdfDictionary, ContentTransform)? Axial(XpsBounds area, Func<OfdColor, double[]> parts)
+    private (PdfDictionary, ContentTransform)? Axial(PageBounds area, Func<OfdColor, double[]> parts)
     {
-        if (XpsNumbers.Point(_element.Text("StartPoint")) is not { } from || XpsNumbers.Point(_element.Text("EndPoint")) is not { } to)
+        if (MarkupNumbers.Point(_element.Text("StartPoint")) is not { } from || MarkupNumbers.Point(_element.Text("EndPoint")) is not { } to)
             return null;
         double dx = to.X - from.X, dy = to.Y - from.Y, length = Math.Sqrt(dx * dx + dy * dy);
         if (length == 0)
@@ -121,9 +121,9 @@ internal sealed class OfdShading
         return (shading, ContentTransform.Identity);
     }
 
-    private (PdfDictionary, ContentTransform)? Radial(XpsBounds area, Func<OfdColor, double[]> parts)
+    private (PdfDictionary, ContentTransform)? Radial(PageBounds area, Func<OfdColor, double[]> parts)
     {
-        if (XpsNumbers.Point(_element.Text("StartPoint")) is not { } from || XpsNumbers.Point(_element.Text("EndPoint")) is not { } to)
+        if (MarkupNumbers.Point(_element.Text("StartPoint")) is not { } from || MarkupNumbers.Point(_element.Text("EndPoint")) is not { } to)
             return null;
         double r0 = Math.Max(0, _element.Number("StartRadius", 0)), r1 = Math.Max(0, _element.Number("EndRadius", 0));
         if (r0 == r1 && from == to)
@@ -237,7 +237,7 @@ internal sealed class OfdShading
         var isFree = _element.Name.LocalName == "GouraudShd";
         var points = _element.Children("Point").Where(p => p.Child("Color") != null)
             .Select((p, i) => (X: p.Number("X", 0), Y: p.Number("Y", 0), Flag: (byte)((int)p.Number("EdgeFlag", 0) & 3), _stops[i].Color)).ToList();
-        var bounds = points.Aggregate(XpsBounds.Empty, (box, p) => box.Add(p.X, p.Y));
+        var bounds = points.Aggregate(PageBounds.Empty, (box, p) => box.Add(p.X, p.Y));
         if (!(bounds.Width > 0 && bounds.Height > 0))
             return null;
         var columns = (int)_element.Number("VerticesPerRow", 0);
