@@ -24,23 +24,22 @@ namespace Excise.App.ViewModels;
 /// not prevent a user from redacting their own copy (#643).
 ///
 /// Split out of <c>MainWindowViewModel</c> (#2150): the main view-model keeps forwarding
-/// members with the same names, and this class reaches it only through
-/// <see cref="IDocumentPermissionHost"/>.
+/// members with the same names.
 /// </summary>
 internal sealed class DocumentPermissionGate : ViewModelBase
 {
     private readonly ILogger _logger;
     private readonly PdfDocumentService _documentService;
     private readonly ToastService _toastService;
-    private readonly IDocumentPermissionHost _host;
+    private readonly OpenDocument _document;
 
     public DocumentPermissionGate(
-        ILogger logger, PdfDocumentService documentService, ToastService toastService, IDocumentPermissionHost host)
+        ILogger logger, PdfDocumentService documentService, ToastService toastService, OpenDocument document)
     {
         _logger = logger;
         _documentService = documentService;
         _toastService = toastService;
-        _host = host;
+        _document = document;
     }
 
     /// <summary>
@@ -68,8 +67,6 @@ internal sealed class DocumentPermissionGate : ViewModelBase
             _enforceDocumentRestrictions = value;
             this.RaisePropertyChanged(nameof(IgnoreDocumentPermissions));
             this.RaisePropertyChanged(nameof(EnforceDocumentRestrictions));
-            // Print… is the one command whose enablement follows /P (#1545).
-            _host.RaisePrintPermissionChanged();
             RaiseContentPermissionsChanged();
         }
     }
@@ -147,7 +144,7 @@ internal sealed class DocumentPermissionGate : ViewModelBase
     /// and its own <c>/P</c> restricts something.
     /// </summary>
     public bool CanRemoveRestrictions =>
-        (_documentService.GetCurrentDocument() ?? _host.PdfCoreDocument) is { IsEncrypted: true } document
+        (_documentService.GetCurrentDocument() ?? _document.Pdf) is { IsEncrypted: true } document
         && DocumentRestrictions.Restricts(document.Permissions);
 
     internal void RaiseContentPermissionsChanged()
@@ -170,7 +167,7 @@ internal sealed class DocumentPermissionGate : ViewModelBase
     /// (all-allowed when no document is loaded or it is unencrypted).
     /// </summary>
     internal PdfPermissions CurrentDocumentPermissions =>
-        (_documentService.GetCurrentDocument() ?? _host.PdfCoreDocument)?.EffectivePermissions
+        (_documentService.GetCurrentDocument() ?? _document.Pdf)?.EffectivePermissions
         ?? PdfPermissions.AllAllowed;
 
     /// <summary>

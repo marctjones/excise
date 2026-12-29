@@ -42,8 +42,8 @@ internal partial class MainWindowViewModel : ICommentsPaneHost
     void ICommentsPaneHost.CommentAdded(string description, int pageNumber, PdfAnnotation added, Func<PdfAnnotation> reAdd)
     {
         // Nothing on the page changed, so no page, thumbnail or search text is made again.
-        AnnotationEdits.Adjust(+1);
-        AnnotationEdits.RecordAdd(description, pageNumber, added, reAdd);
+        AnnotationEdits.AdjustAnnotationBookkeeping(+1);
+        AnnotationEdits.RecordAnnotationAdd(description, pageNumber, added, reAdd);
         RefreshAnnotationInventory();
     }
 

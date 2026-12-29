@@ -23,7 +23,7 @@ internal partial class MainWindowViewModel
     /// <summary>Open the frame on text that has been typed (#2693).</summary>
     internal System.Threading.Tasks.Task PlaceTextAsync(string text) =>
         string.IsNullOrWhiteSpace(text)
-        || !((IAnnotationHost)this).EnsureDocumentPermission(Excise.Core.Encryption.DocumentAction.Annotate, "Adding text")
+        || !EnsureDocumentPermission(Excise.Core.Encryption.DocumentAction.Annotate, "Adding text")
             ? System.Threading.Tasks.Task.CompletedTask
             : BeginPlacementAsync(Annotations.PlacementForText(text));
 

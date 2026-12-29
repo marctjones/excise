@@ -11,7 +11,7 @@ namespace Excise.App.ViewModels;
 /// <see cref="XfaNoticeViewModel"/> (#2150). These members forward to it under their original
 /// names so XAML bindings and tests are unchanged.
 /// </summary>
-internal partial class MainWindowViewModel : IXfaNoticeHost
+internal partial class MainWindowViewModel
 {
     internal const string DynamicXfaNoticeTitle = XfaNoticeViewModel.DynamicXfaNoticeTitle;
     internal const string DynamicXfaNoticeMessage = XfaNoticeViewModel.DynamicXfaNoticeMessage;

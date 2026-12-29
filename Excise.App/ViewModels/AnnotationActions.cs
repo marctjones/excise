@@ -16,7 +16,7 @@ namespace Excise.App.ViewModels;
 /// <remarks>
 /// Split out of <c>MainWindowViewModel</c> (#2150): the window's view-model keeps forwarding
 /// members with the same names, so XAML bindings, the macOS menu and tests are unchanged. This
-/// class reaches the window only through <see cref="IAnnotationHost"/>. Which kind a gesture
+/// class reaches the rest of the app only through <see cref="IAnnotationHost"/>. Which kind a gesture
 /// becomes is the armed tool's (<see cref="AnnotationToolModes"/>); the window passes it in.
 /// Each command family has its own owner; this type keeps the names the window already binds.
 /// </remarks>

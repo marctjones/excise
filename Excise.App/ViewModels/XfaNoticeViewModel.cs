@@ -21,24 +21,24 @@ namespace Excise.App.ViewModels;
 /// and so does the phase-1 warning. The notice is a persistent, closable
 /// banner rather than a toast, because what it explains stays on screen.
 /// Split out of <c>MainWindowViewModel</c> (#2150); the main view-model keeps forwarding
-/// members with the same names, so bindings are unchanged. The only thing it needs from the
-/// window is the open document, through <see cref="IXfaNoticeHost"/>.
+/// members with the same names, so bindings are unchanged. It takes the form from
+/// <see cref="OpenDocument"/>.
 /// </remarks>
 internal sealed class XfaNoticeViewModel : ViewModelBase
 {
     private readonly ILogger _logger;
     private readonly PdfDocumentService _documentService;
     private readonly ToastService _toastService;
-    private readonly IXfaNoticeHost _host;
+    private readonly OpenDocument _document;
 
     public XfaNoticeViewModel(
-        ILogger logger, PdfDocumentService documentService, ToastService toastService, IXfaNoticeHost host,
+        ILogger logger, PdfDocumentService documentService, ToastService toastService, OpenDocument openDocument,
         DocumentLifecycle? lifecycle = null)
     {
         _logger = logger;
         _documentService = documentService;
         _toastService = toastService;
-        _host = host;
+        _document = openDocument;
         if (lifecycle != null)
             lifecycle.Closing += (_, _) => ClearXfaNotice();
     }
@@ -178,7 +178,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     internal void RefreshXfaNotice()
     {
         var kind = PdfXfaFormKind.None;
-        if (_host.PdfCoreDocument is { } document)
+        if (_document.Pdf is { } document)
         {
             try
             {
@@ -200,7 +200,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
             && _documentService.XfaLayout is { CertificationRemovedOnSave: true };
         // #2030: the form was laid out on open, or (#2031) a copy excise saved was made fillable again on
         // open, so PdfField.SetValue can fill it.
-        _isXfaFormFillable = IsXfaFormLaidOut && _host.PdfCoreDocument?.XfaFillSession != null;
+        _isXfaFormFillable = IsXfaFormLaidOut && _document.Pdf?.XfaFillSession != null;
         _whyNotCompletable = _isXfaFormFillable ? WhyNotCompletable(_documentService.XfaLayout!) : null;
         this.RaisePropertyChanged(nameof(XfaNoticeMessage));
         XfaFormKind = kind;
@@ -216,7 +216,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     internal void RefreshWarnings()
     {
         HasXfaLayoutWarnings = IsXfaFormLaidOut && _documentService.XfaLayout is { } layout
-            && (_host.PdfCoreDocument?.XfaFillSession is { } session
+            && (_document.Pdf?.XfaFillSession is { } session
                 ? session.CalculationProblems.Count > 0
                     || layout.Omissions.Any(o => !o.StartsWith("FormCalc:", StringComparison.Ordinal))
                 : layout.Omissions.Count > 0 || layout.ScriptFailures.Count > 0);

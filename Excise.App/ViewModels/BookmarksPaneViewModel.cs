@@ -24,24 +24,31 @@ internal sealed class BookmarksPaneViewModel : ViewModelBase
 {
     private readonly BookmarkStore _store;
     private readonly ToastService _toastService;
-    private readonly IBookmarksPaneHost _host;
+    private readonly OpenDocument _document;
+    private readonly PageNavigationViewModel _navigation;
 
     /// <summary>Every bookmark, those of removed pages included.</summary>
     private readonly List<ReaderBookmark> _all = [];
     private bool _pagesChanged;
 
     public BookmarksPaneViewModel(
-        BookmarkStore store, ToastService toastService, IBookmarksPaneHost host, DocumentLifecycle lifecycle)
+        BookmarkStore store, ToastService toastService, OpenDocument document,
+        PageNavigationViewModel navigation, DocumentLifecycle lifecycle)
     {
         _store = store;
         _toastService = toastService;
-        _host = host;
+        _document = document;
+        _navigation = navigation;
         lifecycle.Closing += (_, _) => Clear();
 
         ToggleCurrentPageCommand = ReactiveCommand.Create(ToggleCurrentPage);
         RenameCommand = ReactiveCommand.Create(BeginRename);
         DeleteCommand = ReactiveCommand.Create(DeleteSelected);
     }
+
+    /// <summary>Pages were added, removed, moved or edited since the file was last saved.</summary>
+    private bool HasUnsavedPageChanges =>
+        _document.FileState is { RemovedPagesCount: > 0 } or { PageEditsCount: > 0 } or { UndoneSavedEditsCount: > 0 };
 
     /// <summary>Bookmark the current page, or remove its bookmark (Ctrl+D).</summary>
     public ReactiveCommand<Unit, Unit> ToggleCurrentPageCommand { get; }
@@ -64,7 +71,7 @@ internal sealed class BookmarksPaneViewModel : ViewModelBase
     public bool HasBookmarks => _rows.Count > 0;
 
     /// <summary>The current page has a bookmark: the menu item's check mark.</summary>
-    public bool IsCurrentPageBookmarked => OnPage(_host.CurrentPageIndex + 1) != null;
+    public bool IsCurrentPageBookmarked => OnPage(_navigation.CurrentPageIndex + 1) != null;
 
     private ReaderBookmark? _selected;
 
@@ -87,7 +94,7 @@ internal sealed class BookmarksPaneViewModel : ViewModelBase
     public void RevealSelected()
     {
         if (_selected is { PageNumber: > 0 } bookmark)
-            _host.JumpToPage(bookmark.PageNumber - 1);
+            _navigation.JumpTo(bookmark.PageNumber - 1);
     }
 
     /// <summary>Read the bookmarks of the document that just opened.</summary>
@@ -95,9 +102,9 @@ internal sealed class BookmarksPaneViewModel : ViewModelBase
     {
         _all.Clear();
         _pagesChanged = false;
-        var pageCount = _host.PdfCoreDocument?.PageCount ?? 0;
+        var pageCount = _document.Pdf?.PageCount ?? 0;
         // A page past the end: another program shortened the file. It stays stored until the next change.
-        foreach (var stored in _store.Load(_host.CurrentFilePath).Where(b => b.Page >= 1 && b.Page <= pageCount))
+        foreach (var stored in _store.Load(_document.FilePath).Where(b => b.Page >= 1 && b.Page <= pageCount))
             _all.Add(Create(stored.Page, stored.Name ?? string.Empty));
         Refresh();
     }
@@ -107,7 +114,7 @@ internal sealed class BookmarksPaneViewModel : ViewModelBase
     /// <summary>After pages moved, were added or removed, or an undo of that: each bookmark follows its page.</summary>
     internal void SyncPages(PdfDocument document)
     {
-        _pagesChanged = _host.HasUnsavedPageChanges;
+        _pagesChanged = HasUnsavedPageChanges;
         if (_all.Count == 0)
             return;
 
@@ -117,7 +124,7 @@ internal sealed class BookmarksPaneViewModel : ViewModelBase
         foreach (var bookmark in _all)
         {
             var page = bookmark.PageIdentity is { } identity ? numbers.GetValueOrDefault(identity) : 0;
-            bookmark.MoveTo(page, page == 0 ? string.Empty : _host.PageLabel(page));
+            bookmark.MoveTo(page, page == 0 ? string.Empty : _navigation.LabelOf(page));
         }
         Refresh();
         Store();
@@ -140,7 +147,7 @@ internal sealed class BookmarksPaneViewModel : ViewModelBase
     /// </summary>
     internal void ShowInstance(PdfDocument document)
     {
-        _pagesChanged = _host.HasUnsavedPageChanges;
+        _pagesChanged = HasUnsavedPageChanges;
         foreach (var bookmark in _all.Where(b => b.PageNumber > 0 && b.PageNumber <= document.PageCount))
             bookmark.PageIdentity = document.Pages[bookmark.PageNumber - 1].Dictionary;
     }
@@ -160,9 +167,9 @@ internal sealed class BookmarksPaneViewModel : ViewModelBase
 
     private void ToggleCurrentPage()
     {
-        if (_host.PdfCoreDocument is null)
+        if (_document.Pdf is null)
             return;
-        var page = _host.CurrentPageIndex + 1;
+        var page = _navigation.CurrentPageIndex + 1;
         if (OnPage(page) is { } existing)
         {
             Remove(existing);
@@ -199,7 +206,7 @@ internal sealed class BookmarksPaneViewModel : ViewModelBase
     }
 
     private ReaderBookmark Create(int pageNumber, string name) =>
-        new(pageNumber, name, _host.PageLabel(pageNumber), _host.PdfCoreDocument!.Pages[pageNumber - 1].Dictionary);
+        new(pageNumber, name, _navigation.LabelOf(pageNumber), _document.Pdf!.Pages[pageNumber - 1].Dictionary);
 
     private ReaderBookmark? OnPage(int pageNumber) => _rows.FirstOrDefault(b => b.PageNumber == pageNumber);
 
@@ -211,7 +218,7 @@ internal sealed class BookmarksPaneViewModel : ViewModelBase
             .OrderBy(b => b.PageNumber)
             .Select(b => new StoredBookmark(b.PageNumber, b.Name))
             .ToList();
-        if (_store.Save(filePath ?? _host.CurrentFilePath, stored))
+        if (_store.Save(filePath ?? _document.FilePath, stored))
             return true;
         _toastService.ShowError("Could not save the bookmarks", "They will be gone when this document closes.");
         return false;

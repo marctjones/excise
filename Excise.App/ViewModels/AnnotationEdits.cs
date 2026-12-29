@@ -1,15 +1,18 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.Core.Document;
+using Excise.Core.Encryption;
+using Excise.Core.Primitives;
 
 namespace Excise.App.ViewModels;
 
 /// <summary>
 /// What every annotation edit shares: counting it as unsaved, telling the viewer, and undoing an added
-/// annotation.
+/// annotation. The tools that write annotations get it as their <see cref="IAnnotationHost"/>.
 /// </summary>
-internal sealed class AnnotationEdits
+internal sealed class AnnotationEdits : IAnnotationHost
 {
     private readonly OpenDocument _document;
     private readonly PdfDocumentService _documentService;
@@ -17,6 +20,9 @@ internal sealed class AnnotationEdits
     private readonly PageTextSelection _selection;
     private readonly AnnotationInventory _inventory;
     private readonly DocumentReloadActions _reload;
+    private readonly DocumentPermissionGate _permissions;
+    private readonly PageNavigationViewModel _navigation;
+    private readonly AnnotationToolModes _tools;
 
     internal AnnotationEdits(
         OpenDocument document,
@@ -24,7 +30,10 @@ internal sealed class AnnotationEdits
         EditHistoryService history,
         PageTextSelection selection,
         AnnotationInventory inventory,
-        DocumentReloadActions reload)
+        DocumentReloadActions reload,
+        DocumentPermissionGate permissions,
+        PageNavigationViewModel navigation,
+        AnnotationToolModes tools)
     {
         _document = document;
         _documentService = documentService;
@@ -32,6 +41,9 @@ internal sealed class AnnotationEdits
         _selection = selection;
         _inventory = inventory;
         _reload = reload;
+        _permissions = permissions;
+        _navigation = navigation;
+        _tools = tools;
     }
 
     /// <summary>The open document's annotations changed; the window hands them to its viewer.</summary>
@@ -50,7 +62,7 @@ internal sealed class AnnotationEdits
     /// selected text, so the selection goes too: a markup tool chosen next must not
     /// act on text that no longer looks selected (#2601).
     /// </remarks>
-    internal void MarkEdited()
+    public void MarkAnnotationEdited()
     {
         _selection.Clear();
         _document.FileState.AnnotationEditsCount++;
@@ -61,7 +73,7 @@ internal sealed class AnnotationEdits
     }
 
     /// <summary>Undo or redo moved the edit count by <paramref name="delta"/>.</summary>
-    internal void Adjust(int delta)
+    public void AdjustAnnotationBookkeeping(int delta)
     {
         _document.FileState.AnnotationEditsCount = Math.Max(0, _document.FileState.AnnotationEditsCount + delta);
         _document.RaiseEditsChanged();
@@ -75,7 +87,7 @@ internal sealed class AnnotationEdits
     /// through the shared <paramref name="reAdd"/> holder since RemoveAnnotation
     /// matches by reference).
     /// </summary>
-    internal void RecordAdd(string description, int pageNumber, PdfAnnotation added, Func<PdfAnnotation> reAdd)
+    public void RecordAnnotationAdd(string description, int pageNumber, PdfAnnotation added, Func<PdfAnnotation> reAdd)
     {
         var current = added;
         _history.Push(
@@ -83,14 +95,33 @@ internal sealed class AnnotationEdits
             undo: async () =>
             {
                 _documentService.GetCurrentDocument()?.RemoveAnnotation(pageNumber, current);
-                Adjust(-1);
-                await _reload.RefreshAfterDocumentMutationAsync();
+                AdjustAnnotationBookkeeping(-1);
+                await RefreshAfterDocumentMutationAsync();
             },
             redo: async () =>
             {
                 current = reAdd();
-                Adjust(1);
-                await _reload.RefreshAfterDocumentMutationAsync();
+                AdjustAnnotationBookkeeping(1);
+                await RefreshAfterDocumentMutationAsync();
             });
     }
+
+    public Task RefreshAfterDocumentMutationAsync() => _reload.RefreshAfterDocumentMutationAsync();
+
+    public void RefreshAnnotationInventory() => _inventory.Refresh();
+
+    public bool EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
+        _permissions.EnsureDocumentPermission(action, actionDescription);
+
+    public void DisarmStickyNoteTool() => _tools.IsStickyNoteToolActive = false;
+
+    public PdfDocument? PdfCoreDocument => _document.Pdf;
+
+    public int CurrentPageIndex => _navigation.CurrentPageIndex;
+
+    public string SelectedText => _selection.Text;
+
+    public PdfPageRect? CurrentTextSelectionPageArea => _selection.PageArea;
+
+    public IReadOnlyList<PdfRectangle> CurrentTextSelectionLineRectangles => _selection.LineRectangles;
 }

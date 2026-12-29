@@ -33,10 +33,8 @@ public sealed class XfaNoticeViewModelTests : IDisposable
         try { Directory.Delete(_dir, recursive: true); } catch { }
     }
 
-    private sealed class FakeHost : IXfaNoticeHost
-    {
-        public PdfDocument? PdfCoreDocument { get; set; }
-    }
+    private static OpenDocument Open(PdfDocument? document) =>
+        new(new PdfDocumentService(NullLogger<PdfDocumentService>.Instance), NullLogger.Instance) { Pdf = document };
 
     private PdfDocument DynamicXfaDocument()
     {
@@ -60,14 +58,14 @@ public sealed class XfaNoticeViewModelTests : IDisposable
         return opened;
     }
 
-    private static XfaNoticeViewModel Create(FakeHost host, ToastService? toasts = null) =>
+    private static XfaNoticeViewModel Create(OpenDocument host, ToastService? toasts = null) =>
         new(NullLogger.Instance, new PdfDocumentService(NullLogger<PdfDocumentService>.Instance),
             toasts ?? new ToastService(), host);
 
     [FixedAvaloniaFact]
     public void Refresh_WithNoDocument_KeepsTheBannerClosed()
     {
-        var notice = Create(new FakeHost());
+        var notice = Create(Open(null));
 
         notice.RefreshXfaNotice();
 
@@ -80,7 +78,7 @@ public sealed class XfaNoticeViewModelTests : IDisposable
     [FixedAvaloniaFact]
     public void Refresh_ClassifiesTheHostsDocument_AndWarnsWhenNoLayoutWasMade()
     {
-        var host = new FakeHost { PdfCoreDocument = DynamicXfaDocument() };
+        var host = Open(DynamicXfaDocument());
         var notice = Create(host);
         var raised = new List<string?>();
         notice.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
@@ -105,7 +103,7 @@ public sealed class XfaNoticeViewModelTests : IDisposable
     [FixedAvaloniaFact]
     public void Refresh_WhenTheLayoutRanOutOfTime_SaysThat()
     {
-        var host = new FakeHost { PdfCoreDocument = DynamicXfaDocument() };
+        var host = Open(DynamicXfaDocument());
         var notice = new XfaNoticeViewModel(NullLogger.Instance,
             new PdfDocumentService(NullLogger<PdfDocumentService>.Instance)
             {
@@ -128,7 +126,7 @@ public sealed class XfaNoticeViewModelTests : IDisposable
         var toasts = new ToastService();
         var titles = new List<string>();
         toasts.ToastRequested += (_, e) => titles.Add(e.Message);
-        var notice = Create(new FakeHost { PdfCoreDocument = document }, toasts);
+        var notice = Create(Open(document), toasts);
 
         notice.RefreshXfaNotice();
 
@@ -139,7 +137,7 @@ public sealed class XfaNoticeViewModelTests : IDisposable
     [FixedAvaloniaFact]
     public void Clear_ResetsEveryFlag()
     {
-        var notice = Create(new FakeHost { PdfCoreDocument = DynamicXfaDocument() });
+        var notice = Create(Open(DynamicXfaDocument()));
         notice.RefreshXfaNotice();
 
         notice.ClearXfaNotice();
@@ -156,7 +154,7 @@ public sealed class XfaNoticeViewModelTests : IDisposable
         var toasts = new ToastService();
         var shown = 0;
         toasts.ToastRequested += (_, _) => shown++;
-        var notice = Create(new FakeHost(), toasts);
+        var notice = Create(Open(null), toasts);
 
         notice.ReportCertificationRemovals(null);
         notice.ReportCertificationRemovals(Array.Empty<string>());

@@ -9,7 +9,7 @@ using Excise.Core.Encryption;
 
 namespace Excise.App.ViewModels;
 
-internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelectionHost
+internal partial class MainWindowViewModel : IAnnotationSelectionHost
 {
     /// <inheritdoc cref="StickyNoteActions.DefaultStickyNoteCardWidth"/>
     internal const double DefaultStickyNoteCardWidth = StickyNoteActions.DefaultStickyNoteCardWidth;
@@ -274,22 +274,6 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// <summary>Re-raises the sticky notes' property changes under the same names.</summary>
     private void OnStickyNotesPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         => this.RaisePropertyChanged(e.PropertyName);
-
-    bool IAnnotationHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
-        EnsureDocumentPermission(action, actionDescription);
-
-    void IAnnotationHost.MarkAnnotationEdited() => AnnotationEdits.MarkEdited();
-
-    void IAnnotationHost.RecordAnnotationAdd(string description, int pageNumber, PdfAnnotation added, Func<PdfAnnotation> reAdd) =>
-        AnnotationEdits.RecordAdd(description, pageNumber, added, reAdd);
-
-    void IAnnotationHost.AdjustAnnotationBookkeeping(int delta) => AnnotationEdits.Adjust(delta);
-
-    Task IAnnotationHost.RefreshAfterDocumentMutationAsync() => RefreshAfterDocumentMutationAsync();
-
-    void IAnnotationHost.RefreshAnnotationInventory() => RefreshAnnotationInventory();
-
-    void IAnnotationHost.DisarmStickyNoteTool() => IsStickyNoteToolActive = false;
 
     /// <summary>
     /// The viewer finished a text selection: record its area, line rectangles and text, and

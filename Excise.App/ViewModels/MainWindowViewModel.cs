@@ -22,7 +22,7 @@ using Excise.Core.Signatures;
 
 namespace Excise.App.ViewModels;
 
-internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageImageExportHost, IPageImageCopyHost, ITextCopyHost
+internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageImageExportHost, IPageImageCopyHost
 {
     internal const int DefaultViewerRenderDpi = 120;
 
@@ -144,11 +144,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             _logger, Search, RedactionWorkflow, _toastService, this, Lifecycle, _uiThread);
         RedactionReview.PropertyChanged += OnRedactionReviewPropertyChanged;
         ConstructEditingOwners(
-            annotationWorkflow, memoryReclaimer, filePicker, annotationClipboard);
+            annotationWorkflow, memoryReclaimer, filePicker);
         ConstructHostOwners(
             windowHost, clipboard, imageClipboard, settingsStore, recentFilesList, bookmarkStore,
             signatureStore, installedCertificates, knownCertificates, dialogPresenter,
             signatureWorkflowService, pageOrganizationWorkflow, imageExportWorkflow, printWorkflow);
+        ConstructAnnotationOwners(annotationClipboard, signatureStore, installedCertificates, signatureWorkflowService);
         ConstructAssistant(languageModels, secretStore);
         ConstructDocumentAndToolOwners();
         WireDocumentReactions();
@@ -202,9 +203,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         };
         Typewriter = new TypewriterActions(_logger, _toastService, _history, FileState, TypewriterStyle, this, Lifecycle);
         Typewriter.PropertyChanged += OnTypewriterPropertyChanged;
-        XfaNotice = new XfaNoticeViewModel(_logger, _documentService, _toastService, this, Lifecycle);
+        XfaNotice = new XfaNoticeViewModel(_logger, _documentService, _toastService, Document, Lifecycle);
         XfaNotice.PropertyChanged += OnXfaNoticePropertyChanged;
-        Permissions = new DocumentPermissionGate(_logger, _documentService, _toastService, this);
+        Permissions = new DocumentPermissionGate(_logger, _documentService, _toastService, Document);
         Permissions.PropertyChanged += OnPermissionsPropertyChanged;
         // #2088: pending marks are redactions under review, so they force the extended view.
         RedactionWorkflow.PropertyChanged += (_, e) =>
@@ -222,13 +223,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     [MemberNotNull(
         nameof(_annotationWorkflow), nameof(_thumbnailSession), nameof(PageSelection), nameof(EditingState),
         nameof(_memoryReclaimer), nameof(_filePicker), nameof(OutgoingCopies), nameof(Security),
-        nameof(AttachmentsPane), nameof(FormFields), nameof(AnnotationTools), nameof(StickyNotes),
-        nameof(_saver), nameof(Annotations), nameof(AnnotationSelection), nameof(Placing))]
+        nameof(AttachmentsPane), nameof(FormFields), nameof(AnnotationTools),
+        nameof(_saver), nameof(Placing))]
     private void ConstructEditingOwners(
         AnnotationWorkflowService annotationWorkflow,
         ReleasedMemoryReclaimer memoryReclaimer,
-        IFilePicker filePicker,
-        IAnnotationClipboard annotationClipboard)
+        IFilePicker filePicker)
     {
         _annotationWorkflow = annotationWorkflow;
         _thumbnailSession = new ThumbnailSidebarSession(_logger, _uiThread);
@@ -254,35 +254,18 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
         AnnotationTools = new AnnotationToolModes(PageTool, this);
         AnnotationTools.PropertyChanged += OnAnnotationToolsPropertyChanged;
-        StickyNotes = new StickyNoteActions(
-            _logger, _documentService, _annotationWorkflow, _toastService, _history, this);
-        StickyNotes.PropertyChanged += OnStickyNotesPropertyChanged;
-        // #2381: an open note's text first, then the typed text, as before (#1788, #1989).
         _saver = new DocumentSaver(_documentService, _logger);
-        _saver.Register(StickyNotes);
-        Annotations = new AnnotationActions(
-            _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, this);
-        Annotations.PropertyChanged += OnAnnotationsPropertyChanged;
-        // #2455: a text box still being typed is written before the typed text is flattened.
-        _saver.Register(Annotations);
-        AnnotationSelection = new AnnotationSelectionActions(
-            _logger, _documentService, Annotations,
-            annotationClipboard ?? throw new ArgumentNullException(nameof(annotationClipboard)),
-            _toastService, _history, this, this);
-        AnnotationSelection.PropertyChanged += (_, _) => RaiseAnnotationSelection();
         Placing = new PlacementActions(_documentService, Lifecycle);
         Placing.PropertyChanged += OnPlacingPropertyChanged;
-        _saver.Register(Placing);
-        _saver.Register(Typewriter);
     }
 
     [MemberNotNull(
-        nameof(_windowHost), nameof(_dialogs), nameof(Signatures), nameof(QuickMarks), nameof(_settingsStore),
-        nameof(Certificates), nameof(SignatureNotice), nameof(SignedFileContents), nameof(CertificateSigning), nameof(_recentFilesList),
+        nameof(_windowHost), nameof(_dialogs), nameof(_settingsStore),
+        nameof(Certificates), nameof(SignatureNotice), nameof(SignedFileContents), nameof(_recentFilesList),
         nameof(Printing), nameof(PageImageExport), nameof(PageImageCopy), nameof(Links), nameof(Help),
         nameof(CopyHistory), nameof(TextCopy), nameof(CommentsPane), nameof(HiddenContent),
         nameof(AnnotationInventory), nameof(Navigation), nameof(PageLayout), nameof(BookmarksPane), nameof(PageOrganization),
-        nameof(PageCrop), nameof(PictureDrop), nameof(FocusPageBoxCommand), nameof(AttachedInvoice))]
+        nameof(PageCrop), nameof(FocusPageBoxCommand), nameof(AttachedInvoice))]
     private void ConstructHostOwners(
         IWindowHost windowHost,
         ITextClipboard clipboard,
@@ -302,9 +285,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
         _dialogs = dialogPresenter ?? throw new ArgumentNullException(nameof(dialogPresenter));
         ArgumentNullException.ThrowIfNull(signatureStore);
-        Signatures = new SignatureActions(
-            _logger, _documentService, signatureStore, _filePicker, _dialogs, _toastService, _history, this, this, ContextMenu);
-        QuickMarks = new QuickMarkActions(_logger, _documentService, _toastService, this, this);
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         Certificates = new CertificateActions(
             _logger, knownCertificates ?? throw new ArgumentNullException(nameof(knownCertificates)),
@@ -315,11 +295,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         SignatureNotice.PropertyChanged += OnSignatureNoticePropertyChanged;
         SignedFileContents = new SignedFileContentActions(
             _logger, signatureWorkflowService, _filePicker, _dialogService, _toastService);
-        CertificateSigning = new CertificateSigningActions(
-            _logger, _documentService, signatureWorkflowService, signatureStore,
-            installedCertificates,
-            _filePicker, _dialogs, _dialogService, _toastService, _settingsStore, FileState, SignatureNotice,
-            Signatures.MakePictureAsync, Certificates, this);
         _recentFilesList = recentFilesList ?? throw new ArgumentNullException(nameof(recentFilesList));
         Printing = new PrintActions(
             _logger, _documentService, printWorkflow ?? throw new ArgumentNullException(nameof(printWorkflow)),
@@ -332,13 +307,15 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         PageImageCopy = new PageImageCopyActions(
             _logger, _documentService, imageClipboard ?? throw new ArgumentNullException(nameof(imageClipboard)),
             Permissions, OutgoingCopies, _toastService, this);
+        Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
+        Navigation.PropertyChanged += OnNavigationPropertyChanged;
         Links = new LinkActions(_logger, _dialogService);
         Links.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(StatusBarText));
         Help = new HelpActions(_logger, _dialogs);
         CopyHistory = new CopyHistoryViewModel(Lifecycle, entry => TextCopy!.CopyAgainAsync(entry));
         TextCopy = new TextCopyActions(
             _logger, _documentService, _textExtractionService,
-            clipboard, _toastService, Permissions, CopyHistory, TextSelection, this);
+            clipboard, _toastService, Permissions, CopyHistory, TextSelection, Document, Navigation);
         CommentsPane = new CommentsPaneViewModel(
             _logger, _documentService, _annotationWorkflow, clipboard, _toastService, this, Lifecycle);
         CommentsPane.PropertyChanged += OnCommentsPanePropertyChanged;
@@ -354,17 +331,59 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             nameof(AnnotationInventory.HasSignaturePictures) => nameof(CanSaveFlattenedCopy),
             _ => nameof(RedactAnnotationNotice),
         });
-        Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
-        Navigation.PropertyChanged += OnNavigationPropertyChanged;
         PageLayout = new PageLayoutActions(_viewportSession, Navigation);
         PageLayout.PropertyChanged += OnPageLayoutPropertyChanged;
-        BookmarksPane = new BookmarksPaneViewModel(bookmarkStore, _toastService, this, Lifecycle);
+        BookmarksPane = new BookmarksPaneViewModel(bookmarkStore, _toastService, Document, Navigation, Lifecycle);
         BookmarksPane.PropertyChanged += OnBookmarksPanePropertyChanged;
         PageOrganization = new PageOrganizationViewModel(
             _logger, _documentService, pageOrganizationWorkflow, _dialogService, _toastService, _history, OutgoingCopies, this);
         PageCrop = new PageCropActions(_logger, _documentService, _toastService, _history, this);
-        PictureDrop = new PictureDropActions(_logger, _documentService, _annotationWorkflow, Signatures, _toastService, _history, this, this, this);
         FocusPageBoxCommand = ReactiveCommand.Create(FocusPageBox);
+    }
+
+    /// <summary>The tools that write comments, signatures and pictures, on top of what every such edit shares.</summary>
+    [MemberNotNull(
+        nameof(StickyNotes), nameof(Annotations), nameof(AnnotationSelection), nameof(Signatures),
+        nameof(QuickMarks), nameof(CertificateSigning), nameof(PictureDrop))]
+    private void ConstructAnnotationOwners(
+        IAnnotationClipboard annotationClipboard,
+        SignatureStore signatureStore,
+        IInstalledCertificates installedCertificates,
+        SignatureVerificationWorkflowService signatureWorkflowService)
+    {
+        Thumbnails = new DocumentThumbnails(_thumbnailSession, PageSelection, Navigation);
+        DocumentReload = new DocumentReloadActions(
+            Document, _documentService, Navigation, Thumbnails, _textIndexSession, AnnotationInventory,
+            RedactionWorkflow, SignatureNotice, this);
+        AnnotationEdits = new AnnotationEdits(
+            Document, _documentService, _history, TextSelection, AnnotationInventory, DocumentReload,
+            Permissions, Navigation, AnnotationTools);
+        StickyNotes = new StickyNoteActions(
+            _logger, _documentService, _annotationWorkflow, _toastService, _history, AnnotationEdits);
+        StickyNotes.PropertyChanged += OnStickyNotesPropertyChanged;
+        // #2381: an open note's text first, then the typed text, as before (#1788, #1989).
+        _saver.Register(StickyNotes);
+        Annotations = new AnnotationActions(
+            _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, AnnotationEdits);
+        Annotations.PropertyChanged += OnAnnotationsPropertyChanged;
+        // #2455: a text box still being typed is written before the typed text is flattened.
+        _saver.Register(Annotations);
+        _saver.Register(Placing);
+        _saver.Register(Typewriter);
+        AnnotationSelection = new AnnotationSelectionActions(
+            _logger, _documentService, Annotations,
+            annotationClipboard ?? throw new ArgumentNullException(nameof(annotationClipboard)),
+            _toastService, _history, AnnotationEdits, this);
+        AnnotationSelection.PropertyChanged += (_, _) => RaiseAnnotationSelection();
+        Signatures = new SignatureActions(
+            _logger, _documentService, signatureStore, _filePicker, _dialogs, _toastService, _history, AnnotationEdits, this, ContextMenu);
+        QuickMarks = new QuickMarkActions(_logger, _documentService, _toastService, AnnotationEdits, this);
+        CertificateSigning = new CertificateSigningActions(
+            _logger, _documentService, signatureWorkflowService, signatureStore,
+            installedCertificates,
+            _filePicker, _dialogs, _dialogService, _toastService, _settingsStore, FileState, SignatureNotice,
+            Signatures.MakePictureAsync, Certificates, this);
+        PictureDrop = new PictureDropActions(_logger, _documentService, _annotationWorkflow, Signatures, _toastService, _history, AnnotationEdits, this, this);
     }
 
     /// <summary>The helpers that work on the open document, the active tool and other owners, not on this view-model.</summary>
@@ -373,12 +392,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         RepairNotice = new RepairNoticeViewModel(Document);
         FormScriptsNotice = new FormScriptsNoticeViewModel(_logger, Document, FormFields);
         FilePicker = new DocumentFilePicker(_filePicker);
-        Thumbnails = new DocumentThumbnails(_thumbnailSession, PageSelection, Navigation);
         WriteBack = new WriteBackActions(_logger, Document, EditingState, _dialogService, _toastService);
         ReadingPlace = new ReadingPlaceActions(_logger, Document, Navigation, _settingsStore, WriteBack);
-        DocumentReload = new DocumentReloadActions(
-            Document, _documentService, Navigation, Thumbnails, _textIndexSession, AnnotationInventory,
-            RedactionWorkflow, SignatureNotice, this);
         PageTyping = new PageTyping(AnnotationTools, Annotations, Placing, StickyNotes);
         AnnotationGestures = new AnnotationGestureActions(
             TextSelection, PageTool, AnnotationTools, Annotations, StickyNotes, Placing, TextCopy, Permissions);
@@ -386,8 +401,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         ClipboardEdit = new ClipboardEditActions(
             _logger, Document, TextSelection, AnnotationSelection, TextCopy, ContextMenu, PageTool, AnnotationTools);
         ClipboardEdit.PropertyChanged += OnClipboardEditPropertyChanged;
-        AnnotationEdits = new AnnotationEdits(
-            Document, _documentService, _history, TextSelection, AnnotationInventory, DocumentReload);
         FormsData = new FormsDataActions(
             _logger, _documentService, _filePicker, OutgoingCopies, _history, FileState, AnnotationEdits,
             _dialogService, _toastService, this);
@@ -1028,10 +1041,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     /// <summary>The Copy History pane (#2540); XAML binds to it directly.</summary>
     public CopyHistoryViewModel CopyHistory { get; private set; }
-
-    string ITextCopyHost.CurrentFilePath => Document.WorkingPath;
-
-    int ITextCopyHost.CurrentPageIndex => CurrentPageIndex;
 
     public string OperationStatus
     {

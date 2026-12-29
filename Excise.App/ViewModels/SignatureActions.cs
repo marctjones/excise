@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 
-/// <summary>What <see cref="SignatureActions"/> needs from the window beyond <see cref="IAnnotationHost"/>.</summary>
+/// <summary>What <see cref="SignatureActions"/> needs from the window.</summary>
 internal interface ISignatureHost
 {
     /// <summary>Open the click-to-place frame, on the page shown unless one is named.</summary>
