@@ -279,7 +279,7 @@ A form can stop calculating without its hidden fields or scripts, and the copy h
 
 - **Boxes and marks** lists every dark box and redaction mark in page order, with the text that can still be read there.
 - Text in italics with a question mark is only a guess: a word that fits the gap, or how many characters would. Nothing was read there.
-- **Show recovered text in its boxes** puts the text that was read into its box on the page, in a green frame.
+- **Show recovered text in its boxes** puts the text that was read into its box on the page, on solid green. On a green page it is blue.
 - **Mark boxes that have guesses** puts a tag such as "3 words fit" beside a box. The box stays black. Choose the tag, or the line in the list, to see the words and what speaks for each.
 - Choose a word to try it in the box. **My Pick** and **Rule Out** mark a word in the list while the document is open. Nothing of this is saved or changes the document.
 - **Not under a box** lists other text that the page does not show, such as an earlier version of the file or a comment.

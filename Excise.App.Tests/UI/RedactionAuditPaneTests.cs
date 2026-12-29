@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Themes.Fluent2;
@@ -331,6 +332,9 @@ public sealed class RedactionAuditPaneTests : IDisposable
         var layer = Layer()!;
         var tag = layer.Notes.Single(n => n.Note.Kind == PageMarkNoteKind.Tag);
         tag.Target.Top.Should().Be(tag.Box.Bottom, "the box itself stays visible");
+        var read = layer.Notes.Single(n => n.Note.Kind == PageMarkNoteKind.Read);
+        (await UiWait.UntilAsync(() => layer.Page != null, window)).Should().BeTrue();
+        layer.ColorsAt(read.Box).Should().Be(ReadTextColors.On(Colors.White), "the page around the box is white, not the box");
         var at = layer.TranslatePoint(tag.Target.Center, window)!.Value;
         window.MouseMove(at);
         ToolTip.GetTip(viewer).Should().Be("A guess: words that fit here. Nothing was read from the file.");

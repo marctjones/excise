@@ -11,7 +11,7 @@ semantic versioning.
 - **`excise unredact` suggests words from text that looks cut.** When someone removed a word from a link address, a script, an internal name or an attached data file and left the rest, the report shows the place and, where it can, the missing word. The suggestions come from the file itself and from the names JavaScript and Acrobat use. Each is a guess. The exit status changes, to 4, only when a suggested word also fits a black box.
 - **`excise unredact` finds its own words to test.** It tries the words and names of the redacted file itself against each gap, and with `--words-from` those of other PDFs, saved articles (text or HTML) and word lists, or a folder of them. Names that are in several files come first, and the report says where each was found. A word that fits is still a guess, and the report says so. Nothing is downloaded, and `--dictionary` works as before.
 
-- **Review Redactions shows its results on the page.** Text that was read from the file can appear in its box, in a green frame. A box with guesses stays black and gets a tag such as "3 words fit", which opens the words and what speaks for each. A word can be tried in the box, where it is slanted and has a question mark. Both are off until you tick them, and nothing is saved.
+- **Review Redactions shows its results on the page.** Text that was read from the file can appear in its box, on solid green (blue on a green page). A box with guesses stays black and gets a tag such as "3 words fit", which opens the words and what speaks for each. A word can be tried in the box, where it is slanted and has a question mark. Both are off until you tick them, and nothing is saved.
 
 ### Changed
 

@@ -78,6 +78,7 @@
                                                                      Height="{Binding DisplayHeight}" />
                                         <!-- What a host shows at boxes of the page. -->
                                         <controls:MarkNoteLayer Notes="{Binding MarkNotes}"
+                                                                Page="{Binding Bitmap}"
                                                                 Width="{Binding DisplayWidth}"
                                                                 Height="{Binding DisplayHeight}" />
                                         <!-- Text-selection highlight overlay (#815): one

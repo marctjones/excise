@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Avalonia.Media.Imaging;
 using Excise.Core.Document;
 
 namespace Excise.Avalonia.Controls;
@@ -119,8 +120,11 @@ internal sealed class MarkNoteLayer : Control
         AvaloniaProperty.RegisterDirect<MarkNoteLayer, IReadOnlyList<PlacedMarkNote>>(
             nameof(Notes), o => o.Notes, (o, v) => o.Notes = v);
 
+    /// <summary>The page as drawn, for colors that stand out from it. Its place is the slot's.</summary>
+    public static readonly StyledProperty<WriteableBitmap?> PageProperty =
+        AvaloniaProperty.Register<MarkNoteLayer, WriteableBitmap?>(nameof(Page));
+
     private static readonly IImmutableSolidColorBrush Amber = new ImmutableSolidColorBrush(Color.FromRgb(0xFF, 0xF1, 0xCC));
-    private static readonly IPen ReadEdge = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromRgb(0x1B, 0x7F, 0x3B)), 2);
     private static readonly IPen GuessEdge = new ImmutablePen(
         new ImmutableSolidColorBrush(Color.FromRgb(0xB3, 0x6B, 0x00)), 1.5, new ImmutableDashStyle([3, 2], 0));
 
@@ -129,7 +133,7 @@ internal sealed class MarkNoteLayer : Control
     static MarkNoteLayer()
     {
         IsHitTestVisibleProperty.OverrideDefaultValue<MarkNoteLayer>(false);
-        AffectsRender<MarkNoteLayer>(NotesProperty);
+        AffectsRender<MarkNoteLayer>(NotesProperty, PageProperty);
     }
 
     public IReadOnlyList<PlacedMarkNote> Notes
@@ -138,18 +142,36 @@ internal sealed class MarkNoteLayer : Control
         set => SetAndRaise(NotesProperty, ref _notes, value ?? []);
     }
 
+    public WriteableBitmap? Page
+    {
+        get => GetValue(PageProperty);
+        set => SetValue(PageProperty, value);
+    }
+
     public override void Render(DrawingContext context)
     {
         foreach (var (note, box, target, text) in _notes)
         {
-            var isRead = note.Kind == PageMarkNoteKind.Read;
-            var edge = isRead ? ReadEdge : GuessEdge;
-            if (note.Kind == PageMarkNoteKind.Tag)
-                context.DrawRectangle(null, edge, box);
-            context.DrawRectangle(isRead ? Brushes.White : Amber, edge, target);
+            if (note.Kind == PageMarkNoteKind.Read)
+            {
+                var colors = ColorsAt(box);
+                // A little larger than the box, whose own edge would show around it.
+                context.DrawRectangle(colors.Fill, colors.Edge, target.Inflate(1));
+                text.SetForegroundBrush(colors.Text);
+            }
+            else
+            {
+                if (note.Kind == PageMarkNoteKind.Tag)
+                    context.DrawRectangle(null, GuessEdge, box);
+                context.DrawRectangle(Amber, GuessEdge, target);
+            }
             context.DrawText(text, new Point(
                 note.Kind == PageMarkNoteKind.Tag ? target.X + (target.Width - text.Width) / 2 : target.X + 1,
                 target.Y + Math.Max(0, (target.Height - text.Height) / 2)));
         }
     }
+
+    internal ReadTextColors ColorsAt(Rect box) => ReadTextColors.On(DataContext is PdfPageSlot slot
+        ? ReadTextColors.Around(Page, new Rect(slot.TileDisplayX, slot.TileDisplayY, slot.TileDisplayWidth, slot.TileDisplayHeight), box)
+        : Colors.White);
 }

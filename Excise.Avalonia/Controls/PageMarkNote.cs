@@ -5,7 +5,7 @@ namespace Excise.Avalonia.Controls;
 /// <summary>What a <see cref="PageMarkNote"/> says about its place.</summary>
 public enum PageMarkNoteKind
 {
-    /// <summary>The text was read from the file. It is drawn in its place, in a solid green frame.</summary>
+    /// <summary>The text was read from the file. It is drawn in its place, on a solid color that stands out from the page: green, or blue on a green page.</summary>
     Read,
 
     /// <summary>Something could fit here. The place stays as the page draws it, with a tag below it that can be clicked.</summary>
