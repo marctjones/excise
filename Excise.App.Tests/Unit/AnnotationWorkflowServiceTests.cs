@@ -24,8 +24,7 @@ public sealed class AnnotationWorkflowServiceTests : IDisposable
         var documentService = CreateLoadedDocumentService(sourcePath);
         var workflow = CreateWorkflow(documentService);
 
-        var annotation = workflow.AddRect(new AnnotationRectRequest(
-            AnnotationRectKind.TextNote,
+        var annotation = workflow.AddRect(new StickyNoteRequest(
             1,
             new PdfRectangle(72, 700, 108, 736),
             "Review note")).Annotation;
@@ -47,8 +46,8 @@ public sealed class AnnotationWorkflowServiceTests : IDisposable
         var documentService = CreateLoadedDocumentService(sourcePath);
         var workflow = CreateWorkflow(documentService);
 
-        var annotation = workflow.AddRect(new AnnotationRectRequest(
-            AnnotationRectKind.Highlight,
+        var annotation = workflow.AddRect(new TextMarkupRequest(
+            TextMarkupKind.Highlight,
             1,
             new PdfRectangle(100, 650, 260, 670),
             "Review highlight")).Annotation;
@@ -68,8 +67,7 @@ public sealed class AnnotationWorkflowServiceTests : IDisposable
         var documentService = new PdfDocumentService(NullLogger<PdfDocumentService>.Instance);
         var workflow = CreateWorkflow(documentService);
 
-        var act = () => workflow.AddRect(new AnnotationRectRequest(
-            AnnotationRectKind.TextNote,
+        var act = () => workflow.AddRect(new StickyNoteRequest(
             1,
             new PdfRectangle(72, 700, 108, 736),
             "Review note"));
@@ -145,8 +143,8 @@ public sealed class AnnotationWorkflowServiceTests : IDisposable
         var sourcePath = CreateBlankPdf("underline-source.pdf");
         var documentService = CreateLoadedDocumentService(sourcePath);
         var workflow = CreateWorkflow(documentService);
-        var request = new AnnotationRectRequest(
-            AnnotationRectKind.Underline,
+        var request = new TextMarkupRequest(
+            TextMarkupKind.Underline,
             1,
             new PdfRectangle(72, 600, 220, 620),
             "Important clause");

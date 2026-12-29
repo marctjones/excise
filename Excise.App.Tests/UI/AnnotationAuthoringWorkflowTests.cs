@@ -101,13 +101,11 @@ public class AnnotationAuthoringWorkflowTests : IDisposable
         var workflow = new AnnotationWorkflowService(
             documentService, NullLogger<AnnotationWorkflowService>.Instance);
 
-        workflow.AddRect(new AnnotationRectRequest(
-            AnnotationRectKind.Square,
+        workflow.AddRect(new SquareRequest(
             1,
             new PdfRectangle(100, 500, 300, 600),
             "Square note"));
-        workflow.AddRect(new AnnotationRectRequest(
-            AnnotationRectKind.Circle,
+        workflow.AddRect(new CircleRequest(
             1,
             new PdfRectangle(360, 300, 440, 360),
             "Circle note"));
@@ -135,8 +133,7 @@ public class AnnotationAuthoringWorkflowTests : IDisposable
         var workflow = new AnnotationWorkflowService(
             documentService, NullLogger<AnnotationWorkflowService>.Instance);
 
-        workflow.AddRect(new AnnotationRectRequest(
-            AnnotationRectKind.FreeText,
+        workflow.AddRect(new TextBoxRequest(
             1,
             new PdfRectangle(100, 500, 400, 560),
             "Review this box",

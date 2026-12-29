@@ -345,8 +345,8 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
     /// <summary>Creates the note a new card was typed for, undoable as one add.</summary>
     private void AddNote(StickyNotePopupViewModel popup, string contents, bool open)
     {
-        var request = new AnnotationRectRequest(
-            AnnotationRectKind.TextNote, popup.PageNumber, popup.Rect, contents,
+        var request = new StickyNoteRequest(
+            popup.PageNumber, popup.Rect, contents,
             Open: open, PopupRect: popup.DisplayRect);
         var result = _annotationWorkflow.AddRect(request);
         _host.MarkAnnotationEdited();

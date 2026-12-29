@@ -55,11 +55,7 @@ internal sealed class NoteAnnotationActions
                 pageNumber = selectionPageNumber;
 
             await _support.CommitRectAnnotationAsync(
-                new AnnotationRectRequest(
-                    AnnotationRectKind.TextNote,
-                    pageNumber,
-                    contentRect,
-                    contents.Trim()),
+                new StickyNoteRequest(pageNumber, contentRect, contents.Trim()),
                 Strings.StickyNote);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)

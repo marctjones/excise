@@ -95,6 +95,24 @@ public static class RecoveryScanner
         byte[]? pdfBytes = null,
         RecoveryScanOptions? options = null)
     {
+        ScanWithHits(document, builder, cancellationToken, dictionary, pdfBytes, options);
+        return builder;
+    }
+
+    /// <summary>What two channels found, as they found it: more than a report keeps, such as text the reader can already see.</summary>
+    internal sealed record ScanHits(
+        IReadOnlyList<HiddenTextRecord> HiddenText,
+        IReadOnlyList<CarrierTextRecovery.CarrierText> Carriers);
+
+    /// <summary><see cref="ScanInto"/>, for a caller that also lists what the hidden text and carrier channels found.</summary>
+    internal static ScanHits ScanWithHits(
+        PdfDocument document,
+        RecoveryReportBuilder builder,
+        CancellationToken cancellationToken,
+        IReadOnlyList<string>? dictionary,
+        byte[]? pdfBytes,
+        RecoveryScanOptions? options)
+    {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(builder);
         options ??= RecoveryScanOptions.Default;
@@ -104,10 +122,11 @@ public static class RecoveryScanner
         var marks = RedactionMarkDetector.Detect(document, steps.Next(5));
         builder.AddMarks(marks);
 
-        AddHiddenText(document, builder, cancellationToken, steps.Next(25));
+        var hiddenText = AddHiddenText(document, builder, cancellationToken, steps.Next(25));
         AddMarkRegionText(document, marks, builder, cancellationToken, steps.Next(2));
         steps.Next(50);
-        var visibleCarrierText = AddCarriers(document, builder, cancellationToken);
+        var carriers = CarrierTextRecovery.Scan(document, cancellationToken);
+        var visibleCarrierText = AddCarriers(carriers, builder, cancellationToken);
         AddMarkedContent(document, builder, cancellationToken, steps.Next(2));
         AddCoveredContent(document, builder, cancellationToken, options, steps.Next(1));
         steps.Next(3);
@@ -126,7 +145,7 @@ public static class RecoveryScanner
         builder.ChannelSkipped(Channels.OcrDifferential,
             RecoveryChannelTiers.DeferralReason(Channels.OcrDifferential));
 
-        return builder;
+        return new ScanHits(hiddenText, carriers);
     }
 
     /// <summary>
@@ -224,13 +243,15 @@ public static class RecoveryScanner
         }
     }
 
-    private static void AddHiddenText(
+    private static List<HiddenTextRecord> AddHiddenText(
         PdfDocument document, RecoveryReportBuilder builder, CancellationToken cancellationToken, Action<int> beforePage)
     {
         builder.ChannelRan(Channels.HiddenText);
+        var hits = new List<HiddenTextRecord>();
         foreach (var hit in HiddenTextDetector.ScanForAudit(document, beforePage))
         {
             cancellationToken.ThrowIfCancellationRequested();
+            hits.Add(hit);
             builder.AddFinding(
                 RecoveredFinding.Certain(
                     Channels.HiddenText, hit.HiddenBy, hit.Text,
@@ -239,6 +260,7 @@ public static class RecoveryScanner
                 // hint keeps the link exact instead of re-deriving it.
                 hit.ObstructionBox);
         }
+        return hits;
     }
 
     /// <summary>
@@ -266,15 +288,15 @@ public static class RecoveryScanner
     }
 
     /// <summary>
-    /// Runs the carrier scan and returns the values it judged ALREADY VISIBLE to
+    /// Reports what the carrier scan found and returns the values it judged ALREADY VISIBLE to
     /// a reader, so a later channel does not report the same string as hidden.
     /// </summary>
     private static HashSet<string> AddCarriers(
-        PdfDocument document, RecoveryReportBuilder builder, CancellationToken cancellationToken)
+        IReadOnlyList<CarrierTextRecovery.CarrierText> carriers, RecoveryReportBuilder builder, CancellationToken cancellationToken)
     {
         var visible = new HashSet<string>(StringComparer.Ordinal);
         builder.ChannelRan(Channels.Carrier);
-        foreach (var carrier in CarrierTextRecovery.Scan(document, cancellationToken))
+        foreach (var carrier in carriers)
         {
             cancellationToken.ThrowIfCancellationRequested();
             // Its own channel reports it, with the enclosed glyphs' location.

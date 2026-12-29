@@ -115,8 +115,7 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
             return;
 
         await _support.CommitRectAnnotationAsync(
-            new AnnotationRectRequest(
-                AnnotationRectKind.FreeText,
+            new TextBoxRequest(
                 pageNumber,
                 FitFreeTextRect(rect, contents.Trim()),
                 contents.Trim(),
@@ -148,8 +147,7 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
         var used = size;
         return new PlacementRequest(Strings.Text2, SignaturePictures.ToPreview(sample.GetPage(1)), width, height,
             (page, rect) => _ = _support.CommitRectAnnotationAsync(
-                new AnnotationRectRequest(
-                    AnnotationRectKind.FreeText, page, rect, text, text, FontSize: used, KeepUpright: true),
+                new TextBoxRequest(page, rect, text, FontSize: used, KeepUpright: true),
                 Strings.Text2))
         {
             SizeUsed = (placed, _) => _placedTextSize = used = size * placed / width,
@@ -183,8 +181,8 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
 
         try
         {
-            var result = _support.Workflow.AddRect(new AnnotationRectRequest(
-                AnnotationRectKind.FreeText, editor.PageNumber, FitFreeTextRect(editor.Rect, editor.Text.Trim()),
+            var result = _support.Workflow.AddRect(new TextBoxRequest(
+                editor.PageNumber, FitFreeTextRect(editor.Rect, editor.Text.Trim()),
                 editor.Text.Trim(), FontSize: DefaultFreeTextFontSize));
             _support.Host.MarkAnnotationEdited();
             _support.Host.RecordAnnotationAdd(

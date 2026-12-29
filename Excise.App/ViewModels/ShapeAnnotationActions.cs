@@ -40,9 +40,8 @@ internal sealed class ShapeAnnotationActions
     /// in the saved file and never appears on screen.
     /// </summary>
     private async Task AddShapeFromDragAsync(
-        string kind,
         string name,
-        AnnotationRectKind annotationKind)
+        Func<int, PdfRectangle, AnnotationRectRequest> request)
     {
         if (!_support.Documents.IsDocumentLoaded)
             return;
@@ -60,15 +59,15 @@ internal sealed class ShapeAnnotationActions
         }
 
         await _support.CommitRectAnnotationAsync(
-            new AnnotationRectRequest(annotationKind, pageNumber, contentRect, kind),
+            request(pageNumber, contentRect),
             name);
     }
 
     public Task AddSquareAnnotationFromDragAsync() =>
-        AddShapeFromDragAsync("Square", Strings.Square, AnnotationRectKind.Square);
+        AddShapeFromDragAsync(Strings.Square, (page, rect) => new SquareRequest(page, rect, "Square"));
 
     public Task AddCircleAnnotationFromDragAsync() =>
-        AddShapeFromDragAsync("Circle", Strings.Circle, AnnotationRectKind.Circle);
+        AddShapeFromDragAsync(Strings.Circle, (page, rect) => new CircleRequest(page, rect, "Circle"));
 
     /// <summary>
     /// Shape annotations (#912) come from a DRAG. Until #1792's follow-up this
