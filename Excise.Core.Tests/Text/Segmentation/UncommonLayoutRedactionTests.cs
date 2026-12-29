@@ -119,18 +119,25 @@ public class UncommonLayoutRedactionTests
         report.IsCleanSuccess.Should().BeFalse("the phrase is still on the page");
     }
 
-    [Fact]
-    public void TextThatCannotBeRemoved_IsReportedAsUnverified()
+    [Theory]
+    [InlineData("/a /b", "ET\n", "")]
+    [InlineData("/a /b", "", " ET")]
+    [InlineData("", "ET\n", "")]
+    [InlineData("3", "ET\n", "")]
+    public void TextShownWithSpacingThatIsNoNumber_IsRemoved_AndTheTextBesideItStays(string spacing, string before, string after)
     {
-        // A " outside BT…ET whose spacing operands are names cannot be split;
-        // MuPDF draws its text all the same.
-        var (report, saved) = Redact(ContentStreamFixture.Build(
-            "BT /F1 12 Tf 14 TL 50 700 Td (Intro) Tj ET\n/F1 12 Tf /a /b (SECRETNAME) \""), "SECRETNAME");
+        // MuPDF draws the text of a " whose spacing is missing or no number, inside BT…ET or not (#2943).
+        var pdf = ContentStreamFixture.Build(
+            $"BT /F1 12 Tf 14 TL 50 700 Td (Intro) Tj {before}/F1 12 Tf {spacing} (Keep SECRETNAME here) \" (more) Tj{after}");
+        Seen(pdf).Should().Contain("KeepSECRETNAMEheremore", "control: other readers draw it");
 
-        Seen(saved).Should().Contain("SECRETNAME", "control: this is text Excise cannot remove yet");
-        report.Pages.Should().ContainSingle().Which.Outcome.Should().Be(RedactionOutcome.RemovalUnverified);
-        report.Survived.Should().Be(1);
-        report.IsCleanSuccess.Should().BeFalse();
+        foreach (var width in new[] { WidthPolicy.CollapsePreserveLayout, WidthPolicy.CloseGap })
+        {
+            var (report, saved) = Redact(pdf, "SECRETNAME", new RedactionOptions { Width = width });
+
+            AssertRemoved(report, saved, "SECRETNAME");
+            Seen(saved).Should().Contain("Intro").And.Contain("Keep").And.Contain("heremore");
+        }
     }
 
     [Theory]

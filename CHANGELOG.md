@@ -47,6 +47,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Redaction removes text that a damaged command shows** (#2943). Some damaged files show text with a command whose spacing values are missing or are not numbers. Excise found a word there, left it in the file and said so. It now removes the word and keeps the text beside it. If such a command ever can't be taken apart, all of its text goes.
 - **A no-break space no longer turns into a euro sign** (#2891) in text that Excise writes: comments, bookmarks, document titles, form fields, attachment names, and what redaction leaves of them.
 - **`PdfDocumentBuilder` in `Excise.Core` writes every part of a document where it belongs** (#2945).
   - Long labels of checkboxes and of rows in a fillable table wrap; they ran off the page. Table rows and answers taller than a page continue on the next one; the rest of the text was lost below the page. The label of a form field stays on the page of its box.

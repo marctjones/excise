@@ -112,19 +112,28 @@ internal sealed class TextObjectWriter
             _output.AddRange(Rebuilt(removal));
     }
 
-    /// <summary>A show outside every text object is split in place or left; see <see cref="TextObjectRange.Orphan"/>.</summary>
+    /// <summary>
+    /// A show outside every text object is split in place. One that can't be split goes whole, with the
+    /// text beside the match, and only what it did to the pen stays (#2943); see <see cref="TextObjectRange.Orphan"/>.
+    /// </summary>
     private void WriteOrphan(int index)
     {
         var orphan = _operations[index];
         if (_selection.At(index) is not { } removal)
+        {
             _output.Add(orphan);
-        else if (orphan.Name is "'" or "\"")
-            // #2249: written out as T* (Tw Tc) + split Tj, which is exact (§9.4.3).
-            _output.AddRange(OperandGlyphSplitter.TrySplitQuote(
-                orphan, removal.ToRemove, _ledger?.RunAdjustment(index)) ?? new[] { orphan });
+            return;
+        }
+
+        var adjustment = _ledger?.RunAdjustment(index);
+        if (OperandGlyphSplitter.TrySplit(orphan, removal.ToRemove, adjustment) is { } split)
+            _output.Add(split);
+        // #2249: written out as T* (Tw Tc) + split Tj, which is exact (§9.4.3).
+        else if (OperandGlyphSplitter.TrySplitQuote(orphan, removal.ToRemove, adjustment) is { } splitQuote)
+            _output.AddRange(splitQuote);
         else
-            _output.Add(OperandGlyphSplitter.TrySplit(
-                orphan, removal.ToRemove, _ledger?.RunAdjustment(index)) ?? orphan);
+            // Under a policy that closes gaps the advance isn't replayed: it would state the removed width.
+            new TextPen(null, _output, _notes).Skip(index, orphan, advanceMatters: _ledger == null);
     }
 
     /// <summary>

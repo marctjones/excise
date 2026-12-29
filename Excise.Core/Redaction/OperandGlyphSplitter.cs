@@ -47,7 +47,7 @@ internal static class OperandGlyphSplitter
     /// then split like any other. The line move, the leading it uses, the
     /// <c>Tw</c>/<c>Tc</c> that persist, and the pen every later operator
     /// starts from are exactly the original's. Null where <see cref="TrySplit"/>
-    /// refuses, or the operator is not a well-formed <c>'</c>/<c>"</c>.
+    /// refuses, or the operator is not a <c>'</c>/<c>"</c> with a string.
     /// Stray operands before the last one (or three) are dropped: they are
     /// not the ones drawn (#2252).
     /// </summary>
@@ -57,12 +57,7 @@ internal static class OperandGlyphSplitter
         Func<Letter, double, double?>? runAdjustment = null)
     {
         var operands = op.ExecutedOperands;
-        var operandCount = op.Name switch { "'" => 1, "\"" => 3, _ => 0 };
-        if (operandCount == 0 || operands.Count != operandCount || operands[^1] is not PdfString)
-            return null;
-        // A " whose aw/ac are not numbers has no Tw/Tc to write; Poppler and
-        // Ghostscript refuse to draw it, MuPDF draws it. Left, and reported.
-        if (op.Name == "\"" && (!operands[0].TryGetNumber(out _) || !operands[1].TryGetNumber(out _)))
+        if (op.Name is not ("'" or "\"") || operands.Count == 0 || operands[^1] is not PdfString)
             return null;
 
         var show = new ContentOperator("Tj", new[] { operands[^1] }) { BoundingBox = op.BoundingBox };
@@ -70,13 +65,25 @@ internal static class OperandGlyphSplitter
 
         var result = new List<ContentOperator>(4);
         if (op.Name == "\"")
-        {
-            result.Add(new ContentOperator("Tw", new[] { operands[0] }));
-            result.Add(new ContentOperator("Tc", new[] { operands[1] }));
-        }
+            result.AddRange(SpacingOf(op));
         result.Add(new ContentOperator("T*"));
         result.Add(split);
         return result;
+    }
+
+    /// <summary>
+    /// The <c>Tw</c> and <c>Tc</c> that a <c>"</c> sets. One that is missing or is not a number is 0,
+    /// as <see cref="ContentStreamWalker"/> and MuPDF read it; Poppler and Ghostscript refuse to draw
+    /// such an operator (#2943).
+    /// </summary>
+    internal static IEnumerable<ContentOperator> SpacingOf(ContentOperator quote)
+    {
+        var operands = quote.ExecutedOperands;
+        return [new("Tw", [Number(operands.Count >= 2 ? operands[0] : null)]),
+            new("Tc", [Number(operands.Count >= 3 ? operands[1] : null)])];
+
+        static PdfObject Number(PdfObject? operand) =>
+            operand != null && operand.TryGetNumber(out _) ? operand : new PdfInteger(0);
     }
 
     /// <param name="runAdjustment">The TJ number that replaces one contiguous

@@ -26,8 +26,8 @@ internal sealed class TextObjectRange
     /// #2166: one text-showing operator outside every <c>BT…ET</c>. It is
     /// only ever split in place: a reconstructed <c>BT…ET</c> here would reset
     /// the text matrix that later operators outside a text object draw from,
-    /// moving text nobody asked to move. A removal the split refuses is left
-    /// in place and reported by verification as still present. <c>'</c> and
+    /// moving text nobody asked to move. An operator the split refuses is
+    /// taken out whole (#2943). <c>'</c> and
     /// <c>"</c> split as their §9.4.3 equivalent sequence (#2249).
     /// </summary>
     public bool Orphan { get; init; }
