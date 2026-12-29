@@ -1,7 +1,7 @@
 {
   "version": "3.52.0",
-  "commit": "19247eb92bcb9b20cdfc66e1447fca32b04d2b22",
-  "dirty": false,
+  "commit": "0f7b1e6e00324edc6d53ff22aa5494651950870b",
+  "dirty": true,
   "date": "2026-12-29",
   "sdk": "10.0.400",
   "totals": {
@@ -12,7 +12,6 @@
     ["complexity", "ArrangeOverride", "Excise.App/Controls/PriorityToolbarPanel.cs", 15],
     ["complexity", "MeasureOverride", "Excise.App/Controls/PriorityToolbarPanel.cs", 19],
     ["complexity", ".ctor", "Excise.App/Models/InvoiceSheet.cs", 26],
-    ["complexity", "Elsewhere", "Excise.App/Models/RedactionAuditRow.cs", 11],
     ["complexity", "ToSafeFileName", "Excise.App/Services/AttachmentFileNames.cs", 14],
     ["complexity", "DescribeFailure", "Excise.App/Services/DocumentAcquirer.cs", 11],
     ["complexity", "ReplayAsync", "Excise.App/Services/EditHistoryService.cs", 12],
@@ -68,6 +67,7 @@
     ["complexity", "Excise.App.Services.Recovery.IRecoverySource.TakeSnapshot", "Excise.App/ViewModels/RecoveryActions.cs", 12],
     ["complexity", "RestoreUnsavedWorkAsync", "Excise.App/ViewModels/RecoveryActions.cs", 11],
     ["complexity", "NoteFor", "Excise.App/ViewModels/RedactionAuditPaneViewModel.cs", 12],
+    ["complexity", "Elsewhere", "Excise.App/ViewModels/RedactionAuditRow.cs", 11],
     ["complexity", "CommitStickyNotePopupAsync", "Excise.App/ViewModels/StickyNoteActions.cs", 16],
     ["complexity", "FlushOpenStickyNotePopupBeforeSave", "Excise.App/ViewModels/StickyNoteActions.cs", 16],
     ["complexity", "MoveStickyNoteAsync", "Excise.App/ViewModels/StickyNoteActions.cs", 11],
