@@ -82,20 +82,20 @@ internal static class CffParser
             reader.Seek(hdrSize);
 
             // Name INDEX (font names, we don't need them, just skip)
-            SkipIndex(ref reader);
+            reader.SkipIndex();
 
             // Top DICT INDEX — one entry per font (usually just 1)
-            var topDicts = ReadIndex(ref reader);
+            var topDicts = reader.ReadIndex();
             if (topDicts.Count == 0) return null;
             var topDict = CffDict.Read(topDicts[0]);
 
             // String INDEX — additional strings beyond the 391 standard ones.
-            var stringIndex = ReadIndex(ref reader);
+            var stringIndex = reader.ReadIndex();
 
             // Global Subr INDEX — captured (not skipped) so #1148's Type2 width
             // interpreter can follow a callgsubr; a glyph's advance can sit on
             // the stack when the width-deciding operator lives inside a subr.
-            var globalSubrs = ReadIndex(ref reader);
+            var globalSubrs = reader.ReadIndex();
 
             // CharStrings offset is a required entry in Top DICT (operator 17).
             if (!topDict.TryGetValue(17, out var csOp) || csOp.Count == 0) return null;
@@ -375,46 +375,6 @@ internal static class CffParser
         }
     }
 
-    // --- INDEX helpers ---
-
-    private static List<byte[]> ReadIndex(ref CffReader r)
-    {
-        int count = r.U16BE();
-        var result = new List<byte[]>(count);
-        if (count == 0) return result;
-
-        byte offSize = r.U8();
-        int[] offsets = new int[count + 1];
-        for (int i = 0; i <= count; i++)
-            offsets[i] = r.ReadOffset(offSize);
-
-        // Offsets only rise (CFF §5), so the items together are no larger than the font.
-        int dataStart = r.Position;
-        for (int i = 0; i < count; i++)
-            if (offsets[i] < 0 || offsets[i + 1] < offsets[i] || offsets[i + 1] - 1 > r.Data.Length - dataStart)
-                throw new System.IO.InvalidDataException("CFF INDEX offsets run past the font");
-        for (int i = 0; i < count; i++)
-        {
-            int len = offsets[i + 1] - offsets[i];
-            var buf = new byte[len];
-            Array.Copy(r.Data, dataStart + offsets[i] - 1, buf, 0, len);
-            result.Add(buf);
-        }
-        r.Seek(dataStart + offsets[count] - 1);
-        return result;
-    }
-
-    private static void SkipIndex(ref CffReader r)
-    {
-        int count = r.U16BE();
-        if (count == 0) return;
-        byte offSize = r.U8();
-        int[] offsets = new int[count + 1];
-        for (int i = 0; i <= count; i++)
-            offsets[i] = r.ReadOffset(offSize);
-        r.Seek(r.Position + offsets[count] - 1);
-    }
-
     // --- #1148: Type2 charstring advance-width interpretation ---
 
     /// <summary>
@@ -450,7 +410,7 @@ internal static class CffParser
                     {
                         var r = new CffReader(cff);
                         r.Seek(lsOffset);
-                        localSubrs = ReadIndex(ref r);
+                        localSubrs = r.ReadIndex();
                     }
                 }
             }
@@ -458,7 +418,7 @@ internal static class CffParser
 
         var csReader = new CffReader(cff);
         csReader.Seek(charStringsOffset);
-        var charStrings = ReadIndex(ref csReader);
+        var charStrings = csReader.ReadIndex();
 
         var widths = new int[numGlyphs];
         int lbias = SubrBias(localSubrs.Count);
@@ -587,24 +547,6 @@ internal static class CffParser
 
         Run(charString, 0);
         return width;
-    }
-
-    // Lightweight cursor over the CFF blob.
-    private ref struct CffReader
-    {
-        public byte[] Data;
-        public int Position;
-        public CffReader(byte[] data) { Data = data; Position = 0; }
-        public void Seek(int p) { Position = p; }
-        public byte U8() => Data[Position++];
-        public int U16BE() { int v = (Data[Position] << 8) | Data[Position + 1]; Position += 2; return v; }
-        public int ReadOffset(int offSize)
-        {
-            int v = 0;
-            for (int i = 0; i < offSize; i++)
-                v = (v << 8) | Data[Position++];
-            return v;
-        }
     }
 
     // --- Predefined tables (CFF spec) ---

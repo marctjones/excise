@@ -75,25 +75,21 @@ internal static class CffSubsetter
         private const int OpCharStrings = 17;
 
         private readonly byte[] _data;
-        private int _pos;
+        private CffReader _reader;
 
         public CffSubsetParser(byte[] cffData)
         {
             _data = cffData;
-            _pos = 0;
+            _reader = new CffReader(cffData);
         }
-
-        private byte U8() => _data[_pos++];
-        private int U16BE() { int v = ((_data[_pos] << 8) | _data[_pos + 1]); _pos += 2; return v; }
-        private void Seek(int p) => _pos = p;
 
         public byte[] PerformSubset(IReadOnlySet<int> usedGlyphIds, bool retainGlyphIds)
         {
             // Parse header
-            byte major = U8();
-            byte minor = U8();
-            byte hdrSize = U8();
-            byte offSize = U8();
+            byte major = _reader.U8();
+            byte minor = _reader.U8();
+            byte hdrSize = _reader.U8();
+            byte offSize = _reader.U8();
 
             if (major != 1)
                 throw new InvalidOperationException("CFF2 not supported");
@@ -104,14 +100,14 @@ internal static class CffSubsetter
             output.WriteByte(hdrSize);
             output.WriteByte(offSize);
 
-            Seek(hdrSize);
+            _reader.Seek(hdrSize);
 
             // Name INDEX (copy verbatim)
             byte[] nameIndexBytes = CopyIndex();
             output.Write(nameIndexBytes, 0, nameIndexBytes.Length);
 
             // Top DICT INDEX (parse, rewrite with subset offsets)
-            var topDictIndex = ReadIndex();
+            var topDictIndex = _reader.ReadIndex();
             if (topDictIndex.Count == 0)
                 throw new InvalidOperationException("No Top DICT");
 
@@ -132,8 +128,8 @@ internal static class CffSubsetter
             output.Write(globalSubrsBytes, 0, globalSubrsBytes.Length);
 
             // Parse and subset CharStrings
-            Seek(charStringsOffset);
-            var charStringsIndex = ReadIndex();
+            _reader.Seek(charStringsOffset);
+            var charStringsIndex = _reader.ReadIndex();
             if (charStringsIndex.Count == 0)
                 throw new InvalidOperationException("No CharStrings INDEX");
 
@@ -252,53 +248,9 @@ internal static class CffSubsetter
 
         private byte[] CopyIndex()
         {
-            int startPos = _pos;
-            int count = U16BE();
-            if (count == 0)
-            {
-                int endPos = _pos;
-                return _data[startPos..endPos];
-            }
-
-            byte offSize = U8();
-            int[] offsets = new int[count + 1];
-            for (int i = 0; i <= count; i++)
-                offsets[i] = ReadOffset(offSize);
-
-            int dataEnd = _pos + offsets[count] - 1;
-            Seek(dataEnd);
-            return _data[startPos.._pos];
-        }
-
-        private List<byte[]> ReadIndex()
-        {
-            int count = U16BE();
-            var result = new List<byte[]>(count);
-            if (count == 0) return result;
-
-            byte offSize = U8();
-            int[] offsets = new int[count + 1];
-            for (int i = 0; i <= count; i++)
-                offsets[i] = ReadOffset(offSize);
-
-            int dataStart = _pos;
-            for (int i = 0; i < count; i++)
-            {
-                int len = offsets[i + 1] - offsets[i];
-                var buf = new byte[len];
-                Array.Copy(_data, dataStart + offsets[i] - 1, buf, 0, len);
-                result.Add(buf);
-            }
-            Seek(dataStart + offsets[count] - 1);
-            return result;
-        }
-
-        private int ReadOffset(int offSize)
-        {
-            int v = 0;
-            for (int i = 0; i < offSize; i++)
-                v = (v << 8) | U8();
-            return v;
+            int start = _reader.Position;
+            _reader.SkipIndex();
+            return _data[start.._reader.Position];
         }
 
         private static byte[] EncodeIndex(IReadOnlyList<byte[]> entries)
@@ -364,20 +316,20 @@ internal static class CffSubsetter
                 return;
             }
 
-            Seek(charsetOffset);
-            byte format = U8();
+            _reader.Seek(charsetOffset);
+            byte format = _reader.U8();
             if (format == 0)
             {
                 for (int g = 1; g < numGlyphs; g++)
-                    sidByGlyph[g] = U16BE();
+                    sidByGlyph[g] = _reader.U16BE();
             }
             else if (format == 1 || format == 2)
             {
                 int gi = 1;
                 while (gi < numGlyphs)
                 {
-                    int firstSid = U16BE();
-                    int nLeft = format == 1 ? U8() : U16BE();
+                    int firstSid = _reader.U16BE();
+                    int nLeft = format == 1 ? _reader.U8() : _reader.U16BE();
                     for (int j = 0; j <= nLeft && gi < numGlyphs; j++)
                         sidByGlyph[gi++] = firstSid + j;
                 }
