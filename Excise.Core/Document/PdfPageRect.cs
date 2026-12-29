@@ -31,6 +31,15 @@ public readonly record struct PdfPageRect
     /// <summary>
     /// Create a page-scoped rectangle.
     /// </summary>
+    /// <param name="pageNumber">The 1-based page number.</param>
+    /// <param name="x">Left edge.</param>
+    /// <param name="y">Lower edge in <see cref="PdfCoordinateSpace.ContentPoints"/>, upper edge elsewhere.</param>
+    /// <param name="width">Width.</param>
+    /// <param name="height">Height.</param>
+    /// <param name="space">The coordinate system of the numbers.</param>
+    /// <param name="unitsPerPoint">How many units make a PDF point. Required for
+    /// <see cref="PdfCoordinateSpace.ViewerDips"/> and <see cref="PdfCoordinateSpace.ContinuousDips"/>. The
+    /// spaces measured in points have 1, and take nothing else.</param>
     public PdfPageRect(
         int pageNumber,
         double x,
@@ -38,7 +47,7 @@ public readonly record struct PdfPageRect
         double width,
         double height,
         PdfCoordinateSpace space,
-        double unitsPerPoint = 1.0)
+        double? unitsPerPoint = null)
     {
         if (pageNumber < 1)
             throw new ArgumentOutOfRangeException(nameof(pageNumber), "Page number is 1-based and must be positive.");
@@ -47,8 +56,17 @@ public readonly record struct PdfPageRect
             throw new ArgumentException("Rectangle coordinates must be finite.");
         if (width < 0 || height < 0)
             throw new ArgumentOutOfRangeException(nameof(width), "Rectangle dimensions must be non-negative.");
-        if (!double.IsFinite(unitsPerPoint) || unitsPerPoint <= 0)
+        if (unitsPerPoint is { } scale && (!double.IsFinite(scale) || scale <= 0))
             throw new ArgumentOutOfRangeException(nameof(unitsPerPoint), "Coordinate scale must be positive.");
+        if (space is PdfCoordinateSpace.ContentPoints or PdfCoordinateSpace.VisualPoints)
+        {
+            if (unitsPerPoint is not (null or 1.0))
+                throw new ArgumentException($"{space} is measured in points, so its scale is always 1.", nameof(unitsPerPoint));
+        }
+        else if (unitsPerPoint is null)
+        {
+            throw new ArgumentException($"{space} needs the number of units per point.", nameof(unitsPerPoint));
+        }
 
         PageNumber = pageNumber;
         X = x;
@@ -56,7 +74,7 @@ public readonly record struct PdfPageRect
         Width = width;
         Height = height;
         Space = space;
-        UnitsPerPoint = unitsPerPoint;
+        UnitsPerPoint = unitsPerPoint ?? 1.0;
     }
 
     /// <summary>The 1-based page number.</summary>
@@ -110,12 +128,15 @@ public readonly record struct PdfPageRect
         double renderDpi) =>
         new(pageNumber, x, y, width, height, PdfCoordinateSpace.ViewerDips, renderDpi / PdfPointsPerInch);
 
-    /// <summary>Create a rectangle from a numeric rectangle in the given space.</summary>
+    /// <summary>
+    /// Create a rectangle from a numeric rectangle in the given space. <paramref name="unitsPerPoint"/> is
+    /// required for the viewer spaces, as in the constructor.
+    /// </summary>
     public static PdfPageRect FromPdfRectangle(
         int pageNumber,
         PdfRectangle rect,
         PdfCoordinateSpace space,
-        double unitsPerPoint = 1.0)
+        double? unitsPerPoint = null)
     {
         var normalized = rect.Normalize();
         return new PdfPageRect(
@@ -134,8 +155,11 @@ public readonly record struct PdfPageRect
     /// </summary>
     public PdfRectangle ToPdfRectangle() => new(X, Y, Right, Y2);
 
-    /// <summary>Return a copy with a different coordinate space and scale.</summary>
-    public PdfPageRect WithSpace(PdfCoordinateSpace space, double unitsPerPoint = 1.0) =>
+    /// <summary>
+    /// The same numbers, said to be in another space: nothing is converted. To convert, use
+    /// <see cref="PdfCoordinateMapper"/>.
+    /// </summary>
+    public PdfPageRect Relabel(PdfCoordinateSpace space, double? unitsPerPoint = null) =>
         new(PageNumber, X, Y, Width, Height, space, unitsPerPoint);
 
     /// <inheritdoc />
@@ -153,7 +177,7 @@ public static class PdfCoordinateMapper
     {
         EnsurePage(page, rect);
         if (rect.Space == PdfCoordinateSpace.ContentPoints)
-            return rect.WithSpace(PdfCoordinateSpace.ContentPoints);
+            return rect;
 
         var visual = ToVisualPoints(page, rect);
         var content = page.ToContentStreamCoordinates(visual.ToPdfRectangle()).Normalize();
@@ -166,7 +190,7 @@ public static class PdfCoordinateMapper
         EnsurePage(page, rect);
         return rect.Space switch
         {
-            PdfCoordinateSpace.VisualPoints => rect.WithSpace(PdfCoordinateSpace.VisualPoints),
+            PdfCoordinateSpace.VisualPoints => rect,
             PdfCoordinateSpace.ContentPoints => ContentToVisualPoints(page, rect),
             PdfCoordinateSpace.ViewerDips or PdfCoordinateSpace.ContinuousDips =>
                 new PdfPageRect(

@@ -884,7 +884,7 @@ namespace Excise.Core.Document
     public readonly struct PdfPageRect : System.IEquatable<Excise.Core.Document.PdfPageRect>
     {
         public const double PdfPointsPerInch = 72D;
-        public PdfPageRect(int pageNumber, double x, double y, double width, double height, Excise.Core.Document.PdfCoordinateSpace space, double unitsPerPoint = 1) { }
+        public PdfPageRect(int pageNumber, double x, double y, double width, double height, Excise.Core.Document.PdfCoordinateSpace space, double? unitsPerPoint = default) { }
         public double Dpi { get; }
         public double Height { get; }
         public int PageNumber { get; }
@@ -895,11 +895,11 @@ namespace Excise.Core.Document
         public double X { get; }
         public double Y { get; }
         public double Y2 { get; }
+        public Excise.Core.Document.PdfPageRect Relabel(Excise.Core.Document.PdfCoordinateSpace space, double? unitsPerPoint = default) { }
         public Excise.Core.Primitives.PdfRectangle ToPdfRectangle() { }
         public override string ToString() { }
-        public Excise.Core.Document.PdfPageRect WithSpace(Excise.Core.Document.PdfCoordinateSpace space, double unitsPerPoint = 1) { }
         public static Excise.Core.Document.PdfPageRect FromContentPoints(int pageNumber, Excise.Core.Primitives.PdfRectangle rect) { }
-        public static Excise.Core.Document.PdfPageRect FromPdfRectangle(int pageNumber, Excise.Core.Primitives.PdfRectangle rect, Excise.Core.Document.PdfCoordinateSpace space, double unitsPerPoint = 1) { }
+        public static Excise.Core.Document.PdfPageRect FromPdfRectangle(int pageNumber, Excise.Core.Primitives.PdfRectangle rect, Excise.Core.Document.PdfCoordinateSpace space, double? unitsPerPoint = default) { }
         public static Excise.Core.Document.PdfPageRect ViewerDips(int pageNumber, double x, double y, double width, double height, double renderDpi) { }
         public static Excise.Core.Document.PdfPageRect VisualPoints(int pageNumber, double x, double y, double width, double height) { }
     }

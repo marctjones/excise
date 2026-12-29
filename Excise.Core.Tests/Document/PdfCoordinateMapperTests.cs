@@ -175,6 +175,26 @@ public class PdfCoordinateMapperTests
         continuous.Should().Throw<ArgumentOutOfRangeException>();
     }
 
+    [Theory]
+    [InlineData(PdfCoordinateSpace.ViewerDips, null)]
+    [InlineData(PdfCoordinateSpace.ContinuousDips, null)]
+    [InlineData(PdfCoordinateSpace.ContentPoints, 1.5)]
+    [InlineData(PdfCoordinateSpace.VisualPoints, 1.5)]
+    public void PdfPageRect_RefusesAMissingOrMeaninglessScale(PdfCoordinateSpace space, double? scale)
+    {
+        var create = () => new PdfPageRect(1, 0, 0, 1, 1, space, scale);
+
+        create.Should().Throw<ArgumentException>().Which.ParamName.Should().Be("unitsPerPoint");
+    }
+
+    [Fact]
+    public void PdfPageRect_CopiedWithItsOwnSpaceAndScale_IsAccepted()
+    {
+        var points = PdfPageRect.VisualPoints(1, 10, 20, 30, 40);
+
+        new PdfPageRect(1, 10, 20, 30, 40, points.Space, points.UnitsPerPoint).Should().Be(points);
+    }
+
     [Fact]
     public void PdfPageRect_ConstructorRejectsInvalidValues()
     {
