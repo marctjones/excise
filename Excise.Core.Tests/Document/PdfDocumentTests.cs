@@ -14,58 +14,11 @@ public class PdfDocumentTests
     /// </summary>
     private static byte[] CreateMinimalPdf()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        // Header
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        // Track object positions
-        var offsets = new long[4];
-
-        // Object 1: Catalog
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 2: Pages
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 3: Page
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // xref position
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 4");
-        writer.WriteLine("0000000000 65535 f ");
-        writer.WriteLine($"{offsets[1]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[2]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[3]:D10} 00000 n ");
-        writer.Flush();
-
-        // trailer
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 4 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        ], version: "1.4");
     }
 
     /// <summary>
@@ -73,80 +26,17 @@ public class PdfDocumentTests
     /// </summary>
     private static byte[] CreatePdfWithContent()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
         var content = "BT /F1 12 Tf 100 700 Td (Hello World) Tj ET";
 
-        // Header
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        // Track object positions
-        var offsets = new long[6];
-
-        // Object 1: Catalog
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 2: Pages
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 3: Page
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 4: Content stream
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine($"<< /Length {content.Length} >>");
-        writer.WriteLine("stream");
-        writer.Write(content);
-        writer.WriteLine();
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 5: Font (simplified)
-        offsets[5] = ms.Position;
-        writer.WriteLine("5 0 obj");
-        writer.WriteLine("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // xref position
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 6");
-        writer.WriteLine("0000000000 65535 f ");
-        writer.WriteLine($"{offsets[1]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[2]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[3]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[4]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[5]:D10} 00000 n ");
-        writer.Flush();
-
-        // trailer
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 6 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(content),
+            // Object 5: Font (simplified)
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ], version: "1.4");
     }
 
     [Fact]
@@ -292,63 +182,13 @@ public class PdfDocumentTests
     /// </summary>
     private static byte[] CreatePdfWithInfo()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        // Header
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[5];
-
-        // Object 1: Catalog
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 2: Pages
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 3: Page
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 4: Info dictionary
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Title (Test Document) /Author (Test Author) /Subject (Test Subject) /Keywords (test, pdf) /Creator (Test Creator) /Producer (Test Producer) >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        writer.WriteLine($"{offsets[1]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[2]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[3]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[4]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Info 4 0 R /Size 5 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Title (Test Document) /Author (Test Author) /Subject (Test Subject) /Keywords (test, pdf) "
+                + "/Creator (Test Creator) /Producer (Test Producer) >>",
+        ], trailer: "/Info 4 0 R", version: "1.4");
     }
 
     [Fact]
@@ -614,51 +454,12 @@ public class PdfDocumentTests
     public void GetAcroForm_WithInvalidAcroFormReference_ReturnsNull()
     {
         // Create a PDF where AcroForm references an invalid dictionary
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[4];
-
-        // Catalog with invalid AcroForm (null)
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R /AcroForm null >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 4");
-        writer.WriteLine("0000000000 65535 f ");
-        writer.WriteLine($"{offsets[1]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[2]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[3]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 4 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        var pdfData = RawPdf.FromObjects([
+            // Catalog with invalid AcroForm (null)
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm null >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        ], version: "1.4");
         using var doc = PdfDocument.Open(pdfData);
         var acroForm = doc.GetAcroForm();
 
@@ -767,55 +568,12 @@ public class PdfDocumentTests
     [Fact]
     public void GetAcroForm_WithValidAcroFormDictionary_ReturnsForm()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[5];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R /AcroForm 4 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /SigFlags 0 /Fields [] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 5 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /SigFlags 0 /Fields [] >>",
+        ], version: "1.4");
         using var doc = PdfDocument.Open(pdfData);
         var acroForm = doc.GetAcroForm();
 
@@ -829,55 +587,12 @@ public class PdfDocumentTests
     [Fact]
     public void GetPages_WithMultiplePages_ReturnsAll()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 5 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        ], version: "1.4");
         using var doc = PdfDocument.Open(pdfData);
 
         doc.PageCount.Should().Be(2);
@@ -890,55 +605,12 @@ public class PdfDocumentTests
     [Fact]
     public void GetPage_SecondPage_ReturnsCorrectPage()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 600] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 5 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 600] >>",
+        ], version: "1.4");
         using var doc = PdfDocument.Open(pdfData);
 
         var page2 = doc.GetPage(2);
@@ -1281,55 +953,12 @@ public class PdfDocumentTests
     [Fact]
     public void SaveAndLoad_PreservesPageCount()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 5 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var originalData = ms.ToArray();
+        var originalData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        ], version: "1.4");
         using var doc = PdfDocument.Open(originalData);
         doc.PageCount.Should().Be(2);
 
@@ -1405,49 +1034,11 @@ public class PdfDocumentTests
     [Fact]
     public void Page_CropBox_WithExplicitCropBox_ReturnsCropBox()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[4];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /CropBox [10 10 600 780] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 4");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 3; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 4 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /CropBox [10 10 600 780] >>",
+        ], version: "1.4");
         using var doc = PdfDocument.Open(pdfData);
         var page = doc.GetPage(1);
 
@@ -1464,59 +1055,15 @@ public class PdfDocumentTests
     {
         // Create a PDF with 2-level page tree: Catalog → Pages → Pages → Page
         // This tests the recursive branch in FindPage when a Pages node contains another Pages node
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[6];
-
-        // Object 1: Catalog
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 2: Root Pages node with a nested Pages node as child
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 3: Nested Pages node (intermediate level)
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [4 0 R] /Count 1 /Parent 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 4: Page (leaf node)
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 5 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            // Object 2: Root Pages node with a nested Pages node as child
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            // Object 3: Nested Pages node (intermediate level)
+            "<< /Type /Pages /Kids [4 0 R] /Count 1 /Parent 2 0 R >>",
+            // Object 4: Page (leaf node)
+            "<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] >>",
+        ], version: "1.4");
         using var doc = PdfDocument.Open(pdfData);
 
         // Should successfully find the page at index 1 despite 2-level nesting
@@ -1531,73 +1078,19 @@ public class PdfDocumentTests
     public void FindPage_NestedPageTreeWithMultiplePages_ReturnsCorrectPageByIndex()
     {
         // Test with deeper nesting and multiple pages to verify recursive index tracking
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[8];
-
-        // Object 1: Catalog
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 2: Root Pages with 2 nested Pages as children
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 3: First nested Pages node (contains 1 page)
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [4 0 R] /Count 1 /Parent 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 4: First page
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 5: Second nested Pages node (contains 1 page)
-        offsets[5] = ms.Position;
-        writer.WriteLine("5 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [6 0 R] /Count 1 /Parent 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 6: Second page
-        offsets[6] = ms.Position;
-        writer.WriteLine("6 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 5 0 R /MediaBox [0 0 800 600] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 7");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 6; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 7 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            // Object 2: Root Pages with 2 nested Pages as children
+            "<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>",
+            // Object 3: First nested Pages node (contains 1 page)
+            "<< /Type /Pages /Kids [4 0 R] /Count 1 /Parent 2 0 R >>",
+            // Object 4: First page
+            "<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] >>",
+            // Object 5: Second nested Pages node (contains 1 page)
+            "<< /Type /Pages /Kids [6 0 R] /Count 1 /Parent 2 0 R >>",
+            // Object 6: Second page
+            "<< /Type /Page /Parent 5 0 R /MediaBox [0 0 800 600] >>",
+        ], version: "1.4");
         using var doc = PdfDocument.Open(pdfData);
 
         // Should have 2 pages total

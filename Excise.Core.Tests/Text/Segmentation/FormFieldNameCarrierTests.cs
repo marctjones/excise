@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Operations;
@@ -26,27 +25,17 @@ public class FormFieldNameCarrierTests
     /// </summary>
     private static byte[] BuildPdf()
     {
-        var sb = new StringBuilder();
-        var offs = new System.Collections.Generic.List<int>();
-        void Obj(string b) { offs.Add(sb.Length); sb.Append(b); }
-
-        sb.Append("%PDF-1.7\n");
-        Obj("1 0 obj\n<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [6 0 R] >> >>\nendobj\n");
-        Obj("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-        Obj("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [7 0 R] >>\nendobj\n");
-        Obj("4 0 obj\n<< /Length 8 >>\nstream\n\nendstream\nendobj\n");
-        Obj("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
-        // 6: PARENT field, secret in /T and /TU, with a /Kids child.
-        Obj($"6 0 obj\n<< /FT /Tx /T ({Secret} name field) /TU (Enter {Secret}'s name) /Kids [7 0 R] >>\nendobj\n");
-        // 7: terminal widget child, innocent name.
-        Obj("7 0 obj\n<< /Type /Annot /Subtype /Widget /Parent 6 0 R /T (line1) " +
-            "/Rect [72 700 300 720] /P 3 0 R >>\nendobj\n");
-
-        var xref = sb.Length;
-        sb.Append("xref\n0 8\n0000000000 65535 f \n");
-        foreach (var o in offs) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [6 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [7 0 R] >>",
+            "<< /Length 8 >>\nstream\n\nendstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            // 6: PARENT field, secret in /T and /TU, with a /Kids child.
+            $"<< /FT /Tx /T ({Secret} name field) /TU (Enter {Secret}'s name) /Kids [7 0 R] >>",
+            // 7: terminal widget child, innocent name.
+            "<< /Type /Annot /Subtype /Widget /Parent 6 0 R /T (line1) /Rect [72 700 300 720] /P 3 0 R >>",
+        ]);
     }
 
     private static byte[] Save(PdfDocument d)

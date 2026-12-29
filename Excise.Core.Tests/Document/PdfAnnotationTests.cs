@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -20,60 +19,15 @@ public class PdfAnnotationTests
     /// <summary>Build a minimal single-page PDF with the given /Annots array.</summary>
     private static byte[] MakePdfWithAnnots(string annotsDef)
     {
-        // We write a valid cross-reference table so PdfDocument.Open can parse it.
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long obj1Pos, obj2Pos, obj3Pos, obj4Pos, obj5Pos;
-
-        // obj 1 — catalog
-        obj1Pos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-
-        // obj 2 — pages node
-        obj2Pos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        // obj 3 — page
-        obj3Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots {annotsDef} >>");
-        sb.AppendLine("endobj");
-
-        // obj 4 — content stream (empty)
-        obj4Pos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        // obj 5 — unused placeholder so annotation objects can be refs
-        obj5Pos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{obj1Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj2Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj3Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj4Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj5Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots {annotsDef} >>",
+            // obj 4 — content stream (empty)
+            RawPdf.Stream(""),
+            // obj 5 — unused placeholder so annotation objects can be refs
+            "<< >>",
+        ]);
     }
 
     // ─── basic parsing ────────────────────────────────────────────────────────

@@ -194,7 +194,6 @@ public class RedactTextCarrierScopeTests
         finally { File.Delete(path); }
     }
 
-
     /// <summary>
     /// #905 — the scrub must match the CASE SENSITIVITY the caller used on page
     /// content, or the carriers survive a redaction that reported success.
@@ -257,33 +256,22 @@ public class RedactTextCarrierScopeTests
 
         var objects = new[]
         {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R /Outlines 7 0 R /Metadata 9 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Annots [6 0 R] " +
-            "/Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n",
-            "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
-            "6 0 obj\n<< /Type /Annot /Subtype /Text /Rect [400 700 420 720] " +
-            "/Contents (SECRETNAME in annotation) >>\nendobj\n",
-            "7 0 obj\n<< /Type /Outlines /First 8 0 R /Last 8 0 R /Count 1 >>\nendobj\n",
-            "8 0 obj\n<< /Title (SECRETNAME in bookmark) /Parent 7 0 R >>\nendobj\n",
-            $"9 0 obj\n<< /Type /Metadata /Subtype /XML /Length {xmp.Length} >>\nstream\n{xmp}\nendstream\nendobj\n",
-            "10 0 obj\n<< /Title (SECRETNAME in Info title) /Subject (SECRETNAME subject) " +
-            "/Keywords (SECRETNAME keyword) /Author (SECRETNAME author) >>\nendobj\n",
+            "<< /Type /Catalog /Pages 2 0 R /Outlines 7 0 R /Metadata 9 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Annots [6 0 R] /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /Annot /Subtype /Text /Rect [400 700 420 720] /Contents (SECRETNAME in annotation) >>",
+            "<< /Type /Outlines /First 8 0 R /Last 8 0 R /Count 1 >>",
+            "<< /Title (SECRETNAME in bookmark) /Parent 7 0 R >>",
+            RawPdf.Stream(xmp, "/Type /Metadata /Subtype /XML"),
+            "<< /Title (SECRETNAME in Info title) /Subject (SECRETNAME subject) "
+                + "/Keywords (SECRETNAME keyword) /Author (SECRETNAME author) >>",
         };
 
-        var sb = new StringBuilder();
-        var offsets = new System.Collections.Generic.List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R /Info 10 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-
         var path = Path.Combine(Path.GetTempPath(), $"excise-896-{Guid.NewGuid():N}.pdf");
-        File.WriteAllBytes(path, Encoding.Latin1.GetBytes(sb.ToString()));
+        File.WriteAllBytes(path, RawPdf.FromObjects(objects, trailer: "/Info 10 0 R"));
         return path;
     }
 

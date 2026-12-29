@@ -80,20 +80,12 @@ public sealed class Aes256WithoutIdTests
 
     private static byte[] MissingIdDocument()
     {
-        var ms = new MemoryStream();
-        var offsets = new long[5];
-        void W(string s) => ms.Write(Encoding.Latin1.GetBytes(s + "\n"));
-        W("%PDF-1.4");
-        offsets[1] = ms.Position; W("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        offsets[2] = ms.Position; W("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        offsets[3] = ms.Position; W("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>\nendobj");
-        offsets[4] = ms.Position; W("4 0 obj\n<< /Filter /Standard /V 1 /R 2 >>\nendobj");
-        var xref = ms.Position;
-        W("xref\n0 5\n0000000000 65535 f ");
-        for (var i = 1; i <= 4; i++) W($"{offsets[i]:D10} 00000 n ");
-        W("trailer\n<< /Root 1 0 R /Size 5 /Encrypt 4 0 R /ID [] >>");
-        W($"startxref\n{xref}\n%%EOF");
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Filter /Standard /V 1 /R 2 >>",
+        ], trailer: "/Encrypt 4 0 R /ID []", version: "1.4");
     }
 
     private static class Qpdf

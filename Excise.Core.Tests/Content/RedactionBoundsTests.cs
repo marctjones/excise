@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Content;
 using Excise.Core.Document;
@@ -559,161 +558,30 @@ public class RedactionBoundsTests
 
     private static byte[] BuildPdfWithContent(string contentStream)
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        // Header
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[6];
-
-        // Object 1: Catalog
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 2: Pages
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 3: Page
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 4: Content stream
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine($"<< /Length {contentStream.Length} >>");
-        writer.WriteLine("stream");
-        writer.Write(contentStream);
-        writer.WriteLine();
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 5: Font
-        offsets[5] = ms.Position;
-        writer.WriteLine("5 0 obj");
-        writer.WriteLine("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // xref
-        long xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 6");
-        writer.WriteLine("0000000000 65535 f ");
-        writer.WriteLine($"{offsets[1]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[2]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[3]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[4]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[5]:D10} 00000 n ");
-        writer.Flush();
-
-        // trailer
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 6 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(contentStream),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ], version: "1.4");
     }
 
     private static byte[] BuildPdfWithContentAndXObject(string contentStream)
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[7];
-
-        // Object 1: Catalog
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 2: Pages
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 3: Page with XObject
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> /XObject << /Im1 6 0 R >> >> >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 4: Content stream
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine($"<< /Length {contentStream.Length} >>");
-        writer.WriteLine("stream");
-        writer.Write(contentStream);
-        writer.WriteLine();
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 5: Font
-        offsets[5] = ms.Position;
-        writer.WriteLine("5 0 obj");
-        writer.WriteLine("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 6: XObject (1x1 pixel image placeholder)
-        offsets[6] = ms.Position;
-        writer.WriteLine("6 0 obj");
-        writer.WriteLine("<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>");
-        writer.WriteLine("stream");
-        writer.Write((char)0); // 1 byte
-        writer.WriteLine();
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // xref
-        long xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 7");
-        writer.WriteLine("0000000000 65535 f ");
-        writer.WriteLine($"{offsets[1]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[2]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[3]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[4]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[5]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[6]:D10} 00000 n ");
-        writer.Flush();
-
-        // trailer
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 7 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            // Object 3: Page with XObject
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> /XObject << /Im1 6 0 R >> >> >>",
+            RawPdf.Stream(contentStream),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            // Object 6: XObject (1x1 pixel image placeholder)
+            "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent "
+                + $"8 /Length 1 >>\nstream\n{(char)0}\nendstream",
+        ], version: "1.4");
     }
 
     private static string EscapePdfString(string s)

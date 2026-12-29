@@ -25,8 +25,7 @@ public class AppearanceRedactionTests
     {
         var ap = "/Tx BMC q BT /Helv 12 Tf 4 4 Td (Name: SECRET Jones) Tj ET Q EMC\n";
         var apBytes = Encoding.Latin1.GetByteCount(ap);
-        var objs = new[]
-        {
+        return RawPdf.FromObjects([
             // 1 catalog
             "<< /Type /Catalog /Pages 2 0 R /AcroForm 6 0 R >>",
             // 2 pages
@@ -40,21 +39,8 @@ public class AppearanceRedactionTests
             // 6 acroform
             "<< /Fields [7 0 R] /DR << /Font << /Helv 4 0 R >> >> >>",
             // 7 widget/field (merged)
-            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (Name: SECRET Jones) /Rect [20 40 220 60] /P 3 0 R /AP << /N 5 0 R >> >>",
-        };
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offs = new int[objs.Length];
-        for (var i = 0; i < objs.Length; i++)
-        {
-            offs[i] = Encoding.Latin1.GetByteCount(sb.ToString());
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objs[i]).Append("\nendobj\n");
-        }
-        var xref = Encoding.Latin1.GetByteCount(sb.ToString());
-        sb.Append("xref\n0 ").Append(objs.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offs) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objs.Length + 1).Append(" /Root 1 0 R >>\nstartxref\n")
-          .Append(xref).Append("\n%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (Name: SECRET Jones) /Rect [20 40 220 60] /P 3 0 R /AP << /N 5 0 R >> >>"
+        ]);
     }
 
     private static string AppearanceText(PdfDocument doc)

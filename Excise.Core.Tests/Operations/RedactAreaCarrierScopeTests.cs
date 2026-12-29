@@ -46,7 +46,6 @@ namespace Excise.Core.Tests.Operations;
 /// </summary>
 public class RedactAreaCarrierScopeTests
 {
-
     /// <summary>
     /// The box, in content-stream coordinates, covering the page-1 text run and
     /// the annotation placed inside it — and NOT the annotation placed outside.
@@ -373,48 +372,35 @@ public class RedactAreaCarrierScopeTests
 
         var objects = new[]
         {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R /Outlines 10 0 R /Metadata 12 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 612 792] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 5 0 R /Annots [7 0 R 8 0 R] " +
-            "/Resources << /Font << /F1 6 0 R >> >> >>\nendobj\n",
-            "4 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 9 0 R /Annots [13 0 R] " +
-            "/Resources << /Font << /F1 6 0 R >> >> >>\nendobj\n",
-            $"5 0 obj\n<< /Length {page1.Length} >>\nstream\n{page1}\nendstream\nendobj\n",
-            "6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+            "<< /Type /Catalog /Pages 2 0 R /Outlines 10 0 R /Metadata 12 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 612 792] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 5 0 R /Annots [7 0 R 8 0 R] /Resources << /Font << "
+                + "/F1 6 0 R >> >> >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 9 0 R /Annots [13 0 R] /Resources << /Font << "
+                + "/F1 6 0 R >> >> >>",
+            RawPdf.Stream(page1),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
             // inside the box
-            "7 0 obj\n<< /Type /Annot /Subtype /Text /Rect [100 695 120 715] " +
-            "/Contents (SECRETNAME annot inside) >>\nendobj\n",
+            "<< /Type /Annot /Subtype /Text /Rect [100 695 120 715] /Contents (SECRETNAME annot inside) >>",
             // same page, well below the box
-            "8 0 obj\n<< /Type /Annot /Subtype /Text /Rect [100 200 120 220] " +
-            "/Contents (SECRETNAME annot outside) >>\nendobj\n",
-            $"9 0 obj\n<< /Length {page2.Length} >>\nstream\n{page2}\nendstream\nendobj\n",
-            "10 0 obj\n<< /Type /Outlines /First 11 0 R /Last 11 0 R /Count 1 >>\nendobj\n",
+            "<< /Type /Annot /Subtype /Text /Rect [100 200 120 220] /Contents (SECRETNAME annot outside) >>",
+            RawPdf.Stream(page2),
+            "<< /Type /Outlines /First 11 0 R /Last 11 0 R /Count 1 >>",
             // #1783: the bait for the substring-corruption check lives HERE, not
             // in /Info /Creator — /Info is wholesale-stripped by the Standard
             // profile regardless of the substring-scrubbing design under test, so
             // a bait there can never observe that design being reintroduced.
             // Bookmarks are a carrier the Standard profile keeps.
-            "11 0 obj\n<< /Title (SECRETNAME in bookmark Younger profile timeline) /Parent 10 0 R >>\nendobj\n",
-            $"12 0 obj\n<< /Type /Metadata /Subtype /XML /Length {xmp.Length} >>\nstream\n{xmp}\nendstream\nendobj\n",
+            "<< /Title (SECRETNAME in bookmark Younger profile timeline) /Parent 10 0 R >>",
+            RawPdf.Stream(xmp, "/Type /Metadata /Subtype /XML"),
             // a different page entirely
-            "13 0 obj\n<< /Type /Annot /Subtype /Text /Rect [100 695 120 715] " +
-            "/Contents (SECRETNAME annot page two) >>\nendobj\n",
-            "14 0 obj\n<< /Title (SECRETNAME in Info title) /Subject (SECRETNAME subject) " +
-            "/Keywords (SECRETNAME keyword) /Author (SECRETNAME author) >>\nendobj\n",
+            "<< /Type /Annot /Subtype /Text /Rect [100 695 120 715] /Contents (SECRETNAME annot page two) >>",
+            "<< /Title (SECRETNAME in Info title) /Subject (SECRETNAME subject) "
+                + "/Keywords (SECRETNAME keyword) /Author (SECRETNAME author) >>",
         };
 
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R /Info 14 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-
         var path = Path.Combine(Path.GetTempPath(), $"excise-897-{Guid.NewGuid():N}.pdf");
-        File.WriteAllBytes(path, Encoding.Latin1.GetBytes(sb.ToString()));
+        File.WriteAllBytes(path, RawPdf.FromObjects(objects, trailer: "/Info 14 0 R"));
         return path;
     }
 

@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -246,28 +245,11 @@ public class PageRotationCoordinateTests
 
     private static byte[] BuildOnePager(string pageDict, string content)
     {
-        using var ms = new MemoryStream();
-        void W(string s) { var b = Encoding.Latin1.GetBytes(s); ms.Write(b, 0, b.Length); }
-
-        var bodies = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             pageDict,
-            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
-        };
-
-        W("%PDF-1.4\n");
-        var off = new long[bodies.Length + 1];
-        for (int i = 0; i < bodies.Length; i++)
-        {
-            off[i + 1] = ms.Position;
-            W($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-        long xref = ms.Position;
-        W($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        for (int i = 1; i <= bodies.Length; i++) W($"{off[i]:D10} 00000 n \n");
-        W($"trailer\n<< /Root 1 0 R /Size {bodies.Length + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
+            RawPdf.Stream(content)
+        ], version: "1.4");
     }
 }

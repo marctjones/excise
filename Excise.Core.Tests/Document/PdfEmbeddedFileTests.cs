@@ -504,30 +504,31 @@ public class PdfEmbeddedFileTests
 
     private static byte[] BuildPdfWithoutEmbeddedFiles()
     {
-        var sb = new StringBuilder();
-        var offsets = new long[5];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.7\n");
-        Mark(1);
-        sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj\n");
-        Mark(2);
-        sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-        Mark(3);
-        sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>> endobj\n");
-
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 4\n0000000000 65535 f \n");
-        for (int i = 1; i <= 3; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer <</Size 4/Root 1 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>",
+        ]);
     }
 
     private static byte[] BuildPdfWithEmbeddedFile(string fileName, string content)
     {
+        var fileBytes = Encoding.UTF8.GetBytes(content);
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R/Names 4 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>",
+            "<</EmbeddedFiles 5 0 R>>",
+            $"<</Names[({fileName}) 6 0 R]>>",
+            $"<</Type/Filespec/F({fileName})/EF<</F 7 0 R>>>>",
+            $"<</Type/EmbeddedFile/Length {fileBytes.Length}>>\nstream\n{content}\nendstream",
+        ]);
+    }
+
+    private static byte[] BuildPdfWithMultipleEmbeddedFiles(params (string name, string content)[] files)
+    {
         var sb = new StringBuilder();
-        var offsets = new long[10];
+        var offsets = new long[20];
         void Mark(int n) => offsets[n] = sb.Length;
 
         sb.Append("%PDF-1.7\n");
@@ -547,51 +548,6 @@ public class PdfEmbeddedFileTests
         sb.Append("4 0 obj <</EmbeddedFiles 5 0 R>> endobj\n");
 
         // EmbeddedFiles name tree (leaf)
-        Mark(5);
-        sb.Append("5 0 obj <</Names[");
-        sb.Append($"({fileName}) 6 0 R");
-        sb.Append("]>> endobj\n");
-
-        // File specification dict
-        Mark(6);
-        sb.Append($"6 0 obj <</Type/Filespec/F({fileName})/EF<</F 7 0 R>>>> endobj\n");
-
-        // Embedded file stream
-        Mark(7);
-        var fileBytes = Encoding.UTF8.GetBytes(content);
-        sb.Append("7 0 obj <</Type/EmbeddedFile/Length ").Append(fileBytes.Length).Append(">>\nstream\n");
-        sb.Append(content);
-        sb.Append("\nendstream endobj\n");
-
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 8\n0000000000 65535 f \n");
-        for (int i = 1; i <= 7; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-
-        sb.Append("trailer <</Size 8/Root 1 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
-    }
-
-    private static byte[] BuildPdfWithMultipleEmbeddedFiles(params (string name, string content)[] files)
-    {
-        var sb = new StringBuilder();
-        var offsets = new long[20];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.7\n");
-
-        Mark(1);
-        sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R/Names 4 0 R>> endobj\n");
-
-        Mark(2);
-        sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-
-        Mark(3);
-        sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>> endobj\n");
-
-        Mark(4);
-        sb.Append("4 0 obj <</EmbeddedFiles 5 0 R>> endobj\n");
-
         Mark(5);
         sb.Append("5 0 obj <</Names[");
         for (int i = 0; i < files.Length; i++)
@@ -630,341 +586,123 @@ public class PdfEmbeddedFileTests
     private static byte[] BuildPdfWithEmbeddedFileAndDescription(
         string fileName, string content, string description)
     {
-        var sb = new StringBuilder();
-        var offsets = new long[10];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.7\n");
-
-        Mark(1);
-        sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R/Names 4 0 R>> endobj\n");
-
-        Mark(2);
-        sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-
-        Mark(3);
-        sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>> endobj\n");
-
-        Mark(4);
-        sb.Append("4 0 obj <</EmbeddedFiles 5 0 R>> endobj\n");
-
-        Mark(5);
-        sb.Append($"5 0 obj <</Names[({fileName}) 6 0 R]>> endobj\n");
-
-        Mark(6);
-        sb.Append($"6 0 obj <</Type/Filespec/F({fileName})/Desc({description})/EF<</F 7 0 R>>>> endobj\n");
-
-        Mark(7);
         var fileBytes = Encoding.UTF8.GetBytes(content);
-        sb.Append("7 0 obj <</Type/EmbeddedFile/Length ").Append(fileBytes.Length).Append(">>\nstream\n");
-        sb.Append(content);
-        sb.Append("\nendstream endobj\n");
-
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 8\n0000000000 65535 f \n");
-        for (int i = 1; i <= 7; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-
-        sb.Append("trailer <</Size 8/Root 1 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R/Names 4 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>",
+            "<</EmbeddedFiles 5 0 R>>",
+            $"<</Names[({fileName}) 6 0 R]>>",
+            $"<</Type/Filespec/F({fileName})/Desc({description})/EF<</F 7 0 R>>>>",
+            $"<</Type/EmbeddedFile/Length {fileBytes.Length}>>\nstream\n{content}\nendstream",
+        ]);
     }
 
     private static byte[] BuildPdfWithEmbeddedFileAndMimeType(
         string fileName, string content, string mimeType)
     {
-        var sb = new StringBuilder();
-        var offsets = new long[10];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.7\n");
-
-        Mark(1);
-        sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R/Names 4 0 R>> endobj\n");
-
-        Mark(2);
-        sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-
-        Mark(3);
-        sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>> endobj\n");
-
-        Mark(4);
-        sb.Append("4 0 obj <</EmbeddedFiles 5 0 R>> endobj\n");
-
-        Mark(5);
-        sb.Append($"5 0 obj <</Names[({fileName}) 6 0 R]>> endobj\n");
-
-        Mark(6);
-        sb.Append($"6 0 obj <</Type/Filespec/F({fileName})/EF<</F 7 0 R>>>> endobj\n");
-
-        Mark(7);
         var fileBytes = Encoding.UTF8.GetBytes(content);
-        // Subtype is a Name object in PDF (e.g., /XML, not a string)
-        sb.Append("7 0 obj <</Type/EmbeddedFile/Subtype/").Append(mimeType).Append("/Length ")
-          .Append(fileBytes.Length).Append(">>\nstream\n");
-        sb.Append(content);
-        sb.Append("\nendstream endobj\n");
-
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 8\n0000000000 65535 f \n");
-        for (int i = 1; i <= 7; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-
-        sb.Append("trailer <</Size 8/Root 1 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R/Names 4 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>",
+            "<</EmbeddedFiles 5 0 R>>",
+            $"<</Names[({fileName}) 6 0 R]>>",
+            $"<</Type/Filespec/F({fileName})/EF<</F 7 0 R>>>>",
+            // Subtype is a Name object in PDF (e.g., /XML, not a string)
+            $"<</Type/EmbeddedFile/Subtype/{mimeType}/Length {fileBytes.Length}>>\n"
+                + $"stream\n{content}\nendstream",
+        ]);
     }
 
     private static byte[] BuildPdfWithEmbeddedFileAndDates(
         string fileName, string content, string creationDate, string modDate)
     {
-        var sb = new StringBuilder();
-        var offsets = new long[10];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.7\n");
-
-        Mark(1);
-        sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R/Names 4 0 R>> endobj\n");
-
-        Mark(2);
-        sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-
-        Mark(3);
-        sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>> endobj\n");
-
-        Mark(4);
-        sb.Append("4 0 obj <</EmbeddedFiles 5 0 R>> endobj\n");
-
-        Mark(5);
-        sb.Append($"5 0 obj <</Names[({fileName}) 6 0 R]>> endobj\n");
-
-        Mark(6);
-        sb.Append($"6 0 obj <</Type/Filespec/F({fileName})/EF<</F 7 0 R>>>> endobj\n");
-
-        Mark(7);
         var fileBytes = Encoding.UTF8.GetBytes(content);
-        sb.Append("7 0 obj <</Type/EmbeddedFile/Length ").Append(fileBytes.Length)
-          .Append("/Params<</CreationDate(").Append(creationDate).Append(")/ModDate(").Append(modDate)
-          .Append(")>>>>\nstream\n");
-        sb.Append(content);
-        sb.Append("\nendstream endobj\n");
-
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 8\n0000000000 65535 f \n");
-        for (int i = 1; i <= 7; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-
-        sb.Append("trailer <</Size 8/Root 1 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R/Names 4 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>",
+            "<</EmbeddedFiles 5 0 R>>",
+            $"<</Names[({fileName}) 6 0 R]>>",
+            $"<</Type/Filespec/F({fileName})/EF<</F 7 0 R>>>>",
+            "<</Type/EmbeddedFile/Length "
+                + $"{fileBytes.Length}/Params<</CreationDate({creationDate})/ModDate({modDate})>>>>\n"
+                + $"stream\n{content}\nendstream",
+        ]);
     }
 
     private static byte[] BuildPdfWithNestedNameTree(string fileName, string content)
     {
-        var sb = new StringBuilder();
-        var offsets = new long[12];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.7\n");
-
-        Mark(1);
-        sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R/Names 4 0 R>> endobj\n");
-
-        Mark(2);
-        sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-
-        Mark(3);
-        sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>> endobj\n");
-
-        Mark(4);
-        sb.Append("4 0 obj <</EmbeddedFiles 5 0 R>> endobj\n");
-
-        // Root of name tree with /Kids
-        Mark(5);
-        sb.Append("5 0 obj <</Kids[6 0 R]>> endobj\n");
-
-        // Leaf of name tree with /Names
-        Mark(6);
-        sb.Append($"6 0 obj <</Names[({fileName}) 7 0 R]>> endobj\n");
-
-        // File spec
-        Mark(7);
-        sb.Append($"7 0 obj <</Type/Filespec/F({fileName})/EF<</F 8 0 R>>>> endobj\n");
-
-        // Embedded file stream
-        Mark(8);
         var fileBytes = Encoding.UTF8.GetBytes(content);
-        sb.Append("8 0 obj <</Type/EmbeddedFile/Length ").Append(fileBytes.Length).Append(">>\nstream\n");
-        sb.Append(content);
-        sb.Append("\nendstream endobj\n");
-
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 9\n0000000000 65535 f \n");
-        for (int i = 1; i <= 8; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-
-        sb.Append("trailer <</Size 9/Root 1 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R/Names 4 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>",
+            "<</EmbeddedFiles 5 0 R>>",
+            // Root of name tree with /Kids
+            "<</Kids[6 0 R]>>",
+            // Leaf of name tree with /Names
+            $"<</Names[({fileName}) 7 0 R]>>",
+            $"<</Type/Filespec/F({fileName})/EF<</F 8 0 R>>>>",
+            $"<</Type/EmbeddedFile/Length {fileBytes.Length}>>\nstream\n{content}\nendstream",
+        ]);
     }
 
     private static byte[] BuildPdfWithMalformedNameTree()
     {
-        var sb = new StringBuilder();
-        var offsets = new long[10];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.7\n");
-
-        Mark(1);
-        sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R/Names 4 0 R>> endobj\n");
-
-        Mark(2);
-        sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-
-        Mark(3);
-        sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>> endobj\n");
-
-        Mark(4);
-        sb.Append("4 0 obj <</EmbeddedFiles 5 0 R>> endobj\n");
-
-        // Broken name tree: no /Names key (missing the array)
-        Mark(5);
-        sb.Append("5 0 obj <</Kids[6 0 R]>> endobj\n");
-
-        // Another node without /Names (should just be skipped)
-        Mark(6);
-        sb.Append("6 0 obj <</SomeOtherKey 123>> endobj\n");
-
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 7\n0000000000 65535 f \n");
-        for (int i = 1; i <= 6; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-
-        sb.Append("trailer <</Size 7/Root 1 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R/Names 4 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>",
+            "<</EmbeddedFiles 5 0 R>>",
+            // Broken name tree: no /Names key (missing the array)
+            "<</Kids[6 0 R]>>",
+            // Another node without /Names (should just be skipped)
+            "<</SomeOtherKey 123>>",
+        ]);
     }
 
     private static byte[] BuildPdfWithMetadataAndEmbeddedFile(
         string title, string embeddedFileName, string embeddedContent)
     {
-        var sb = new StringBuilder();
-        var offsets = new long[12];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.7\n");
-
-        Mark(1);
-        sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R/Names 4 0 R>> endobj\n");
-
-        Mark(2);
-        sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-
-        Mark(3);
-        sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>> endobj\n");
-
-        Mark(4);
-        sb.Append("4 0 obj <</EmbeddedFiles 5 0 R>> endobj\n");
-
-        Mark(5);
-        sb.Append($"5 0 obj <</Names[({embeddedFileName}) 6 0 R]>> endobj\n");
-
-        Mark(6);
-        sb.Append($"6 0 obj <</Type/Filespec/F({embeddedFileName})/EF<</F 7 0 R>>>> endobj\n");
-
-        Mark(7);
         var fileBytes = Encoding.UTF8.GetBytes(embeddedContent);
-        sb.Append("7 0 obj <</Type/EmbeddedFile/Length ").Append(fileBytes.Length).Append(">>\nstream\n");
-        sb.Append(embeddedContent);
-        sb.Append("\nendstream endobj\n");
-
-        // Info dict
-        Mark(8);
-        sb.Append($"8 0 obj <</Title({title})>> endobj\n");
-
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 9\n0000000000 65535 f \n");
-        for (int i = 1; i <= 8; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-
-        sb.Append("trailer <</Size 9/Root 1 0 R/Info 8 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R/Names 4 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>",
+            "<</EmbeddedFiles 5 0 R>>",
+            $"<</Names[({embeddedFileName}) 6 0 R]>>",
+            $"<</Type/Filespec/F({embeddedFileName})/EF<</F 7 0 R>>>>",
+            $"<</Type/EmbeddedFile/Length {fileBytes.Length}>>\nstream\n{embeddedContent}\nendstream",
+            $"<</Title({title})>>",
+        ], trailer: "/Info 8 0 R");
     }
 
     private static byte[] BuildPdfWithLegacyAFArray(string fileName, string content)
     {
-        var sb = new StringBuilder();
-        var offsets = new long[10];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.7\n");
-
-        // Catalog with legacy /AF array (not /Names/EmbeddedFiles)
-        Mark(1);
-        sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R/AF[4 0 R]>> endobj\n");
-
-        Mark(2);
-        sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-
-        Mark(3);
-        sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>> endobj\n");
-
-        // File specification dict
-        Mark(4);
-        sb.Append($"4 0 obj <</Type/Filespec/F({fileName})/EF<</F 5 0 R>>>> endobj\n");
-
-        // Embedded file stream
-        Mark(5);
         var fileBytes = Encoding.UTF8.GetBytes(content);
-        sb.Append("5 0 obj <</Type/EmbeddedFile/Length ").Append(fileBytes.Length).Append(">>\nstream\n");
-        sb.Append(content);
-        sb.Append("\nendstream endobj\n");
-
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 6\n0000000000 65535 f \n");
-        for (int i = 1; i <= 5; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-
-        sb.Append("trailer <</Size 6/Root 1 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        // Catalog with legacy /AF array (not /Names/EmbeddedFiles)
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R/AF[4 0 R]>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>",
+            $"<</Type/Filespec/F({fileName})/EF<</F 5 0 R>>>>",
+            $"<</Type/EmbeddedFile/Length {fileBytes.Length}>>\nstream\n{content}\nendstream",
+        ]);
     }
 
     private static byte[] BuildPdfWithLegacyNamesAFArray(string fileName, string content)
     {
-        var sb = new StringBuilder();
-        var offsets = new long[10];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.7\n");
-
-        // Catalog with /Names dict containing /AF array
-        Mark(1);
-        sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R/Names 4 0 R>> endobj\n");
-
-        Mark(2);
-        sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-
-        Mark(3);
-        sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>> endobj\n");
-
-        // Names dict with /AF array (no /EmbeddedFiles, so parser falls back to /AF)
-        Mark(4);
-        sb.Append("4 0 obj <</AF[5 0 R]>> endobj\n");
-
-        // File specification dict
-        Mark(5);
-        sb.Append($"5 0 obj <</Type/Filespec/F({fileName})/EF<</F 6 0 R>>>> endobj\n");
-
-        // Embedded file stream
-        Mark(6);
         var fileBytes = Encoding.UTF8.GetBytes(content);
-        sb.Append("6 0 obj <</Type/EmbeddedFile/Length ").Append(fileBytes.Length).Append(">>\nstream\n");
-        sb.Append(content);
-        sb.Append("\nendstream endobj\n");
-
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 7\n0000000000 65535 f \n");
-        for (int i = 1; i <= 6; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-
-        sb.Append("trailer <</Size 7/Root 1 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R/Names 4 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>",
+            // Names dict with /AF array (no /EmbeddedFiles, so parser falls back to /AF)
+            "<</AF[5 0 R]>>",
+            $"<</Type/Filespec/F({fileName})/EF<</F 6 0 R>>>>",
+            $"<</Type/EmbeddedFile/Length {fileBytes.Length}>>\nstream\n{content}\nendstream",
+        ]);
     }
 }

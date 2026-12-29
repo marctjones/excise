@@ -559,45 +559,10 @@ public class ParserHardeningTests
 
     private static byte[] BuildPdfWithMalformedIndirectEncryptObject()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.7");
-        writer.Flush();
-
-        var object1 = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        var object2 = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [] /Count 0 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        var object3 = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("E< /Filter /Standard /V 5 /R 6 /Length 256 >");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        var xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 4");
-        writer.WriteLine("0000000000 65535 f ");
-        writer.WriteLine($"{object1:D10} 00000 n ");
-        writer.WriteLine($"{object2:D10} 00000 n ");
-        writer.WriteLine($"{object3:D10} 00000 n ");
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 4 /Encrypt 3 0 R /ID [(id) (id)] >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [] /Count 0 >>",
+            "E< /Filter /Standard /V 5 /R 6 /Length 256 >",
+        ], trailer: "/Encrypt 3 0 R /ID [(id) (id)]");
     }
 }

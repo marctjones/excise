@@ -191,26 +191,11 @@ public class PdfIncrementalUpdateTests
             document.Pages.AddBlank();
             return document.SaveToBytes();
         }
-
-        string[] objects =
-        [
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
-        ];
-        var file = new StringBuilder("%PDF-1.4\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(file.Length);
-            file.Append(CultureInfo.InvariantCulture, $"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        var section = file.Length;
-        file.Append("xref\n0 4\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            file.Append(CultureInfo.InvariantCulture, $"{offset:D10} 00000 n \n");
-        file.Append(CultureInfo.InvariantCulture, $"trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n{section}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(file.ToString());
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>"
+        ], version: "1.4");
     }
 
     private static void SetTitle(PdfIncrementalUpdate update)

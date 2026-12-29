@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.IO;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Xunit;
@@ -24,33 +23,17 @@ public class PdfXfaDetectionTests
     /// </summary>
     internal static byte[] BuildPdf(string? acroForm, string catalogExtra = "", bool pageHasWidget = false)
     {
-        var objects = new List<string>
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R" + (acroForm != null ? " /AcroForm 4 0 R" : "") + catalogExtra + " >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]" +
                 (pageHasWidget ? " /Annots [6 0 R]" : "") +
                 " /Contents 7 0 R >>",
             acroForm ?? "<< >>",
-            $"<< /Length {Xdp.Length} >>\nstream\n{Xdp}\nendstream",
+            RawPdf.Stream(Xdp),
             "<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /Rect [72 700 300 720] /P 3 0 R >>",
-            $"<< /Length {Placeholder.Length} >>\nstream\n{Placeholder}\nendstream",
-        };
-
-        using var ms = new MemoryStream();
-        void W(string s) { var b = Encoding.Latin1.GetBytes(s); ms.Write(b, 0, b.Length); }
-        W("%PDF-1.7\n");
-        var offsets = new List<long>();
-        for (int i = 0; i < objects.Count; i++)
-        {
-            offsets.Add(ms.Position);
-            W($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        var xref = ms.Position;
-        W($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n");
-        foreach (var o in offsets) W($"{o:D10} 00000 n \n");
-        W($"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return ms.ToArray();
+            RawPdf.Stream(Placeholder)
+        ]);
     }
 
     private static PdfXfaFormKind Detect(byte[] pdf)

@@ -120,7 +120,7 @@ public class WordFormsRedactionTests
         // #2242: pdfTeX sets word space as TJ kerning. The strict search text reads
         // 'andgeese', where a form is no whole word; the loose pass reads 'and geese'.
         RequireMutool();
-        var input = RawPdf("BT /F1 9 Tf 72 700 Td [(and)-235(geese)-235(flew)-235(over)]TJ ET");
+        var input = OnePage("BT /F1 9 Tf 72 700 Td [(and)-235(geese)-235(flew)-235(over)]TJ ET");
         Normalize(MutoolTextOracle.ExtractAllPages(input)).Should().Contain("and geese flew",
             "the control: MuPDF reads a word break at each kern");
 
@@ -150,27 +150,14 @@ public class WordFormsRedactionTests
 
     private static string Normalize(string text) => System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ");
 
-    private static byte[] RawPdf(string content)
+    private static byte[] OnePage(string content)
     {
-        string[] objects =
-        [
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>",
             "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-        ];
-        var sb = new System.Text.StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1).Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return System.Text.Encoding.Latin1.GetBytes(sb.ToString());
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
+        ]);
     }
 }

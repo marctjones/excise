@@ -62,13 +62,13 @@ public sealed class AdversarialRedactionRegressionTests
         // #1188: RedactionOptions.Carriers gates which document-level carriers
         // the term scrub touches, and a disabled carrier is REPORTED as not
         // scrubbed (never silently claimed clean).
-        byte[] Pdf() => Build(
+        byte[] Pdf() => RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
                 "/Resources << /Font << /F1 5 0 R >> >> >>"),
             Stream("", "BT /F1 12 Tf 72 700 Td (SECRETWORD) Tj ET"),
-            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"));
+            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")]);
 
         using var doc = PdfDocument.Open(Pdf());
         var report = doc.RedactText("SECRETWORD", new RedactionOptions
@@ -149,7 +149,7 @@ public sealed class AdversarialRedactionRegressionTests
     [Fact]
     public void RedactArea_OverAcroFormField_RemovesValueAndAppearanceBytes()
     {
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
@@ -160,7 +160,7 @@ public sealed class AdversarialRedactionRegressionTests
             Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),
             Stream("/Type /XObject /Subtype /Form /BBox [0 0 160 25] " +
                    "/Resources << /Font << /F1 6 0 R >> >>",
-                   "BT /F1 12 Tf 2 8 Td (FORMSECRET) Tj ET"));
+                   "BT /F1 12 Tf 2 8 Td (FORMSECRET) Tj ET")]);
 
         Encoding.Latin1.GetString(pdf).Should().Contain("FORMSECRET");
 
@@ -184,7 +184,7 @@ public sealed class AdversarialRedactionRegressionTests
     [Fact]
     public void RedactArea_OverAnnotation_RemovesContentsAndAppearanceBytes()
     {
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
@@ -195,7 +195,7 @@ public sealed class AdversarialRedactionRegressionTests
             Stream("/Type /XObject /Subtype /Form /BBox [0 0 190 35] " +
                    "/Resources << /Font << /F1 7 0 R >> >>",
                    "BT /F1 12 Tf 4 12 Td (ANNOTSECRET) Tj ET"),
-            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"));
+            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")]);
 
         Encoding.Latin1.GetString(pdf).Should().Contain("ANNOTSECRET");
 
@@ -222,7 +222,7 @@ public sealed class AdversarialRedactionRegressionTests
         // that can prove removal, not page.Text re-reading excise's own
         // synthetic letters — the purest form of the self-oracle mistake
         // CLAUDE.md's redaction-code requirements exist to prevent).
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
@@ -233,7 +233,7 @@ public sealed class AdversarialRedactionRegressionTests
             Stream("/Type /XObject /Subtype /Form /BBox [0 0 190 35] " +
                    "/Resources << /Font << /F1 7 0 R >> >>",
                    "BT /F1 12 Tf 4 12 Td (ANNOTSECRET) Tj ET"),
-            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"));
+            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")]);
 
         using var doc = PdfDocument.Open(pdf);
         var page = doc.GetPage(1);
@@ -274,7 +274,7 @@ public sealed class AdversarialRedactionRegressionTests
         // page.Text/page.Letters re-reading excise's own synthetic letters
         // (the self-oracle mistake CLAUDE.md's redaction requirements exist
         // to prevent).
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
@@ -290,7 +290,7 @@ public sealed class AdversarialRedactionRegressionTests
                    "BT /F1 12 Tf 4 12 Td (SIGSECRET) Tj ET"),
             Obj("<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached " +
                 "/Contents <00> /ByteRange [0 0 0 0] >>"),
-            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"));
+            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")]);
 
         Encoding.Latin1.GetString(pdf).Should().Contain("SIGSECRET");
 
@@ -325,14 +325,14 @@ public sealed class AdversarialRedactionRegressionTests
         // issue17069.pdf's shape (widgets with real /FT+/V living only in
         // the page's own /Annots array). Verified via saved bytes, not
         // page.Text re-reading excise's own synthetic letters.
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
                 "/Contents 4 0 R /Annots [5 0 R] /Resources << >> >>"),
             Stream("", ""),
             Obj("<< /Type /Annot /Subtype /Widget /FT /Tx /T (Orphan) " +
-                "/V (WIDGETSECRET) /Rect [100 650 260 675] /P 3 0 R >>"));
+                "/V (WIDGETSECRET) /Rect [100 650 260 675] /P 3 0 R >>")]);
 
         Encoding.Latin1.GetString(pdf).Should().Contain("WIDGETSECRET");
 
@@ -373,14 +373,14 @@ public sealed class AdversarialRedactionRegressionTests
         // and PdfPage.GetFormFields()'s `PageNumber == pageNum` filter
         // silently dropped it, so RedactText never saw it even though the
         // field dictionary itself was fully populated and reachable.
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
                 "/Contents 4 0 R /Annots [5 0 R] /Resources << >> >>"),
             Stream("", ""),
             Obj("<< /Type /Annot /Subtype /Widget /FT /Tx /T (NoPage) " +
-                "/V (NOPAGESECRET) /Rect [100 650 260 675] >>"));
+                "/V (NOPAGESECRET) /Rect [100 650 260 675] >>")]);
 
         using var doc = PdfDocument.Open(pdf);
         var page = doc.GetPage(1);
@@ -402,13 +402,13 @@ public sealed class AdversarialRedactionRegressionTests
     [Fact]
     public void RedactArea_PartialGlyphOverlap_RemovesGlyphButKeepsNeighbor()
     {
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
                 "/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>"),
             Stream("", "BT /F1 24 Tf 100 700 Td (AB) Tj ET"),
-            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"));
+            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")]);
 
         using var doc = PdfDocument.Open(pdf);
         Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
@@ -438,13 +438,13 @@ public sealed class AdversarialRedactionRegressionTests
     [Fact]
     public void RedactArea_OverRotatedText_RemovesSavedBytes()
     {
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
                 "/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>"),
             Stream("", "BT /F1 24 Tf 0 1 -1 0 300 600 Tm (ROTSECRET) Tj ET"),
-            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"));
+            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")]);
 
         using var doc = PdfDocument.Open(pdf);
         var page = doc.GetPage(1);
@@ -533,7 +533,7 @@ public sealed class AdversarialRedactionRegressionTests
         //
         // The control span (UNRELATEDLABEL) must SURVIVE: scrubbing keys off the
         // removed text, not "delete every /ActualText on the page".
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
@@ -545,7 +545,7 @@ public sealed class AdversarialRedactionRegressionTests
                 "/Span << /ActualText (UNRELATEDLABEL) >> BDC\n" +
                 "BT /F1 12 Tf 72 660 Td (UNRELATEDLABEL) Tj ET\n" +
                 "EMC\n"),
-            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"));
+            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")]);
 
         Encoding.Latin1.GetString(pdf).Should().Contain("INLINESECRET");
 
@@ -574,7 +574,7 @@ public sealed class AdversarialRedactionRegressionTests
         // runs, and it excised /Contents but left /RC, an intra-annotation asymmetry
         // the carrier policy calls a leak. Found by the #1185 bench on real pdfjs
         // sticky notes (issue17069 'sticky', file_pdfjs_test 'Source').
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
@@ -582,7 +582,7 @@ public sealed class AdversarialRedactionRegressionTests
             Stream("", "BT /F1 12 Tf 72 700 Td (Nothing to see) Tj ET"),
             Obj("<< /Type /Annot /Subtype /Text /Rect [72 690 92 710] " +
                 "/Contents (STICKYSECRET here) " +
-                "/RC (<body><p style=\"color:#000000\">STICKYSECRET here</p></body>) >>"));
+                "/RC (<body><p style=\"color:#000000\">STICKYSECRET here</p></body>) >>")]);
 
         Encoding.Latin1.GetString(pdf).Should().Contain("STICKYSECRET");
 
@@ -639,14 +639,14 @@ public sealed class AdversarialRedactionRegressionTests
         // concatenation; on foss-primer that reported "yours" 29x (your+software/
         // server/self) where the page shows 7. FindTextMatches now infers the word
         // gap the same way JoinText does.
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
                 "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>"),
             // "your" at x=100, "software" advanced 40u right — a clear gap, no space glyph.
             Stream("", "BT /F1 12 Tf 100 700 Td (your) Tj 40 0 Td (software) Tj ET"),
-            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"));
+            Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")]);
 
         using (var probe = PdfDocument.Open(pdf))
             // the search stream really is spaceless (guard: reproduces the trap)
@@ -686,7 +686,7 @@ public sealed class AdversarialRedactionRegressionTests
 
     private static byte[] BuildHiddenOcgPdf()
     {
-        return Build(
+        return RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R " +
                 "/OCProperties << /OCGs [6 0 R] /D << /OFF [6 0 R] >> >> >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
@@ -699,38 +699,12 @@ public sealed class AdversarialRedactionRegressionTests
                 "BT /F1 12 Tf 100 690 Td (HIDDENSECRET) Tj ET\n" +
                 "EMC"),
             Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),
-            Obj("<< /Type /OCG /Name (Confidential Layer) >>"));
+            Obj("<< /Type /OCG /Name (Confidential Layer) >>")]);
     }
 
     private static string Stream(string dictExtra, string content)
     {
         var bytes = Encoding.Latin1.GetBytes(content);
         return $"<< {dictExtra} /Length {bytes.Length} >>\nstream\n{content}\nendstream";
-    }
-
-    private static byte[] Build(params string[] bodies)
-    {
-        using var ms = new MemoryStream();
-        void Write(string value)
-        {
-            var bytes = Encoding.Latin1.GetBytes(value);
-            ms.Write(bytes, 0, bytes.Length);
-        }
-
-        Write("%PDF-1.7\n");
-        var offsets = new long[bodies.Length + 1];
-        for (var i = 0; i < bodies.Length; i++)
-        {
-            offsets[i + 1] = ms.Position;
-            Write($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-
-        var xref = ms.Position;
-        Write($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= bodies.Length; i++)
-            Write($"{offsets[i]:D10} 00000 n \n");
-
-        Write($"trailer\n<< /Root 1 0 R /Size {bodies.Length + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
     }
 }

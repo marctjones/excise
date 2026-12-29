@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Content;
 using Excise.Core.Document;
@@ -16,40 +15,12 @@ public class PdfFormAutoDetectorTests
 {
     private static byte[] BuildPdf(string contentStream)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        long o1 = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-        long o2 = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-        long o3 = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>");
-        sb.AppendLine("endobj");
-        long o4 = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine($"<< /Length {contentStream.Length} >>");
-        sb.AppendLine("stream");
-        sb.AppendLine(contentStream);
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-        long xref = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 5");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{o1:D10} 00000 n ");
-        sb.AppendLine($"{o2:D10} 00000 n ");
-        sb.AppendLine($"{o3:D10} 00000 n ");
-        sb.AppendLine($"{o4:D10} 00000 n ");
-        sb.AppendLine("trailer << /Size 5 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xref.ToString());
-        sb.AppendLine("%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
+            RawPdf.Stream(contentStream),
+        ]);
     }
 
     [Fact]
@@ -231,64 +202,17 @@ public class PdfFormAutoDetectorTests
     [Fact]
     public void Scan_MultiplePages_AggregatesSuggestionsWithPageNumbers()
     {
-        // Build a multi-page PDF
-        var sb = new StringBuilder();
-        var offsets = new long[8];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.AppendLine("%PDF-1.7");
-        Mark(1);
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-        Mark(2);
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>");
-        sb.AppendLine("endobj");
-
-        // Page 1: Text field
-        Mark(3);
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R >>");
-        sb.AppendLine("endobj");
-        Mark(5);
-        sb.AppendLine("5 0 obj");
         var contentStream1 = "100 700 m 300 700 l S";
-        sb.AppendLine($"<< /Length {contentStream1.Length + 1} >>");
-        sb.AppendLine("stream");
-        sb.AppendLine(contentStream1);
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        // Page 2: Checkbox field
-        Mark(4);
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R >>");
-        sb.AppendLine("endobj");
-        Mark(6);
-        sb.AppendLine("6 0 obj");
         var contentStream2 = "100 700 12 12 re S";
-        sb.AppendLine($"<< /Length {contentStream2.Length + 1} >>");
-        sb.AppendLine("stream");
-        sb.AppendLine(contentStream2);
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long xref = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 7");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{offsets[1]:D10} 00000 n ");
-        sb.AppendLine($"{offsets[2]:D10} 00000 n ");
-        sb.AppendLine($"{offsets[3]:D10} 00000 n ");
-        sb.AppendLine($"{offsets[4]:D10} 00000 n ");
-        sb.AppendLine($"{offsets[5]:D10} 00000 n ");
-        sb.AppendLine($"{offsets[6]:D10} 00000 n ");
-        sb.AppendLine("trailer << /Size 7 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xref.ToString());
-        sb.AppendLine("%%EOF");
-        var pdfBytes = Encoding.Latin1.GetBytes(sb.ToString());
+        // Build a multi-page PDF
+        var pdfBytes = RawPdf.FromObjects([
+            (1, "<< /Type /Catalog /Pages 2 0 R >>"),
+            (2, "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>"),
+            (3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R >>"),
+            (5, RawPdf.Stream(contentStream1)),
+            (4, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R >>"),
+            (6, RawPdf.Stream(contentStream2)),
+        ]);
 
         using var doc = PdfDocument.Open(pdfBytes);
 

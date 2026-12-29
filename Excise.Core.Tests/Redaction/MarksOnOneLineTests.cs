@@ -149,17 +149,6 @@ public class MarksOnOneLineTests
 
     internal static byte[] PdfOf(string[] objects)
     {
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        foreach (var body in objects)
-        {
-            offsets.Add(sb.Length);
-            sb.Append($"{offsets.Count} 0 obj\n{body}\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append($"{offset:D10} 00000 n \n");
-        sb.Append($"trailer\n<</Size {offsets.Count + 1}/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 }

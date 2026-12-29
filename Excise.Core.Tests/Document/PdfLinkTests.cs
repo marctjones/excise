@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -43,52 +42,13 @@ public class PdfLinkTests
     /// <summary>Build a minimal two-page PDF with /Link annotations.</summary>
     private static byte[] MakePdfWithLinks(string page1AnnotsArray, string page2AnnotsArray)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long obj1Pos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-
-        long obj2Pos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>");
-        sb.AppendLine("endobj");
-
-        long obj3Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots {page1AnnotsArray} >>");
-        sb.AppendLine("endobj");
-
-        long obj4Pos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots {page2AnnotsArray} >>");
-        sb.AppendLine("endobj");
-
-        long obj5Pos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{obj1Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj2Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj3Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj4Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj5Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+            $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots {page1AnnotsArray} >>",
+            $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots {page2AnnotsArray} >>",
+            RawPdf.Stream(""),
+        ]);
     }
 
     // ─── Test: basic parsing ────────────────────────────────────────────────

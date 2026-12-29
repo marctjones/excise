@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -17,54 +16,13 @@ public class PdfAcroFormParserTests
     /// <summary>Build a minimal PDF with an AcroForm dict containing the given definition.</summary>
     private static byte[] MakePdfWithAcroForm(string acroFormDef)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long obj1Pos, obj2Pos, obj3Pos, obj4Pos, obj5Pos;
-
-        obj1Pos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine($"<< /Type /Catalog /Pages 2 0 R {acroFormDef} >>");
-        sb.AppendLine("endobj");
-
-        obj2Pos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        obj3Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        obj4Pos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        obj5Pos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{obj1Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj2Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj3Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj4Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj5Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            $"<< /Type /Catalog /Pages 2 0 R {acroFormDef} >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            RawPdf.Stream(""),
+            "<< >>",
+        ]);
     }
 
     // ─── Test: basic parsing ────────────────────────────────────────────────
@@ -125,8 +83,7 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_TextFieldType_Recognized()
     {
-        var sb = BuildPdfWithSingleField("Tx", "TestField");
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = BuildPdfWithSingleField("Tx", "TestField");
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -140,8 +97,7 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_ButtonFieldType_Recognized()
     {
-        var sb = BuildPdfWithSingleField("Btn", "ButtonField");
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = BuildPdfWithSingleField("Btn", "ButtonField");
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -154,8 +110,7 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_ChoiceFieldType_Recognized()
     {
-        var sb = BuildPdfWithSingleField("Ch", "ChoiceField");
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = BuildPdfWithSingleField("Ch", "ChoiceField");
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -168,8 +123,7 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_SignatureFieldType_Recognized()
     {
-        var sb = BuildPdfWithSingleField("Sig", "SignatureField");
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = BuildPdfWithSingleField("Sig", "SignatureField");
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -182,8 +136,7 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_UnknownFieldType_RecognizedAsUnknown()
     {
-        var sb = BuildPdfWithSingleField("Unknown", "UnknownField");
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = BuildPdfWithSingleField("Unknown", "UnknownField");
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -198,8 +151,7 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_FieldWithStringValue_Captured()
     {
-        var sb = BuildPdfWithSingleFieldAndValue("Tx", "Name", "Alice");
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = BuildPdfWithSingleFieldAndValue("Tx", "Name", "Alice");
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -212,8 +164,7 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_FieldWithNameValue_Captured()
     {
-        var sb = BuildPdfWithNameValue("Btn", "RadioButton", "/Yes");
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = BuildPdfWithNameValue("Btn", "RadioButton", "/Yes");
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -226,67 +177,14 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_FieldWithDefaultValue_Captured()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Catalog
-            /Pages 2 0 R
-            /AcroForm <<
-                /Fields [5 0 R]
-            >>
-        >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long contentPos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long fieldPos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Annot
-            /Subtype /Widget
-            /FT /Tx
-            /T (Email)
-            /V (current@example.com)
-            /DV (default@example.com)
-            /Rect [72 700 300 720]
-            /P 3 0 R
-        >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
-        sb.AppendLine($"{contentPos:D10} 00000 n ");
-        sb.AppendLine($"{fieldPos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            RawPdf.Stream(""),
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Email) /V (current@example.com) "
+                + "/DV (default@example.com) /Rect [72 700 300 720] /P 3 0 R >>",
+        ]);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -302,67 +200,14 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_ChoiceFieldWithOptions_AllOptionsCaptured()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Catalog
-            /Pages 2 0 R
-            /AcroForm <<
-                /Fields [5 0 R]
-            >>
-        >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long contentPos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long fieldPos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Annot
-            /Subtype /Widget
-            /FT /Ch
-            /T (Country)
-            /V (USA)
-            /Opt [(USA) (Canada) (Mexico)]
-            /Rect [72 700 300 720]
-            /P 3 0 R
-        >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
-        sb.AppendLine($"{contentPos:D10} 00000 n ");
-        sb.AppendLine($"{fieldPos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            RawPdf.Stream(""),
+            "<< /Type /Annot /Subtype /Widget /FT /Ch /T (Country) /V (USA) /Opt [(USA) (Canada) (Mexico)] "
+                + "/Rect [72 700 300 720] /P 3 0 R >>",
+        ]);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -377,66 +222,14 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_ChoiceFieldWithNameOptions_Parsed()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Catalog
-            /Pages 2 0 R
-            /AcroForm <<
-                /Fields [5 0 R]
-            >>
-        >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long contentPos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long fieldPos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Annot
-            /Subtype /Widget
-            /FT /Ch
-            /T (Status)
-            /Opt [/Active /Inactive /Pending]
-            /Rect [72 700 300 720]
-            /P 3 0 R
-        >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
-        sb.AppendLine($"{contentPos:D10} 00000 n ");
-        sb.AppendLine($"{fieldPos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            RawPdf.Stream(""),
+            "<< /Type /Annot /Subtype /Widget /FT /Ch /T (Status) /Opt [/Active /Inactive /Pending] "
+                + "/Rect [72 700 300 720] /P 3 0 R >>",
+        ]);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -451,66 +244,14 @@ public class PdfAcroFormParserTests
     public void Parse_ChoiceFieldWithPairs_DisplayValueUsed()
     {
         // Opt format: [(exportValue1, displayValue1) (exportValue2, displayValue2)]
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Catalog
-            /Pages 2 0 R
-            /AcroForm <<
-                /Fields [5 0 R]
-            >>
-        >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long contentPos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long fieldPos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Annot
-            /Subtype /Widget
-            /FT /Ch
-            /T (PairedOptions)
-            /Opt [[(export1) (Display 1)] [(export2) (Display 2)]]
-            /Rect [72 700 300 720]
-            /P 3 0 R
-        >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
-        sb.AppendLine($"{contentPos:D10} 00000 n ");
-        sb.AppendLine($"{fieldPos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            RawPdf.Stream(""),
+            "<< /Type /Annot /Subtype /Widget /FT /Ch /T (PairedOptions) "
+                + "/Opt [[(export1) (Display 1)] [(export2) (Display 2)]] /Rect [72 700 300 720] /P 3 0 R >>",
+        ]);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -526,8 +267,7 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_ReadOnlyFlag_Recognized()
     {
-        var sb = BuildPdfWithFieldFlags("Tx", "Field", 0x1);
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = BuildPdfWithFieldFlags("Tx", "Field", 0x1);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -541,8 +281,7 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_RequiredFlag_Recognized()
     {
-        var sb = BuildPdfWithFieldFlags("Tx", "Field", 0x2);
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = BuildPdfWithFieldFlags("Tx", "Field", 0x2);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -556,8 +295,7 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_MultilineFlag_Recognized()
     {
-        var sb = BuildPdfWithFieldFlags("Tx", "Field", 0x1000);
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = BuildPdfWithFieldFlags("Tx", "Field", 0x1000);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -570,8 +308,7 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_MultipleFlags_AllRecognized()
     {
-        var sb = BuildPdfWithFieldFlags("Tx", "Field", 0x1 | 0x2 | 0x1000);
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = BuildPdfWithFieldFlags("Tx", "Field", 0x1 | 0x2 | 0x1000);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -588,8 +325,7 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_WidgetRect_Captured()
     {
-        var sb = BuildPdfWithSingleFieldAndValue("Tx", "Name", "Alice");
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = BuildPdfWithSingleFieldAndValue("Tx", "Name", "Alice");
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -607,65 +343,13 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_WidgetRectInvalid_NoRect()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Catalog
-            /Pages 2 0 R
-            /AcroForm <<
-                /Fields [5 0 R]
-            >>
-        >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long contentPos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long fieldPos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Annot
-            /Subtype /Widget
-            /FT /Tx
-            /T (Field)
-            /Rect [1 2]
-            /P 3 0 R
-        >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
-        sb.AppendLine($"{contentPos:D10} 00000 n ");
-        sb.AppendLine($"{fieldPos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            RawPdf.Stream(""),
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Field) /Rect [1 2] /P 3 0 R >>",
+        ]);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -680,75 +364,14 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_FieldHierarchy_FullNameGenerated()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Catalog
-            /Pages 2 0 R
-            /AcroForm <<
-                /Fields [5 0 R]
-            >>
-        >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long contentPos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long parentFieldPos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine(@"<<
-            /T (Parent)
-            /FT /Tx
-            /Kids [6 0 R]
-        >>");
-        sb.AppendLine("endobj");
-
-        long childFieldPos = sb.Length;
-        sb.AppendLine("6 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Annot
-            /Subtype /Widget
-            /T (Child)
-            /V (ChildValue)
-            /Rect [72 700 300 720]
-            /P 3 0 R
-        >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 7");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
-        sb.AppendLine($"{contentPos:D10} 00000 n ");
-        sb.AppendLine($"{parentFieldPos:D10} 00000 n ");
-        sb.AppendLine($"{childFieldPos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 7 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            RawPdf.Stream(""),
+            "<< /T (Parent) /FT /Tx /Kids [6 0 R] >>",
+            "<< /Type /Annot /Subtype /Widget /T (Child) /V (ChildValue) /Rect [72 700 300 720] /P 3 0 R >>",
+        ]);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -763,76 +386,15 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_DeepFieldHierarchy_FullNameCorrect()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Catalog
-            /Pages 2 0 R
-            /AcroForm <<
-                /Fields [5 0 R]
-            >>
-        >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long contentPos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long level1Pos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine(@"<< /T (Level1) /FT /Tx /Kids [6 0 R] >>");
-        sb.AppendLine("endobj");
-
-        long level2Pos = sb.Length;
-        sb.AppendLine("6 0 obj");
-        sb.AppendLine(@"<< /T (Level2) /FT /Tx /Kids [7 0 R] >>");
-        sb.AppendLine("endobj");
-
-        long level3Pos = sb.Length;
-        sb.AppendLine("7 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Annot
-            /Subtype /Widget
-            /T (Level3)
-            /Rect [72 700 300 720]
-            /P 3 0 R
-        >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 8");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
-        sb.AppendLine($"{contentPos:D10} 00000 n ");
-        sb.AppendLine($"{level1Pos:D10} 00000 n ");
-        sb.AppendLine($"{level2Pos:D10} 00000 n ");
-        sb.AppendLine($"{level3Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 8 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            RawPdf.Stream(""),
+            "<< /T (Level1) /FT /Tx /Kids [6 0 R] >>",
+            "<< /T (Level2) /FT /Tx /Kids [7 0 R] >>",
+            "<< /Type /Annot /Subtype /Widget /T (Level3) /Rect [72 700 300 720] /P 3 0 R >>",
+        ]);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -855,19 +417,7 @@ public class PdfAcroFormParserTests
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
         };
         bodies.AddRange(objects);
-
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < bodies.Count; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {bodies.Count + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append($"{offset:D10} 00000 n \n");
-        sb.Append($"trailer << /Size {bodies.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(bodies);
     }
 
     [Theory]
@@ -1021,73 +571,14 @@ public class PdfAcroFormParserTests
     [Fact]
     public void Parse_FieldWithWidgetKids_RectFromWidget()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Catalog
-            /Pages 2 0 R
-            /AcroForm <<
-                /Fields [5 0 R]
-            >>
-        >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long contentPos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long fieldPos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine(@"<<
-            /T (Field)
-            /FT /Tx
-            /Kids [6 0 R]
-        >>");
-        sb.AppendLine("endobj");
-
-        long widgetPos = sb.Length;
-        sb.AppendLine("6 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Annot
-            /Subtype /Widget
-            /Rect [100 200 300 250]
-            /P 3 0 R
-        >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 7");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
-        sb.AppendLine($"{contentPos:D10} 00000 n ");
-        sb.AppendLine($"{fieldPos:D10} 00000 n ");
-        sb.AppendLine($"{widgetPos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 7 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            RawPdf.Stream(""),
+            "<< /T (Field) /FT /Tx /Kids [6 0 R] >>",
+            "<< /Type /Annot /Subtype /Widget /Rect [100 200 300 250] /P 3 0 R >>",
+        ]);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
         var acroFormDict = doc.Catalog.GetOptional("AcroForm") as PdfDictionary
             ?? throw new InvalidOperationException();
@@ -1102,258 +593,51 @@ public class PdfAcroFormParserTests
 
     // ─── Helper methods ─────────────────────────────────────────────────────
 
-    private StringBuilder BuildPdfWithSingleField(string fieldType, string fieldName)
+    private byte[] BuildPdfWithSingleField(string fieldType, string fieldName)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Catalog
-            /Pages 2 0 R
-            /AcroForm <<
-                /Fields [5 0 R]
-            >>
-        >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long contentPos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long fieldPos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine($@"<<
-            /Type /Annot
-            /Subtype /Widget
-            /FT /{fieldType}
-            /T ({fieldName})
-            /Rect [72 700 300 720]
-            /P 3 0 R
-        >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
-        sb.AppendLine($"{contentPos:D10} 00000 n ");
-        sb.AppendLine($"{fieldPos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return sb;
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            RawPdf.Stream(""),
+            $"<< /Type /Annot /Subtype /Widget /FT /{fieldType} /T ({fieldName}) /Rect [72 700 300 720] "
+                + "/P 3 0 R >>",
+        ]);
     }
 
-    private StringBuilder BuildPdfWithSingleFieldAndValue(string fieldType, string fieldName, string value)
+    private byte[] BuildPdfWithSingleFieldAndValue(string fieldType, string fieldName, string value)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Catalog
-            /Pages 2 0 R
-            /AcroForm <<
-                /Fields [5 0 R]
-            >>
-        >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long contentPos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long fieldPos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine($@"<<
-            /Type /Annot
-            /Subtype /Widget
-            /FT /{fieldType}
-            /T ({fieldName})
-            /V ({value})
-            /Rect [72 700 300 720]
-            /P 3 0 R
-        >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
-        sb.AppendLine($"{contentPos:D10} 00000 n ");
-        sb.AppendLine($"{fieldPos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return sb;
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            RawPdf.Stream(""),
+            $"<< /Type /Annot /Subtype /Widget /FT /{fieldType} /T ({fieldName}) /V ({value}) "
+                + "/Rect [72 700 300 720] /P 3 0 R >>",
+        ]);
     }
 
-    private StringBuilder BuildPdfWithNameValue(string fieldType, string fieldName, string nameValue)
+    private byte[] BuildPdfWithNameValue(string fieldType, string fieldName, string nameValue)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Catalog
-            /Pages 2 0 R
-            /AcroForm <<
-                /Fields [5 0 R]
-            >>
-        >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long contentPos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long fieldPos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine($@"<<
-            /Type /Annot
-            /Subtype /Widget
-            /FT /{fieldType}
-            /T ({fieldName})
-            /V {nameValue}
-            /Rect [72 700 300 720]
-            /P 3 0 R
-        >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
-        sb.AppendLine($"{contentPos:D10} 00000 n ");
-        sb.AppendLine($"{fieldPos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return sb;
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            RawPdf.Stream(""),
+            $"<< /Type /Annot /Subtype /Widget /FT /{fieldType} /T ({fieldName}) /V {nameValue} "
+                + "/Rect [72 700 300 720] /P 3 0 R >>",
+        ]);
     }
 
-    private StringBuilder BuildPdfWithFieldFlags(string fieldType, string fieldName, int flags)
+    private byte[] BuildPdfWithFieldFlags(string fieldType, string fieldName, int flags)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Catalog
-            /Pages 2 0 R
-            /AcroForm <<
-                /Fields [5 0 R]
-            >>
-        >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long contentPos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long fieldPos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine($@"<<
-            /Type /Annot
-            /Subtype /Widget
-            /FT /{fieldType}
-            /T ({fieldName})
-            /Ff {flags}
-            /Rect [72 700 300 720]
-            /P 3 0 R
-        >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
-        sb.AppendLine($"{contentPos:D10} 00000 n ");
-        sb.AppendLine($"{fieldPos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return sb;
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            RawPdf.Stream(""),
+            $"<< /Type /Annot /Subtype /Widget /FT /{fieldType} /T ({fieldName}) /Ff {flags} "
+                + "/Rect [72 700 300 720] /P 3 0 R >>",
+        ]);
     }
 }

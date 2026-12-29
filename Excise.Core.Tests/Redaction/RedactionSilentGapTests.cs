@@ -27,26 +27,13 @@ public class RedactionSilentGapTests
             $"<< /Type /Catalog /Pages 2 0 R {catalog} >>",
             $"<< /Type /Pages /Kids [3 0 R] /Count 1 {pages} >>",
             $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R {(pages.Contains("/Resources") ? "" : $"/Resources << /Font << /F1 5 0 R >> {resources} >>")} {page} >>",
-            Stream("", content),
+            RawPdf.Stream(content),
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
         };
         objects.AddRange(extra);
-        var pdf = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets.Add(pdf.Length);
-            pdf.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        var xref = pdf.Length;
-        pdf.Append($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets) pdf.Append($"{offset:D10} 00000 n \n");
-        pdf.Append($"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R {trailer} >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(pdf.ToString());
+        return RawPdf.FromObjects(objects, trailer: trailer);
     }
 
-    private static string Stream(string dict, string body) =>
-        $"<< {dict} /Length {body.Length} >>\nstream\n{body}\nendstream";
 
     private static (byte[] Saved, RedactionReport Report) RedactWord(byte[] pdf, RedactionOptions? options = null)
     {
@@ -67,7 +54,7 @@ public class RedactionSilentGapTests
     {
         string Spec(string name) => $"<< /Type /Filespec /F ({name}) /EF << /F 6 0 R >> >>";
         var pdf = Build(
-            [Stream("/Type /EmbeddedFile", "PAYLOADSECRET"), Spec("a.bin"), Spec("b.bin"), Spec("c.bin"),
+            [RawPdf.Stream("PAYLOADSECRET", "/Type /EmbeddedFile"), Spec("a.bin"), Spec("b.bin"), Spec("c.bin"),
              "<< /Type /StructTreeRoot /K 11 0 R >>",
              "<< /Type /StructElem /S /P /P 10 0 R /AF [8 0 R 9 0 R] >>"],
             catalog: "/Names << /EmbeddedFiles << /Names [(a.bin) 7 0 R] >> >> /StructTreeRoot 10 0 R");
@@ -83,9 +70,9 @@ public class RedactionSilentGapTests
     public void AnImageAnAnnotationStillDraws_IsReportedByAnAreaRedaction()
     {
         var pdf = Build(
-            [Stream(ImageDict, Pixels),
+            [RawPdf.Stream(Pixels, ImageDict),
              "<< /Type /Annot /Subtype /Stamp /Rect [400 100 500 200] /AP << /N 8 0 R >> >>",
-             Stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Resources << /XObject << /Im 6 0 R >> >>", "q 100 0 0 100 0 0 cm /Im Do Q")],
+             RawPdf.Stream("q 100 0 0 100 0 0 cm /Im Do Q", "/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Resources << /XObject << /Im 6 0 R >> >>")],
             page: "/Annots [7 0 R]", resources: "/XObject << /Im 6 0 R >>",
             content: "q 200 0 0 200 72 500 cm /Im Do Q");
         var area = new PdfRectangle(72, 500, 150, 700);
@@ -106,9 +93,8 @@ public class RedactionSilentGapTests
     public void AFormInheritedFromThePageTree_IsNotKeptInSilence()
     {
         var pdf = Build(
-            [Stream("/Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> /XObject << /Im 7 0 R >> >>",
-                "BT /F1 12 Tf 72 700 Td (KESTREL) Tj ET q 200 0 0 20 72 700 cm /Im Do Q"),
-             Stream(ImageDict, Pixels)],
+            [RawPdf.Stream("BT /F1 12 Tf 72 700 Td (KESTREL) Tj ET q 200 0 0 20 72 700 cm /Im Do Q", "/Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> /XObject << /Im 7 0 R >> >>"),
+             RawPdf.Stream(Pixels, ImageDict)],
             pages: "/Resources << /XObject << /Fx 6 0 R >> >>", content: "/Fx Do");
 
         foreach (var (saved, report) in new[] { RedactArea(pdf, WordArea), RedactWord(pdf) })
@@ -122,7 +108,7 @@ public class RedactionSilentGapTests
     [Fact]
     public void AnXfaPacketSomethingElseUses_IsNotReportedAsRemoved()
     {
-        var pdf = Build([Stream("", "<xdp>KESTREL</xdp>")],
+        var pdf = Build([RawPdf.Stream("<xdp>KESTREL</xdp>")],
             catalog: "/AcroForm << /Fields [] /XFA 6 0 R >> /OtherApp 6 0 R");
 
         var (saved, report) = RedactArea(pdf, WordArea);
@@ -133,7 +119,7 @@ public class RedactionSilentGapTests
     [Fact]
     public void MetadataOfAPage_GoesWithTheDocuments()
     {
-        var pdf = Build([Stream("/Type /Metadata /Subtype /XML", "<x:xmpmeta>PAGESECRET</x:xmpmeta>")], page: "/Metadata 6 0 R");
+        var pdf = Build([RawPdf.Stream("<x:xmpmeta>PAGESECRET</x:xmpmeta>", "/Type /Metadata /Subtype /XML")], page: "/Metadata 6 0 R");
 
         SavedPdfLeakScanner.FindTerm(RedactArea(pdf, WordArea).Saved, "PAGESECRET").Should().BeEmpty();
     }
@@ -141,7 +127,7 @@ public class RedactionSilentGapTests
     [Fact]
     public void ATermWrittenWithCharacterCodesInXmp_IsCut()
     {
-        var pdf = Build([Stream("/Type /Metadata /Subtype /XML", "<x:xmpmeta><a>of KE&#x53;TREL &amp; Co</a></x:xmpmeta>")], page: "/Metadata 6 0 R");
+        var pdf = Build([RawPdf.Stream("<x:xmpmeta><a>of KE&#x53;TREL &amp; Co</a></x:xmpmeta>", "/Type /Metadata /Subtype /XML")], page: "/Metadata 6 0 R");
 
         var (saved, _) = RedactWord(pdf, RedactionOptions.Default with { StripDocumentMetadata = false });
         SavedPdfLeakScanner.FindTerm(saved, "KE&#x53;TREL").Should().BeEmpty();
@@ -155,7 +141,7 @@ public class RedactionSilentGapTests
     public void AFieldValueStoredAnotherWay_IsCut(string field, string? stream)
     {
         var pdf = Build(
-            [$"<< /Type /Annot /Subtype /Widget /T (f) /Rect [72 100 300 200] {field} >>", Stream("", stream ?? "")],
+            [$"<< /Type /Annot /Subtype /Widget /T (f) /Rect [72 100 300 200] {field} >>", RawPdf.Stream(stream ?? "")],
             catalog: "/AcroForm << /Fields [6 0 R] >>", page: "/Annots [6 0 R]");
 
         var (saved, _) = RedactWord(pdf);
@@ -167,7 +153,7 @@ public class RedactionSilentGapTests
     public void ACommentsRichTextStream_IsCut()
     {
         var pdf = Build(
-            ["<< /Type /Annot /Subtype /Text /Rect [500 100 520 120] /Contents (plain) /RC 7 0 R >>", Stream("", "<body><p>KESTREL</p></body>")],
+            ["<< /Type /Annot /Subtype /Text /Rect [500 100 520 120] /Contents (plain) /RC 7 0 R >>", RawPdf.Stream("<body><p>KESTREL</p></body>")],
             page: "/Annots [6 0 R]");
 
         SavedPdfLeakScanner.FindTerm(RedactWord(pdf).Saved, "KESTREL").Should().BeEmpty();
@@ -201,7 +187,7 @@ public class RedactionSilentGapTests
     {
         var utf16 = Encoding.Latin1.GetString(Encoding.Unicode.GetBytes("for KESTREL only"));
         var pdf = Build(
-            [Stream("/Type /EmbeddedFile", utf16), "<< /Type /Filespec /F (a.txt) /EF << /F 6 0 R >> >>"],
+            [RawPdf.Stream(utf16, "/Type /EmbeddedFile"), "<< /Type /Filespec /F (a.txt) /EF << /F 6 0 R >> >>"],
             catalog: "/Names << /EmbeddedFiles << /Names [(a.txt) 7 0 R] >> >>");
 
         var (saved, report) = RedactWord(pdf, RedactionOptions.Default with { KeepAttachments = true });
@@ -214,7 +200,7 @@ public class RedactionSilentGapTests
     public void AKeptAttachmentsOtherVersion_IsSearchedToo()
     {
         var pdf = Build(
-            [Stream("/Type /EmbeddedFile", "harmless"), Stream("/Type /EmbeddedFile", "for KESTREL only"),
+            [RawPdf.Stream("harmless", "/Type /EmbeddedFile"), RawPdf.Stream("for KESTREL only", "/Type /EmbeddedFile"),
              "<< /Type /Filespec /F (a.txt) /EF << /F 6 0 R /Unix 7 0 R >> >>"],
             catalog: "/Names << /EmbeddedFiles << /Names [(a.txt) 8 0 R] >> >>");
 

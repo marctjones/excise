@@ -337,20 +337,6 @@ public class SharedContentAndMalformedTextObjectRedactionTests
                          $"/Resources << /Font << /F1 {font} 0 R >> >> >>"));
         objects[catalog - 1] = $"<< /Type /Catalog /Pages {pages} 0 R >>";
         objects[pages - 1] = $"<< /Type /Pages /Kids [{string.Join(" ", kids.Select(k => $"{k} 0 R"))}] /Count {pageCount} >>";
-
-        using var ms = new MemoryStream();
-        void W(string s) => ms.Write(Encoding.Latin1.GetBytes(s));
-        W("%PDF-1.7\n");
-        var offsets = new List<long>();
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets.Add(ms.Position);
-            W($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        var xref = ms.Position;
-        W($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n");
-        foreach (var o in offsets) W($"{o:D10} 00000 n \n");
-        W($"trailer\n<< /Size {objects.Count + 1} /Root {catalog} 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return ms.ToArray();
+        return RawPdf.FromObjects(objects, root: catalog);
     }
 }

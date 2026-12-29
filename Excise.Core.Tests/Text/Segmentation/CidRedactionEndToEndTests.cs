@@ -221,9 +221,7 @@ public class CidRedactionEndToEndTests
         var content =
             "BT /F1 12 Tf 50 Tz 4 Tc 72 700 Td " +
             "<0011001200130014> Tj <000100020003000400050006> Tj <0021002200230024> Tj ET";
-
-        var bodies = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
@@ -237,23 +235,8 @@ public class CidRedactionEndToEndTests
                 "/W [ 1 6 500 17 20 500 33 36 500 ] >>",
             StreamBody("", cmap),
             "<< /Type /FontDescriptor /FontName /Test /Flags 4 /FontBBox [0 0 1000 1000] " +
-                "/ItalicAngle 0 /Ascent 1000 /Descent 0 /CapHeight 1000 /StemV 80 >>",
-        };
-
-        using var ms = new MemoryStream();
-        void W(string s) { var b = Encoding.Latin1.GetBytes(s); ms.Write(b, 0, b.Length); }
-        W("%PDF-1.5\n");
-        var off = new long[bodies.Length + 1];
-        for (int i = 0; i < bodies.Length; i++)
-        {
-            off[i + 1] = ms.Position;
-            W($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-        long xref = ms.Position;
-        W($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        for (int i = 1; i <= bodies.Length; i++) W($"{off[i]:D10} 00000 n \n");
-        W($"trailer\n<< /Root 1 0 R /Size {bodies.Length + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
+                "/ItalicAngle 0 /Ascent 1000 /Descent 0 /CapHeight 1000 /StemV 80 >>"
+        ], version: "1.5");
     }
 
     /// <summary>
@@ -278,9 +261,7 @@ public class CidRedactionEndToEndTests
         var content =
             "BT /F1 12 Tf 50 Tz 4 Tc 72 700 Td " +
             "<0011001200130014> Tj <000100020003000400050006> Tj ET";
-
-        var bodies = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
@@ -294,23 +275,8 @@ public class CidRedactionEndToEndTests
                 "/W [ 1 6 500 17 20 500 ] >>",
             StreamBody("", cmap),
             "<< /Type /FontDescriptor /FontName /Test /Flags 4 /FontBBox [0 0 1000 1000] " +
-                "/ItalicAngle 0 /Ascent 1000 /Descent 0 /CapHeight 1000 /StemV 80 >>",
-        };
-
-        using var ms = new MemoryStream();
-        void W(string s) { var b = Encoding.Latin1.GetBytes(s); ms.Write(b, 0, b.Length); }
-        W("%PDF-1.5\n");
-        var off = new long[bodies.Length + 1];
-        for (int i = 0; i < bodies.Length; i++)
-        {
-            off[i + 1] = ms.Position;
-            W($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-        long xref = ms.Position;
-        W($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        for (int i = 1; i <= bodies.Length; i++) W($"{off[i]:D10} 00000 n \n");
-        W($"trailer\n<< /Root 1 0 R /Size {bodies.Length + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
+                "/ItalicAngle 0 /Ascent 1000 /Descent 0 /CapHeight 1000 /StemV 80 >>"
+        ], version: "1.5");
     }
 
     /// <summary>
@@ -334,9 +300,7 @@ public class CidRedactionEndToEndTests
             "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n";
 
         var content = "BT /F1 24 Tf 100 700 Td <9998> Tj ET";
-
-        var bodies = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
@@ -351,23 +315,8 @@ public class CidRedactionEndToEndTests
             StreamBody("", toUnicodeCmap),
             "<< /Type /FontDescriptor /FontName /Test /Flags 4 /FontBBox [0 0 1000 1000] " +
                 "/ItalicAngle 0 /Ascent 1000 /Descent 0 /CapHeight 1000 /StemV 80 >>",
-            StreamBody("/Type /CMap /CMapName /Test-Encoding", encodingCmap),
-        };
-
-        using var ms = new MemoryStream();
-        void W(string s) { var b = Encoding.Latin1.GetBytes(s); ms.Write(b, 0, b.Length); }
-        W("%PDF-1.5\n");
-        var off = new long[bodies.Length + 1];
-        for (int i = 0; i < bodies.Length; i++)
-        {
-            off[i + 1] = ms.Position;
-            W($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-        long xref = ms.Position;
-        W($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        for (int i = 1; i <= bodies.Length; i++) W($"{off[i]:D10} 00000 n \n");
-        W($"trailer\n<< /Root 1 0 R /Size {bodies.Length + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
+            StreamBody("/Type /CMap /CMapName /Test-Encoding", encodingCmap)
+        ], version: "1.5");
     }
 
     /// <summary>
@@ -386,10 +335,8 @@ public class CidRedactionEndToEndTests
             "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n";
 
         var content = "BT /F1 24 Tf 100 700 Td <4E2D6587> Tj ET";
-
         // Object bodies (1..8).
-        var bodies = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
@@ -403,23 +350,8 @@ public class CidRedactionEndToEndTests
                 "/W [ 20013 [1000] 25991 [1000] ] >>",
             StreamBody("", cmap),
             "<< /Type /FontDescriptor /FontName /STSong /Flags 4 /FontBBox [0 0 1000 1000] " +
-                "/ItalicAngle 0 /Ascent 1000 /Descent 0 /CapHeight 1000 /StemV 80 >>",
-        };
-
-        using var ms = new MemoryStream();
-        void W(string s) { var b = Encoding.Latin1.GetBytes(s); ms.Write(b, 0, b.Length); }
-        W("%PDF-1.5\n");
-        var off = new long[bodies.Length + 1];
-        for (int i = 0; i < bodies.Length; i++)
-        {
-            off[i + 1] = ms.Position;
-            W($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-        long xref = ms.Position;
-        W($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        for (int i = 1; i <= bodies.Length; i++) W($"{off[i]:D10} 00000 n \n");
-        W($"trailer\n<< /Root 1 0 R /Size {bodies.Length + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
+                "/ItalicAngle 0 /Ascent 1000 /Descent 0 /CapHeight 1000 /StemV 80 >>"
+        ], version: "1.5");
     }
 
     private static string StreamBody(string dictExtra, string content)

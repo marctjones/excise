@@ -365,7 +365,7 @@ public sealed class PdfDocumentOptimizerTests : IDisposable
     /// <summary>A page with a compressed text stream and 400 widget fields: many small objects.</summary>
     private static byte[] FormHeavyPage()
     {
-        var pdf = new MiniPdf();
+        var pdf = new RawPdfObjects();
         var catalog = pdf.Reserve();
         var pages = pdf.Reserve();
         var page = pdf.Reserve();
@@ -388,7 +388,7 @@ public sealed class PdfDocumentOptimizerTests : IDisposable
     [Fact]
     public void Optimize_WarnsThatASignedDocumentsSignaturesWillNotValidate()
     {
-        var pdf = new MiniPdf();
+        var pdf = new RawPdfObjects();
         var catalog = pdf.Reserve();
         var pages = pdf.Reserve();
         var page = pdf.Reserve();
@@ -413,7 +413,7 @@ public sealed class PdfDocumentOptimizerTests : IDisposable
     [Fact]
     public void SaveOptimizedCopy_PacksFieldDictionariesAnOrdinarySaveKeepsGreppable()
     {
-        var pdf = new MiniPdf();
+        var pdf = new RawPdfObjects();
         var catalog = pdf.Reserve();
         var pages = pdf.Reserve();
         var page = pdf.Reserve();

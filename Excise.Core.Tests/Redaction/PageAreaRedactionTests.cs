@@ -3,7 +3,6 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
-using Excise.Core.Tests.Text.Segmentation;
 using Excise.Core.Text;
 using Excise.TestSupport;
 using Xunit;
@@ -86,29 +85,26 @@ public class PageAreaRedactionTests
         return (redaction.Run(), redaction.MarkerShifts);
     }
 
-    private static byte[] Page() => AttachmentRedactionTests.RawPdf(
+    private static byte[] Page() => RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-        AttachmentRedactionTests.Stream("", "BT /F1 12 Tf 72 700 Td (Secretman) Tj 80 0 Td (Kept text) Tj ET"),
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+        RawPdf.Stream("BT /F1 12 Tf 72 700 Td (Secretman) Tj 80 0 Td (Kept text) Tj ET"),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]);
 
     /// <summary>Two pages that draw the same form and the same picture.</summary>
     private static byte[] SharedFormAndPicture()
     {
         const string page = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R " +
             "/Resources << /XObject << /Fx 6 0 R /Im 7 0 R >> >> >>";
-        return AttachmentRedactionTests.RawPdf(
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
             page,
             page,
-            AttachmentRedactionTests.Stream("", "/Fx Do q 60 0 0 40 200 690 cm /Im Do Q"),
-            AttachmentRedactionTests.Stream(
-                "/Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /Font << /F1 8 0 R >> >>",
-                "BT /F1 12 Tf 72 700 Td (Secretman) Tj ET"),
-            AttachmentRedactionTests.Stream(
-                "/Type /XObject /Subtype /Image /Width 4 /Height 4 /ColorSpace /DeviceGray /BitsPerComponent 8", "0123456789abcdef"),
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+            RawPdf.Stream("/Fx Do q 60 0 0 40 200 690 cm /Im Do Q"),
+            RawPdf.Stream("BT /F1 12 Tf 72 700 Td (Secretman) Tj ET", "/Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /Font << /F1 8 0 R >> >>"),
+            RawPdf.Stream("0123456789abcdef", "/Type /XObject /Subtype /Image /Width 4 /Height 4 /ColorSpace /DeviceGray /BitsPerComponent 8"),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]);
     }
 }

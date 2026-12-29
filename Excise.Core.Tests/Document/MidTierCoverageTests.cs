@@ -23,113 +23,33 @@ public class MidTierCoverageTests
     /// <summary>Build a minimal single-page PDF with optional rotation on parent.</summary>
     private static byte[] MakePdfWithPageRotation(int? pageRotate = null, int? parentRotate = null)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long obj1Pos, obj2Pos, obj3Pos, obj4Pos;
-
-        // obj 1 — catalog
-        obj1Pos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-
-        // obj 2 — pages node
-        obj2Pos = sb.Length;
-        sb.AppendLine("2 0 obj");
         var pagesDict = "<< /Type /Pages /Kids [3 0 R] /Count 1";
         if (parentRotate.HasValue)
             pagesDict += $" /Rotate {parentRotate.Value}";
         pagesDict += " >>";
-        sb.AppendLine(pagesDict);
-        sb.AppendLine("endobj");
-
-        // obj 3 — page
-        obj3Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
         var pageDict = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R";
         if (pageRotate.HasValue)
             pageDict += $" /Rotate {pageRotate.Value}";
         pageDict += " >>";
-        sb.AppendLine(pageDict);
-        sb.AppendLine("endobj");
 
-        // obj 4 — content stream
-        obj4Pos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 5");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{obj1Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj2Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj3Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj4Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 5 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            pagesDict,
+            pageDict,
+            RawPdf.Stream(""),
+        ]);
     }
 
     /// <summary>Build minimal PDF with annotations.</summary>
     private static byte[] MakePdfWithAnnots(string annotsDef)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long obj1Pos, obj2Pos, obj3Pos, obj4Pos, obj5Pos;
-
-        obj1Pos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-
-        obj2Pos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        obj3Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots {annotsDef} >>");
-        sb.AppendLine("endobj");
-
-        obj4Pos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        obj5Pos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{obj1Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj2Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj3Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj4Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj5Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots {annotsDef} >>",
+            RawPdf.Stream(""),
+            "<< >>",
+        ]);
     }
 
     #endregion
@@ -358,46 +278,12 @@ public class MidTierCoverageTests
     [Fact]
     public void PdfOutlineParser_Parse_NoFirstKey()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long obj1Pos, obj2Pos, obj3Pos, obj4Pos;
-
-        obj1Pos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /Outlines 4 0 R >>");
-        sb.AppendLine("endobj");
-
-        obj2Pos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        obj3Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        obj4Pos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Type /Outlines >>");  // Missing /First key
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 5");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{obj1Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj2Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj3Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj4Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 5 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /Outlines 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Type /Outlines >>",
+        ]);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
 
         var parsed = PdfOutlineParser.Parse(doc);
@@ -411,52 +297,13 @@ public class MidTierCoverageTests
     [Fact]
     public void PdfOutlineParser_Parse_NegativeCount()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long obj1Pos, obj2Pos, obj3Pos, obj4Pos, obj5Pos;
-
-        obj1Pos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /Outlines 4 0 R >>");
-        sb.AppendLine("endobj");
-
-        obj2Pos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        obj3Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        obj4Pos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Type /Outlines /First 5 0 R /Last 5 0 R /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        obj5Pos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /Title (Chapter 1) /Parent 4 0 R /Count -2 >>");  // Negative count
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{obj1Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj2Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj3Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj4Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj5Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        var pdf = Encoding.Latin1.GetBytes(sb.ToString());
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /Outlines 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Type /Outlines /First 5 0 R /Last 5 0 R /Count 1 >>",
+            "<< /Title (Chapter 1) /Parent 4 0 R /Count -2 >>",
+        ]);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
 
         var parsed = PdfOutlineParser.Parse(doc);

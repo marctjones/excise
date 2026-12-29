@@ -1,6 +1,5 @@
 using System.IO;
 using System.Linq;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Redaction;
@@ -56,53 +55,15 @@ public class FormFieldValueRedactionTests
     /// </summary>
     private static byte[] BuildPdfWithLongTextFieldValue()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        var pos = new long[6];
-
-        pos[1] = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>");
-        sb.AppendLine("endobj");
-
-        pos[2] = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        pos[3] = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                      "/Contents 4 0 R /Annots [5 0 R] >>");
-        sb.AppendLine("endobj");
-
-        pos[4] = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        // /Ff 4096 = bit 13, Multiline (§12.7.4.3 Table 228).
-        pos[5] = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /Type /Annot /Subtype /Widget /FT /Tx /Ff 4096 " +
-                      "/T (body) /P 3 0 R /Rect [23 456 590 572] " +
-                      $"/V ({FieldValue}) >>");
-        sb.AppendLine("endobj");
-
-        var xref = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        for (var i = 1; i <= 5; i++) sb.AppendLine($"{pos[i]:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xref.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [5 0 R] >>",
+            RawPdf.Stream(""),
+            // /Ff 4096 = bit 13, Multiline (§12.7.4.3 Table 228).
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /Ff 4096 /T (body) /P 3 0 R /Rect [23 456 590 572] "
+                + $"/V ({FieldValue}) >>",
+        ]);
     }
 
     private static byte[] RedactAndSave(string term, out RedactionReport report)

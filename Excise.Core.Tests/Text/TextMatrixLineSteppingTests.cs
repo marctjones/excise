@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
@@ -207,31 +206,13 @@ public class TextMatrixLineSteppingTests
     /// <summary>One page, Helvetica as /F1, the given content stream.</summary>
     private static byte[] Fixture(string content)
     {
-        var c = Encoding.ASCII.GetBytes(content);
-        var objs = new (int Num, byte[] Body)[]
-        {
-            (1, Encoding.ASCII.GetBytes("<< /Type /Catalog /Pages 2 0 R >>")),
-            (2, Encoding.ASCII.GetBytes("<< /Type /Pages /Kids [3 0 R] /Count 1 >>")),
-            (3, Encoding.ASCII.GetBytes(
-                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>")),
-            (4, Encoding.ASCII.GetBytes($"<< /Length {c.Length} >>\nstream\n")
-                .Concat(c).Concat(Encoding.ASCII.GetBytes("\nendstream")).ToArray()),
-            (5, Encoding.ASCII.GetBytes("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")),
-        };
-        using var ms = new MemoryStream();
-        void W(string s) { var b = Encoding.ASCII.GetBytes(s); ms.Write(b, 0, b.Length); }
-        W("%PDF-1.7\n");
-        var offs = new long[objs.Length + 1];
-        foreach (var (num, body) in objs)
-        {
-            offs[num] = ms.Position;
-            W($"{num} 0 obj\n"); ms.Write(body, 0, body.Length); W("\nendobj\n");
-        }
-        var xref = ms.Position;
-        W($"xref\n0 {objs.Length + 1}\n0000000000 65535 f \n");
-        for (var n = 1; n <= objs.Length; n++) W($"{offs[n]:D10} 00000 n \n");
-        W($"trailer\n<< /Size {objs.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
+                "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ]);
     }
 }

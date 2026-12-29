@@ -568,43 +568,12 @@ public class PageCollectionTests
         if (_syntheticTestPdfPath is { } cached && File.Exists(cached))
             return cached;
 
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        var offsets = new List<long>();
-        offsets.Add(0); // obj 0 placeholder
-
-        offsets.Add(sb.Length);
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-
-        offsets.Add(sb.Length);
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>");
-        sb.AppendLine("endobj");
-
-        offsets.Add(sb.Length);
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> >>");
-        sb.AppendLine("endobj");
-
-        offsets.Add(sb.Length);
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << >> >>");
-        sb.AppendLine("endobj");
-
-        long xref = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 5");
-        sb.AppendLine("0000000000 65535 f ");
-        for (int i = 1; i < 5; i++)
-            sb.AppendLine($"{offsets[i]:D10} 00000 n ");
-        sb.AppendLine("trailer << /Size 5 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xref.ToString());
-        sb.AppendLine("%%EOF");
-
-        var bytes = Encoding.Latin1.GetBytes(sb.ToString());
+        var bytes = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << >> >>",
+        ]);
         var path = Path.Combine(Path.GetTempPath(), $"excise-PageCollectionTests-{Guid.NewGuid():N}.pdf");
         File.WriteAllBytes(path, bytes);
         _syntheticTestPdfPath = path;
@@ -626,29 +595,11 @@ public class PageCollectionTests
         // Build a PDF where /Pages has /Kids [2 0 R] and obj 2 is the
         // /Pages dict itself — a one-step cycle. Real-world malformed
         // PDFs have hit this shape; the fuzzer / pdf.js corpus has it.
-        var sb = new System.Text.StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        long o1 = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-        long o2 = sb.Length;
-        sb.AppendLine("2 0 obj");
-        // /Kids points to obj 2 itself — the cycle.
-        sb.AppendLine("<< /Type /Pages /Kids [2 0 R] /Count 0 >>");
-        sb.AppendLine("endobj");
-        long xref = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 3");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{o1:D10} 00000 n ");
-        sb.AppendLine($"{o2:D10} 00000 n ");
-        sb.AppendLine("trailer << /Size 3 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xref.ToString());
-        sb.AppendLine("%%EOF");
-
-        var bytes = System.Text.Encoding.Latin1.GetBytes(sb.ToString());
+        var bytes = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            // /Kids points to obj 2 itself — the cycle.
+            "<< /Type /Pages /Kids [2 0 R] /Count 0 >>",
+        ]);
 
         // The bug: this used to stack-overflow. With cycle detection,
         // it must complete and yield a 0-page document (the cycle

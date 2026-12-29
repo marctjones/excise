@@ -268,17 +268,10 @@ public class MetadataScrubTests
 
     private static byte[] BuildPdfWithoutInfoDict()
     {
-        var sb = new StringBuilder();
-        var offsets = new long[5];
-        void Mark(int n) => offsets[n] = sb.Length;
-        sb.Append("%PDF-1.7\n");
-        Mark(1); sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj\n");
-        Mark(2); sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-        Mark(3); sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>> endobj\n");
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 4\n0000000000 65535 f \n");
-        for (int i = 1; i <= 3; i++) sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer <</Size 4/Root 1 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>",
+        ]);
     }
 }

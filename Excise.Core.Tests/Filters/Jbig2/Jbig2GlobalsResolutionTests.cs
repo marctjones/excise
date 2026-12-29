@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -150,35 +149,15 @@ public class Jbig2GlobalsResolutionTests
     /// </summary>
     private static byte[] BuildPdfWithJbig2Image(int globalsTarget)
     {
-        var buffer = new System.IO.MemoryStream();
-        void Write(string s) => buffer.Write(Encoding.ASCII.GetBytes(s));
-
-        var offsets = new long[6];
-        Write("%PDF-1.4\n");
-        offsets[1] = buffer.Position;
-        Write("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        offsets[2] = buffer.Position;
-        Write("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-        offsets[3] = buffer.Position;
-        Write("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] " +
-              "/Resources << /XObject << /Im1 5 0 R >> >> >>\nendobj\n");
-        offsets[4] = buffer.Position;
-        Write("4 0 obj\n<< /Length 8 >>\nstream\n");
-        buffer.Write(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
-        Write("\nendstream\nendobj\n");
-        offsets[5] = buffer.Position;
-        Write($"5 0 obj\n<< /Type /XObject /Subtype /Image /Width 8 /Height 8 " +
-              $"/ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /JBIG2Decode " +
-              $"/DecodeParms << /JBIG2Globals {globalsTarget} 0 R >> /Length 4 >>\nstream\n");
-        buffer.Write(new byte[] { 9, 9, 9, 9 });
-        Write("\nendstream\nendobj\n");
-
-        long xrefPos = buffer.Position;
-        Write("xref\n0 6\n0000000000 65535 f \n");
-        for (int i = 1; i <= 5; i++)
-            Write($"{offsets[i]:D10} 00000 n \n");
-        Write($"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{xrefPos}\n%%EOF\n");
-
-        return buffer.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << "
+                + "/Im1 5 0 R >> >> >>",
+            $"<< /Length 8 >>\nstream\n{RawPdf.Text(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 })}\nendstream",
+            "<< /Type /XObject /Subtype /Image /Width 8 /Height 8 /ColorSpace /DeviceGray /BitsPerComponent "
+                + $"1 /Filter /JBIG2Decode /DecodeParms << /JBIG2Globals {globalsTarget} 0 R >> /Length 4 >>\n"
+                + $"stream\n{RawPdf.Text(new byte[] { 9, 9, 9, 9 })}\nendstream",
+        ], version: "1.4");
     }
 }

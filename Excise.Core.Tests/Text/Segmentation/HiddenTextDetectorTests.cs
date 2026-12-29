@@ -1,6 +1,5 @@
 using System.IO;
 using System.Linq;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Content;
 using Excise.Core.Document;
@@ -642,314 +641,94 @@ public class HiddenTextDetectorTests
 
     private static byte[] BuildPdfWithUnmatchedQOperator()
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true)
-        {
-            NewLine = "\n"
-        };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var body = "BT /F1 14 Tf 100 700 Td (TEXT) Tj ET Q 0 0 0 rg 100 700 100 50 re f";
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref");
-        w.WriteLine("0 6");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(body),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 
     private static byte[] BuildPdfWithIncompleteCmOperator()
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true) { NewLine = "\n" };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[6];
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var body = "BT /F1 14 Tf 100 700 Td (TEXT) Tj ET cm 0 0 0 rg 100 700 100 50 re f";
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref\n0 6");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(body),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 
     private static byte[] BuildPdfWithIncompleteRgOperator()
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true) { NewLine = "\n" };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[6];
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var body = "BT /F1 14 Tf 100 700 Td (TEXT) Tj ET rg 0 0 100 700 100 50 re f";
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref\n0 6");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(body),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 
     private static byte[] BuildPdfWithGrayOperator()
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true) { NewLine = "\n" };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[6];
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var body = "BT /F1 14 Tf 100 700 Td (TEXT) Tj ET q 0.2 g 100 700 100 50 re f Q";
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref\n0 6");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(body),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 
     private static byte[] BuildPdfWithDoNonImageOperator()
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true) { NewLine = "\n" };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[7];
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> /XObject << /Form 6 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var body = "BT /F1 14 Tf 100 700 Td (TEXT) Tj ET /Form Do";
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        offsets[6] = ms.Position;
-        w.WriteLine("6 0 obj\n<< /Type /XObject /Subtype /Form /FormType 1 >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref\n0 7");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 6; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 7 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> /XObject << /Form 6 0 R >> >> >>",
+            RawPdf.Stream(body),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            "<< /Type /XObject /Subtype /Form /FormType 1 >>",
+        ], version: "1.4");
     }
 
     private static byte[] BuildPdfWithIncompleteReOperator()
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true) { NewLine = "\n" };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[6];
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var body = "BT /F1 14 Tf 100 700 Td (TEXT) Tj ET re 100 f";
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref\n0 6");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(body),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 
     private static byte[] BuildPdfWithEmptyTjOperator()
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true) { NewLine = "\n" };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[6];
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var body = "BT /F1 14 Tf 100 700 Td () Tj ET q 0 0 0 rg 100 700 100 50 re f Q";
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref\n0 6");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(body),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 
     private enum OverlayKind { None, BlackFilledRectangle, WhiteFilledRectangle, ImageXObject, DarkGrayRectangle, LightGrayRectangle, RedRectangle }
@@ -969,31 +748,15 @@ public class HiddenTextDetectorTests
         char fillOperator = 'f',
         double coveragePercent = 1.0)
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true)
-        {
-            NewLine = "\n"
-        };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[7];
-
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
+        List<string> objects =
+        [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        ];
         var resources = overlayKind == OverlayKind.ImageXObject
             ? "/Font << /F1 5 0 R >> /XObject << /Im0 6 0 R >>"
             : "/Font << /F1 5 0 R >>";
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 4 0 R /Resources << {resources} >> >>\nendobj");
-        w.Flush();
+        objects.Add($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << {resources} >> >>");
 
         // Tight overlay rectangle around the expected text bbox. Helvetica
         // 14pt "SECRET" etc. is roughly 10 pt tall; span ~ 8pt/char × len.
@@ -1029,504 +792,137 @@ public class HiddenTextDetectorTests
             : overlayBeforeText
                 ? $"{overlayOp}\n{textOp}"
                 : $"{textOp}\n{overlayOp}";
-
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
+        objects.Add(RawPdf.Stream(body));
+        objects.Add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
 
         if (overlayKind == OverlayKind.ImageXObject)
         {
             var pixels = new byte[] { 255, 0, 0, 255, 0, 0, 255, 0, 0, 255, 0, 0 }; // 2x2 red
-            offsets[6] = ms.Position;
-            w.WriteLine("6 0 obj");
-            w.WriteLine($"<< /Type /XObject /Subtype /Image /Width 2 /Height 2 " +
-                        $"/ColorSpace /DeviceRGB /BitsPerComponent 8 /Length {pixels.Length} >>");
-            w.WriteLine("stream");
-            w.Flush();
-            ms.Write(pixels, 0, pixels.Length);
-            w.WriteLine();
-            w.WriteLine("endstream\nendobj");
-            w.Flush();
+            objects.Add(RawPdf.Stream(pixels, "/Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8"));
         }
-
-        long xrefPos = ms.Position;
-        int lastObj = overlayKind == OverlayKind.ImageXObject ? 6 : 5;
-        w.WriteLine("xref");
-        w.WriteLine($"0 {lastObj + 1}");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= lastObj; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size {lastObj + 1} >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects(objects, version: "1.4");
     }
 
     private static byte[] BuildPdfWithStateManagement(string text, double textX, double textY)
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true)
-        {
-            NewLine = "\n"
-        };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[7];
-
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var body = $"BT /F1 14 Tf {textX} {textY} Td ({text}) Tj ET " +
                    $"q 0 0 0 rg {textX - 4} {textY - 4} {text.Length * 8} 14 re f Q";
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref");
-        w.WriteLine("0 6");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(body),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 
     private static byte[] BuildMultiPagePdf()
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true)
-        {
-            NewLine = "\n"
-        };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[9];
-
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>\nendobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 5 0 R /Resources << /Font << /F1 7 0 R >> >> >>\nendobj");
-        w.Flush();
-
-        offsets[4] = ms.Position;
-        w.WriteLine($"4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 6 0 R /Resources << /Font << /F1 7 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var body1 = "BT /F1 14 Tf 100 700 Td (Hidden) Tj ET q 0 0 0 rg 80 680 80 40 re f Q";
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj");
-        w.WriteLine($"<< /Length {body1.Length} >>\nstream");
-        w.Write(body1);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
 
         var body2 = "BT /F1 14 Tf 100 700 Td (Visible) Tj ET";
-        offsets[6] = ms.Position;
-        w.WriteLine("6 0 obj");
-        w.WriteLine($"<< /Length {body2.Length} >>\nstream");
-        w.Write(body2);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[7] = ms.Position;
-        w.WriteLine("7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref");
-        w.WriteLine("0 8");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 7; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 8 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << "
+                + "/F1 7 0 R >> >> >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << "
+                + "/F1 7 0 R >> >> >>",
+            RawPdf.Stream(body1),
+            RawPdf.Stream(body2),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 
     private static byte[] BuildPdfWithMultipleHiddenTexts()
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true)
-        {
-            NewLine = "\n"
-        };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var body = "BT /F1 14 Tf 100 700 Td (Text1) Tj 0 -50 Td (Text2) Tj ET " +
                    "q 0 0 0 rg 80 680 80 40 re f Q " +
                    "q 0 0 0 rg 80 630 80 40 re f Q";
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref");
-        w.WriteLine("0 6");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(body),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 
     private static byte[] BuildPdfWithCMYKColor(string text, double textX, double textY, double c, double m, double y, double k)
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true)
-        {
-            NewLine = "\n"
-        };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var body = $"BT /F1 14 Tf {textX} {textY} Td ({text}) Tj ET q {c} {m} {y} {k} k 80 680 80 40 re f Q";
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref");
-        w.WriteLine("0 6");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(body),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 
     private static byte[] BuildPdfWithNestedStates(string text, double textX, double textY)
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true)
-        {
-            NewLine = "\n"
-        };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var body = $"q q BT /F1 14 Tf {textX} {textY} Td ({text}) Tj ET q 0 0 0 rg 80 680 80 40 re f Q Q Q";
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref");
-        w.WriteLine("0 6");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(body),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 
     private static byte[] BuildPdfWithTransformedOverlay(string text, double textX, double textY)
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true)
-        {
-            NewLine = "\n"
-        };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var body = $"BT /F1 14 Tf {textX} {textY} Td ({text}) Tj ET q 1 0 0 1 0 0 cm 0 0 0 rg 80 680 80 40 re f Q";
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref");
-        w.WriteLine("0 6");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(body),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 
     private static byte[] BuildEmptyPdf()
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true)
-        {
-            NewLine = "\n"
-        };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[5];
-
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>\nendobj");
-        w.Flush();
-
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length 0 >>\nstream");
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref");
-        w.WriteLine("0 5");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 5 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
+            RawPdf.Stream(""),
+        ], version: "1.4");
     }
 
     private static byte[] BuildPdfWithStrokeOnly(string text, double textX, double textY)
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true)
-        {
-            NewLine = "\n"
-        };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var body = $"BT /F1 14 Tf {textX} {textY} Td ({text}) Tj ET q 0 0 0 RG 80 680 80 40 re S Q";
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref");
-        w.WriteLine("0 6");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(body),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 
     private static byte[] BuildPdfWithNoOpPath(string text, double textX, double textY)
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true)
-        {
-            NewLine = "\n"
-        };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
-        w.WriteLine($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    $"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var body = $"BT /F1 14 Tf {textX} {textY} Td ({text}) Tj ET q 80 680 80 40 re n Q";
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref");
-        w.WriteLine("0 6");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(body),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 
     #region ExtractText with ' and " Operator Tests
@@ -1534,45 +930,19 @@ public class HiddenTextDetectorTests
     [Fact]
     public void ExtractText_WithSingleQuoteOperator_ReturnsStringValue()
     {
-        // Test line 262-263: ExtractText where op.Name == "'" and extracts PdfString value
-        // The ' operator in PDF is equivalent to: Td (go to next line) followed by Tj (show text)
-        using var ms = new System.IO.MemoryStream();
-        using var w = new System.IO.StreamWriter(ms, System.Text.Encoding.ASCII, leaveOpen: true);
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-
-        var offsets = new long[6];
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
-        w.WriteLine("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         // Content with ' operator (show text with newline)
         var contentStr = "BT /F1 12 Tf 100 700 Td (Line1) Tj (Line2) ' ET";
-        offsets[4] = ms.Position;
-        w.WriteLine($"4 0 obj\n<< /Length {contentStr.Length} >>\nstream\n{contentStr}\nendstream\nendobj");
-        w.Flush();
 
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref\n0 6\n0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-
-        var pdfData = ms.ToArray();
+        // Test line 262-263: ExtractText where op.Name == "'" and extracts PdfString value
+        // The ' operator in PDF is equivalent to: Td (go to next line) followed by Tj (show text)
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(contentStr),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
         using var doc = Excise.Core.Document.PdfDocument.Open(pdfData);
         var page = doc.GetPage(1);
 
@@ -1590,45 +960,19 @@ public class HiddenTextDetectorTests
     [Fact]
     public void ExtractText_WithDoubleQuoteOperator_ReturnsStringValue()
     {
-        // Test line 262-263: ExtractText where op.Name == "\"" and extracts PdfString value
-        // The " operator in PDF is: Tw (set word spacing), Tc (set char spacing), Td, Tj
-        using var ms = new System.IO.MemoryStream();
-        using var w = new System.IO.StreamWriter(ms, System.Text.Encoding.ASCII, leaveOpen: true);
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-
-        var offsets = new long[6];
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
-        w.WriteLine("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         // Content with " operator (set spacing and show text)
         var contentStr = "BT /F1 12 Tf 100 700 Td 0.5 0.2 (Text) \" ET";
-        offsets[4] = ms.Position;
-        w.WriteLine($"4 0 obj\n<< /Length {contentStr.Length} >>\nstream\n{contentStr}\nendstream\nendobj");
-        w.Flush();
 
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref\n0 6\n0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-
-        var pdfData = ms.ToArray();
+        // Test line 262-263: ExtractText where op.Name == "\"" and extracts PdfString value
+        // The " operator in PDF is: Tw (set word spacing), Tc (set char spacing), Td, Tj
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(contentStr),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
         using var doc = Excise.Core.Document.PdfDocument.Open(pdfData);
         var page = doc.GetPage(1);
 
@@ -1645,43 +989,17 @@ public class HiddenTextDetectorTests
     [Fact]
     public void ExtractText_WithTjOperator_ReturnsStringValue()
     {
-        // Positive test: standard Tj operator (extract text via string operand)
-        using var ms = new System.IO.MemoryStream();
-        using var w = new System.IO.StreamWriter(ms, System.Text.Encoding.ASCII, leaveOpen: true);
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-
-        var offsets = new long[6];
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
-        w.WriteLine("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         var contentStr = "BT /F1 12 Tf 100 700 Td (Hello) Tj ET";
-        offsets[4] = ms.Position;
-        w.WriteLine($"4 0 obj\n<< /Length {contentStr.Length} >>\nstream\n{contentStr}\nendstream\nendobj");
-        w.Flush();
 
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xrefPos = ms.Position;
-        w.WriteLine("xref\n0 6\n0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xrefPos}\n%%EOF");
-        w.Flush();
-
-        var pdfData = ms.ToArray();
+        // Positive test: standard Tj operator (extract text via string operand)
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(contentStr),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
         using var doc = Excise.Core.Document.PdfDocument.Open(pdfData);
         var page = doc.GetPage(1);
 

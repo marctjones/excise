@@ -68,32 +68,8 @@ public class PdfDocumentOpenPipelineTests
 
     private static byte[] BuildPdfWithNonDictionaryRoot()
     {
-        using var stream = new MemoryStream();
-        using var writer = new StreamWriter(
-            stream, Encoding.ASCII, leaveOpen: true)
-        { NewLine = "\n" };
-
-        writer.WriteLine("%PDF-1.7");
-        writer.Flush();
-
-        var rootOffset = stream.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("42");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        var xrefOffset = stream.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 2");
-        writer.WriteLine("0000000000 65535 f ");
-        writer.WriteLine($"{rootOffset:D10} 00000 n ");
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 2 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefOffset);
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return stream.ToArray();
+        return RawPdf.FromObjects([
+            "42",
+        ]);
     }
 }

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Content;
 using Excise.Core.Document;
@@ -39,24 +38,13 @@ public class WalkerExecuteParsedOperatorsTests
 
     private static PdfDocument OneTextPage(string content = Content)
     {
-        var pdf = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        void Obj(string body)
-        {
-            offsets.Add(pdf.Length);
-            pdf.Append($"{offsets.Count} 0 obj{body}endobj\n");
-        }
-        Obj("<</Type/Catalog/Pages 2 0 R>>");
-        Obj("<</Type/Pages/Kids[3 0 R]/Count 1>>");
-        Obj("<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 5 0 R>>>>/Contents 4 0 R>>");
-        Obj($"<</Length {content.Length}>>stream\n{content}\nendstream ");
-        Obj("<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>");
-        var xref = pdf.Length;
-        pdf.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            pdf.Append($"{offset:D10} 00000 n \n");
-        pdf.Append($"trailer<</Size {offsets.Count + 1}/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF\n");
-        return PdfDocument.Open(Encoding.Latin1.GetBytes(pdf.ToString()));
+        return PdfDocument.Open(RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R>>",
+            "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 5 0 R>>>>/Contents 4 0 R>>",
+            RawPdf.Stream(content),
+            "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+        ]));
     }
 
     private static ContentStreamWalker NewWalker(PdfPage page, byte[] bytes)

@@ -36,14 +36,14 @@ public sealed class OrphanedWidgetPageResolutionTests
         // No /AcroForm at all — the widget's /FT + /V are the only signal
         // that it's a field, exactly like issue17069.pdf's SANDBOX watermark
         // and "test value" widgets (#670).
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
                 "/Contents 4 0 R /Annots [5 0 R] /Resources << >> >>"),
             Stream("", ""),
             Obj("<< /Type /Annot /Subtype /Widget /FT /Tx /T (Orphan) " +
-                "/V (ORPHANVALUE) /Rect [100 650 260 675] /P 3 0 R >>"));
+                "/V (ORPHANVALUE) /Rect [100 650 260 675] /P 3 0 R >>")]);
 
         using var doc = PdfDocument.Open(pdf);
         var page = doc.GetPage(1);
@@ -63,7 +63,7 @@ public sealed class OrphanedWidgetPageResolutionTests
         // orphan is simply missing from /Fields, which is the more common
         // real-world shape (a producer/incremental-update bug omits one
         // widget from the tree without removing it from the page).
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [6 0 R] >> >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
@@ -72,7 +72,7 @@ public sealed class OrphanedWidgetPageResolutionTests
             Obj("<< /Type /Annot /Subtype /Widget /FT /Tx /T (Orphan) " +
                 "/V (ORPHANVALUE) /Rect [100 650 260 675] /P 3 0 R >>"),
             Obj("<< /Type /Annot /Subtype /Widget /FT /Tx /T (Linked) " +
-                "/V (LINKEDVALUE) /Rect [100 600 260 625] /P 3 0 R >>"));
+                "/V (LINKEDVALUE) /Rect [100 600 260 625] /P 3 0 R >>")]);
 
         using var doc = PdfDocument.Open(pdf);
         var page = doc.GetPage(1);
@@ -90,13 +90,13 @@ public sealed class OrphanedWidgetPageResolutionTests
         // A plain Widget annotation with no field semantics of its own (no
         // /FT) must NOT be surfaced as a field — only a genuinely merged
         // field/widget (carrying /FT directly) should be.
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
                 "/Contents 4 0 R /Annots [5 0 R] /Resources << >> >>"),
             Stream("", ""),
-            Obj("<< /Type /Annot /Subtype /Widget /Rect [100 650 260 675] /P 3 0 R >>"));
+            Obj("<< /Type /Annot /Subtype /Widget /Rect [100 650 260 675] /P 3 0 R >>")]);
 
         using var doc = PdfDocument.Open(pdf);
         doc.GetPage(1).GetFormFields().Should().BeEmpty();
@@ -108,14 +108,14 @@ public sealed class OrphanedWidgetPageResolutionTests
         // Ordinary case: the SAME widget object is both in /AcroForm/Fields
         // and in the page's own /Annots array (the normal, spec-compliant
         // shape). It must appear exactly once, not twice.
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
                 "/Contents 4 0 R /Annots [5 0 R] /Resources << >> >>"),
             Stream("", ""),
             Obj("<< /Type /Annot /Subtype /Widget /FT /Tx /T (Name) " +
-                "/V (NORMALVALUE) /Rect [100 650 260 675] /P 3 0 R >>"));
+                "/V (NORMALVALUE) /Rect [100 650 260 675] /P 3 0 R >>")]);
 
         using var doc = PdfDocument.Open(pdf);
         var fields = doc.GetPage(1).GetFormFields();
@@ -132,14 +132,14 @@ public sealed class OrphanedWidgetPageResolutionTests
         // The field is properly linked via /AcroForm/Fields (unlike #670's
         // scenario), but its widget carries no /P at all — exactly
         // issue19389.pdf's "Password" and "Text" fields (#671).
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
                 "/Contents 4 0 R /Annots [5 0 R] /Resources << >> >>"),
             Stream("", ""),
             Obj("<< /Type /Annot /Subtype /Widget /FT /Tx /T (NoPage) " +
-                "/V (NOPAGEVALUE) /Rect [100 650 260 675] >>"));
+                "/V (NOPAGEVALUE) /Rect [100 650 260 675] >>")]);
 
         using var doc = PdfDocument.Open(pdf);
 
@@ -162,14 +162,14 @@ public sealed class OrphanedWidgetPageResolutionTests
         // any page's /Annots. Page association genuinely cannot be
         // determined — PageNumber must stay null rather than guessing, and
         // no page's GetFormFields() should surface it.
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
                 "/Contents 4 0 R /Resources << >> >>"),
             Stream("", ""),
             Obj("<< /Type /Annot /Subtype /Widget /FT /Tx /T (Dangling) " +
-                "/V (DANGLINGVALUE) /Rect [100 650 260 675] >>"));
+                "/V (DANGLINGVALUE) /Rect [100 650 260 675] >>")]);
 
         using var doc = PdfDocument.Open(pdf);
 
@@ -188,7 +188,7 @@ public sealed class OrphanedWidgetPageResolutionTests
         // Two pages, each with its own widget missing /P. Verifies the
         // fallback distinguishes pages correctly rather than just picking
         // "the first page" or similar.
-        var pdf = Build(
+        var pdf = RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [6 0 R 7 0 R] >> >>"),
             Obj("<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
@@ -199,7 +199,7 @@ public sealed class OrphanedWidgetPageResolutionTests
             Obj("<< /Type /Annot /Subtype /Widget /FT /Tx /T (OnPageOne) " +
                 "/V (PAGE1VALUE) /Rect [100 650 260 675] >>"),
             Obj("<< /Type /Annot /Subtype /Widget /FT /Tx /T (OnPageTwo) " +
-                "/V (PAGE2VALUE) /Rect [100 650 260 675] >>"));
+                "/V (PAGE2VALUE) /Rect [100 650 260 675] >>")]);
 
         using var doc = PdfDocument.Open(pdf);
 
@@ -223,31 +223,5 @@ public sealed class OrphanedWidgetPageResolutionTests
     {
         var bytes = Encoding.Latin1.GetBytes(content);
         return $"<< {dictExtra} /Length {bytes.Length} >>\nstream\n{content}\nendstream";
-    }
-
-    private static byte[] Build(params string[] bodies)
-    {
-        using var ms = new MemoryStream();
-        void Write(string value)
-        {
-            var bytes = Encoding.Latin1.GetBytes(value);
-            ms.Write(bytes, 0, bytes.Length);
-        }
-
-        Write("%PDF-1.7\n");
-        var offsets = new long[bodies.Length + 1];
-        for (var i = 0; i < bodies.Length; i++)
-        {
-            offsets[i + 1] = ms.Position;
-            Write($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-
-        var xref = ms.Position;
-        Write($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= bodies.Length; i++)
-            Write($"{offsets[i]:D10} 00000 n \n");
-
-        Write($"trailer\n<< /Root 1 0 R /Size {bodies.Length + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
     }
 }

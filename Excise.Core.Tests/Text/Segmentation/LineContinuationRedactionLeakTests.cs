@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Redaction;
@@ -63,25 +62,13 @@ public class LineContinuationRedactionLeakTests
     {
         var content = "BT /F1 24 Tf 100 700 Td (Instruc\\\ntions) Tj ET";
 
-        var sb = new StringBuilder();
-        var offsets = new System.Collections.Generic.List<int>();
-        void Obj(string body) { offsets.Add(sb.Length); sb.Append(body); }
-
-        sb.Append("%PDF-1.4\n");
-
-        Obj("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        Obj("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-        Obj("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-            "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>\nendobj\n");
-        Obj($"4 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n");
-        Obj("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n");
-
-        int xrefPos = sb.Length;
-        sb.Append("xref\n0 6\n0000000000 65535 f \n");
-        foreach (var off in offsets)
-            sb.Append(off.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n").Append(xrefPos).Append("\n%%EOF");
-
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> "
+                + "/Contents 4 0 R >>",
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 }

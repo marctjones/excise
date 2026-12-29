@@ -18,50 +18,11 @@ public class PdfDocumentCoverageTests
     /// </summary>
     private static byte[] CreatePdfWithCustomTrailer(string trailerExtra = "")
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[4];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 4");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 3; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine($"<< /Root 1 0 R /Size 4 {trailerExtra} >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        ], trailer: trailerExtra, version: "1.4");
     }
 
     /// <summary>
@@ -70,57 +31,13 @@ public class PdfDocumentCoverageTests
     /// </summary>
     private static byte[] CreatePdfWithInvalidEncryptDict()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[5];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 4: An integer (not a dict) to be referenced as /Encrypt
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("42");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 5 /Encrypt 4 0 R /ID [(TEST)] >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            // Object 4: An integer (not a dict) to be referenced as /Encrypt
+            "42",
+        ], trailer: "/Encrypt 4 0 R /ID [(TEST)]", version: "1.4");
     }
 
     /// <summary>
@@ -129,58 +46,13 @@ public class PdfDocumentCoverageTests
     /// </summary>
     private static byte[] CreatePdfWithMissingIdArray()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[5];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 4: Minimal /Encrypt dict
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Filter /Standard /V 1 /R 2 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        // Trailer with /Encrypt but empty /ID array
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 5 /Encrypt 4 0 R /ID [] >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            // Object 4: Minimal /Encrypt dict
+            "<< /Filter /Standard /V 1 /R 2 >>",
+        ], trailer: "/Encrypt 4 0 R /ID []", version: "1.4");
     }
 
     /// <summary>
@@ -189,59 +61,14 @@ public class PdfDocumentCoverageTests
     /// </summary>
     private static byte[] CreatePdfWithUnsupportedEncryption()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[5];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 4: /Encrypt with unsupported V (99 is not a real version)
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Filter /Standard /V 99 /R 99 /O (owner) /U (user) /P -1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 5 /Encrypt 4 0 R /ID [(TEST_ID)] >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            // Object 4: /Encrypt with unsupported V (99 is not a real version)
+            "<< /Filter /Standard /V 99 /R 99 /O (owner) /U (user) /P -1 >>",
+        ], trailer: "/Encrypt 4 0 R /ID [(TEST_ID)]", version: "1.4");
     }
-
 
     /// <summary>
     /// Helper: Create a PDF where an object in xref is marked as free (InUse=false).
@@ -304,8 +131,6 @@ public class PdfDocumentCoverageTests
 
         return ms.ToArray();
     }
-
-
 
     // ============================================================================
     // TEST CASES
@@ -401,50 +226,11 @@ public class PdfDocumentCoverageTests
     public void GetAcroForm_AcroFormNotDictionary_ReturnsNull()
     {
         // Create PDF where /AcroForm points to an integer instead of dict
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[4];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R /AcroForm 42 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 4");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 3; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 4 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm 42 >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        ], version: "1.4");
         using var doc = PdfDocument.Open(new MemoryStream(pdfData));
         var acroForm = doc.GetAcroForm();
 
@@ -474,50 +260,11 @@ public class PdfDocumentCoverageTests
     [Fact]
     public void GetXmpMetadata_MetadataNotStream_ReturnsNull()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[4];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R /Metadata 42 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 4");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 3; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 4 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /Metadata 42 >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        ], version: "1.4");
         using var doc = PdfDocument.Open(new MemoryStream(pdfData));
         var xmp = doc.GetXmpMetadata();
 
@@ -532,63 +279,16 @@ public class PdfDocumentCoverageTests
     [Fact]
     public void GetXmpMetadata_DecompressionError_ReturnsNull()
     {
-        // Create a PDF with a Metadata stream that has a /FlateDecode filter but invalid compressed data
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[5];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R /Metadata 4 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
         // Invalid compressed data for FlateDecode
         string invalidCompressed = "\\xFF\\xFF\\xFF";
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine($"<< /Type /Metadata /Subtype /XML /Filter /FlateDecode /Length {invalidCompressed.Length} >>");
-        writer.WriteLine("stream");
-        writer.Write(invalidCompressed);
-        writer.WriteLine();
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-        writer.Flush();
 
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 5 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        // Create a PDF with a Metadata stream that has a /FlateDecode filter but invalid compressed data
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /Metadata 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            RawPdf.Stream(invalidCompressed, "/Type /Metadata /Subtype /XML /Filter /FlateDecode"),
+        ], version: "1.4");
 
         using var doc = PdfDocument.Open(new MemoryStream(pdfData));
         var xmp = doc.GetXmpMetadata();
@@ -605,68 +305,15 @@ public class PdfDocumentCoverageTests
     public void GetObject_StreamDecompressionError_ContinuesWithEncodedData()
     {
         // Create a PDF with a content stream that has invalid filter data
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Invalid FlateDecode stream
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Stream with invalid compressed data
-        offsets[5] = ms.Position;
-        writer.WriteLine("5 0 obj");
-        writer.WriteLine("<< /Filter /FlateDecode /Length 10 >>");
-        writer.WriteLine("stream");
-        writer.Write("\\xFF\\xFF\\xFF\\xFF");
-        writer.WriteLine();
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 6");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 6 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R >>",
+            // Invalid FlateDecode stream
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            // Stream with invalid compressed data
+            "<< /Filter /FlateDecode /Length 10 >>\nstream\n\\xFF\\xFF\\xFF\\xFF\nendstream",
+        ], version: "1.4");
 
         using var doc = PdfDocument.Open(new MemoryStream(pdfData));
 
@@ -684,64 +331,17 @@ public class PdfDocumentCoverageTests
     [Fact]
     public void Open_IndirectLengthReferenceToMissingObject_StillParsesStream()
     {
-        // Create a PDF where /Length is an indirect reference to a non-existent object
-        // The parser should handle this gracefully via ResolveLengthReference returning null
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R /Pages 3 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [4 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
         // Stream with /Length as indirect reference (999 0 R doesn't exist)
         string streamContent = "BT /F1 12 Tf (Hello) Tj ET";
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Length 999 0 R >>");
-        writer.WriteLine("stream");
-        writer.Write(streamContent);
-        writer.WriteLine();
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-        writer.Flush();
 
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 5 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        // Create a PDF where /Length is an indirect reference to a non-existent object
+        // The parser should handle this gracefully via ResolveLengthReference returning null
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /Pages 3 0 R >>",
+            "<< /Type /Pages /Kids [4 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            $"<< /Length 999 0 R >>\nstream\n{streamContent}\nendstream",
+        ], version: "1.4");
 
         // Should open without throwing even though indirect /Length reference is missing
         using var doc = PdfDocument.Open(new MemoryStream(pdfData));
@@ -775,57 +375,14 @@ public class PdfDocumentCoverageTests
     [Fact]
     public void MetadataProperties_WithInfoDictionary_ReturnValues()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[5];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 4: Info dictionary with metadata
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Title (Test Title) /Author (Test Author) /Subject (Test Subject) /Keywords (key1, key2) /Creator (My App) /Producer (PDF Producer) >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Info 4 0 R /Size 5 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            // Object 4: Info dictionary with metadata
+            "<< /Title (Test Title) /Author (Test Author) /Subject (Test Subject) /Keywords (key1, key2) "
+                + "/Creator (My App) /Producer (PDF Producer) >>",
+        ], trailer: "/Info 4 0 R", version: "1.4");
         using var doc = PdfDocument.Open(new MemoryStream(pdfData));
 
         doc.Title.Should().Be("Test Title");
@@ -943,50 +500,11 @@ public class PdfDocumentCoverageTests
     [Fact]
     public void IsTaggedPdf_WithMarkInfoMarkedTrue_ReturnsTrueWithName()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[4];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked /true >> >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 4");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 3; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 4 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked /true >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        ], version: "1.4");
         using var doc = PdfDocument.Open(new MemoryStream(pdfData));
 
         doc.IsTaggedPdf.Should().BeTrue();
@@ -998,50 +516,11 @@ public class PdfDocumentCoverageTests
     [Fact]
     public void IsTaggedPdf_WithMarkInfoMarkedBoolean_ReturnsTrueWithBoolean()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[4];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 4");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 3; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 4 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        ], version: "1.4");
         using var doc = PdfDocument.Open(new MemoryStream(pdfData));
 
         doc.IsTaggedPdf.Should().BeTrue();
@@ -1097,61 +576,14 @@ public class PdfDocumentCoverageTests
     [Fact]
     public void ScrubMetadata_WithDefaultScrubAttachments_ClearsInfoAndMetadata()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[5];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R /Metadata 4 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
         string xmpContent = "<?xml version=\"1.0\"?><xmpmeta></xmpmeta>";
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine($"<< /Type /Metadata /Subtype /XML /Length {xmpContent.Length} >>");
-        writer.WriteLine("stream");
-        writer.Write(xmpContent);
-        writer.WriteLine();
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-        writer.Flush();
 
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Info 4 0 R /Size 5 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /Metadata 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            RawPdf.Stream(xmpContent, "/Type /Metadata /Subtype /XML"),
+        ], trailer: "/Info 4 0 R", version: "1.4");
         using var doc = PdfDocument.Open(new MemoryStream(pdfData));
 
         // Before scrubbing
@@ -1170,56 +602,12 @@ public class PdfDocumentCoverageTests
     [Fact]
     public void ScrubInfoKeys_WithSpecificKeys_RemovesOnlyThoseKeys()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[5];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Title (Title) /Author (Author) /Subject (Subject) >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Info 4 0 R /Size 5 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Title (Title) /Author (Author) /Subject (Subject) >>",
+        ], trailer: "/Info 4 0 R", version: "1.4");
         using var doc = PdfDocument.Open(new MemoryStream(pdfData));
 
         // Scrub only Title and Author

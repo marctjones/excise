@@ -32,13 +32,12 @@ public class MalformedDictionaryRecoveryTests
     [Fact]
     public void DictionaryKeyMissingItsSlash_IsReadAsAKey()
     {
-        var pdf = Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /Font <<F1 4 0 R>> >> >>\nendobj\n",
-            "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
-        });
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>",
+            "<< /Type /Page /Parent 2 0 R /Resources << /Font <<F1 4 0 R>> >> >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ]);
 
         using var doc = PdfDocument.Open(pdf);
         var page = doc.GetPage(1);
@@ -62,12 +61,11 @@ public class MalformedDictionaryRecoveryTests
     [InlineData("null")]
     public void ReservedValueKeywords_AreStillNotAcceptedAsKeys(string keyword)
     {
-        var pdf = Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>\nendobj\n",
-            $"3 0 obj\n<< /Type /Page /Parent 2 0 R /Bad << {keyword} 1 >> >>\nendobj\n",
-        });
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>",
+            $"<< /Type /Page /Parent 2 0 R /Bad << {keyword} 1 >> >>",
+        ]);
 
         // Refusing outright is an acceptable outcome here and is what happens
         // today; the property under test is narrower than "does it open". What
@@ -94,14 +92,13 @@ public class MalformedDictionaryRecoveryTests
     [Fact]
     public void UnclosedDictionary_TerminatesAtEndobj()
     {
-        var pdf = Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R >>\nendobj\n",
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>",
+            "<< /Type /Page /Parent 2 0 R >>",
             // No closing >> before endobj.
-            "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman\nendobj\n",
-        });
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman",
+        ]);
 
         using var doc = PdfDocument.Open(pdf);
         var font = doc.GetObject(4) as PdfDictionary;
@@ -119,12 +116,11 @@ public class MalformedDictionaryRecoveryTests
     [Fact]
     public void DoubledDictionaryOpen_FoldsTheInnerDictionaryIn()
     {
-        var pdf = Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>\nendobj\n",
-            "3 0 obj <<\n<<\n /Type /Page /Parent 2 0 R /Rotate 90\n>>\n>>\nendobj\n",
-        });
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>",
+            "<< << /Type /Page /Parent 2 0 R /Rotate 90 >> >>",
+        ]);
 
         using var doc = PdfDocument.Open(pdf);
         var page = doc.GetPage(1);
@@ -150,17 +146,14 @@ public class MalformedDictionaryRecoveryTests
     public void MalformedHexStringInAnObject_CostsThatObjectOnly()
     {
         const string content = "100 100 100 100 re f";
-        var pdf = Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 400] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 5 0 R "
-                + "/Resources << /ColorSpace << /CS1 4 0 R >> >> >>\nendobj\n",
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 400] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 5 0 R /Resources << /ColorSpace << /CS1 4 0 R >> >> >>",
             // The malformation, byte for byte from the fixture.
-            "4 0 obj [\n  /Lab 4<\n    /WhitePoint [0.9505 1.00 1.0890 ]\n"
-                + "    /Range [-100 100 -100 100 ]\n  >>\n]\nendobj\n",
-            $"5 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n",
-        });
+            "[ /Lab 4< /WhitePoint [0.9505 1.00 1.0890 ] /Range [-100 100 -100 100 ] >> ]",
+            RawPdf.Stream(content),
+        ]);
 
         using var doc = PdfDocument.Open(pdf);
 
@@ -194,16 +187,14 @@ public class MalformedDictionaryRecoveryTests
     {
         const string secret = "CONFIDENTIALWITNESS";
         var content = $"BT /F1 24 Tf 20 100 Td ({secret}) Tj ET";
-        var pdf = Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>\nendobj\n",
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>",
             // The malformed resource dictionary from bug_900552.
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 5 0 R " +
-            "/Resources << /Font <<F1 4 0 R>> >> >>\nendobj\n",
-            "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
-            $"5 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n",
-        });
+            "<< /Type /Page /Parent 2 0 R /Contents 5 0 R /Resources << /Font <<F1 4 0 R>> >> >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            RawPdf.Stream(content),
+        ]);
 
         using var doc = PdfDocument.Open(pdf);
         doc.GetPage(1).Text.Should().Contain(secret, "the recovery must actually recover the text");
@@ -217,20 +208,5 @@ public class MalformedDictionaryRecoveryTests
             .Should().NotContain(secret,
                 "a file excise only opens because of a tolerant parse path must not " +
                 "be a file excise silently under-redacts");
-    }
-
-    private static byte[] Assemble(string[] objects)
-    {
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.ASCII.GetBytes(sb.ToString());
     }
 }
