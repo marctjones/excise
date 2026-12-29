@@ -1,5 +1,7 @@
 # Benchmarks
 
+The last measured numbers are in [`docs/performance.md`](../docs/performance.md).
+
 Benchmarks grade quality and speed. They are not tests: `test-all.sh` never
 run them, and a number from one machine never fails a build. Run one by name when you want
 the grade. Benchmark runs use the NativeAOT bundle unless a run says otherwise, and every
