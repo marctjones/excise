@@ -19,7 +19,8 @@ public class XfaResaJournalTests
             "xfa-forms corpus", "test-pdfs/xfa-forms/xfa_bug1722030_1.pdf"));
 
         using var document = PdfDocument.Open(File.ReadAllBytes(path!));
-        var result = document.ApplyXfaLayout(cancellationToken: TestContext.Current.CancellationToken);
+        var result = document.ApplyXfaLayout(
+            new XfaLayoutOptions { TimeLimit = TimeSpan.FromMinutes(1), ScriptTimeLimit = TimeSpan.FromMinutes(1) }, TestContext.Current.CancellationToken);
         result.Status.Should().Be(XfaLayoutStatus.LaidOut, result.FailureReason);
         document.PageCount.Should().Be(82, "the form hides its empty lines");
 

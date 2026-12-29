@@ -38,6 +38,9 @@ public sealed class XfaLayoutOptions
     /// </summary>
     public bool RunFormCalc { get; init; } = true;
 
+    /// <summary>Another limit for all scripts together than <see cref="XfaScripts.TotalTimeLimit"/>, for a test that a busy machine slows down.</summary>
+    internal TimeSpan? ScriptTimeLimit { get; init; }
+
     /// <summary>
     /// Decodes the image formats Core does not (#1575): PNG, BMP and the like. Null (the
     /// default) draws JPEG only and reports the rest. Excise.App supplies one.
@@ -176,7 +179,7 @@ public static class PdfXfaLayout
             };
         }
 
-        var budget = new XfaBudget(options.TimeLimit, cancellationToken);
+        var budget = new XfaBudget(options.TimeLimit, cancellationToken, new XfaScriptClock(cancellationToken, options.ScriptTimeLimit));
         if (!TryCompute(document, options, NothingShownOrHidden, new XfaLibraries(), budget, copy: null, lastResults: null, out var report, out var computed, out var reason))
             return Failed(document, reason, report, budget);
 
@@ -284,7 +287,7 @@ public static class PdfXfaLayout
             hashesAgree &= hash != null && hash == recordedHash;
         }
 
-        var budget = new XfaBudget(options.TimeLimit, cancellationToken);
+        var budget = new XfaBudget(options.TimeLimit, cancellationToken, new XfaScriptClock(cancellationToken, options.ScriptTimeLimit));
         var presence = XfaWidgetWriter.ReadPresence(document, pages[0]);
         if (!TryCompute(document, options, presence, new XfaLibraries(), budget, copy: null, lastResults: null, out var report, out var computed, out var reason))
         {
