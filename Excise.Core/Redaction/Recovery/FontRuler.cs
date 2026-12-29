@@ -58,7 +58,7 @@ internal sealed class FontRuler
     /// <summary>A ruler for a font of the page. <paramref name="letters"/> are the page's letters set in it.</summary>
     public static FontRuler? Of(PdfPage page, PdfDictionary font, IReadOnlyList<Letter> letters)
     {
-        var baseFont = font.GetDirectNameOrNull("BaseFont") ?? "";
+        var baseFont = font.ResolveName(page.Document, "BaseFont") ?? "";
         var used = letters.Select(l => l.CharacterCode).ToHashSet();
         var widths = new Dictionary<string, double>(StringComparer.Ordinal);
         var byCode = new Dictionary<int, double>();

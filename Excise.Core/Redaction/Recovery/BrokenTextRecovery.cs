@@ -142,7 +142,7 @@ internal static class BrokenTextRecovery
     private static string? DestinationOf(PdfDocument document, PdfDictionary item)
     {
         var target = item.GetOptional("Dest")
-            ?? (item.ResolveDictionary(document, "A") is { } action && action.GetDirectNameOrNull("S") == "GoTo" ? action.GetOptional("D") : null);
+            ?? (item.ResolveDictionary(document, "A") is { } action && action.ResolveName(document, "S") == "GoTo" ? action.GetOptional("D") : null);
         return target == null ? null : document.Resolve(target) switch
         {
             PdfString text => text.Value,
