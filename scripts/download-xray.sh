@@ -37,7 +37,7 @@ else
 
     echo "==> installing x-ray"
     "$VENV/bin/pip" install --quiet --upgrade pip >/dev/null 2>&1 || true
-    "$VENV/bin/pip" install --quiet x-ray
+    "$VENV/bin/pip" install --quiet x-ray==0.3.6
 
     # Verify by IMPORTING. A pip that exits 0 having installed something
     # unimportable is not an oracle, and finding that out inside a test run
@@ -48,8 +48,9 @@ fi
 
 # Prove it can actually do the job, not just import. A detector that cannot
 # detect is worse than an absent one: it reports every document clean.
-PROBE="$(mktemp -t xray-probe).pdf"
-trap 'rm -f "$PROBE"' EXIT
+PROBE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/xray-probe.XXXXXX")"
+PROBE="$PROBE_DIR/probe.pdf"
+trap 'rm -rf "$PROBE_DIR"' EXIT
 "$PY" - "$PROBE" <<'PYEOF'
 import sys
 # A deliberately FAKE redaction: text, then an opaque box painted over it.
