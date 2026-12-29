@@ -1682,8 +1682,9 @@ public static class PdfAnnotationAuthoring
     internal static PdfAnnotation AttachAnnotation(PdfDocument document, int pageNumber, PdfDictionary annot)
     {
         ListOnPage(document, pageNumber, annot);
-        var annotations = document.GetPage(pageNumber).GetAnnotations();
-        return annotations.LastOrDefault(a => ReferenceEquals(a.RawDictionary, annot)) ?? annotations[^1];
+        // Not the whole list: many on one page would take the square of the time.
+        var page = document.GetPage(pageNumber);
+        return page.ReadAnnotation(annot) ?? page.GetAnnotations()[^1];
     }
 
     /// <summary>
@@ -1698,7 +1699,7 @@ public static class PdfAnnotationAuthoring
         PdfRectangle popupRect)
     {
         ListOnPage(document, pageNumber, textAnnot, popupRect, open);
-        return document.GetPage(pageNumber).GetAnnotations().Last(a => ReferenceEquals(a.RawDictionary, textAnnot));
+        return document.GetPage(pageNumber).ReadAnnotation(textAnnot)!;
     }
 
     /// <summary>
