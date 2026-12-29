@@ -2351,6 +2351,9 @@ No se eliminó nada ni se escribió ningún archivo. Sus {0} áreas marcadas sig
   <data name="ExciseDetectedLayoutOmissionsOrFailed" xml:space="preserve">
     <value>Excise detectó omisiones de diseño o cálculos fallidos. Puede que falte contenido, esté cortado o haya cambiado de página. No confíe en que esta vista sea el formulario completo; verifíquelo en Adobe Acrobat Reader o Firefox.</value>
   </data>
+  <data name="ExciseDoesNoneOfThisByItself" xml:space="preserve">
+    <value>Excise no hace nada de esto por sí solo, pero otro programa podría hacerlo. Tenga cuidado con el archivo si no sabe quién lo envió.</value>
+  </data>
   <data name="ExciseDoesNotGoOnlineTo" xml:space="preserve">
     <value>Excise no se conecta a Internet para comprobar si un certificado se ha revocado. Una fecha procede del equipo del firmante, salvo que se indique un servicio de sellado de tiempo.</value>
   </data>
@@ -3724,6 +3727,12 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="More" xml:space="preserve">
     <value>Más</value>
+  </data>
+  <data name="MoreSignsOfAnAttack_One" xml:space="preserve">
+    <value>Hay otro indicio de ataque.</value>
+  </data>
+  <data name="MoreSignsOfAnAttack_Other" xml:space="preserve">
+    <value>Hay otros {0} indicios de ataque.</value>
   </data>
   <data name="MoreStamps_Menu" xml:space="preserve">
     <value>Más _sellos</value>
@@ -7520,6 +7529,9 @@ Haga esto solo con documentos que tenga derecho a imprimir, copiar y editar, com
   </data>
   <data name="ThisFileHasSeveralAndAllows" xml:space="preserve">
     <value>Este archivo tiene varias y no permite nuevas.</value>
+  </data>
+  <data name="ThisFileMayBeHarmful" xml:space="preserve">
+    <value>Este archivo puede ser dañino</value>
   </data>
   <data name="ThisFormAlsoContainsXFAData" xml:space="preserve">
     <value>Este formulario también contiene datos XFA.</value>

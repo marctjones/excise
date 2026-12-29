@@ -2351,6 +2351,9 @@ Es wurde nichts entfernt und keine Datei geschrieben. Ihre {0} markierten Bereic
   <data name="ExciseDetectedLayoutOmissionsOrFailed" xml:space="preserve">
     <value>Excise hat Auslassungen im Layout oder fehlgeschlagene Berechnungen festgestellt. Inhalt kann fehlen, abgeschnitten sein oder auf andere Seiten gerutscht sein. Verlassen Sie sich nicht darauf, dass diese Ansicht vollständig ist; prüfen Sie das Formular in Adobe Acrobat Reader oder Firefox.</value>
   </data>
+  <data name="ExciseDoesNoneOfThisByItself" xml:space="preserve">
+    <value>Excise tut nichts davon von selbst, ein anderes Programm vielleicht schon. Seien Sie vorsichtig mit der Datei, wenn Sie den Absender nicht kennen.</value>
+  </data>
   <data name="ExciseDoesNotGoOnlineTo" xml:space="preserve">
     <value>Excise geht nicht ins Internet, um zu prüfen, ob ein Zertifikat widerrufen wurde. Ein Datum stammt vom Computer der signierenden Person, sofern kein Zeitstempeldienst genannt ist.</value>
   </data>
@@ -3724,6 +3727,12 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="More" xml:space="preserve">
     <value>Mehr</value>
+  </data>
+  <data name="MoreSignsOfAnAttack_One" xml:space="preserve">
+    <value>Es gibt ein weiteres Anzeichen für einen Angriff.</value>
+  </data>
+  <data name="MoreSignsOfAnAttack_Other" xml:space="preserve">
+    <value>Es gibt {0} weitere Anzeichen für einen Angriff.</value>
   </data>
   <data name="MoreStamps_Menu" xml:space="preserve">
     <value>_Weitere Stempel</value>
@@ -7520,6 +7529,9 @@ Trotzdem importieren?</value>
   </data>
   <data name="ThisFileHasSeveralAndAllows" xml:space="preserve">
     <value>Diese Datei hat mehrere und erlaubt keine neuen.</value>
+  </data>
+  <data name="ThisFileMayBeHarmful" xml:space="preserve">
+    <value>Diese Datei ist möglicherweise schädlich</value>
   </data>
   <data name="ThisFormAlsoContainsXFAData" xml:space="preserve">
     <value>Dieses Formular enthält auch XFA-Daten.</value>

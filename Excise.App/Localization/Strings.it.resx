@@ -2351,6 +2351,9 @@ Non è stato rimosso nulla e non è stato scritto alcun file. Le tue {0} aree co
   <data name="ExciseDetectedLayoutOmissionsOrFailed" xml:space="preserve">
     <value>Excise ha rilevato omissioni nel layout o calcoli non riusciti. Il contenuto può mancare, essere tagliato o aver cambiato pagina. Non considerare questa vista come il modulo completo; verificalo in Adobe Acrobat Reader o Firefox.</value>
   </data>
+  <data name="ExciseDoesNoneOfThisByItself" xml:space="preserve">
+    <value>Excise non fa nulla di tutto questo da solo, ma un altro programma potrebbe farlo. Fai attenzione al file se non sai chi l’ha inviato.</value>
+  </data>
   <data name="ExciseDoesNotGoOnlineTo" xml:space="preserve">
     <value>Excise non va su Internet per controllare se un certificato è stato revocato. Una data viene dal computer del firmatario, salvo che sia indicato un servizio di marcatura temporale.</value>
   </data>
@@ -3724,6 +3727,12 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="More" xml:space="preserve">
     <value>Altro</value>
+  </data>
+  <data name="MoreSignsOfAnAttack_One" xml:space="preserve">
+    <value>C’è un altro segno di attacco.</value>
+  </data>
+  <data name="MoreSignsOfAnAttack_Other" xml:space="preserve">
+    <value>Ci sono altri {0} segni di attacco.</value>
   </data>
   <data name="MoreStamps_Menu" xml:space="preserve">
     <value>_Altri timbri</value>
@@ -7520,6 +7529,9 @@ Importarli comunque?</value>
   </data>
   <data name="ThisFileHasSeveralAndAllows" xml:space="preserve">
     <value>Questo file ne ha diverse e non ne consente di nuove.</value>
+  </data>
+  <data name="ThisFileMayBeHarmful" xml:space="preserve">
+    <value>Questo file potrebbe essere dannoso</value>
   </data>
   <data name="ThisFormAlsoContainsXFAData" xml:space="preserve">
     <value>Questo modulo contiene anche dati XFA.</value>

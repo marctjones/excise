@@ -2351,6 +2351,9 @@ Nothing was removed and no file was written. Your {0} marked areas are still pen
   <data name="ExciseDetectedLayoutOmissionsOrFailed" xml:space="preserve">
     <value>excise detected layout omissions or failed calculations. Content may be missing, clipped, or moved between pages. Do not rely on this view as the complete form; verify it in Adobe Acrobat Reader or Firefox.</value>
   </data>
+  <data name="ExciseDoesNoneOfThisByItself" xml:space="preserve">
+    <value>Excise does none of this by itself, but another program might. Be careful with the file unless you know who sent it.</value>
+  </data>
   <data name="ExciseDoesNotGoOnlineTo" xml:space="preserve">
     <value>Excise does not go online to look up whether a certificate was cancelled. A date comes from the signer's computer unless a timestamp service is named.</value>
   </data>
@@ -3724,6 +3727,12 @@ Splitting replaces it.</value>
   </data>
   <data name="More" xml:space="preserve">
     <value>More</value>
+  </data>
+  <data name="MoreSignsOfAnAttack_One" xml:space="preserve">
+    <value>There is one more sign of an attack.</value>
+  </data>
+  <data name="MoreSignsOfAnAttack_Other" xml:space="preserve">
+    <value>There are {0} more signs of an attack.</value>
   </data>
   <data name="MoreStamps_Menu" xml:space="preserve">
     <value>_More Stamps</value>
@@ -7520,6 +7529,9 @@ Import them anyway?</value>
   </data>
   <data name="ThisFileHasSeveralAndAllows" xml:space="preserve">
     <value>This file has several, and allows no new ones.</value>
+  </data>
+  <data name="ThisFileMayBeHarmful" xml:space="preserve">
+    <value>This file may be harmful</value>
   </data>
   <data name="ThisFormAlsoContainsXFAData" xml:space="preserve">
     <value>This form also contains XFA data.</value>

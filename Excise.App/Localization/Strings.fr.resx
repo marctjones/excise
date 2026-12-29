@@ -2351,6 +2351,9 @@ Rien n'a été supprimé et aucun fichier n'a été écrit. Vos {0} zones marqu�
   <data name="ExciseDetectedLayoutOmissionsOrFailed" xml:space="preserve">
     <value>Excise a détecté des omissions de mise en page ou des calculs en échec. Du contenu peut manquer, être tronqué ou avoir changé de page. Ne considérez pas cette vue comme le formulaire complet ; vérifiez-le dans Adobe Acrobat Reader ou Firefox.</value>
   </data>
+  <data name="ExciseDoesNoneOfThisByItself" xml:space="preserve">
+    <value>Excise ne fait rien de cela de lui-même, mais un autre programme pourrait le faire. Méfiez-vous du fichier si vous ne savez pas qui l’a envoyé.</value>
+  </data>
   <data name="ExciseDoesNotGoOnlineTo" xml:space="preserve">
     <value>Excise ne se connecte pas à Internet pour vérifier si un certificat a été révoqué. Une date provient de l'ordinateur du signataire, sauf si un service d'horodatage est indiqué.</value>
   </data>
@@ -3724,6 +3727,12 @@ La division le remplace.</value>
   </data>
   <data name="More" xml:space="preserve">
     <value>Plus</value>
+  </data>
+  <data name="MoreSignsOfAnAttack_One" xml:space="preserve">
+    <value>Il y a un autre signe d’attaque.</value>
+  </data>
+  <data name="MoreSignsOfAnAttack_Other" xml:space="preserve">
+    <value>Il y a {0} autres signes d’attaque.</value>
   </data>
   <data name="MoreStamps_Menu" xml:space="preserve">
     <value>_Autres tampons</value>
@@ -7520,6 +7529,9 @@ Les importer quand même ?</value>
   </data>
   <data name="ThisFileHasSeveralAndAllows" xml:space="preserve">
     <value>Ce fichier en a plusieurs et n'en autorise pas de nouvelles.</value>
+  </data>
+  <data name="ThisFileMayBeHarmful" xml:space="preserve">
+    <value>Ce fichier est peut-être dangereux</value>
   </data>
   <data name="ThisFormAlsoContainsXFAData" xml:space="preserve">
     <value>Ce formulaire contient aussi des données XFA.</value>

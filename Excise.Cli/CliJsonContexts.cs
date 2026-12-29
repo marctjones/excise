@@ -32,6 +32,7 @@ namespace Excise.Cli;
 [JsonSerializable(typeof(InfoCommand.DocumentInfoJsonReport))]
 [JsonSerializable(typeof(AuditCommand.AuditJsonReport))]
 [JsonSerializable(typeof(ValidateCommand.ValidationJsonReport))]
+[JsonSerializable(typeof(ScanCommand.ScanJsonReport))]
 [JsonSerializable(typeof(RenderCommand.RenderPageJsonReport))]
 [JsonSerializable(typeof(TextCommand.TextInspectionJsonReport))]
 [JsonSerializable(typeof(OptimizeCommand.OptimizeJsonReport))]

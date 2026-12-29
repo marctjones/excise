@@ -397,7 +397,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <summary>The helpers that work on the open document, the active tool and other owners, not on this view-model.</summary>
     private void ConstructDocumentAndToolOwners()
     {
-        RepairNotice = new RepairNoticeViewModel(Document);
+        RepairNotice = new RepairNoticeViewModel(_logger, Document, _documentService);
         FormScriptsNotice = new FormScriptsNoticeViewModel(_logger, Document, FormFields);
         FilePicker = new DocumentFilePicker(_filePicker);
         WriteBack = new WriteBackActions(_logger, Document, EditingState, _dialogService, _toastService);
@@ -511,7 +511,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         // #1547: a dynamic XFA form shows only a placeholder page here; say why.
         RefreshXfaNotice();
 
-        // #2276: the parser repaired a damaged file; what is on screen is its reconstruction.
+        // #2276: the parser repaired a damaged file, or the file has signs of an attack.
         RepairNotice.ShowOnOpen();
 
         // #2369: totals and formats only a script would work out.

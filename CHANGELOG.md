@@ -8,6 +8,8 @@ semantic versioning.
 
 ### Added
 
+- **`excise scan` looks for hostile and damaged PDFs**, in single files or whole folders. It reports programs, addresses and files that open by themselves, attached programs, scripts that use known attacks, data that unpacks to a huge size and more, each with a plain sentence, and what is damaged. The exit code tells the result, and `--json` lists everything. It is not a virus scan, and a file with nothing found can still be harmful. See `docs/CLI.md`.
+- **The app warns about files that may be harmful.** The banner that says when a file was repaired now also names signs of an attack. The check runs after the first page is shown. Scripts in forms and ordinary links don't set it off.
 - **`excise-pages` marks up restricted PDFs.** A file that opens without a password but restricts its readers takes highlights and notes, and keeps its encryption, its restrictions and its owner's password. When it is signed, they are added to its end and the signatures stay valid, as in other signed files. `open` also says when comments, form filling and page changes are restricted.
 - **`excise-pages` saves a copy without restrictions**, as Document > Remove Restrictions does in the app. `open` says when it can.
 

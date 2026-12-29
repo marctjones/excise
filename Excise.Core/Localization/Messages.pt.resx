@@ -93,17 +93,26 @@
   <data name="AFileAttachedToThisPage" xml:space="preserve">
     <value>Um arquivo anexado a esta página.</value>
   </data>
+  <data name="ALinkInItStartsAProgram" xml:space="preserve">
+    <value>Um link nele inicia um programa: {0}</value>
+  </data>
   <data name="AllowedNoNewSignatureFieldsSign" xml:space="preserve">
     <value>{0} não permitiu novos campos de assinatura. Assine um dos vazios.</value>
   </data>
   <data name="AlsoShowLayerContentThatSome" xml:space="preserve">
     <value>Mostrar também o conteúdo de camadas que alguns leitores de PDF exibem quando um formulário deixa uma camada aberta ou fecha uma que não abriu. Desativado por padrão; sempre ativo no modo Tarja e enquanto houver uma marca de tarja pendente.</value>
   </data>
+  <data name="AnAttachmentsNameHidesItsType" xml:space="preserve">
+    <value>O nome de um anexo esconde o tipo do arquivo: {0}</value>
+  </data>
   <data name="AnnotationPermissionPBit6" xml:space="preserve">
     <value>permissão para anotações (/P bit 6)</value>
   </data>
   <data name="AnnotationToolbar" xml:space="preserve">
     <value>Barra de anotações</value>
+  </data>
+  <data name="AnotherFileFollowsItsEnd" xml:space="preserve">
+    <value>Há outro arquivo escondido depois do fim dele ({0}).</value>
   </data>
   <data name="ANumberSuchAs" xml:space="preserve">
     <value>um número, como {0}</value>
@@ -128,6 +137,15 @@
   </data>
   <data name="ApplyTheCurrentRedactionSelection" xml:space="preserve">
     <value>Aplicar a seleção de tarja atual.</value>
+  </data>
+  <data name="AProgramIsAttached" xml:space="preserve">
+    <value>Há um programa anexado: {0}</value>
+  </data>
+  <data name="AScriptInItLooksLikeAnAttack" xml:space="preserve">
+    <value>Um script nele usa um método conhecido de ataques: {0}</value>
+  </data>
+  <data name="AScriptInItReachesOutside" xml:space="preserve">
+    <value>Um script nele tenta enviar, buscar ou abrir algo sem um clique: {0}</value>
   </data>
   <data name="AScriptOfTheDocument" xml:space="preserve">
     <value>Um script do documento.</value>
@@ -249,6 +267,12 @@
   <data name="CommentsForMissingPages_Other" xml:space="preserve">
     <value>{0} comentários são de páginas que este PDF não tem.</value>
   </data>
+  <data name="CompressedPartsAreDamaged_One" xml:space="preserve">
+    <value>Uma parte compactada está danificada e não pode ser lida.</value>
+  </data>
+  <data name="CompressedPartsAreDamaged_Other" xml:space="preserve">
+    <value>{0} partes compactadas estão danificadas e não podem ser lidas.</value>
+  </data>
   <data name="Content" xml:space="preserve">
     <value>conteúdo</value>
   </data>
@@ -314,6 +338,9 @@
   </data>
   <data name="DarkPages" xml:space="preserve">
     <value>Páginas escuras</value>
+  </data>
+  <data name="DataFollowsItsEnd" xml:space="preserve">
+    <value>Há outros dados depois do fim dele ({0} bytes).</value>
   </data>
   <data name="DecreaseTheZoomLevel" xml:space="preserve">
     <value>Diminuir o nível de zoom.</value>
@@ -477,6 +504,12 @@
   <data name="Files" xml:space="preserve">
     <value>{0} arquivos</value>
   </data>
+  <data name="FilesAreAttached_One" xml:space="preserve">
+    <value>Há um arquivo anexado.</value>
+  </data>
+  <data name="FilesAreAttached_Other" xml:space="preserve">
+    <value>Há {0} arquivos anexados.</value>
+  </data>
   <data name="FilesAttachedToPagesLeftOut_One" xml:space="preserve">
     <value>{0} arquivo anexado a uma página ficou de fora.</value>
   </data>
@@ -627,6 +660,12 @@
   <data name="IsTooLargeXPixels" xml:space="preserve">
     <value>{0} é grande demais: {1} x {2} pixels.</value>
   </data>
+  <data name="ItContainsScripts_One" xml:space="preserve">
+    <value>Ele contém um script, como muitos formulários.</value>
+  </data>
+  <data name="ItContainsScripts_Other" xml:space="preserve">
+    <value>Ele contém {0} scripts, como muitos formulários.</value>
+  </data>
   <data name="ItDescribesRemovedTextAndIs" xml:space="preserve">
     <value>ele descreve texto removido e também é usado por conteúdo que permanece</value>
   </data>
@@ -660,6 +699,9 @@
   <data name="ItHoldsOnlyASignatureThe" xml:space="preserve">
     <value>Contém apenas uma assinatura. O documento a que ela pertence é um arquivo separado.</value>
   </data>
+  <data name="ItIsAlsoAnotherKindOfFile" xml:space="preserve">
+    <value>Ele também é outro tipo de arquivo ({0}), então pode fazer outra coisa se outro programa o abrir.</value>
+  </data>
   <data name="ItIsAnEncryptedMessageOpen" xml:space="preserve">
     <value>É uma mensagem criptografada. Abra-a no programa de e-mail que tem seu certificado e salve o documento a partir dele.</value>
   </data>
@@ -687,6 +729,12 @@
   <data name="ItMayShowInAnotherPlace" xml:space="preserve">
     <value>pode aparecer em outro lugar, então o conteúdo oculto dele foi mantido</value>
   </data>
+  <data name="ItsActionsRunInALoop" xml:space="preserve">
+    <value>As ações dele se iniciam umas às outras em um ciclo, o que pode travar um leitor.</value>
+  </data>
+  <data name="ItsBookmarksLeadInACircle" xml:space="preserve">
+    <value>Os marcadores dele andam em círculo.</value>
+  </data>
   <data name="ItsContentCouldNotBeRead" xml:space="preserve">
     <value>não foi possível ler ou regravar o conteúdo dele, então nada foi retirado</value>
   </data>
@@ -696,11 +744,35 @@
   <data name="ItsContentWasNotReadThe" xml:space="preserve">
     <value>o conteúdo dele não foi lido da mesma forma duas vezes, então nada foi retirado</value>
   </data>
+  <data name="ItsDrawingsRepeatEachOther" xml:space="preserve">
+    <value>Os desenhos dele se repetem mais de um milhão de vezes, o que pode travar um leitor.</value>
+  </data>
   <data name="ItSendsTheFormWhichExcise" xml:space="preserve">
     <value>ele envia o formulário, o que o Excise nunca faz</value>
   </data>
+  <data name="ItsFormAsksForAnOutsideFile" xml:space="preserve">
+    <value>Os dados do formulário pedem um arquivo de fora do documento: {0}</value>
+  </data>
   <data name="ItsKindOfKeyCannotSign" xml:space="preserve">
     <value>O tipo de chave dele não pode assinar um PDF.</value>
+  </data>
+  <data name="ItsPagesCouldNotBeRead" xml:space="preserve">
+    <value>Nem todo o conteúdo pôde ser lido: {0}</value>
+  </data>
+  <data name="ItTriesToContactAnAddress" xml:space="preserve">
+    <value>Ele tenta contatar um endereço sem um clique: {0}</value>
+  </data>
+  <data name="ItTriesToOpenANetworkFile" xml:space="preserve">
+    <value>Ele tenta abrir sem um clique um arquivo em outro computador, o que pode revelar suas credenciais do Windows: {0}</value>
+  </data>
+  <data name="ItTriesToOpenAnotherFile" xml:space="preserve">
+    <value>Ele tenta abrir outro arquivo sem um clique: {0}</value>
+  </data>
+  <data name="ItTriesToStartAProgram" xml:space="preserve">
+    <value>Ele tenta iniciar um programa ou abrir um arquivo sem um clique: {0}</value>
+  </data>
+  <data name="ItUnpacksToAHugeSize" xml:space="preserve">
+    <value>Uma pequena parte dele ocupa {0} MB ou mais ao ser descompactada, o que pode travar um leitor.</value>
   </data>
   <data name="JumpToSearchMatch" xml:space="preserve">
     <value>Ir para o resultado da pesquisa</value>
@@ -855,6 +927,12 @@
   <data name="Links" xml:space="preserve">
     <value>links</value>
   </data>
+  <data name="LinksOpenOtherFiles_One" xml:space="preserve">
+    <value>Um link nele abre outro arquivo.</value>
+  </data>
+  <data name="LinksOpenOtherFiles_Other" xml:space="preserve">
+    <value>{0} links nele abrem outros arquivos.</value>
+  </data>
   <data name="List" xml:space="preserve">
     <value>lista</value>
   </data>
@@ -890,6 +968,15 @@
   </data>
   <data name="MarkAllForRedaction" xml:space="preserve">
     <value>Marcar tudo para tarjar</value>
+  </data>
+  <data name="PartOfItsContentIsElsewhere" xml:space="preserve">
+    <value>Parte do conteúdo é carregada de outro lugar: {0}</value>
+  </data>
+  <data name="PartsOfItAreDamaged_One" xml:space="preserve">
+    <value>Uma parte dele está danificada e não pode ser lida.</value>
+  </data>
+  <data name="PartsOfItAreDamaged_Other" xml:space="preserve">
+    <value>{0} partes dele estão danificadas e não podem ser lidas.</value>
   </data>
   <data name="ScanTextBesideItsPicture" xml:space="preserve">
     <value>Na página {0}, o texto pesquisável não está onde a digitalização o mostra. Partes de uma palavra ocultada ainda podem estar visíveis; verifique a página antes de a partilhar.</value>

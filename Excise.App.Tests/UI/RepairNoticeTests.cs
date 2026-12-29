@@ -6,6 +6,7 @@ using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
+using Excise.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -108,6 +109,63 @@ public sealed class RepairNoticeTests : IDisposable
         vm.RepairNotice.IsOpen.Should().BeTrue("precondition");
 
         await vm.CloseDocumentCommand.Execute();
+
+        vm.RepairNotice.IsOpen.Should().BeFalse();
+    }
+
+    private string SuspiciousPdf(bool isDamaged = false)
+    {
+        var path = Path.Combine(_tempDir, "suspicious.pdf");
+        var launch = UnsafeFeatureFixtures.Actions.Single(a => a.Name == "launch-windows-program");
+        File.WriteAllBytes(path, [
+            .. UnsafeFeatureFixtures.ByItself(launch),
+            .. isDamaged ? Encoding.ASCII.GetBytes("\n90 0 obj\n<< /Unused true >>\nendobj\n") : [],
+        ]);
+        return path;
+    }
+
+    [FixedAvaloniaFact(Timeout = 30000)]
+    public async Task ASuspiciousDocument_IsNamedInTheBanner_AndAnOrdinaryOneClearsIt()
+    {
+        var vm = MainWindowViewModelTestFactory.Create();
+
+        await vm.LoadDocumentAsync(SuspiciousPdf());
+        await vm.RepairNotice.Scan;
+
+        vm.RepairNotice.IsOpen.Should().BeTrue();
+        vm.RepairNotice.Title.Should().Be("This file may be harmful");
+        vm.RepairNotice.Message.Should().Contain(UnsafeFeatureFixtures.MissingProgram)
+            .And.Contain("Excise does none of this by itself")
+            .And.NotContain("A link in it", "the program is named once, though entering a field starts it too");
+
+        await vm.LoadDocumentAsync(IntactPdf());
+        await vm.RepairNotice.Scan;
+
+        vm.RepairNotice.IsOpen.Should().BeFalse("nothing was found in this one");
+    }
+
+    [FixedAvaloniaFact(Timeout = 30000)]
+    public async Task ASuspiciousDamagedDocument_ShowsBoth()
+    {
+        var vm = MainWindowViewModelTestFactory.Create();
+
+        await vm.LoadDocumentAsync(SuspiciousPdf(isDamaged: true));
+        await vm.RepairNotice.Scan;
+
+        vm.RepairNotice.Title.Should().Be("This file may be harmful");
+        vm.RepairNotice.Message.Should().Contain(UnsafeFeatureFixtures.MissingProgram)
+            .And.Contain(vm.PdfCoreDocument!.LoadWarnings[0]);
+    }
+
+    [FixedAvaloniaFact(Timeout = 30000)]
+    public async Task ClosingTheDocument_StopsTheScan()
+    {
+        var vm = MainWindowViewModelTestFactory.Create();
+        await vm.LoadDocumentAsync(SuspiciousPdf());
+        var scan = vm.RepairNotice.Scan;
+
+        await vm.CloseDocumentCommand.Execute();
+        await scan;
 
         vm.RepairNotice.IsOpen.Should().BeFalse();
     }
