@@ -1,5 +1,6 @@
 using System;
 using System.Buffers.Binary;
+using Excise.Core.Graphics;
 
 namespace Excise.App.Services;
 
@@ -12,25 +13,11 @@ internal static class ImageFileDensity
     /// <summary>Pixels per inch across and down; null when the file states none.</summary>
     public static (double X, double Y)? Read(ReadOnlySpan<byte> file)
     {
-        if (file.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8]))
-            return ReadJfif(file);
+        if (JpegSegmentReader.IsJpeg(file))
+            return JpegSegmentReader.ReadDensity(file);
         if (file.StartsWith((ReadOnlySpan<byte>)[0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A]))
             return ReadPhys(file);
         return null;
-    }
-
-    // SOI, APP0: length(2) "JFIF\0"(5) version(2) units(1) X(2) Y(2). JFIF comes first in the file.
-    private static (double, double)? ReadJfif(ReadOnlySpan<byte> file)
-    {
-        if (file.Length < 18 || file[2] != 0xFF || file[3] != 0xE0 || !file[6..].StartsWith("JFIF\0"u8))
-            return null;
-        double x = BinaryPrimitives.ReadUInt16BigEndian(file[14..]), y = BinaryPrimitives.ReadUInt16BigEndian(file[16..]);
-        return file[13] switch
-        {
-            1 => (x, y),
-            2 => (x * 2.54, y * 2.54),
-            _ => null, // 0: only the pixels' proportions
-        };
     }
 
     private static (double, double)? ReadPhys(ReadOnlySpan<byte> file)

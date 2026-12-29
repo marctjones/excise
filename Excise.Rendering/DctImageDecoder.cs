@@ -1,6 +1,7 @@
 using BitMiracle.LibJpeg.Classic;
 using Excise.Core.ColorSpaces;
 using Excise.Core.Filters;
+using Excise.Core.Graphics;
 using SkiaSharp;
 
 namespace Excise.Rendering;
@@ -904,12 +905,11 @@ internal static class DctImageDecoder
     /// </summary>
     internal static bool IsArithmeticCoded(byte[] data)
     {
-        foreach (var (marker, _, _) in MarkerSegments(data))
+        var reader = new JpegSegmentReader(data);
+        while (reader.Read() && reader.Marker != JpegSegmentReader.Sos)
         {
-            if (marker is 0xC9 or 0xCA or 0xCB or 0xCD or 0xCE or 0xCF)
-                return true;
-            if (marker is >= 0xC0 and <= 0xCF and not 0xC4 and not 0xC8 and not 0xCC)
-                return false;
+            if (reader.IsFrameHeader)
+                return reader.Marker > 0xC8;
         }
 
         return false;
@@ -1159,80 +1159,24 @@ internal static class DctImageDecoder
     private static bool TryGetAdobeColorTransform(byte[] data, out int colorTransform)
     {
         colorTransform = 0;
-        foreach (var (marker, payloadOffset, segmentLength) in MarkerSegments(data))
+        var reader = new JpegSegmentReader(data);
+        while (reader.Read() && reader.Marker != JpegSegmentReader.Sos)
         {
-            if (marker == 0xEE &&
-                segmentLength >= 14 &&
-                data[payloadOffset] == (byte)'A' &&
-                data[payloadOffset + 1] == (byte)'d' &&
-                data[payloadOffset + 2] == (byte)'o' &&
-                data[payloadOffset + 3] == (byte)'b' &&
-                data[payloadOffset + 4] == (byte)'e')
+            var payload = reader.Payload;
+            if (reader.Marker != JpegSegmentReader.App14 || payload.Length < 12 || !payload.StartsWith("Adobe"u8))
+                continue;
+
+            colorTransform = payload[11] switch
             {
-                colorTransform = data[payloadOffset + 11] switch
-                {
-                    0 => 0,
-                    1 => 1,
-                    2 => 1,
-                    _ => -1
-                };
-                return colorTransform >= 0;
-            }
+                0 => 0,
+                1 => 1,
+                2 => 1,
+                _ => -1
+            };
+            return colorTransform >= 0;
         }
 
         return false;
-    }
-
-    /// <summary>
-    /// The JPEG's marker segments before the first scan: (marker, payload
-    /// offset, segment length including the length field). Stops at SOS, EOI
-    /// or the first malformed segment. With <paramref name="acrossScans"/> it
-    /// returns the SOS segments too and goes on past each scan's entropy-coded
-    /// data to EOI.
-    /// </summary>
-    internal static IEnumerable<(byte Marker, int PayloadOffset, int SegmentLength)> MarkerSegments(
-        byte[] data, bool acrossScans = false)
-    {
-        if (data.Length < 4 || data[0] != 0xFF || data[1] != 0xD8)
-            yield break;
-
-        var offset = 2;
-        while (offset + 3 < data.Length)
-        {
-            if (data[offset] != 0xFF)
-            {
-                var next = data.AsSpan(offset).IndexOf((byte)0xFF);
-                if (next < 0)
-                    yield break;
-                offset += next;
-                continue;
-            }
-
-            while (offset < data.Length && data[offset] == 0xFF)
-                offset++;
-            if (offset >= data.Length)
-                yield break;
-
-            var marker = data[offset++];
-            if ((marker == 0xDA && !acrossScans) || marker == 0xD9)
-                yield break;
-            if (marker == 0x00 && acrossScans)
-                continue; // a stuffed 0xFF inside a scan
-            if (marker == 0x01 || marker is >= 0xD0 and <= 0xD7)
-                continue;
-            if (offset + 1 >= data.Length)
-                yield break;
-
-            var segmentLength = (data[offset] << 8) | data[offset + 1];
-            if (segmentLength < 2)
-                yield break;
-            var nextOffset = offset + segmentLength;
-            if (nextOffset > data.Length)
-                yield break;
-
-            yield return (marker, offset + 2, segmentLength);
-            offset = nextOffset;
-        }
     }
 
     private static string NormalizeColorSpaceName(string colorSpace)

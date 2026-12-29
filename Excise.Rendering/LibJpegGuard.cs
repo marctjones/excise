@@ -1,4 +1,5 @@
 using BitMiracle.LibJpeg.Classic;
+using Excise.Core.Graphics;
 using Excise.Core.Parsing;
 
 namespace Excise.Rendering;
@@ -40,9 +41,10 @@ internal static class LibJpegGuard
     internal static void ThrowIfTooManyScans(byte[] bytes)
     {
         var scans = 0;
-        foreach (var (marker, _, _) in DctImageDecoder.MarkerSegments(bytes, acrossScans: true))
+        var reader = new JpegSegmentReader(bytes);
+        while (reader.Read())
         {
-            if (marker == 0xDA && ++scans > MaxScans)
+            if (reader.Marker == JpegSegmentReader.Sos && ++scans > MaxScans)
                 throw TooManyScans();
         }
     }
