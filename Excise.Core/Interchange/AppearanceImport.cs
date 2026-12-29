@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Filters;
@@ -73,97 +72,44 @@ internal static class AppearanceImport
     };
 
     /// <summary>
-    /// Draw a comment from what it says of itself. Nothing is drawn for one that lacks what its kind needs,
-    /// such as the ends of a line.
+    /// Give a comment the look it has on the page without one (<see cref="AnnotationLook"/>), so every reader
+    /// shows the same. Nothing is saved for one that lacks what its kind needs, such as the ends of a line, or
+    /// whose text the standard fonts can't write: other readers draw that themselves, as Excise does.
     /// </summary>
-    internal static void Draw(PdfDocument document, int pageNumber, PdfDictionary annotation)
+    internal static void Draw(PdfDocument document, PdfDictionary annotation)
     {
-        var rect = Rect(document, annotation);
-        var border = annotation.GetOptional("BS") is { } bs ? document.Resolve(bs) as PdfDictionary : null;
-        var width = Math.Clamp(border?.GetNumber("W", 1) ?? 1, 0, 100);
-        var colour = Colour(document, annotation, "C");
-        var stroke = colour ?? (0, 0, 0);
-        var interior = Colour(document, annotation, "IC");
-        var isDrawn = rect.Width > 0 && rect.Height > 0;
-
-        PdfStream? form = null;
-        switch (annotation.GetNameOrNull("Subtype"))
-        {
-            case "Text":
-                if (!isDrawn)
-                    rect = new PdfRectangle(rect.Left, rect.Top - PdfAnnotation.TextIconSize, rect.Left + PdfAnnotation.TextIconSize, rect.Top);
-                form = PdfAnnotationAppearances.BuildTextIconAppearanceStream(rect);
-                break;
-            case "Highlight":
-                var quads = Quads(document, annotation, rect);
-                if (quads.Count == 0)
-                    return;
-                rect = new PdfRectangle(
-                    quads.Min(q => q.Left - PdfAnnotationAppearances.HighlightOvershoot(q)), quads.Min(q => q.Bottom),
-                    quads.Max(q => q.Right + PdfAnnotationAppearances.HighlightOvershoot(q)), quads.Max(q => q.Top));
-                form = PdfAnnotationAppearances.BuildHighlightAppearanceStream(rect, quads, colour ?? (1, 1, 0));
-                break;
-            case "Underline" or "StrikeOut" or "Squiggly":
-                var lines = Quads(document, annotation, rect);
-                if (lines.Count == 0)
-                    return;
-                (rect, form) = PdfAnnotationAuthoring.TextMarkupLook(
-                    document, pageNumber, lines, annotation.GetName("Subtype"), stroke);
-                break;
-            case "Square" or "Circle" when isDrawn && (width > 0 || interior != null):
-                form = PdfAnnotationAppearances.BuildShapeAppearanceStream(
-                    rect, annotation.GetNameOrNull("Subtype") == "Circle", stroke, interior, width);
-                break;
-            case "Line" when Points(document, annotation, "L") is { Count: 2 } ends && ends[0] != ends[1] && width > 0:
-                var styles = annotation.GetOptional("LE") is { } le && document.Resolve(le) is PdfArray { Count: 2 } both
-                    ? both.Select(s => Ending((document.Resolve(s) as PdfName)?.Value)).ToArray()
-                    : ["None", "None"];
-                var head = Math.Max(6, width * 4);
-                rect = Around(ends, width / 2 + (styles.All(s => s == "None") ? 0 : head));
-                form = PdfAnnotationAppearances.BuildLineAppearanceStream(
-                    rect, ends[0].X, ends[0].Y, ends[1].X, ends[1].Y, stroke, width, styles[0], styles[1], head);
-                break;
-            case "Polygon" or "PolyLine" when Points(document, annotation, "Vertices") is { Count: >= 2 } corners && (width > 0 || interior != null):
-                rect = Around(corners, width / 2);
-                form = PdfAnnotationAppearances.BuildPolyAppearanceStream(
-                    rect, corners, annotation.GetNameOrNull("Subtype") == "Polygon", stroke, interior, width);
-                break;
-            case "Ink" when width > 0:
-                var strokes = Strokes(document, annotation);
-                if (strokes.Count == 0)
-                    return;
-                rect = Around(strokes.SelectMany(s => s), width / 2);
-                form = PdfAnnotationAppearances.BuildInkAppearanceStream(rect, strokes, stroke, width);
-                break;
-            case "FreeText" when isDrawn:
-                var size = 12.0;
-                (double, double, double) ink = (0, 0, 0);
-                if (annotation.GetStringOrNull("DA") is { } da)
-                {
-                    if (PdfField.ParseDefaultAppearanceFontSize(da) is { } given)
-                        size = Math.Clamp(given, 1, 500);
-                    _ = FieldAppearanceRegenerator.TryParseDefaultAppearance(da, out _, out _, out var operators);
-                    ink = TextColour(operators);
-                }
-                form = PdfAnnotationAppearances.BuildFreeTextAppearanceStream(document, rect, annotation.GetStringOrNull("Contents") ?? "",
-                    size, ink, (PdfFreeTextQuadding)Math.Clamp(annotation.GetInt("Q", 0), 0, 2), border == null ? 0 : width, colour);
-                break;
-            case "Stamp" when isDrawn:
-                var label = annotation.GetNameOrNull("Name") is { Length: > 0 } name && !name.StartsWith('#')
-                    ? annotation.Get<PdfName>("Name").Text
-                    : annotation.GetStringOrNull("Subj") ?? "Stamp";
-                form = PdfAnnotationAppearances.BuildStampAppearanceStream(document, rect, label, colour ?? (0.8, 0, 0));
-                break;
-            case "Caret" when isDrawn:
-                form = Caret(rect, stroke);
-                break;
-        }
-        if (form == null)
+        var subtype = annotation.GetNameOrNull("Subtype");
+        // A shape without a color draws nothing on the page. The person asked for this comment, so it is black.
+        if (subtype is "Line" or "Square" or "Circle" or "Polygon" or "PolyLine" or "Ink"
+            && annotation.GetOptional("C") == null && annotation.GetOptional("IC") == null)
+            annotation["C"] = new PdfArray(new PdfInteger(0), new PdfInteger(0), new PdfInteger(0));
+        if (PdfAnnotationParser.ParseOne(document, annotation, null) is not { } comment)
             return;
 
-        Style(form, annotation.GetNumber("CA", 1), border);
-        annotation["Rect"] = PdfArray.FromRectangle(rect.Left, rect.Bottom, rect.Right, rect.Top);
-        annotation["AP"] = new PdfDictionary { ["N"] = document.AddIndirectObject(form) };
+        var look = subtype is "Stamp" or "Caret" ? StampOrCaret(document, comment) : AnnotationLook.Of(document, comment);
+        if (look is not { TextLeftOut: null })
+            return;
+        annotation["Rect"] = PdfArray.FromRectangle(look.Rect.Left, look.Rect.Bottom, look.Rect.Right, look.Rect.Top);
+        annotation["AP"] = new PdfDictionary { ["N"] = AnnotationLook.Save(document, look.Form) };
+    }
+
+    /// <summary>
+    /// The page renderer leaves these two out: a stamp's picture is each reader's own art, and most readers
+    /// draw no caret (rows <c>stamp.no-ap</c> and the like of the synthesis policy). An imported one has to show.
+    /// </summary>
+    private static AnnotationLook? StampOrCaret(PdfDocument document, PdfAnnotation comment)
+    {
+        var rect = comment.Rect.Normalize();
+        if (rect.Width <= 0 || rect.Height <= 0)
+            return null;
+        var raw = comment.RawDictionary;
+        var form = comment.Subtype == PdfAnnotationSubtype.Caret
+            ? Caret(rect, comment.Color ?? default)
+            : PdfAnnotationAppearances.BuildStampAppearanceStream(document, rect,
+                comment.IconName is { Length: > 0 } name && !name.StartsWith('#') ? raw.Get<PdfName>("Name").Text : raw.GetStringOrNull("Subj") ?? "Stamp",
+                comment.Color ?? (0.8, 0, 0));
+        AnnotationLook.Fade(form, rect, raw.GetNumber("CA", 1));
+        return new(rect, form);
     }
 
     internal static PdfRectangle Rect(PdfDocument document, PdfDictionary annotation) =>
@@ -171,40 +117,6 @@ internal static class AppearanceImport
             ? new PdfRectangle(sides.NumberAt(0, document), sides.NumberAt(1, document),
                 sides.NumberAt(2, document), sides.NumberAt(3, document)).Normalize()
             : default;
-
-    /// <summary>
-    /// Opacity and dashes, set before the drawing begins. They have to be in the appearance: a reader ignores
-    /// <c>/CA</c> and <c>/BS</c> when there is one (§12.5.2 Table 166).
-    /// </summary>
-    private static void Style(PdfStream form, double opacity, PdfDictionary? border)
-    {
-        var start = "";
-        if (border?.GetNameOrNull("S") == "D")
-        {
-            var dashes = border.GetDirectArrayOrNull("D") is { Count: > 0 and <= 10 } given
-                ? given.Select((_, i) => Math.Max(0, given.NumberAt(i, null))).ToArray()
-                : [3];
-            if (dashes.Sum() > 0)
-                start += string.Create(CultureInfo.InvariantCulture, $"[{string.Join(' ', dashes.Select(PdfNumberFormatter.Format))}] 0 d\n");
-        }
-        if (opacity is >= 0 and < 1)
-        {
-            var resources = form.GetDirectDictionaryOrNull("Resources") ?? new PdfDictionary();
-            var states = resources.GetDirectDictionaryOrNull("ExtGState") ?? new PdfDictionary();
-            var state = new PdfDictionary();
-            state.SetNumber("CA", opacity);
-            state.SetNumber("ca", opacity);
-            states["GSOpacity"] = state;
-            resources["ExtGState"] = states;
-            form["Resources"] = resources;
-            start += "/GSOpacity gs\n";
-        }
-        if (start.Length > 0)
-            form.DecodedData = [.. Encoding.ASCII.GetBytes(start), .. form.DecodedData];
-    }
-
-    /// <summary>The endings Excise can draw; the others are left off the line, and kept in <c>/LE</c>.</summary>
-    private static string Ending(string? style) => style is "OpenArrow" or "ClosedArrow" ? style : "None";
 
     private static PdfStream Caret(PdfRectangle rect, (double R, double G, double B) colour)
     {
@@ -218,55 +130,5 @@ internal static class AppearanceImport
         form["BBox"] = PdfArray.FromRectangle(0, 0, w, h);
         form["Resources"] = new PdfDictionary();
         return form;
-    }
-
-    private static (double R, double G, double B)? Colour(PdfDocument document, PdfDictionary annotation, string key)
-    {
-        if (annotation.GetOptional(key) is not { } value || document.Resolve(value) is not PdfArray c)
-            return null;
-        double At(int i) => Math.Clamp(c.NumberAt(i, document), 0, 1);
-        return c.Count switch
-        {
-            1 => (At(0), At(0), At(0)),
-            3 => (At(0), At(1), At(2)),
-            4 => (1 - Math.Min(1, At(0) + At(3)), 1 - Math.Min(1, At(1) + At(3)), 1 - Math.Min(1, At(2) + At(3))),
-            _ => null,
-        };
-    }
-
-    private static (double, double, double) TextColour(string operators)
-    {
-        var tokens = operators.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var v = tokens[..^1].Select(t => double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? Math.Clamp(n, 0, 1) : 0).ToArray();
-        return (tokens[^1], v.Length) switch
-        {
-            ("rg", 3) => (v[0], v[1], v[2]),
-            ("k", 4) => (1 - Math.Min(1, v[0] + v[3]), 1 - Math.Min(1, v[1] + v[3]), 1 - Math.Min(1, v[2] + v[3])),
-            ("g", 1) => (v[0], v[0], v[0]),
-            _ => (0, 0, 0),
-        };
-    }
-
-    /// <summary>The marked lines: the boxes of <c>/QuadPoints</c>, or the whole comment without them.</summary>
-    private static List<PdfRectangle> Quads(PdfDocument document, PdfDictionary annotation, PdfRectangle rect) =>
-        (Points(document, annotation, "QuadPoints") is { Count: >= 4 } points
-            ? points.Chunk(4).Where(q => q.Length == 4).Select(q => Around(q, 0))
-            : [rect]).Where(q => q.Width > 0 && q.Height > 0).ToList();
-
-    private static List<(double X, double Y)> Points(PdfDocument document, PdfDictionary annotation, string key) =>
-        annotation.GetOptional(key) is { } value && document.Resolve(value) is PdfArray array ? Points(document, array) : [];
-
-    private static List<(double X, double Y)> Points(PdfDocument document, PdfArray array) =>
-        Enumerable.Range(0, array.Count / 2).Select(i => (array.NumberAt(2 * i, document), array.NumberAt(2 * i + 1, document))).ToList();
-
-    private static List<List<(double X, double Y)>> Strokes(PdfDocument document, PdfDictionary annotation) =>
-        annotation.GetOptional("InkList") is { } value && document.Resolve(value) is PdfArray list
-            ? list.Select(document.Resolve).OfType<PdfArray>().Select(s => Points(document, s)).Where(s => s.Count > 0).ToList()
-            : [];
-
-    private static PdfRectangle Around(IEnumerable<(double X, double Y)> points, double pad)
-    {
-        var all = points.ToList();
-        return new PdfRectangle(all.Min(p => p.X) - pad, all.Min(p => p.Y) - pad, all.Max(p => p.X) + pad, all.Max(p => p.Y) + pad);
     }
 }

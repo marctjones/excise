@@ -220,7 +220,7 @@ public sealed class PdfAnnotation
     public (double X1, double Y1, double X2, double Y2)? LineEndpoints { get; }
 
     /// <summary>
-    /// Line endings (/LE) — the ornament at each end of a Line, e.g.
+    /// Line endings (/LE) — the ornament at each end of a Line or PolyLine, e.g.
     /// <c>(None, ClosedArrow)</c> for an arrow (§12.5.6.7, Table 176).
     ///
     /// An ARROW IS NOT A DISTINCT SUBTYPE: it is a Line carrying these. Until

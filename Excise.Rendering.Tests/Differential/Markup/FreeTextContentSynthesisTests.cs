@@ -20,7 +20,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// background"; it was not there at all.</para>
 ///
 /// <para><b>This deliberately overturns a previous, documented decision.</b>
-/// <c>RenderFreeTextDefault</c> used to skip the text on the reasoning that
+/// The renderer used to skip the text on the reasoning that
 /// "the oracles disagree sharply about it ... so there is no agreed answer to
 /// copy", measured on <c>freetext_no_appearance.pdf</c> (mutool 6067 px,
 /// pdftocairo 24). That measurement was real but OVER-GENERALISED: the
@@ -28,15 +28,14 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// text is drawn. Split into three cases, the oracles agree in two:</para>
 ///
 /// <list type="number">
-///   <item><b>No /DA</b> — both fill with /C and draw neither border nor text.</item>
+///   <item><b>No /DA</b> — both fill with /C and draw the border and the text in black
+///     (measured again for #2876; an earlier measurement counted only blue ink).</item>
 ///   <item><b>Simple /DA + single-line /Contents</b> — both fill with /C,
 ///     stroke a border IN THE /DA COLOUR, and draw the text.</item>
 ///   <item><b>Multi-line / RTL</b> — genuine disagreement; not chased.</item>
 /// </list>
 ///
-/// <para>Cases 1 and 2 are pinned here, in both directions. Case 1 is the
-/// regression risk of the fix and is pinned precisely BECAUSE it is the case
-/// that must NOT change.</para>
+/// <para>Cases 1 and 2 are pinned here.</para>
 /// </summary>
 [Trait("Kind", "Oracle")]
 public class FreeTextContentSynthesisTests : IDisposable
@@ -94,22 +93,16 @@ public class FreeTextContentSynthesisTests : IDisposable
     }
 
     /// <summary>
-    /// Case 1, and the reason this file exists in both directions: pdfium's
-    /// <c>freetext_annotation_without_da.pdf</c> is filled edge to edge with
-    /// /C by BOTH oracles — 1250 px on a 50x25 rect, i.e. exactly the whole
-    /// rectangle and not one pixel of text or border. The fix must not start
-    /// inventing text where the file gives nothing to style it with.
+    /// Case 1. Without a /DA there is no color and no font, so the text is black Helvetica, as in mutool,
+    /// Poppler and Ghostscript (#2876).
     /// </summary>
     [Fact]
-    public void FreeTextWithoutDa_StaysAPlainFilledRectangle()
+    public void FreeTextWithoutDa_DrawsItsTextInBlack()
     {
-        var path = WriteTemp(FreeTextPdf(withDa: false, withColor: true));
-        using var bmp = RenderWithExcise(path);
+        using var bmp = RenderWithExcise(WriteTemp(FreeTextPdf(withDa: false, withColor: true)));
 
-        BluePixels(bmp).Should().Be(0,
-            "with no /DA there is no colour and no font to draw text with, and both " +
-            "oracles draw neither border nor text — inventing either would contradict " +
-            "the measurement that justified the /C fill in the first place");
+        BluePixels(bmp).Should().Be(0, "nothing in the file asks for blue");
+        InteriorDarkPixels(bmp).Should().BeGreaterThan(40, "the note's text is what the reader has to see");
     }
 
     [Fact]
@@ -117,13 +110,11 @@ public class FreeTextContentSynthesisTests : IDisposable
     {
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
-        var path = WriteTemp(FreeTextPdf(withDa: false, withColor: true));
-        using var reference = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
+        using var reference = MutoolReferenceRenderer.RenderPage(
+            WriteTemp(FreeTextPdf(withDa: false, withColor: true)), 1, Dpi);
         reference.Should().NotBeNull();
 
-        BluePixels(reference!).Should().Be(0,
-            "mutool also draws no text for a /DA-less FreeText — that agreement is " +
-            "what makes excise's plain rectangle correct rather than a missing feature");
+        InteriorDarkPixels(reference!).Should().BeGreaterThan(40);
     }
 
     /// <summary>
@@ -379,7 +370,11 @@ public class FreeTextContentSynthesisTests : IDisposable
     /// Blue pixels at least 6 px inside the annotation rect on every side, so a
     /// border — however thick a renderer draws it — cannot contribute.
     /// </summary>
-    private static int InteriorBluePixels(SKBitmap bmp)
+    private static int InteriorBluePixels(SKBitmap bmp) => InteriorPixels(bmp, IsBlue);
+
+    private static int InteriorDarkPixels(SKBitmap bmp) => InteriorPixels(bmp, c => c.Red < 90 && c.Green < 90 && c.Blue < 90);
+
+    private static int InteriorPixels(SKBitmap bmp, Func<SKColor, bool> match)
     {
         float s = Dpi / 72f;
         const int inset = 6;
@@ -389,7 +384,7 @@ public class FreeTextContentSynthesisTests : IDisposable
         int n = 0;
         for (int y = Math.Max(0, y0); y < Math.Min(bmp.Height, y1); y++)
             for (int x = Math.Max(0, x0); x < Math.Min(bmp.Width, x1); x++)
-                if (IsBlue(bmp.GetPixel(x, y))) n++;
+                if (match(bmp.GetPixel(x, y))) n++;
         return n;
     }
 

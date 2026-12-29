@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "issue": "#993",
   "name": "Annotation appearance-synthesis policy",
-  "description": "What excise draws for an annotation that ships no /AP /N, as DATA: one row per (subtype, state, condition), each carrying the decision, the measured oracle evidence as bbox + shape rather than a bare count, the majority verdict with the size of the pool it was taken over, and the fixture the measurement came from. Re-measured by Excise.Rendering.Tests/Differential/Markup/AnnotationSynthesisPolicyGateTests.cs; the renderer it pins is Excise.Rendering/Annotations, with the text drawn in Excise.Rendering/SkiaRenderer.Annotations.cs.",
+  "description": "What excise draws for an annotation that ships no /AP /N, as DATA: one row per (subtype, state, condition), each carrying the decision, the measured oracle evidence as bbox + shape rather than a bare count, the majority verdict with the size of the pool it was taken over, and the fixture the measurement came from. Re-measured by Excise.Rendering.Tests/Differential/Markup/AnnotationSynthesisPolicyGateTests.cs; the code it pins is Excise.Core/Document/AnnotationLook.cs for comments, and Excise.Rendering/Annotations with Excise.Rendering/SkiaRenderer.Annotations.cs for links and form fields.",
   "whyThisExists": "The policy used to live in scattered ifs justified by free-text comments nothing re-measured, and three separate errors came out of the same mechanism - a decision made from a scalar that cannot represent the thing being decided. #885 drew a blue box on every widget, justified by 'mutool 233 px, pdftocairo 229, excise 0': those pixels were the CHECK MARK, and neither oracle drew any box. #987's /Link border default was decided on a fixture that did state /BS /W 2, so the no-/Border-at-all case - the common one - was never measured. #972's own first fix drew a CARET instead of a tick with identical pixel count and identical bbox. An ink count cannot tell a tick from a box, and a bbox cannot tell a tick from a caret.",
   "rules": [
     "MAJORITY, NEVER A SINGLE ORACLE. A row draws only when more than half the voting engines draw. #972's radio case is 1-of-3 and stays unimplemented for exactly that reason (the #875 trap).",
@@ -2519,7 +2519,7 @@
       "condition": "/Text with no /AP, including the degenerate /Rect §12.5.6.4 makes normal",
       "decision": "draw",
       "shape": "marker-at-anchor",
-      "rendererSite": "RenderStickyNoteDefault",
+      "rendererSite": "DrawNote",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /Text /F 4 /Rect [50 150 50 150] /Contents (note) >>",
         "pageSize": 200,
@@ -2623,7 +2623,7 @@
       "condition": "/FreeText carrying /C",
       "decision": "draw",
       "shape": "filled-rect-on-annot-rect",
-      "rendererSite": "RenderFreeTextDefault",
+      "rendererSite": "DrawFreeText",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /FreeText /F 4 /Contents (note) /Rect [50 100 150 150] /C [0 0 1] >>",
         "pageSize": 200,
@@ -2726,7 +2726,7 @@
       "condition": "/FreeText with no /C",
       "decision": "draw",
       "shape": "hollow-rect-on-annot-rect",
-      "rendererSite": "RenderFreeTextDefault",
+      "rendererSite": "DrawFreeText",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /FreeText /F 4 /Contents (note) /Rect [50 100 150 150] >>",
         "pageSize": 200,
@@ -2829,7 +2829,7 @@
       "condition": "/Square carrying /C",
       "decision": "draw",
       "shape": "hollow-rect-on-annot-rect",
-      "rendererSite": "RenderShapeDefault",
+      "rendererSite": "DrawShape",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /Square /F 4 /Rect [50 50 150 150] /C [1 0 0] /BS << /W 2 >> >>",
         "pageSize": 200,
@@ -2929,7 +2929,7 @@
       "condition": "/Circle carrying /C",
       "decision": "draw",
       "shape": "hollow-oval-on-annot-rect",
-      "rendererSite": "RenderShapeDefault",
+      "rendererSite": "DrawShape",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /Circle /F 4 /Rect [50 50 150 150] /C [1 0 0] /BS << /W 2 >> >>",
         "pageSize": 200,
@@ -3029,7 +3029,7 @@
       "condition": "/Square or /Circle with no /C - no colour is stated, so there is nothing to draw with",
       "decision": "nothing",
       "shape": "none",
-      "rendererSite": "RenderShapeDefault",
+      "rendererSite": "DrawShape",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /Square /F 4 /Rect [50 50 150 150] /BS << /W 2 >> >>",
         "pageSize": 200,
@@ -3115,7 +3115,7 @@
       "condition": "/Line carrying /C and /L",
       "decision": "draw",
       "shape": "stroked-path-inside-rect",
-      "rendererSite": "RenderLineDefault",
+      "rendererSite": "DrawLine",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /Line /F 4 /Rect [50 50 150 150] /C [1 0 0] /L [60 60 140 140] /BS << /W 2 >> >>",
         "pageSize": 200,
@@ -3213,7 +3213,7 @@
       "condition": "/Line (or /Polygon, /PolyLine, /Ink) with declared geometry and no /C",
       "decision": "nothing",
       "shape": "none",
-      "rendererSite": "RenderLineDefault",
+      "rendererSite": "DrawLine",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /Line /F 4 /Rect [50 50 150 150] /L [60 60 140 140] >>",
         "pageSize": 200,
@@ -3302,7 +3302,7 @@
       "condition": "/Polygon carrying /C and /Vertices",
       "decision": "draw",
       "shape": "stroked-path-inside-rect",
-      "rendererSite": "RenderVertexShapeDefault",
+      "rendererSite": "DrawVertices",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /Polygon /F 4 /Rect [50 50 150 150] /C [1 0 0] /Vertices [60 60 140 60 100 140] /BS << /W 2 >> >>",
         "pageSize": 200,
@@ -3400,7 +3400,7 @@
       "condition": "/PolyLine carrying /C and /Vertices",
       "decision": "draw",
       "shape": "stroked-path-inside-rect",
-      "rendererSite": "RenderVertexShapeDefault",
+      "rendererSite": "DrawVertices",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /PolyLine /F 4 /Rect [50 50 150 150] /C [1 0 0] /Vertices [60 60 140 60 100 140] /BS << /W 2 >> >>",
         "pageSize": 200,
@@ -3498,7 +3498,7 @@
       "condition": "/Ink carrying /C and /InkList",
       "decision": "draw",
       "shape": "stroked-path-inside-rect",
-      "rendererSite": "RenderInkDefault",
+      "rendererSite": "DrawInk",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /Ink /F 4 /Rect [50 50 150 150] /C [1 0 0] /InkList [[60 60 100 120 140 60]] /BS << /W 2 >> >>",
         "pageSize": 200,
@@ -3601,7 +3601,7 @@
       "condition": "/Highlight with /QuadPoints",
       "decision": "draw",
       "shape": "filled-band-over-quad",
-      "rendererSite": "RenderTextMarkupDefault",
+      "rendererSite": "DrawTextMarkup",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /Highlight /F 4 /Rect [50 100 150 120] /C [1 1 0] /QuadPoints [50 120 150 120 50 100 150 100] >>",
         "pageSize": 200,
@@ -3706,7 +3706,7 @@
       "condition": "/Underline with /QuadPoints",
       "decision": "draw",
       "shape": "horizontal-band",
-      "rendererSite": "RenderTextMarkupDefault",
+      "rendererSite": "DrawTextMarkup",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /Underline /F 4 /Rect [50 100 150 120] /C [0 1 0] /QuadPoints [50 120 150 120 50 100 150 100] >>",
         "pageSize": 200,
@@ -3806,7 +3806,7 @@
       "condition": "/StrikeOut with /QuadPoints",
       "decision": "draw",
       "shape": "horizontal-band",
-      "rendererSite": "RenderTextMarkupDefault",
+      "rendererSite": "DrawTextMarkup",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /StrikeOut /F 4 /Rect [50 100 150 120] /C [1 0 0] /QuadPoints [50 120 150 120 50 100 150 100] >>",
         "pageSize": 200,
@@ -3906,7 +3906,7 @@
       "condition": "/Squiggly with /QuadPoints",
       "decision": "draw",
       "shape": "horizontal-band",
-      "rendererSite": "RenderTextMarkupDefault",
+      "rendererSite": "DrawTextMarkup",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /Squiggly /F 4 /Rect [50 100 150 120] /C [0 0 1] /QuadPoints [50 120 150 120 50 100 150 100] >>",
         "pageSize": 200,
@@ -4424,7 +4424,7 @@
       "condition": "/FreeText with /Border [0 0 0] and /Contents carrying a code point above U+00FF",
       "decision": "draw",
       "shape": "text-value-inside-rect",
-      "rendererSite": "RenderFreeTextDefault",
+      "rendererSite": "DrawFreeText",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /FreeText /F 4 /DA (/Helv 10 Tf 0 g) /Border [0 0 0] /Contents <FEFF005A0061014201050063007A006E0069006B> /Rect [50 100 150 150] >>",
         "pageSize": 200,
@@ -4500,7 +4500,7 @@
       "condition": "/FreeText with /Border [0 0 0], no /C, and a /Contents in a script that needs shaping (Arabic)",
       "decision": "draw",
       "shape": "text-value-inside-rect",
-      "rendererSite": "RenderFreeTextDefault",
+      "rendererSite": "DrawFreeText",
       "fixture": {
         "annotation": "<< /Type /Annot /Subtype /FreeText /F 4 /DA (/Helv 10 Tf 0 g) /Border [0 0 0] /Contents <FEFF06450631062D0628062700200628062706440639062706440645> /Rect [50 100 150 150] >>",
         "pageSize": 200,

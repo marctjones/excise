@@ -926,6 +926,9 @@ internal partial class RenderContext : IDisposable
         public void OnSkippedBytes(ReadOnlySpan<byte> skipped) { }
     }
 
+    /// <summary>The stream being read is one Excise wrote for a comment (<see cref="Annotations.ParsedLooks"/>).</summary>
+    private bool _readsLook;
+
     private ContentStream ParseContent(byte[] contentBytes)
     {
         // Parsed-operator cache for repeatedly executed content streams (#598).
@@ -950,9 +953,10 @@ internal partial class RenderContext : IDisposable
             // BoundingBox/TextContent, so skip the parser's own state-tracking
             // pass (font resolution, ToUnicode CMaps, glyph-width advances,
             // bounds accumulation).
-            content = new ContentStreamParser(contentBytes, _page)
+            ContentStream Parse() => new ContentStreamParser(contentBytes, _page)
             { ComputeOperatorMetadata = false }
                 .Parse(_cancellationToken);
+            content = _readsLook ? Annotations.ParsedLooks.Get(_page.Document, contentBytes, Parse) : Parse();
             _resourceScope.CacheParsedContent(contentBytes, content);
         }
         else

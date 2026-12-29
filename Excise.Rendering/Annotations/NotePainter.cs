@@ -8,7 +8,7 @@ using static Excise.Rendering.RenderContext;
 
 namespace Excise.Rendering.Annotations;
 
-/// <summary>Draws a sticky note's icon, and the window of an open popup.</summary>
+/// <summary>Draws the window of an open popup, and the text of a FreeText that its form leaves out.</summary>
 internal sealed class NotePainter
 {
     private readonly PageCanvas _canvas;
@@ -22,75 +22,6 @@ internal sealed class NotePainter
         _document = document;
         _options = options;
         _renderer = renderer;
-    }
-
-    /// <summary>
-    /// The note icon a /Text annotation with no /AP draws (§12.5.6.4): a small sheet of note
-    /// paper with a folded corner and ruled lines, in the note's /C colour (yellow when it has
-    /// none), <see cref="PdfAnnotation.TextIconSize"/> points square at
-    /// the top-left of its /Rect. The note's text is read in the card the icon opens (#2455,
-    /// Marc's choice; it replaced #1794's always-open card). The spec names the icon and says
-    /// nothing about its artwork, so every /Name draws this one, as before.
-    /// </summary>
-    /// <remarks>
-    /// §12.5.6.4 has a /Text behave as NoZoom and NoRotate: the renderer
-    /// keeps the icon upright and, on screen, at its 100 % size (#2505).
-    /// </remarks>
-    internal void RenderStickyNoteDefault(PdfAnnotation annot)
-    {
-        var r = annot.Rect.Normalize();
-        const float size = (float)PdfAnnotation.TextIconSize;
-        float left = (float)r.Left, top = (float)r.Top;
-
-        _canvas.Save();
-        try
-        {
-            // Y up: the icon runs from (left, top - size) to (left + size, top).
-            var fill = annot.Color is { } c
-                ? ToColor(c)
-                : new SKColor(0xFF, 0xE0, 0x66);
-            var ink = Darken(fill, 0.45f);
-            float fold = size * 0.3f;
-            float bottom = top - size, right = left + size;
-
-            using var sheet = new SKPath();
-            sheet.MoveTo(left, top);
-            sheet.LineTo(right - fold, top);
-            sheet.LineTo(right, top - fold);
-            sheet.LineTo(right, bottom);
-            sheet.LineTo(left, bottom);
-            sheet.Close();
-            using (var body = new SKPaint { IsAntialias = _options.AntiAlias, Style = SKPaintStyle.Fill, Color = fill })
-                _canvas.DrawPath(sheet, body);
-
-            using var stroke = new SKPaint
-            {
-                IsAntialias = _options.AntiAlias,
-                Style = SKPaintStyle.Stroke,
-                StrokeWidth = size * 0.06f,
-                Color = ink,
-                StrokeJoin = SKStrokeJoin.Round,
-            };
-            _canvas.DrawPath(sheet, stroke);
-
-            using (var corner = new SKPath())
-            {
-                corner.MoveTo(right - fold, top);
-                corner.LineTo(right - fold, top - fold);
-                corner.LineTo(right, top - fold);
-                _canvas.DrawPath(corner, stroke);
-            }
-
-            for (var i = 0; i < 3; i++)
-            {
-                var y = top - size * (0.45f + 0.17f * i);
-                _canvas.DrawLine(left + size * 0.2f, y, right - size * 0.2f, y, stroke);
-            }
-        }
-        finally
-        {
-            _canvas.Restore();
-        }
     }
 
     /// <summary>
@@ -170,6 +101,38 @@ internal sealed class NotePainter
         finally
         {
             _canvas.Restore();
+        }
+    }
+
+    /// <summary>
+    /// The text of a FreeText that the standard fonts can't write (<see cref="AnnotationLook.TextLeftOut"/>),
+    /// over the box its form draws. A script that needs shaping (Arabic joining, Hebrew and Arabic RTL, Indic
+    /// reordering) goes to the typesetter (#1363), which draws nothing without a font that covers it: an empty
+    /// box reads as "an annotation is here", tofu as "this document is corrupt". The rest (Latin Extended,
+    /// Greek, Cyrillic, CJK) takes any face that has it (#1381), a line at a time.
+    /// </summary>
+    internal void RenderTextLeftOut(PdfAnnotation note, SKRect rect, string text)
+    {
+        // On the whole text, so a Latin first line over an Arabic second one is typeset as one block.
+        if (RequiresComplexShaping(text))
+        {
+            _renderer.DrawShapedNote(note, rect, text);
+            return;
+        }
+        if (_renderer.PlainTypeface is not { } typeface)
+            return;
+        var stated = note.RawDictionary.GetStringOrNull("DA") ?? "";
+        var size = PdfField.ParseDefaultAppearanceFontSize(stated) is { } given ? (float)given : (float)AnnotationLook.DefaultTextSize;
+        using var font = new SKFont(typeface, size) { Subpixel = true };
+        using var paint = new SKPaint();
+        var top = rect.Bottom; // Y up
+        foreach (var line in WrapPopupText(text, font, paint, rect.Width - 4f))
+        {
+            if (top <= rect.Top)
+                break;
+            if (line.Length > 0)
+                _renderer.DrawNoteLine(note, new SKRect(rect.Left, rect.Top, rect.Right, top), line);
+            top -= size * 1.2f;
         }
     }
 

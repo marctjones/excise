@@ -702,8 +702,8 @@ public class PdfAnnotationAuthoringTests
     /// ContentStreamWalker's AxisAlignedBox). "12% up from the bottom" of that
     /// cell is 12% up from the BASELINE — through the lower strokes of the
     /// letters, reading as a second strikeout, not an underline. The drawn
-    /// line's ABSOLUTE position (not its local-coordinate offset, which lives
-    /// in a rect padded down for Underline/Squiggly) must land below the
+    /// line's ABSOLUTE position (not its number in the form, whose
+    /// box is padded down for Underline/Squiggly) must land below the
     /// selection's own baseline; StrikeOut is unaffected and stays inside the
     /// cell, through its visual middle.
     /// </summary>
@@ -722,13 +722,14 @@ public class PdfAnnotationAuthoringTests
 
         var ap = doc.Resolve(annotation.RawDictionary.GetOptional("AP")!) as Excise.Core.Primitives.PdfDictionary;
         var n = doc.Resolve(ap!.GetOptional("N")!) as Excise.Core.Primitives.PdfStream;
-        double localY = double.Parse(
+        double formY = double.Parse(
             System.Text.RegularExpressions.Regex.Match(n!.GetDecodedString(), @"0 ([\d.-]+) m")
                 .Groups[1].Value,
             System.Globalization.CultureInfo.InvariantCulture);
 
+        // §12.5.5 puts the lower left corner of the form's /BBox on that of /Rect.
         var r = annotation.Rect.Normalize();
-        double absoluteY = r.Bottom + localY;
+        double absoluteY = r.Bottom + formY - ((Excise.Core.Primitives.PdfArray)n.GetOptional("BBox")!).GetNumber(1);
 
         absoluteY.Should().BeLessThan(selection.Bottom,
             $"{kind} must draw below the selection's baseline ({selection.Bottom}), not inside the glyph cell " +

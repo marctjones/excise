@@ -61,7 +61,7 @@ internal sealed class CommentImportRun(PdfDocument document, FormsDataFile file)
 
         var isFree = nameInFile.Length > 0 && known == null && !_byName.ContainsKey((page, nameInFile));
         var name = isFree ? nameInFile : CommentNames.New();
-        if (Copy(page, from, name) is not { } copy)
+        if (Copy(from, name) is not { } copy)
         {
             _problems.Damaged++;
             return;
@@ -165,7 +165,7 @@ internal sealed class CommentImportRun(PdfDocument document, FormsDataFile file)
     }
 
     /// <summary>The comment as the PDF will hold it; null when it has no place or cannot be copied.</summary>
-    private PdfDictionary? Copy(int pageNumber, FormsDataAnnotation from, string name)
+    private PdfDictionary? Copy(FormsDataAnnotation from, string name)
     {
         var trimmed = new PdfDictionary();
         foreach (var key in PdfAnnotationTransfer.Kept.Append("QuadPoints").Append("M"))
@@ -185,12 +185,12 @@ internal sealed class CommentImportRun(PdfDocument document, FormsDataFile file)
         copy.SetInt("F", (int)(isState ? state
             : (PdfAnnotationFlags)copy.GetInt("F", (int)PdfAnnotationFlags.Print) & ~PdfAnnotationTransfer.Cleared));
 
-        GiveLook(pageNumber, from, copy, isState);
+        GiveLook(from, copy, isState);
         return copy;
     }
 
     /// <summary>The look the file gives the comment, when it can be taken over; otherwise one of our own.</summary>
-    private void GiveLook(int pageNumber, FormsDataAnnotation from, PdfDictionary copy, bool isState)
+    private void GiveLook(FormsDataAnnotation from, PdfDictionary copy, bool isState)
     {
         if (from.Dictionary.GetOptional("AP") is { } ap && _file.Objects.Resolve(ap) is PdfDictionary looks
             && looks.GetOptional("N") is { } normal && _file.Objects.Resolve(normal) is PdfDictionary found
@@ -210,7 +210,7 @@ internal sealed class CommentImportRun(PdfDocument document, FormsDataFile file)
         }
         else
         {
-            AppearanceImport.Draw(_document, pageNumber, copy);
+            AppearanceImport.Draw(_document, copy);
         }
     }
 }

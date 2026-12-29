@@ -173,10 +173,8 @@ internal partial class RenderContext : IAnnotationText
     /// Applies the already-reviewed appearance geometry and executes the Form
     /// XObject through the same operator pipeline used by page content.
     /// </summary>
-    private void ExecuteAnnotationAppearance(AnnotationAppearanceExecutionRequest request)
-    {
-        _canvas.Save();
-        try
+    private void ExecuteAnnotationAppearance(AnnotationAppearanceExecutionRequest request) =>
+        DrawAppearance(request.Appearance, () =>
         {
             _canvas.ClipRect(
                 request.ClipRect,
@@ -184,6 +182,14 @@ internal partial class RenderContext : IAnnotationText
                 request.AntiAlias);
             var fitMatrix = request.FitMatrix;
             _canvas.Concat(in fitMatrix);
+        });
+
+    private void DrawAppearance(PdfStream appearance, Action place)
+    {
+        _canvas.Save();
+        try
+        {
+            place();
             // §12.5.5: "If the appearance's stream dictionary does not contain a
             // Group entry, it shall be treated as a non-isolated, non-knockout
             // transparency group. Otherwise, the isolated and knockout values
@@ -195,7 +201,7 @@ internal partial class RenderContext : IAnnotationText
             // it (#2218).
             // The appearance is walked content, as a form in the page is: the walker
             // owns its text layout and brackets it with EnterNested (§8.10.1).
-            WithAnnotationWalker(() => RenderFormXObjectAtInvocation(request.Appearance));
+            WithAnnotationWalker(() => RenderFormXObjectAtInvocation(appearance));
         }
         catch (OperationCanceledException)
         {
@@ -213,7 +219,23 @@ internal partial class RenderContext : IAnnotationText
 
     SKTypeface? IAnnotationText.PlainTypeface => ResolveRenderFont("Helvetica", null).Typeface;
 
-    SKColor? IAnnotationText.DefaultAppearanceColor(string da) => DefaultAppearanceColor(da);
+    void IAnnotationText.DrawForm(AnnotationLook look)
+    {
+        // The look keeps inside its /BBox, so it is drawn without that clip: a clip between
+        // pixels makes everything under it slower.
+        var box = (PdfArray)look.Form["BBox"];
+        look.Form.Remove("BBox");
+        _readsLook = true;
+        try
+        {
+            DrawAppearance(look.Form, () => _canvas.Translate(
+                (float)(look.Rect.Left - box.GetNumber(0)), (float)(look.Rect.Bottom - box.GetNumber(1))));
+        }
+        finally
+        {
+            _readsLook = false;
+        }
+    }
 
     void IAnnotationText.DrawFieldValue(SKRect rect, string value, string? defaultAppearance, int? quadding)
         => RenderTextFieldValue(
@@ -524,25 +546,6 @@ internal partial class RenderContext : IAnnotationText
         finally
         {
             _walker = outerWalker;
-        }
-    }
-
-    /// <summary>
-    /// The fill colour a <c>/DA</c> string sets, by RUNNING it through the
-    /// real content-stream executor rather than pattern-matching it. A /DA is
-    /// a content-stream fragment, so <c>g</c>, <c>rg</c>, <c>k</c> and an
-    /// <c>/CS cs</c> + <c>sc</c> pair are all legal ways to say "blue", and a
-    /// regex would understand exactly one of them.
-    /// </summary>
-    private SKColor? DefaultAppearanceColor(string da)
-    {
-        try
-        {
-            return ExecuteDefaultAppearanceString(da, resources: null).Fill.Color;
-        }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-        {
-            return null;   // Malformed /DA: fall back to black, never throw.
         }
     }
 

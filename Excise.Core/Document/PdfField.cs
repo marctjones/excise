@@ -299,16 +299,22 @@ public sealed class PdfField
                 return (0, 0, 0);
             // A DA with no colour operator leaves colorOps at "0 g": black, the initial fill colour of the graphics state.
             _ = FieldAppearanceRegenerator.TryParseDefaultAppearance(da, out _, out _, out var colorOps);
-            var tokens = colorOps.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            var v = tokens[..^1].Select(t => Math.Clamp(double.Parse(t, System.Globalization.CultureInfo.InvariantCulture), 0, 1)).ToArray();
-            return tokens[^1] switch
-            {
-                "rg" => (v[0], v[1], v[2]),
-                // The device conversion of ISO 32000-2 §10.4.2; a text colour, not a rendering.
-                "k" => (1 - Math.Min(1, v[0] + v[3]), 1 - Math.Min(1, v[1] + v[3]), 1 - Math.Min(1, v[2] + v[3])),
-                _ => (v[0], v[0], v[0]),
-            };
+            return TextColor(colorOps);
         }
+    }
+
+    /// <summary>The colour a <c>g</c>, <c>rg</c> or <c>k</c> with its operands sets, as red, green and blue in 0..1.</summary>
+    internal static (double R, double G, double B) TextColor(string colorOps)
+    {
+        var tokens = colorOps.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var v = tokens[..^1].Select(t => Math.Clamp(double.Parse(t, System.Globalization.CultureInfo.InvariantCulture), 0, 1)).ToArray();
+        return tokens[^1] switch
+        {
+            "rg" => (v[0], v[1], v[2]),
+            // The device conversion of ISO 32000-2 §10.4.2; a text colour, not a rendering.
+            "k" => (1 - Math.Min(1, v[0] + v[3]), 1 - Math.Min(1, v[1] + v[3]), 1 - Math.Min(1, v[2] + v[3])),
+            _ => (v[0], v[0], v[0]),
+        };
     }
 
     /// <summary>
