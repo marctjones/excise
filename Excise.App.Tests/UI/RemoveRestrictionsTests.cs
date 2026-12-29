@@ -329,8 +329,9 @@ public sealed class RemoveRestrictionsTests : IDisposable
         {
             dialog.CanApply.Should().BeFalse("nothing to protect yet");
             dialog.AllowCopy = false;
-            dialog.CanApply.Should().BeTrue("a changed permission is something to apply, even without a password");
+            dialog.CanApply.Should().BeFalse("a restriction needs a password of its own");
             dialog.NewOwnerPassword = "owner-2086";
+            dialog.CanApply.Should().BeTrue("the password that lifts the restriction is there");
             await dialog.ApplyCommand.Execute();
         };
 

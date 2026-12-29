@@ -7,7 +7,6 @@ using Avalonia.Input;
 using Avalonia.Themes.Fluent2;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
-using Excise.App.Models;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;

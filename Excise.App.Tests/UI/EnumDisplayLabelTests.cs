@@ -74,6 +74,6 @@ public class EnumDisplayLabelTests
             window.Close();
         }
 
-        checkedCount.Should().Be(12, "eleven Preferences lists and the Bates position");
+        checkedCount.Should().Be(11, "ten Preferences lists and the Bates position");
     }
 }

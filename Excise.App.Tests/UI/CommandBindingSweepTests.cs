@@ -83,7 +83,11 @@ public class CommandBindingSweepTests
             // The toolbar's More button (#1988) builds its menu from the hidden toolbar
             // buttons when it opens; those buttons are swept where they stand.
             var isFlyoutHost = host is Button fb && (fb.Flyout != null || fb is Excise.App.Controls.ToolbarOverflowButton);
-            if (isContainer || isToggle || isFlyoutHost)
+            // A hidden panel about a chosen row, such as the guesses for a box in the Redactions pane, has no
+            // view model until a row is chosen. RedactionAuditPaneTests runs the commands of that panel.
+            var waitsForAChoice = host.DataContext == null
+                                  && host.GetLogicalAncestors().OfType<Control>().Any(c => !c.IsVisible);
+            if (isContainer || isToggle || isFlyoutHost || waitsForAChoice)
             {
                 containerCount++;
                 continue;

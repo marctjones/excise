@@ -3,12 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Excise.App.Localization;
-using Excise.App.ViewModels;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction.Recovery;
 
-namespace Excise.App.Models;
+namespace Excise.App.ViewModels;
 
 /// <summary>
 /// A row of the Redactions pane (#2962): a box or mark with what can still be read under it, or something found

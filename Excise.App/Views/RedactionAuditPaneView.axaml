@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
-             xmlns:models="using:Excise.App.Models"
              xmlns:l="using:Excise.App.Localization"
              x:Class="Excise.App.Views.RedactionAuditPaneView"
              x:DataType="vm:MainWindowViewModel"
@@ -96,12 +95,12 @@
                  BorderThickness="0"
                  AutomationProperties.Name="{x:Static l:Strings.RedactionAudit_Title}">
             <ListBox.Styles>
-                <Style Selector="ListBoxItem" x:DataType="models:RedactionAuditRow">
+                <Style Selector="ListBoxItem" x:DataType="vm:RedactionAuditRow">
                     <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
                 </Style>
             </ListBox.Styles>
             <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="models:RedactionAuditRow">
+                <DataTemplate x:DataType="vm:RedactionAuditRow">
                     <StackPanel Spacing="2" ToolTip.Tip="{Binding ToolTipText}">
                         <TextBlock Classes="pane-title" Text="{Binding GroupTitle}" TextWrapping="Wrap"
                                    IsVisible="{Binding HasGroupTitle}"/>

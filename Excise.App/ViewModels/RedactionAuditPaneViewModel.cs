@@ -7,7 +7,6 @@ using System.Reactive;
 using System.Threading;
 using System.Threading.Tasks;
 using Excise.App.Localization;
-using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Avalonia.Controls;
