@@ -172,6 +172,40 @@ public class FontRulerTests
     }
 
     [Fact]
+    public void WhereThePageSetsNamesInCapitals_AListWithSmallLettersStillFits()
+    {
+        var width = Points("HARPER");
+        string Page(string rest) => $"BT /F1 10 Tf 72 700 Td [(said ) {N(-width * 100)} ( today)] TJ 0 -50 Td ({rest}) Tj ET\n" +
+                                    $"0 g {N(72 + Points("said "))} 698 {N(width)} 10 re f";
+        var pdf = new RawPdf();
+        pdf.Set(6, SimpleFont());
+
+        pdf.SetStream(5, "", Page("then QUILL and MOSS and THORNE left"));
+        Fit(pdf.Build(), "Harper").Candidates.Select(c => c.Text).Should().Equal("HARPER");
+
+        pdf.SetStream(5, "", Page("then Quill and Moss and Thorne left"));
+        Fit(pdf.Build(), "Harper").Candidates.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AWordOfTheCallersList_ComesBeforeOneThatFitsAsWell()
+    {
+        // Both have the same letters, and so the same width.
+        var pdf = Redacted("by ", "Harper", " and", SimpleFont());
+        using var document = PdfDocument.Open(pdf);
+        var mark = RedactionMarkDetector.Detect(document, _ => { }).Single();
+        CandidateWord[] words =
+        [
+            new("Hparer", true, ["a.pdf", "b.pdf"], 2, 9),
+            new("Harper", true, [CandidateWords.CallersList], 1, 1),
+        ];
+
+        var fit = new MarkFitter(document, words).Analyse(mark)!;
+
+        fit.Candidates.Select(c => c.Text).Should().Equal("Harper", "Hparer");
+    }
+
+    [Fact]
     public void WhenTheTextHasMovedUnderTheMark_TheMarkIsMeasuredAndNotTheGap()
     {
         // MuPDF leaves out the removed word's first letter when it keeps the room, so " and" starts under the box.
