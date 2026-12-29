@@ -8,6 +8,9 @@ The `.app` bundle declares itself a handler for PDF files (`CFBundleDocumentType
 and opens documents passed by Finder, the Dock, or `open -a` — so it can be used
 as a regular reader, not just launched empty.
 
+Finder also offers excise for `.p7m`, `.djvu`, `.djv`, `.xps`, `.oxps`, `.fdf` and `.xfdf` files,
+as an alternative: an app that claims to be the main one for such a file stays the default.
+
 ```bash
 # First launch: builds are deliberately not notarized (#629 — excise targets an
 # audience of one, so a one-time manual accept beats maintaining an Apple

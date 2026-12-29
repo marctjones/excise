@@ -38,6 +38,7 @@ internal interface IOutgoingCopyHost
 internal sealed class OutgoingCopyActions
 {
     private const string RedactingStatus = "Redacting the new file…";
+    private const string WritingStatus = "Writing the new file…";
 
     private readonly ILogger _logger;
     private readonly PdfDocumentService _documentService;
@@ -177,6 +178,24 @@ internal sealed class OutgoingCopyActions
         finally
         {
             if (_host.OperationStatus == RedactingStatus)
+                _host.OperationStatus = string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Finish and write a new file beside the window (#2895). The document can be edited or closed meanwhile,
+    /// so <paramref name="write"/> may use only a private copy (<c>alwaysCopy</c>) and values read before.
+    /// </summary>
+    internal async Task WriteAsync(Action write)
+    {
+        _host.OperationStatus = WritingStatus;
+        try
+        {
+            await Task.Run(write);
+        }
+        finally
+        {
+            if (_host.OperationStatus == WritingStatus)
                 _host.OperationStatus = string.Empty;
         }
     }

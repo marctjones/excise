@@ -208,6 +208,7 @@ public sealed class OpenSignedFileTests : IDisposable
         var output = Path.Combine(_dir, "saved.xml");
         _dialogs.Confirms = confirms;
         _picker.WillSave(output);
+        using var old = new OldFile(output);
         var vm = NewWindow(_ann);
 
         await vm.LoadDocumentAsync(Write("invoice.p7m", SignedEnvelopeBuilder.Sign(invoice, _ann)));
@@ -224,6 +225,7 @@ public sealed class OpenSignedFileTests : IDisposable
         {
             _picker.SaveRequests.Should().BeEmpty();
         }
+        old.ShouldBeReplacedNotWrittenOver();
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]

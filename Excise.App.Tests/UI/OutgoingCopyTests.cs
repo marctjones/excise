@@ -244,6 +244,51 @@ public sealed class OutgoingCopyTests : IDisposable
         _picker.SaveRequests.Should().BeEmpty();
     }
 
+    /// <summary>#2895: the file is written beside the window, so the document can change or close meanwhile.</summary>
+    [FixedAvaloniaTheory(Timeout = 60000)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ACopyBeingWritten_HoldsTheDocumentAsItWas(bool flattened, bool closes)
+    {
+        var vm = await OpenAsync();
+        var output = Target("copy.pdf");
+        _picker.WillSave(output);
+        var writes = 0;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(vm.OperationStatus) || !vm.OperationStatus.StartsWith("Writing", StringComparison.Ordinal))
+                return;
+            writes++;
+            if (closes)
+                vm._documentService.CloseDocument();
+            else
+                vm.PdfCoreDocument!.Pages.RemoveAt(1);
+        };
+
+        if (flattened)
+            await vm.SaveFlattenedFormCopyAsAsync(output);
+        else
+            (await vm.Security.ApplySecurityWithPickerAsync("", "owner", permissions: -4)).Should().Be(output);
+
+        writes.Should().Be(1);
+        vm.OperationStatus.Should().BeEmpty();
+        TextOf(output).Should().Contain(Secret(1)).And.Contain(Secret(2)).And.Contain(Secret(3));
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task ANewFile_IsNotWrittenOnTheWindowsThread()
+    {
+        var vm = await OpenAsync();
+        var window = Environment.CurrentManagedThreadId;
+        var writer = window;
+
+        await vm.OutgoingCopies.WriteAsync(() => writer = Environment.CurrentManagedThreadId);
+
+        writer.Should().NotBe(window);
+    }
+
     /// <summary>The prepared copy is unencrypted, so the protection must come from the open document.</summary>
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task Security_WithTypedText_IncludesIt_AndKeepsTheDocumentsPermissions()
@@ -253,7 +298,7 @@ public sealed class OutgoingCopyTests : IDisposable
         var output = Target("protected.pdf");
 
         using (var copy = await vm.OutgoingCopies.PrepareAsync(await vm.OutgoingCopies.AskAsync()))
-            vm.Security.ApplySecurity(output, "", "new-owner", PdfEncryptionAlgorithm.Aes256, source: copy!.Document);
+            copy!.Document.Save(output, DocumentSecurityActions.Protection(copy.Original, "", "new-owner", PdfEncryptionAlgorithm.Aes256));
 
         _dialogs.Questions.Should().BeEmpty("typed text is included without a question");
         using var written = PdfDocument.Open(output);

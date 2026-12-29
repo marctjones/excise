@@ -27,8 +27,7 @@ internal sealed record StoredBookmark(int Page, string Name);
 
 /// <summary>
 /// The reader's own bookmarks on disk (#2379). A file of their own and not <c>window.json</c>:
-/// that one forgets a document that is not there right now (an unplugged drive) and keeps only the
-/// last 50, which suits a scroll position but would lose what the reader wrote.
+/// that one keeps only the last 50 documents, which suits a scroll position but would lose what the reader wrote.
 /// </summary>
 /// <remarks>Failures are logged and never stop an open; a file that cannot be read is set aside, not overwritten.</remarks>
 internal sealed class BookmarkStore(ILogger<BookmarkStore> logger)

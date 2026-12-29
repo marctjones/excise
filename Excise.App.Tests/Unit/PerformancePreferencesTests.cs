@@ -257,7 +257,7 @@ public class PerformancePreferencesTests
     public void TheDocumentStateWriter_AndAPreferencesSave_DoNotRevertEachOther()
     {
         var doc = Path.Combine(Path.GetTempPath(), $"excise-perf-docstate-{Guid.NewGuid():N}.pdf");
-        File.WriteAllText(doc, "placeholder: document states for missing files are pruned on load");
+        File.WriteAllText(doc, "placeholder");
         try
         {
             // A stale snapshot, taken before either write: saving it wholesale is

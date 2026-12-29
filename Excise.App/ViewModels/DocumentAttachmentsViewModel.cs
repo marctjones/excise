@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Excise.Core.IO;
 using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
@@ -248,7 +249,8 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
 
         try
         {
-            await File.WriteAllBytesAsync(outputPath, file.Bytes);
+            var bytes = file.Bytes;
+            await Task.Run(() => AtomicFileReplace.Write(outputPath, stream => stream.Write(bytes)));
             DownloadedFileMark.Apply(outputPath, _logger);
             _logger.LogInformation("Saved attachment {Name} to {Path}", entry.Name, outputPath);
             _toastService.ShowSuccess($"Saved {Path.GetFileName(outputPath)}");

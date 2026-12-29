@@ -90,7 +90,8 @@ internal static class ApplicationComposition
         services.AddSingleton<ITextClipboard>(_ => new AvaloniaTextClipboard());
         services.AddSingleton<IImageClipboard>(_ => new AvaloniaImageClipboard());
         services.AddSingleton<IAnnotationClipboard>(_ => new AvaloniaAnnotationClipboard());
-        services.AddSingleton<ISettingsStore>(_ => new FileSettingsStore());
+        services.AddSingleton<ISettingsStore>(provider =>
+            new FileSettingsStore(provider.GetRequiredService<ILogger<FileSettingsStore>>()));
         services.AddSingleton<IRecentFilesStore>(_ => new FileRecentFilesStore());
         services.AddSingleton<RecentFilesList>();
         services.AddSingleton<BookmarkStore>();

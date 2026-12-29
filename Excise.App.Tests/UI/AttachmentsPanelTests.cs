@@ -800,7 +800,9 @@ public class AttachmentsPanelTests : IDisposable
         await vm.LoadDocumentAsync(restricted);
 
         var outPath = Path.Combine(_tempDir, "allowed.xml");
+        using var old = new OldFile(outPath);
         (await vm.SaveAttachmentAsync(vm.Attachments[0], outPath)).Should().BeTrue();
+        old.ShouldBeReplacedNotWrittenOver();
         (await File.ReadAllBytesAsync(outPath)).Should().Equal(DocumentPayload,
             "an encrypted document's attachment is saved decrypted and exact");
     }

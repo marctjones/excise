@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Host;
+using Excise.Core.IO;
 using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging;
 
@@ -33,7 +34,7 @@ internal sealed class SignedFileContentActions(
             return;
         try
         {
-            await File.WriteAllBytesAsync(target, content);
+            await Task.Run(() => AtomicFileReplace.Write(target, stream => stream.Write(content)));
             DownloadedFileMark.Apply(target, logger);
             toastService.ShowSuccess($"Saved {Path.GetFileName(target)}");
         }

@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using Excise.App.Models;
+using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Services.Host;
 
@@ -53,18 +54,17 @@ internal interface ISettingsStore
 /// <remarks>
 /// Delegates to <see cref="WindowSettings"/>'s existing statics rather than
 /// re-implementing them, so the lock discipline in
-/// <see cref="WindowSettings.Update"/> and the "drop document states whose file
-/// is gone" filter in <see cref="WindowSettings.Load"/> keep working unchanged,
+/// <see cref="WindowSettings.Update"/> keeps working unchanged,
 /// and the tests that call those statics directly still observe what the app
 /// writes.
 /// </remarks>
-internal sealed class FileSettingsStore : ISettingsStore
+internal sealed class FileSettingsStore(ILogger<FileSettingsStore>? logger = null) : ISettingsStore
 {
     /// <inheritdoc />
-    public WindowSettings Load() => WindowSettings.Load();
+    public WindowSettings Load() => WindowSettings.Load(logger);
 
     /// <inheritdoc />
-    public void Update(Action<WindowSettings> mutate) => WindowSettings.Update(mutate);
+    public void Update(Action<WindowSettings> mutate) => WindowSettings.Update(mutate, logger);
 
     /// <inheritdoc />
     public double? LoadZoom()

@@ -65,6 +65,11 @@ semantic versioning.
   - Lines show their arrowheads and other endings. Dashed borders are dashed, and a border of width 0 is not drawn.
   - A see-through highlight leaves the text dark, and marks on text that runs upwards or upside down follow the text.
   - An imported note keeps its color.
+- **Settings survive an interrupted save** (#2894). A settings file that was cut off or damaged was silently replaced by the defaults at the next change, redaction settings included. Settings are now written to a new file that then takes the place of the old one, and a damaged file is kept beside it as `window.json.damaged`. When the file can't be read for the moment, it is left as it is.
+- **A document on an unplugged drive keeps its page and zoom** (#2902). Excise looked for each of the last 50 documents whenever it read a setting, and forgot those it did not find. A network folder that did not answer could also hold up the window.
+- **A failed export no longer damages the file it was to replace** (#2903). Saving an attachment, the content of a signed file, form data, comments or a page as a picture wrote straight over a file with that name, so a full disk left a cut-off file.
+- **The window stays usable while a protected, unprotected, unrestricted or flattened copy is written** (#2895), and the status bar says that it is being written. Changes made meanwhile do not reach the copy.
+- **On the Mac, Finder offers Excise for DjVu, XPS, FDF and XFDF files** (#2923), so they can be opened from there. Excise does not take over as the default for them.
 
 ## [3.39.0] - 2026-12-28
 
