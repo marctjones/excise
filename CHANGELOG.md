@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.48.0] - 2026-12-29
+
+There are no versions 3.40.0 to 3.47.0. What was planned for them is in this version. 3.37.0 and 3.39.0 were not published on their own, so this version brings their changes as well: read the two sections below, first the one on redaction in 3.37.0.
+
 ### Added
 
 - **Scripts in dynamic XFA forms run in JavaScript too, not only in FormCalc** (#2754, #2878). When the form opens and when you fill a field, they work out totals, check answers, show or hide fields, and lock or require them. What a script wants to tell you is shown as a notice, and one Undo takes back your answer with everything the scripts changed.
