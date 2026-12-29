@@ -435,7 +435,7 @@ public class CopiedFormattingTests
     /// <summary>The HTML without its font styles.</summary>
     private static string Bare(string html) => Regex.Replace(Regex.Replace(html, "</?span[^>]*>", ""), "<li [^>]*>", "<li>");
 
-    private static (string Html, string Rtf, string Text) Copy(
+    internal static (string Html, string Rtf, string Text) Copy(
         string content, Action<PdfDocument>? prepare = null, WhitespaceMode mode = WhitespaceMode.Smart)
     {
         using var document = PdfDocument.Open(ContentStreamFixture.Build(

@@ -21,6 +21,9 @@ internal static partial class CopiedFormatting
     /// <summary>A tagged table: every cell it has, selected or not.</summary>
     private sealed class TableGrid
     {
+        /// <summary>Read from the page, not from tags.</summary>
+        public bool IsDrawn { get; init; }
+
         public List<GridCell> Cells { get; } = [];
     }
 
@@ -34,13 +37,8 @@ internal static partial class CopiedFormatting
     /// <summary>The table cell each character stands in; null when the selection holds no table.</summary>
     private static GridCell?[]? TableCells(PdfPage page, string text, Letter?[] owners)
     {
-        if (!owners.Any(l => l?.MarkedContentId != null)) return null;
-        var byMcid = new TaggedCells(page).Read();
-        if (byMcid.Count == 0) return null;
-
-        var cells = new GridCell?[text.Length];
-        for (var i = 0; i < text.Length; i++)
-            if (owners[i]?.MarkedContentId is { } mcid && !char.IsWhiteSpace(text[i])) cells[i] = byMcid.GetValueOrDefault(mcid);
+        var cells = PlacesInTaggedTables(page, text, owners) ?? PlacesInDrawnTables(page, text, owners);
+        if (cells == null) return null;
         // One cell, or a page laid out in one, is text.
         var tables = cells.OfType<GridCell>().Distinct().GroupBy(c => c.Grid).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
         if (tables.Count == 0) return null;
@@ -50,6 +48,46 @@ internal static partial class CopiedFormatting
             // White space inside a table belongs to it.
             else if (cells[i] == null && i > 0 && text[i] != '\n' && char.IsWhiteSpace(text[i])) cells[i] = cells[i - 1];
         }
+        return cells;
+    }
+
+    private static GridCell?[]? PlacesInTaggedTables(PdfPage page, string text, Letter?[] owners)
+    {
+        if (!owners.Any(l => l?.MarkedContentId != null)) return null;
+        var byMcid = new TaggedCells(page).Read();
+        return byMcid.Count == 0 ? null
+            : PlaceOf(text, owners, letter => letter.MarkedContentId is { } mcid ? byMcid.GetValueOrDefault(mcid) : null);
+    }
+
+    /// <summary>For a page without tagged tables: those that <see cref="RuledTables"/> and <see cref="LeaderTables"/> find.</summary>
+    private static GridCell?[]? PlacesInDrawnTables(PdfPage page, string text, Letter?[] owners)
+    {
+        var places = new Dictionary<(double X, double Y), GridCell>();
+        var glyphs = Glyph.Of(page.Letters);
+        foreach (var table in RuledTables.Find(PageRules.On(page), glyphs)) AddTable(table);
+        // Lines tell more than dots.
+        glyphs.RemoveAll(g => places.ContainsKey((g.Letter.StartX, g.Letter.StartY)));
+        foreach (var table in LeaderTables.Find(glyphs)) AddTable(table);
+        return places.Count == 0 ? null
+            : PlaceOf(text, owners, letter => places.GetValueOrDefault((letter.StartX, letter.StartY)));
+
+        void AddTable(List<(Glyph Glyph, TablePlace Place)> table)
+        {
+            var grid = new TableGrid { IsDrawn = true };
+            foreach (var cell in table.GroupBy(letter => letter.Place))
+            {
+                var place = new GridCell(grid, cell.Key.Row, cell.Key.Column, cell.Key.RowSpan, cell.Key.ColumnSpan);
+                grid.Cells.Add(place);
+                foreach (var (glyph, _) in cell) places.TryAdd((glyph.Letter.StartX, glyph.Letter.StartY), place);
+            }
+        }
+    }
+
+    private static GridCell?[] PlaceOf(string text, Letter?[] owners, Func<Letter, GridCell?> cellOf)
+    {
+        var cells = new GridCell?[text.Length];
+        for (var i = 0; i < text.Length; i++)
+            if (owners[i] is { } letter && !char.IsWhiteSpace(text[i])) cells[i] = cellOf(letter);
         return cells;
     }
 
@@ -136,6 +174,8 @@ internal static partial class CopiedFormatting
             if (!characters.TryGetValue(cell, out var own)) characters[cell] = own = [];
             own.Add(i);
         }
+        if (grid.IsDrawn)
+            foreach (var cell in characters.Keys.ToList()) characters[cell] = WithoutLeader(AsOnPage(characters[cell], owners), text);
         var rows = characters.Keys.Select(c => c.Row).Distinct().Order().ToList();
         var firstColumn = characters.Keys.Min(c => c.Column);
         var columns = characters.Keys.Max(c => c.Column + c.ColumnSpan) - firstColumn;
@@ -148,13 +188,17 @@ internal static partial class CopiedFormatting
             var span = Math.Min(cell.Column + cell.ColumnSpan - firstColumn, columns) - left;
             if (top < 0 || rows[top] >= cell.Row + cell.RowSpan || span < 1) continue;
             var height = rows.Skip(top).TakeWhile(r => r < cell.Row + cell.RowSpan).Count();
-            var runs = characters.TryGetValue(cell, out var own) ? CellRuns(own, text, owners, styles) : [];
+            var runs = characters.TryGetValue(cell, out var own) ? CellRuns(own, text, owners, styles, grid.IsDrawn ? RightOf(cell) : null) : [];
             for (var r = 0; r < height; r++)
                 places[top + r][left] ??= new Cell(left, height, span, Covered: r > 0, r > 0 ? [] : runs);
         }
 
         var (ends, rightToLeft) = Columns(characters, owners, firstColumn, columns);
         return new Table(places.Select(Row).ToList(), ends, rightToLeft, afterGap);
+
+        double RightOf(GridCell cell) => characters
+            .Where(other => other.Key.Column + other.Key.ColumnSpan == cell.Column + cell.ColumnSpan)
+            .Max(other => other.Value.Select(c => (owners[c]?.GlyphRectangle ?? default).Normalize().Right).DefaultIfEmpty().Max());
 
         // Every place is filled, by a cell of its own where the tags leave one out.
         List<Cell> Row(Cell?[] place)
@@ -171,42 +215,111 @@ internal static partial class CopiedFormatting
     }
 
     /// <summary>
+    /// The characters of a cell from left to right. The order for reading a page can cut a word in two where a
+    /// column of text above the table ends.
+    /// </summary>
+    private static List<int> AsOnPage(List<int> characters, Letter?[] owners)
+    {
+        var isCut = false;
+        for (var i = 1; i < characters.Count; i++)
+            isCut |= owners[characters[i - 1]] is { } a && owners[characters[i]] is { } b && b.StartX < a.StartX && Math.Abs(a.StartY - b.StartY) < 0.1;
+        if (!isCut || characters.Exists(c => TextSelectionEngine.ContainsStrongRtl(owners[c]?.Value))) return characters;
+        return characters.OrderByDescending(c => Math.Round(owners[c]?.StartY ?? 0, 1)).ThenBy(c => owners[c]?.StartX ?? 0).ToList();
+    }
+
+    /// <summary>Leaves out the dots that lead to the next column.</summary>
+    private static List<int> WithoutLeader(List<int> characters, string text)
+    {
+        var end = characters.Count;
+        while (end > 0 && LeaderTables.IsDot(text[characters[end - 1]])) end--;
+        var isLeader = characters.Count - end > 3 || (end > 0 && end < characters.Count && characters[end] > characters[end - 1] + 1);
+        return isLeader ? characters.GetRange(0, end) : characters;
+    }
+
+    /// <summary>
     /// A cell's text. Its lines are joined where the next word had no room left in the column; the
     /// other cells of the row stand between them in the selected text.
     /// </summary>
-    private static List<Run> CellRuns(List<int> characters, string text, Letter?[] owners, Style[] styles)
-    {
-        var lines = new List<(int First, int Last)>(); // indexes into characters
-        for (var i = 0; i < characters.Count; i++)
-        {
-            var between = i == 0 ? "\n" : text[(characters[i - 1] + 1)..characters[i]];
-            if (string.IsNullOrWhiteSpace(between) && !between.Contains('\n')) lines[^1] = (lines[^1].First, i);
-            else lines.Add((i, i));
-        }
-        var boxes = characters.Select(c => (owners[c]?.GlyphRectangle ?? default).Normalize()).ToList();
-        var right = boxes.Max(b => b.Right);
-        var runs = new List<Run>();
-        for (var n = 0; n < lines.Count; n++)
-        {
-            var (first, last) = lines[n];
-            if (n > 0)
-            {
-                var word = first;
-                while (word < last && characters[word + 1] == characters[word] + 1) word++;
-                var room = right - boxes[first - 1].Right;
-                if (room >= boxes[word].Right - boxes[first].Left + 0.3 * boxes[first].Height)
-                    runs.Add(LineBreak);
-                else if (IsBrokenWord(first, word))
-                    runs[^1].Text.Length--;
-                else
-                    AppendJoin(runs, text, styles, characters[first - 1], characters[first]);
-            }
-            for (var c = characters[first]; c <= characters[last]; c++) Append(runs, text[c], styles[c]);
-        }
-        return runs;
+    /// <param name="columnRight">How far the column's text reaches; null in a tagged table, where only the cell's own text counts.</param>
+    private static List<Run> CellRuns(List<int> characters, string text, Letter?[] owners, Style[] styles, double? columnRight) =>
+        characters.Count == 0 ? [] : new CellText(characters, text, owners, styles, columnRight).Read();
 
-        // The selected text had the other cells between the halves, so it kept the hyphen.
-        bool IsBrokenWord(int first, int word)
+    private sealed class CellText(List<int> characters, string text, Letter?[] owners, Style[] styles, double? columnRight)
+    {
+        private readonly List<PdfRectangle> _boxes = characters.Select(c => (owners[c]?.GlyphRectangle ?? default).Normalize()).ToList();
+        private readonly List<Run> _runs = [];
+
+        public List<Run> Read()
+        {
+            var right = columnRight ?? _boxes.Max(b => b.Right);
+            var lines = Lines();
+            for (var n = 0; n < lines.Count; n++)
+            {
+                var (first, last) = lines[n];
+                if (n > 0) JoinLine(first, last, right);
+                for (var i = first; i <= last; i++)
+                {
+                    if (i > first) AppendSpaces(characters[i - 1], characters[i], Between(i));
+                    Append(_runs, text[characters[i]], styles[characters[i]]);
+                }
+            }
+            return _runs;
+        }
+
+        /// <returns>The lines, as indexes into the characters.</returns>
+        private List<(int First, int Last)> Lines()
+        {
+            var lines = new List<(int First, int Last)>();
+            for (var i = 0; i < characters.Count; i++)
+            {
+                var between = i == 0 ? "\n" : Between(i);
+                if (string.IsNullOrWhiteSpace(between) && !between.Contains('\n')) lines[^1] = (lines[^1].First, i);
+                else lines.Add((i, i));
+            }
+            return lines;
+        }
+
+        private void JoinLine(int first, int last, double right)
+        {
+            var word = first;
+            while (word < last && characters[word + 1] == characters[word] + 1) word++;
+            var room = right - _boxes[first - 1].Right;
+            if (room >= _boxes[word].Right - _boxes[first].Left + 0.3 * _boxes[first].Height)
+                _runs.Add(LineBreak);
+            else if (IsBrokenWord(first, word))
+                _runs[^1].Text.Length--;
+            else
+                AppendJoin(_runs, text, styles, characters[first - 1], characters[first]);
+        }
+
+        private void AppendSpaces(int before, int after, string between)
+        {
+            if (after - before - 1 != between.Length)
+            {
+                foreach (var space in between) Append(_runs, space, styles[after]);
+                return;
+            }
+            for (var c = before + 1; c < after; c++) Append(_runs, text[c], styles[c]);
+        }
+
+        /// <summary>
+        /// What the selected text has between a character and the one before it; characters that were put in
+        /// order go by the space between them on the page.
+        /// </summary>
+        private string Between(int i)
+        {
+            var (before, after) = (characters[i - 1], characters[i]);
+            if (columnRight != null && IsOnOneLine(before, after)
+                && (after < before || text.AsSpan(before + 1, after - before - 1).ContainsAnyExcept(" \t\u00A0")))
+                return _boxes[i].Left - _boxes[i - 1].Right > 0.15 * _boxes[i - 1].Height ? " " : "";
+            return after < before ? "\n" : text[(before + 1)..after];
+        }
+
+        private bool IsOnOneLine(int before, int after) =>
+            owners[before] is { } a && owners[after] is { } b && Math.Abs(a.StartY - b.StartY) < 0.1;
+
+        /// <summary>The selected text had the other cells between the halves, so it kept the hyphen.</summary>
+        private bool IsBrokenWord(int first, int word)
         {
             var (start, end) = (characters[first - 1], characters[word] + 1);
             if (text[start] is not ('-' or SoftHyphen)) return false;
@@ -214,8 +327,12 @@ internal static partial class CopiedFormatting
             var (before, after) = (text[start..(characters[first - 1] + 1)], text[characters[first]..end]);
             if (before[^1] == SoftHyphen) return IsAddedSoftHyphen(before, after, text);
             var others = text.Remove(characters[first], after.Length).Remove(start, before.Length);
+            if (IsInCapitals(before) && IsInCapitals(after)) (before, after) = (before.ToLowerInvariant(), after.ToLowerInvariant());
             return !LineEndHyphens.Join(before + "\n" + after, () => others).Contains('-');
         }
+
+        /// <summary>Laws set the names of acts in capitals: "TOXIC SUBSTANCES CON-/TROL ACT".</summary>
+        private static bool IsInCapitals(string part) => part.Count(char.IsLetter) > 1 && !part.Any(char.IsLower);
     }
 
     /// <summary>
@@ -300,8 +417,8 @@ internal static partial class CopiedFormatting
             }
             rows.Add(cells);
         }
-        if (FindColumns(rows) is not { } columns || lines.Exists(line => Leader().IsMatch(text[line.Start..line.End]))
-            || IsContents(rows, text)) return null;
+        if (FindColumns(rows) is not { } columns
+            || IsContents(rows, text, lines.Exists(line => Leader().IsMatch(text[line.Start..line.End])))) return null;
 
         var places = new List<List<Cell>>();
         var characters = new Dictionary<GridCell, List<int>>();
@@ -317,7 +434,7 @@ internal static partial class CopiedFormatting
                 if (first < next) return null; // two cells in one place
                 for (; next < first; next++) place.Add(new Cell(next, 1, 1, Covered: false, []));
                 var span = last - first + 1;
-                place.Add(new Cell(first, 1, span, Covered: false, CellRuns(cell.Characters, text, owners, styles)));
+                place.Add(new Cell(first, 1, span, Covered: false, CellRuns(cell.Characters, text, owners, styles, columns[last].Right)));
                 var gridCell = new GridCell(grid, places.Count, first, 1, span);
                 grid.Cells.Add(gridCell);
                 characters[gridCell] = cell.Characters;
@@ -360,24 +477,41 @@ internal static partial class CopiedFormatting
         }
     }
 
+    /// <summary>The cells of a line, between wide spaces or the dots that lead from one to the next.</summary>
     private static List<(double Left, double Right, List<int> Characters)> SplitCells(
         Line line, string text, Letter?[] owners, double cellGap)
     {
         var gap = cellGap > 0 ? cellGap : 2.5 * line.Size;
         var cells = new List<(double Left, double Right, List<int> Characters)>();
+        var afterLeader = false;
         for (var i = line.Start; i < line.End; i++)
         {
+            if (LeaderEnd(text, i, line.End) is var end && end > i)
+            {
+                (i, afterLeader) = (end - 1, true);
+                continue;
+            }
             if (char.IsWhiteSpace(text[i]) || owners[i] is not { } letter) continue;
             var box = letter.GlyphRectangle.Normalize();
-            if (cells.Count > 0 && box.Left - cells[^1].Right <= gap)
+            if (cells.Count > 0 && box.Left - cells[^1].Right <= gap && !afterLeader)
             {
                 var open = cells[^1];
                 open.Characters.Add(i);
                 cells[^1] = (open.Left, Math.Max(open.Right, box.Right), open.Characters);
             }
             else cells.Add((box.Left, box.Right, [i]));
+            afterLeader = false;
         }
         return cells;
+    }
+
+    /// <returns>The end of the dots that start here, or <paramref name="start"/> when they are no leader.</returns>
+    private static int LeaderEnd(string text, int start, int end)
+    {
+        var (dots, last) = (0, start);
+        for (var i = start; i < end && (LeaderTables.IsDot(text[i]) || (dots > 0 && text[i] == ' ')); i++)
+            if (text[i] != ' ') (dots, last) = (dots + 1, i + 1);
+        return dots > 4 ? last : start;
     }
 
     /// <summary>
@@ -403,15 +537,17 @@ internal static partial class CopiedFormatting
     }
 
     /// <summary>A table of contents: titles, and page numbers that never go down.</summary>
-    private static bool IsContents(List<List<(double Left, double Right, List<int> Characters)>> rows, string text)
+    private static bool IsContents(List<List<(double Left, double Right, List<int> Characters)>> rows, string text, bool hasLeaders)
     {
+        // A selection can take a line or two of it, or leave out a page number.
+        if (hasLeaders && rows.Count < 3) return true;
         var pages = new List<int>();
         foreach (var row in rows.Where(row => row.Count > 1))
         {
-            if (row.Count > 2 || !int.TryParse(string.Concat(row[1].Characters.Select(c => text[c])),
-                    System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var page)) return false;
-            pages.Add(page);
+            if (int.TryParse(string.Concat(row[^1].Characters.Select(c => text[c])), System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var page) && row.Count <= (hasLeaders ? 3 : 2)) pages.Add(page);
+            else if (!hasLeaders || row.Count > 3) return false;
         }
-        return pages.Count > 2 && pages.Zip(pages.Skip(1)).All(pair => pair.First <= pair.Second);
+        return pages.Count > (hasLeaders ? rows.Count / 2 : 2) && pages.Zip(pages.Skip(1)).All(pair => pair.First <= pair.Second);
     }
 }

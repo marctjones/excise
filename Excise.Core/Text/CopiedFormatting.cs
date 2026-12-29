@@ -262,7 +262,7 @@ internal static partial class CopiedFormatting
         };
     }
 
-    private static bool IsUpright(Letter l) =>
+    internal static bool IsUpright(Letter l) =>
         !l.IsVerticalWriting && Math.Abs(l.BaselineAngle) < 0.001 && !TextSelectionEngine.ContainsStrongRtl(l.Value);
 
     private static bool NeedsSpace(char before, char after) =>
