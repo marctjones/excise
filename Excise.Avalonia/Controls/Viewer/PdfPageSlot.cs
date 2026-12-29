@@ -100,6 +100,19 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
 
     internal int RedactionMarksVersion { get; set; } = -1;
 
+    /// <summary>The host's notes at boxes of the page, set whole like <see cref="SearchRects"/>.</summary>
+    public IReadOnlyList<PlacedMarkNote> MarkNotes
+    {
+        get => _markNotes;
+        internal set => Set(ref _markNotes, value);
+    }
+
+    private IReadOnlyList<PlacedMarkNote> _markNotes = [];
+
+    internal int MarkNotesVersion { get; set; }
+
+    internal double MarkNotesZoom { get; set; } = double.NaN;
+
     /// <summary>What the tools draw on this page; null until one of them needs it.</summary>
     public PageOverlay? Overlay
     {

@@ -37,7 +37,7 @@ internal static class UnredactComparisonOutput
         if (guesses.Count > 0)
             output.WriteLine($"  ~ GUESSES — {has} has this text where {hides} shows none, but it may not be what was removed ({guesses.Count}):");
         foreach (var finding in guesses)
-            output.WriteLine($"      {Where(finding)}: \"{finding.Text}\" ({string.Join("; ", finding.Doubts)})");
+            output.WriteLine($"      {Where(finding)}: {finding.Text}? ({string.Join("; ", finding.Doubts)})");
     }
 
     private static string Where(UnredactComparedText finding) =>

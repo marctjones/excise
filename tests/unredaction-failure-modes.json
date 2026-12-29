@@ -120,10 +120,24 @@
         "print-to-PDF then OCR",
         "scanner workflows"
       ],
-      "channel": "ocr-differential",
+      "channel": "scan-box",
       "status": "partial",
-      "evidence": "UnredactOcrChannelTests",
-      "note": "The differential recovers text from PIXELS under an obstruction. It does not read an existing invisible text layer \u2014 that is text-render-mode-3 above."
+      "evidence": "ScanBoxFinderTests, UnredactScanBoxTests",
+      "note": "A word blacked out in the scan's picture and still in its searchable text is found when the box is solid and dark. A word covered in white or a light color is not looked for. Text recognition that ran after the redaction reads junk from the box; that is told apart by the width of the word, so a name of one or two letters alone on its page is left out."
+    },
+    {
+      "id": "word-only-in-the-picture",
+      "description": "A scan without searchable text, with a box drawn over a word. The word is in the picture alone.",
+      "producers": [
+        "every viewer-based redaction of a scan"
+      ],
+      "channel": "ocr-differential",
+      "status": "gap",
+      "issue": 2413,
+      "note": "Reading it takes text recognition, which Excise doesn't have.",
+      "fixtureExemption": [
+        "Nothing to measure: the channel never runs (#2413)."
+      ]
     },
     {
       "id": "partial-glyph-removal-kerning",
@@ -147,6 +161,17 @@
       "status": "partial",
       "evidence": "LetterShiftsTests",
       "note": "Reported as present. The text that would give such shifts is not worked out."
+    },
+    {
+      "id": "text-broken-by-a-cut",
+      "description": "A link address, script, internal name or attached data file that a word was cut out of, so that what is left shows which word is missing.",
+      "producers": [
+        "redactors that delete the matched characters and leave the rest"
+      ],
+      "channel": "broken-text",
+      "status": "partial",
+      "evidence": "BrokenTextTests",
+      "note": "Gives candidates only. A cut that leaves a valid script, address or name is not seen, and names of people come only from the file itself."
     },
     {
       "id": "image-covered-only",

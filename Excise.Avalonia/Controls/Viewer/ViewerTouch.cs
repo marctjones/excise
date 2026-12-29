@@ -92,6 +92,13 @@ internal sealed class ViewerTouch
         if (PdfViewerControl.IsFormFieldInputEvent(e) && !_viewer.PressIsNoteOverFormField)
             return;
 
+        if (_viewer.ContinuousPart.TryMapPointToPage(e.GetPosition(_viewer), out var notePage, out var at)
+            && _viewer.ContinuousPart.MarkNotes.At(notePage, new Point(at.X, at.Y)) is { Kind: PageMarkNoteKind.Tag } tag)
+        {
+            _viewer.RaiseMarkNotePressed(tag);
+            e.Handled = true;
+            return;
+        }
         if (_viewer.TryGetPagePoint(e.GetPosition(_viewer), out var page, out var x, out var y))
         {
             if (LinkNear(page, x, y) is { } link)

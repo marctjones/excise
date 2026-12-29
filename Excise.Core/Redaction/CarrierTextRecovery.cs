@@ -240,6 +240,10 @@ public static partial class CarrierTextRecovery
         }
 
         public CancellationToken Token { get; }
+
+        /// <summary>For a search for broken text: nothing is shortened, and scripts that are not JavaScript are left out.</summary>
+        public bool Whole { get; init; }
+
         public string Prefix { get; }
         public int Depth { get; }
 
@@ -256,7 +260,7 @@ public static partial class CarrierTextRecovery
             string? visibleScope = null)
         {
             if (string.IsNullOrWhiteSpace(text)) return;
-            Add(carrier, Clip(text.Trim()), page, obj, location, CarrierFindingKind.Text, area, visibleScope);
+            Add(carrier, Whole ? text.Trim() : Clip(text.Trim()), page, obj, location, CarrierFindingKind.Text, area, visibleScope);
         }
 
         public void Presence(string carrier, string description, int page, int obj = 0, string? location = null, PdfRectangle? area = null) =>
@@ -592,7 +596,7 @@ public static partial class CarrierTextRecovery
         annot.ResolveDictionary(doc, "A") is { } action ? ReadText(doc, action, "URI") : null;
 
     /// <summary>An annotation's normalised /Rect, or null.</summary>
-    private static PdfRectangle? RectOf(PdfDocument doc, PdfDictionary annot)
+    internal static PdfRectangle? RectOf(PdfDocument doc, PdfDictionary annot)
     {
         if (annot.ResolveArray(doc, "Rect") is not { } r || r.Count < 4) return null;
         var v = new double[4];

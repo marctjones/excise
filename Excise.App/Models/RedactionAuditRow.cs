@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Excise.App.Localization;
+using Excise.App.ViewModels;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction.Recovery;
@@ -56,6 +57,13 @@ internal sealed class RedactionAuditRow
 
     public bool HasGuess => Guess != null;
 
+    /// <summary>The words that could have stood in the box; null when there are none.</summary>
+    public RedactionGuessList? Guesses { get; private init; }
+
+    /// <summary>What to show in the box on the page: the text that was read, without where it was found.</summary>
+    public string? ReadText { get; private init; }
+
+
     /// <summary>Where the file holds it, in the words of the <c>unredact</c> command.</summary>
     public string? Source { get; init; }
 
@@ -84,7 +92,7 @@ internal sealed class RedactionAuditRow
     internal RedactionAuditRow Under(string? title) => new()
     {
         GroupTitle = title, Title = Title, PageNumber = PageNumber, Area = Area, Outcome = Outcome,
-        Text = Text, Guess = Guess, Source = Source,
+        Text = Text, Guess = Guess, Source = Source, Guesses = Guesses, ReadText = ReadText,
     };
 
     private static RedactionAuditRow Of(MarkSummary summary)
@@ -97,8 +105,7 @@ internal sealed class RedactionAuditRow
                 _ => null,
             })
             .OfType<string>().Distinct().ToList();
-        var candidates = summary.Findings.SelectMany(f => f.Candidates)
-            .Concat(summary.Fit?.Candidates.Select(c => c.Text) ?? []).Distinct().Take(5).ToList();
+        var guesses = GuessesFor(summary);
         return new RedactionAuditRow
         {
             Title = RedactionAuditWords.Kind(summary.Mark.Kind),
@@ -106,11 +113,33 @@ internal sealed class RedactionAuditRow
             Area = PdfPageRect.FromContentPoints(summary.Mark.PageNumber, summary.Mark.Rect),
             Outcome = summary.Outcome,
             Text = lines.Count == 0 ? null : string.Join(Environment.NewLine, lines),
-            Guess = candidates.Count > 0 ? RedactionAuditWords.GuessedWords(candidates.Select(c => Clean(c) ?? string.Empty))
+            ReadText = ReadUnder(summary.Findings),
+            Guesses = guesses,
+            Guess = guesses != null ? guesses.Preview
                 : summary.Fit is { MaxCharacters: > 0 } fit ? RedactionAuditWords.GuessedLength(fit.MinCharacters, fit.MaxCharacters)
                 : null,
             Source = SourceOf(summary.Findings),
         };
+    }
+
+    private static RedactionGuessList? GuessesFor(MarkSummary summary)
+    {
+        var found = MarkGuesses.For(summary);
+        var guesses = found.Guesses.Where(g => Clean(g.Word) != null).Select(g => new RedactionGuess
+        {
+            Word = Clean(g.Word)!,
+            Reasons = RedactionAuditWords.Reasons(g.Clues),
+        }).ToList();
+        return guesses.Count == 0 ? null : new RedactionGuessList(guesses, found.Fitting, found.Tested);
+    }
+
+    /// <summary>The text of one check only: a second one that reads the same place would say it twice.</summary>
+    private static string? ReadUnder(IReadOnlyList<RecoveredFinding> findings)
+    {
+        var read = findings.Where(f => f.Confidence == RecoveryConfidence.Certain && Clean(f.Text) != null).ToList();
+        return read.Count == 0
+            ? null
+            : string.Join(' ', read.Where(f => f.Channel == read[0].Channel).Select(f => Clean(f.Text)).Distinct());
     }
 
     private static IEnumerable<RedactionAuditRow> Elsewhere(RecoveryReport report)
@@ -191,6 +220,22 @@ internal static class RedactionAuditWords
     public static string GuessedWords(IEnumerable<string> words) =>
         UiText.Format(Strings.RedactionAudit_GuessedWords, string.Join(Strings.List_Separator, words));
 
+    public static string Guess(string word) => UiText.Format(Strings.RedactionAudit_Guess, word);
+
+    public static string WordsFit(int count) => UiText.Plural(nameof(Strings.RedactionAudit_WordsFit_Other), count);
+
+    public static string WordsFitOf(int count, int tested) =>
+        UiText.Plural(nameof(Strings.RedactionAudit_WordsFitOf_Other), count, tested);
+
+    /// <summary>What speaks for a guess. That its word is in this file is left out: the summary says so for all of them.</summary>
+    public static string Reasons(IEnumerable<GuessClue> clues) => Sentence(string.Join(Strings.List_Separator, clues
+        .Where(clue => clue is not { Kind: GuessClueKind.FoundIn, Detail: CandidateWords.ThisFile }).Select(clue => clue switch
+    {
+        { Kind: GuessClueKind.Width } => Strings.RedactionAudit_ClueWidth,
+        { Kind: GuessClueKind.Finding, Finding: { } finding } => Where(finding),
+        _ => UiText.Format(Strings.RedactionAudit_ClueFoundIn, clue.Detail),
+    }).Distinct()));
+
     public static string Result(MarkRecoveryOutcome outcome) => outcome switch
     {
         MarkRecoveryOutcome.Recovered => Strings.RedactionAudit_Recovered,
@@ -204,6 +249,7 @@ internal static class RedactionAuditWords
     {
         RedactionMarkKind.RedactAnnotation => Strings.RedactionAudit_RedactionMarkNotApplied,
         RedactionMarkKind.ShapeAnnotation => Strings.RedactionAudit_DarkShapeAddedAsAComment,
+        RedactionMarkKind.PictureBox => Strings.RedactionAudit_DarkBoxInAScan,
         RedactionMarkKind.EmptiedRegion => Strings.RedactionAudit_GapInTheText,
         _ => Strings.RedactionAudit_DarkBox,
     };
@@ -225,6 +271,8 @@ internal static class RedactionAuditWords
             RecoveryScanner.Channels.Thumbnail => Strings.RedactionAudit_SmallPictureOfThePage,
             RecoveryScanner.Channels.Attachment => Strings.RedactionAudit_Attachment,
             RecoveryScanner.Channels.FormField => Strings.RedactionAudit_FormField,
+            RecoveryScanner.Channels.ScanBox => Strings.RedactionAudit_TextOfAScan,
+            RecoveryScanner.Channels.BrokenText => Strings.RedactionAudit_BrokenText,
             RecoveryScanner.Channels.Xfa => Strings.RedactionAudit_FormData,
             RecoveryScanner.Channels.Spacing when finding.Location != null => Strings.RedactionAudit_WidthsOfTheRemovedPieces,
             RecoveryScanner.Channels.Spacing => Strings.RedactionAudit_SmallShiftsBetweenLetters,

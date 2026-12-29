@@ -59,7 +59,7 @@ public enum RecoveryFindingClass
 
     /// <summary>
     /// The invisible text that makes a scanned page searchable, away from any mark (#1669). Every searchable
-    /// scan has it. A word blacked out in the picture itself can still be in it, so it is listed.
+    /// scan has it. Words that lie under a dark box in the picture are reported by the <c>scan-box</c> channel.
     /// </summary>
     ScanText,
 
@@ -120,6 +120,11 @@ public static class RecoveryFindingClassifier
             RecoveryScanner.Channels.CoveredVector => RecoveryFindingClass.RedactionResidue,
             RecoveryScanner.Channels.Residue => RecoveryFindingClass.RedactionResidue,
             RecoveryScanner.Channels.Spacing => RecoveryFindingClass.RedactionResidue,
+            RecoveryScanner.Channels.ScanBox => RecoveryFindingClass.RedactionResidue,
+
+            // Ordinary files have broken links and scripts too. Only a word that also fits a mark says something.
+            RecoveryScanner.Channels.BrokenText => isLinkedToAMark
+                ? RecoveryFindingClass.RedactionResidue : RecoveryFindingClass.DocumentFurniture,
 
             // Restates page content, so a leak when the page was redacted.
             RecoveryScanner.Channels.Carrier => RecoveryFindingClass.ContentCarrier,
@@ -200,7 +205,10 @@ public static class RecoveryFindingClassifier
                 || f.MarkId != null && f.Carrier.StartsWith("action /URI", StringComparison.Ordinal)))
         || RedactedTermsInMetadata(report).Count > 0;
 
-    /// <summary>The words that fit a mark and still stand in the metadata. Empty without a word list.</summary>
+    /// <summary>
+    /// The words of the caller's own list that fit a mark and still stand in the metadata. Empty without a list. Words
+    /// that Excise collected don't count: among thousands of them some fit any mark, and a title is made of such words.
+    /// </summary>
     internal static IReadOnlyList<string> RedactedTermsInMetadata(RecoveryReport report)
     {
         var metadata = report.AllFindings
@@ -210,8 +218,8 @@ public static class RecoveryFindingClassifier
         if (metadata.Count == 0)
             return [];
 
-        return report.Marks.SelectMany(m => m.Fit?.Candidates ?? []).Select(c => c.Text)
-            .Concat(report.AllFindings.SelectMany(f => f.Candidates))
+        return report.Marks.SelectMany(m => m.Fit?.ListedWordsThatFit ?? [])
+            .Concat(report.AllFindings.SelectMany(f => f.ListedCandidates))
             .Distinct(StringComparer.Ordinal)
             .Where(word => metadata.Any(text => TermMatch.Holds(text, [word], MatchRules.Default.AsWholeWord())))
             .ToList();

@@ -19,8 +19,8 @@ excise fill-form         <input> <output> --field Name=Value [...] [--flatten]
 excise add-field         <input> <output> --type T --name N --page P --rect "l,b,r,t" [--value v] [--option o]...
 excise autodetect-fields <input> [output] [--apply]
 excise audit             <file>           [--json]
-excise unredact          <file>           [--mode certain|residue|both] [--dictionary w.txt]
-                                          [--compare other.pdf] [--images] [--restore out.pdf] [--json]
+excise unredact          <file>           [--mode certain|residue|both] [--dictionary w.txt] [--words-from <file|folder>]...
+                                          [--guesses N] [--compare other.pdf] [--images] [--restore out.pdf [--restore-guesses]] [--json]
 excise demo
 ```
 
@@ -146,9 +146,18 @@ about whether a document is safe; "3 of 11 marks recovered, 8 held" does.
 excise unredact purportedly-redacted.pdf                # what survived, per mark
 excise unredact filing.pdf --json                       # machine-readable
 excise unredact filing.pdf --mode residue --dictionary names.txt
+excise unredact filing.pdf --words-from other-filings/ --words-from article.html
 excise unredact filing.pdf --restore reconstructed.pdf  # draw it back in place
 excise unredact filing.pdf --compare second-release.pdf # what one release hides and the other still has
 ```
+
+The printed report keeps what was read apart from what only fits:
+
+- **READ FROM THE FILE**: marks with text that is still in the file, in quotation marks
+- **GUESSES**: marks with nothing but words that fit, each with a question mark. The first five are
+  printed, or as many as `--guesses` says. A word that more than the width speaks for has its clues below
+- **CONTENT LEFT, NOT READ**: something is under the mark, such as a picture
+- **NOTHING FOUND**
 
 Exit status is scriptable, and keys on **what kind of evidence** turned up
 **under a mark** — not on whether it happened to be text:
@@ -157,7 +166,7 @@ Exit status is scriptable, and keys on **what kind of evidence** turned up
 |---:|---|
 | **0** | nothing survives under any redaction mark |
 | **3** | text that a redaction left behind was recovered |
-| **4** | the value under a mark is constrained (width-residue candidates) |
+| **4** | the value under a mark is constrained: words from the list fit its width, or a word suggested by broken text does |
 | **5** | material survives under a mark and nothing decoded it — image pixels, a vector drawing, an opaque attachment |
 | **6** | *reserved* — page text held by a carrier with no mark breached (not yet emitted; see #1703) |
 | 1 / 2 | the run failed: 1 I/O or unhandled error, 2 usage or a missing dependency |
@@ -177,6 +186,45 @@ Read the list, or `report.certain` in the JSON output, when metadata matters to 
 box is about as large as the text and nothing was written on it since. White backgrounds, table cells
 and corrected lines aren't reported. `excise audit` uses the same rule.
 
+**Text that looks cut.** Removing a word from a link address, a script, an internal name or an
+attached data file can leave something visibly broken, such as `claim--file` or `app.rt`. The
+report lists such places and, where it can, the missing word. The suggestions come from the file
+itself and from the names JavaScript and Acrobat use. They are guesses: broken links and scripts
+also occur in files that nobody redacted, so a break alone never sets the status. A suggested
+word that also fits the width of a mark sets **4**. A long list of suggestions fits almost any
+mark by chance. In the JSON output this is the channel `broken-text`.
+
+### Which words fit a gap
+
+A redaction that keeps the layout keeps the width of the text it removed. For each mark,
+`unredact` lists the words that have that width. They come from:
+
+- **the file itself**, always: a name is often removed in one place and missed in another
+- **`--words-from`**, as often as you like: other PDFs, saved articles as text or HTML, word lists,
+  or a folder of them. Excise reads files only and downloads nothing
+- **`--dictionary`**: your own list, one word or name on each line
+
+Words that fit equally well are ranked: those of your own list first, then by how many of the files they
+are in, names before other words,
+and the report says where each was found.
+
+Words are measured with the widths of the font in the file, with the line's letter spacing, word
+spacing, horizontal scaling and the kerning seen on the page. A font in a PDF often holds only the
+letters that its text uses. A word with another letter is counted as not tested, never as unfit, and
+the report names the missing letters. Words can't be measured on scanned pages. Where
+the removed text was in another font or size than the text beside it, such as small capitals, the
+widths are wrong.
+
+On a page that sets names in capitals ("Mr. DOE"), names are tested in capitals as well.
+
+A short list for the subject, such as the members of a parliament, helps more than a long one: the more
+words, the more fit. Lists for six languages, with common words, first names and surnames, can be made
+with [`scripts/word-lists`](../scripts/word-lists/README.md), which also names their sources and licenses.
+
+⚠️ **A word that fits isn't proof.** Many words have the same width, and the right one may not be in
+any list. The words Excise collects never change the exit code. Those of `--dictionary` can, and so can
+a word that broken text suggests.
+
 A **3** doesn't prove a failed redaction. Text that the page doesn't show, such as the
 description of a picture, sets it as well, also in files that nobody redacted (#1669).
 
@@ -187,6 +235,10 @@ useless. Before #1707 that reasoning was applied to *every* present-only
 finding, so an intact image under an opaque black box — the commonest
 viewer-based "redaction" — was reported on screen and then graded clean with
 exit 0.
+
+The restored copy has the text that was read, on green. A mark with guesses only keeps its box and
+gets an amber frame and a note that lists them. `--restore-guesses` also draws the best guess, on amber
+and with a question mark.
 
 **Two releases of one document** (`--compare`): when the same document was redacted twice, each
 release can hide what the other still shows. `--compare` lists that text in both directions, with
@@ -220,8 +272,14 @@ The invisible text that makes a **scanned page** searchable has a class of its o
 `ScanText` (#1669): it is listed apart from failed redactions, shortened in the printed
 report and in full with `--json`. Under a black box it counts as a failed redaction. The
 exit status is **3** for both, so a clean searchable scan ends with **3** too. That is on
-purpose: a word blacked out in the picture alone can still be in that text, and Excise
-can't tell.
+purpose: not every way to cover a word in the picture is found.
+
+A word can be blacked out in the picture alone and still be in that text. So `unredact`
+draws each scanned page, looks for even dark areas, and lists the words that lie under
+them (channel `scan-box`, mark `picture-box`). This takes about 0.15 to 0.35 seconds a page.
+It doesn't look for words covered in white or in a light color. Where most of what lies
+under a page's boxes is junk that text recognition read from the boxes themselves, it lists
+only longer words that stand together.
 
 **It focuses on TEXT recovery** (#1690). A recovered string either matches or it
 does not, and mutool and pdftotext can confirm it independently; nothing else
@@ -240,4 +298,5 @@ box covers **pixels, with no surviving text layer beneath them**. That document
 class is not in the score, and a run that skipped a deferred channel prints so
 next to its own result rather than in a footnote. It is *not* "blind to scanned
 documents" — a scanned page whose invisible OCR text layer survives under the box
-**is** recovered, by the ordinary hidden-text channel.
+**is** recovered: by the ordinary hidden-text channel when the box is drawn over the
+picture, and by `scan-box` when it is part of the picture.

@@ -124,6 +124,21 @@ namespace Excise.Avalonia.Controls
         public PageChangedEventArgs(int pageNumber) { }
         public int PageNumber { get; }
     }
+    public sealed class PageMarkNote : System.IEquatable<Excise.Avalonia.Controls.PageMarkNote>
+    {
+        public PageMarkNote(Excise.Core.Document.PdfPageRect Area, Excise.Avalonia.Controls.PageMarkNoteKind Kind, string Text, string? ToolTip = null, object? Key = null) { }
+        public Excise.Core.Document.PdfPageRect Area { get; init; }
+        public object? Key { get; init; }
+        public Excise.Avalonia.Controls.PageMarkNoteKind Kind { get; init; }
+        public string Text { get; init; }
+        public string? ToolTip { get; init; }
+    }
+    public enum PageMarkNoteKind
+    {
+        Read = 0,
+        Tag = 1,
+        Trial = 2,
+    }
     public enum PathCaptureKind
     {
         Freehand = 0,
@@ -289,6 +304,7 @@ namespace Excise.Avalonia.Controls
         public event System.EventHandler<Excise.Avalonia.Controls.FormFieldRectDrawnEventArgs>? FormFieldRectDrawn;
         public event System.EventHandler<Excise.Avalonia.Controls.LinkClickedEventArgs>? LinkClicked;
         public event System.EventHandler<Excise.Avalonia.Controls.LinkHoveredEventArgs>? LinkHovered;
+        public event System.EventHandler<Excise.Avalonia.Controls.PageMarkNote>? MarkNotePressed;
         public event System.EventHandler<Excise.Avalonia.Controls.PageChangedEventArgs>? PageChanged;
         public event System.EventHandler<Excise.Avalonia.Controls.RedactionDrawnEventArgs>? RedactionDrawn;
         public event System.EventHandler<Avalonia.Input.PointerPressedEventArgs>? SelectionDragRequested;
@@ -336,6 +352,7 @@ namespace Excise.Avalonia.Controls
         public bool SelectAllText(int pageNumber = 0) { }
         public void SetCurrentPageSearchHighlights(System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect> areas, Excise.Core.Document.PdfPageRect? current) { }
         public void SetCurrentPageSearchHighlights(System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect> areas, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect> current) { }
+        public void SetMarkNotes(System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Avalonia.Controls.PageMarkNote>>? pageNotes) { }
         public void SetRedactionMarks(System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect>>? pageMarks) { }
         public void SetSearchHighlights(System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect>>? pageHighlights, Excise.Core.Document.PdfPageRect? current) { }
         public void SetSearchHighlights(System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect>>? pageHighlights, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect> current) { }

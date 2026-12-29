@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -46,6 +47,25 @@ internal sealed class MainWindowViewerConnection
             review.RevealRequested -= reveal;
             review.ListReady -= _window.OnRedactionReviewReady;
             viewModel.PageAreaRevealRequested -= reveal;
+        });
+
+        // The pane's findings at their boxes, while it is open.
+        void ShowNotes(object? sender, EventArgs e) =>
+            viewer.SetMarkNotes(viewModel.IsRedactionAuditSidebarVisible && redactions.HasResult ? redactions.NotesOn : null);
+        void OnPaneShown(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(MainWindowViewModel.MarkedRedactionAuditArea))
+                ShowNotes(sender, e);
+        }
+        void OpenNote(object? sender, PageMarkNote note) => redactions.OpenNote(note);
+        redactions.NotesChanged += ShowNotes;
+        viewModel.PropertyChanged += OnPaneShown;
+        viewer.MarkNotePressed += OpenNote;
+        remember(() =>
+        {
+            redactions.NotesChanged -= ShowNotes;
+            viewModel.PropertyChanged -= OnPaneShown;
+            viewer.MarkNotePressed -= OpenNote;
         });
 
         var formFields = viewModel.FormFields;

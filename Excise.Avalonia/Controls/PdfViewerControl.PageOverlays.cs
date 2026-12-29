@@ -78,6 +78,17 @@ public partial class PdfViewerControl
         ContinuousPart.SetRedactionMarks(pageMarks);
 
     /// <summary>
+    /// Notes at boxes or gaps of the pages: <paramref name="pageNotes"/> gives one page's (1-based page number) and
+    /// is asked only for the pages on screen; null for none. They are only shown, never written into the document.
+    /// </summary>
+    public void SetMarkNotes(Func<int, IReadOnlyList<PageMarkNote>>? pageNotes) => ContinuousPart.MarkNotes.Set(pageNotes);
+
+    /// <summary>The tag of a <see cref="PageMarkNoteKind.Tag"/> was clicked or tapped.</summary>
+    public event EventHandler<PageMarkNote>? MarkNotePressed;
+
+    internal void RaiseMarkNotePressed(PageMarkNote note) => MarkNotePressed?.Invoke(this, note);
+
+    /// <summary>
     /// Add a pending redaction overlay at the specified coordinates, beside those of <see cref="SetRedactionMarks"/>.
     /// </summary>
     public void AddPendingRedaction(PdfPageRect area) => ContinuousPart.AddRedactionMark(area);

@@ -34,8 +34,17 @@ internal sealed record UnredactCommandInput(
     /// silently loosened the threshold would be invisible in a pipeline.
     /// </summary>
     string? FailOn = null,
+    /// <summary>Files and folders whose words and names are tested against each gap, besides the redacted file's own.</summary>
+    IReadOnlyList<string>? WordFiles = null,
+    /// <summary>How many guesses the printed report shows for a mark. The JSON has the first ten.</summary>
+    int GuessesShown = UnredactCommandInput.DefaultGuessesShown,
+    /// <summary>Also draw the best guess of each mark into the restored copy.</summary>
+    bool RestoreGuesses = false,
     /// <summary>Another release of the same document, or null.</summary>
-    string? ComparePath = null);
+    string? ComparePath = null)
+{
+    internal const int DefaultGuessesShown = 5;
+}
 
 internal enum UnredactMode { Certain, Residue, Both }
 
@@ -123,7 +132,14 @@ internal sealed record UnredactMarkFit(
     int CandidatesConsidered,
     double BitsLeaked,
     string Confidence,
-    string? Note);
+    string? Note,
+    /// <summary>For each of the top candidates, the files it was found in and in how many. A word that fits is not proof.</summary>
+    IReadOnlyList<UnredactCandidateSource> CandidateSources,
+    /// <summary>Words that could not be tested, because the font in the file no longer has one of their letters.</summary>
+    int CandidatesNotMeasured,
+    string MissingLetters);
+
+internal sealed record UnredactCandidateSource(string Text, IReadOnlyList<string> Sources, int SourceCount);
 
 internal sealed record UnredactMarkSummary(
     string Id,
@@ -141,7 +157,19 @@ internal sealed record UnredactMarkSummary(
     string Outcome,
     int Findings,
     int CertainFindings,
-    UnredactMarkFit? Fit = null);
+    UnredactMarkFit? Fit = null,
+    UnredactMarkGuesses? Guesses = null);
+
+/// <summary>Words that could have stood under a mark. None of them was read from the file.</summary>
+/// <param name="Fitting">How many words fit; the list has the first of them.</param>
+/// <param name="Tested">How many were tested; 0 when that isn't known.</param>
+internal sealed record UnredactMarkGuesses(int Fitting, int Tested, IReadOnlyList<UnredactGuess> Words);
+
+/// <param name="Strength">The number of clues that don't depend on each other. It is not a probability.</param>
+/// <param name="Clues">What speaks for it, such as "width".</param>
+/// <param name="FoundIn">The first file or list that its word was taken from, and why it was tested.</param>
+/// <param name="FoundInFiles">How many files have it.</param>
+internal sealed record UnredactGuess(string Word, int Strength, IReadOnlyList<string> Clues, string? FoundIn, int FoundInFiles);
 
 /// <summary>
 /// #1587 — one finding from any channel, in the shared recovery model. Kept
@@ -229,6 +257,8 @@ internal sealed record UnredactReport(
     /// <summary>#1704: words of the dictionary that fit a mark and stand in the metadata, which sets exit code 3. For the printed report only.</summary>
     [property: JsonIgnore]
     IReadOnlyList<string>? RedactedTermsInMetadata = null,
+    /// <summary>Files given for their words that gave none, and why.</summary>
+    IReadOnlyList<string>? WordFilesNotRead = null,
     /// <summary>What the comparison with another release found. Null without <c>--compare</c>.</summary>
     UnredactComparison? Comparison = null);
 
@@ -255,6 +285,7 @@ internal sealed record UnredactOptionsIdentity(
     bool CarriersAll,
     bool Images,
     string FailOn,
+    IReadOnlyList<string> WordsFrom,
     string? Compare = null);
 
 internal sealed record UnredactCommandOutcome(

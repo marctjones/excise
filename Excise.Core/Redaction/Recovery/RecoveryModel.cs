@@ -53,6 +53,9 @@ public enum RedactionMarkKind
     /// (the width residue), not painted on the page.
     /// </summary>
     EmptiedRegion,
+
+    /// <summary>A solid dark area that is part of a scan's picture, with words of its searchable text under it.</summary>
+    PictureBox,
 }
 
 /// <summary>How much of one mark came back (#1587).</summary>
@@ -136,6 +139,9 @@ public sealed record RecoveredFinding
 
     /// <summary>Ranked, best first. Empty unless Confidence is Candidate.</summary>
     public required IReadOnlyList<string> Candidates { get; init; }
+
+    /// <summary>Those of <see cref="Candidates"/> that the caller's own list named.</summary>
+    internal IReadOnlyList<string> ListedCandidates { get; init; } = [];
 
     /// <summary>
     /// log2 of the admissible set for a candidate finding: how much uncertainty is

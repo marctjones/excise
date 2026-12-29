@@ -5147,8 +5147,14 @@ A divisão o substitui.</value>
   <data name="RedactionAudit_BoxesTitle" xml:space="preserve">
     <value>Caixas e marcas</value>
   </data>
+  <data name="RedactionAudit_BringBack" xml:space="preserve">
+    <value>Trazer de volta</value>
+  </data>
+  <data name="RedactionAudit_BrokenText" xml:space="preserve">
+    <value>texto cortado</value>
+  </data>
   <data name="RedactionAudit_CandidatesOnly" xml:space="preserve">
-    <value>Somente indícios</value>
+    <value>Só palpites</value>
   </data>
   <data name="RedactionAudit_Check" xml:space="preserve">
     <value>Verificar</value>
@@ -5162,6 +5168,12 @@ A divisão o substitui.</value>
   <data name="RedactionAudit_Checking" xml:space="preserve">
     <value>Verificando as tarjas…</value>
   </data>
+  <data name="RedactionAudit_ClueFoundIn" xml:space="preserve">
+    <value>em {0}</value>
+  </data>
+  <data name="RedactionAudit_ClueWidth" xml:space="preserve">
+    <value>cabe na largura</value>
+  </data>
   <data name="RedactionAudit_Comment" xml:space="preserve">
     <value>comentário</value>
   </data>
@@ -5173,6 +5185,9 @@ A divisão o substitui.</value>
   </data>
   <data name="RedactionAudit_DarkBox" xml:space="preserve">
     <value>Caixa escura</value>
+  </data>
+  <data name="RedactionAudit_DarkBoxInAScan" xml:space="preserve">
+    <value>Caixa escura na imagem digitalizada</value>
   </data>
   <data name="RedactionAudit_DarkShapeAddedAsAComment" xml:space="preserve">
     <value>Forma escura adicionada como comentário</value>
@@ -5213,6 +5228,9 @@ A divisão o substitui.</value>
   <data name="RedactionAudit_GapInTheText" xml:space="preserve">
     <value>Lacuna no texto</value>
   </data>
+  <data name="RedactionAudit_Guess" xml:space="preserve">
+    <value>{0}?</value>
+  </data>
   <data name="RedactionAudit_GuessedLength_One" xml:space="preserve">
     <value>Estimativa pela largura: {0} caractere</value>
   </data>
@@ -5224,6 +5242,9 @@ A divisão o substitui.</value>
   </data>
   <data name="RedactionAudit_GuessedWords" xml:space="preserve">
     <value>Palpite, estes cabem: {0}</value>
+  </data>
+  <data name="RedactionAudit_GuessToolTip" xml:space="preserve">
+    <value>Um palpite: palavras que cabem aqui. Nada foi lido do arquivo.</value>
   </data>
   <data name="RedactionAudit_HiddenContent" xml:space="preserve">
     <value>Revisar conteúdo oculto</value>
@@ -5249,6 +5270,12 @@ A divisão o substitui.</value>
   <data name="RedactionAudit_Link" xml:space="preserve">
     <value>link</value>
   </data>
+  <data name="RedactionAudit_MarkGuesses" xml:space="preserve">
+    <value>Marcar as caixas com palpites</value>
+  </data>
+  <data name="RedactionAudit_MarkGuessesToolTip" xml:space="preserve">
+    <value>Mostrar junto a cada caixa quantas palavras caberiam. A caixa fica como está.</value>
+  </data>
   <data name="RedactionAudit_MenuItem" xml:space="preserve">
     <value>Revisar _tarjas</value>
   </data>
@@ -5260,6 +5287,9 @@ A divisão o substitui.</value>
   </data>
   <data name="RedactionAudit_More_Other" xml:space="preserve">
     <value>mais {0}</value>
+  </data>
+  <data name="RedactionAudit_MyPick" xml:space="preserve">
+    <value>Minha escolha</value>
   </data>
   <data name="RedactionAudit_Next" xml:space="preserve">
     <value>Avançar</value>
@@ -5309,6 +5339,12 @@ A divisão o substitui.</value>
   <data name="RedactionAudit_RedactionMarkNotApplied" xml:space="preserve">
     <value>Marca de tarja, não aplicada</value>
   </data>
+  <data name="RedactionAudit_RuledOut" xml:space="preserve">
+    <value>Descartada</value>
+  </data>
+  <data name="RedactionAudit_RuleOut" xml:space="preserve">
+    <value>Descartar</value>
+  </data>
   <data name="RedactionAudit_ScanText" xml:space="preserve">
     <value>Texto pesquisável de digitalizações</value>
   </data>
@@ -5320,6 +5356,12 @@ A divisão o substitui.</value>
   </data>
   <data name="RedactionAudit_Script" xml:space="preserve">
     <value>script</value>
+  </data>
+  <data name="RedactionAudit_ShowReadText" xml:space="preserve">
+    <value>Mostrar o texto recuperado nas caixas</value>
+  </data>
+  <data name="RedactionAudit_ShowReadTextToolTip" xml:space="preserve">
+    <value>Só na tela. O documento não é alterado.</value>
   </data>
   <data name="RedactionAudit_SmallPictureOfThePage" xml:space="preserve">
     <value>imagem pequena da página</value>
@@ -5333,6 +5375,9 @@ A divisão o substitui.</value>
   <data name="RedactionAudit_TextForCopyingAndScreenReaders" xml:space="preserve">
     <value>texto para cópia e leitores de tela</value>
   </data>
+  <data name="RedactionAudit_TextOfAScan" xml:space="preserve">
+    <value>texto pesquisável da digitalização</value>
+  </data>
   <data name="RedactionAudit_TextInNearlyTheColorBehind" xml:space="preserve">
     <value>texto quase da cor do que está atrás</value>
   </data>
@@ -5345,11 +5390,32 @@ A divisão o substitui.</value>
   <data name="RedactionAudit_Title" xml:space="preserve">
     <value>Tarjas</value>
   </data>
+  <data name="RedactionAudit_TryInTheBox" xml:space="preserve">
+    <value>Escolha uma palavra para testá-la na caixa.</value>
+  </data>
+  <data name="RedactionAudit_UndoPick" xml:space="preserve">
+    <value>Desfazer escolha</value>
+  </data>
   <data name="RedactionAudit_VisibleTextThatASearchCannot" xml:space="preserve">
     <value>texto visível que uma pesquisa não encontra</value>
   </data>
   <data name="RedactionAudit_WidthsOfTheRemovedPieces" xml:space="preserve">
     <value>larguras dos trechos removidos</value>
+  </data>
+  <data name="RedactionAudit_WordsFit_One" xml:space="preserve">
+    <value>{0} palavra cabe</value>
+  </data>
+  <data name="RedactionAudit_WordsFit_Other" xml:space="preserve">
+    <value>{0} palavras cabem</value>
+  </data>
+  <data name="RedactionAudit_WordsFitOf_One" xml:space="preserve">
+    <value>{0} das {1:N0} palavras deste arquivo cabe. É um palpite: nada foi lido sob a caixa.</value>
+  </data>
+  <data name="RedactionAudit_WordsFitOf_Other" xml:space="preserve">
+    <value>{0} das {1:N0} palavras deste arquivo cabem. São palpites: nada foi lido sob a caixa.</value>
+  </data>
+  <data name="RedactionAudit_YourPick" xml:space="preserve">
+    <value>Sua escolha</value>
   </data>
   <data name="RedactionMode" xml:space="preserve">
     <value>Modo Tarja</value>

@@ -2116,6 +2116,28 @@ namespace Excise.Core.Redaction
 }
 namespace Excise.Core.Redaction.Recovery
 {
+    public sealed class CandidateWord : System.IEquatable<Excise.Core.Redaction.Recovery.CandidateWord>
+    {
+        public CandidateWord(string Text, bool IsName, System.Collections.Generic.IReadOnlyList<string> Sources, int SourceCount, double Mentions) { }
+        public bool IsName { get; init; }
+        public double Mentions { get; init; }
+        public int SourceCount { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> Sources { get; init; }
+        public string Text { get; init; }
+    }
+    public sealed class CandidateWords
+    {
+        public const string CallersList = "your list";
+        public const string ListHeader = "# excise word list";
+        public const string ThisFile = "this file";
+        public CandidateWords() { }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.CandidateWord> Words { get; }
+        public void AddFileText(string text, string source) { }
+        public void AddHtml(string html, string source) { }
+        public void AddList(System.Collections.Generic.IEnumerable<string> lines, string source) { }
+        public int AddPdf(Excise.Core.Document.PdfDocument document, string source) { }
+        public void AddText(string text, string source) { }
+    }
     public enum MarkRecoveryOutcome
     {
         Recovered = 0,
@@ -2212,6 +2234,8 @@ namespace Excise.Core.Redaction.Recovery
         public static readonly Excise.Core.Redaction.Recovery.RecoveryScanOptions IncludingDeferred;
         public RecoveryScanOptions(bool IncludeDeferredChannels = false) { }
         public bool IncludeDeferredChannels { get; init; }
+        public bool UseOwnWords { get; init; }
+        public Excise.Core.Redaction.Recovery.CandidateWords? Words { get; init; }
     }
     public static class RecoveryScanner
     {
@@ -2221,6 +2245,7 @@ namespace Excise.Core.Redaction.Recovery
         public static class Channels
         {
             public const string Attachment = "attachment";
+            public const string BrokenText = "broken-text";
             public const string Carrier = "carrier";
             public const string CoveredImage = "covered-image";
             public const string CoveredVector = "covered-vector";
@@ -2232,6 +2257,7 @@ namespace Excise.Core.Redaction.Recovery
             public const string OcrDifferential = "ocr-differential";
             public const string PriorRevision = "prior-revision";
             public const string Residue = "residue";
+            public const string ScanBox = "scan-box";
             public const string Spacing = "spacing";
             public const string Thumbnail = "thumbnail";
             public const string Xfa = "xfa";
@@ -2255,18 +2281,22 @@ namespace Excise.Core.Redaction.Recovery
             public double ErrorPt { get; init; }
             public string Text { get; init; }
             public double WidthPt { get; init; }
+            public Excise.Core.Redaction.Recovery.CandidateWord? Word { get; init; }
         }
         public sealed class FitReport : System.IEquatable<Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.FitReport>
         {
             public required double BitsLeaked { get; init; }
             public required System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.Candidate> Candidates { get; init; }
             public required int CandidatesConsidered { get; init; }
+            public int CandidatesFit { get; init; }
+            public int CandidatesNotMeasured { get; init; }
             public required string Confidence { get; init; }
             public required string Font { get; init; }
             public required double FontSizePt { get; init; }
             public required int MaxCharacters { get; init; }
             public string? MetricNote { get; init; }
             public required int MinCharacters { get; init; }
+            public string MissingLetters { get; init; }
             public required System.Collections.Generic.IReadOnlyList<string> PatternClasses { get; init; }
             public string WidthBasis { get; init; }
             public required double WidthPt { get; init; }
@@ -2299,10 +2329,11 @@ namespace Excise.Core.Redaction.Recovery
         ShapeAnnotation = 2,
         FormXObjectBox = 3,
         EmptiedRegion = 4,
+        PictureBox = 5,
     }
     public static class RestoredCopyBuilder
     {
-        public static Excise.Core.Redaction.Recovery.RestoredCopyBuilder.RestoreResult Apply(Excise.Core.Document.PdfDocument document, Excise.Core.Redaction.Recovery.RecoveryReport report) { }
+        public static Excise.Core.Redaction.Recovery.RestoredCopyBuilder.RestoreResult Apply(Excise.Core.Document.PdfDocument document, Excise.Core.Redaction.Recovery.RecoveryReport report, bool drawGuesses = false) { }
         public readonly struct RestoreResult : System.IEquatable<Excise.Core.Redaction.Recovery.RestoredCopyBuilder.RestoreResult>
         {
             public RestoreResult(int ItemsDrawn, int DocumentLevelItems, bool SummaryPageAdded, int UndrawableCharacters = 0) { }

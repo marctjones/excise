@@ -58,6 +58,7 @@ internal sealed class ContinuousPageView : TemplatedControl, IDisposable
     internal readonly ContinuousFormFieldOverlay _formFields;
     internal readonly ContinuousTextSelection _selection;
     private readonly ContinuousRedactionMarks _redactionMarks;
+    internal ContinuousMarkNotes MarkNotes { get; }
     private readonly ContinuousVisibleTilePass _visibleTiles;
     private readonly ContinuousSlotLayout _layout = new();
     internal readonly ContinuousScrollPosition Position;
@@ -78,6 +79,7 @@ internal sealed class ContinuousPageView : TemplatedControl, IDisposable
         _formFields = new ContinuousFormFieldOverlay(this);
         _selection = new ContinuousTextSelection(this);
         _redactionMarks = new ContinuousRedactionMarks(this);
+        MarkNotes = new ContinuousMarkNotes(this);
         _visibleTiles = new ContinuousVisibleTilePass(this);
         Position = new ContinuousScrollPosition(_layout);
         Position.KeptReadingRestored += ShowKeptField;
@@ -487,6 +489,7 @@ internal sealed class ContinuousPageView : TemplatedControl, IDisposable
         SyncContinuousSlotFormFields(slot);
         SyncContinuousSlotSearchHighlights(slot);
         SyncContinuousSlotRedactionMarks(slot);
+        MarkNotes.Sync(slot);
     }
 
     internal void RunVisibleTilePass() => _visibleTiles.Run();

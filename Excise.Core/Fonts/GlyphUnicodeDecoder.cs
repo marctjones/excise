@@ -108,6 +108,15 @@ internal sealed class GlyphUnicodeDecoder
     /// from the code only under a registered encoding CMap (#515); everywhere
     /// else callers pass the code itself.</param>
     public string Decode(int charCode, int cid, IReadOnlyDictionary<int, string>? registeredCidToUnicode)
+        // A code no encoding names (.notdef, which draws nothing): the
+        // historical WinAnsi reading, so extraction keeps a character for it.
+        => DecodeNamed(charCode, cid, registeredCidToUnicode) ?? DecodeWinAnsi(charCode);
+
+    /// <summary>
+    /// The character the font itself gives <paramref name="charCode"/>, or null where nothing in the font names it
+    /// and <see cref="Decode"/> only reads the number as WinAnsi.
+    /// </summary>
+    public string? DecodeNamed(int charCode, int cid, IReadOnlyDictionary<int, string>? registeredCidToUnicode)
     {
         // First, check ToUnicode map (highest priority)
         if (_toUnicodeMap != null && _toUnicodeMap.TryGetValue(charCode, out var unicode))
@@ -211,9 +220,7 @@ internal sealed class GlyphUnicodeDecoder
             return builtInUnicode;
         }
 
-        // A code no encoding names (.notdef, which draws nothing): the
-        // historical WinAnsi reading, so extraction keeps a character for it.
-        return DecodeWinAnsi(charCode);
+        return null;
     }
 
     private Dictionary<int, string>? LoadToUnicodeMap(PdfDictionary? font)
