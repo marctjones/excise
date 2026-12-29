@@ -1,3 +1,4 @@
+using Avalonia.Threading;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -94,6 +95,7 @@ public class EverySaveKeepsOneDocumentTests
 
             Fill("Charlie");
             vm.OnTypewriterTextCreated(new PdfRectangle(72, 400, 300, 440), 1);
+            Dispatcher.UIThread.RunJobs(); // the new box reports its empty text first
             vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "Typed over", 1);
             await Save("a plain Save that flattens typewriter text", async () => await vm.SaveFileCommand.Execute());
             Saved(output).Should().Be("Charlie", "an edit made after a plain Save must reach the next one");

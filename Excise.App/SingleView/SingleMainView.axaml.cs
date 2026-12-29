@@ -83,6 +83,7 @@ internal partial class SingleMainView : UserControl
         _print = new SingleMainViewPrint(this);
         _keyboard = new SingleMainViewKeyboard(this);
         InitializeComponent();
+        InputWhileBusy.Refuse(this, () => _connected);
         Viewer.FocusHolder = FocusHolder;
         // The buttons at the side stay where they are and the keyboard covers the lower ones: in the room above it
         // they would lie on top of each other.

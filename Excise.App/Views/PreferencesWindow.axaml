@@ -472,6 +472,19 @@
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
+                        <Border Classes="settings-row" IsVisible="{Binding OffersPrintAsImage}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel VerticalAlignment="Center">
+                                    <Label Content="Print as image" Target="{Binding #PrintAsImageCheckBox}" Classes="field-label"/>
+                                    <TextBlock Text="For a printer that prints letters or lines wrong. Printing takes longer, and small text is less sharp." Classes="help"/>
+                                </StackPanel>
+                                <CheckBox x:Name="PrintAsImageCheckBox" Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          IsChecked="{Binding PrintAsImage}"
+                                          AutomationProperties.Name="Print as Image"
+                                          AutomationProperties.HelpText="For a printer that prints letters or lines wrong. Printing takes longer, and small text is less sharp."/>
+                            </Grid>
+                        </Border>
                     </StackPanel>
                 </Border>
 

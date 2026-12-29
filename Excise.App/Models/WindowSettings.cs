@@ -96,6 +96,9 @@ internal class WindowSettings
     /// </summary>
     public string PrintScaling { get; set; } = "ShrinkOversized";
 
+    /// <summary>Print whole pages as pictures (#2374).</summary>
+    public bool PrintAsImage { get; set; }
+
     /// <summary>
     /// Where a document opens when the window already shows one (#1463).
     /// Persisted as a string; parsed back to

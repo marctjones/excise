@@ -94,6 +94,7 @@ internal partial class MainWindowViewModel : IRecoveryHost
     AnnotationActions IRecoveryHost.Annotations => Annotations;
     IDocumentSessionHost? IRecoveryHost.SessionHost => SessionHost;
     bool IRecoveryHost.IsApplyingRedactions => _isApplyingRedactions;
+    bool IRecoveryHost.IsBusy => Document.IsBusy;
     string IRecoveryHost.DocumentPath => DocumentPath;
     string IRecoveryHost.CurrentFilePath => CurrentFilePath;
     Func<IReadOnlyList<(PdfField Field, string Text)>>? IRecoveryHost.ReadUncommittedFormFieldText => ReadUncommittedFormFieldText;

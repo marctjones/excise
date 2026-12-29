@@ -20,13 +20,20 @@ internal sealed record CommentImportResult(
 /// </summary>
 internal static class CommentImport
 {
-    internal static CommentImportResult Apply(PdfDocument document, FormsDataFile file)
+    internal static CommentImportResult Apply(PdfDocument document, FormsDataFile file) =>
+        ApplyInSteps(document, file).Last()!;
+
+    /// <summary>One comment a step, so that a window can stay in use between them (#2896). Only the last step has the result.</summary>
+    internal static IEnumerable<CommentImportResult?> ApplyInSteps(PdfDocument document, FormsDataFile file)
     {
         var run = new CommentImportRun(document, file);
         foreach (var from in file.Annotations)
+        {
             run.Add(from);
+            yield return null;
+        }
         run.LinkReplies();
-        return run.Finish();
+        yield return run.Finish();
     }
 
     /// <summary>Take an import back. Nothing else on the pages is touched.</summary>

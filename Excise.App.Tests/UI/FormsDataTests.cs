@@ -1,3 +1,4 @@
+using Avalonia.Threading;
 using System.Reactive.Linq;
 using AwesomeAssertions;
 using Excise.App.Services;
@@ -135,6 +136,30 @@ public sealed class FormsDataTests : IDisposable
 
         Name(vm).Should().Be("Grace");
         _dialogs.Messages.Should().ContainSingle().Which.Should().Contain("Imported 1 field").And.Contain("shoe size");
+    }
+
+    /// <summary>#2896: a large import pauses, so that the window goes on, and nothing else changes the document meanwhile.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task ALargeImport_LetsTheWindowGoOn_AndIsOneUndoStep()
+    {
+        const int count = 2000;
+        File.WriteAllText(Target("many.xfdf"), "<xfdf xmlns=\"http://ns.adobe.com/xfdf/\"><annots>"
+            + string.Concat(Enumerable.Range(0, count).Select(i =>
+                $"<text page=\"0\" rect=\"{i % 500},{i % 700},{i % 500 + 20},{i % 700 + 20}\" name=\"n{i}\"><contents>Note {i}</contents></text>"))
+            + "</annots></xfdf>");
+        var vm = await OpenAsync(Pdf("blank.pdf", filled: false));
+        var turnsWhileBusy = 0;
+        var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(1), DispatcherPriority.Normal, (_, _) => turnsWhileBusy += vm.Document.IsBusy ? 1 : 0);
+        timer.Start();
+
+        await vm.FormsData.ImportFileAsync(Target("many.xfdf"));
+
+        timer.Stop();
+        turnsWhileBusy.Should().BePositive();
+        vm.Document.IsBusy.Should().BeFalse();
+        Comments(vm).Should().Be(count);
+        await vm.UndoCommand.Execute();
+        Comments(vm).Should().Be(0);
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]

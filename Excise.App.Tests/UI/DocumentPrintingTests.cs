@@ -266,6 +266,30 @@ public class DocumentPrintingTests : IDisposable
         h.Vm.PrintScaling.Should().Be(PrintScalingMode.ActualSize, "an unparseable preference keeps the current value");
     }
 
+    /// <summary>#2374: for a printer that prints letters wrong, each page is one picture and has no text.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Print_AsImage_SendsPagesAsPictures_InTheSameSize()
+    {
+        var h = Create();
+        await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("image.pdf"));
+
+        await h.Vm.PrintCommand.Execute();
+        h.Vm.PrintAsImage = true;
+        await h.Vm.PrintCommand.Execute();
+
+        using var shapes = PdfDocument.Open(h.Printer.CopyBytes[0]);
+        using var pictures = PdfDocument.Open(h.Printer.CopyBytes[1]);
+        shapes.GetPage(1).Text.Trim().Should().NotBeEmpty();
+        pictures.PageCount.Should().Be(shapes.PageCount);
+        for (var page = 1; page <= pictures.PageCount; page++)
+        {
+            pictures.GetPage(page).Text.Trim().Should().BeEmpty();
+            pictures.GetPage(page).VisualWidth.Should().BeApproximately(shapes.GetPage(page).VisualWidth, 0.01);
+        }
+        using var drawn = new Excise.Rendering.SkiaRenderer().RenderPage(pictures.GetPage(1), new Excise.Rendering.RenderOptions { Dpi = 36 });
+        drawn.Pixels.Should().Contain(pixel => pixel.Red < 128, "the words are in the picture");
+    }
+
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task Print_Printed_DeletesTheCopy()
     {

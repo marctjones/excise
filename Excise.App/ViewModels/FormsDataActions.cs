@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -31,6 +32,7 @@ internal sealed class FormsDataActions
     private readonly IUserDialogService _dialogService;
     private readonly ToastService _toastService;
     private readonly IFormFieldHost _host;
+    private readonly OpenDocument _open;
 
     public FormsDataActions(
         ILogger logger,
@@ -42,7 +44,8 @@ internal sealed class FormsDataActions
         AnnotationEdits annotationEdits,
         IUserDialogService dialogService,
         ToastService toastService,
-        IFormFieldHost host)
+        IFormFieldHost host,
+        OpenDocument open)
     {
         _logger = logger;
         _documentService = documentService;
@@ -54,6 +57,7 @@ internal sealed class FormsDataActions
         _dialogService = dialogService;
         _toastService = toastService;
         _host = host;
+        _open = open;
     }
 
     internal Task ExportCommentsAsync() => ExportAsync(
@@ -224,11 +228,16 @@ internal sealed class FormsDataActions
             return;
         }
 
-        // The question may have been open while the document was closed.
-        if (_documentService.GetCurrentDocument() is not { } document)
+        var (form, comments) = await _open.WhileBusyAsync("Importing…", _host, async Task<(FormImportResult?, CommentImportResult?)> () =>
+        {
+            // The question may have been open while the document was closed.
+            if (_documentService.GetCurrentDocument() is not { } document)
+                return (null, null);
+            return (withFields ? await RunAsync(FormImport.ApplyInSteps(document, file)) : new FormImportResult([], 0, []),
+                withComments ? await RunAsync(CommentImport.ApplyInSteps(document, file)) : new CommentImportResult([], 0, 0, []));
+        });
+        if (form == null || comments == null)
             return;
-        var form = withFields ? FormImport.Apply(document, file) : new FormImportResult([], 0, []);
-        var comments = withComments ? CommentImport.Apply(document, file) : new CommentImportResult([], 0, 0, []);
         if (form.Changes.Count > 0 || comments.Added.Count > 0)
         {
             Record(data, form.Changes, comments.Added);
@@ -239,6 +248,26 @@ internal sealed class FormsDataActions
             form.Filled, comments.Comments, form.Problems.Count + comments.Problems.Count);
 
         await ReportAsync(form, comments, [.. form.Problems, .. comments.Problems, .. file.Notes]);
+    }
+
+    /// <summary>
+    /// Take the steps of an import with pauses in which the window draws and scrolls (#2896). They change the document,
+    /// which the window reads, so they stay on its thread.
+    /// </summary>
+    /// <returns>What the last step gave.</returns>
+    private static async Task<T> RunAsync<T>(IEnumerable<T?> steps) where T : class
+    {
+        T? result = null;
+        var sincePause = Stopwatch.StartNew();
+        foreach (var step in steps)
+        {
+            result = step;
+            if (sincePause.ElapsedMilliseconds < 15)
+                continue;
+            await Task.Delay(1);
+            sincePause.Restart();
+        }
+        return result!;
     }
 
     private void Record(byte[] data, IReadOnlyList<FieldChange> fields, IReadOnlyList<CommentPlace> added)

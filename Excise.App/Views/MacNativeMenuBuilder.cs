@@ -201,12 +201,25 @@ internal static class MacNativeMenuBuilder
             source.PropertyChanged += OnSourcePropertyChanged;
             for (var ancestor = source.Parent as MenuItem; ancestor is not null; ancestor = ancestor.Parent as MenuItem)
                 ancestor.PropertyChanged += OnAncestorPropertyChanged;
+            if (_isLeaf && MenuBar is { } bar)
+                bar.PropertyChanged += OnAncestorPropertyChanged;
             // NativeMenuItem sets IsEnabled from Command.CanExecute alone whenever the command
             // raises CanExecuteChanged; the XAML item's IsEnabled binding has the last word.
             Native.PropertyChanged += OnNativePropertyChanged;
         }
 
         public NativeMenuItem Native { get; }
+
+        private Menu? MenuBar
+        {
+            get
+            {
+                StyledElement? parent = _source.Parent;
+                while (parent is MenuItem)
+                    parent = parent.Parent;
+                return parent as Menu;
+            }
+        }
 
         private void OnSourcePropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
         {
@@ -277,7 +290,7 @@ internal static class MacNativeMenuBuilder
             {
                 for (var ancestor = _source.Parent as MenuItem; enabled && ancestor is not null; ancestor = ancestor.Parent as MenuItem)
                     enabled = ancestor.IsEnabled;
-                enabled = enabled && (_command?.CanExecute(_source.CommandParameter) ?? true);
+                enabled = enabled && MenuBar?.IsEnabled != false && (_command?.CanExecute(_source.CommandParameter) ?? true);
             }
             _enabled = enabled;
             Native.IsEnabled = enabled;

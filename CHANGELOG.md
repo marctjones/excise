@@ -31,6 +31,7 @@ semantic versioning.
 - **On a phone, a document opens with its first lines in view.** They were under the bar at the top until a tap hid it. An error about a file that could not be read also goes when another document opens.
 - **Tables without tags paste as tables** (#2621). Copying reads them from the lines drawn around or between their cells, also when there are lines only above and below, as in Federal Register rules, or only dots, as in the tax tables of the US Code. Headings over several columns keep their width, wrapped cells become one line of text, and the dots between columns are left out. Text-only tables, EU correlation tables and the penalty tables of federal regulations used to paste as loose lines, sometimes column after column. What isn't clearly a table still pastes as text.
 - **Excise uses the larger screen of an Android tablet** (#2879). Pages, bookmarks and search stay beside the page while you read, and the edge between them can be dragged. Two pages can be shown side by side. With a keyboard, the shortcuts of the desktop app work, such as Ctrl+F and Ctrl+S; with a mouse, a right click opens the menu for the selected text. Attaching either one no longer interrupts reading.
+- **Print as image** in Preferences, under Printing, sends whole pages to the printer as pictures (#2374), for a printer that prints letters or lines wrong. On the Mac and Linux; Windows always prints pictures.
 
 ### Changed
 
@@ -93,6 +94,8 @@ semantic versioning.
 - **Switching between one and two pages side by side keeps the page you are on** (#2936), also when the window or tablet becomes too narrow for two pages.
 - **Text in newer right-to-left scripts, such as Adlam, is treated as right to left everywhere.** Copying, reading order and typed comments each had their own list of these letters, and some lists left those scripts out. (#2914)
 - **Text in some embedded fonts is no longer drawn too large and overlapping.** Some fonts measure their letters on a finer grid than usual, and Excise ignored that. (#2717)
+- **The window stays usable while a document is saved** (#2890), which shows on a slow or network drive and with large files. Scrolling works meanwhile; editing and closing wait for the save.
+- **The window stays usable during a large import of comments or form data, and while Auto-detect Form Fields reads the pages** (#2896).
 
 ## [3.39.0] - 2026-12-28
 

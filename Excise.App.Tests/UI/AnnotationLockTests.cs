@@ -54,7 +54,7 @@ public class AnnotationLockTests : IDisposable
         await ClickAsync(badge);
         viewer.LockBadgeShowsLocked.Should().BeTrue("the click locked it");
         Shot(window, "02-hover-locked.png");
-        SavedFlags(vm, "locked.pdf").Should().Be((int)PdfAnnotationFlags.Print | LockBits,
+        (await SavedFlags(vm, "locked.pdf")).Should().Be((int)PdfAnnotationFlags.Print | LockBits,
             "locking sets Locked and LockedContents and keeps Print");
 
         await RightClickAsync(window, point);
@@ -73,12 +73,12 @@ public class AnnotationLockTests : IDisposable
 
         // Saving ends the undo history (#782), so undo comes before the save.
         await vm.UndoCommand.Execute();
-        SavedFlags(vm, "undone.pdf").Should().Be((int)PdfAnnotationFlags.Print | LockBits, "undo locks it again");
+        (await SavedFlags(vm, "undone.pdf")).Should().Be((int)PdfAnnotationFlags.Print | LockBits, "undo locks it again");
 
         await RightClickAsync(window, point);
         Item(viewer, "_Unlock Annotation").Command!.Execute(null);
         await Task.Delay(300);
-        SavedFlags(vm, "unlocked.pdf").Should().Be((int)PdfAnnotationFlags.Print, "unlocking clears both bits");
+        (await SavedFlags(vm, "unlocked.pdf")).Should().Be((int)PdfAnnotationFlags.Print, "unlocking clears both bits");
         window.Close();
     }
 
@@ -174,10 +174,10 @@ public class AnnotationLockTests : IDisposable
             .Single(i => i.Header is string h && h.Contains(header, StringComparison.Ordinal));
 
     /// <summary>The highlight's /F as qpdf reads it from a fresh save.</summary>
-    private int SavedFlags(MainWindowViewModel vm, string name)
+    private async Task<int> SavedFlags(MainWindowViewModel vm, string name)
     {
         var path = Path.Combine(_dir, name);
-        vm.SaveFileAsAsync(path).GetAwaiter().GetResult();
+        await vm.SaveFileAsAsync(path);
         var objects = QpdfReferenceTool.JsonKey(path, "qpdf")!.Value[1];
         foreach (var entry in objects.EnumerateObject())
         {

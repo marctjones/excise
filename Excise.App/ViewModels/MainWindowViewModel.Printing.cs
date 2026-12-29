@@ -32,6 +32,13 @@ internal partial class MainWindowViewModel : IPrintHost
         set => Printing.PrintScaling = value;
     }
 
+    /// <inheritdoc cref="PrintActions.PrintAsImage"/>
+    public bool PrintAsImage
+    {
+        get => Printing.PrintAsImage;
+        set => Printing.PrintAsImage = value;
+    }
+
     /// <inheritdoc cref="PrintActions.ApplyPrintScalingPreference"/>
     public void ApplyPrintScalingPreference(string? printScaling) => Printing.ApplyPrintScalingPreference(printScaling);
 

@@ -26,6 +26,8 @@ internal static class SaveFailureReason
             // Another place would not help: the protected attachments need the password (#2742).
             PdfEncryptionNotSupportedException locked =>
                 $"Could not save {name}: {locked.Message} Nothing was written and edits are kept.",
+            DocumentChangedDuringSaveException =>
+                $"{name} was saved without your last change, which was made during the save. Save again to include it.",
             _ => $"Could not save {name}: {PlainReason(exception)}. {PickAnotherPlace}",
         };
     }

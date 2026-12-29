@@ -223,7 +223,7 @@ internal sealed class DocumentPrintWorkflowService
             if (_printer.DrawsPages)
                 copy.Save(stream, encryptionOptions: null);
             else
-                WriteDrawnPages(copy, stream, encryption: null, status, cancellationToken);
+                WriteDrawnPages(copy, stream, encryption: null, status, cancellationToken, job.AsImage);
         }
 
         _logger.LogInformation("Print copy written: {Bytes} bytes", new FileInfo(tempPath).Length);
@@ -232,10 +232,10 @@ internal sealed class DocumentPrintWorkflowService
 
     private void WriteDrawnPages(
         PdfDocument copy, Stream stream, PdfEncryptionOptions? encryption, IProgress<string>? status,
-        System.Threading.CancellationToken cancellationToken)
+        System.Threading.CancellationToken cancellationToken, bool asImage = false)
     {
         var pages = PaperPdf.Write(
-            copy, stream,
+            copy, stream, asImage,
             pageStarted: number => status?.Report($"Preparing page {number} of {copy.PageCount} for printing…"),
             encryption: encryption,
             cancellationToken: cancellationToken);
@@ -307,6 +307,10 @@ internal sealed class DocumentPrintWorkflowService
 }
 
 /// <summary>Everything a print needs from the view model's current state.</summary>
+/// <param name="AsImage">
+/// Whole pages go to the printer as pictures, for one that prints letters or shapes wrong (#2374). A printer that
+/// <see cref="IDocumentPrinter.DrawsPages"/> gets pictures anyway, and Print to PDF ignores it.
+/// </param>
 internal sealed record DocumentPrintJob(
     PdfDocument Document,
     IReadOnlyList<PendingRedaction> PendingRedactions,
@@ -314,7 +318,8 @@ internal sealed record DocumentPrintJob(
     RedactionOptions Redaction,
     string JobTitle,
     PrintScalingMode Scaling,
-    Window? Owner)
+    Window? Owner,
+    bool AsImage = false)
 {
     public static DocumentPrintJob Capture(
         PdfDocument document,
@@ -323,7 +328,8 @@ internal sealed record DocumentPrintJob(
         RedactionOptions redaction,
         string jobTitle,
         PrintScalingMode scaling,
-        Excise.App.Services.Host.IWindowHost windowHost) =>
+        Excise.App.Services.Host.IWindowHost windowHost,
+        bool asImage = false) =>
         new(
             document,
             pendingRedactions.ToArray(),
@@ -331,7 +337,8 @@ internal sealed record DocumentPrintJob(
             redaction,
             jobTitle,
             scaling,
-            windowHost.MainWindow);
+            windowHost.MainWindow,
+            asImage);
 }
 
 /// <summary>

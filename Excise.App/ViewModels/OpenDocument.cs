@@ -77,6 +77,58 @@ internal sealed class OpenDocument : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _renderVersion, value);
     }
 
+    /// <summary>
+    /// Done when no save writes this document and no import adds to it (#2890). Whoever changes, saves or closes the
+    /// document awaits it.
+    /// </summary>
+    public Task Ready => _busy?.Task ?? Task.CompletedTask;
+
+    /// <summary>A save or an import works on this document, so nothing else may change it. Raises its change.</summary>
+    public bool IsBusy => _busy != null;
+
+    private TaskCompletionSource? _busy;
+
+    /// <summary>
+    /// Run <paramref name="work"/> with <see cref="IsBusy"/> set, after other such work. It must not await
+    /// <see cref="Ready"/>, which <see cref="PageTyping"/> does.
+    /// </summary>
+    public async Task<T> WhileBusyAsync<T>(Func<Task<T>> work)
+    {
+        while (IsBusy)
+            await Ready;
+        var busy = _busy = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        this.RaisePropertyChanged(nameof(IsBusy));
+        try
+        {
+            return await work();
+        }
+        finally
+        {
+            _busy = null;
+            busy.SetResult();
+            this.RaisePropertyChanged(nameof(IsBusy));
+        }
+    }
+
+    /// <summary>The same, and <paramref name="status"/> says what goes on once it takes a moment; most work is done sooner.</summary>
+    public Task<T> WhileBusyAsync<T>(string text, IOperationStatus status, Func<Task<T>> work) => WhileBusyAsync(async () =>
+    {
+        var running = work();
+        if (!running.IsCompleted && await Task.WhenAny(running, Task.Delay(QuietTime)) != running)
+            status.OperationStatus = text;
+        try
+        {
+            return await running;
+        }
+        finally
+        {
+            if (status.OperationStatus == text)
+                status.OperationStatus = string.Empty;
+        }
+    });
+
+    private static readonly TimeSpan QuietTime = TimeSpan.FromMilliseconds(300);
+
     /// <summary>The unsaved edits counted in <see cref="FileState"/> changed.</summary>
     public event EventHandler? EditsChanged;
 

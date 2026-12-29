@@ -57,8 +57,8 @@ internal partial class MainWindowViewModel : IFormFieldHost
     public void OnFormFieldRectDrawn(PdfRectangle rect, int pageNumber) =>
         FormFields.OnFormFieldRectDrawn(rect, pageNumber);
 
-    /// <inheritdoc cref="FormFieldActions.AutoDetectAndApplyFormFields"/>
-    public int AutoDetectAndApplyFormFields() => FormFields.AutoDetectAndApplyFormFields();
+    /// <inheritdoc cref="FormFieldActions.AutoDetectAndApplyFormFieldsAsync"/>
+    public Task<int> AutoDetectAndApplyFormFieldsAsync() => FormFields.AutoDetectAndApplyFormFieldsAsync();
 
     /// <inheritdoc cref="FormFieldActions.OnFormFieldEditRejected"/>
     public void OnFormFieldEditRejected(string fieldName, string message) =>
@@ -78,6 +78,8 @@ internal partial class MainWindowViewModel : IFormFieldHost
         FormFieldActions.SuggestedStartDirectoryOf(currentFilePath);
 
     string IFormFieldHost.CurrentFilePath => SuggestionPath;
+
+    Task IFormFieldHost.DocumentReadyAsync() => Document.Ready;
 
     void IFormFieldHost.JumpToPage(int pageIndex) => Navigation.JumpTo(pageIndex);
 

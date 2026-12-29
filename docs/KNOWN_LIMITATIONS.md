@@ -47,6 +47,8 @@ release notes:
   text and lines stay sharp, and what shapes cannot express (soft masks, special
   blending, overprinted inks) goes in as a picture of up to 600 DPI. The file is
   drawn before the print dialog opens, and the status bar counts the pages.
+  Preferences → Printing → Print as image sends whole pages as pictures instead,
+  for a printer that prints letters or lines wrong (#2374). Windows always gets pictures.
   Hidden content stays out of it: text that is covered, invisible or off the
   page, the covered or masked part of a picture, and layers that do not print.
   Two things can remain: the hidden part of a line drawing that is only partly

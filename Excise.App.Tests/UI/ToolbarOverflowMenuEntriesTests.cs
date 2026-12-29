@@ -72,6 +72,8 @@ public class ToolbarOverflowMenuEntriesTests
             using var subscription = vm.AutoDetectFieldsCommand.Subscribe(_ => runs++);
 
             await ClickAsync(item, window);
+            for (var i = 0; i < 100 && runs == 0; i++)
+                await Task.Delay(20); // the pages are read beside the window
 
             runs.Should().Be(1, "Tools > Auto-detect Form Fields must run AutoDetectFieldsCommand once");
             AssertRecorded(nameof(MainWindowViewModel.AutoDetectFieldsCommand));

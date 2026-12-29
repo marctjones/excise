@@ -17,13 +17,23 @@ internal sealed record FormImportResult(IReadOnlyList<FieldChange> Changes, int 
 /// <summary>Puts the form values of a data file into a PDF's form, by field name.</summary>
 internal static class FormImport
 {
-    internal static FormImportResult Apply(PdfDocument document, FormsDataFile file)
+    internal static FormImportResult Apply(PdfDocument document, FormsDataFile file) =>
+        ApplyInSteps(document, file).Last()!;
+
+    /// <summary>One field a step, so that a window can stay in use between them (#2896). Only the last step has the result.</summary>
+    internal static IEnumerable<FormImportResult?> ApplyInSteps(PdfDocument document, FormsDataFile file)
     {
         if (document.XfaFillSession != null)
-            return new([], 0, ["This is a dynamic XFA form. FDF and XFDF files cannot fill it."]);
+        {
+            yield return new([], 0, ["This is a dynamic XFA form. FDF and XFDF files cannot fill it."]);
+            yield break;
+        }
         var fields = document.GetAcroForm()?.Fields ?? [];
         if (fields.Count == 0)
-            return new([], 0, ["This PDF has no form fields."]);
+        {
+            yield return new([], 0, ["This PDF has no form fields."]);
+            yield break;
+        }
 
         var byName = fields.Where(f => f.FullName.Length > 0).ToLookup(f => f.FullName, StringComparer.Ordinal);
         var problems = new List<string>();
@@ -52,6 +62,7 @@ internal static class FormImport
             }
             if (taken)
                 filled++;
+            yield return null;
         }
 
         // Once, when every value is in: a total made after each field would use old numbers.
@@ -73,7 +84,7 @@ internal static class FormImport
             .Select(c => new FieldChange(c.Field.FullName, byName[c.Field.FullName].ToList().FindIndex(
                 f => ReferenceEquals(f.RawDictionary, c.Field.RawDictionary)), c.Value, c.Field.Value))
             .ToList();
-        return new(changes, filled, problems);
+        yield return new(changes, filled, problems);
     }
 
     /// <summary>Put back what the fields held before an import, or what it gave them.</summary>

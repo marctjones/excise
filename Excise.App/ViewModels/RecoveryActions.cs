@@ -32,6 +32,7 @@ internal interface IRecoveryHost : INotifyPropertyChanged
 
     bool HasUnsavedDocumentChanges { get; }
     bool IsApplyingRedactions { get; }
+    bool IsBusy { get; }
     bool IsDocumentLoaded { get; }
     string DocumentPath { get; }
     string CurrentFilePath { get; }
@@ -192,7 +193,7 @@ internal sealed class RecoveryActions : ViewModelBase, IRecoverySource
 
     RecoverySnapshot? IRecoverySource.TakeSnapshot()
     {
-        if (_host.IsApplyingRedactions || !_host.IsDocumentLoaded || _host.DocumentService.GetCurrentDocument() is not { } document)
+        if (_host.IsApplyingRedactions || _host.IsBusy || !_host.IsDocumentLoaded || _host.DocumentService.GetCurrentDocument() is not { } document)
             return null;
 
         var file = document.SourceFileState;
