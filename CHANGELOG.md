@@ -9,6 +9,7 @@ semantic versioning.
 ### Added
 
 - **`excise unredact --compare` compares two releases of the same document.** When they were redacted differently, it lists the text that one hides and the other still has, in both directions. So you can check a new release against an earlier one before it goes out. Text that may not be what was removed is listed apart as a guess, with the reason. Pages with other line breaks, and scans with searchable text, give guesses only. Pages that can't be compared, such as scans without searchable text or pages with a long passage that can't be placed, are listed.
+- **Apply Redactions can hide the width of removed words.** Each gets a box of the same size, and the rest of its line moves. The choice is kept for the next time; the default still moves nothing on the page.
 
 ### Changed
 
@@ -32,10 +33,6 @@ semantic versioning.
 ### Fixed
 
 - **Form steps in `excise batch` use the step's `password`,** so they can fill in and extend a file that needs one to open. The copy stays encrypted.
-- **Apply Redactions can hide the width of removed words.** Each gets a box of the same size, and the rest of its line moves. The choice is kept for the next time; the default still moves nothing on the page.
-
-### Fixed
-
 - **Preferences, the command line's help and the documents say what the default box shows**: within a line it is about as wide as the removed text. Before, they said its width was no measure.
 - **Fonts after a redaction look as if the removed letters had never been in them**: the lists of widths and characters are written again in one plain form, and a font whose letters were numbered in the order of the text gets them numbered by the alphabet. The page looks and copies as before.
 
