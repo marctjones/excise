@@ -36,6 +36,7 @@ internal static class FontGlyphDelta
 
             // A field value a viewer may draw with this font keeps its characters.
             after.FieldText.TryGetValue(key, out var fieldText);
+            info.InField = fieldText != null;
             foreach (var code in info.CodesBefore)
             {
                 if (info.CodesKept.Contains(code)) continue;

@@ -10,10 +10,9 @@ namespace Excise.Core.Fonts;
 
 /// <summary>
 /// #1920: rewrite a <c>/ToUnicode</c> CMap without some codes, leaving every
-/// other code's mapping exactly as written. The entries are re-emitted from the
-/// source tokens in their original order (a later entry overrides an earlier
-/// one), so any CMap reader reads each kept code as it did before; a removed
-/// code inside a <c>bfrange</c> splits the range around it.
+/// other code's mapping exactly as written, one line for each code in the order
+/// of the codes. A removed code that was cut out of a <c>bfrange</c> would show
+/// as a split range. A range that readers do not agree on stays a range.
 /// </summary>
 internal static class ToUnicodeCMapEditor
 {
@@ -133,7 +132,7 @@ internal static class ToUnicodeCMapEditor
 
         if (!touched) return cmap;
 
-        var output = Emit(codespaces, blocks);
+        var output = Emit(codespaces, OnePerCode(blocks));
 
         // The edit must read back as exactly the old mapping minus the removed codes.
         var before = ToUnicodeCMapParser.Parse(cmap);
@@ -145,6 +144,44 @@ internal static class ToUnicodeCMapEditor
             return null;
         }
         return output;
+    }
+
+    /// <summary>A CMap that maps each code to its text.</summary>
+    public static byte[] Write(IEnumerable<KeyValuePair<int, string>> map, int bytesPerCode)
+    {
+        var digits = 2 * bytesPerCode;
+        return Emit([(new string('0', digits), new string('F', digits))],
+            [map.OrderBy(entry => entry.Key).Select(entry => (Entry)new CharEntry(Hex(entry.Key, digits),
+                new Token(TokenType.HexString, Convert.ToHexString(Encoding.BigEndianUnicode.GetBytes(entry.Value))))).ToList()]);
+    }
+
+    private static List<List<Entry>> OnePerCode(List<List<Entry>> blocks)
+    {
+        var chars = new Dictionary<(int Length, int Code), CharEntry>();   // a later entry overrides an earlier one
+        var ranges = new List<Entry>();
+        foreach (var entry in blocks.SelectMany(b => b))
+        {
+            if (entry is RangeEntry range && !IsPlain(range)) ranges.Add(range);
+            else if (entry is RangeEntry { Array: { } items } listed)
+                for (var i = 0; i < items.Count; i++) Add(HexToInt(listed.Lo) + i, listed.Lo.Length, items[i]);
+            else if (entry is RangeEntry { Dst: { } dst } counted)
+                for (var code = HexToInt(counted.Lo); code <= HexToInt(counted.Hi); code++)
+                    Add(code, counted.Lo.Length, new Token(TokenType.HexString,
+                        dst[..^2] + (HexToInt(dst[^2..]) + code - HexToInt(counted.Lo)).ToString("X2", CultureInfo.InvariantCulture)));
+            else if (entry is CharEntry single) Add(HexToInt(single.Src), single.Src.Length, single.Dst);
+        }
+        return [chars.OrderBy(c => c.Key).Select(c => (Entry)c.Value).ToList(), ranges];
+
+        void Add(int code, int length, Token dst) => chars[(length, code)] = new CharEntry(Hex(code, length), dst);
+
+        static bool IsPlain(RangeEntry range)
+        {
+            int lo = HexToInt(range.Lo), hi = HexToInt(range.Hi);
+            if (hi < lo || lo >> 8 != hi >> 8) return false;
+            return range.Array != null
+                ? range.Array.Count <= hi - lo + 1 && range.Array.TrueForAll(t => t.Type is TokenType.HexString or TokenType.Name)
+                : range.Dst!.Length >= 4 && range.Dst.Length % 2 == 0 && HexToInt(range.Dst[^2..]) + hi - lo <= 0xFF;
+        }
     }
 
     private static bool SplitRange(RangeEntry entry, IReadOnlySet<int> removed, List<Entry> block, ref bool touched, out string? refusal)

@@ -13,7 +13,8 @@ namespace Excise.Core.Redaction;
 /// </summary>
 /// <remarks>
 /// <para><b>Nothing that stays may change.</b> Glyph ids are kept (except in a
-/// deleted CID-keyed CFF glyph's program, below); a kept glyph
+/// deleted CID-keyed CFF glyph's program, below, and in a font whose numbers follow the
+/// text, which <see cref="FontCodeRenumberer"/> numbers again at the end); a kept glyph
 /// keeps its outline bytes, its cmap entry, its name, its metrics, its width and
 /// its /ToUnicode entry, so text that stays renders to the same pixels and
 /// extracts to the same characters. Each edited carrier is read back and
@@ -66,15 +67,21 @@ internal static class FontGlyphScrubber
         {
             var infos = FontGlyphDelta.Collect(document, before, after);
             var planned = FontGlyphCarrierPlan.Compute(document, before, after, infos);
-            if (planned == null) return [];
+            if (planned == null) return Finished([]);
             var again = planned.CharProcEdits.Values.Any(edit => edit.Drawings.DrawsElsewhere);
             var refused = FontGlyphCommit.Apply(document, planned);
-            if (!again) return refused;
+            if (!again) return Finished(refused);
 
             // #2944: a removed Type3 glyph drew text in another font, which may now have letters that nothing draws.
             var now = FontGlyphUsage.Collect(document);
-            if (CodesDrawn(now) >= CodesDrawn(after)) return refused;
+            if (CodesDrawn(now) >= CodesDrawn(after)) return Finished(refused);
             after = now;
+        }
+
+        List<CarrierResult> Finished(List<CarrierResult> refused)
+        {
+            FontCodeRenumberer.Renumber(document, before, after);
+            return refused;
         }
     }
 

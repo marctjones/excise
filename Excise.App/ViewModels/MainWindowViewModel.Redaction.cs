@@ -240,7 +240,8 @@ internal partial class MainWindowViewModel
 
         var dialog = new ApplyRedactionsDialogViewModel(
             RedactionPreferences, RedactionWorkflow.PendingCount,
-            RedactionWorkflow.PendingRedactions.Count(mark => mark.Match != null));
+            RedactionWorkflow.PendingRedactions.Count(mark => mark.Match != null),
+            RedactionWorkflow.PendingRedactions.Any(mark => mark.Match != null || mark.FromTextSelection));
         await _dialogs.ShowDialogAsync(dialog);
         if (!dialog.Confirmed)
             return false;

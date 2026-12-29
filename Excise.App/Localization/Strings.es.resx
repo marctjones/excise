@@ -2961,6 +2961,12 @@ No se eliminó nada ni se escribió ningún archivo. Sus {0} áreas marcadas sig
   <data name="HideMatches" xml:space="preserve">
     <value>Ocultar resultados</value>
   </data>
+  <data name="HideTheWidthOfRemovedWords" xml:space="preserve">
+    <value>Ocultar el ancho de las palabras eliminadas</value>
+  </data>
+  <data name="HideTheWidthOfRemovedWordsHelp" xml:space="preserve">
+    <value>Desactivado: nada se mueve en la página, pero el hueco muestra el ancho de la palabra, lo que ayuda a adivinarla. Activado: cada palabra recibe un recuadro del mismo tamaño y el resto de su línea se mueve.</value>
+  </data>
   <data name="Highlight" xml:space="preserve">
     <value>Resaltar</value>
   </data>
@@ -6837,7 +6843,7 @@ Al dividir se reemplaza.</value>
     <value>La fecha es la indicada por {0}. Su certificado caducó después, el {1:d}.</value>
   </data>
   <data name="TheDefaultKeepsTheLayoutAnd" xml:space="preserve">
-    <value>El valor predeterminado conserva el diseño y redondea el recuadro hacia arriba para que su ancho no sirva de regla, pero el ancho del texto eliminado todavía se puede medir en el archivo. Marca de tamaño fijo (la que usa Máximo) y Cerrar el hueco eliminan ese ancho a cambio de mover texto en la línea; Recuadro de ancho exacto muestra exactamente la longitud del texto eliminado.</value>
+    <value>El valor predeterminado conserva el diseño. Su recuadro es algo más ancho que el texto eliminado, pero el ancho del texto todavía se puede medir en el recuadro y en el archivo, lo que ayuda a adivinar un nombre. Marca de tamaño fijo (la que usa Máximo) y Cerrar el hueco eliminan ese ancho a cambio de mover texto en la línea; Recuadro de ancho exacto muestra exactamente la longitud del texto eliminado.</value>
   </data>
   <data name="TheDesktopCouldNotSendThe" xml:space="preserve">
     <value>El escritorio no pudo enviar las páginas a la impresora.</value>

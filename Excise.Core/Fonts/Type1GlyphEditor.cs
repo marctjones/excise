@@ -58,6 +58,30 @@ internal static class Type1GlyphEditor
             EncodingEntriesOf(removed, program, indexOf, drawnBefore));
     }, out refusal);
 
+    /// <summary>
+    /// The program with its glyphs in the order of their new codes and the built-in encoding that goes with them; null
+    /// when the encoding doesn't name each glyph but .notdef once, or it did not read back.
+    /// </summary>
+    /// <param name="codes">New codes by old ones.</param>
+    public static Edit? Renumber(byte[] data, int? length1, int? length2, IReadOnlyDictionary<int, int> codes) => Try(() =>
+    {
+        var program = new Type1Program(data, length1, length2);
+        var drawn = program.Glyphs.Where(g => g.Name != ".notdef").ToDictionary(g => g.Name, StringComparer.Ordinal);
+        if (program.Encoding.Count != drawn.Count || program.Encoding.Count != codes.Count
+            || !program.Encoding.All(e => codes.ContainsKey(e.Code) && drawn.ContainsKey(e.Name))
+            || program.Encoding.DistinctBy(e => e.Name).Count() != drawn.Count
+            || ReadCharStrings(program).Exists(c => c.Seac != null))
+            return null;
+        var encoding = program.Encoding.Select(e => (Code: codes[e.Code], e.Name)).OrderBy(e => e.Code).ToList();
+        var order = program.Glyphs.Where(g => g.Name == ".notdef").Concat(encoding.Select(e => drawn[e.Name])).ToList();
+        if (order.Count != program.Glyphs.Count) return null;
+        var file = program.Write(program.ClearTextWithEncoding(encoding), program.PrivateInOrder(order));
+        var back = new Type1Program(file.Data, file.Length1, file.Length2);
+        return back.LenIV == program.LenIV && HasGlyphs(back, program, order) && HasSubroutines(back, program, [])
+            && back.Encoding.Select(e => (e.Code, e.Name)).SequenceEqual(encoding)
+            ? new Edit(file.Data, file.Length1, file.Length2, file.Length3, new HashSet<int>(), [], []) : null;
+    }, out _);
+
     /// <summary>What <paramref name="work"/> gives, or null and why it was refused.</summary>
     private static T? Try<T>(Func<T?> work, out string? refusal) where T : class
     {

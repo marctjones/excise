@@ -78,6 +78,7 @@ public class RedactionPreferenceControlTests
     [FixedAvaloniaTheory(Timeout = 30000)]
     [InlineData("ApplyRedactionsWholeWordCheckBox")]
     [InlineData("ApplyRedactionsKeepAttachmentsCheckBox")]
+    [InlineData("ApplyRedactionsHideWidthCheckBox")]
     [InlineData("ApplyRedactionsHyphenAsSpaceCheckBox")]
     [InlineData("ApplyRedactionsClosedCompoundsCheckBox")]
     [InlineData("ApplyRedactionsIgnoreAccentsCheckBox")]
@@ -85,7 +86,7 @@ public class RedactionPreferenceControlTests
     public async Task TheApplyRedactionsCheckBoxes_ToggleFromARealClick_AndReachThePreferences(string name)
     {
         var saved = new Excise.App.Models.RedactionPreferences();
-        var vm = new ApplyRedactionsDialogViewModel(saved, pendingCount: 2);
+        var vm = new ApplyRedactionsDialogViewModel(saved, pendingCount: 2, hasWords: true);
         var dialog = new ApplyRedactionsDialog { DataContext = vm };
         dialog.Show();
         try

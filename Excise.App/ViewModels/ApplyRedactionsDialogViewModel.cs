@@ -1,6 +1,7 @@
 using System;
 using System.Reactive;
 using Excise.App.Models;
+using Excise.Core.Redaction;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -20,8 +21,9 @@ internal sealed class ApplyRedactionsDialogViewModel : ReactiveObject
     private bool _ignoreAccents;
     private bool _matchWordForms;
     private bool _keepAttachments;
+    private bool _hideWidth;
 
-    public ApplyRedactionsDialogViewModel(RedactionPreferences preferences, int pendingCount, int searchMatchCount = 0)
+    public ApplyRedactionsDialogViewModel(RedactionPreferences preferences, int pendingCount, int searchMatchCount = 0, bool hasWords = false)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         _wholeWord = preferences.WholeWord;
@@ -30,6 +32,8 @@ internal sealed class ApplyRedactionsDialogViewModel : ReactiveObject
         _ignoreAccents = preferences.IgnoreAccents;
         _matchWordForms = preferences.MatchWordForms;
         _keepAttachments = preferences.KeepAttachments;
+        _hideWidth = HidesWidth(preferences);
+        CanHideWidth = hasWords && !HidesWidth(preferences with { Width = RedactionOptions.Default.Width });
         PendingCount = pendingCount;
         SearchMatchCount = searchMatchCount;
 
@@ -116,6 +120,20 @@ internal sealed class ApplyRedactionsDialogViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _keepAttachments, value);
     }
 
+    /// <summary>Whether to offer <see cref="HideWidth"/>: there are marked words (a drawn area keeps its own box), and
+    /// the profile doesn't hide their width already.</summary>
+    public bool CanHideWidth { get; }
+
+    /// <summary>Whether a removed word leaves no trace of its width; the rest of its line moves.</summary>
+    public bool HideWidth
+    {
+        get => _hideWidth;
+        set => this.RaiseAndSetIfChanged(ref _hideWidth, value);
+    }
+
+    private static bool HidesWidth(RedactionPreferences preferences) =>
+        preferences.ToOptions().Width is WidthPolicy.FixedMarker or WidthPolicy.CloseGap;
+
     /// <summary>True when the user chose to continue rather than cancel.</summary>
     public bool Confirmed { get; private set; }
 
@@ -130,7 +148,7 @@ internal sealed class ApplyRedactionsDialogViewModel : ReactiveObject
 
     /// <summary>
     /// A copy of <paramref name="preferences"/> carrying this dialog's choices.
-    /// Profile, width and carrier policies are copied unchanged.
+    /// Profile and carrier policies are copied unchanged, and so is the width unless <see cref="HideWidth"/> changed.
     /// </summary>
     public RedactionPreferences ApplyTo(RedactionPreferences preferences)
     {
@@ -143,6 +161,8 @@ internal sealed class ApplyRedactionsDialogViewModel : ReactiveObject
             IgnoreAccents = IgnoreAccents,
             MatchWordForms = MatchWordForms,
             KeepAttachments = KeepAttachments,
+            Width = !CanHideWidth || HideWidth == HidesWidth(preferences) ? preferences.Width
+                : HideWidth ? WidthPolicy.FixedMarker : RedactionOptions.Default.Width,
         };
     }
 }

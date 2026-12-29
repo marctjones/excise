@@ -1079,7 +1079,7 @@ public class RedactCommandTests : IDisposable
         var (_, help) = await RunCapturedAsync("redact", "--help");
         var oneLine = System.Text.RegularExpressions.Regex.Replace(help, @"\s+", " ");
         oneLine.Should().Contain("The default (standard profile): nothing on the page moves")
-            .And.Contain("font metrics can still measure how wide the removed text was")
+            .And.Contain("the box is still about as wide as the removed text, and the file keeps its exact width")
             .And.Contain("--profile maximum, --fixed-marker or --close-width close that")
             .And.Contain("close the removed text's width (--fixed-marker: the line reflows)")
             .And.NotContain("The default. Close the width gap");

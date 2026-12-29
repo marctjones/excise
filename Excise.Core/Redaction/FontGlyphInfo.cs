@@ -30,4 +30,7 @@ internal sealed class FontGlyphInfo
     public HashSet<int> RemovedCodes = new(), RemovedCids = new();
     public Dictionary<int, string> Unicode = new();
     public bool Uncertain;
+
+    /// <summary>A form field names the font, so a viewer may draw the field's next value with it.</summary>
+    public bool InField;
 }

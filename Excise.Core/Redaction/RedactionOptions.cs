@@ -18,7 +18,7 @@ public enum WidthPolicy
     /// drawn to the removed run's exact extent, so the kept advance and the box
     /// both state the removed run's width (#1715: 91% of names recovered at
     /// rank 5). <see cref="OvershootPreserveLayout"/> keeps the same layout with
-    /// a box that is not a ruler.
+    /// a wider box where there is room for one.
     /// </summary>
     CollapsePreserveLayout,
 
@@ -30,9 +30,10 @@ public enum WidthPolicy
 
     /// <summary>
     /// As <see cref="CollapsePreserveLayout"/>, but draw the covering box WIDER
-    /// than the removed run — out to the surviving neighbours on the line —
-    /// so the box's width no longer encodes how long the removed string was
-    /// (#1189). Layout does not reflow. The default for
+    /// than the removed run, up to a whole em, as far as the surviving
+    /// neighbours on the line leave room (#1189). Within a line that is about a
+    /// word space, so the box still shows roughly how wide the removed string
+    /// was. Layout does not reflow. The default for
     /// <see cref="RedactionProfile.Standard"/> since 2026-10-10 (owner decision,
     /// Refs #1715): nothing on the page moves.
     /// </summary>
@@ -46,16 +47,12 @@ public enum WidthPolicy
     /// <c>--fixed-marker</c>) and <see cref="CloseGap"/> close that channel, at
     /// the cost of reflowing the line.</para>
     /// <para>
-    /// ⚠️ <b>This closes the RENDERED width channel, not the whole width side
-    /// channel.</b> Preserving layout means the content stream still carries one
+    /// ⚠️ <b>The file states the width exactly.</b> Preserving layout means the content stream still carries one
     /// <c>TJ</c> adjustment equal to the removed run's total advance
     /// (<c>OperandGlyphSplitter</c>), and that number is a direct measurement of
     /// the removed string's width to anyone who reads the file rather than looks
-    /// at the page. Overshoot defeats the box-as-ruler oracle (#1140) and a
-    /// pixel-level measurement of the redacted region; it does not defeat a
-    /// content-stream one. <see cref="CloseGap"/> is what destroys that, at the
-    /// cost of reflowing the line. Saying otherwise would be a gate that claims
-    /// a property the code does not have.</para>
+    /// at the page. <see cref="CloseGap"/> is what destroys that, at the
+    /// cost of reflowing the line.</para>
     /// </remarks>
     OvershootPreserveLayout,
 
@@ -251,10 +248,10 @@ public sealed record RedactionOptions
     /// redaction must not reflow, move or redraw anything else on the page. Each
     /// removed glyph keeps its advance, so no neighbour moves, and the covering
     /// box is rounded up to a whole em into the space beside it without
-    /// covering surviving text, so the box is not a ruler (#1189).</para>
+    /// covering surviving text (#1189).</para>
     /// <para>⚠️ <b>What this default does NOT protect:</b> the removed text's
-    /// width survives in the content stream, and a determined analyst with the
-    /// font metrics can measure it and narrow the candidates (#1715: 91% of
+    /// width shows roughly in the box and exactly in the content stream, and
+    /// anyone with the font metrics can use it to narrow the candidates (#1715: 91% of
     /// names recovered at rank 5 from that width). To close it, use
     /// <see cref="RedactionProfile.Maximum"/> or set
     /// <see cref="WidthPolicy.FixedMarker"/> / <see cref="WidthPolicy.CloseGap"/>

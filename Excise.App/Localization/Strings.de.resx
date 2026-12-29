@@ -2961,6 +2961,12 @@ Das PDF jetzt wählen?</value>
   <data name="HideMatches" xml:space="preserve">
     <value>Treffer ausblenden</value>
   </data>
+  <data name="HideTheWidthOfRemovedWords" xml:space="preserve">
+    <value>Breite entfernter Wörter verbergen</value>
+  </data>
+  <data name="HideTheWidthOfRemovedWordsHelp" xml:space="preserve">
+    <value>Aus: Auf der Seite verschiebt sich nichts, aber die Lücke zeigt, wie breit das Wort war, und das hilft beim Erraten. An: Jedes Wort bekommt einen gleich großen Balken, und der Rest der Zeile verschiebt sich.</value>
+  </data>
   <data name="Highlight" xml:space="preserve">
     <value>Hervorheben</value>
   </data>
@@ -6837,7 +6843,7 @@ Das Aufteilen ersetzt die Datei.</value>
     <value>Das Datum stammt von {0} selbst. Das Zertifikat ist später abgelaufen, am {1:d}.</value>
   </data>
   <data name="TheDefaultKeepsTheLayoutAnd" xml:space="preserve">
-    <value>Der Standard behält das Layout bei und rundet den Balken auf, damit seine Breite kein Maßstab ist; die Breite des entfernten Texts lässt sich aber noch aus der Datei messen. „Marke fester Größe“ (von „Maximal“ verwendet) und „Lücke schließen“ beseitigen diese Breite, verschieben dafür aber Text in der Zeile; „Balken in exakter Breite“ zeigt genau, wie lang der entfernte Text war.</value>
+    <value>Der Standard behält das Layout bei. Sein Balken ist etwas breiter als der entfernte Text, dessen Breite lässt sich aber noch am Balken und in der Datei messen, und das hilft beim Erraten eines Namens. „Marke fester Größe“ (von „Maximal“ verwendet) und „Lücke schließen“ beseitigen diese Breite, verschieben dafür aber Text in der Zeile; „Balken in exakter Breite“ zeigt genau, wie lang der entfernte Text war.</value>
   </data>
   <data name="TheDesktopCouldNotSendThe" xml:space="preserve">
     <value>Der Desktop konnte die Seiten nicht an den Drucker senden.</value>

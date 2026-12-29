@@ -68,6 +68,14 @@
           </Expander>
         </StackPanel>
 
+        <CheckBox x:Name="ApplyRedactionsHideWidthCheckBox"
+                  IsVisible="{Binding CanHideWidth}"
+                  AutomationProperties.Name="{x:Static l:Strings.HideTheWidthOfRemovedWords}"
+                  Content="{x:Static l:Strings.HideTheWidthOfRemovedWords}"
+                  IsChecked="{Binding HideWidth}"
+                  ToolTip.Tip="{x:Static l:Strings.HideTheWidthOfRemovedWordsHelp}"
+                  AutomationProperties.HelpText="{x:Static l:Strings.HideTheWidthOfRemovedWordsHelp}"/>
+
         <CheckBox x:Name="ApplyRedactionsKeepAttachmentsCheckBox"
                   AutomationProperties.Name="{x:Static l:Strings.KeepAttachmentsInTheRedactedCopy}"
                   Content="{x:Static l:Strings.KeepAttachmentsInTheRedactedCopy2}"
