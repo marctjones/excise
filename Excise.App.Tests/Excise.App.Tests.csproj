@@ -84,6 +84,9 @@
     <Compile Include="..\Excise.Ofd.Tests\OfdFile.cs" Link="Utilities\OfdFile.cs" />
     <!-- One writer of XPS files for the tests of the converter and of opening them. -->
     <Compile Include="..\Excise.Xps.Tests\XpsFile.cs" Link="Utilities\XpsFile.cs" />
+    <!-- #2820: Android's own printing and files, against the stand-ins for Android in Android/AndroidStandIns.cs. -->
+    <Compile Include="..\Excise.Android\AndroidDocumentPrinter.cs;..\Excise.Android\AndroidContentDocuments.cs;..\Excise.Android\SharedFiles.cs"
+             Link="Android\Shipped\%(Filename)%(Extension)" />
     <!-- #1982: the shared rotation fixtures, scenario table and raw stext/Poppler geometry readers. -->
   </ItemGroup>
 
