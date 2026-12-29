@@ -6,15 +6,20 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **`excise unredact --compare` compares two releases of the same document.** When they were redacted differently, it lists the text that one hides and the other still has, in both directions. So you can check a new release against an earlier one before it goes out. Text that may not be what was removed is listed apart as a guess, with the reason. Pages with other line breaks, and scans with searchable text, give guesses only. Pages that can't be compared, such as scans without searchable text, are listed.
+
+### Changed
+
+- **Two functions of the library changed.** `PdfDocument.AddTextAnnotation` no longer has `withPopup`: pass `popupRect` to give the note a pop-up. `PdfPage.GetTextWithPositions(onlyAsShown: true)` is now `GetShownTextWithPositions()`.
+
 ## [3.51.0] - 2026-12-29
 
 ### Added
 
 - **The page program for Rackmac adds highlights and notes** (#2968). It lists the marks of a page, changes and removes them, and gives back the changed file. In a signed file they are added at the end, so the signatures stay valid; where a signature forbids comments, the program says before saving that it will break. Files with a password stay read-only there. Nothing about the person or the computer goes into the file except what Rackmac sends.
 - **After a redaction, Excise looks through the whole saved file once more** (#2970) for the redacted words. The checks before this one know a list of places, such as bookmarks and comments; this one reads every text, name and text stream in the file, and the report says where a word still is, with the page and the object number. It only reports and removes nothing. It skips PDF's own words, fonts, color profiles, certificates and dates, so false alarms are rare: 2 in 744 test redactions. Finding nothing is no proof, because text in pictures or in unusual encodings can't be read this way. `excise redact` prints the same note, and its exit code stays as it was.
-### Added
-
-- **`excise unredact --compare` compares two releases of the same document.** When they were redacted differently, it lists the text that one hides and the other still has, in both directions. So you can check a new release against an earlier one before it goes out. Text that may not be what was removed is listed apart as a guess, with the reason. Pages with other line breaks, and scans with searchable text, give guesses only. Pages that can't be compared, such as scans without searchable text, are listed.
 
 ### Changed
 
