@@ -30,7 +30,7 @@ internal partial class RenderContext
     private bool FillWithPattern(SKPath path, Excise.Core.Primitives.PdfDictionary pattern)
     {
         if (pattern.GetInt("PatternType", 0) == 1)
-            return MarkDeviceCmykBackdropDirtyWhenRendered(RenderTilingPattern(path, pattern));
+            return RenderTilingPattern(path, pattern);
 
         if (pattern.GetInt("PatternType", 0) != 2)
             return false;
@@ -55,7 +55,7 @@ internal partial class RenderContext
                 path, pattern, shading, shadingType, PatternSpaceBaseToUser(), CurrentShadingPaintState),
             layerSource,
             path.Bounds);
-        return MarkDeviceCmykBackdropDirtyWhenRendered(rendered);
+        return rendered;
     }
 
     private ShadingPaintState CurrentShadingPaintState => new(CurrentBlendMode, CurrentFillAlpha);
@@ -126,14 +126,6 @@ internal partial class RenderContext
             ? ToSkMatrix(_strokePatternPaint != null ? w.StrokePatternSpace : w.FillPatternSpace)
             : SKMatrix.Identity;
         return SKMatrix.Concat(inverseCtm.Value, patternBase);
-    }
-
-    private bool MarkDeviceCmykBackdropDirtyWhenRendered(bool rendered)
-    {
-        if (rendered)
-            _deviceCmyk.MarkBackdropDirtyFromRgbPaint();
-
-        return rendered;
     }
 
     /// <summary>
@@ -494,30 +486,8 @@ internal partial class RenderContext
     /// <summary>
     /// The <c>sh</c> operator (§8.7.4.3).
     ///
-    /// <para><b>#1511.</b> Every arm goes through
-    /// <see cref="MarkDeviceCmykBackdropDirtyWhenRendered"/>, the way
-    /// <see cref="RenderFillPattern"/>'s shading arms already did. A shading is
-    /// painted by Skia as RGB and never touches the retained CMYK backdrop, and
-    /// that flag is the only signal
-    /// <c>DeviceCmykExecutionState.CompleteChildGroup</c> has that a child group
-    /// needs folding in before it is composited. Without the mark, an <c>sh</c>
-    /// inside a pre-#1395 <c>/CS /DeviceCMYK</c> group was never folded in and
-    /// the composite read that pixel's colour out of the backdrop instead — so
-    /// the shading came out as whatever the backdrop held. Measured on a
-    /// <c>/CS /DeviceCMYK</c> group over a CMYK wash: the shading's square came
-    /// out BYTE-IDENTICAL to the wash — normalised dark fraction exactly 0.000
-    /// where mutool and Ghostscript both read 1.000, i.e. the shading entirely
-    /// invisible. With the mark it reads 1.017
-    /// (<c>DeviceCmykExplicitGroupBackdropSyncTests</c>).</para>
-    ///
-    /// <para>The arms return "reached the draw call", not "was dispatched": a
-    /// bail on a missing <c>/Coords</c> or a degenerate clip must not mark
-    /// anything dirty, because the resulting sync is not free — it rewrites
-    /// backdrop pixels. Inside #1395's CONTAINED entries the mark changes
-    /// nothing (those sync unconditionally and hand
-    /// <c>CompleteChildGroup</c> a no-op). On the PAGE the flag is not read: the
-    /// page never completes, so its CMYK paths fold RGB paint in before they read
-    /// the backdrop instead (<c>SyncPageDeviceCmykBackdropBeforeRead</c>, #2250).</para>
+    /// <para>A shading is painted by Skia as RGB. <see cref="PagePixels"/> folds it into the CMYK copy
+    /// of a DeviceCMYK group before the copy is read (#1511, #2201, #2250).</para>
     /// </summary>
     private void RenderShading(string nameOperand)
     {
@@ -532,8 +502,7 @@ internal partial class RenderContext
         if (_shadings.HasUnusableFunction(shading))
             return;
 
-        void PaintShading() => MarkDeviceCmykBackdropDirtyWhenRendered(
-            _shadings.Paint(shading, shadingType, CurrentShadingPaintState));
+        void PaintShading() => _shadings.Paint(shading, shadingType, CurrentShadingPaintState);
 
         // §11.6.4.3: the graphics state's soft mask applies to `sh` as to any
         // other painting operator. It was never consulted here, so a masked

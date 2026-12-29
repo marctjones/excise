@@ -25,7 +25,7 @@ namespace Excise.Rendering;
 /// (<see cref="TryDrawProcessColorantImageWithOverprint"/>).</para>
 ///
 /// <para>On a DeviceCMYK page group the destination already has its colorants:
-/// the retained CMYK backdrop (<c>CanWriteDeviceCmykDirectly</c>). There the same
+/// the CMYK copy that <see cref="PagePixels"/> keeps. There the same
 /// merge reads the backdrop instead of inverting RGB, and writes the merged
 /// colorants back into it as well as drawing them through the canvas (#2253).
 /// Everything else keeps the paths it had.</para>
@@ -34,7 +34,7 @@ internal partial class RenderContext
 {
     /// <summary>
     /// True in the child context <see cref="TryRenderOverprintGroupIntoChildBitmap"/>
-    /// creates: there <c>_rootBitmap</c> is the group's own bitmap, the one its
+    /// creates: there the bitmap is the group's own bitmap, the one its
     /// content stream paints into.
     /// </summary>
     private bool _imageOverprintReadsRootBitmap;
@@ -54,8 +54,8 @@ internal partial class RenderContext
     /// </summary>
     private bool FormMayPaintOverprintedProcessColorantImage(PdfStream formStream, PdfDictionary? group)
     {
-        if (_rootBitmap == null ||
-            _deviceCmyk.IsInTransparencyGroup ||
+        if (_pixels.Bitmap == null ||
+            _pixels.KeepsCmyk ||
             group == null ||
             IsKnockoutTransparencyGroup(group) ||
             !SkiaRenderer.IsDeviceCmykTransparencyGroup(group, _page.Document) ||
@@ -112,16 +112,10 @@ internal partial class RenderContext
         SKRect localBounds,
         SKPaint paint)
     {
-        var deviceBounds = _canvas.TotalMatrix.MapRect(localBounds);
-        var clip = _canvas.DeviceClipBounds;
-        var left = Math.Max((int)Math.Floor(deviceBounds.Left) - 1, Math.Max(clip.Left, 0));
-        var top = Math.Max((int)Math.Floor(deviceBounds.Top) - 1, Math.Max(clip.Top, 0));
-        var right = Math.Min((int)Math.Ceiling(deviceBounds.Right) + 1, Math.Min(clip.Right, _rootBitmap!.Width));
-        var bottom = Math.Min((int)Math.Ceiling(deviceBounds.Bottom) + 1, Math.Min(clip.Bottom, _rootBitmap.Height));
-        var width = right - left;
-        var height = bottom - top;
-        if (width <= 0 || height <= 0)
+        var region = _pixels.WithinClip(_pixels.PixelsAround(_canvas.TotalMatrix.MapRect(localBounds)));
+        if (PagePixels.HasNoPixels(region))
             return true;
+        var (left, top, width, height) = (region.Left, region.Top, region.Width, region.Height);
         if ((long)width * height > _options.MaxPixelCount)
             return false;
 
@@ -185,16 +179,16 @@ internal partial class RenderContext
     /// value read back from the destination pixel. Engages only where the
     /// destination is known: in the child context of
     /// <see cref="TryRenderOverprintGroupIntoChildBitmap"/>, for an image its own
-    /// content stream paints (<c>_rootBitmap</c>), or where DeviceCMYK paint writes
-    /// the retained CMYK backdrop directly, outside a knockout group (#2253). Always
+    /// content stream paints, or where DeviceCMYK paint writes
+    /// the CMYK copy directly, outside a knockout group (#2253). Always
     /// with no soft mask, Normal blend and no image mask.
     /// </summary>
     private bool TryDrawProcessColorantImageWithOverprint(PdfStream imageStream, int width, int height, int bitsPerComponent)
     {
-        var intoCmykBackdrop = CanWriteDeviceCmykDirectly && !_deviceCmyk.IsInKnockoutGroup;
+        var intoCmykBackdrop = _pixels.WritesDirectly && !_pixels.IsInKnockoutGroup;
         var intoGroupBitmap = _imageOverprintReadsRootBitmap && _formXObjectDepth == _imageOverprintGroupDepth;
         if (!(intoCmykBackdrop || intoGroupBitmap) ||
-            _rootBitmap == null ||
+            _pixels.Bitmap is not { } page ||
             !CurrentFillOverprint ||
             CurrentBlendMode != SKBlendMode.SrcOver ||
             CurrentSoftMask != null ||
@@ -221,8 +215,8 @@ internal partial class RenderContext
         var clip = _canvas.DeviceClipBounds;
         var left = Math.Max((int)Math.Floor(deviceBounds.Left), Math.Max(clip.Left, 0));
         var top = Math.Max((int)Math.Floor(deviceBounds.Top), Math.Max(clip.Top, 0));
-        var right = Math.Min((int)Math.Ceiling(deviceBounds.Right), Math.Min(clip.Right, _rootBitmap.Width));
-        var bottom = Math.Min((int)Math.Ceiling(deviceBounds.Bottom), Math.Min(clip.Bottom, _rootBitmap.Height));
+        var right = Math.Min((int)Math.Ceiling(deviceBounds.Right), Math.Min(clip.Right, page.Width));
+        var bottom = Math.Min((int)Math.Ceiling(deviceBounds.Bottom), Math.Min(clip.Bottom, page.Height));
         if (right <= left || bottom <= top)
             return true;
 
@@ -243,60 +237,11 @@ internal partial class RenderContext
                 resamplePaint);
         }
 
-        if (intoCmykBackdrop)
-            SyncPageDeviceCmykBackdropBeforeRead(left, top, right, bottom); // #2250
-        _canvas.Flush();
-        var rootPixels = GetRootPixelSpan();
-        var rootRowBytes = _rootBitmap.RowBytes;
-        var outPixels = WritablePixels(resampled);
-        var outRowBytes = resampled.RowBytes;
-        var fillAlpha = Math.Clamp(CurrentFillAlpha, 0f, 1f);
-        Span<double> components = stackalloc double[4];
-        for (var y = top; y < bottom; y++)
-        {
-            for (var x = left; x < right; x++)
-            {
-                var outOffset = ((y - top) * outRowBytes) + ((x - left) * 4);
-                var coverageByte = outPixels[outOffset + 3];
-                if (coverageByte == 0)
-                    continue;
-
-                DeviceCmykColor backdrop;
-                if (intoCmykBackdrop)
-                {
-                    backdrop = _deviceCmyk.Backdrop!.Get(x, y);
-                }
-                else
-                {
-                    var rootOffset = (y * rootRowBytes) + (x * 4);
-                    var dstAlpha = rootPixels[rootOffset + 3];
-                    backdrop = dstAlpha == 0
-                        ? new DeviceCmykColor(0, 0, 0, 0)
-                        : RgbToDeviceCmyk(
-                            rootPixels[rootOffset] / (double)dstAlpha,
-                            rootPixels[rootOffset + 1] / (double)dstAlpha,
-                            rootPixels[rootOffset + 2] / (double)dstAlpha);
-                }
-                components[0] = backdrop.C;
-                components[1] = backdrop.M;
-                components[2] = backdrop.Y;
-                components[3] = backdrop.K;
-                for (var i = 0; i < channels.Length; i++)
-                    components[channels[i]] = outPixels[outOffset + i] / (double)coverageByte;
-
-                var merged = new DeviceCmykColor(components[0], components[1], components[2], components[3]);
-                var (r, g, b) = DeviceCmykToRgb(merged);
-                var coverage = coverageByte / 255.0 * fillAlpha;
-                // The loop's bounds already lie inside the device clip bounds, the
-                // limit CompositeImageIntoDeviceCmykBackdrop also keeps to.
-                if (intoCmykBackdrop)
-                    _deviceCmyk.Backdrop!.CompositeSourceOver(x, y, merged, coverage);
-                WritePremulRgba(outPixels, outOffset, ToByte(r), ToByte(g), ToByte(b), ToByte(coverage));
-            }
-        }
+        // The region lies inside the device clip bounds, the limit CompositeImage also keeps to.
+        _pixels.MergeTints(
+            resampled, new SKRectI(left, top, right, bottom), channels, Math.Clamp(CurrentFillAlpha, 0f, 1f), intoCmykBackdrop);
 
         // Drawn through the canvas so the clip in force (`re W n`) applies.
-        resampled.NotifyPixelsChanged();
         _canvas.Save();
         try
         {
@@ -385,7 +330,7 @@ internal partial class RenderContext
         }
 
         var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
-        var pixels = WritablePixels(bitmap);
+        var pixels = SkiaBitmapPixelBuffer.GetWritableSpan(bitmap);
         for (var y = 0; y < height; y++)
         {
             var bit = (long)y * rowBytes * 8;
@@ -406,9 +351,6 @@ internal partial class RenderContext
         bitmap.NotifyPixelsChanged();
         return bitmap;
     }
-
-    private static unsafe Span<byte> WritablePixels(SKBitmap bitmap)
-        => new((void*)bitmap.GetPixels(), bitmap.RowBytes * bitmap.Height);
 
     private static int ReadSample(ReadOnlySpan<byte> data, long bit, int bitsPerComponent)
     {

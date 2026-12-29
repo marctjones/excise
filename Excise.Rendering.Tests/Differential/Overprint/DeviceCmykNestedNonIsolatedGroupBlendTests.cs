@@ -17,7 +17,7 @@ namespace Excise.Rendering.Tests.Differential.Overprint;
 /// reconciles the current context's retained CMYK backdrop with what is
 /// actually in that context's bitmap, so the blend inside the child acts on the
 /// real backdrop. Until #1505 it always used the PAGE-flavoured sync
-/// (<c>SyncDeviceCmykBackdropFromRootBitmap</c>), which resolves partial alpha
+/// (<c>PagePixels.SyncPageCmyk</c>), which resolves partial alpha
 /// against paper. That is right on the page — a page starting in a DeviceCMYK
 /// group is cleared to the paper colour, so every pixel has alpha 255 — and
 /// wrong inside a #1395 child, whose group bitmap starts
@@ -83,7 +83,7 @@ public class DeviceCmykNestedNonIsolatedGroupBlendTests : IDisposable
         /// A DeviceCMYK axial shading through <c>sh</c> — issue13520's own shape.
         /// Shadings are painted by Skia as RGB and never touch the CMYK backdrop,
         /// so this row additionally depends on
-        /// <c>SyncDeviceCmykGroupBackdropFromGroupBitmap</c> folding them back in.
+        /// <c>PagePixels.SyncGroupCmyk</c> folding them back in.
         /// The RGB round trip moves the yellow component (0.1 to 0), which the
         /// tolerance absorbs and the 1.1 gap dwarfs.
         /// </summary>

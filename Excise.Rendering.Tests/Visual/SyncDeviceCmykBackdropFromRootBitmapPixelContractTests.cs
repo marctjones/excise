@@ -1,15 +1,16 @@
 using AwesomeAssertions;
+using Excise.Rendering.Transparency;
 using SkiaSharp;
 
 namespace Excise.Rendering.Tests.Visual;
 
 /// <summary>
 /// Pins the equivalences #1425/#1426's raw-span rewrite of
-/// <c>RenderContext.SyncDeviceCmykBackdropFromRootBitmap</c> depends on. The
+/// <c>PagePixels.SyncCmyk</c> depends on. The
 /// old code read <c>SKBitmap.GetPixel(x, y)</c> (straight/unpremultiplied
 /// RGB) for both its skip-threshold comparison and its backdrop-estimate
 /// formula; the new code reads the raw premultiplied bytes directly and
-/// recovers straight values via <see cref="RenderContext.UnpremultiplyChannel"/>.
+/// recovers straight values via <see cref="PremulPixels.Unpremultiply"/>.
 ///
 /// An earlier version of this fix tried to avoid unpremultiplying entirely
 /// by re-deriving the formula in premultiplied terms and premultiplying the
@@ -26,7 +27,7 @@ namespace Excise.Rendering.Tests.Visual;
 public sealed class SyncDeviceCmykBackdropFromRootBitmapPixelContractTests
 {
     [Fact]
-    public void UnpremultiplyChannel_MatchesGetPixel_ToWithinOneStep_ForAllAlphaValuePairs()
+    public void Unpremultiply_MatchesGetPixel_ToWithinOneStep_ForAllAlphaValuePairs()
     {
         using var bitmap = new SKBitmap(256, 1, SKColorType.Rgba8888, SKAlphaType.Premul);
         var maxDiff = 0;
@@ -42,7 +43,7 @@ public sealed class SyncDeviceCmykBackdropFromRootBitmapPixelContractTests
             {
                 var raw = rawPixels[value * 4];
                 var expected = bitmap.GetPixel(value, 0).Red;
-                var actual = RenderContext.UnpremultiplyChannel(raw, (byte)alpha);
+                var actual = PremulPixels.Unpremultiply(raw, (byte)alpha);
                 var diff = Math.Abs(actual - expected);
                 if (diff > 0)
                 {
@@ -55,7 +56,7 @@ public sealed class SyncDeviceCmykBackdropFromRootBitmapPixelContractTests
         // Measured baseline (2026-09-08): 322/65280 pairs differ, always by
         // exactly 1 -- Skia's own unpremultiply uses a different tie-break
         // than round(raw*255/alpha), not a fundamentally different result.
-        maxDiff.Should().BeLessThanOrEqualTo(1, "UnpremultiplyChannel must never diverge from GetPixel by more than one 8-bit step");
+        maxDiff.Should().BeLessThanOrEqualTo(1, "Unpremultiply must never diverge from GetPixel by more than one 8-bit step");
         mismatches.Should().BeLessThanOrEqualTo(400, "the measured mismatch count (322) should not regress substantially");
     }
 
@@ -64,7 +65,7 @@ public sealed class SyncDeviceCmykBackdropFromRootBitmapPixelContractTests
     {
         // The <= 12 skip-threshold check's straight-space comparison must
         // agree with the original GetPixel-based comparison for the actual
-        // fix (UnpremultiplyChannel-recovered straight values), across a
+        // fix (Unpremultiply-recovered straight values), across a
         // wide spread of rendered-pixel and retained-estimate combinations
         // (independent of each other -- the retained estimate comes from
         // the CMYK backdrop tracker, not from this pixel).
@@ -91,9 +92,9 @@ public sealed class SyncDeviceCmykBackdropFromRootBitmapPixelContractTests
             var oldSkip = oldSum <= 12;
 
             var rawAlpha = rawPixels[3];
-            var straightR = RenderContext.UnpremultiplyChannel(rawPixels[0], rawAlpha);
-            var straightG = RenderContext.UnpremultiplyChannel(rawPixels[1], rawAlpha);
-            var straightB = RenderContext.UnpremultiplyChannel(rawPixels[2], rawAlpha);
+            var straightR = PremulPixels.Unpremultiply(rawPixels[0], rawAlpha);
+            var straightG = PremulPixels.Unpremultiply(rawPixels[1], rawAlpha);
+            var straightB = PremulPixels.Unpremultiply(rawPixels[2], rawAlpha);
             var newSum = Math.Abs(straightR - retainedR) + Math.Abs(straightG - retainedG) + Math.Abs(straightB - retainedB);
             var newSkip = newSum <= 12;
 

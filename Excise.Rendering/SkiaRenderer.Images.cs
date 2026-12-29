@@ -10,7 +10,7 @@ namespace Excise.Rendering;
 /// Where the page's graphics state meets a picture: whether it is drawn at all, and under which soft mask,
 /// blend mode and DeviceCMYK backdrop. <see cref="ImagePainter"/> decodes and draws it.
 /// </summary>
-internal partial class RenderContext : IDeviceCmykImageTarget
+internal partial class RenderContext
 {
     // This context's picture code. Child contexts have their own, and share the render's resource scope.
     private readonly ImageColorSpaces _imageColorSpaces;
@@ -85,7 +85,7 @@ internal partial class RenderContext : IDeviceCmykImageTarget
             GoesStraightToPage: DrawsOnPageBitmap
                 && _type3ClipCollector == null
                 && CurrentSoftMask == null
-                && !CanWriteDeviceCmykDirectly);
+                && !_pixels.WritesDirectly);
         var bitmap = _images.Decode(image, state);
         if (bitmap == null)
         {
@@ -145,26 +145,14 @@ internal partial class RenderContext : IDeviceCmykImageTarget
         {
             drawImage();
         }
-        else if (CanWriteDeviceCmykDirectly)
+        else if (_pixels.WritesDirectly)
         {
             // On a DeviceCMYK page the image would also be composited
             // straight into the retained CMYK backdrop, around the mask
             // layer, and later CMYK paint would blend with the UNMASKED
             // image (#1395's escape). Contain it in the layer and fold the
             // masked result back into the backdrop afterwards.
-            var syncRegion = GetDeviceCmykSyncRegion(unit);
-            _deviceCmykDirectWriteSuppression++;
-            try
-            {
-                RenderWithCurrentSoftMask(drawImage, paint, unit);
-            }
-            finally
-            {
-                _deviceCmykDirectWriteSuppression--;
-            }
-
-            if (syncRegion is { } region)
-                SyncDeviceCmykBackdropForThisBitmap(region.Left, region.Top, region.Width, region.Height);
+            _pixels.DrawContained(unit, () => RenderWithCurrentSoftMask(drawImage, paint, unit));
         }
         else
         {
@@ -195,95 +183,6 @@ internal partial class RenderContext : IDeviceCmykImageTarget
         PhotoReport.Add(
             sink, PageInDevice, _canvas, imageStream, bitsPerComponent, bitmap,
             mayBePart: bitmap != null && _images.MayDecodeOnlyBandPixels(imageStream, state));
-    }
-
-    bool IDeviceCmykImageTarget.WritesDirectly => CanWriteDeviceCmykDirectly;
-
-    void IDeviceCmykImageTarget.CompositeImage(SKBitmap image, int imageWidth, int imageHeight, SKPaint imagePaint)
-    {
-        if (!CanWriteDeviceCmykDirectly ||
-            image.Width <= 0 ||
-            image.Height <= 0 ||
-            imageWidth <= 0 ||
-            imageHeight <= 0)
-        {
-            return;
-        }
-
-        var imageBounds = new SKRect(0, 0, imageWidth, imageHeight);
-        var matrix = _canvas.TotalMatrix;
-        var deviceBounds = MapRect(matrix, imageBounds);
-        var clipBounds = _canvas.LocalClipBounds;
-        if (clipBounds.Width > 0 && clipBounds.Height > 0)
-        {
-            var deviceClip = MapRect(matrix, clipBounds);
-            deviceBounds.Intersect(deviceClip);
-            if (deviceBounds.Width <= 0 || deviceBounds.Height <= 0)
-                return;
-        }
-
-        var left = Math.Clamp((int)Math.Floor(deviceBounds.Left) - 1, 0, _rootBitmap.Width);
-        var top = Math.Clamp((int)Math.Floor(deviceBounds.Top) - 1, 0, _rootBitmap.Height);
-        var right = Math.Clamp((int)Math.Ceiling(deviceBounds.Right) + 1, 0, _rootBitmap.Width);
-        var bottom = Math.Clamp((int)Math.Ceiling(deviceBounds.Bottom) + 1, 0, _rootBitmap.Height);
-        if (right <= left || bottom <= top)
-            return;
-
-        if (!TryInvertAffine(matrix, out var inverse))
-            return;
-
-        // #2250. The image itself is already in the bitmap (drawn just before
-        // this call), so the sync covers only what was there before it plus the
-        // image; the composite below then overwrites the image's own pixels.
-        SyncPageDeviceCmykBackdropBeforeRead(left, top, right, bottom);
-
-        var paintAlpha = imagePaint.Color.Alpha / 255.0;
-        var isNormalBlend = imagePaint.BlendMode == SKBlendMode.SrcOver;
-        PdfSeparableBlendMode blend = default;
-        if (!isNormalBlend && !TryMapSkiaBlendToPdfBlend(imagePaint.BlendMode, out blend))
-            return;
-
-        for (var y = top; y < bottom; y++)
-        {
-            for (var x = left; x < right; x++)
-            {
-                var sourcePoint = MapPoint(inverse, x + 0.5f, y + 0.5f);
-                if (sourcePoint.X < imageBounds.Left ||
-                    sourcePoint.X >= imageBounds.Right ||
-                    sourcePoint.Y < imageBounds.Top ||
-                    sourcePoint.Y >= imageBounds.Bottom)
-                {
-                    continue;
-                }
-
-                var sourceX = Math.Clamp(
-                    (int)((sourcePoint.X - imageBounds.Left) * image.Width / imageBounds.Width),
-                    0,
-                    image.Width - 1);
-                var sourceY = Math.Clamp(
-                    (int)((sourcePoint.Y - imageBounds.Top) * image.Height / imageBounds.Height),
-                    0,
-                    image.Height - 1);
-                var pixel = image.GetPixel(sourceX, sourceY);
-                var alpha = (pixel.Alpha / 255.0) * paintAlpha;
-                if (alpha <= 0)
-                    continue;
-
-                var source = RgbToDeviceCmyk(
-                    pixel.Red / 255.0,
-                    pixel.Green / 255.0,
-                    pixel.Blue / 255.0);
-                var backdrop = _deviceCmyk.Backdrop!.Get(x, y);
-                var blended = isNormalBlend
-                    ? source
-                    : BlendDeviceCmykWithBackdropAlpha(
-                        backdrop,
-                        source,
-                        blend,
-                        _deviceCmyk.Backdrop!.GetAlpha(x, y));
-                _deviceCmyk.Backdrop!.CompositeSourceOver(x, y, blended, alpha);
-            }
-        }
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Excise.Rendering.Transparency;
 using SkiaSharp;
 
 namespace Excise.Rendering.Tests.Visual;
@@ -9,7 +10,7 @@ namespace Excise.Rendering.Tests.Visual;
 /// RenderContext.TryPaintDeviceCmykBlendPath replaced per-pixel
 /// SKBitmap.GetPixel/SetPixel P/Invokes with raw span access over
 /// premultiplied Rgba8888 pixels; that is only sound while:
-///   1. RenderContext.WritePremulRgba stores exactly the bytes
+///   1. PremulPixels.Write stores exactly the bytes
 ///      SKBitmap.SetPixel would store, and
 ///   2. the raw alpha byte equals GetPixel(x, y).Alpha.
 /// If a SkiaSharp upgrade ever changes either contract, these tests fail
@@ -19,7 +20,7 @@ namespace Excise.Rendering.Tests.Visual;
 public sealed class DeviceCmykBlendPixelContractTests
 {
     [Fact]
-    public void WritePremulRgba_MatchesSetPixel_ForAllAlphaChannelPairs()
+    public void Write_MatchesSetPixel_ForAllAlphaChannelPairs()
     {
         using var bitmap = new SKBitmap(256, 1, SKColorType.Rgba8888, SKAlphaType.Premul);
         var expected = new byte[256 * 4];
@@ -33,12 +34,12 @@ public sealed class DeviceCmykBlendPixelContractTests
 
             for (var value = 0; value <= 255; value++)
             {
-                RenderContext.WritePremulRgba(
+                PremulPixels.Write(
                     actual, value * 4, (byte)value, (byte)value, (byte)value, (byte)alpha);
             }
 
             actual.Should().Equal(expected,
-                $"WritePremulRgba must store exactly what SKBitmap.SetPixel stores (alpha={alpha})");
+                $"PremulPixels.Write must store exactly what SKBitmap.SetPixel stores (alpha={alpha})");
         }
     }
 
