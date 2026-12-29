@@ -7,7 +7,7 @@ namespace Excise.XfaJavaScript.Tests;
 
 /// <summary>
 /// Check suite for #2754: the parts left out stay unimplemented.
-/// A script that starts running a date or a reach outside the process fails here.
+/// A script that starts running a reach outside the process fails here.
 /// </summary>
 public class JsCheckSuiteTests
 {
@@ -83,20 +83,20 @@ public class JsCheckSuiteTests
     public void TheCheckSuite_CoversTheUnwantedParts()
     {
         JsSuite.NotImplemented.Should().NotBeEmpty();
-        JsSuite.NotImplemented.Select(r => r.Name).Should().Contain(["function", "date"]);
+        JsSuite.NotImplemented.Select(r => r.Name).Should().Contain(["function", "JSON"]);
         JsSuite.OutsideReach.Should().NotBeEmpty();
         JsSuite.NotImplemented.Select(r => r.Source).Should().OnlyHaveUniqueItems();
     }
 
     [Fact]
-    public void NodeStillRunsADate_AndTheLibraryDoesNot()
+    public void NodeStillReadsJson_AndTheLibraryDoesNot()
     {
         JsNodeOracle.Require();
-        const string date = "new Date(0).getTime()";
-        JsNodeOracle.EvalJson(date).Should().Be("0", "the control is a real date in another engine");
-        var outcome = JsEngine.Run(date);
+        const string json = "JSON.parse('0')";
+        JsNodeOracle.EvalJson(json).Should().Be("0", "the control is real JSON in another engine");
+        var outcome = JsEngine.Run(json);
         outcome.Ran.Should().BeFalse();
-        outcome.Reason.Should().Contain("date");
+        outcome.Reason.Should().Contain("JSON");
     }
 
     [Fact]

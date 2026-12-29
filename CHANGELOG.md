@@ -14,7 +14,8 @@ semantic versioning.
   - Loops and functions run, and so do the functions a form keeps for all its scripts. A loop that comes back to exactly the state it was in before would never end, so it is stopped at once. Other scripts are stopped after too many rounds, too much memory or too much time. Excise undoes what the script changed and says which of these it was, and for a loop on which line.
   - Text patterns (regular expressions) run, for checks such as a postal code or an email address. Excise has its own matcher, so a pattern that would take almost forever is stopped like any other script.
   - Scripts that check each letter as you type run when you finish the entry. When the form lets only digits through, for example, the other characters are taken out then, and a notice says so.
-  - Not every script runs yet. Those that use dates don't, buttons don't work, and scripts can't add rows. Excise names a script that did not run after an entry.
+  - Dates work, for checks such as "not after today". They read this computer's clock and time zone and nothing else.
+  - Not every script runs yet. Buttons don't work, and scripts can't add rows. Excise names a script that did not run after an entry.
 - **Signed .p7m files open.** They are common in Italy: a signature wrapped around a document, usually a PDF. Excise shows the PDF, and says who signed it and whether it has changed, as for a signed PDF.
   - It reads binary and base64 files, several signers, and signed files inside each other. Signatures in the PDF itself are listed too.
   - The .p7m file is never changed. Save makes a PDF without the signature around it, and says so.

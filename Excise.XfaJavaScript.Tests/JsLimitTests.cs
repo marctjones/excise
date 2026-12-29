@@ -120,11 +120,11 @@ public class JsLimitTests
     [Fact]
     public void ALeftOutPartInAFunction_StopsTheScriptOnlyWhenReached()
     {
-        const string today = "function today() { return new Date(); } ";
-        JsEngine.Run(today + "1 + 1").Value.Should().Be(2d);
-        var outcome = JsEngine.Run(today + "today()");
+        const string left = "function left() { return eval('1'); } ";
+        JsEngine.Run(left + "1 + 1").Value.Should().Be(2d);
+        var outcome = JsEngine.Run(left + "left()");
         outcome.Status.Should().Be(JsStatus.Stopped);
-        outcome.Reason.Should().Contain("date");
+        outcome.Reason.Should().Contain("function from text");
         outcome.Limit.Should().Be(JsLimit.None);
         JsEngine.Run("function send() { var x = <a><b c='1'/>text</a>; return x; } 1 < 2").Value.Should().Be(true);
         JsEngine.Run("var x = <a>text</a>;").Status.Should().Be(JsStatus.Refused);

@@ -31,8 +31,14 @@ internal sealed class JsInterpreter
                 if (regExp.KeptIndex != null) _members!.Changed.Add(regExp);
             },
         };
-        _globals = new JsGlobals(_convert, budget, patterns);
-        _members = new JsMembers(_convert, budget, _globals, patterns) { Open = OpenLibrary };
+        var dates = new JsDateMethods(_convert, budget);
+        _convert.DateText = time =>
+        {
+            budget.ReserveString(40);
+            return dates.Text(time);
+        };
+        _globals = new JsGlobals(_convert, budget, patterns, dates);
+        _members = new JsMembers(_convert, budget, _globals, patterns, dates) { Open = OpenLibrary };
         _libraries = new JsLibraries(budget, _members.Changed);
     }
 
@@ -389,8 +395,8 @@ internal sealed class JsInterpreter
         {
             case "+":
                 {
-                    left = _convert.ToPrimitive(left);
-                    right = _convert.ToPrimitive(right);
+                    left = _convert.ToOperand(left);
+                    right = _convert.ToOperand(right);
                     if (left is not string && right is not string) return _convert.ToNumber(left) + _convert.ToNumber(right);
                     var a = _convert.ToText(left);
                     var b = _convert.ToText(right);
@@ -461,6 +467,8 @@ internal sealed class JsInterpreter
     {
         var callee = Eval(n.Callee);
         var args = EvalAll(n.Arguments);
+        // The form's own "Date" can't be made anew, so this is JavaScript's.
+        if (n.Callee is JsName { Name: "Date" } && callee is (JsLibrary or IJsObject)) JsGlobals.TryGet("Date", out callee);
         if (callee is JsClosure) throw new JsRefuseException("new with a function of the script");
         if (callee is JsFunctionValue function) return _globals.Construct(function, args);
         if (callee is IJsObject) _budget.HostUses++;
@@ -543,8 +551,16 @@ internal sealed class JsInterpreter
             JsMembers.Known(value, name, scope.Library);
             return true;
         }
+        // Real forms have a script or a field of their own called Date, and use it by that name.
+        if (name == "Date" && TryReadHost(name, out value)) return true;
         if (JsGlobals.TryGet(name, out value)) return true;
         if (JsGlobals.IsLeftOut(name)) throw new JsRefuseException(name);
+        return TryReadHost(name, out value);
+    }
+
+    private bool TryReadHost(string name, out object? value)
+    {
+        value = null;
         if (_host == null) return false;
         _budget.HostUses++;
         if (!(_scope.Library is { } library ? _host.TryGetGlobal(name, library, out value) : _host.TryGetGlobal(name, out value))) return false;

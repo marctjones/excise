@@ -1,7 +1,7 @@
 namespace Excise.XfaJavaScript;
 
 /// <summary>Reads, writes and calls the members of any value.</summary>
-internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals globals, JsPatternMethods patterns)
+internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals globals, JsPatternMethods patterns, JsDateMethods dates)
 {
     private readonly JsStringMethods _strings = new(convert, budget, patterns);
     private readonly JsArrayMethods _arrays = new(convert, budget);
@@ -108,7 +108,7 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
 
     private void Change(object container)
     {
-        if (container is JsArrayValue { Kept: true } or JsPlainObject { Kept: true }) Changed.Add(container);
+        if (container is JsArrayValue { Kept: true } or JsPlainObject { Kept: true } or JsDateValue { Kept: true }) Changed.Add(container);
     }
 
     /// <summary>The names <c>for (name in target)</c> goes through.</summary>
@@ -175,6 +175,7 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
             JsArrayValue array => CallArray(array, name, args),
             double d => CallNumber(d, name, args),
             JsRegExp regExp => patterns.Call(regExp, name, args.Count > 0 ? args[0] : JsUndefined.Value),
+            JsDateValue date => CallDate(date, name, args),
             JsErrorValue error when name == "toString" => convert.ErrorText(error),
             _ when name == "valueOf" => target,
             _ => convert.ToText(target),
@@ -193,6 +194,12 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
     {
         if (name is "push" or "unshift" or "pop" or "shift" or "reverse" or "splice" or "sort") Change(array);
         return _arrays.Call(array, name, args);
+    }
+
+    private object? CallDate(JsDateValue date, string name, IReadOnlyList<object?> args)
+    {
+        if (JsDateMethods.Changes(name)) Change(date);
+        return dates.Call(date, name, args);
     }
 
     private bool HasHost(IJsObject host, string name)
@@ -233,6 +240,7 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
                 or "toSpliced" or "values" or "with"),
             double => ("Number", name is "toFixed" or "toString" or "valueOf", name is "toExponential" or "toPrecision"),
             JsRegExp => ("RegExp", JsPatternMethods.Has(name), name is "compile"),
+            JsDateValue => ("Date", JsDateMethods.Has(name), name is "toLocaleDateString" or "toLocaleTimeString"),
             _ => ("Object", name is "toString" or "valueOf", false),
         };
         if (has || name == "hasOwnProperty") return new JsFunctionValue(MethodOwner, name);

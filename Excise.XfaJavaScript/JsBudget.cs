@@ -18,6 +18,9 @@ internal sealed class JsBudget(JsLimits limits, CancellationToken cancellation)
     /// <summary>How often the script has asked the host for something, or told it.</summary>
     public long HostUses { get; set; }
 
+    /// <summary>How often the script has read the clock.</summary>
+    public long ClockReads { get; set; }
+
     /// <summary>Work of the library on something large, such as a search through a long text: a step for each 256.</summary>
     public void Work(int size)
     {

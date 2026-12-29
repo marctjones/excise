@@ -23,7 +23,7 @@ internal sealed class JsLibraries(JsBudget budget, HashSet<object> changed)
         {
             scope = new JsScope(null) { Library = library };
             _open[library] = new Opened(scope, []);   // it may name itself
-            var uses = budget.HostUses;
+            var uses = budget.HostUses + budget.ClockReads;
             try
             {
                 start(library, scope);
@@ -39,7 +39,7 @@ internal sealed class JsLibraries(JsBudget budget, HashSet<object> changed)
                 throw IsBroken(library);
             }
             foreach (var value in JsReach.From(scope, border: null!)) Keep(value);
-            Recall(library, scope, askedHost: budget.HostUses != uses);
+            Recall(library, scope, askedHost: budget.HostUses + budget.ClockReads != uses);
         }
         _open[library] = new Opened(scope, new Dictionary<string, object?>(scope.Variables, StringComparer.Ordinal));
         return scope;
@@ -60,9 +60,9 @@ internal sealed class JsLibraries(JsBudget budget, HashSet<object> changed)
             }
             var memory = library.Memory!.ToBuilder();
             foreach (var (name, value) in written)
-                memory[name] = JsConvert.IsPrimitive(value) ? value : JsLibrary.Forgotten;
+                memory[name] = Remembered(value);
             foreach (var (name, value) in scope.Variables)
-                if (JsReach.IsContainer(value) && JsReach.From(value, border: scope).Overlaps(changed)) memory[name] = JsLibrary.Forgotten;
+                if (JsReach.IsContainer(value) && JsReach.From(value, border: scope).Overlaps(changed)) memory[name] = Remembered(value);
             library.Memory = memory.ToImmutable();
             library.Ready = null;
         }
@@ -82,14 +82,18 @@ internal sealed class JsLibraries(JsBudget budget, HashSet<object> changed)
     {
         if (library.Memory != null)
         {
-            foreach (var (name, value) in library.Memory) scope.Variables[name] = value;
+            foreach (var (name, value) in library.Memory) scope.Variables[name] = value is JsDateValue date ? new JsDateValue(date.Time) { Kept = true } : value;
             return;
         }
         library.Memory = askedHost
             ? scope.Variables.Where(v => v.Value is not (JsClosure or JsFunctionValue))
-                .ToImmutableDictionary(v => v.Key, v => JsConvert.IsPrimitive(v.Value) ? v.Value : JsLibrary.Forgotten)
+                .ToImmutableDictionary(v => v.Key, v => Remembered(v.Value))
             : ImmutableDictionary<string, object?>.Empty;
     }
+
+    /// <summary>What stays of a value for the next script. A date is a number to a script that reads it, so a copy stays.</summary>
+    private static object? Remembered(object? value) => value is JsDateValue date ? new JsDateValue(date.Time)
+        : JsConvert.IsPrimitive(value) ? value : JsLibrary.Forgotten;
 
     private static bool IsSame(object? a, object? b) => ReferenceEquals(a, b)
         || (JsConvert.IsPrimitive(a) && JsConvert.IsPrimitive(b) && Equals(a, b));
@@ -101,6 +105,7 @@ internal sealed class JsLibraries(JsBudget budget, HashSet<object> changed)
             case JsScope scope: scope.Kept = true; break;
             case JsArrayValue array: array.Kept = true; break;
             case JsPlainObject plain: plain.Kept = true; break;
+            case JsDateValue date: date.Kept = true; break;
             case JsRegExp regExp: regExp.KeptIndex = regExp.LastIndex; break;
         }
     }

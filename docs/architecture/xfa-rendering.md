@@ -257,6 +257,11 @@ named below), not to this page.
       back to in place of calls inside each other. Each step counts toward the script's limits, and at most a million ways are kept, so
       `/^(a+)+$/` on 40 letters ends as "too long". .NET's `Regex` is not used: only a clock stops it, it can't be
       charged for memory, and its loops, groups and letter cases differ from JavaScript's.
+    - *Dates.* A form's own script or field called `Date` comes before JavaScript's, as two of the collected forms need; `new Date` is always
+      JavaScript's. `JsCalendar` does the arithmetic of ECMAScript 5.1 itself; the clock and the time zone come from `JsLimits.Clock`.
+      The methods that write a date in the computer's language are left out, and a text that JavaScript engines read differently as a date, such as
+      `1/2/20`, ends the script. Acrobat's `util.scand` and `util.printd` are left out too: how they read what doesn't fit their pattern is not
+      documented. A loop that has read the clock since it was last compared doesn't count as repeating itself.
     - *Endless loops.* Each loop counts its rounds and each function its calls (`JsLimits`). After 1,000 rounds a loop is
       also compared with an earlier round, saved again each time the count doubles (Brent's method). When all it can reach is the same,
       the form included, it can never end and is stopped. The whole state is compared, not a hash, so a loop that would end is

@@ -128,6 +128,32 @@ public class XfaJavaScriptTests
         document.XfaFillSession!.LastCheckProblems.Should().BeEmpty();
     }
 
+    /// <summary>The check of a real form: is the date entered after today? It gives <c>true</c> or <c>false</c> as its last value.</summary>
+    [Theory]
+    [InlineData("2001-02-03", 0)]
+    [InlineData("2999-02-03", 1)]
+    public void ADateCheck_KnowsToday(string entered, int problems)
+    {
+        using var document = Form(TextField("A", 1, $"<validate><message><text name=\"scriptTest\">After today</text></message>{Js("""
+            var parts = this.rawValue.split("-"), now = new Date(), month = String(now.getMonth() + 1), day = String(now.getDate());
+            if (month.length == 1) { month = "0" + month; }
+            if (day.length == 1) { day = "0" + day; }
+            if (parts[0] + parts[1] + parts[2] > now.getFullYear() + "" + month + "" + day) { false; } else { true; }
+            """)}</validate>"));
+        Set(document, "A", entered);
+        document.XfaFillSession!.TakeNewScriptProblems().Should().BeEmpty();
+        document.XfaFillSession!.LastCheckProblems.Should().HaveCount(problems);
+    }
+
+    [Fact]
+    public void ADateItself_IsNoValueForAField()
+    {
+        using var document = Form(TextField("A", 1, On("exit", "B.rawValue = new Date(0);")) + TextField("B", 2));
+        Set(document, "A", "x");
+        document.XfaFillSession!.TakeNewScriptProblems().Should().ContainSingle().Which.Should().Contain("date");
+        Stored(document, "B").Should().BeEmpty();
+    }
+
     [Fact]
     public void AMessage_IsToldOnce_AndAQuestionEndsTheScript()
     {

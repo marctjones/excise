@@ -78,8 +78,8 @@ public class JsEngineTests
     [Theory]
     [InlineData("for (var k of [1]) {}", "for of")]
     [InlineData("var f = () => 1;", "function")]
-    [InlineData("new Date()", "date")]
-    [InlineData("Date.now()", "date")]
+    [InlineData("eval('1')", "function from text")]
+    [InlineData("JSON", "JSON")]
     public void UnsupportedConstructs_AreRefusedAndNamed(string source, string name)
     {
         var outcome = Run(source);
@@ -92,9 +92,9 @@ public class JsEngineTests
     public void ARefusedScript_DoesNotRun()
     {
         var box = new Box { ["rawValue"] = "keep" };
-        var outcome = Run("this.rawValue = 'changed'; new Date();", new Host(box));
+        var outcome = Run("this.rawValue = 'changed'; eval('1');", new Host(box));
         outcome.Ran.Should().BeFalse();
-        outcome.Reason.Should().Contain("date");
+        outcome.Reason.Should().Contain("function from text");
         box["rawValue"].Should().Be("keep");
     }
 

@@ -12,6 +12,7 @@ internal struct JsLoopWatch(string place, JsBudget budget)
     private JsState? _state;
     private object? _hostState;
     private long _hostUses;
+    private long _clockReads;
     private long _stepsSeen;
     private long _allowed;
 
@@ -28,7 +29,9 @@ internal struct JsLoopWatch(string place, JsBudget budget)
         _stepsSeen = budget.Steps;
         if (_state != null && _allowed >= 0)
         {
-            var same = _state.IsNow(roots(), out var cost) && IsHostSame(host);
+            // The clock never says the same twice, so a loop that waits for it does not repeat itself.
+            var cost = 0;
+            var same = budget.ClockReads == _clockReads && _state.IsNow(roots(), out cost) && IsHostSame(host);
             _allowed -= cost;
             if (same) throw new JsRefuseException($"the loop on {place} repeats itself and would never end", JsLimit.Repeats);
         }
@@ -38,6 +41,7 @@ internal struct JsLoopWatch(string place, JsBudget budget)
             _state = JsState.Capture(roots());
             _hostState = host?.CaptureState();
             _hostUses = budget.HostUses;
+            _clockReads = budget.ClockReads;
         }
     }
 

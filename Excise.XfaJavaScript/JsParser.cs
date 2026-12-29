@@ -778,7 +778,6 @@ internal sealed class JsParser
 
     private static string? LeftOutName(string name) => name switch
     {
-        "Date" => "date",
         "eval" or "Function" => "function from text",
         "arguments" => "arguments",
         _ => null,

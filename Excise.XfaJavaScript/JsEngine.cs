@@ -1,9 +1,9 @@
 namespace Excise.XfaJavaScript;
 
 /// <summary>
-/// JavaScript for XFA forms (#2754): expressions, conditions, loops and functions. A script that uses a date
-/// or another part left out is refused and named, and is not run; inside a function, it is stopped
-/// when it gets there. Nothing in this library opens a file, uses the network or talks to the computer.
+/// JavaScript for XFA forms (#2754): expressions, conditions, loops and functions. A script that uses
+/// a part left out is refused and named, and is not run; inside a function, it is stopped
+/// when it gets there. Nothing in this library opens a file, uses the network or talks to the computer; dates read its clock and time zone.
 /// </summary>
 public static class JsEngine
 {

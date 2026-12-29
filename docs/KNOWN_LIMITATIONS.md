@@ -15,8 +15,8 @@ release notes:
   but some still break pages or place fields differently, so verify the complete
   form in Adobe Acrobat Reader or Firefox. When Excise knows that the layout left
   something out, or a calculation failed, the notice says the form may be
-  incomplete. Its JavaScript runs in part: scripts that use dates
-  do not, nor do button scripts, and scripts can't add sections. What
+  incomplete. Its JavaScript runs in part: button scripts
+  do not run, and scripts can't add sections. What
   those compute does not update, and a script that fails after an entry is named. When scripts add sections as the form opens, or nearly all of its
   fields are locked, the notice says it can't be completed here (#2640). A form
   that takes longer than 15 seconds to lay out is not shown, and the notice says

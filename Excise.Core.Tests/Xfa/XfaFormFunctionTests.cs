@@ -63,11 +63,20 @@ public class XfaFormFunctionTests
     }
 
     [Fact]
+    public void AFormsOwnScriptOrField_CalledDate_IsFoundByItsName_AndNewDateStillWorks()
+    {
+        using var own = Form(Library("Date", "function check(v) { return v + new Date(2020, 0, 1).getFullYear(); }") + TextField("A", 1, Calculate("Date.check('in ')")));
+        Value(own, "A").Should().Be("in 2020");
+        using var field = Form(TextField("Date", 1) + TextField("A", 2, Calculate("Date.rawValue + new Date(2020, 0, 1).getFullYear()")), "<Date>in </Date>");
+        Value(field, "A").Should().Be("in 2020");
+    }
+
+    [Fact]
     public void ALibraryThatDoesNotRun_IsNamedByTheScriptThatUsesIt()
     {
-        using var document = Open(Pdf(Library("Dates", "function year() { return new Date().getFullYear(); } function one() { return 1; }")
+        using var document = Open(Pdf(Library("Dates", "function year() { return new Date(2020, 1, 1).toLocaleDateString(); } function one() { return 1; }")
             + TextField("Year", 1, Calculate("Dates.year()")) + TextField("One", 2, Calculate("Dates.one()"))), out var result);
-        result.ScriptFailures.Should().ContainSingle().Which.Should().Contain("'Year'").And.Contain("date");
+        result.ScriptFailures.Should().ContainSingle().Which.Should().Contain("'Year'").And.Contain("toLocaleDateString");
         Value(document, "One").Should().Be("1");
     }
 

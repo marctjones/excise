@@ -12,11 +12,12 @@ The language is ECMAScript 5.1 without the parts below:
 - `for`, `for in`, `while`, `do`, functions, closures and recursion.
 - `var`, `if`/`else`, `switch`, `try`/`catch`/`finally`, `throw`, and every operator except `instanceof` and `delete`.
 - Regular expressions, with `test`, `exec`, `match`, `search`, `replace` and `split`. In `replace` a function can give the new text.
+- `Date` with all its methods but the ones that depend on the computer's language. It reads the clock and the time zone (`JsLimits.Clock`).
 - The other string, array and number methods that take no function.
 - `Math` without the functions whose last digit differs between operating systems, and without `random`.
 - Host objects, their methods, and `new` of a host constructor.
 
-Left out, and named when a script uses them: dates, patterns that look behind or name a group, labels, `arguments`, `new` with a function of the script,
+Left out, and named when a script uses them: `toLocaleDateString` and its like, patterns that look behind or name a group, labels, `arguments`, `new` with a function of the script,
 functions inside a block, methods that take a function, and everything newer than ES 5.1. Outside a function they
 refuse the script before its first line. Inside one they stop it when it gets there, because
 real forms keep many functions together and use few.
@@ -42,4 +43,4 @@ which bound it was. `JsPatternMatcher` counts each step of a match, so a pattern
 ## Tests
 
 `Excise.XfaJavaScript.Tests` checks the value of each script in its table against Node, runs the scripts of the
-collected XFA forms when they are in `test-pdfs/`, and fails if a date, or a reach outside the process starts running.
+collected XFA forms when they are in `test-pdfs/`, and fails if a reach outside the process starts running.

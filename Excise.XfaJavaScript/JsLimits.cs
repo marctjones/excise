@@ -38,6 +38,9 @@ public sealed class JsLimits
 
     /// <summary>Longest run. Time inside one host call counts but cannot be interrupted.</summary>
     public TimeSpan TimeLimit { get; init; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>The clock and time zone a script's dates go by.</summary>
+    public TimeProvider Clock { get; init; } = TimeProvider.System;
 }
 
 /// <summary>Which bound ended a script.</summary>

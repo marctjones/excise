@@ -85,6 +85,8 @@ internal sealed class JsState
                     return Tell(boxed.Value);
                 case JsRegExp regExp:
                     return Tell(regExp.LastIndex);
+                case JsDateValue date:
+                    return Tell(date.Time);
                 case JsPlainObject plain:
                     return TellNamed(plain);
                 case JsArrayValue array:
@@ -111,7 +113,7 @@ internal sealed class JsState
 internal static class JsReach
 {
     public static bool IsContainer(object? value) =>
-        value is JsScope or JsClosure or JsBoxedValue or JsPlainObject or JsArrayValue or JsRegExp;
+        value is JsScope or JsClosure or JsBoxedValue or JsPlainObject or JsArrayValue or JsRegExp or JsDateValue;
 
     /// <summary>Every object <paramref name="start"/> leads to, itself included, without going into <paramref name="border"/>.</summary>
     public static HashSet<object> From(object? start, JsScope border)
