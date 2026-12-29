@@ -135,9 +135,15 @@ internal sealed class XfaPdfWriter
         mediaBox.Add(height);
         dict["MediaBox"] = mediaBox;
         dict["Resources"] = new PdfDictionary();
-        foreach (var key in new[] { "Contents", "CropBox", "BleedBox", "TrimBox", "ArtBox", "Group", "Thumb" })
-            dict.Remove(key);
+        Clear(page);
         return page;
+    }
+
+    /// <summary>Take off a page what a new layout never writes, and its old content.</summary>
+    internal static void Clear(PdfPage page)
+    {
+        foreach (var key in new[] { "Contents", "CropBox", "BleedBox", "TrimBox", "ArtBox", "Group", "Thumb" })
+            page.Dictionary.Remove(key);
     }
 
     /// <summary>

@@ -6,8 +6,8 @@ namespace Excise.Core.Xfa;
 /// <summary>
 /// One change to a dynamic XFA form worked out beside the document (#2754), so that its scripts, calculations
 /// and layout can take their time while the window stays in use. Three steps: a constructor method copies the
-/// form's data, on the thread that owns the document; <see cref="Run"/> does the work on the copy, on any
-/// thread; <see cref="Apply"/> puts the finished data and pages in the document, on the owning thread again.
+/// form's data, on the thread that owns the document; <see cref="Run"/> does the work on the copy, and writes the
+/// pages there too (#2925), on any thread; <see cref="Apply"/> puts the finished data and pages in the document, on the owning thread again.
 /// Until then the document is as it was, so nothing half done can be saved, and work that is dropped needs no undo.
 /// </summary>
 /// <remarks>The change is made by the code that makes it on a document: only what it works on differs.</remarks>
@@ -23,6 +23,12 @@ internal sealed class XfaFormWork
     private readonly PdfObject? _copyXfa;
     private readonly Action<PdfDocument, XfaFillSession, CancellationToken> _change;
     private XfaFillSession? _worked;
+
+    /// <summary>The copy has the document's pages, without what is on them.</summary>
+    private readonly bool _hasPages;
+
+    /// <summary>The first number of the objects that writing the pages added to the copy; null when it didn't.</summary>
+    private int? _firstWritten;
 
     private XfaFormWork(PdfDocument document, Action<PdfDocument, XfaFillSession, CancellationToken> change, XfaDataSnapshot? from = null)
     {
@@ -54,6 +60,7 @@ internal sealed class XfaFormWork
         if (_copyXfa != null)
             _copyForm["XFA"] = _copyXfa;
         _copy.Catalog["AcroForm"] = _copyForm;
+        _hasPages = PdfXfaLayout.StandIn(document, _copy);
     }
 
     private IReadOnlyDictionary<string, string> Presence { get; }
@@ -122,7 +129,23 @@ internal sealed class XfaFormWork
             return;
         }
         cancellation.ThrowIfCancellationRequested();
+        if (_hasPages && !worked.Unchanged && _facts is { Computed: { } computed, Report: { } report })
+            WriteBeside(worked, computed, report, cancellation);
         _worked = worked;
+    }
+
+    private void WriteBeside(XfaFillSession worked, PdfXfaLayout.Computed computed, XfaReport report, CancellationToken cancellation)
+    {
+        int first = _copy.NextFreeObjectNumber;
+        try
+        {
+            PdfXfaLayout.WritePages(_copy, worked, computed, report, new XfaBudget(_session.Options.TimeLimit, cancellation));
+            _firstWritten = first;
+        }
+        catch (InvalidOperationException)
+        {
+            // Apply writes them on the document, and says why when it can't.
+        }
     }
 
     /// <summary>
@@ -145,6 +168,15 @@ internal sealed class XfaFormWork
         if (PdfXfaLayout.PagesProblem(_document) is { } problem)
             throw new InvalidOperationException($"the form cannot be laid out again: {problem}");
 
+        if (_firstWritten is { } first && PdfXfaLayout.TakePages(_document, _copy, first))
+        {
+            PutPackets();
+            foreach (var note in _facts.Report!.Notes)
+                _session.Note(note);
+            _session.Update(worked.Form, worked.Fields);
+            return Done(worked);
+        }
+
         PutPackets();
         var shown = _session.Presence;
         _session.Presence = worked.Presence;
@@ -161,6 +193,11 @@ internal sealed class XfaFormWork
         }
         foreach (var note in notes)
             _session.Note(note);
+        return Done(worked);
+    }
+
+    private XfaFillChange Done(XfaFillSession worked)
+    {
         _session.Adopt(worked);
         var change = new XfaFillChange(_start, XfaDynamicFill.CaptureData(_document));
         _session.LastChange = worked.LastChange == null ? null : change;

@@ -167,6 +167,30 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         return new PdfReference(next, 0);
     }
 
+    /// <summary>Add an object under a number the caller chose, one that this document doesn't use.</summary>
+    internal void AddIndirectObject(int number, PdfObject obj)
+    {
+        SetEntry(number, new XRefEntry { Offset = 0, Generation = 0, InUse = true });
+        _objectCache[number] = obj;
+        _removedObjects.Remove(number);
+    }
+
+    /// <summary>
+    /// Move the objects <paramref name="other"/> numbered from <paramref name="first"/> up to
+    /// <paramref name="end"/> here, under the same numbers. This document must not have come that far.
+    /// </summary>
+    internal void TakeObjects(PdfDocumentObjectStore other, int first, int end)
+    {
+        if (NextFreeObjectNumber > first)
+            throw new InvalidOperationException("the numbers are in use.");
+        for (int number = first; number < end; number++)
+        {
+            if (other._objectCache.Remove(number, out var obj) && other._xref.Remove(number))
+                AddIndirectObject(number, obj);
+        }
+        other._highestObjectNumber = null;
+    }
+
     internal void ReplaceIndirectObject(int objectNumber, PdfObject obj)
     {
         _objectCache[objectNumber] = obj;

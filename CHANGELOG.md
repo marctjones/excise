@@ -37,6 +37,7 @@ semantic versioning.
 
 ### Changed
 
+- **Long XFA forms no longer hold the window after each entry** (#2925). Excise wrote all pages of the form while the window waited, up to 0.7 seconds for a form of 82 pages. It now writes them beside the window and only puts them in place, which takes about 0.03 seconds.
 - **Redaction, form fields, crop, shapes, lines, notes and text boxes work in the scrolling view** (#2873). Picking one of these tools switched to single page, which drew the page again. It now stays in the view you chose and works on the page you press. Text boxes, revealed hidden text and the black boxes of an applied redaction show there too.
 - **Pages stay sharp above 250 % zoom in the scrolling view,** up to 500 %.
 - **Single page and continuous are now one page view** (#2873), which only lays the pages out differently. Single page still keeps the page you leave on screen until the next one is drawn.

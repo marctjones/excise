@@ -70,7 +70,25 @@ internal sealed class PdfDocumentAuthoringCache(PdfDocument document)
 
     /// <summary>The image drawn before with this <see cref="Graphics.PdfImage.Identity"/>; null when there is none, or it was edited since.</summary>
     internal PdfReference? FindDrawnImage(string identity)
-        => _drawnImages.TryGetValue(identity, out var entry) && entry.IsValid(_document) ? entry.Reference : null;
+        => _sharedImages?.GetValueOrDefault(identity)
+            ?? (_drawnImages.TryGetValue(identity, out var entry) && entry.IsValid(_document) ? entry.Reference : null);
+
+    /// <summary>The images drawn in the document this one is a part of, by <see cref="Graphics.PdfImage.Identity"/>.</summary>
+    private IReadOnlyDictionary<string, PdfReference>? _sharedImages;
+
+    /// <summary>The images drawn before that are as they were, by <see cref="Graphics.PdfImage.Identity"/>.</summary>
+    internal Dictionary<string, PdfReference> DrawnImages() =>
+        _drawnImages.Where(i => i.Value.IsValid(_document)).ToDictionary(i => i.Key, i => i.Value.Reference);
+
+    /// <summary>Use another document's images: what is drawn here goes into it (<see cref="TakeDrawnImages"/>).</summary>
+    internal void ShareDrawnImages(IReadOnlyDictionary<string, PdfReference> elsewhere) => _sharedImages = elsewhere;
+
+    /// <summary>Remember the images <paramref name="other"/> added; the objects have been moved here.</summary>
+    internal void TakeDrawnImages(PdfDocumentAuthoringCache other)
+    {
+        foreach (var (identity, entry) in other._drawnImages)
+            _drawnImages[identity] = new(_document, entry.Reference);
+    }
 
     internal void RememberAuthoredWidgetAppearance(PdfDictionary widget, AuthoredWidgetAppearance appearance)
         => _authoredWidgetAppearances[widget] = appearance;

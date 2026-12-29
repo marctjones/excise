@@ -648,6 +648,69 @@ public static class PdfXfaLayout
     }
 
     /// <summary>
+    /// Give <paramref name="worked"/>, a document that stands in for <paramref name="document"/>, its pages without anything
+    /// on them, so that <see cref="WritePages"/> can write there on another thread (#2925): the pages under the same numbers,
+    /// and new objects under numbers this document has not come to. False when the pages need something else of the document.
+    /// </summary>
+    internal static bool StandIn(PdfDocument document, PdfDocument worked)
+    {
+        // A picture linked by name is in the document.
+        if (document.Resolve(document.Catalog.GetOptional("Names") ?? PdfNull.Instance) is PdfDictionary names && names.ContainsKey("XFAImages")
+            || document.Pages.Any(p => p.Reference is not { Generation: 0 }))
+        {
+            return false;
+        }
+        worked.ReserveObjectNumbersBelow(document.NextFreeObjectNumber);
+        var kids = new PdfArray();
+        var tree = new PdfDictionary { ["Type"] = new PdfName("Pages"), ["Kids"] = kids, ["Count"] = new PdfInteger(document.PageCount) };
+        var root = worked.AddIndirectObject(tree);
+        worked.Catalog["Pages"] = root;
+        foreach (var page in document.Pages)
+        {
+            var reference = page.Reference!;
+            worked.AddIndirectObject(reference.ObjectNum, new PdfDictionary { ["Type"] = new PdfName("Page"), ["Parent"] = root });
+            kids.Add(reference);
+        }
+        worked.ShareDrawnImages(document.DrawnImages());
+        worked.XfaFallbackEmbedding = new XfaFallbackEmbedding(worked, beside: true);
+        return true;
+    }
+
+    /// <summary>
+    /// Put the pages written on a stand-in (<see cref="StandIn"/>) in the document. Its objects from
+    /// <paramref name="first"/> up are moved, not copied. False, with nothing done, when this document has used those numbers since.
+    /// </summary>
+    internal static bool TakePages(PdfDocument document, PdfDocument worked, int first)
+    {
+        if (document.NextFreeObjectNumber > first)
+            return false;
+        int before = document.PageCount;
+        if (worked.PageCount != before && AnnotatedPage(document) is { } annotated)
+            throw new InvalidOperationException(PageCountRefusal(worked.PageCount, before, annotated));
+
+        XfaWidgetWriter.DetachGenerated(document);
+        var pages = worked.Pages.Select(p => p.Dictionary).ToList();
+        document.TakeObjects(worked, first, worked.NextFreeObjectNumber);
+        for (int i = 0; i < pages.Count; i++)
+        {
+            var page = i < before ? document.Pages[i] : document.Pages.AddBlank();
+            XfaPdfWriter.Clear(page);
+            foreach (var (key, value) in pages[i])
+            {
+                if (key.Value is not ("Type" or "Parent" or "Annots"))
+                    page.Dictionary[key] = value;
+            }
+            page.InvalidateTextExtractionCache();
+        }
+        for (int i = before - 1; i >= pages.Count; i--)
+            document.Pages.RemoveAt(i);
+        XfaWidgetWriter.Take(document, worked);
+        document.TakeDrawnImages(worked);
+        (document.XfaFallbackEmbedding ??= new XfaFallbackEmbedding(document)).Take(worked.XfaFallbackEmbedding!);
+        return true;
+    }
+
+    /// <summary>
     /// True when excise generated pages of this document from its XFA form
     /// (at least one page carries the marker) and the XFA form is still
     /// present. Such a document is never laid out again: pages the user added

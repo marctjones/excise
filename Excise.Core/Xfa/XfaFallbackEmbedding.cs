@@ -10,7 +10,8 @@ namespace Excise.Core.Xfa;
 /// font object of its own, so that a saved subset names no character of an earlier value, and it is built once
 /// all pages are drawn.
 /// </summary>
-internal sealed class XfaFallbackEmbedding(PdfDocument document)
+/// <param name="beside">The pages are drawn for another document, which builds the font (<see cref="Take"/>).</param>
+internal sealed class XfaFallbackEmbedding(PdfDocument document, bool beside = false)
 {
     /// <param name="First">The first of its objects' numbers.</param>
     /// <param name="End">The number after the last.</param>
@@ -36,7 +37,7 @@ internal sealed class XfaFallbackEmbedding(PdfDocument document)
     /// <summary>All of the layout's text is drawn: build the font, and drop the one no page uses any more.</summary>
     public void Complete()
     {
-        if (_current is not var (font, resource))
+        if (beside || _current is not var (font, resource))
             return;
         _current = null;
         int first = document.NextFreeObjectNumber;
@@ -49,6 +50,14 @@ internal sealed class XfaFallbackEmbedding(PdfDocument document)
             return;
         _registered = true;
         document.RegisterPreSaveAction(() => _embedded.LastOrDefault()?.Finish());
+    }
+
+    /// <summary>Build the font that the pages drawn beside this document use. They and its empty font object are here now.</summary>
+    public void Take(XfaFallbackEmbedding other)
+    {
+        Loaded = other.Loaded ?? Loaded;
+        _current = other._current;
+        Complete();
     }
 
     /// <summary>The layout failed, and the pages are as they were.</summary>

@@ -267,6 +267,10 @@ named below), not to this page.
       the copy, and then puts data and pages in the document in one go, on the thread that owns it. `XfaFormRuns` in the app
       takes entries one at a time. Saving, printing, exporting and Undo wait for it; changes to the pages
       are refused meanwhile. Closing the document drops the work.
+      The pages are written on the copy too (#2925): it stands in for the document, with the same page numbers and new objects numbered
+      from where the document ends, so `PdfXfaLayout.TakePages` moves the objects in and copies nothing. When the document has used
+      those numbers since, or links its pictures by name, the pages are written on it as before. On the RESA journal (82 pages) the
+      window was held 6 to 27 ms after the first change (102 ms), where it was 290 to 660 ms, on 2026-12-29.
     - *Ends.* All scripts of one entry, or of one opening, share `XfaScriptClock` (5 seconds of script time), which the Stop button
       also ends. Then nothing the scripts changed is kept, the entry is, and the form shows the results from before,
       with a notice that they may be out of date. The next entry runs them again. Calculations that set each other off stop as soon

@@ -768,39 +768,73 @@ internal static class XfaWidgetWriter
                 }
             }
 
-            if (_roots.Count == 0)
-                return;
-            var fields = _document.Resolve(acroForm.GetOptional("Fields") ?? PdfNull.Instance) as PdfArray ?? new PdfArray();
-            foreach (var root in _roots)
-                fields.Add(root);
-            // Reassigning (not only appending) marks the parsed dictionary edited, so the object store
-            // never evicts it and re-reads the file's original (PdfDocumentObjectStore.TryEvictFromCache).
-            acroForm["Fields"] = acroForm.GetOptional("Fields") is PdfReference fieldsRef ? fieldsRef : fields;
-            if (fields.ObjectNumber is { } fieldsNumber)
-                _document.ReplaceIndirectObject(fieldsNumber, fields);
-            EnsureHelvetica(acroForm);
+            AttachRoots(_document, acroForm, _roots);
         }
+    }
 
-        /// <summary><c>/DR /Font /Helv</c>, which the generated <c>/DA</c> names (ISO 32000-2 §12.7.4.3).</summary>
-        private void EnsureHelvetica(PdfDictionary acroForm)
+    /// <summary>
+    /// Move the generated widgets and fields that <paramref name="worked"/> has for the same pages here; their objects have been.
+    /// </summary>
+    public static void Take(PdfDocument document, PdfDocument worked)
+    {
+        if (document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is not PdfDictionary acroForm
+            || worked.Resolve(worked.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is not PdfDictionary from)
         {
-            var dr = _document.Resolve(acroForm.GetOptional("DR") ?? PdfNull.Instance) as PdfDictionary ?? new PdfDictionary();
-            var fonts = _document.Resolve(dr.GetOptional("Font") ?? PdfNull.Instance) as PdfDictionary ?? new PdfDictionary();
-            if (!fonts.ContainsKey("Helv"))
-            {
-                var helv = new PdfDictionary();
-                helv.SetName("Type", "Font");
-                helv.SetName("Subtype", "Type1");
-                helv.SetName("BaseFont", "Helvetica");
-                helv.SetName("Encoding", "WinAnsiEncoding");
-                fonts["Helv"] = _document.AddIndirectObject(helv);
-            }
-            if (dr.GetOptional("Font") is not PdfReference)
-                dr["Font"] = fonts;
-            if (acroForm.GetOptional("DR") is not PdfReference)
-                acroForm["DR"] = dr;
-            else if (dr.ObjectNumber is { } drNumber)
-                _document.ReplaceIndirectObject(drNumber, dr);
+            return;
         }
+        for (int i = 0; i < worked.PageCount; i++)
+        {
+            if (worked.Pages[i].Dictionary.GetOptional("Annots") is not PdfArray { Count: > 0 } generated)
+                continue;
+            var page = document.Pages[i];
+            var annots = document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) as PdfArray ?? new PdfArray();
+            bool moved = page.Reference != worked.Pages[i].Reference;
+            foreach (var widget in generated)
+            {
+                annots.Add(widget);
+                if (moved && page.Reference is { } own && document.Resolve(widget) is PdfDictionary dict)
+                    dict["P"] = own;
+            }
+            page.Dictionary["Annots"] = annots;
+        }
+        if (from.GetOptional("Fields") is PdfArray roots)
+            AttachRoots(document, acroForm, roots.OfType<PdfReference>().ToList());
+    }
+
+    private static void AttachRoots(PdfDocument document, PdfDictionary acroForm, IReadOnlyList<PdfReference> roots)
+    {
+        if (roots.Count == 0)
+            return;
+        var fields = document.Resolve(acroForm.GetOptional("Fields") ?? PdfNull.Instance) as PdfArray ?? new PdfArray();
+        foreach (var root in roots)
+            fields.Add(root);
+        // Reassigning (not only appending) marks the parsed dictionary edited, so the object store
+        // never evicts it and re-reads the file's original (PdfDocumentObjectStore.TryEvictFromCache).
+        acroForm["Fields"] = acroForm.GetOptional("Fields") is PdfReference fieldsRef ? fieldsRef : fields;
+        if (fields.ObjectNumber is { } fieldsNumber)
+            document.ReplaceIndirectObject(fieldsNumber, fields);
+        EnsureHelvetica(document, acroForm);
+    }
+
+    /// <summary><c>/DR /Font /Helv</c>, which the generated <c>/DA</c> names (ISO 32000-2 §12.7.4.3).</summary>
+    private static void EnsureHelvetica(PdfDocument document, PdfDictionary acroForm)
+    {
+        var dr = document.Resolve(acroForm.GetOptional("DR") ?? PdfNull.Instance) as PdfDictionary ?? new PdfDictionary();
+        var fonts = document.Resolve(dr.GetOptional("Font") ?? PdfNull.Instance) as PdfDictionary ?? new PdfDictionary();
+        if (!fonts.ContainsKey("Helv"))
+        {
+            var helv = new PdfDictionary();
+            helv.SetName("Type", "Font");
+            helv.SetName("Subtype", "Type1");
+            helv.SetName("BaseFont", "Helvetica");
+            helv.SetName("Encoding", "WinAnsiEncoding");
+            fonts["Helv"] = document.AddIndirectObject(helv);
+        }
+        if (dr.GetOptional("Font") is not PdfReference)
+            dr["Font"] = fonts;
+        if (acroForm.GetOptional("DR") is not PdfReference)
+            acroForm["DR"] = dr;
+        else if (dr.ObjectNumber is { } drNumber)
+            document.ReplaceIndirectObject(drNumber, dr);
     }
 }
