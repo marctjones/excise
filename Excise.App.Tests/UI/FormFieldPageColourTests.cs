@@ -95,9 +95,7 @@ public sealed class FormFieldPageColourTests
     [InlineData(false, false)]
     public void W9FieldInput_TypedTextIsDarkOnALightBox_FocusedAndNot(bool dark, bool fluent2)
     {
-        var path = TestRepoLayout.FindFile("test-pdfs", "federal", "irs-w9.pdf");
-        OracleTools.Require(path != null, "corpus file test-pdfs/federal/irs-w9.pdf");
-        using var document = PdfDocument.Open(path!);
+        using var document = PdfDocument.Open(TestRepoLayout.CorpusFile("federal", "irs-w9.pdf", "download-federal-corpus.sh"));
         var field = document.GetAcroForm()!.FindField(W9Line1)!;
         FormFieldInputFactory.PageTextColour(field).Should().Be(Colors.Black, "fixture sanity: line 1's /DA sets black");
 

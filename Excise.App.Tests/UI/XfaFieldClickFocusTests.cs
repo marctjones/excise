@@ -37,11 +37,7 @@ public sealed class XfaFieldClickFocusTests
     private const string W9Line1 = "topmostSubform[0].Page1[0].f1_01[0]";
 
     private static string Corpus(string folder, string name)
-    {
-        var path = TestRepoLayout.FindFile("test-pdfs", folder, name);
-        OracleTools.Require(path != null && System.IO.File.Exists(path), $"corpus file test-pdfs/{folder}/{name}");
-        return path!;
-    }
+        => TestRepoLayout.CorpusFile(folder, name, $"download-{folder}-corpus.sh");
 
     private static async Task<(MainWindowViewModel Vm, MainWindow Window, PdfViewerControl Viewer)> Show(
         string folder, string name, bool continuous)
