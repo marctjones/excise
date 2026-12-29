@@ -29,6 +29,8 @@
 #   scripts/download-unredaction-bench.sh --check    re-verify what is on disk
 #   scripts/download-unredaction-bench.sh --hash URL print the sha256 of a candidate
 #   scripts/download-unredaction-bench.sh --ground-truth   explain the local file
+#   scripts/download-unredaction-bench.sh --score [EXCISE] compare what unredact reads with answers.tsv
+#                                                          (EXCISE: how to start it; default: dotnet run)
 
 set -uo pipefail
 
@@ -138,10 +140,15 @@ cmd_fetch() {
         echo "↓ $id"
         echo "  ${DIM}$url${RESET}"
         local tmp="$f.part"
-        if ! curl -fsSL --max-time 300 --retry 2 --retry-delay 3 -A "$UA" -o "$tmp" "$url"; then
+        if ! curl -fsSL --max-time 300 --retry 2 --retry-delay 3 -A "$UA" -o "$tmp" "${url%%#*}"; then
             echo "  ${RED}fetch failed${RESET}"
             rm -f "$tmp"; failed=$((failed+1)); sleep "$DELAY"; continue
         fi
+
+        # Some files give the answer away in a later save. #bytes=N keeps the first N bytes.
+        case "$url" in
+            *"#bytes="*) head -c "${url##*#bytes=}" "$tmp" > "$tmp.cut" && mv "$tmp.cut" "$tmp" ;;
+        esac
 
         # ⚠️ Is it a PDF AT ALL? A server that answers with an interstitial
         # rather than an error returns 200 and a body, and curl -f is happy.
@@ -189,8 +196,9 @@ case "${1:---fetch}" in
     --list)         cmd_list ;;
     --check)        cmd_check ;;
     --ground-truth) cmd_ground_truth ;;
+    --score)        shift; exec python3 "$SCRIPT_DIR/score-unredaction-bench.py" -- "$@" ;;
     --hash)         [ $# -ge 2 ] || { echo "usage: $0 --hash <url>" >&2; exit 2; }; cmd_hash "$2" ;;
     --fetch|"")     cmd_fetch ;;
-    -h|--help)      sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//' ;;
+    -h|--help)      sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//' ;;
     *)              echo "${RED}unknown option: $1${RESET}" >&2; exit 2 ;;
 esac
