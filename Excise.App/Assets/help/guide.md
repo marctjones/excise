@@ -286,7 +286,7 @@ A form can stop calculating without its hidden fields or scripts, and the copy h
 
 Choose a line, or use **Previous** and **Next**, to go to its place on the page. In a long document, tick **Hide boxes with nothing recovered**. You can stop a check at any time.
 
-"Nothing recovered" does not prove that a redaction is safe. Pictures under a box, and text inside pictures, are not checked. Dark boxes that only belong to the design, such as a table heading, are listed too.
+"Nothing recovered" does not prove that a redaction is safe. Pictures under a box, and text inside pictures, are not checked. A scan with searchable text is the exception: when a word is blacked out in its picture, Excise looks for it in that text. Dark boxes that only belong to the design, such as a table heading, are listed too.
 
 To repair a redaction, redact the original document again. If you have no original, mark the area here and apply the redactions.
 

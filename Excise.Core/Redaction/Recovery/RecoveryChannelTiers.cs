@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using Excise.Core.Document;
 
 namespace Excise.Core.Redaction.Recovery;
 
@@ -172,4 +174,10 @@ public sealed record RecoveryScanOptions(bool IncludeDeferredChannels = false)
 
     /// <summary>Told how much of the scan is done, from 0 to 100.</summary>
     internal IProgress<int>? Progress { get; init; }
+
+    /// <summary>
+    /// Draws a page, to find the dark boxes in the picture of a scan. This assembly cannot, so without it that
+    /// channel is reported as skipped.
+    /// </summary>
+    internal Func<PdfPage, CancellationToken, ScanPicture>? DrawPage { get; init; }
 }

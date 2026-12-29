@@ -59,7 +59,7 @@ public enum RecoveryFindingClass
 
     /// <summary>
     /// The invisible text that makes a scanned page searchable, away from any mark (#1669). Every searchable
-    /// scan has it. A word blacked out in the picture itself can still be in it, so it is listed.
+    /// scan has it. Words that lie under a dark box in the picture are reported by the <c>scan-box</c> channel.
     /// </summary>
     ScanText,
 
@@ -120,6 +120,7 @@ public static class RecoveryFindingClassifier
             RecoveryScanner.Channels.CoveredVector => RecoveryFindingClass.RedactionResidue,
             RecoveryScanner.Channels.Residue => RecoveryFindingClass.RedactionResidue,
             RecoveryScanner.Channels.Spacing => RecoveryFindingClass.RedactionResidue,
+            RecoveryScanner.Channels.ScanBox => RecoveryFindingClass.RedactionResidue,
 
             // Ordinary files have broken links and scripts too. Only a word that also fits a mark says something.
             RecoveryScanner.Channels.BrokenText => isLinkedToAMark

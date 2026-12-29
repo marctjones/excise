@@ -53,6 +53,9 @@ public enum RedactionMarkKind
     /// (the width residue), not painted on the page.
     /// </summary>
     EmptiedRegion,
+
+    /// <summary>A solid dark area that is part of a scan's picture, with words of its searchable text under it.</summary>
+    PictureBox,
 }
 
 /// <summary>How much of one mark came back (#1587).</summary>

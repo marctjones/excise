@@ -13,6 +13,7 @@ using Excise.App.Services.Host;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Excise.Core.Redaction.Recovery;
+using Excise.Rendering.Verification;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
@@ -230,7 +231,7 @@ internal sealed class RedactionAuditPaneViewModel : ViewModelBase
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the scanner reports them as not checked */ }
         var report = RecoveryScanner.ScanInto(
             document, new RecoveryReportBuilder(), cancellationToken, dictionary: null, file,
-            new RecoveryScanOptions { Progress = progress, UseOwnWords = true }).Build();
+            new RecoveryScanOptions { Progress = progress, UseOwnWords = true, DrawPage = ScanPictures.Draw }).Build();
         return (RedactionAuditRow.From(report), RedactionAuditWords.Incomplete(report.ChannelsSkipped.Keys));
     }
 

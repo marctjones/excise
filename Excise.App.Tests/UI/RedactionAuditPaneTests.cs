@@ -321,6 +321,19 @@ public sealed class RedactionAuditPaneTests : IDisposable
     }
 
     [FixedAvaloniaFact]
+    public async Task AWordBlackedOutInAScan_IsShownInItsBox()
+    {
+        var vm = await ReviewAsync(BlackedOutScanPdf.Build(rotation: 0, withBox: true));
+
+        var box = Boxes(vm).Should().ContainSingle().Subject;
+        box.Title.Should().Be("Dark box in the scanned picture");
+        box.Text.Should().Be("\u201cHolloway\u201d (searchable text of the scan)");
+        vm.RedactionAudit.ShowsReadText = true;
+        vm.RedactionAudit.NotesOn(1).Should().ContainSingle().Which.Should().Match<PageMarkNote>(n =>
+            n.Kind == PageMarkNoteKind.Read && n.Text == "Holloway");
+    }
+
+    [FixedAvaloniaFact]
     public async Task ATagOnThePage_OpensTheGuesses_AndGoesWithThePane()
     {
         var vm = await OpenAsync(ReadAndGuessed());

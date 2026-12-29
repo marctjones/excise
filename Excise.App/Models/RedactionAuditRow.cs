@@ -249,6 +249,7 @@ internal static class RedactionAuditWords
     {
         RedactionMarkKind.RedactAnnotation => Strings.RedactionAudit_RedactionMarkNotApplied,
         RedactionMarkKind.ShapeAnnotation => Strings.RedactionAudit_DarkShapeAddedAsAComment,
+        RedactionMarkKind.PictureBox => Strings.RedactionAudit_DarkBoxInAScan,
         RedactionMarkKind.EmptiedRegion => Strings.RedactionAudit_GapInTheText,
         _ => Strings.RedactionAudit_DarkBox,
     };
@@ -270,6 +271,7 @@ internal static class RedactionAuditWords
             RecoveryScanner.Channels.Thumbnail => Strings.RedactionAudit_SmallPictureOfThePage,
             RecoveryScanner.Channels.Attachment => Strings.RedactionAudit_Attachment,
             RecoveryScanner.Channels.FormField => Strings.RedactionAudit_FormField,
+            RecoveryScanner.Channels.ScanBox => Strings.RedactionAudit_TextOfAScan,
             RecoveryScanner.Channels.BrokenText => Strings.RedactionAudit_BrokenText,
             RecoveryScanner.Channels.Xfa => Strings.RedactionAudit_FormData,
             RecoveryScanner.Channels.Spacing when finding.Location != null => Strings.RedactionAudit_WidthsOfTheRemovedPieces,

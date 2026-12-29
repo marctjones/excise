@@ -2257,6 +2257,7 @@ namespace Excise.Core.Redaction.Recovery
             public const string OcrDifferential = "ocr-differential";
             public const string PriorRevision = "prior-revision";
             public const string Residue = "residue";
+            public const string ScanBox = "scan-box";
             public const string Spacing = "spacing";
             public const string Thumbnail = "thumbnail";
             public const string Xfa = "xfa";
@@ -2328,6 +2329,7 @@ namespace Excise.Core.Redaction.Recovery
         ShapeAnnotation = 2,
         FormXObjectBox = 3,
         EmptiedRegion = 4,
+        PictureBox = 5,
     }
     public static class RestoredCopyBuilder
     {

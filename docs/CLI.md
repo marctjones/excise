@@ -258,8 +258,14 @@ The invisible text that makes a **scanned page** searchable has a class of its o
 `ScanText` (#1669): it is listed apart from failed redactions, shortened in the printed
 report and in full with `--json`. Under a black box it counts as a failed redaction. The
 exit status is **3** for both, so a clean searchable scan ends with **3** too. That is on
-purpose: a word blacked out in the picture alone can still be in that text, and Excise
-can't tell.
+purpose: not every way to cover a word in the picture is found.
+
+A word can be blacked out in the picture alone and still be in that text. So `unredact`
+draws each scanned page, looks for even dark areas, and lists the words that lie under
+them (channel `scan-box`, mark `picture-box`). This takes about 0.15 to 0.35 seconds a page.
+It doesn't look for words covered in white or in a light color. Where most of what lies
+under a page's boxes is junk that text recognition read from the boxes themselves, it lists
+only longer words that stand together.
 
 **It focuses on TEXT recovery** (#1690). A recovered string either matches or it
 does not, and mutool and pdftotext can confirm it independently; nothing else
@@ -278,4 +284,5 @@ box covers **pixels, with no surviving text layer beneath them**. That document
 class is not in the score, and a run that skipped a deferred channel prints so
 next to its own result rather than in a footnote. It is *not* "blind to scanned
 documents" — a scanned page whose invisible OCR text layer survives under the box
-**is** recovered, by the ordinary hidden-text channel.
+**is** recovered: by the ordinary hidden-text channel when the box is drawn over the
+picture, and by `scan-box` when it is part of the picture.

@@ -135,6 +135,7 @@ internal static class UnredactRecoveryMapper
         RedactionMarkKind.ShapeAnnotation => "shape-annotation",
         RedactionMarkKind.FormXObjectBox => "form-xobject-box",
         RedactionMarkKind.EmptiedRegion => "emptied-region",
+        RedactionMarkKind.PictureBox => "picture-box",
         _ => "unknown",
     };
 }

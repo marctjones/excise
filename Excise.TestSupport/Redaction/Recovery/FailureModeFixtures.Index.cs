@@ -160,9 +160,9 @@ internal static partial class FailureModeFixtures
         // gen-redaction-corpus.py and ResidueRecoveryRecallTests.
         ["ocr-layer-left-in-place"] = new[]
         {
-            new Variant("UnredactOcrChannelTests: scanned page", null),
-            new Variant("…: OCR layer over an image", null),
-            new Variant("…: OCR layer under a box", null),
+            new Variant("ScanBoxFinderTests: a word under a box in the picture", null),
+            new Variant("…: junk that text recognition reads from the box", null),
+            new Variant("UnredactScanBoxTests: a whole file", null),
         },
         ["letter-shifts-on-a-redacted-line"] = new[]
         {

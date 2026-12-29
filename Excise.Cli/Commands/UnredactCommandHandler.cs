@@ -150,7 +150,7 @@ internal static class UnredactCommandHandler
         // reason, never silently absent.
         return RecoveryScanner.ScanWithHits(
             document, builder, cancellationToken, dictionary, pdfBytes,
-            new RecoveryScanOptions(input.IncludeDeferred) { Words = words, UseOwnWords = true });
+            new RecoveryScanOptions(input.IncludeDeferred) { Words = words, UseOwnWords = true, DrawPage = ScanPictures.Draw });
     }
 
     /// <summary>

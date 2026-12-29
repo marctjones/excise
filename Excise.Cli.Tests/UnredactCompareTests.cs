@@ -42,7 +42,7 @@ public sealed class UnredactCompareTests : IDisposable
         var (outcome, text) = Run(Pdf(Page(ending, 1)), Pdf(Page(ending, 2)));
 
         outcome.ExitCode.Should().Be(4);
-        text.Should().Contain("GUESSES").And.Contain("\"Harper Lindqvist\" (the words after it don't match)");
+        text.Should().Contain("GUESSES").And.Contain("Harper Lindqvist? (the words after it don't match)");
         text.Should().NotContain("READ —");
     }
 
