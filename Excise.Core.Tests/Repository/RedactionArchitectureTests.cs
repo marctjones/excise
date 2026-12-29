@@ -38,7 +38,7 @@ public class RedactionArchitectureTests
         // The GUI applies its marks as one engine batch (#2066); the batch applies each through the report-returning
         // entry point of the same glyph-level path (#2037). Two links, two checks.
         (Service, @"AreaRedactionBatch\.Apply\(", "RedactionService no longer calls AreaRedactionBatch.Apply: redaction may be visual-only"),
-        (PageApi, @"mark\.Page\.RedactAreaWithReport\(", "AreaRedactionBatch.Apply no longer calls page.RedactAreaWithReport: redaction may be visual-only"),
+        (PageApi, @"mark\.Page\.RedactAreasWithReport\(", "AreaRedactionBatch.Apply no longer calls page.RedactAreasWithReport: redaction may be visual-only"),
         (PagePass, "new GlyphRemover", "PageAreaRedaction no longer invokes GlyphRemover: glyphs would stay in the content stream"),
         (Glyph, @"new GlyphSelection\(", "GlyphRemover no longer chooses glyphs from the page's letters"),
         (Glyph, @"new TextObjectWriter\(", "GlyphRemover no longer rewrites the text operators"),
@@ -85,7 +85,7 @@ public class RedactionArchitectureTests
     [InlineData(DocumentApi, @"new PageAreaRedaction\(page,", "AppendBlackRectangle(page,", "doc.RedactText no longer routes")]
     [InlineData(PageApi, @"new PageAreaRedaction\(page,", "AppendBlackRectangle(page,", "page.RedactArea no longer routes")]
     [InlineData(Service, @"AreaRedactionBatch\.Apply\(", "AppendBlackRectangle(", "RedactionService no longer calls")]
-    [InlineData(PageApi, @"mark\.Page\.RedactAreaWithReport\(", "mark.Page.AppendBlackRectangle(", "no longer calls page.RedactAreaWithReport")]
+    [InlineData(PageApi, @"mark\.Page\.RedactAreasWithReport\(", "mark.Page.AppendBlackRectangle(", "no longer calls page.RedactAreasWithReport")]
     [InlineData(PagePass, @"GlyphRemover", "Removed", "no longer invokes GlyphRemover")]
     [InlineData(EndToEnd, @"\.Should\(\)\.NotContain\(", ".Should().Contain(", "no longer asserts the redacted text is gone")]
     [InlineData(Glyph, @"^", "// TODO: visual only for now\n", "planned visual-only downgrade")]
