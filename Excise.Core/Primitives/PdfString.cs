@@ -41,38 +41,27 @@ public sealed class PdfString : PdfObject, IEquatable<PdfString>
     }
 
     /// <summary>
-    /// Creates a new PDF string from a .NET string using PDFDocEncoding.
+    /// Creates a text string (ISO 32000-2 §7.9.2.2) that reads back as <paramref name="text"/>: in PDFDocEncoding
+    /// when that has every character, else in UTF-16BE with a byte order mark. For the character codes that page
+    /// content shows, use <see cref="FromCharacterCodes"/>.
     /// </summary>
     public PdfString(string text, bool isHex = false)
     {
-        // Use PDFDocEncoding for simple strings, or UTF-16BE with BOM for Unicode
-        bool hasNonLatin = text.Any(c => c > 255);
-        if (hasNonLatin)
-        {
-            // UTF-16BE with BOM
-            var utf16 = Encoding.BigEndianUnicode.GetBytes(text);
-            Bytes = new byte[2 + utf16.Length];
-            Bytes[0] = 0xFE; // BOM
-            Bytes[1] = 0xFF;
-            Array.Copy(utf16, 0, Bytes, 2, utf16.Length);
-        }
-        else
-        {
-            // PDFDocEncoding (ISO-8859-1 compatible for 0-255)
-            Bytes = text.Select(c => (byte)c).ToArray();
-        }
+        // PDFDocEncoded text that starts like a byte order mark would be read as Unicode.
+        Bytes = TryEncodePdfDocEncoding(text, out var bytes)
+                && bytes is not ([0xFE, 0xFF, ..] or [0xEF, 0xBB, 0xBF, ..])
+            ? bytes
+            : [0xFE, 0xFF, .. Encoding.BigEndianUnicode.GetBytes(text)];
         IsHex = isHex;
     }
 
     /// <summary>
-    /// A text string (ISO 32000-2 §7.9.2.2) that reads back as <paramref name="text"/>. The constructor stores
-    /// U+0080 to U+00A0 as bytes that PDFDocEncoding gives other meanings: a no-break space came back as €.
+    /// The string a text-showing operator takes: each character of <paramref name="codes"/> is one code of the
+    /// font, not text in PDFDocEncoding. Codes above 255 do not fit in a byte and are written as UTF-16BE.
     /// </summary>
-    internal static PdfString FromUnicode(string text) =>
-        TryEncodePdfDocEncoding(text, out var bytes)
-            && bytes is not ([0xFE, 0xFF, ..] or [0xEF, 0xBB, 0xBF, ..])
-            ? new PdfString(bytes)
-            : new PdfString([0xFE, 0xFF, .. Encoding.BigEndianUnicode.GetBytes(text)]);
+    internal static PdfString FromCharacterCodes(string codes) => new(codes.Any(c => c > 255)
+        ? [0xFE, 0xFF, .. Encoding.BigEndianUnicode.GetBytes(codes)]
+        : Encoding.Latin1.GetBytes(codes));
 
     /// <inheritdoc />
     public override PdfObjectType ObjectType => PdfObjectType.String;

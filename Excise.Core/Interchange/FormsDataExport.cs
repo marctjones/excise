@@ -101,9 +101,9 @@ internal static class FormsDataExport
             if (from.GetOptional(key) is { } value && cloner.CloneObject(document, value, cloned) is var kept and not PdfNull)
                 copy[key] = kept;
         copy["Type"] = new PdfName("Annot");
-        copy["NM"] = PdfString.FromUnicode(name);
+        copy["NM"] = new PdfString(name);
         if (answered != null)
-            copy["IRT"] = PdfString.FromUnicode(answered);
+            copy["IRT"] = new PdfString(answered);
         else
             copy.Remove("RT");
         if (from.GetOptional("AP") is { } ap && document.Resolve(ap) is PdfDictionary looks && looks.GetOptional("N") is { } normal

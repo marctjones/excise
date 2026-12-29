@@ -152,7 +152,7 @@ internal static class XfdfFormat
         var annotation = new PdfDictionary { ["Type"] = new PdfName("Annot"), ["Subtype"] = new PdfName(subtype) };
         foreach (var (attribute, key) in TextAttributes)
             if (Attribute(element, attribute) is { } text)
-                annotation[key] = PdfString.FromUnicode(text);
+                annotation[key] = new PdfString(text);
         foreach (var (attribute, key) in NumberAttributes)
             if (Number(Attribute(element, attribute)) is { } number)
                 annotation.SetNumber(key, number);
@@ -169,7 +169,7 @@ internal static class XfdfFormat
                 .Aggregate(0, (all, bit) => all | 1 << bit));
         if (Attribute(element, "inreplyto") is { Length: > 0 } answered)
         {
-            annotation["IRT"] = PdfString.FromUnicode(answered);
+            annotation["IRT"] = new PdfString(answered);
             annotation.SetName("RT", Attribute(element, "replyType") == "group" ? "Group" : "R");
         }
         if ((Attribute(element, "intent") ?? Attribute(element, "IT")) is { Length: > 0 } intent)
@@ -191,12 +191,12 @@ internal static class XfdfFormat
 
         foreach (var (child, key) in new[] { ("contents", "Contents"), ("defaultappearance", "DA"), ("defaultstyle", "DS") })
             if (Child(element, child) is { } text)
-                annotation[key] = PdfString.FromUnicode(text.Value);
+                annotation[key] = new PdfString(text.Value);
         if (Child(element, "contents-richtext")?.Elements().FirstOrDefault() is { } body)
         {
-            annotation["RC"] = PdfString.FromUnicode("<?xml version=\"1.0\"?>" + body.ToString(SaveOptions.DisableFormatting));
+            annotation["RC"] = new PdfString("<?xml version=\"1.0\"?>" + body.ToString(SaveOptions.DisableFormatting));
             if (!annotation.ContainsKey("Contents"))
-                annotation["Contents"] = PdfString.FromUnicode(string.Join('\r', body.Descendants()
+                annotation["Contents"] = new PdfString(string.Join('\r', body.Descendants()
                     .Where(e => e.Name.LocalName == "p").Select(p => p.Value) is var paragraphs && paragraphs.Any() ? paragraphs : [body.Value]));
         }
         if (subtype == "Stamp" && Child(element, "appearance") is { } appearance

@@ -191,7 +191,7 @@ internal class OperationReconstructor
 
             PdfObject operand = useRawBytes
                 ? new PdfString(rawBytes)
-                : new PdfString(segment.Text);
+                : PdfString.FromCharacterCodes(segment.Text);
 
             ops.Add(new ContentOperator("Tj", new PdfObject[] { operand }));
         }

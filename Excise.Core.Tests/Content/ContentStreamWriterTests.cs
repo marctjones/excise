@@ -658,7 +658,7 @@ public class ContentStreamWriterTests
     {
         // Character with code < 32 (e.g., 1 = SOH)
         var text = "Start\x1fMarker";  // Using \x1f (unit separator, decimal 31) to avoid digit consumption
-        var op = new ContentOperator("Tj", new PdfObject[] { new PdfString(text) });
+        var op = new ContentOperator("Tj", new PdfObject[] { PdfString.FromCharacterCodes(text) });
         var content = new ContentStream(new[] { op });
 
         var bytes = _writer.Write(content);
@@ -748,7 +748,7 @@ public class ContentStreamWriterTests
     public void Write_StringWithControlCharacter_EscapedAsOctal()
     {
         var text = "Text\x01Control";
-        var op = new ContentOperator("Tj", new PdfObject[] { new PdfString(text) });
+        var op = new ContentOperator("Tj", new PdfObject[] { PdfString.FromCharacterCodes(text) });
         var content = new ContentStream(new[] { op });
 
         var bytes = _writer.Write(content);

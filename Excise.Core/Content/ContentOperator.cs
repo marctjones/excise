@@ -494,7 +494,7 @@ public class ContentOperator
     /// Create a show text operator (Tj).
     /// </summary>
     public static ContentOperator ShowText(string text)
-        => new("Tj", new PdfObject[] { new PdfString(text) });
+        => new("Tj", new PdfObject[] { PdfString.FromCharacterCodes(text) });
 
     #endregion
 

@@ -178,7 +178,7 @@ internal sealed class CommentImportRun(PdfDocument document, FormsDataFile file)
 
         var copy = (PdfDictionary)_cloner.CloneObject(_file.Objects, trimmed, _cloned);
         copy["Type"] = new PdfName("Annot");
-        copy["NM"] = PdfString.FromUnicode(name);
+        copy["NM"] = new PdfString(name);
         var isState = IsState(from);
         const PdfAnnotationFlags state =
             PdfAnnotationFlags.Hidden | PdfAnnotationFlags.Print | PdfAnnotationFlags.NoZoom | PdfAnnotationFlags.NoRotate;
