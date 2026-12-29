@@ -8,8 +8,8 @@
              Focusable="False"
              AutomationProperties.AccessibilityView="Raw">
 
-    <!-- #2962: Redactions pane, opened by Tools > Audit > Review Redactions. Its texts are all in
-         Strings. What was read is upright, what is only a guess is in italics. -->
+    <!-- #2962: Redactions pane, opened by Tools > Audit > Review Redactions. Its texts are in
+         Strings and RedactionAuditWords. What was read is upright, what is only a guess is in italics. -->
     <Grid RowDefinitions="Auto,Auto,*,Auto">
         <Border Grid.Row="0" Classes="pane-header">
             <DockPanel>

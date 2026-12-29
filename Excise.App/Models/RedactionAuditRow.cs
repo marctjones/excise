@@ -188,7 +188,7 @@ internal static class RedactionAuditWords
         ? UiText.Plural(nameof(Strings.RedactionAudit_GuessedLength_Other), most)
         : UiText.Format(Strings.RedactionAudit_GuessedRange, fewest, most);
 
-    public static string GuessedWords(IEnumerable<string> words) => 
+    public static string GuessedWords(IEnumerable<string> words) =>
         UiText.Format(Strings.RedactionAudit_GuessedWords, string.Join(Strings.List_Separator, words));
 
     public static string Result(MarkRecoveryOutcome outcome) => outcome switch
