@@ -244,6 +244,7 @@ internal sealed class ContinuousViewPipeline
             if (_layout.Only != null)
                 return; // it is the page shown, or the one awaited
             _goesToCurrentPage = true;
+            _offsetWithNewPages = _view.ContinuousScrollViewer?.Offset.Y ?? 0;
             Dispatcher.UIThread.Post(GoToCurrentPage, DispatcherPriority.Loaded);
         }
     }
@@ -251,11 +252,18 @@ internal sealed class ContinuousViewPipeline
     // A new page list goes to the current page once it is laid out, unless the view mode puts it somewhere first.
     private bool _goesToCurrentPage;
 
+    /// <summary>Where the view stood when it was given the page list it is to go to the current page of.</summary>
+    private double _offsetWithNewPages;
+
     private void GoToCurrentPage()
     {
         if (!_goesToCurrentPage)
             return;
         _goesToCurrentPage = false;
+        // The reader has scrolled since: going to the page now would throw them back to its top (#2937).
+        if (_position.PendingPage is null && _view.ContinuousScrollViewer is { } scroller &&
+            Math.Abs(scroller.Offset.Y - Math.Min(_offsetWithNewPages, Math.Max(0, scroller.Extent.Height - scroller.Viewport.Height))) >= 1)
+            return;
         _position.GoTo(_view.CurrentPage);
     }
 

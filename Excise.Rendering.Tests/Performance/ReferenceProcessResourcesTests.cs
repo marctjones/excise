@@ -82,6 +82,20 @@ public sealed class ReferenceProcessResourcesTests
         resources.CpuMs.Should().NotBeNull();
     }
 
+    // #2937: about one tool in 200 ends just while its numbers are read. That threw, and the
+    // wrapper then reported a tool that had finished its work as one that gave no answer.
+    [Fact]
+    public void AProcessThatEndsWhileItIsMeasured_IsNotAnError()
+    {
+        Parallel.For(0, 1500, new ParallelOptions { MaxDegreeOfParallelism = 8 }, _ =>
+        {
+            using var process = Process.Start(new ProcessStartInfo("/bin/sh") { ArgumentList = { "-c", ":" } })!;
+            while (!process.WaitForExit(0))
+                ReferenceProcessResources.Capture(process);
+            ReferenceProcessResources.Capture(process);
+        });
+    }
+
     [Fact]
     public void WaitForExitAndCapture_ShortTimeout_ReturnsFalseWithSampledResources()
     {

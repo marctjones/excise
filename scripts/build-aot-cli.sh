@@ -102,7 +102,7 @@ else
 fi
 
 say "==> publishing Excise.Cli (Native AOT, $RID) -> $OUTPUT"
-build_log="$(mktemp -t excise-aot-cli)"
+build_log="$(mktemp "${TMPDIR:-/tmp}/excise-aot-cli.XXXXXX")"
 if ! "$DOTNET" publish "$ROOT/Excise.Cli/Excise.Cli.csproj" \
         -c Release -r "$RID" --self-contained true \
         -p:PublishAot=true -p:PublishReadyToRun=false -p:PublishSingleFile=false \

@@ -127,7 +127,7 @@ public class UnexecutedOperandCarrierTests
         // SECOND dictionary. MuPDF reads its /ActualText as the span's text.
         var pdf = Excise.Core.Tests.Content.ContentStreamFixture.Build(
             "<</K (SECRET key)>> /Span <</ActualText (SECRET file)>> BDC " + Shown + "EMC");
-        MutoolTextOracle.ExtractAllPages(pdf).Should().Contain(Term, "input-side control: MuPDF reads the executed list");
+        var input = MutoolTextOracle.ExtractAllPages(pdf);
 
         using var document = PdfDocument.Open(pdf);
         var report = document.RedactText(Term, RedactionOptions.Default);
@@ -136,6 +136,9 @@ public class UnexecutedOperandCarrierTests
         SavedPdfLeakScanner.FindTerm(saved, Term).Should().BeEmpty();
         MutoolTextOracle.ExtractAllPages(saved).Should().NotContain(Term);
         report.Carriers.Should().Contain(c => c.Carrier == Row && c.Scrubbed, "the stray dictionary is dead");
+
+        MutoolTextOracle.SkipIfItLacks("reads the glyphs, not /ActualText", input.Trim() == "Hello public");
+        input.Should().Contain(Term, "input-side control: MuPDF reads the executed list");
     }
 
     [Fact]

@@ -78,9 +78,11 @@ internal readonly record struct ReferenceProcessResources(long? PeakWorkingSetBy
                 Math.Max(process.PeakWorkingSet64, workingSet) > 0 ? Math.Max(process.PeakWorkingSet64, workingSet) : null,
                 (long)Math.Round(process.TotalProcessorTime.TotalMilliseconds));
         }
-        catch (InvalidOperationException)
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            // Some platforms discard process accounting immediately on exit.
+            // Some platforms discard process accounting immediately on exit. Linux says so with a
+            // Win32Exception when the process ends while its numbers are being read (#2937); letting
+            // that out threw away the answer of a tool that had just finished its work.
             return new ReferenceProcessResources(null, null);
         }
     }
