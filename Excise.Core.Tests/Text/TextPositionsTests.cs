@@ -58,7 +58,7 @@ public class TextPositionsTests
         int[] places = [100, 180, 194, 152, 166, 114, 128];
         using var document = PdfDocument.Open(RtlPdfFixtures.PerGlyphAtPositions(drawn, places));
 
-        var (text, _) = document.GetPage(1).GetTextWithPositions(onlyAsShown: true);
+        var (text, _) = document.GetPage(1).GetShownTextWithPositions();
 
         text.Replace(" ", "").Should().Be("אב15גד.");
     }

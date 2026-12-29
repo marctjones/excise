@@ -12,7 +12,7 @@ internal static class PageWords
         var page = program.Page(asked);
         if (PageShown.Turn(asked) is not { } turn)
             return program.Fail("unsupported");
-        var (text, positions) = page.GetTextWithPositions(onlyAsShown: true, cancellationToken);
+        var (text, positions) = page.GetShownTextWithPositions(cancellationToken);
         if (positions.Count > PageProgram.MaxCharacters)
             return program.Fail("too-large");
 
