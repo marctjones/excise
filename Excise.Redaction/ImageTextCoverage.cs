@@ -100,15 +100,9 @@ public static class ImageTextCoverage
             yield break;
         foreach (var item in annotations)
         {
-            if (document.Resolve(item) is not PdfDictionary annotation
-                || document.Resolve(annotation.GetOptional("AP") ?? PdfNull.Instance) is not PdfDictionary appearances)
-                continue;
-            var normal = document.Resolve(appearances.GetOptional("N") ?? PdfNull.Instance);
-            if (normal is PdfStream form)
-                yield return form;
-            else if (normal is PdfDictionary states)
-                foreach (var (_, state) in states)
-                    if (document.Resolve(state) is PdfStream stateForm) yield return stateForm;
+            if (document.Resolve(item) is not PdfDictionary annotation) continue;
+            foreach (var appearance in AnnotationAppearances.All(document, annotation))
+                if (appearance.Mode == "N") yield return appearance.Stream;
         }
     }
 

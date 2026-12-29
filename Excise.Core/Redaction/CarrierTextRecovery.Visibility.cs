@@ -229,18 +229,9 @@ public static partial class CarrierTextRecovery
             ? document.Resolve(form.GetOptional("DR") ?? PdfNull.Instance) as PdfDictionary
             : null;
 
-    /// <summary>The text of the appearance a viewer paints: /N, or /N's /AS state.</summary>
-    private static string? NormalAppearanceText(PdfDocument doc, PdfPage page, PdfDictionary annot, PdfDictionary? dr, CancellationToken ct)
-    {
-        if (doc.Resolve(annot.GetOptional("AP") ?? PdfNull.Instance) is not PdfDictionary ap) return null;
-        var normal = doc.Resolve(ap.GetOptional("N") ?? PdfNull.Instance);
-        if (normal is PdfDictionary states and not PdfStream)
-        {
-            var state = annot.GetNameOrNull("AS");
-            normal = state is null ? PdfNull.Instance : doc.Resolve(states.GetOptional(state) ?? PdfNull.Instance);
-        }
-        return normal is PdfStream stream ? StreamPaintedText(doc, page, stream, dr, ct) : null;
-    }
+    /// <summary>The text of the appearance a viewer paints.</summary>
+    private static string? NormalAppearanceText(PdfDocument doc, PdfPage page, PdfDictionary annot, PdfDictionary? dr, CancellationToken ct) =>
+        AnnotationAppearances.Shown(doc, annot) is { } shown ? StreamPaintedText(doc, page, shown, dr, ct) : null;
 
     private static IEnumerable<string> XmpTitles(PdfDocument doc)
     {

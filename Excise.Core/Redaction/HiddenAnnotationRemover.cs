@@ -44,14 +44,6 @@ internal static class HiddenAnnotationRemover
     }
 
     /// <summary>
-    /// Text-bearing keys of an annotation dictionary (§12.5.2 Table 170, §12.5.6.2
-    /// Table 178): the contents string, its rich-text form and the subject.
-    /// <c>/T</c> (author) is added for markup; on a Widget <c>/T</c> is the field
-    /// NAME and is not touched here.
-    /// </summary>
-    internal static readonly string[] AnnotationTextKeys = { "Contents", "RC", "Subj" };
-
-    /// <summary>
     /// #1799: drop every Hidden/NoView markup annotation whole, and scrub the
     /// text keys of a Hidden Widget or Link, which must stay (a conditionally
     /// hidden form field is still a field; removing its dictionary would orphan
@@ -94,28 +86,18 @@ internal static class HiddenAnnotationRemover
                     continue;
                 }
 
-                var keys = isMarkup ? AnnotationTextKeys.Append("T") : AnnotationTextKeys;
                 var any = false;
-                foreach (var key in keys) any |= annot.Remove(key);
+                foreach (var key in AnnotationText.KeysOf(annot)) any |= annot.Remove(key);
                 if (any) scrubbed++;
             }
             if (removedDicts.Count == 0) continue;
 
-            var keep = new List<PdfObject>();
-            foreach (var item in annots)
-            {
-                if (RedactionObjectGraph.Resolve(document, item) is PdfDictionary annot
-                    && (removedDicts.Contains(annot)
-                        || PointsAtRemoved(document, annot, "Parent", removedDicts)
-                        || PointsAtRemoved(document, annot, "IRT", removedDicts)))
-                {
-                    dropped++;
-                    removed.Add(annot);
-                    continue;
-                }
-                keep.Add(item);
-            }
-            page.Dictionary["Annots"] = new PdfArray(keep);
+            var taken = PageAnnotations.Remove(document, page, annot =>
+                removedDicts.Contains(annot)
+                || PointsAtRemoved(document, annot, "Parent", removedDicts)
+                || PointsAtRemoved(document, annot, "IRT", removedDicts));
+            dropped += taken.Count;
+            removed.UnionWith(taken);
         }
         return (dropped, scrubbed);
 

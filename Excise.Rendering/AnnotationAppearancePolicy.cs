@@ -103,51 +103,12 @@ internal static class AnnotationAppearancePolicy
         PdfDocument document,
         ICollection<string>? diagnostics)
     {
-        var appearanceObject = annotation.RawDictionary.GetOptional("AP");
-        if (appearanceObject == null
-            || document.Resolve(appearanceObject) is not PdfDictionary appearanceDictionary)
-        {
-            return null;
-        }
-
-        var normalObject = appearanceDictionary.GetOptional("N");
-        if (normalObject == null)
-            return null;
-
-        var resolvedNormal = document.Resolve(normalObject);
-        if (resolvedNormal is PdfStream stream)
-            return stream;
-
-        if (resolvedNormal is not PdfDictionary stateDictionary)
-            return null;
-
-        var stateName = annotation.RawDictionary.GetNameOrNull("AS");
-        if (stateName != null)
-        {
-            var selectedObject = stateDictionary.GetOptional(stateName);
-            return selectedObject != null
-                ? document.Resolve(selectedObject) as PdfStream
-                : null;
-        }
-
-        PdfStream? only = null;
-        foreach (var entry in stateDictionary)
-        {
-            if (document.Resolve(entry.Value) is not PdfStream candidate)
-                continue;
-
-            if (only != null)
-            {
-                diagnostics?.Add(
-                    $"Annotation /{annotation.Subtype} has no /AS and /AP /N defines several " +
-                    "appearance states; nothing drawn (§12.5.5 makes /AS the selector).");
-                return null;
-            }
-
-            only = candidate;
-        }
-
-        return only;
+        var shown = AnnotationAppearances.Shown(document, annotation.RawDictionary, out var undecided);
+        if (undecided)
+            diagnostics?.Add(
+                $"Annotation /{annotation.Subtype} has no /AS and /AP /N defines several " +
+                "appearance states; nothing drawn (§12.5.5 makes /AS the selector).");
+        return shown;
     }
 
     public static AnnotationSynthesisKind SelectSynthesis(PdfAnnotationSubtype subtype)

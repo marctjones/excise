@@ -49,6 +49,24 @@ public class GlyphRemoverTests
     }
 
     [Fact]
+    public void AShowOutsideATextObject_ThatCannotBeSplit_GoesWhole()
+    {
+        // These letters don't say which bytes drew them, so the operand can't be split (#2943).
+        ContentOperator[] ops =
+        [
+            new("Tf", [new PdfName("F1"), new PdfReal(12)]),
+            WithText(new ContentOperator("\"", [new PdfName("a"), new PdfInteger(2), new PdfString("SECRET")]), "SECRET"),
+            WithText(new ContentOperator("Tj", [new PdfString("Keep")]), "Keep"),
+        ];
+        Letter[] letters = [.. LettersFor("SECRET"), .. LettersFor("Keep", x0: 300)];
+
+        var result = _remover.ProcessOperations(ops, letters, new PdfRectangle(100, 700, 107, 712));
+
+        result.Select(op => op.Name).Should().Equal("Tf", "Tw", "Tc", "T*", "Tj");
+        result[^1].Should().BeSameAs(ops[2]);
+    }
+
+    [Fact]
     public void Process_EmptyOps_ReturnsEmpty()
     {
         var result = _remover.ProcessOperations(

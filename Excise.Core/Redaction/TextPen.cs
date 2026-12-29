@@ -84,8 +84,8 @@ internal sealed class TextPen
             else
             {
                 var operands = source.ExecutedOperands;   // #2252: not a stray before them
-                if (source.Name == "\"" && operands.Count >= 3)
-                    WriteSpacing(operands);
+                if (source.Name == "\"")
+                    _output.AddRange(OperandGlyphSplitter.SpacingOf(source));
                 Position(new ContentOperator("T*"));
                 Move(source, target);
                 _output.Add(new ContentOperator("Tj", new[] { operands[^1] }));
@@ -125,10 +125,8 @@ internal sealed class TextPen
     {
         // " sets word spacing and character spacing before showing text
         // (§9.4.3) — text state that persists past the operator.
-        // The executed operands, as the walker read them (#2252).
-        var operands = removed.ExecutedOperands;
-        if (removed.Name == "\"" && operands.Count >= 3)
-            WriteSpacing(operands);
+        if (removed.Name == "\"")
+            _output.AddRange(OperandGlyphSplitter.SpacingOf(removed));
 
         // ' and " both move to the next line (equivalent to T*) before
         // showing text — a line-matrix move every subsequent operator in the
@@ -157,13 +155,6 @@ internal sealed class TextPen
         {
             new PdfArray(new PdfObject[] { new PdfReal(number) }),
         }));
-    }
-
-    /// <summary>The <c>Tw</c> and <c>Tc</c> a <c>"</c> sets with its first two operands.</summary>
-    private void WriteSpacing(IReadOnlyList<PdfObject> operands)
-    {
-        _output.Add(new ContentOperator("Tw", new[] { operands[0] }));
-        _output.Add(new ContentOperator("Tc", new[] { operands[1] }));
     }
 
     /// <summary>

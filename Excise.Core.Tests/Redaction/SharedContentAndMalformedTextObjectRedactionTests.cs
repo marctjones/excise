@@ -84,17 +84,14 @@ public class SharedContentAndMalformedTextObjectRedactionTests
 
     [Theory]
     [InlineData("/x /y (Hello, world!) \"")]
-    // #2254: MuPDF draws a " with too few operands; it has no aw/ac to write.
+    // #2254: MuPDF draws a " with too few operands.
     [InlineData("(Hello, world!) 5 \"")]
-    public void ASurvivor_IsNotCountedAsRemoved(string orphanShow)
+    public void AShowWithoutUsableSpacing_IsRemoved_AndTheReportAgreesWithMuPdf(string orphanShow)
     {
         OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
-        // A " outside every text object whose aw/ac are names: there is no Tw/Tc
-        // to write, so the split refuses, and a reconstruction there would move
-        // later text. MuPDF draws it (Poppler and Ghostscript refuse the operand
-        // types), so it survives and must be reported, not counted (once per
-        // pass) as removed. (Before #2249 any orphan ' did; before #2252 one with
-        // a stray leading operand did.)
+        // A " outside every text object whose aw/ac are names or missing. MuPDF
+        // reads them as 0 and draws it (Poppler and Ghostscript refuse the
+        // operand types), and the split writes 0 for them (#2943).
         var original = BuildPdf(pageCount: 1, ContentsLayout.SharedStream,
             "BT /F1 12 Tf 14 TL 20 150 Td (Goodbye, world!) Tj ET " + orphanShow);
         var before = MutoolCount(original, "world");
@@ -103,7 +100,7 @@ public class SharedContentAndMalformedTextObjectRedactionTests
         using var doc = PdfDocument.Open(original);
         var report = doc.RedactText("world", RedactionOptions.Default);
         var after = MutoolCount(doc.SaveToBytes(), "world");
-        after.Should().Be(1, "the orphan \" is not split; if it ever is, this test needs a new survivor");
+        after.Should().Be(0);
 
         report.Survived.Should().Be(after, "verification agrees with MuPDF on what is left");
         report.VerifiedRemovals.Should().Be(before - after);

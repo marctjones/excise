@@ -233,8 +233,6 @@ internal sealed record RedactionCarrierAudit(
         return n;
     }
 
-    private static readonly string[] AnnotationText = ["Contents", "T", "RC", "Subj", "OverlayText"];
-
     private static int CountAnnotationsWithText(
         PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules, KeptCarriers? kept)
     {
@@ -255,7 +253,7 @@ internal sealed record RedactionCarrierAudit(
                     if (document.Resolve(item) is not PdfDictionary annotation) continue;
                     if (kept?.Holds(annotation) == true) continue;
                     // #2661: the same entries the term scrub reads, indirect and rich text included.
-                    if (AnnotationText.Any(key =>
+                    if (AnnotationText.Keys.Any(key =>
                             MarkupText.StringOrStream(document, annotation.GetOptional(key), out var unreadable) is { } text
                                 ? !string.IsNullOrWhiteSpace(text) && MarkupText.Readings(text).Any(r => Matches(r, terms, rules))
                                 : unreadable))

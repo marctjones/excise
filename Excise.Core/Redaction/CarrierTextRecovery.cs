@@ -557,11 +557,6 @@ public static partial class CarrierTextRecovery
 
     // ── Annotations ───────────────────────────────────────────────────────
 
-    // /Contents is the note/markup text (§12.5.6); /RC its rich-text restatement
-    // (§12.5.6.2, #1185); /Subj the subject (#1427); /OverlayText what a /Redact
-    // annotation shows before it is applied (#1427).
-    private static readonly string[] AnnotationTextKeys = { "Contents", "RC", "Subj", "OverlayText" };
-
     private static void ScanAnnotations(PdfDocument doc, Collector c, InteractiveIndex index)
     {
         var dr = AcroFormDefaultResources(doc);
@@ -577,13 +572,13 @@ public static partial class CarrierTextRecovery
                 var subtype = annot.GetNameOrNull("Subtype");
                 var isWidget = subtype == "Widget";
                 var area = RectOf(doc, annot);
-                foreach (var key in AnnotationTextKeys)
-                    c.Text($"annotation /{key}", ReadText(doc, annot, key), i, objNum, subtype is null ? null : $"/{subtype}", area);
-
-                // /T is the FIELD NAME on a widget (noise), but the AUTHOR on a
-                // markup annotation (§12.5.6.2) — a person's name.
-                if (!isWidget && subtype is not ("Link" or "Popup"))
-                    c.Text("annotation /T (author)", ReadText(doc, annot, "T"), i, objNum, subtype is null ? null : $"/{subtype}", area);
+                foreach (var key in AnnotationText.KeysOf(annot))
+                {
+                    // A link has no author, and a popup's would repeat its comment's.
+                    if (key == AnnotationText.Author && subtype is ("Link" or "Popup")) continue;
+                    c.Text(key == AnnotationText.Author ? "annotation /T (author)" : $"annotation /{key}",
+                        ReadText(doc, annot, key), i, objNum, subtype is null ? null : $"/{subtype}", area);
+                }
 
                 if (index.AnnotationsWithAppearanceScanned.Add(annot))
                     ScanAppearance(doc, page, annot, dr, c, i, objNum, isWidget ? "widget" : "annotation", subtype);
@@ -616,29 +611,13 @@ public static partial class CarrierTextRecovery
         PdfDocument doc, PdfPage page, PdfDictionary annot, PdfDictionary? defaultResources,
         Collector c, int pageNumber, int annotObj, string owner, string? subtype)
     {
-        if (doc.Resolve(annot.GetOptional("AP") ?? PdfNull.Instance) is not PdfDictionary ap) return;
         var area = RectOf(doc, annot);
-        foreach (var mode in new[] { "N", "R", "D" })
-        {
-            var entry = Deref(doc, ap.GetOptional(mode), out var streamObj);
-            if (entry is PdfStream single)
-            {
-                ReportAppearanceStream(doc, page, single, defaultResources, c, pageNumber, streamObj != 0 ? streamObj : annotObj,
-                    $"{owner} /AP /{mode}", subtype is null ? null : $"/{subtype}", area,
-                    mode == "N" ? AppearanceScope(doc, annot) : null);
-            }
-            else if (entry is PdfDictionary states)
-            {
-                // Buttons: /N is a dictionary of state name → stream.
-                foreach (var (stateName, stateValue) in states)
-                {
-                    if (Deref(doc, stateValue, out var stateObj) is PdfStream stateStream)
-                        ReportAppearanceStream(doc, page, stateStream, defaultResources, c, pageNumber,
-                            stateObj != 0 ? stateObj : annotObj, $"{owner} /AP /{mode}", $"state /{stateName.Value}", area,
-                            mode == "N" && annot.GetNameOrNull("AS") == stateName.Value ? AppearanceScope(doc, annot) : null);
-                }
-            }
-        }
+        var shown = AnnotationAppearances.Shown(doc, annot);
+        foreach (var (stream, mode, state, streamObj) in AnnotationAppearances.All(doc, annot))
+            ReportAppearanceStream(doc, page, stream, defaultResources, c, pageNumber, streamObj != 0 ? streamObj : annotObj,
+                $"{owner} /AP /{mode}",
+                state is not null ? $"state /{state}" : subtype is null ? null : $"/{subtype}", area,
+                mode == "N" && ReferenceEquals(stream, shown) ? AppearanceScope(doc, annot) : null);
     }
 
     private static void ReportAppearanceStream(
