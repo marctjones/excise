@@ -33,7 +33,7 @@ internal sealed class UncheckedTextFinder(
             CheckPattern(walker, walker.StrokePatternName);
         }
         if (walker.SoftMask is { } mask && _document.Resolve(mask.Mask) is PdfDictionary dictionary
-            && _document.Resolve(dictionary.GetOptional("G") ?? PdfNull.Instance) is PdfStream group)
+            && dictionary.ResolveStream(_document, "G") is { } group)
             Found |= DrawsText(walker, group, 0);
     }
 
@@ -68,7 +68,7 @@ internal sealed class UncheckedTextFinder(
         // Outermost first: a stream without resources of its own draws with those around it.
         foreach (var around in walker.ActiveResources.Reverse())
             inner.PushResources(around);
-        if (_document.Resolve((font ?? stream).GetOptional("Resources") ?? PdfNull.Instance) is PdfDictionary own)
+        if ((font ?? stream).ResolveDictionary(_document, "Resources") is { } own)
             inner.PushResources(own);
         var sink = new TextSink(new TextSearch(inner));
         inner.Walk(ref sink, cancellationToken);

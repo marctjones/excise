@@ -11,7 +11,7 @@ internal static class FontGlyphType3Descriptor
     {
         // The walker and renderer select a procedure by the code's /Encoding name.
         var names = SimpleFontEncoding.Build(document.Resolve, font);
-        if (names == null || document.Resolve(font.GetOptional("CharProcs") ?? PdfNull.Instance) is not PdfDictionary procs)
+        if (names == null || font.ResolveDictionary(document, "CharProcs") is not { } procs)
         {
             info.Refusal = "its Type3 glyph procedures or encoding could not be read";
             return;

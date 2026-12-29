@@ -83,8 +83,8 @@ internal sealed class HiddenContentPageContentRemover(
         try
         {
             var content = new ContentStreamParser(form.DecodedData) { TrackSourceSpans = true }.Parse();
-            var resources = copy.Resolve(form.GetOptional("Resources") ?? PdfNull.Instance) as PdfDictionary;
-            var properties = copy.Resolve(resources?.GetOptional("Properties") ?? PdfNull.Instance) as PdfDictionary;
+            var resources = form.ResolveDictionary(copy, "Resources");
+            var properties = resources?.ResolveDictionary(copy, "Properties");
             if (Apply(content, marks, properties, name, out _) is not { } kept)
                 return false;
             form.DecodedData = new ContentStreamWriter().Write(kept, content.SourceBytes!);

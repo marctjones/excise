@@ -466,9 +466,8 @@ internal sealed partial class ContentStreamWalker
 
         PdfObject? Lookup(PdfDictionary resources)
         {
-            var categoryObj = resources.GetOptional(category);
-            if (categoryObj == null) return null;
-            if (_page.Document.Resolve(categoryObj) is not PdfDictionary entries) return null;
+            if (resources.ResolveDictionary(_page.Document, category) is not { } entries)
+                return null;
             var entry = entries.GetOptional(name);
             return entry == null ? null : _page.Document.Resolve(entry);
         }

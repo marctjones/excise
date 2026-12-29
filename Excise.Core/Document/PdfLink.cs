@@ -92,9 +92,8 @@ internal static class PdfLinkParser
     internal static IReadOnlyList<PdfLink> ParseWithLazyDestinations(PdfDocument doc, PdfDictionary pageDict,
         System.Func<System.Collections.Generic.Dictionary<string, PdfObject>?>? namedDests)
     {
-        var annotsObj = pageDict.GetOptional("Annots");
-        if (annotsObj == null) return System.Array.Empty<PdfLink>();
-        if (doc.Resolve(annotsObj) is not PdfArray annots) return System.Array.Empty<PdfLink>();
+        if (pageDict.ResolveArray(doc, "Annots") is not { } annots)
+            return System.Array.Empty<PdfLink>();
 
         var links = new List<PdfLink>();
         foreach (var entry in annots)

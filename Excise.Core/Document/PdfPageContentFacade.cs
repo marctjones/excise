@@ -402,8 +402,7 @@ public partial class PdfPage
         // Re-resolve the CURRENT array rather than trusting stale state — it
         // must still have exactly the stream elements this was read from, in
         // the same order, or there is no honest slot to write chunk k into.
-        var currentContentsObj = _pageDict.GetOptional("Contents");
-        if (currentContentsObj == null || _document.Resolve(currentContentsObj) is not PdfArray array)
+        if (_pageDict.ResolveArray(_document, "Contents") is not { } array)
             return false;
         // #2166: shared elements are another page's content; the single-stream
         // write gives this page a stream of its own.

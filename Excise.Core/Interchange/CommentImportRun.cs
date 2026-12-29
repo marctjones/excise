@@ -171,7 +171,7 @@ internal sealed class CommentImportRun(PdfDocument document, FormsDataFile file)
         foreach (var key in PdfAnnotationTransfer.Kept.Append("QuadPoints").Append("M"))
             if (key != "RT" && from.Dictionary.GetOptional(key) is { } value)
                 trimmed[key] = value;
-        if (trimmed.GetOptional("Rect") is not { } rect || _file.Objects.Resolve(rect) is not PdfArray { Count: 4 } sides
+        if (trimmed.ResolveArray(_file.Objects, "Rect") is not { Count: 4 } sides
             || !sides.Select(_file.Objects.Resolve).All(s => s is PdfInteger or PdfReal)
             || !AppearanceImport.TryPrepare(trimmed, _file.Objects))
             return null;
@@ -192,7 +192,7 @@ internal sealed class CommentImportRun(PdfDocument document, FormsDataFile file)
     /// <summary>The look the file gives the comment, when it can be taken over; otherwise one of our own.</summary>
     private void GiveLook(FormsDataAnnotation from, PdfDictionary copy, bool isState)
     {
-        if (from.Dictionary.GetOptional("AP") is { } ap && _file.Objects.Resolve(ap) is PdfDictionary looks
+        if (from.Dictionary.ResolveDictionary(_file.Objects, "AP") is { } looks
             && looks.GetOptional("N") is { } normal && _file.Objects.Resolve(normal) is PdfDictionary found
             && (found is not PdfStream form || form.ContainsKey("BBox"))
             && AppearanceImport.TryPrepare(normal, _file.Objects))

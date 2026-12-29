@@ -101,7 +101,7 @@ internal static class PdfAWriter
         document.Catalog.Remove("AA");
         if (IsForbiddenAction(document, document.Catalog.GetOptional("OpenAction")))
             document.Catalog.Remove("OpenAction");
-        if (document.Resolve(document.Catalog.GetOptional("Names") ?? PdfNull.Instance) is PdfDictionary names)
+        if (document.Catalog.ResolveDictionary(document, "Names") is { } names)
             names.Remove("JavaScript");
 
         // The AcroForm field tree FIRST: a field node that is not itself a widget
@@ -120,7 +120,7 @@ internal static class PdfAWriter
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { continue; }
 
             StripForbiddenActionTypes(document, pageDict);
-            if (document.Resolve(pageDict.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots)
+            if (pageDict.ResolveArray(document, "Annots") is { } annots)
             {
                 foreach (var annotObj in annots)
                 {
@@ -160,7 +160,7 @@ internal static class PdfAWriter
         if (IsForbiddenAction(document, holder.GetOptional("A")))
             holder.Remove("A");
 
-        if (document.Resolve(holder.GetOptional("AA") ?? PdfNull.Instance) is not PdfDictionary additional)
+        if (holder.ResolveDictionary(document, "AA") is not { } additional)
             return;
 
         foreach (var key in additional.Keys.ToList())

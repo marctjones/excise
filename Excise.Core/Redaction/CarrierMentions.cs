@@ -43,8 +43,7 @@ internal sealed record CarrierMentions(int Bookmarks, int Comments, int Properti
 
     private static int CountComments(PdfDocument document, int pageNumber, Func<string?, bool> holds)
     {
-        if (document.Resolve(document.GetPage(pageNumber).Dictionary.GetOptional("Annots") ?? PdfNull.Instance)
-            is not PdfArray annotations) return 0;
+        if (document.GetPage(pageNumber).Dictionary.ResolveArray(document, "Annots") is not { } annotations) return 0;
         return annotations.Select(document.Resolve).OfType<PdfDictionary>().Count(annotation =>
             annotation.GetNameOrNull("Subtype") is not ("Widget" or "Popup" or "Link")
             // A text box's drawn text is a match on the page.

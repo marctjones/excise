@@ -42,7 +42,7 @@ internal sealed record EmbeddedFontProgram(
         if (descriptor == null) return null;
 
         PdfStream? File(string key)
-            => descriptor.GetOptional(key) is { } value ? document.Resolve(value) as PdfStream : null;
+            => descriptor.ResolveStream(document, key);
 
         if (File("FontFile") is { } type1)
             return Decode(type1, Format.Type1, descriptor);

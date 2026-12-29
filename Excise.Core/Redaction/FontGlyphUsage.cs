@@ -103,7 +103,7 @@ internal sealed class FontGlyphUsage
         foreach (var resources in walker.ActiveResources.Append(_page?.Resources))
         {
             if (resources == null) continue;
-            if (_document.Resolve(resources.GetOptional("Font") ?? PdfNull.Instance) is not PdfDictionary fonts) continue;
+            if (resources.ResolveDictionary(_document, "Font") is not { } fonts) continue;
             if (fonts.GetOptional(name) is { } entry && ReferenceEquals(_document.Resolve(entry), font)) { raw = entry; break; }
         }
         return _keys[font] = KeyOf(font, raw);
@@ -119,9 +119,9 @@ internal sealed class FontGlyphUsage
 
     private void Run()
     {
-        var acroForm = _document.Resolve(_document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) as PdfDictionary;
+        var acroForm = _document.Catalog.ResolveDictionary(_document, "AcroForm");
         var defaultResources = acroForm == null ? null
-            : _document.Resolve(acroForm.GetOptional("DR") ?? PdfNull.Instance) as PdfDictionary;
+            : acroForm.ResolveDictionary(_document, "DR");
 
         for (var pageNumber = 1; pageNumber <= _document.PageCount; pageNumber++)
         {
@@ -130,7 +130,7 @@ internal sealed class FontGlyphUsage
             _page = page;
             WalkPage(page);
 
-            if (_document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots)
+            if (page.Dictionary.ResolveArray(_document, "Annots") is { } annots)
                 foreach (var item in annots)
                     if (_document.Resolve(item) is PdfDictionary annot)
                         WalkAnnotation(annot, defaultResources);
@@ -199,7 +199,7 @@ internal sealed class FontGlyphUsage
 
     private void WalkField(PdfDictionary field, PdfObject? da, PdfDictionary? defaultResources)
     {
-        var fieldResources = _document.Resolve(field.GetOptional("DR") ?? PdfNull.Instance) as PdfDictionary
+        var fieldResources = field.ResolveDictionary(_document, "DR")
             ?? defaultResources;
 
         WalkAnnotationAppearanceOnly(field, defaultResources);
@@ -207,14 +207,14 @@ internal sealed class FontGlyphUsage
         RecordFieldText(da, defaultResources, fieldResources, field.GetOptional("V"));
         RecordFieldText(da, defaultResources, fieldResources, field.GetOptional("DV"));
         RecordFieldText(da, defaultResources, fieldResources, field.GetOptional("Opt"));
-        if (_document.Resolve(field.GetOptional("MK") ?? PdfNull.Instance) is PdfDictionary mk)
+        if (field.ResolveDictionary(_document, "MK") is { } mk)
             foreach (var key in new[] { "CA", "RC", "AC" })
                 RecordFieldText(da, defaultResources, fieldResources, mk.GetOptional(key));
     }
 
     private void WalkAnnotationAppearanceOnly(PdfDictionary widget, PdfDictionary? defaultResources)
     {
-        if (_document.Resolve(widget.GetOptional("AP") ?? PdfNull.Instance) is not PdfDictionary) return;
+        if (widget.ResolveDictionary(_document, "AP") is null) return;
         WalkAnnotation(widget, defaultResources);
     }
 
@@ -233,8 +233,8 @@ internal sealed class FontGlyphUsage
             foreach (var resources in new[] { fieldResources, defaultResources })
             {
                 if (resources == null) continue;
-                if (_document.Resolve(resources.GetOptional("Font") ?? PdfNull.Instance) is not PdfDictionary fonts) continue;
-                if (_document.Resolve(fonts.GetOptional(name) ?? PdfNull.Instance) is not PdfDictionary font) continue;
+                if (resources.ResolveDictionary(_document, "Font") is not { } fonts) continue;
+                if (fonts.ResolveDictionary(_document, name) is not { } font) continue;
                 var key = KeyOf(font, fonts.GetOptional(name));
                 if (!FieldText.TryGetValue(key, out var set)) FieldText[key] = set = new HashSet<int>();
                 foreach (var s in text)
@@ -298,8 +298,8 @@ internal sealed class FontGlyphUsage
             case "gs":
                 if (operands.Count >= 1 && operands[0] is PdfName gsName &&
                     walker.ResolveResource("ExtGState", gsName.Value) is PdfDictionary gs &&
-                    _document.Resolve(gs.GetOptional("SMask") ?? PdfNull.Instance) is PdfDictionary smask &&
-                    _document.Resolve(smask.GetOptional("G") ?? PdfNull.Instance) is PdfStream group)
+                    gs.ResolveDictionary(_document, "SMask") is { } smask &&
+                    smask.ResolveStream(_document, "G") is { } group)
                     Note(group, walker, null);
                 break;
         }
@@ -309,8 +309,8 @@ internal sealed class FontGlyphUsage
     {
         var font = walker.CurrentFont;
         if (font == null || font.GetNameOrNull("Subtype") != "Type3" || !_type3Seen.Add(font)) return;
-        if (_document.Resolve(font.GetOptional("CharProcs") ?? PdfNull.Instance) is not PdfDictionary procs) return;
-        var fontResources = _document.Resolve(font.GetOptional("Resources") ?? PdfNull.Instance) as PdfDictionary;
+        if (font.ResolveDictionary(_document, "CharProcs") is not { } procs) return;
+        var fontResources = font.ResolveDictionary(_document, "Resources");
         foreach (var value in procs.Values)
             if (_document.Resolve(value) is PdfStream proc)
                 Note(proc, walker, fontResources);
@@ -340,7 +340,7 @@ internal sealed class FontGlyphUsage
 
     private void RunForm(ContentStreamWalker walker, PdfStream stream, bool fromIdentityCtm)
     {
-        var resources = _document.Resolve(stream.GetOptional("Resources") ?? PdfNull.Instance) as PdfDictionary;
+        var resources = stream.ResolveDictionary(_document, "Resources");
         if (_formPath.Count >= MaxFormDepth || !_formPath.Add(stream))
             return;
         try
@@ -368,7 +368,7 @@ internal sealed class FontGlyphUsage
     private void MarkUncertain(PdfDictionary? resources)
     {
         if (resources == null) return;
-        if (_document.Resolve(resources.GetOptional("Font") ?? PdfNull.Instance) is not PdfDictionary fonts) return;
+        if (resources.ResolveDictionary(_document, "Font") is not { } fonts) return;
         foreach (var value in fonts.Values)
             if (_document.Resolve(value) is PdfDictionary font)
                 Uncertain.Add(KeyOf(font, value));

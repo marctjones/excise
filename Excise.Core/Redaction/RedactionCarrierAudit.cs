@@ -242,8 +242,7 @@ internal sealed record RedactionCarrierAudit(
             try
             {
                 var page = document.GetPage(p);
-                if (document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance)
-                    is not PdfArray annotations)
+                if (page.Dictionary.ResolveArray(document, "Annots") is not { } annotations)
                 {
                     continue;
                 }
@@ -298,11 +297,11 @@ internal sealed record RedactionCarrierAudit(
         try
         {
             var keys = new List<string>();
-            if (document.Resolve(document.Catalog.GetOptional("Names") ?? PdfNull.Instance) is PdfDictionary names)
+            if (document.Catalog.ResolveDictionary(document, "Names") is { } names)
                 foreach (var (_, tree) in names)
                     keys.AddRange(PdfNameTree.Enumerate(document, tree)
                         .Select(pair => document.Resolve(pair.Key)).OfType<PdfString>().Select(key => key.Value));
-            if (document.Resolve(document.Catalog.GetOptional("Dests") ?? PdfNull.Instance) is PdfDictionary legacy)
+            if (document.Catalog.ResolveDictionary(document, "Dests") is { } legacy)
                 keys.AddRange(legacy.Keys.Select(key => key.Value));
             return keys.Count(key => Matches(key, terms, rules));
         }

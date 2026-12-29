@@ -75,7 +75,7 @@ internal static class PdfAttachmentGraph
     /// <summary>The files attached to the document as a whole, once each. Unlike <see cref="Enumerate"/> it reads no page.</summary>
     internal static List<DocumentFile> OfDocument(PdfDocument document)
     {
-        var associated = (document.Resolve(document.Catalog.GetOptional("AF") ?? PdfNull.Instance) as PdfArray ?? new PdfArray())
+        var associated = (document.Catalog.ResolveArray(document, "AF") ?? new PdfArray())
             .Select(entry => (Entry: entry, Spec: document.Resolve(entry) as PdfDictionary)).Where(a => a.Spec != null).ToList();
         var names = ResolveDict(document, document.Catalog.GetOptional("Names"));
         var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
@@ -134,7 +134,7 @@ internal static class PdfAttachmentGraph
             onPage = pageNumber;
             AddSpecArray(page.Dictionary.GetOptional("AF"), $"page {pageNumber} (associated file)");
 
-            if (document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is not PdfArray annots)
+            if (page.Dictionary.ResolveArray(document, "Annots") is not { } annots)
                 continue;
             foreach (var annotObj in annots)
             {
@@ -149,7 +149,7 @@ internal static class PdfAttachmentGraph
                             AddSpec(attachedSpec, null, $"page {pageNumber} (file attachment annotation)");
                         break;
                     case "Sound":
-                        if (document.Resolve(annot.GetOptional("Sound") ?? PdfNull.Instance) is PdfStream sound
+                        if (annot.ResolveStream(document, "Sound") is { } sound
                             && streams.Add(sound))
                         {
                             found.Add(new Found("(sound clip)", where, null, sound)
@@ -227,7 +227,7 @@ internal static class PdfAttachmentGraph
             var page = document.GetPage(pageNumber);
             RemoveKey(page.Dictionary, "AF", undo);
 
-            if (document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is not PdfArray annots)
+            if (page.Dictionary.ResolveArray(document, "Annots") is not { } annots)
                 continue;
             for (var i = annots.Count - 1; i >= 0; i--)
             {
@@ -327,7 +327,7 @@ internal static class PdfAttachmentGraph
         var seen = new HashSet<PdfStream>(ReferenceEqualityComparer.Instance);
         if (ResolveDict(document, fs.GetOptional("EF")) is { } ef)
             foreach (var key in PayloadKeys)
-                if (document.Resolve(ef.GetOptional(key) ?? PdfNull.Instance) is PdfStream stream && seen.Add(stream))
+                if (ef.ResolveStream(document, key) is { } stream && seen.Add(stream))
                     streams.Add(($"{key} version", stream));
         if (ResolveDict(document, fs.GetOptional("RF")) is { } related)
             foreach (var (_, value) in related)
@@ -351,7 +351,7 @@ internal static class PdfAttachmentGraph
     {
         if (ResolveDict(document, fs.GetOptional("EF")) is not { } ef) return null;
         foreach (var key in PayloadKeys)
-            if (document.Resolve(ef.GetOptional(key) ?? PdfNull.Instance) is PdfStream stream)
+            if (ef.ResolveStream(document, key) is { } stream)
                 return stream;
         return null;
     }

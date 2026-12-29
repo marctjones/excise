@@ -81,7 +81,7 @@ internal sealed class SimpleTrueTypeAttribution
         }
 
         var differences = new Dictionary<int, string>();
-        if (document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance) is PdfDictionary encoding)
+        if (font.ResolveDictionary(document, "Encoding") is { } encoding)
             foreach (var (code, name, _) in EncodingDifferences.Read(document.Resolve, encoding).Entries)
                 differences[code] = name;
         return new SimpleTrueTypeAttribution(byKey, byName, differences, unicodeSeen);

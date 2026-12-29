@@ -332,8 +332,7 @@ partial class ContentStreamWalker
         // the same way. Implemented once, here, because there is now one place
         // for it to live.
         if (gsDict.ContainsKey("Font") && _page != null &&
-            _page.Document.Resolve(gsDict.GetOptional("Font") ?? PdfNull.Instance)
-                is PdfArray fontEntry && fontEntry.Count >= 2 &&
+            gsDict.ResolveArray(_page.Document, "Font") is { } fontEntry && fontEntry.Count >= 2 &&
             _page.Document.Resolve(fontEntry[0]) is PdfDictionary gsFont)
         {
             // The resource NAME is deliberately left alone: this font was
@@ -523,8 +522,7 @@ partial class ContentStreamWalker
     private string? GetCidSystemInfoOrdering()
     {
         if (_cidFontDict == null || _page == null) return null;
-        if (_page.Document.Resolve(_cidFontDict.GetOptional("CIDSystemInfo") ?? PdfNull.Instance)
-            is not PdfDictionary systemInfo)
+        if (_cidFontDict.ResolveDictionary(_page.Document, "CIDSystemInfo") is not { } systemInfo)
             return null;
         return _page.Document.Resolve(systemInfo.GetOptional("Ordering") ?? PdfNull.Instance)
             is PdfString ordering ? ordering.Value : null;

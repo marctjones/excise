@@ -53,9 +53,8 @@ internal sealed class PdfDocumentMetadata
     /// </summary>
     internal byte[]? GetXmpMetadata()
     {
-        var metaObj = _document.Catalog.GetOptional("Metadata");
-        if (metaObj == null) return null;
-        if (_document.Resolve(metaObj) is not PdfStream stream) return null;
+        if (_document.Catalog.ResolveStream(_document, "Metadata") is not { } stream)
+            return null;
         try { return stream.DecodedData; }
         catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex)) { return null; }
     }
@@ -69,8 +68,7 @@ internal sealed class PdfDocumentMetadata
     internal bool SyncXmpDescription(DateTimeOffset modified)
     {
         SetInfoString("ModDate", PdfDate.Format(modified));
-        if (_document.Catalog.GetOptional("Metadata") is not { } metadataRef
-            || _document.Resolve(metadataRef) is not PdfStream stream
+        if (_document.Catalog.ResolveStream(_document, "Metadata") is not { } stream
             || (stream.IsFiltered && !stream.TryEnsureDecoded()))
             return false;
 
@@ -167,7 +165,7 @@ internal sealed class PdfDocumentMetadata
 
     private List<(PdfDictionary Owner, string Key)> ObjectMetadata(List<PdfDictionary> dictionaries) =>
         dictionaries
-            .Where(d => d.GetOptional("Metadata") is { } value && _document.Resolve(value) is PdfStream packet && IsMetadataPacket(packet))
+            .Where(d => d.ResolveStream(_document, "Metadata") is { } packet && IsMetadataPacket(packet))
             .Select(d => (d, "Metadata")).ToList();
 
     private static bool IsMetadataPacket(PdfStream stream)

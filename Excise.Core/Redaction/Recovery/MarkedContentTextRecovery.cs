@@ -154,7 +154,7 @@ internal static class MarkedContentTextRecovery
     {
         if (op.Name != "Do" || op.GraphicsTransform is not { } ctm || op.Operands.Count < 1
             || op.Operands[0] is not PdfName name
-            || document.Resolve(xobjects?.GetOptional(name.Value) ?? PdfNull.Instance) is not PdfStream xobject)
+            || xobjects?.ResolveStream(document, name.Value) is not { } xobject)
             return null;
         if (xobject.GetNameOrNull("Subtype") == "Image") return ctm.UnitSquareBounds();
         if (xobject.GetNameOrNull("Subtype") != "Form"

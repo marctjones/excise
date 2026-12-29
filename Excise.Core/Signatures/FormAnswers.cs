@@ -36,7 +36,7 @@ internal sealed class FormAnswers
         if (onDisk.IsEncrypted || onDisk.WasRepairedToOpen)
             return "Excise can't add to this file without rewriting it.";
         // An XFA form keeps a second copy of its answers in one part of the file, which holds the whole form.
-        if (onDisk.Resolve(onDisk.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary form && form.ContainsKey("XFA"))
+        if (onDisk.Catalog.ResolveDictionary(onDisk, "AcroForm") is { } form && form.ContainsKey("XFA"))
             return "Excise can't add answers to an XFA form without rewriting it.";
         if (Changed(onDisk) is not { } changed)
             return "The form's fields are not the ones that were signed.";

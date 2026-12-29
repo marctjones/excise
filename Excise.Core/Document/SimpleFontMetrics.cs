@@ -82,7 +82,7 @@ internal sealed class SimpleFontMetrics
         }
 
         var firstChar = font.GetOptional("FirstChar") is { } fc && document.Resolve(fc).TryGetNumber(out var fcv) ? (int)fcv : 0;
-        var widths = document.Resolve(font.GetOptional("Widths") ?? PdfNull.Instance) as PdfArray;
+        var widths = font.ResolveArray(document, "Widths");
         double? missing = descriptor?.GetOptional("MissingWidth") is { } mw && document.Resolve(mw).TryGetNumber(out var mwv) && mwv > 0
             ? mwv : null;
 

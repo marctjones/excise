@@ -253,7 +253,7 @@ internal sealed class OptionalContentVisibility
         if (_document.Resolve(ocPropsObj ?? PdfNull.Instance) is not PdfDictionary ocProps)
             return null;
 
-        return _document.Resolve(ocProps.GetOptional("D") ?? PdfNull.Instance) as PdfDictionary;
+        return ocProps.ResolveDictionary(_document, "D");
     }
 
     private bool IsOcgListed(PdfObject? listObject, PdfObject ocgObject, PdfDictionary ocg)

@@ -13,7 +13,7 @@ internal static class RetainedOriginals
     /// <summary>The streams of the XFA form, read before a redaction removes it.</summary>
     internal static List<PdfStream> XfaPackets(PdfDocument document)
     {
-        if (document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is not PdfDictionary form
+        if (document.Catalog.ResolveDictionary(document, "AcroForm") is not { } form
             || form.GetOptional("XFA") is not { } xfa) return [];
         return document.Resolve(xfa) switch
         {

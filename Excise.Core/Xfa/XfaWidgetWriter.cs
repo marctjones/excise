@@ -94,7 +94,7 @@ internal static class XfaWidgetWriter
     {
         var result = new List<PdfDictionary>();
         if (Record(document, page) is not { } record
-            || document.Resolve(record.GetOptional(WidgetsKey) ?? PdfNull.Instance) is not PdfArray widgets)
+            || record.ResolveArray(document, WidgetsKey) is not { } widgets)
         {
             return result;
         }
@@ -128,7 +128,7 @@ internal static class XfaWidgetWriter
         foreach (var page in document.Pages)
         {
             if (Record(document, page) is not { } record
-                || document.Resolve(record.GetOptional(WidgetsKey) ?? PdfNull.Instance) is not PdfArray listed
+                || record.ResolveArray(document, WidgetsKey) is not { } listed
                 || listed.Count == 0)
             {
                 continue;
@@ -152,7 +152,7 @@ internal static class XfaWidgetWriter
                 .ToList();
             AcroFormFlattener.StampWidgetAppearances(document, page, shown);
 
-            if (document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots)
+            if (page.Dictionary.ResolveArray(document, "Annots") is { } annots)
             {
                 for (int i = annots.Count - 1; i >= 0; i--)
                 {
@@ -176,8 +176,8 @@ internal static class XfaWidgetWriter
         if (count == 0)
             return 0;
 
-        if (document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary acroForm
-            && document.Resolve(acroForm.GetOptional("Fields") ?? PdfNull.Instance) is PdfArray fields)
+        if (document.Catalog.ResolveDictionary(document, "AcroForm") is { } acroForm
+            && acroForm.ResolveArray(document, "Fields") is { } fields)
         {
             for (int i = fields.Count - 1; i >= 0; i--)
             {
@@ -212,7 +212,7 @@ internal static class XfaWidgetWriter
         foreach (var page in document.Pages)
         {
             if (Record(document, page) is not { } record
-                || document.Resolve(record.GetOptional(WidgetsKey) ?? PdfNull.Instance) is not PdfArray listed)
+                || record.ResolveArray(document, WidgetsKey) is not { } listed)
             {
                 continue;
             }
@@ -232,7 +232,7 @@ internal static class XfaWidgetWriter
 
         foreach (var page in document.Pages)
         {
-            if (document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is not PdfArray annots)
+            if (page.Dictionary.ResolveArray(document, "Annots") is not { } annots)
                 continue;
             var kept = new PdfArray();
             foreach (var entry in annots)
@@ -253,8 +253,8 @@ internal static class XfaWidgetWriter
                 page.Dictionary["Annots"] = kept;
         }
 
-        if (document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary acroForm
-            && document.Resolve(acroForm.GetOptional("Fields") ?? PdfNull.Instance) is PdfArray fields)
+        if (document.Catalog.ResolveDictionary(document, "AcroForm") is { } acroForm
+            && acroForm.ResolveArray(document, "Fields") is { } fields)
         {
             var kept = new PdfArray();
             foreach (var entry in fields)
@@ -330,7 +330,7 @@ internal static class XfaWidgetWriter
     {
         var presence = new Dictionary<string, string>(StringComparer.Ordinal);
         if (Record(document, firstPage) is { } record
-            && document.Resolve(record.GetOptional(PresenceKey) ?? PdfNull.Instance) is PdfArray pairs)
+            && record.ResolveArray(document, PresenceKey) is { } pairs)
         {
             for (int i = 0; i + 1 < pairs.Count; i += 2)
             {
@@ -345,12 +345,12 @@ internal static class XfaWidgetWriter
     /// <summary>The page's <c>/PieceInfo /Excise /Private</c> dictionary, or null.</summary>
     public static PdfDictionary? Record(PdfDocument document, PdfPage page)
     {
-        if (document.Resolve(page.Dictionary.GetOptional("PieceInfo") ?? PdfNull.Instance) is not PdfDictionary pieceInfo
-            || document.Resolve(pieceInfo.GetOptional("Excise") ?? PdfNull.Instance) is not PdfDictionary data)
+        if (page.Dictionary.ResolveDictionary(document, "PieceInfo") is not { } pieceInfo
+            || pieceInfo.ResolveDictionary(document, "Excise") is not { } data)
         {
             return null;
         }
-        return document.Resolve(data.GetOptional("Private") ?? PdfNull.Instance) as PdfDictionary;
+        return data.ResolveDictionary(document, "Private");
     }
 
     /// <summary>
@@ -601,7 +601,7 @@ internal static class XfaWidgetWriter
             _byName[name] = (dict, reference);
             if (parent == null)
                 _roots.Add(reference);
-            else if (_document.Resolve(parent.Value.Dict.GetOptional("Kids") ?? PdfNull.Instance) is PdfArray kids)
+            else if (parent.Value.Dict.ResolveArray(_document, "Kids") is { } kids)
                 kids.Add(reference);
         }
 
@@ -741,7 +741,7 @@ internal static class XfaWidgetWriter
         /// <summary>Attach widgets, fields and the per-page record; the only step that changes reachable objects.</summary>
         public void Attach(string datasetsHash)
         {
-            if (_document.Resolve(_document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is not PdfDictionary acroForm)
+            if (_document.Catalog.ResolveDictionary(_document, "AcroForm") is not { } acroForm)
                 throw new XfaLayoutException("no /AcroForm dictionary to hold the generated fields");
 
             for (int i = 0; i < _pages.Count; i++)
@@ -750,7 +750,7 @@ internal static class XfaWidgetWriter
                 var mine = _widgets.TryGetValue(i, out var list) ? list : new List<PdfReference>();
                 if (mine.Count > 0)
                 {
-                    var annots = _document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) as PdfArray ?? new PdfArray();
+                    var annots = page.Dictionary.ResolveArray(_document, "Annots") ?? new PdfArray();
                     foreach (var widget in mine)
                         annots.Add(widget);
                     page.Dictionary["Annots"] = annots;
@@ -777,8 +777,8 @@ internal static class XfaWidgetWriter
     /// </summary>
     public static void Take(PdfDocument document, PdfDocument worked)
     {
-        if (document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is not PdfDictionary acroForm
-            || worked.Resolve(worked.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is not PdfDictionary from)
+        if (document.Catalog.ResolveDictionary(document, "AcroForm") is not { } acroForm
+            || worked.Catalog.ResolveDictionary(worked, "AcroForm") is not { } from)
         {
             return;
         }
@@ -787,7 +787,7 @@ internal static class XfaWidgetWriter
             if (worked.Pages[i].Dictionary.GetOptional("Annots") is not PdfArray { Count: > 0 } generated)
                 continue;
             var page = document.Pages[i];
-            var annots = document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) as PdfArray ?? new PdfArray();
+            var annots = page.Dictionary.ResolveArray(document, "Annots") ?? new PdfArray();
             bool moved = page.Reference != worked.Pages[i].Reference;
             foreach (var widget in generated)
             {
@@ -805,7 +805,7 @@ internal static class XfaWidgetWriter
     {
         if (roots.Count == 0)
             return;
-        var fields = document.Resolve(acroForm.GetOptional("Fields") ?? PdfNull.Instance) as PdfArray ?? new PdfArray();
+        var fields = acroForm.ResolveArray(document, "Fields") ?? new PdfArray();
         foreach (var root in roots)
             fields.Add(root);
         // Reassigning (not only appending) marks the parsed dictionary edited, so the object store
@@ -819,8 +819,8 @@ internal static class XfaWidgetWriter
     /// <summary><c>/DR /Font /Helv</c>, which the generated <c>/DA</c> names (ISO 32000-2 §12.7.4.3).</summary>
     private static void EnsureHelvetica(PdfDocument document, PdfDictionary acroForm)
     {
-        var dr = document.Resolve(acroForm.GetOptional("DR") ?? PdfNull.Instance) as PdfDictionary ?? new PdfDictionary();
-        var fonts = document.Resolve(dr.GetOptional("Font") ?? PdfNull.Instance) as PdfDictionary ?? new PdfDictionary();
+        var dr = acroForm.ResolveDictionary(document, "DR") ?? new PdfDictionary();
+        var fonts = dr.ResolveDictionary(document, "Font") ?? new PdfDictionary();
         if (!fonts.ContainsKey("Helv"))
         {
             var helv = PdfFont.Helvetica(1).CreateFontDictionary();

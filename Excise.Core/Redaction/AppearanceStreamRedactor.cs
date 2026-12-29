@@ -35,8 +35,7 @@ internal static class AppearanceStreamRedactor
     {
         try
         {
-            var resources = page.Document.Resolve(ap.GetOptional("Resources") ?? PdfNull.Instance)
-                as PdfDictionary ?? defaultResources;
+            var resources = ap.ResolveDictionary(page.Document, "Resources") ?? defaultResources;
             var letters = new TextExtractor(page) { IncludeFormFieldValues = false }
                 .ExtractLettersFrom(ap.DecodedData, resources);
             return new PageTermSearch(letters).FindMatches(query).Count > 0;
@@ -90,13 +89,12 @@ internal static class AppearanceStreamRedactor
         {
             var document = page.Document;
             var content = ap.DecodedData;
-            var resources = document.Resolve(ap.GetOptional("Resources") ?? PdfNull.Instance)
-                as PdfDictionary ?? defaultResources;
+            var resources = ap.ResolveDictionary(document, "Resources") ?? defaultResources;
             var operators = new ContentStreamParser(content, page, resources).Parse().Operators;
             if (operators.Count == 0 && content.Any(b => b is not (0x20 or 0x0A or 0x0D or 0x09 or 0x0C or 0x00)))
                 return false;   // bytes the parser made nothing of: cannot tell what a viewer draws
 
-            var fonts = document.Resolve(resources?.GetOptional("Font") ?? PdfNull.Instance) as PdfDictionary;
+            var fonts = resources?.ResolveDictionary(document, "Font");
             var fontSet = false;
             var toUnicodeFont = false;
             var shown = new System.Text.StringBuilder();
@@ -169,7 +167,7 @@ internal static class AppearanceStreamRedactor
         if (font.GetOptional("ToUnicode") == null) return true;
         if (!asciiTerm) return false;
 
-        var embedded = document.Resolve(font.GetOptional("FontDescriptor") ?? PdfNull.Instance) is PdfDictionary descriptor
+        var embedded = font.ResolveDictionary(document, "FontDescriptor") is { } descriptor
                        && (descriptor.GetOptional("FontFile") != null || descriptor.GetOptional("FontFile2") != null
                            || descriptor.GetOptional("FontFile3") != null);
         return document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance) switch
@@ -202,8 +200,7 @@ internal static class AppearanceStreamRedactor
 
         // The appearance's own /Resources; fall back to the AcroForm /DR that a
         // producer may share across every field rather than duplicate per stream.
-        var resources = page.Document.Resolve(ap.GetOptional("Resources") ?? PdfNull.Instance)
-            as PdfDictionary ?? defaultResources;
+        var resources = ap.ResolveDictionary(page.Document, "Resources") ?? defaultResources;
 
         ContentStream parsed;
         IReadOnlyList<Letter> letters;

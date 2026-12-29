@@ -70,7 +70,7 @@ internal static class EmbeddedFileEnumerator
         void FromAssociatedFiles(PdfDictionary? owner, int page, string source)
         {
             if (owner == null) return;
-            if (document.Resolve(owner.GetOptional("AF") ?? PdfNull.Instance) is not PdfArray af) return;
+            if (owner.ResolveArray(document, "AF") is not { } af) return;
 
             foreach (var entry in af)
             {
@@ -92,7 +92,7 @@ internal static class EmbeddedFileEnumerator
 
             FromAssociatedFiles(page.Dictionary, i, "page /AF");
 
-            if (document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots)
+            if (page.Dictionary.ResolveArray(document, "Annots") is { } annots)
                 foreach (var a in annots)
                     if (document.Resolve(a) is PdfDictionary annot)
                         FromAssociatedFiles(annot, i, "annotation /AF");

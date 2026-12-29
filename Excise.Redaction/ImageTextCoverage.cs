@@ -77,7 +77,7 @@ public static class ImageTextCoverage
     {
         if (resources == null) return false;
         foreach (var kind in new[] { "XObject", "Pattern" })
-            if (document.Resolve(resources.GetOptional(kind) ?? PdfNull.Instance) is PdfDictionary entries)
+            if (resources.ResolveDictionary(document, kind) is { } entries)
                 foreach (var (_, entry) in entries)
                     if (document.Resolve(entry) is PdfStream stream && IsOrHoldsImage(document, stream, known))
                         return true;
@@ -90,13 +90,13 @@ public static class ImageTextCoverage
         if (known.TryGetValue(stream, out var answer)) return answer;
         known[stream] = false; // a form that draws itself
         return known[stream] = HasInlineImage(() => stream.DecodedData)
-            || HoldsImage(document, document.Resolve(stream.GetOptional("Resources") ?? PdfNull.Instance) as PdfDictionary, known);
+            || HoldsImage(document, stream.ResolveDictionary(document, "Resources"), known);
     }
 
     /// <summary>The normal appearances of a page's annotations: a stamp can be a picture.</summary>
     private static IEnumerable<PdfStream> AppearancesOf(PdfDocument document, PdfPage page)
     {
-        if (document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is not PdfArray annotations)
+        if (page.Dictionary.ResolveArray(document, "Annots") is not { } annotations)
             yield break;
         foreach (var item in annotations)
         {

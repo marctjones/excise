@@ -13,7 +13,7 @@ internal static class AnnotationCarrierScrubber
         for (int i = 1; i <= document.PageCount; i++)
         {
             var page = document.GetPage(i);
-            if (document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is not PdfArray annots)
+            if (page.Dictionary.ResolveArray(document, "Annots") is not { } annots)
                 continue;
 
             foreach (var annotObj in annots)
@@ -73,9 +73,9 @@ internal static class AnnotationCarrierScrubber
     internal static bool RemoveMatchingPreviewCopy(PdfDocument document, PdfDictionary annot, CarrierScrub scrub)
     {
         const string key = "AAPL:AKExtras";
-        if (document.Resolve(annot.GetOptional(key) ?? PdfNull.Instance) is not PdfDictionary extras) return false;
+        if (annot.ResolveDictionary(document, key) is not { } extras) return false;
 
-        var copy = document.Resolve(extras.GetOptional("AAPL:AKPDFAnnotationDictionary") ?? PdfNull.Instance) as PdfDictionary;
+        var copy = extras.ResolveDictionary(document, "AAPL:AKPDFAnnotationDictionary");
         var hit = false;
         foreach (var entry in extras.Concat(copy ?? new PdfDictionary()))
         {

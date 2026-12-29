@@ -208,8 +208,7 @@ partial class Program
         if (resources == null || depth > 64)
             return;
 
-        var xobjectsObj = resources.GetOptional("XObject");
-        if (xobjectsObj == null || doc.Resolve(xobjectsObj) is not PdfDictionary xobjects)
+        if (resources.ResolveDictionary(doc, "XObject") is not { } xobjects)
             return;
 
         foreach (var kvp in xobjects.OrderBy(k => k.Key.Value, StringComparer.Ordinal))

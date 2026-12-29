@@ -57,7 +57,7 @@ internal sealed class AnnotationGeometry
         var nested = new HashSet<string>();
         foreach (var key in PointEntries)
         {
-            if (dictionary.GetOptional(key) is not { } value || document.Resolve(value) is not PdfArray array)
+            if (dictionary.ResolveArray(document, key) is not { } array)
                 continue;
             var parts = array.Select(document.Resolve).ToList();
             if (parts.Count > 0 && parts.All(p => p is PdfArray))
@@ -71,7 +71,7 @@ internal sealed class AnnotationGeometry
             }
         }
 
-        var rect = dictionary.GetOptional("Rect") is { } r && document.Resolve(r) is PdfArray { Count: 4 } sides
+        var rect = dictionary.ResolveArray(document, "Rect") is { Count: 4 } sides
                    && Numbers(document, sides) is { Length: 4 } n
             ? new PdfRectangle(n[0], n[1], n[2], n[3]).Normalize()
             : annotation.Rect.Normalize();

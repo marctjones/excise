@@ -20,7 +20,7 @@ internal static class PdfEmbeddedFileParser
         var result = new List<PdfEmbeddedFile>();
 
         // Try modern PDF 2.0: /Catalog/Names/EmbeddedFiles name tree
-        var names = doc.Resolve(doc.Catalog.GetOptional("Names") ?? PdfNull.Instance) as PdfDictionary;
+        var names = doc.Catalog.ResolveDictionary(doc, "Names");
         foreach (var (key, value) in PdfNameTree.Enumerate(doc, names?.GetOptional("EmbeddedFiles")))
         {
             if (key is PdfString name
@@ -73,7 +73,7 @@ internal static class PdfEmbeddedFileParser
         for (var pageIndex = 1; pageIndex <= doc.PageCount; pageIndex++)
         {
             var page = doc.GetPage(pageIndex);
-            if (doc.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is not PdfArray annots)
+            if (page.Dictionary.ResolveArray(doc, "Annots") is not { } annots)
                 continue;
 
             foreach (var annotObj in annots)
@@ -82,7 +82,7 @@ internal static class PdfEmbeddedFileParser
                     continue;
                 if (annot.GetNameOrNull("Subtype") != "FileAttachment")
                     continue;
-                if (doc.Resolve(annot.GetOptional("FS") ?? PdfNull.Instance) is not PdfDictionary fsDict)
+                if (annot.ResolveDictionary(doc, "FS") is not { } fsDict)
                     continue;
 
                 var name = $"_Annotation_{pageIndex}_{result.Count}";
@@ -116,7 +116,7 @@ internal static class PdfEmbeddedFileParser
         DateTimeOffset? creationDate = null;
         DateTimeOffset? modDate = null;
 
-        if (fsDict.GetOptional("EF") is { } efObj && doc.Resolve(efObj) is PdfDictionary ef)
+        if (fsDict.ResolveDictionary(doc, "EF") is { } ef)
         {
             // /EF /F (legacy) or /UF (PDF 2.0) → embedded-file stream
             var fileStreamObj = ef.GetOptional("F") ?? ef.GetOptional("UF");
@@ -129,7 +129,7 @@ internal static class PdfEmbeddedFileParser
                 mimeType = stream.GetNameOrNull("Subtype");
 
                 // Extract creation/mod dates from /Params
-                if (stream.GetOptional("Params") is { } paramsObj && doc.Resolve(paramsObj) is PdfDictionary paramsDict)
+                if (stream.ResolveDictionary(doc, "Params") is { } paramsDict)
                 {
                     creationDate = PdfDate.Parse(paramsDict.GetStringOrNull("CreationDate"));
                     modDate = PdfDate.Parse(paramsDict.GetStringOrNull("ModDate"));

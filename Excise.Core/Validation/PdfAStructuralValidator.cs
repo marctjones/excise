@@ -193,7 +193,7 @@ public static class PdfAStructuralValidator
 
     private static string ReadXmp(PdfDocument doc)
     {
-        if (doc.Resolve(doc.Catalog.GetOptional("Metadata") ?? PdfNull.Instance) is not PdfStream s)
+        if (doc.Catalog.ResolveStream(doc, "Metadata") is not { } s)
             return "";
         try { return s.GetDecodedString(System.Text.Encoding.UTF8); }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return ""; }
@@ -236,7 +236,7 @@ public static class PdfAStructuralValidator
     private static bool OutputIntentProfilesAreOneIcc(PdfDocument doc, PdfAConformance conformance, out string detail)
     {
         detail = "";
-        if (doc.Resolve(doc.Catalog.GetOptional("OutputIntents") ?? PdfNull.Instance) is not PdfArray arr)
+        if (doc.Catalog.ResolveArray(doc, "OutputIntents") is not { } arr)
             return true;
 
         PdfReference? first = null;
@@ -297,7 +297,7 @@ public static class PdfAStructuralValidator
     private static bool HasOutputIntent(PdfDocument doc, out string detail)
     {
         detail = "";
-        if (doc.Resolve(doc.Catalog.GetOptional("OutputIntents") ?? PdfNull.Instance) is not PdfArray arr)
+        if (doc.Catalog.ResolveArray(doc, "OutputIntents") is not { } arr)
             return false;
         foreach (var item in arr)
         {

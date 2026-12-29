@@ -351,13 +351,13 @@ internal static class FieldAppearanceRegenerator
             if (style == "D")
             {
                 var parts = new List<string>();
-                if (document.Resolve(bs.GetOptional("D") ?? PdfNull.Instance) is PdfArray d)
+                if (bs.ResolveArray(document, "D") is { } d)
                     foreach (var item in d)
                         if (document.Resolve(item).TryGetNumber(out var n) && n >= 0) parts.Add(Fmt(n));
                 dash = "[" + (parts.Count > 0 ? string.Join(' ', parts) : "3") + "]";
             }
         }
-        else if (document.Resolve(widget.GetOptional("Border") ?? PdfNull.Instance) is PdfArray border && border.Count >= 3
+        else if (widget.ResolveArray(document, "Border") is { } border && border.Count >= 3
                  && document.Resolve(border[2]).TryGetNumber(out var legacy))
         {
             width = Math.Max(0, legacy);
@@ -388,7 +388,7 @@ internal static class FieldAppearanceRegenerator
     private static bool TryReadSize(PdfDocument document, PdfDictionary widget, out double width, out double height)
     {
         width = height = 0;
-        if (document.Resolve(widget.GetOptional("Rect") ?? PdfNull.Instance) is not PdfArray array || array.Count < 4)
+        if (widget.ResolveArray(document, "Rect") is not { } array || array.Count < 4)
             return false;
         var v = new double[4];
         for (var i = 0; i < 4; i++)

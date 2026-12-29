@@ -8,9 +8,9 @@ internal static class FontGlyphTrueTypeDescriptor
 {
     internal static void Describe(PdfDocument document, PdfDictionary font, FontGlyphInfo info)
     {
-        var descriptor = document.Resolve(font.GetOptional("FontDescriptor") ?? PdfNull.Instance) as PdfDictionary;
+        var descriptor = font.ResolveDictionary(document, "FontDescriptor");
         if (descriptor == null) return;
-        info.Program = document.Resolve(descriptor.GetOptional("FontFile2") ?? PdfNull.Instance) as PdfStream;
+        info.Program = descriptor.ResolveStream(document, "FontFile2");
         if (info.Program == null)
         {
             if (FontGlyphSupport.HasOtherProgram(document, descriptor)) info.Refusal = "its TrueType program is not a /FontFile2";

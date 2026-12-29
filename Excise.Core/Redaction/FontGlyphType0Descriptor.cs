@@ -10,11 +10,11 @@ internal static class FontGlyphType0Descriptor
     internal static void Describe(PdfDocument document, PdfDictionary font, FontGlyphInfo info)
     {
         info.IsCid = true;
-        var descendants = document.Resolve(font.GetOptional("DescendantFonts") ?? PdfNull.Instance) as PdfArray;
+        var descendants = font.ResolveArray(document, "DescendantFonts");
         var cidFont = descendants is { Count: > 0 } ? document.Resolve(descendants[0]) as PdfDictionary : null;
         if (cidFont == null) { info.Refusal = "its descendant CIDFont could not be read"; return; }
         info.CidFont = cidFont;
-        var descriptor = document.Resolve(cidFont.GetOptional("FontDescriptor") ?? PdfNull.Instance) as PdfDictionary;
+        var descriptor = cidFont.ResolveDictionary(document, "FontDescriptor");
         var cidSubtype = cidFont.GetNameOrNull("Subtype");
         if (descriptor == null) { info.Refusal = "it has no font descriptor"; return; }
         if (cidSubtype == "CIDFontType2")
@@ -29,7 +29,7 @@ internal static class FontGlyphType0Descriptor
         PdfDocument document, PdfDictionary font, PdfDictionary cidFont, PdfDictionary descriptor, FontGlyphInfo info)
     {
         ushort[]? gidMap = null;
-        if (document.Resolve(cidFont.GetOptional("CIDToGIDMap") ?? PdfNull.Instance) is PdfStream mapStream)
+        if (cidFont.ResolveStream(document, "CIDToGIDMap") is { } mapStream)
         {
             info.CidToGidMap = mapStream;
             if (!CidToGidMapPolicy.TryReadApplicableStreamMap(cidFont, document.Resolve, out gidMap) || gidMap == null)
@@ -43,7 +43,7 @@ internal static class FontGlyphType0Descriptor
             info.Refusal = $"its /CIDToGIDMap is /{map}";
             return;
         }
-        info.Program = document.Resolve(descriptor.GetOptional("FontFile2") ?? PdfNull.Instance) as PdfStream;
+        info.Program = descriptor.ResolveStream(document, "FontFile2");
         if (info.Program == null && FontGlyphSupport.HasOtherProgram(document, descriptor))
         {
             info.Refusal = "its CIDFontType2 program is not a /FontFile2";
@@ -99,7 +99,7 @@ internal static class FontGlyphType0Descriptor
 
     private static void DescribeCidFontType0(PdfDocument document, PdfDictionary descriptor, FontGlyphInfo info)
     {
-        info.Program = document.Resolve(descriptor.GetOptional("FontFile3") ?? PdfNull.Instance) as PdfStream;
+        info.Program = descriptor.ResolveStream(document, "FontFile3");
         if (info.Program == null)
         {
             if (FontGlyphSupport.HasOtherProgram(document, descriptor)) info.Refusal = "its CIDFontType0 program is not a /FontFile3";

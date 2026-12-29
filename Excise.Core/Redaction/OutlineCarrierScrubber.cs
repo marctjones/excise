@@ -18,7 +18,7 @@ internal static class OutlineCarrierScrubber
         var stack = new Stack<PdfObject>(
             Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
                 .Where(d => d.ContainsKey("Title") && (d.ContainsKey("Parent") || d.ContainsKey("Prev") || d.ContainsKey("Next"))));
-        if (document.Resolve(document.Catalog?.GetOptional("Outlines") ?? PdfNull.Instance) is PdfDictionary outlines
+        if (document.Catalog?.ResolveDictionary(document, "Outlines") is { } outlines
             && outlines.GetOptional("First") is { } first)
             stack.Push(first);
         while (stack.Count > 0)

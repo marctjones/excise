@@ -71,7 +71,7 @@ internal static class PdfAUpkeep
         if (form.GetNameOrNull("Subtype") == "Image")
             return !IsPart1(document) || form.GetOptional("SMask") == null;
 
-        if (document.Resolve(form.GetOptional("Resources") ?? PdfNull.Instance) is not PdfDictionary resources)
+        if (form.ResolveDictionary(document, "Resources") is not { } resources)
             form["Resources"] = resources = new PdfDictionary();
         foreach (var font in Entries(document, resources, "Font").OfType<PdfDictionary>())
             valid &= SettleFont(document, font);
@@ -85,7 +85,7 @@ internal static class PdfAUpkeep
     }
 
     private static List<PdfObject> Entries(PdfDocument document, PdfDictionary resources, string category) =>
-        document.Resolve(resources.GetOptional(category) ?? PdfNull.Instance) is PdfDictionary entries
+        resources.ResolveDictionary(document, category) is { } entries
             ? [.. entries.Values.Select(document.Resolve)] : [];
 
     private static bool IsPart1(PdfDocument document) =>
@@ -114,7 +114,7 @@ internal static class PdfAUpkeep
     /// <summary>Under an output intent for print, plain RGB is allowed only where the resources say what it means.</summary>
     private static void DefineRgb(PdfDocument document, PdfDictionary resources)
     {
-        if (document.Resolve(resources.GetOptional("ColorSpace") ?? PdfNull.Instance) is not PdfDictionary spaces)
+        if (resources.ResolveDictionary(document, "ColorSpace") is not { } spaces)
             resources["ColorSpace"] = spaces = new PdfDictionary();
         if (!spaces.ContainsKey("DefaultRGB"))
             spaces["DefaultRGB"] = new PdfArray { (PdfObject)new PdfName("ICCBased"), (PdfObject)PdfAWriter.AddSrgbProfile(document) };

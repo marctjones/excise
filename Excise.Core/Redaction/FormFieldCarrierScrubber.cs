@@ -12,7 +12,7 @@ internal static class FormFieldCarrierScrubber
     /// </summary>
     internal static bool ScrubFieldValue(PdfDocument document, PdfDictionary field, string key, CarrierScrub scrub)
     {
-        if (document.Resolve(field.GetOptional(key) ?? PdfNull.Instance) is PdfArray values)
+        if (field.ResolveArray(document, key) is { } values)
         {
             var kept = new PdfArray();
             var changed = false;
@@ -119,7 +119,7 @@ internal static class FormFieldCarrierScrubber
         // normal, /AC down, /RC rollover — §12.5.6.19 / §12.7.4.3) are the
         // button's visible LABEL, a separate string carrier. issue15053 kept
         // "This Button can be toggled" in /MK /CA after /V was scrubbed.
-        if (document.Resolve(annot.GetOptional("MK") ?? PdfNull.Instance) is PdfDictionary mk)
+        if (annot.ResolveDictionary(document, "MK") is { } mk)
         {
             foreach (var capKey in new[] { "CA", "AC", "RC" })
             {
@@ -138,9 +138,9 @@ internal static class FormFieldCarrierScrubber
         // not corrupted. /Opt may sit on the widget (merged) or the parent
         // field.
         var optHolder = annot.ContainsKey("Opt") ? annot
-            : document.Resolve(annot.GetOptional("Parent") ?? PdfNull.Instance) as PdfDictionary;
+            : annot.ResolveDictionary(document, "Parent");
         if (optHolder != null &&
-            document.Resolve(optHolder.GetOptional("Opt") ?? PdfNull.Instance) is PdfArray opt)
+            optHolder.ResolveArray(document, "Opt") is { } opt)
         {
             for (var oi = 0; oi < opt.Count; oi++)
             {

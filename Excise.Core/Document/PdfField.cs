@@ -166,7 +166,7 @@ public sealed class PdfField
     {
         if (value == null || Options == null || Options.Contains(value))
             return value;
-        if (_document.Resolve(RawDictionary.GetOptional("Opt") ?? PdfNull.Instance) is not PdfArray opt)
+        if (RawDictionary.ResolveArray(_document, "Opt") is not { } opt)
             return value;
         foreach (var item in opt)
         {
@@ -229,8 +229,7 @@ public sealed class PdfField
     /// <summary>The non-<c>Off</c> appearance states under a widget's <c>/AP /N</c>, by the names the file holds.</summary>
     private IEnumerable<PdfName> GetWidgetOnStates(PdfDictionary widget)
     {
-        var apObj = widget.GetOptional("AP");
-        if (apObj == null || _document.Resolve(apObj) is not PdfDictionary ap)
+        if (widget.ResolveDictionary(_document, "AP") is not { } ap)
             yield break;
         var nObj = ap.GetOptional("N");
         // One appearance stream has no states: its own keys (/BBox, /Length) are not on-values.
@@ -665,9 +664,9 @@ public sealed class PdfField
     /// <summary>The <c>/Resources</c> of the widget's current <c>/AP /N</c> stream, read before it is detached.</summary>
     private PdfDictionary? PreviousAppearanceResources(PdfDictionary widget)
     {
-        if (widget.GetOptional("AP") is not { } apObj || _document.Resolve(apObj) is not PdfDictionary ap) return null;
-        if (ap.GetOptional("N") is not { } normalObj || _document.Resolve(normalObj) is not PdfStream normal) return null;
-        return normal.GetOptional("Resources") is { } res ? _document.Resolve(res) as PdfDictionary : null;
+        if (widget.ResolveDictionary(_document, "AP") is not { } ap) return null;
+        if (ap.ResolveStream(_document, "N") is not { } normal) return null;
+        return normal.ResolveDictionary(_document, "Resources");
     }
 
     /// <summary>

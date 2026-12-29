@@ -46,8 +46,7 @@ public static class PdfUaValidator
         ArgumentNullException.ThrowIfNull(document);
 
         var results = new List<ValidationResult>();
-        bool hasStructTree = document.Resolve(document.Catalog.GetOptional("StructTreeRoot") ?? PdfNull.Instance)
-            is PdfDictionary;
+        bool hasStructTree = document.Catalog.ResolveDictionary(document, "StructTreeRoot") is not null;
         var nodes = AllNodes(document.GetStructureTree()).ToList();
 
         CheckTagged(document, hasStructTree, results);
@@ -67,8 +66,7 @@ public static class PdfUaValidator
     // 7.1 — the document must be tagged and have a structure tree.
     private static void CheckTagged(PdfDocument doc, bool hasStructTree, List<ValidationResult> results)
     {
-        bool marked = doc.Resolve(doc.Catalog.GetOptional("MarkInfo") ?? PdfNull.Instance)
-            is PdfDictionary mi && mi.GetBool("Marked");
+        bool marked = doc.Catalog.ResolveDictionary(doc, "MarkInfo") is { } mi && mi.GetBool("Marked");
         results.Add(new ValidationResult(
             "UA-Marked",
             "Document is marked as tagged (/MarkInfo /Marked true).",
@@ -115,8 +113,8 @@ public static class PdfUaValidator
     // 7.1 — the viewer must be told to show the title, not the file name.
     private static void CheckDisplayDocTitle(PdfDocument doc, List<ValidationResult> results)
     {
-        bool display = doc.Resolve(doc.Catalog.GetOptional("ViewerPreferences") ?? PdfNull.Instance)
-            is PdfDictionary vp && vp.GetBool("DisplayDocTitle");
+        bool display = doc.Catalog.ResolveDictionary(doc, "ViewerPreferences")
+            is { } vp && vp.GetBool("DisplayDocTitle");
         results.Add(new ValidationResult(
             "UA-DisplayDocTitle",
             "/ViewerPreferences /DisplayDocTitle is true.",
@@ -464,7 +462,7 @@ public static class PdfUaValidator
 
     private static bool XmpHasDcTitle(PdfDocument doc)
     {
-        if (doc.Resolve(doc.Catalog.GetOptional("Metadata") ?? PdfNull.Instance) is not PdfStream s)
+        if (doc.Catalog.ResolveStream(doc, "Metadata") is not { } s)
             return false;
         try
         {

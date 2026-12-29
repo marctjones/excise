@@ -159,7 +159,7 @@ internal static class LayerSettings
 
     private static PdfArray List(PdfDocument target, PdfDictionary owner, string key)
     {
-        if (owner.GetOptional(key) is { } value && target.Resolve(value) is PdfArray existing)
+        if (owner.ResolveArray(target, key) is { } existing)
             return existing;
         var created = new PdfArray();
         owner[key] = created;

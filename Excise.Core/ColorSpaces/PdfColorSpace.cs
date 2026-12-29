@@ -561,8 +561,7 @@ public sealed class PdfColorSpace
     {
         try
         {
-            var outputIntentsObj = doc.Catalog.GetOptional("OutputIntents");
-            if (outputIntentsObj == null || doc.Resolve(outputIntentsObj) is not PdfArray outputIntents)
+            if (doc.Catalog.ResolveArray(doc, "OutputIntents") is not { } outputIntents)
                 return new OutputIntentProfileBox(null);
 
             foreach (var item in outputIntents)
@@ -570,8 +569,7 @@ public sealed class PdfColorSpace
                 if (doc.Resolve(item) is not PdfDictionary intent)
                     continue;
 
-                var profileObj = intent.GetOptional("DestOutputProfile");
-                if (profileObj == null || doc.Resolve(profileObj) is not PdfStream profileStream)
+                if (intent.ResolveStream(doc, "DestOutputProfile") is not { } profileStream)
                     continue;
 
                 var profile = PdfIccProfile.TryParse(profileStream.DecodedDataOrEmpty);

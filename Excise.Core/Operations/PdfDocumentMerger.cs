@@ -311,12 +311,10 @@ public static class PdfDocumentMerger
         Dictionary<(int, int), PdfReference> clonedRefs,
         HashSet<string> usedTopLevelFieldNames)
     {
-        var sourceAcroFormObj = source.Catalog.GetOptional("AcroForm");
-        if (sourceAcroFormObj == null) return;
-        if (source.Resolve(sourceAcroFormObj) is not PdfDictionary sourceAcroForm) return;
+        if (source.Catalog.ResolveDictionary(source, "AcroForm") is not { } sourceAcroForm)
+            return;
 
-        var fieldsObj = sourceAcroForm.GetOptional("Fields");
-        if (fieldsObj == null || source.Resolve(fieldsObj) is not PdfArray sourceFields || sourceFields.Count == 0)
+        if (sourceAcroForm.ResolveArray(source, "Fields") is not { } sourceFields || sourceFields.Count == 0)
             return;
 
         var (_, targetFields) = GetOrCreateAcroForm(target);

@@ -54,10 +54,8 @@ internal abstract record FormCalculation(IReadOnlyList<string> Fields)
     /// <returns>The fields whose value changed, and what each held before.</returns>
     internal static IReadOnlyList<PdfFieldLinkedChange> Recalculate(PdfDocument document, List<string> problems)
     {
-        if (document.Catalog.GetOptional("AcroForm") is not { } formObject
-            || document.Resolve(formObject) is not PdfDictionary formDictionary
-            || formDictionary.GetOptional("CO") is not { } orderObject
-            || document.Resolve(orderObject) is not PdfArray { Count: > 0 } order
+        if (document.Catalog.ResolveDictionary(document, "AcroForm") is not { } formDictionary
+            || formDictionary.ResolveArray(document, "CO") is not { Count: > 0 } order
             || document.GetAcroForm() is not { } form)
             return [];
 

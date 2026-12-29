@@ -150,14 +150,14 @@ public static class PdfOutlineParser
         var map = new Dictionary<string, PdfObject>();
 
         // /Catalog/Dests — older form, dictionary of name → destination.
-        if (doc.Resolve(doc.Catalog.GetOptional("Dests") ?? PdfNull.Instance) is PdfDictionary destsDict)
+        if (doc.Catalog.ResolveDictionary(doc, "Dests") is { } destsDict)
         {
             foreach (var kvp in destsDict)
                 map[kvp.Key.Value] = Destination(doc, kvp.Value);
         }
 
         // /Catalog/Names/Dests — PDF 1.2+ name tree.
-        var names = doc.Resolve(doc.Catalog.GetOptional("Names") ?? PdfNull.Instance) as PdfDictionary;
+        var names = doc.Catalog.ResolveDictionary(doc, "Names");
         foreach (var (key, value) in PdfNameTree.Enumerate(doc, names?.GetOptional("Dests")))
         {
             if (key is PdfString name)

@@ -69,7 +69,7 @@ internal static class MarkedContentCarrierScrubber
     {
         var changed = false;
         foreach (var dict in RedactionFeatureStripper.ReachableDictionaries(document))
-            if (document.Resolve(dict.GetOptional("Properties") ?? PdfNull.Instance) is PdfDictionary lists)
+            if (dict.ResolveDictionary(document, "Properties") is { } lists)
                 foreach (var (_, list) in lists)
                     if (document.Resolve(list) is PdfDictionary props)
                         changed |= Mask(document, props, apply);
@@ -115,7 +115,7 @@ internal static class MarkedContentCarrierScrubber
                 streams.Add(stream);
             // Type 3 glyphs, and appearance streams whether or not they declare /Subtype /Form.
             foreach (var key in new[] { "CharProcs", "AP" })
-                if (document.Resolve(dict.GetOptional(key) ?? PdfNull.Instance) is PdfDictionary procs)
+                if (dict.ResolveDictionary(document, key) is { } procs)
                     foreach (var (_, value) in procs)
                         switch (document.Resolve(value))
                         {
@@ -324,7 +324,7 @@ internal static class MarkedContentCarrierScrubber
                 // points at it.
                 propertyName = NamedPropertyList(op);
                 if (propertyName == null) continue;
-                props = doc.Resolve(properties?.GetOptional(propertyName.Value) ?? PdfNull.Instance) as PdfDictionary;
+                props = properties?.ResolveDictionary(doc, propertyName.Value);
                 if (props == null) continue;
                 if (!EveryReferenceIsAffected(ops, propertyName.Value, affectedSpans))
                 {
@@ -411,12 +411,12 @@ internal static class MarkedContentCarrierScrubber
     internal static PdfDictionary? PropertyList(ContentOperator op, PdfDocument doc, PdfDictionary? properties) =>
         op.MarkedContentProperties as PdfDictionary
         ?? (NamedPropertyList(op) is { } name
-            ? doc.Resolve(properties?.GetOptional(name.Value) ?? PdfNull.Instance) as PdfDictionary
+            ? properties?.ResolveDictionary(doc, name.Value)
             : null);
 
     /// <summary>The page's <c>/Resources /Properties</c>, where a named property list resolves.</summary>
     internal static PdfDictionary? PagePropertyLists(PdfPage page) =>
-        page.Document.Resolve(page.Resources?.GetOptional("Properties") ?? PdfNull.Instance) as PdfDictionary;
+        page.Resources?.ResolveDictionary(page.Document, "Properties");
 
     /// <summary>
     /// True when every <c>BDC</c> in this content that names

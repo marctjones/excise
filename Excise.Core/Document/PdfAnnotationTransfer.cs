@@ -156,7 +156,7 @@ internal static class PdfAnnotationTransfer
             if (from.GetOptional(key) is { } value && cloner.CloneObject(source, value, cloned) is var kept and not PdfNull)
                 copy[key] = kept;
         geometry.ApplyTo(copy);
-        if (turn != 0 && copy.GetOptional("RD") is { } inset && target.Resolve(inset) is PdfArray { Count: 4 } sides)
+        if (turn != 0 && copy.ResolveArray(target, "RD") is { Count: 4 } sides)
             // Left, top, right, bottom (§12.5.6.8); a quarter turn clockwise makes the bottom the left.
             copy["RD"] = new PdfArray(Enumerable.Range(0, 4).Select(i => target.Resolve(sides[(i + 4 - turn / 90) % 4])).ToArray());
 
@@ -165,7 +165,7 @@ internal static class PdfAnnotationTransfer
         copy.SetString("M", PdfDate.Format(DateTimeOffset.UtcNow));
 
         // Only the normal appearance (§12.5.5): the others are for buttons.
-        if (from.GetOptional("AP") is { } ap && source.Resolve(ap) is PdfDictionary appearances
+        if (from.ResolveDictionary(source, "AP") is { } appearances
             && appearances.GetOptional("N") is { } normal
             && cloner.CloneObject(source, normal, cloned) is var look and not PdfNull)
         {
@@ -192,7 +192,7 @@ internal static class PdfAnnotationTransfer
     private static PdfArray TurnedMatrix(PdfDocument document, PdfStream form, int turn)
     {
         double[] m = [1, 0, 0, 1, 0, 0];
-        if (form.GetOptional("Matrix") is { } value && document.Resolve(value) is PdfArray { Count: 6 } matrix)
+        if (form.ResolveArray(document, "Matrix") is { Count: 6 } matrix)
             for (var i = 0; i < 6; i++)
                 m[i] = matrix.GetNumber(i);
         for (var i = 0; i < 6; i += 2)

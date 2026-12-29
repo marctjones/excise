@@ -80,7 +80,7 @@ internal static class PrintCopyCleaner
 
     private static void CleanAnnotations(PdfDocument copy, PdfPage page, HashSet<PdfDictionary> keptWidgets)
     {
-        if (page.Dictionary.GetOptional("Annots") is not { } raw || copy.Resolve(raw) is not PdfArray annotations)
+        if (page.Dictionary.ResolveArray(copy, "Annots") is not { } annotations)
             return;
 
         var gone = page.GetAnnotations()
@@ -109,8 +109,7 @@ internal static class PrintCopyCleaner
             annotation.Remove(key);
 
         // The pictures for a pointer over it or a button held down.
-        if (annotation.GetOptional("AP") is { } rawAppearance
-            && copy.Resolve(rawAppearance) is PdfDictionary appearance && appearance.ContainsKey("N"))
+        if (annotation.ResolveDictionary(copy, "AP") is { } appearance && appearance.ContainsKey("N"))
         {
             appearance.Remove("R");
             appearance.Remove("D");
@@ -139,7 +138,7 @@ internal static class PrintCopyCleaner
     /// <summary>Keep the fields that still have a box on a page, and nothing they do not show.</summary>
     private static void CleanForm(PdfDocument copy, HashSet<PdfDictionary> keptWidgets)
     {
-        if (copy.Catalog.GetOptional("AcroForm") is not { } raw || copy.Resolve(raw) is not PdfDictionary form)
+        if (copy.Catalog.ResolveDictionary(copy, "AcroForm") is not { } form)
             return;
         KeepOnly(form, FormKeys);
 
@@ -170,7 +169,7 @@ internal static class PrintCopyCleaner
             // Names in a resource dictionary are the producer's choice, so the key alone does not make an action.
             if (IsAction(copy, dictionary.GetOptional("A")))
                 dictionary.Remove("A");
-            if (dictionary.GetOptional("AA") is { } events && copy.Resolve(events) is PdfDictionary slots
+            if (dictionary.ResolveDictionary(copy, "AA") is { } slots
                 && slots is not PdfStream && slots.Values.Any(slot => IsAction(copy, slot)))
                 dictionary.Remove("AA");
 
@@ -196,7 +195,7 @@ internal static class PrintCopyCleaner
 
     private static void KeepOnlyThese(PdfDocument copy, PdfDictionary owner, string key, HashSet<PdfDictionary> kept)
     {
-        if (owner.GetOptional(key) is { } raw && copy.Resolve(raw) is PdfArray items)
+        if (owner.ResolveArray(copy, key) is { } items)
             owner[key] = new PdfArray(items.Where(item => copy.Resolve(item) is PdfDictionary d && kept.Contains(d)).ToList());
     }
 }

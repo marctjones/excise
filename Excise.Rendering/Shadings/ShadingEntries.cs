@@ -8,7 +8,7 @@ namespace Excise.Rendering.Shadings;
 internal sealed class ShadingEntries(PdfDocument document)
 {
     internal PdfArray? Array(PdfDictionary dictionary, string key)
-        => dictionary.GetOptional(key) is { } value ? document.Resolve(value) as PdfArray : null;
+        => dictionary.ResolveArray(document, key);
 
     internal double[]? Numbers(PdfDictionary dictionary, string key)
     {

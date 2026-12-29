@@ -122,7 +122,7 @@ internal sealed class WidgetField(PdfDocument document, PdfDictionary widget)
         for (var depth = 0; depth < MaxDepth && current != null; depth++)
         {
             yield return current;
-            current = current.GetOptional("Parent") is { } parent ? document.Resolve(parent) as PdfDictionary : null;
+            current = current.ResolveDictionary(document, "Parent");
         }
     }
 

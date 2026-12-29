@@ -100,9 +100,8 @@ internal static class ImageLayerRecovery
         {
             if (obj is not PdfStream image || image.GetNameOrNull("Subtype") != "Image") continue;
 
-            var maskObj = image.GetOptional("SMask");
-            if (maskObj == null) continue;
-            if (document.Resolve(maskObj) is not PdfStream mask) continue;
+            if (image.ResolveStream(document, "SMask") is not { } mask)
+                continue;
             if (!IsFullyTransparent(mask)) continue;
 
             var (width, height) = Dimensions(image);

@@ -22,7 +22,7 @@ internal static class AnnotationAppearances
     internal static List<Appearance> All(PdfDocument document, PdfDictionary annotation)
     {
         var found = new List<Appearance>();
-        if (document.Resolve(annotation.GetOptional("AP") ?? PdfNull.Instance) is not PdfDictionary modes)
+        if (annotation.ResolveDictionary(document, "AP") is not { } modes)
             return found;
         string[] defined = ["N", "R", "D"];
         foreach (var mode in defined.Concat(modes.Keys.Select(key => key.Value).Except(defined)))
@@ -58,14 +58,14 @@ internal static class AnnotationAppearances
     internal static PdfStream? Shown(PdfDocument document, PdfDictionary annotation, out bool undecided)
     {
         undecided = false;
-        if (document.Resolve(annotation.GetOptional("AP") ?? PdfNull.Instance) is not PdfDictionary modes)
+        if (annotation.ResolveDictionary(document, "AP") is not { } modes)
             return null;
         switch (document.Resolve(modes.GetOptional("N") ?? PdfNull.Instance))
         {
             case PdfStream only:
                 return only;
             case PdfDictionary states when annotation.GetNameOrNull("AS") is { } state:
-                return document.Resolve(states.GetOptional(state) ?? PdfNull.Instance) as PdfStream;
+                return states.ResolveStream(document, state);
             case PdfDictionary states:
                 var drawings = states.Values.Select(document.Resolve).OfType<PdfStream>().Take(2).ToList();
                 undecided = drawings.Count > 1;

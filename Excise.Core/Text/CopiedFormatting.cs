@@ -354,9 +354,9 @@ internal static partial class CopiedFormatting
     private static Font? ReadFont(PdfDocument document, PdfDictionary font)
     {
         if (font.GetNameOrNull("BaseFont") is not { Length: > 0 } baseFont) return null;
-        var described = document.Resolve(font.GetOptional("DescendantFonts") ?? PdfNull.Instance) is PdfArray { Count: > 0 } inner
+        var described = font.ResolveArray(document, "DescendantFonts") is { Count: > 0 } inner
             && document.Resolve(inner[0]) is PdfDictionary descendant ? descendant : font;
-        var descriptor = document.Resolve(described.GetOptional("FontDescriptor") ?? PdfNull.Instance) as PdfDictionary;
+        var descriptor = described.ResolveDictionary(document, "FontDescriptor");
 
         var name = SubsetPrefix().Replace(baseFont, "");
         var flags = Number("Flags") is { } f ? (int)f : 0;

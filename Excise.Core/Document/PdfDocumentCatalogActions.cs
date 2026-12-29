@@ -76,7 +76,7 @@ internal sealed class PdfDocumentCatalogActions(PdfDocument document)
     private Dictionary<string, PdfAction> BuildDocumentJavaScriptActions()
     {
         var result = new Dictionary<string, PdfAction>();
-        var names = _document.Resolve(_document.Catalog.GetOptional("Names") ?? PdfNull.Instance) as PdfDictionary;
+        var names = _document.Catalog.ResolveDictionary(_document, "Names");
         foreach (var (key, value) in PdfNameTree.Enumerate(_document, names?.GetOptional("JavaScript")))
         {
             if (key is PdfString name && PdfActionParser.Parse(_document, value) is { } action)

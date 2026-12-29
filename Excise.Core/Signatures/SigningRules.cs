@@ -107,7 +107,7 @@ internal sealed class SigningRules
             _fieldNames.Add(name);
             if (!SignedFieldDetector.IsSignatureField(document, field) || field.GetOptional("T") == null)
                 continue;
-            if (document.Resolve(field.GetOptional("V") ?? PdfNull.Instance) is not PdfDictionary signature)
+            if (field.ResolveDictionary(document, "V") is not { } signature)
             {
                 empty.Add(name);
                 continue;
@@ -140,7 +140,7 @@ internal sealed class SigningRules
 
     private void ReadReferences(PdfDocument document, PdfDictionary signature, string? signer)
     {
-        if (document.Resolve(signature.GetOptional("Reference") ?? PdfNull.Instance) is not PdfArray references)
+        if (signature.ResolveArray(document, "Reference") is not { } references)
             return;
         foreach (var reference in references.Select(document.Resolve).OfType<PdfDictionary>())
         {
@@ -177,7 +177,7 @@ internal sealed class SigningRules
     {
         if (parameters.GetNameOrNull("Action") is not { } action || action is not ("All" or "Include" or "Exclude"))
             return null;
-        var names = document.Resolve(parameters.GetOptional("Fields") ?? PdfNull.Instance) is PdfArray fields
+        var names = parameters.ResolveArray(document, "Fields") is { } fields
             ? fields.Select(document.Resolve).OfType<PdfString>().Select(s => s.Value).ToList()
             : [];
         return new FieldLock(action, names, signer);
@@ -201,7 +201,7 @@ internal sealed class SigningRules
     }
 
     private static PdfDictionary? Dictionary(PdfDocument document, PdfDictionary owner, string key) =>
-        document.Resolve(owner.GetOptional(key) ?? PdfNull.Instance) as PdfDictionary;
+        owner.ResolveDictionary(document, key);
 
     private static int? Number(PdfDocument document, PdfDictionary owner, string key) =>
         document.Resolve(owner.GetOptional(key) ?? PdfNull.Instance) is PdfInteger number ? (int)number.Value : null;

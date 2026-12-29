@@ -27,7 +27,7 @@ internal static class FormsDataExport
                 continue;
             }
             var isButton = field.FieldType == PdfFieldType.Button;
-            var several = field.Value == null && field.RawDictionary.GetOptional("V") is { } v && document.Resolve(v) is PdfArray array
+            var several = field.Value == null && field.RawDictionary.ResolveArray(document, "V") is { } array
                 ? array.Select(document.Resolve).OfType<PdfString>().Select(s => s.Value).ToList()
                 : null;
             file.AddField(new FormsDataField(
@@ -106,7 +106,7 @@ internal static class FormsDataExport
             copy["IRT"] = new PdfString(answered);
         else
             copy.Remove("RT");
-        if (from.GetOptional("AP") is { } ap && document.Resolve(ap) is PdfDictionary looks && looks.GetOptional("N") is { } normal
+        if (from.ResolveDictionary(document, "AP") is { } looks && looks.GetOptional("N") is { } normal
             && cloner.CloneObject(document, normal, cloned) is var look and not PdfNull)
         {
             copy["AP"] = new PdfDictionary { ["N"] = look };

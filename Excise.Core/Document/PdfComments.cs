@@ -119,8 +119,7 @@ public sealed class PdfCommentInventory
             byDictionary.TryAdd(annotation.RawDictionary, annotation);
 
         PdfAnnotation? ParentOf(PdfAnnotation annotation) =>
-            annotation.RawDictionary.GetOptional("IRT") is { } irt
-            && document.Resolve(irt) is PdfDictionary parent
+            annotation.RawDictionary.ResolveDictionary(document, "IRT") is { } parent
             && byDictionary.TryGetValue(parent, out var found)
                 ? found
                 : null;

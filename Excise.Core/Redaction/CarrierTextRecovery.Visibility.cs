@@ -139,7 +139,7 @@ public static partial class CarrierTextRecovery
                 .ToList();
             parts.Add(LettersToText(letters));
 
-            if (doc.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots)
+            if (page.Dictionary.ResolveArray(doc, "Annots") is { } annots)
             {
                 var dr = AcroFormDefaultResources(doc);
                 foreach (var a in annots)
@@ -159,7 +159,7 @@ public static partial class CarrierTextRecovery
         }
 
         // What the viewer shows outside the page: the title and the bookmarks.
-        if (doc.Resolve(doc.Trailer.GetOptional("Info") ?? PdfNull.Instance) is PdfDictionary info)
+        if (doc.Trailer.ResolveDictionary(doc, "Info") is { } info)
             parts.Add(ReadText(doc, info, "Title") ?? "");
         foreach (var title in XmpTitles(doc)) parts.Add(title);
         try
@@ -227,8 +227,8 @@ public static partial class CarrierTextRecovery
             : null;
 
     private static PdfDictionary? AcroFormResources(PdfDocument document) =>
-        document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary form
-            ? document.Resolve(form.GetOptional("DR") ?? PdfNull.Instance) as PdfDictionary
+        document.Catalog.ResolveDictionary(document, "AcroForm") is { } form
+            ? form.ResolveDictionary(document, "DR")
             : null;
 
     /// <summary>The text of the appearance a viewer paints.</summary>
@@ -238,7 +238,7 @@ public static partial class CarrierTextRecovery
     private static IEnumerable<string> XmpTitles(PdfDocument doc)
     {
         var titles = new List<string>();
-        if (doc.Resolve(doc.Catalog?.GetOptional("Metadata") ?? PdfNull.Instance) is not PdfStream md) return titles;
+        if (doc.Catalog?.ResolveStream(doc, "Metadata") is not { } md) return titles;
         var bytes = SafeDecoded(md);
         if (bytes is null || !Excise.Core.Xfa.XfaXmlCarrier.TryLoadXml(bytes, out var xmp, out _) || xmp.Root is null)
             return titles;

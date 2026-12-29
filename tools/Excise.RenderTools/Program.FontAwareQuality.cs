@@ -331,7 +331,7 @@ partial class Program
             if (depth > 16 || resourcesObj == null || doc.Resolve(resourcesObj) is not PdfDictionary resources || !visited.Add(resources))
                 return;
 
-            if (doc.Resolve(resources.GetOptional("Font") ?? PdfNull.Instance) is PdfDictionary fonts)
+            if (resources.ResolveDictionary(doc, "Font") is { } fonts)
             {
                 foreach (var value in fonts.Values)
                 {
@@ -345,7 +345,7 @@ partial class Program
                 }
             }
 
-            if (doc.Resolve(resources.GetOptional("XObject") ?? PdfNull.Instance) is PdfDictionary xobjects)
+            if (resources.ResolveDictionary(doc, "XObject") is { } xobjects)
             {
                 foreach (var value in xobjects.Values)
                 {
@@ -357,12 +357,12 @@ partial class Program
 
         VisitResources(page.Resources, 0);
 
-        if (doc.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots)
+        if (page.Dictionary.ResolveArray(doc, "Annots") is { } annots)
         {
             foreach (var a in annots)
             {
                 if (doc.Resolve(a) is not PdfDictionary annot
-                    || doc.Resolve(annot.GetOptional("AP") ?? PdfNull.Instance) is not PdfDictionary ap)
+                    || annot.ResolveDictionary(doc, "AP") is not { } ap)
                     continue;
                 var normal = doc.Resolve(ap.GetOptional("N") ?? PdfNull.Instance);
                 if (normal is PdfStream n)
@@ -389,10 +389,10 @@ partial class Program
             return true;
         var descriptorOwner = font;
         if (font.GetNameOrNull("Subtype") == "Type0"
-            && doc.Resolve(font.GetOptional("DescendantFonts") ?? PdfNull.Instance) is PdfArray { Count: > 0 } descendants
+            && font.ResolveArray(doc, "DescendantFonts") is { Count: > 0 } descendants
             && doc.Resolve(descendants[0]) is PdfDictionary descendant)
             descriptorOwner = descendant;
-        return doc.Resolve(descriptorOwner.GetOptional("FontDescriptor") ?? PdfNull.Instance) is PdfDictionary fd
+        return descriptorOwner.ResolveDictionary(doc, "FontDescriptor") is { } fd
                && (fd.ContainsKey("FontFile") || fd.ContainsKey("FontFile2") || fd.ContainsKey("FontFile3"));
     }
 

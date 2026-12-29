@@ -103,8 +103,7 @@ internal static class UnreadTextAudit
         var seen = new HashSet<PdfStream>(ReferenceEqualityComparer.Instance);
         foreach (var font in dictionaries)
         {
-            if (font.GetOptional("ToUnicode") is not { } entry
-                || document.Resolve(entry) is not PdfStream map || !seen.Add(map)) continue;
+            if (font.ResolveStream(document, "ToUnicode") is not { } map || !seen.Add(map)) continue;
             GlyphUnicodeDecoder.ReadToUnicode(map, out var damaged);
             if (damaged)
                 yield return new CarrierResult($"font {font.GetNameOrNull("BaseFont") ?? "(unnamed)"}", false,

@@ -410,7 +410,7 @@ public class SignatureApplicationService
     private static void AppendTo(
         PdfDocument document, PdfDictionary owner, string key, PdfReference item, Action<PdfObject> changed)
     {
-        if (document.Resolve(owner.GetOptional(key) ?? PdfNull.Instance) is PdfArray list)
+        if (owner.ResolveArray(document, key) is { } list)
         {
             list.Add(item);
             if (owner[key] is PdfReference)
@@ -428,7 +428,7 @@ public class SignatureApplicationService
     }
 
     private static PdfDictionary? AcroForm(PdfDocument document) =>
-        document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) as PdfDictionary;
+        document.Catalog.ResolveDictionary(document, "AcroForm");
 
     private static PdfDictionary BuildSignatureDictionary(
         SignatureApplicationOptions options,
@@ -497,14 +497,14 @@ public class SignatureApplicationService
     /// </summary>
     private static PdfDictionary? FieldLockReference(PdfDocument document, PdfDictionary field)
     {
-        if (document.Resolve(field.GetOptional("Lock") ?? PdfNull.Instance) is not PdfDictionary fieldLock
+        if (field.ResolveDictionary(document, "Lock") is not { } fieldLock
             || document.Resolve(fieldLock.GetOptional("Action") ?? PdfNull.Instance) is not PdfName { Value: "All" or "Include" or "Exclude" } action)
             return null;
 
         var parameters = new PdfDictionary();
         parameters.SetName("Type", "TransformParams");
         parameters.SetName("Action", action.Value);
-        if (document.Resolve(fieldLock.GetOptional("Fields") ?? PdfNull.Instance) is PdfArray fields)
+        if (fieldLock.ResolveArray(document, "Fields") is { } fields)
         {
             var names = new PdfArray();
             foreach (var name in fields.Select(document.Resolve).OfType<PdfString>())

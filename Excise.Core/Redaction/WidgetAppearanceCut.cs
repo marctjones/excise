@@ -62,14 +62,14 @@ internal sealed class WidgetAppearanceCut
     /// </summary>
     public bool Cut(PdfDictionary holder, bool valueMayBeRestated)
     {
-        if (_document.Resolve(holder.GetOptional("AP") ?? PdfNull.Instance) is not PdfDictionary ap)
+        if (holder.ResolveDictionary(_document, "AP") is not { } ap)
             return false;   // nothing to touch
         if (!_processed.Add(holder))
             return false;   // already handled via the merged field/widget dict
 
         // A /N that is a dictionary of states (§12.5.5) has no single readable
         // stream: dropped, as any appearance that cannot be rewritten is.
-        if (_document.Resolve(ap.GetOptional("N") ?? PdfNull.Instance) is not PdfStream normal)
+        if (ap.ResolveStream(_document, "N") is not { } normal)
             return holder.Remove("AP");
 
         var replaced = new Dictionary<string, PdfReference>();
@@ -211,8 +211,8 @@ internal sealed class WidgetAppearanceCut
     /// share across fields rather than duplicate in each appearance stream.</summary>
     private static PdfDictionary? AcroFormDefaultResources(PdfDocument document)
     {
-        if (document.Resolve(document.Catalog?.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary acro)
-            return document.Resolve(acro.GetOptional("DR") ?? PdfNull.Instance) as PdfDictionary;
+        if (document.Catalog?.ResolveDictionary(document, "AcroForm") is { } acro)
+            return acro.ResolveDictionary(document, "DR");
         return null;
     }
 }

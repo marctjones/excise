@@ -158,7 +158,7 @@ internal static class FormImport
     private static string StateOf(PdfDocument document, PdfField field, string value)
     {
         if (value == "Off" || field.ButtonExportValues.Contains(value)
-            || field.RawDictionary.GetOptional("Opt") is not { } opt || document.Resolve(opt) is not PdfArray exports)
+            || field.RawDictionary.ResolveArray(document, "Opt") is not { } exports)
             return value;
         var index = exports.Select(document.Resolve).ToList().FindIndex(e => (e as PdfString)?.Value == value);
         return index >= 0 && index < field.Widgets.Count && field.Widgets[index].ExportValue is { } state ? state : value;

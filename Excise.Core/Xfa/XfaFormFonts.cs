@@ -124,7 +124,7 @@ internal sealed class XfaFormFont
     }
 
     private byte[]? Program(string key)
-        => _document.Resolve(_descriptor?.GetOptional(key) ?? PdfNull.Instance) is PdfStream stream
+        => _descriptor?.ResolveStream(_document, key) is { } stream
             && stream.GetNameOrNull("Subtype") is null or "Type1C" or "OpenType"
             ? stream.DecodedData
             : null;
@@ -181,7 +181,7 @@ internal sealed class XfaFormFonts
         if (font.GetNameOrNull("BaseFont") is not { } baseFont
             || font.GetNameOrNull("Subtype") is not ("TrueType" or "Type1")
             || (document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance) as PdfName)?.Value != "WinAnsiEncoding"
-            || document.Resolve(font.GetOptional("Widths") ?? PdfNull.Instance) is not PdfArray widths)
+            || font.ResolveArray(document, "Widths") is not { } widths)
         {
             return;
         }
@@ -243,5 +243,5 @@ internal sealed class XfaFormFonts
     }
 
     private static PdfDictionary? Dictionary(PdfDocument document, PdfDictionary owner, string key)
-        => document.Resolve(owner.GetOptional(key) ?? PdfNull.Instance) as PdfDictionary;
+        => owner.ResolveDictionary(document, key);
 }

@@ -64,7 +64,7 @@ internal sealed class WalkColour(PdfDocument document)
     {
         if (setting.Kind != ColorSettingKind.Device && setting.Space is not ("DeviceGray" or "DeviceRGB" or "DeviceCMYK"))
         {
-            var entry = setting.Resources?.GetOptional("ColorSpace") is { } raw && _document.Resolve(raw) is PdfDictionary own
+            var entry = setting.Resources?.ResolveDictionary(_document, "ColorSpace") is { } own
                 ? own.GetOptional(setting.Space) : null;
             entry ??= walker.ResolveResource("ColorSpace", setting.Space);
             if (entry != null)

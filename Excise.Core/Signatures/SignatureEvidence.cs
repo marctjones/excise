@@ -47,7 +47,7 @@ internal sealed class SignatureEvidence
     internal static SignatureEvidence Of(PdfDocument document)
     {
         var evidence = new SignatureEvidence();
-        if (document.Resolve(document.Catalog.GetOptional("DSS") ?? PdfNull.Instance) is not PdfDictionary store)
+        if (document.Catalog.ResolveDictionary(document, "DSS") is not { } store)
             return evidence;
         foreach (var der in Streams(document, store, "Certs"))
             evidence.AddCertificate(der);
@@ -58,7 +58,7 @@ internal sealed class SignatureEvidence
 
     private static IEnumerable<byte[]> Streams(PdfDocument document, PdfDictionary store, string key)
     {
-        if (document.Resolve(store.GetOptional(key) ?? PdfNull.Instance) is not PdfArray items)
+        if (store.ResolveArray(document, key) is not { } items)
             yield break;
         foreach (var item in items.Take(MostItems))
         {
