@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using AwesomeAssertions;
 using Excise.Avalonia.Controls;
 using Excise.App.Tests.Utilities;
@@ -290,6 +291,9 @@ public class ModeSwitchDisplayTests
             viewer.RenderScalingOverride = dpr;
             var cont = viewer.ContinuousPart.ContinuousScrollViewer!;
             await PumpUntilAsync(window, () => cont.Extent.Height > cont.Viewport.Height + 100);
+            // Opening queues a jump to the document's page. It runs before any scroll input of a reader, but on a
+            // busy machine not before the scroll below, which it then undoes.
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
             // Scroll mid-document. A page-crossing scroll can settle snapped
             // to the new page's top, so nudge a second time — WITHOUT
