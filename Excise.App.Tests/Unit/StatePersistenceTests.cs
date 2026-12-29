@@ -16,26 +16,23 @@ namespace Excise.App.Tests.Unit;
 public class StatePersistenceTests
 {
     [Fact]
-    public void WindowSettings_Load_DropsDocumentStatesPointingAtMissingFiles()
+    public void ADocumentThatIsAwayForNow_KeepsItsPlace_WhenAnotherSettingChanges()
     {
-        // Reproduce the v2.1.0-rc4 manual-test bug: a saved DocumentState
-        // pointing at /tmp/Excise.AppGoldenPath/.../foo.pdf would survive
-        // across launches even after the file was deleted, then get
-        // resurfaced by the next restore attempt. Load() must filter.
+        // #2902: on an unplugged drive, for example. Loading used to look for each file and drop it.
         var settings = new WindowSettings();
         settings.DocumentStates.Add(new WindowSettings.DocumentState
         {
             FilePath = "/tmp/this-path-definitely-does-not-exist-" + System.Guid.NewGuid().ToString("N") + ".pdf",
-            ZoomLevel = 1.0,
-            LastPageIndex = 0
+            ZoomLevel = 1.5,
+            LastPageIndex = 7
         });
-
-        // Save it, then reload — the reload should drop the missing entry.
         settings.Save();
-        var reloaded = WindowSettings.Load();
 
-        reloaded.DocumentStates.Should().BeEmpty(
-            "Load() must filter out DocumentStates whose file no longer exists");
+        WindowSettings.Update(s => s.DarkPages = true);
+
+        var state = WindowSettings.Load().DocumentStates.Should().ContainSingle().Subject;
+        state.LastPageIndex.Should().Be(7);
+        state.ZoomLevel.Should().Be(1.5);
     }
 
     [Fact]

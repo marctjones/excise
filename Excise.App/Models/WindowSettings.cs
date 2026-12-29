@@ -308,14 +308,10 @@ internal class WindowSettings
             if (MigrateToCurrent(settings))
                 settings.Save(logger);
 
-            // Drop document states whose file is gone. A stale entry
-            // pointing at a deleted /tmp/... fixture from an earlier
-            // test run could otherwise drive the GUI's
-            // restore/recent-file logic into a hot loop the next time
-            // the user launches.
-            settings.DocumentStates.RemoveAll(d =>
-                string.IsNullOrEmpty(d.FilePath) ||
-                !File.Exists(d.FilePath));
+            // Only the text is checked, not the files (#2902): one on a network folder that doesn't answer
+            // would hold up the window, and one on an unplugged drive would lose its place. Nothing opens a
+            // document because it is in this list; it is only looked up for one that is being opened.
+            settings.DocumentStates.RemoveAll(d => string.IsNullOrEmpty(d?.FilePath));
             return settings;
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))

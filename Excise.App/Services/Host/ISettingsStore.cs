@@ -54,8 +54,7 @@ internal interface ISettingsStore
 /// <remarks>
 /// Delegates to <see cref="WindowSettings"/>'s existing statics rather than
 /// re-implementing them, so the lock discipline in
-/// <see cref="WindowSettings.Update"/> and the "drop document states whose file
-/// is gone" filter in <see cref="WindowSettings.Load"/> keep working unchanged,
+/// <see cref="WindowSettings.Update"/> keeps working unchanged,
 /// and the tests that call those statics directly still observe what the app
 /// writes.
 /// </remarks>
