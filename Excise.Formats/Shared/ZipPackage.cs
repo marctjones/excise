@@ -5,8 +5,8 @@ using System.Xml.Linq;
 namespace Excise.Formats.Shared;
 
 /// <summary>
-/// The zip package around an XPS document (Open Packaging Conventions): its parts by name, and the
-/// relationships between them. Parts are only read into memory. No name in the file reaches the disk or
+/// The zip package around an XPS or OFD document: its parts by name, and the relationships between them that
+/// XPS uses (Open Packaging Conventions). Parts are only read into memory. No name in the file reaches the disk or
 /// the network, and one that points outside the package finds nothing.
 /// </summary>
 internal sealed class ZipPackage : IDisposable
@@ -77,7 +77,16 @@ internal sealed class ZipPackage : IDisposable
 
     /// <summary>The part as XML. A DTD is refused, and nothing outside the part is loaded.</summary>
     /// <exception cref="InvalidDataException">The part is missing or not well formed.</exception>
-    public XElement ReadXml(string part)
+    public XElement ReadXml(string part) => ParseXml(part, Read(part));
+
+    /// <summary><see cref="ReadXml"/> for a part whose bytes were read, and changed if need be, before.</summary>
+    /// <param name="part">Its name, for the message.</param>
+    /// <param name="xml">Its bytes.</param>
+    /// <param name="isLenient">
+    /// Takes characters that XML does not allow, and keeps the spaces between elements: they mean nothing, but a run
+    /// of text can be one space.
+    /// </param>
+    public XElement ParseXml(string part, byte[] xml, bool isLenient = false)
     {
         var settings = new XmlReaderSettings
         {
@@ -86,12 +95,14 @@ internal sealed class ZipPackage : IDisposable
             MaxCharactersInDocument = _limits.XmlCharacters,
             IgnoreComments = true,
             IgnoreProcessingInstructions = true,
+            CheckCharacters = !isLenient,
         };
         try
         {
-            using var stream = new MemoryStream(Read(part), writable: false);
+            using var stream = new MemoryStream(xml, writable: false);
             using var reader = XmlReader.Create(stream, settings);
-            return XDocument.Load(reader).Root ?? throw new InvalidDataException($"The part {part} is empty.");
+            return XDocument.Load(reader, isLenient ? LoadOptions.PreserveWhitespace : LoadOptions.None).Root
+                ?? throw new InvalidDataException($"The part {part} is empty.");
         }
         catch (XmlException ex)
         {

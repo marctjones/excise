@@ -1,11 +1,9 @@
 using System.Globalization;
 using System.Xml.Linq;
-using Excise.Core.Graphics;
-using Excise.Formats.Xps;
 
 namespace Excise.Formats.Shared;
 
-/// <summary>Reads the numbers in XPS attributes.</summary>
+/// <summary>Reads the numbers in XPS and OFD markup.</summary>
 internal static class MarkupNumbers
 {
     public static double? Read(string? text) =>
@@ -38,13 +36,4 @@ internal static class MarkupNumbers
     }
 
     public static (double X, double Y)? Point(string? text) => List(text, 2) is [var x, var y] ? (x, y) : null;
-
-    /// <summary>The value of a transform property; the identity when it is missing or unreadable.</summary>
-    public static ContentTransform Transform(XpsValue? value)
-    {
-        var text = value?.Element is { Name.LocalName: "MatrixTransform" } element ? (string?)element.Attribute("Matrix") : value?.Text;
-        return List(text, 6) is [var a, var b, var c, var d, var e, var f]
-            ? new ContentTransform(a, b, c, d, e, f)
-            : ContentTransform.Identity;
-    }
 }

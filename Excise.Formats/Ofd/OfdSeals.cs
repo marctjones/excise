@@ -11,7 +11,7 @@ namespace Excise.Formats.Ofd;
 /// The pictures of electronic seals. A seal is a signed structure (GM/T 0031, GB/T 38540) that holds a
 /// picture file or a small OFD document. Only the picture is read: nothing here checks a signature.
 /// </summary>
-internal sealed class OfdSeals(PdfDocument document, OfdPackage package, DrawingBudget budget, PackageLimits limits, PackagePictureReader readPicture)
+internal sealed class OfdSeals(PdfDocument document, OfdPackage package, DrawingBudget budget, PackageLimits limits)
 {
     private const int MaxDepth = 24;
 
@@ -124,7 +124,7 @@ internal sealed class OfdSeals(PdfDocument document, OfdPackage package, Drawing
 
     private Seal? ReadPicture(byte[] data, string type)
     {
-        return new OfdPictures(document, package, readPicture).Read(data, "seal." + type) is { } image
+        return new OfdPictures(document, package).Read(data, "seal." + type) is { } image
             ? new Seal(image, ContentTransform.Identity, true)
             : null;
     }
@@ -134,7 +134,7 @@ internal sealed class OfdSeals(PdfDocument document, OfdPackage package, Drawing
     {
         using var inner = new OfdPackage(new MemoryStream(data, writable: false), limits);
         var source = OfdDocument.ReadAll(inner)[0];
-        var painter = new OfdPainter(document, inner, budget, readPicture);
+        var painter = new OfdPainter(document, inner, budget);
         var part = (source.Pages is [var first, ..] ? first.Part : null) ?? throw new InvalidDataException("The seal has no page.");
         var sheet = source.ReadPage(part);
         var area = source.AreaOfPage(sheet.Root);

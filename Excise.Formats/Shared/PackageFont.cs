@@ -7,8 +7,8 @@ using Excise.Core.Primitives;
 namespace Excise.Formats.Shared;
 
 /// <summary>
-/// An XPS font in the PDF, addressed by glyph number. A PDF font says once what text each glyph stands
-/// for, while XPS says it at every use. So when a glyph is used for a second text, that use goes to
+/// A font of an XPS or OFD document in the PDF, addressed by glyph number. A PDF font says once what text each glyph stands
+/// for, while these formats say it at every use. So when a glyph is used for a second text, that use goes to
 /// another <see cref="PackageFont"/> over the same font file, and both copy as they should.
 /// </summary>
 internal sealed class PackageFont

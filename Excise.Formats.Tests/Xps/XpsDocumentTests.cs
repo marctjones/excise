@@ -194,7 +194,7 @@ public sealed class XpsDocumentTests
             zip.GetEntry("Documents.fdseq")!.Delete();
             zip.GetEntry("Documents/1/Pages/1.fpage")!.Delete();
         }
-        using var document = XpsConverter.ToDocument(file.FilePath, XpsFile.ReadPicture);
+        using var document = XpsConverter.ToDocument(file.FilePath);
         document.GetPage(1).Text.Trim().Should().Be("In two pieces");
     }
 
@@ -245,7 +245,7 @@ public sealed class XpsDocumentTests
     {
         using var file = new XpsFile();
         File.WriteAllBytes(file.FilePath, bytes);
-        FluentActions.Invoking(() => XpsConverter.ToDocument(file.FilePath, XpsFile.ReadPicture))
+        FluentActions.Invoking(() => XpsConverter.ToDocument(file.FilePath))
             .Should().Throw<InvalidDataException>().WithMessage("document.xps is damaged or isn't an XPS document Excise can read.");
         FluentActions.Invoking(() => XpsConverter.CountPages(file.FilePath)).Should().Throw<InvalidDataException>();
     }
@@ -320,7 +320,7 @@ public sealed class XpsDocumentTests
     {
         using var file = new XpsFile().Page("<Canvas/>");
         file.Save();
-        FluentActions.Invoking(() => XpsConverter.ToDocument(file.FilePath, XpsFile.ReadPicture, new CancellationToken(canceled: true)))
+        FluentActions.Invoking(() => XpsConverter.ToDocument(file.FilePath, new CancellationToken(canceled: true)))
             .Should().Throw<OperationCanceledException>();
     }
 }

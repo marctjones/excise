@@ -174,7 +174,7 @@ public sealed class OfdDocumentTests
         using var file = new OfdFile().Page(Text(Code("Lease")));
         var whole = File.ReadAllBytes(file.Save());
         File.WriteAllBytes(file.FilePath, [.. new byte[500], .. whole]);
-        using var document = OfdConverter.ToDocument(file.FilePath, OfdFile.ReadPicture);
+        using var document = OfdConverter.ToDocument(file.FilePath);
         document.PageCount.Should().Be(1);
     }
 
@@ -197,7 +197,7 @@ public sealed class OfdDocumentTests
     }
 
     private static void ShouldBeRefused(OfdFile file, string message, PackageLimits? limits = null) =>
-        FluentActions.Invoking(() => OfdConverter.ToDocument(file.FilePath, OfdFile.ReadPicture, limits: limits))
+        FluentActions.Invoking(() => OfdConverter.ToDocument(file.FilePath, limits: limits))
             .Should().Throw<InvalidDataException>().WithMessage(message);
 
     [Fact]

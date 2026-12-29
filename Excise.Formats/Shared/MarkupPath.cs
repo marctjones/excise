@@ -1,6 +1,4 @@
-using System.Xml.Linq;
 using Excise.Core.Graphics;
-using Excise.Formats.Xps;
 
 namespace Excise.Formats.Shared;
 
@@ -9,7 +7,7 @@ namespace Excise.Formats.Shared;
 /// <param name="IsStroked">False for a part the outline leaves out.</param>
 internal readonly record struct PathSegment(char Kind, double[] Points, bool IsStroked = true);
 
-/// <summary>A geometry as lines and cubic curves, read from abbreviated syntax or from PathGeometry elements.</summary>
+/// <summary>A geometry as lines and cubic curves, read from path data or built up figure by figure.</summary>
 internal sealed class MarkupPath
 {
     private readonly List<PathSegment> _segments = [];
@@ -18,7 +16,7 @@ internal sealed class MarkupPath
     private readonly List<(int Start, int End)> _unfilled = [];
     private (double X, double Y) _start, _at;
 
-    public bool IsNonZero { get; private set; }
+    public bool IsNonZero { get; set; }
     public PageBounds Bounds { get; private set; } = PageBounds.Empty;
 
     public IEnumerable<PathSegment> Stroked => _segments;
@@ -29,14 +27,11 @@ internal sealed class MarkupPath
 
     public bool IsEmpty => _segments.Count == 0;
 
-    /// <summary>The geometry a property says; null when it is missing or has nothing to draw.</summary>
-    public static MarkupPath? Read(XpsValue? value)
+    /// <summary>Path data as a geometry; null when there is nothing to draw.</summary>
+    public static MarkupPath? Read(string text)
     {
         var geometry = new MarkupPath();
-        if (value?.Text is { } text)
-            geometry.ReadAbbreviated(text);
-        else if (value?.Element is { Name.LocalName: "PathGeometry" } element)
-            geometry.ReadElement(element, value.Value.Scope);
+        geometry.ReadAbbreviated(text);
         return geometry.IsEmpty ? null : geometry;
     }
 
@@ -51,82 +46,14 @@ internal sealed class MarkupPath
         return geometry;
     }
 
-    private void ReadElement(XElement element, XpsScope scope)
-    {
-        IsNonZero = (string?)element.Attribute("FillRule") == "NonZero";
-        if ((string?)element.Attribute("Figures") is { } figures)
-            ReadAbbreviated(figures, readsFillRule: false);
-        foreach (var figure in XpsMarkup.Children(element).Where(e => e.Name.LocalName == "PathFigure"))
-            ReadFigure(figure);
-        var transform = MarkupNumbers.Transform(XpsMarkup.Property(element, "Transform", scope));
-        if (transform != ContentTransform.Identity)
-            Apply(transform);
-    }
+    /// <summary>How many segments there are so far.</summary>
+    public int Count => _segments.Count;
 
-    private void ReadFigure(XElement figure)
-    {
-        if (MarkupNumbers.Point((string?)figure.Attribute("StartPoint")) is not { } start)
-            return;
-        var first = _segments.Count;
-        Move(start.X, start.Y);
-        foreach (var segment in XpsMarkup.Children(figure))
-        {
-            var stroked = !IsFalse(segment, "IsStroked");
-            switch (segment.Name.LocalName)
-            {
-                case "PolyLineSegment":
-                    foreach (var p in Groups(segment, 1))
-                        Line(p[0], p[1], stroked);
-                    break;
-                case "PolyBezierSegment":
-                    foreach (var p in Groups(segment, 3))
-                        Curve(p[0], p[1], p[2], p[3], p[4], p[5], stroked);
-                    break;
-                case "PolyQuadraticBezierSegment":
-                    foreach (var p in Groups(segment, 2))
-                        Quadratic(p[0], p[1], p[2], p[3], stroked);
-                    break;
-                case "ArcSegment":
-                    if (MarkupNumbers.Point((string?)segment.Attribute("Point")) is { } end
-                        && MarkupNumbers.Point((string?)segment.Attribute("Size")) is { } size)
-                    {
-                        Arc(size.X, size.Y, MarkupNumbers.Number(segment, "RotationAngle", 0), IsTrue(segment, "IsLargeArc"),
-                            (string?)segment.Attribute("SweepDirection") == "Clockwise", end.X, end.Y, stroked);
-                    }
-                    break;
-            }
-        }
-        if (IsTrue(figure, "IsClosed"))
-            Close();
-        if (IsFalse(figure, "IsFilled"))
-            _unfilled.Add((first, _segments.Count));
-    }
-
-    private static bool IsTrue(XElement element, string attribute) =>
-        ((string?)element.Attribute(attribute))?.Trim() is "true" or "1" or "True";
-
-    private static bool IsFalse(XElement element, string attribute) =>
-        ((string?)element.Attribute(attribute))?.Trim() is "false" or "0" or "False";
-
-    /// <summary>The Points attribute in groups of <paramref name="size"/> points; a last, incomplete group is left out.</summary>
-    private static IEnumerable<double[]> Groups(XElement segment, int size)
-    {
-        var numbers = new PathText((string?)segment.Attribute("Points") ?? "");
-        while (true)
-        {
-            var group = new double[size * 2];
-            for (var i = 0; i < group.Length; i++)
-            {
-                if (numbers.Number() is not { } number)
-                    yield break;
-                group[i] = number;
-            }
-            yield return group;
-        }
-    }
+    /// <summary>What was added since there were <paramref name="start"/> segments is drawn but not filled.</summary>
+    public void LeaveUnfilled(int start) => _unfilled.Add((start, _segments.Count));
 
     /// <summary>Path data such as "F1 M 0,0 L 10,0 10,10 z". It is read up to the first error, as far as it makes sense.</summary>
-    private void ReadAbbreviated(string text, bool readsFillRule = true)
+    public void ReadAbbreviated(string text, bool readsFillRule = true)
     {
         var data = new PathText(text);
         var command = '\0';
@@ -234,24 +161,24 @@ internal sealed class MarkupPath
             _at = (points[^2], points[^1]);
     }
 
-    private void Move(double x, double y)
+    public void Move(double x, double y)
     {
         Append('m', [x, y]);
         _start = _at;
     }
 
-    private void Line(double x, double y, bool stroked = true) => Append('l', [x, y], stroked);
+    public void Line(double x, double y, bool stroked = true) => Append('l', [x, y], stroked);
 
-    private void Curve(double x1, double y1, double x2, double y2, double x, double y, bool stroked = true) =>
+    public void Curve(double x1, double y1, double x2, double y2, double x, double y, bool stroked = true) =>
         Append('c', [x1, y1, x2, y2, x, y], stroked);
 
-    private void Quadratic(double cx, double cy, double x, double y, bool stroked = true)
+    public void Quadratic(double cx, double cy, double x, double y, bool stroked = true)
     {
         var (ax, ay) = _at;
         Curve(ax + (cx - ax) * 2 / 3, ay + (cy - ay) * 2 / 3, x + (cx - x) * 2 / 3, y + (cy - y) * 2 / 3, x, y, stroked);
     }
 
-    private void Close()
+    public void Close()
     {
         if (_segments.Count == 0)
             return;
@@ -263,7 +190,7 @@ internal sealed class MarkupPath
     /// An elliptical arc from the current point, as curves of at most a quarter turn. The centre is found
     /// where the ellipse, scaled to a unit circle, passes through both ends.
     /// </summary>
-    private void Arc(double rx, double ry, double degrees, bool isLarge, bool isClockwise, double x, double y, bool stroked = true)
+    public void Arc(double rx, double ry, double degrees, bool isLarge, bool isClockwise, double x, double y, bool stroked = true)
     {
         (rx, ry) = (Math.Abs(rx), Math.Abs(ry));
         var (x0, y0) = _at;
@@ -316,7 +243,7 @@ internal sealed class MarkupPath
         }
     }
 
-    private void Apply(ContentTransform transform)
+    public void Apply(ContentTransform transform)
     {
         Bounds = PageBounds.Empty;
         foreach (var segment in _segments)

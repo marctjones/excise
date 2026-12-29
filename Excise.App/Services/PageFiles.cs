@@ -49,8 +49,8 @@ internal static class PageFiles
     [
         new(Strings.CannotOpenImage, Strings.AnImage, ImagePages.Extensions, static (path, _) => ImagePages.ToDocument(path), ImagePages.CountPages),
         new(Strings.CannotOpenDjVuFile, Strings.ADjVuFile, DjVuPages.Extensions, DjVuToDocument, DjVuPages.CountPages, DjVuPages.Open),
-        new(Strings.CannotOpenXPSDocument, Strings.AnXPSDocument, XpsPages.Extensions, XpsPages.ToDocument, XpsConverter.CountPages, CountSignatures: XpsConverter.CountSignatures),
-        new(Strings.CannotOpenOFDDocument, Strings.AnOFDDocument, OfdPages.Extensions, OfdPages.ToDocument, OfdConverter.CountPages, CountSignatures: OfdConverter.CountSignatures),
+        new(Strings.CannotOpenXPSDocument, Strings.AnXPSDocument, XpsConverter.Extensions, static (path, stop) => XpsConverter.ToDocument(path, stop), XpsConverter.CountPages, CountSignatures: XpsConverter.CountSignatures),
+        new(Strings.CannotOpenOFDDocument, Strings.AnOFDDocument, OfdConverter.Extensions, static (path, stop) => OfdConverter.ToDocument(path, stop), OfdConverter.CountPages, CountSignatures: OfdConverter.CountSignatures),
     ];
 
     /// <summary>Extensions offered in the file pickers beside .pdf.</summary>

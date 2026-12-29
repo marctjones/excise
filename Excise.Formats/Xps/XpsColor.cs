@@ -33,7 +33,7 @@ internal readonly record struct XpsColor(double R, double G, double B, double Al
     {
         var numbers = MarkupNumbers.List(text, 3) is { } rgb ? [1, .. rgb] : MarkupNumbers.List(text, 4);
         return numbers is [var a, var r, var g, var b]
-            ? new XpsColor(ToGamma(r), ToGamma(g), ToGamma(b), Math.Clamp(a, 0, 1))
+            ? new XpsColor(SrgbCurve.FromLight(r), SrgbCurve.FromLight(g), SrgbCurve.FromLight(b), Math.Clamp(a, 0, 1))
             : null;
     }
 
@@ -65,17 +65,8 @@ internal readonly record struct XpsColor(double R, double G, double B, double Al
     public static XpsColor Mix(XpsColor from, XpsColor to, double t, bool linear)
     {
         double Part(double a, double b) => linear
-            ? ToGamma(ToLinear(a) + (ToLinear(b) - ToLinear(a)) * t)
+            ? SrgbCurve.FromLight(SrgbCurve.ToLight(a) + (SrgbCurve.ToLight(b) - SrgbCurve.ToLight(a)) * t)
             : a + (b - a) * t;
         return new XpsColor(Part(from.R, to.R), Part(from.G, to.G), Part(from.B, to.B), from.Alpha + (to.Alpha - from.Alpha) * t);
     }
-
-    /// <summary>What sRGB stores for an amount of light, both from 0 to 1.</summary>
-    internal static double ToGamma(double linear)
-    {
-        linear = Math.Clamp(linear, 0, 1);
-        return linear <= 0.0031308 ? linear * 12.92 : 1.055 * Math.Pow(linear, 1 / 2.4) - 0.055;
-    }
-
-    private static double ToLinear(double gamma) => gamma <= 0.04045 ? gamma / 12.92 : Math.Pow((gamma + 0.055) / 1.055, 2.4);
 }

@@ -23,7 +23,7 @@ internal sealed record OfdLink(PageBounds Area, XElement Action);
 /// Draws the objects of a page. Shapes and letters are written in the coordinates of the PDF page, not
 /// through its transform, so that the sizes in the PDF are the ones that show.
 /// </summary>
-internal sealed class OfdPainter(PdfDocument document, OfdPackage package, DrawingBudget budget, PackagePictureReader readPicture)
+internal sealed class OfdPainter(PdfDocument document, OfdPackage package, DrawingBudget budget)
 {
     /// <summary>In millimetres.</summary>
     public const double DefaultLineWidth = 0.353;
@@ -39,7 +39,7 @@ internal sealed class OfdPainter(PdfDocument document, OfdPackage package, Drawi
     ];
 
     private readonly OfdText _text = new(document, package);
-    private readonly OfdPictures _pictures = new(document, package, readPicture);
+    private readonly OfdPictures _pictures = new(document, package);
     private readonly Dictionary<(double Fill, double Stroke, string? Blend), PdfReference> _states = [];
     private readonly Dictionary<(XElement Pattern, ContentTransform Place), PdfReference> _tiles = [];
 

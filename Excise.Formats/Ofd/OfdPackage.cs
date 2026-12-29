@@ -1,6 +1,5 @@
 using System.Buffers.Binary;
 using System.Text;
-using System.Xml;
 using System.Xml.Linq;
 using Excise.Formats.Shared;
 
@@ -16,12 +15,10 @@ internal sealed class OfdPackage : IDisposable
     private const int MaxShifted = 512 << 20;
 
     private readonly ZipPackage _parts;
-    private readonly PackageLimits _limits;
 
     /// <exception cref="InvalidDataException">The stream is not a zip file.</exception>
     public OfdPackage(Stream stream, PackageLimits limits)
     {
-        _limits = limits;
         _parts = new ZipPackage(WithoutPrefix(stream), limits);
     }
 
@@ -55,29 +52,7 @@ internal sealed class OfdPackage : IDisposable
 
     /// <summary>The part as XML. A DTD is refused, and nothing outside the part is loaded.</summary>
     /// <exception cref="InvalidDataException">The part is missing or not well formed.</exception>
-    public XElement ReadXml(string part)
-    {
-        var settings = new XmlReaderSettings
-        {
-            DtdProcessing = DtdProcessing.Prohibit,
-            XmlResolver = null,
-            MaxCharactersInDocument = _limits.XmlCharacters,
-            IgnoreComments = true,
-            IgnoreProcessingInstructions = true,
-            CheckCharacters = false,
-        };
-        try
-        {
-            using var stream = new MemoryStream(WithoutChineseEncoding(_parts.Read(part)), writable: false);
-            using var reader = XmlReader.Create(stream, settings);
-            // Spaces between elements mean nothing, but a run of text can be one space.
-            return XDocument.Load(reader, LoadOptions.PreserveWhitespace).Root ?? throw new InvalidDataException($"The part {part} is empty.");
-        }
-        catch (XmlException ex)
-        {
-            throw new InvalidDataException($"The part {part} is not well-formed XML.", ex);
-        }
-    }
+    public XElement ReadXml(string part) => _parts.ParseXml(part, WithoutChineseEncoding(_parts.Read(part)), isLenient: true);
 
     /// <summary>
     /// XML in one of the GB encodings, which .NET's reader does not know, as UTF-8 without its declaration;

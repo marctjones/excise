@@ -77,7 +77,7 @@ internal sealed record XpsGradientBrush(
             return new XpsSolidBrush(stops[^1].Color);
         return new XpsGradientBrush(isRadial, start, end, radiusX, radiusY, stops,
             (string?)element.Attribute("SpreadMethod") switch { "Reflect" => XpsSpread.Reflect, "Repeat" => XpsSpread.Repeat, _ => XpsSpread.Pad },
-            MarkupNumbers.Transform(XpsMarkup.Property(element, "Transform", scope)));
+            XpsGeometry.Transform(element, "Transform", scope));
     }
 
     /// <summary>The stops cut or extended to run from 0 to 1.</summary>
@@ -139,7 +139,7 @@ internal sealed record XpsTileBrush(
             return null;
         return new XpsTileBrush(element, scope, viewbox, viewport,
             Enum.TryParse<XpsTileMode>((string?)element.Attribute("TileMode"), out var mode) ? mode : XpsTileMode.None,
-            MarkupNumbers.Transform(XpsMarkup.Property(element, "Transform", scope)), opacity);
+            XpsGeometry.Transform(element, "Transform", scope), opacity);
     }
 
     private static PageBounds? Box(XElement element, string attribute) =>

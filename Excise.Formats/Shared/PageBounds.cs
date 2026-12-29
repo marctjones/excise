@@ -2,7 +2,7 @@ using Excise.Core.Graphics;
 
 namespace Excise.Formats.Shared;
 
-/// <summary>A rectangle in XPS coordinates, y down. Empty until a point is added.</summary>
+/// <summary>A rectangle in the coordinates of a document, y down. Empty until a point is added.</summary>
 internal readonly record struct PageBounds(double Left, double Top, double Right, double Bottom)
 {
     public static PageBounds Empty { get; } = new(double.PositiveInfinity, double.PositiveInfinity, double.NegativeInfinity, double.NegativeInfinity);

@@ -5,12 +5,13 @@ using Excise.Core.Document;
 using Excise.Core.Filters.Jbig2;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Formats.Pictures;
 using Excise.Formats.Shared;
 
 namespace Excise.Formats.Ofd;
 
 /// <summary>The pictures of a document, each put in the PDF once.</summary>
-internal sealed class OfdPictures(PdfDocument document, OfdPackage package, PackagePictureReader readPicture)
+internal sealed class OfdPictures(PdfDocument document, OfdPackage package)
 {
     private static ReadOnlySpan<byte> Jbig2Header => [0x97, (byte)'J', (byte)'B', (byte)'2', 0x0D, 0x0A, 0x1A, 0x0A];
 
@@ -32,7 +33,7 @@ internal sealed class OfdPictures(PdfDocument document, OfdPackage package, Pack
     {
         try
         {
-            var image = file.AsSpan().StartsWith(Jbig2Header) ? ReadJbig2(file) : readPicture(file, name).Image;
+            var image = file.AsSpan().StartsWith(Jbig2Header) ? ReadJbig2(file) : ImagePages.ReadFirst(file, name).Image;
             return document.GetOrAddDrawnImage(image);
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not PackageLimitException)

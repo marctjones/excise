@@ -32,17 +32,18 @@ internal sealed class OfdConverter
             throw new PackageLimitException("it has too many pages");
     }
 
+    public static IReadOnlyList<string> Extensions { get; } = [".ofd"];
+
     /// <summary>The pages of the file as a new PDF document.</summary>
     /// <param name="path">The .ofd file.</param>
-    /// <param name="readPicture">Decodes the pictures in it.</param>
     /// <param name="cancellation">Stops the work between elements.</param>
     /// <param name="limits">Other limits than the usual ones, for tests.</param>
     /// <exception cref="InvalidDataException">
     /// It is not an OFD document, or an encrypted, damaged or oversized one. The message is for the user.
     /// </exception>
     public static PdfDocument ToDocument(
-        string path, PackagePictureReader readPicture, CancellationToken cancellation = default, PackageLimits? limits = null) =>
-        Run(path, limits ?? PackageLimits.Default, converter => converter.Convert(readPicture, cancellation));
+        string path, CancellationToken cancellation = default, PackageLimits? limits = null) =>
+        Run(path, limits ?? PackageLimits.Default, converter => converter.Convert(cancellation));
 
     /// <summary>How many pages <see cref="ToDocument"/> makes, without drawing them.</summary>
     /// <exception cref="InvalidDataException">As for <see cref="ToDocument"/>.</exception>
@@ -81,7 +82,7 @@ internal sealed class OfdConverter
 
     // ── Pages ───────────────────────────────────────────────────────────────
 
-    private PdfDocument Convert(PackagePictureReader readPicture, CancellationToken cancellation)
+    private PdfDocument Convert(CancellationToken cancellation)
     {
         var document = PdfDocument.CreateNew();
         try
@@ -90,8 +91,8 @@ internal sealed class OfdConverter
             var outline = new List<OfdNavigation.Entry>();
             foreach (var source in _documents)
             {
-                var painter = new OfdPainter(document, _package, budget, readPicture);
-                var seals = new OfdSeals(document, _package, budget, _limits, readPicture);
+                var painter = new OfdPainter(document, _package, budget);
+                var seals = new OfdSeals(document, _package, budget, _limits);
                 var navigation = new OfdNavigation(document, budget);
                 var stamps = source.Signatures().SelectMany(source.Stamps).ToLookup(s => s.PageId);
                 var annotations = Annotations(source);

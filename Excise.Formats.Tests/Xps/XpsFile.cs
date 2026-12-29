@@ -171,26 +171,12 @@ internal sealed class XpsFile : IDisposable
     public PdfDocument ToPdf(PackageLimits? limits = null, string linkTargets = "")
     {
         Save(linkTargets);
-        using var document = XpsConverter.ToDocument(FilePath, ReadPicture, limits: limits);
+        using var document = XpsConverter.ToDocument(FilePath, limits: limits);
         document.Save(PdfPath);
         return PdfDocument.Open(PdfPath);
     }
 
     public string PdfPath => Path.Combine(_folder, "document.pdf");
-
-    /// <summary>A plain reader of pictures; the app has its own, which also reads TIFF.</summary>
-    public static PackagePicture ReadPicture(byte[] file, string name)
-    {
-        using var bitmap = SKBitmap.Decode(file) ?? throw new InvalidDataException("Not a picture.");
-        var rgb = new byte[bitmap.Width * bitmap.Height * 3];
-        var alpha = new byte[bitmap.Width * bitmap.Height];
-        for (var i = 0; i < alpha.Length; i++)
-        {
-            var color = bitmap.GetPixel(i % bitmap.Width, i / bitmap.Width);
-            (rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2], alpha[i]) = (color.Red, color.Green, color.Blue, color.Alpha);
-        }
-        return new PackagePicture(PdfImage.FromRgb(bitmap.Width, bitmap.Height, rgb, alpha), null);
-    }
 
     public void Dispose()
     {

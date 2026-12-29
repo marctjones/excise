@@ -50,7 +50,7 @@ internal sealed class PackageFontFile
     }
 
     private static bool LooksLikeFont(ReadOnlySpan<byte> data) =>
-        data.StartsWith((ReadOnlySpan<byte>)[0, 1, 0, 0]) || data.StartsWith("OTTO"u8) || data.StartsWith("true"u8) || data.StartsWith("ttcf"u8);
+        SfntTables.IsFont(data) || SfntWriter.IsCollection(data);
 
     /// <summary>
     /// The first 32 bytes are combined, by XOR, with the GUID that is the part's name, its bytes in

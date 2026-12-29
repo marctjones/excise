@@ -1,6 +1,6 @@
 // Translated from Microsoft's jxrlib and changed for Excise. See LICENSE-jxrlib.md.
 
-using Excise.Formats.Xps;
+using Excise.Formats.Shared;
 
 namespace Excise.Formats.Pictures.JpegXr;
 
@@ -14,7 +14,7 @@ internal static class JpegXrSamples
 
     /// <summary>Bytes for the light of colours that are stored in proportion to it, as fixed point and float ones are.</summary>
     private static readonly Lazy<byte[]> Gamma = new(() =>
-        [.. Enumerable.Range(0, 65536).Select(i => (byte)Math.Round(255 * XpsColor.ToGamma(i / 65535.0)))]);
+        [.. Enumerable.Range(0, 65536).Select(i => (byte)Math.Round(255 * SrgbCurve.FromLight(i / 65535.0)))]);
 
     // ── To the numbers of the original format ───────────────────────────────
 

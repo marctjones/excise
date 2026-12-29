@@ -3,8 +3,10 @@ using Excise.Core;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Formats.Pictures;
 using Excise.Formats.Pictures.JpegXr;
 using Excise.Formats.Shared;
+using SkiaSharp;
 
 namespace Excise.Formats.Xps;
 
@@ -20,13 +22,12 @@ internal sealed class XpsPainter
     private readonly PdfDocument _document;
     private readonly ZipPackage _package;
     private readonly DrawingBudget _budget;
-    private readonly PackagePictureReader _readPicture;
     private readonly XpsText _text;
     private readonly Dictionary<string, Picture> _pictures = new(StringComparer.OrdinalIgnoreCase);
 
-    public XpsPainter(PdfDocument document, ZipPackage package, DrawingBudget budget, PackagePictureReader readPicture)
+    public XpsPainter(PdfDocument document, ZipPackage package, DrawingBudget budget)
     {
-        (_document, _package, _budget, _readPicture) = (document, package, budget, readPicture);
+        (_document, _package, _budget) = (document, package, budget);
         _text = new XpsText(document, package, this);
     }
 
@@ -61,7 +62,7 @@ internal sealed class XpsPainter
         _budget.Enter();
         scope = XpsMarkup.Enter(element, scope, _package);
         var linksBefore = Links.Count;
-        var transform = MarkupNumbers.Transform(XpsMarkup.Property(element, "RenderTransform", scope));
+        var transform = XpsGeometry.Transform(element, "RenderTransform", scope);
         var bounds = PageBounds.Empty;
         // A transform that flattens everything to a line shows nothing.
         if (transform.TryInvert(out _))
@@ -69,7 +70,7 @@ internal sealed class XpsPainter
             canvas.Save();
             canvas.Concatenate(transform);
             var clipValue = XpsMarkup.Property(element, "Clip", scope);
-            var clip = MarkupPath.Read(clipValue);
+            var clip = XpsGeometry.Read(clipValue);
             if (clip != null)
                 canvas.Clip(clip);
             // A clip with no area leaves nothing.
@@ -135,7 +136,7 @@ internal sealed class XpsPainter
 
     private PageBounds DrawPath(XElement element, XpsScope scope, ContentCanvas canvas, double opacity)
     {
-        if (MarkupPath.Read(XpsMarkup.Property(element, "Data", scope)) is not { } geometry)
+        if (XpsGeometry.Read(XpsMarkup.Property(element, "Data", scope)) is not { } geometry)
             return PageBounds.Empty;
         if (XpsBrush.Read(XpsMarkup.Property(element, "Fill", scope)) is { } fill)
             Fill(geometry, fill, canvas, opacity);
@@ -447,7 +448,8 @@ internal sealed class XpsPainter
         try
         {
             var file = _package.Read(part);
-            var (image, dpi) = JpegXrFile.IsJpegXr(file) ? ReadJpegXr(file) : _readPicture(file, part);
+            // The markup places the stored pixels, so a turn in the file's EXIF does not count.
+            var (image, _, dpi) = JpegXrFile.IsJpegXr(file) ? ReadJpegXr(file) : ImagePages.ReadFirst(file, part);
             var (x, y) = dpi is { X: > 0, Y: > 0 } stated ? stated : (96, 96);
             result = new Picture(_document.GetOrAddDrawnImage(image), image.Width * 96 / x, image.Height * 96 / y, "");
         }
@@ -458,9 +460,9 @@ internal sealed class XpsPainter
         return _pictures[part] = result;
     }
 
-    private PackagePicture ReadJpegXr(byte[] file)
+    private (PdfImage Image, SKEncodedOrigin Origin, (double X, double Y)? Dpi) ReadJpegXr(byte[] file)
     {
         var picture = JpegXrPicture.Read(file, _budget.Cancellation);
-        return new PackagePicture(picture.ToImage(_document), picture.Dpi);
+        return (picture.ToImage(_document), SKEncodedOrigin.TopLeft, picture.Dpi);
     }
 }

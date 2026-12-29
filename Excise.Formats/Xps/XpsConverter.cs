@@ -34,17 +34,19 @@ internal sealed class XpsConverter
     /// <param name="Content">The PageContent element.</param>
     private sealed record Page(string Document, string? Part, XElement Content);
 
+    /// <summary>Microsoft's own format, and the Ecma standard made from it that Windows writes since version 8.</summary>
+    public static IReadOnlyList<string> Extensions { get; } = [".xps", ".oxps"];
+
     /// <summary>The pages of the file as a new PDF document.</summary>
     /// <param name="path">The .xps or .oxps file.</param>
-    /// <param name="readPicture">Decodes the pictures in it.</param>
     /// <param name="cancellation">Stops the work between elements.</param>
     /// <param name="limits">Other limits than the usual ones, for tests.</param>
     /// <exception cref="InvalidDataException">
     /// It is not an XPS document, or a damaged or oversized one. The message is for the user.
     /// </exception>
     public static PdfDocument ToDocument(
-        string path, PackagePictureReader readPicture, CancellationToken cancellation = default, PackageLimits? limits = null) =>
-        Run(path, limits ?? PackageLimits.Default, converter => converter.Convert(readPicture, cancellation));
+        string path, CancellationToken cancellation = default, PackageLimits? limits = null) =>
+        Run(path, limits ?? PackageLimits.Default, converter => converter.Convert(cancellation));
 
     /// <summary>How many pages <see cref="ToDocument"/> makes, without drawing them.</summary>
     /// <exception cref="InvalidDataException">As for <see cref="ToDocument"/>.</exception>
@@ -126,14 +128,14 @@ internal sealed class XpsConverter
 
     // ── Pages ───────────────────────────────────────────────────────────────
 
-    private PdfDocument Convert(PackagePictureReader readPicture, CancellationToken cancellation)
+    private PdfDocument Convert(CancellationToken cancellation)
     {
         var pages = ReadPages();
         var document = PdfDocument.CreateNew();
         try
         {
             var budget = new DrawingBudget(_limits, cancellation);
-            var painter = new XpsPainter(document, _package, budget, readPicture);
+            var painter = new XpsPainter(document, _package, budget);
             var navigation = new XpsNavigation(document);
             foreach (var page in pages)
             {

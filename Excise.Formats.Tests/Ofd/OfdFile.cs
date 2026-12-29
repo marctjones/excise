@@ -148,18 +148,9 @@ internal sealed class OfdFile : IDisposable
     public PdfDocument ToPdf(PackageLimits? limits = null)
     {
         Save();
-        using (var document = OfdConverter.ToDocument(FilePath, ReadPicture, limits: limits))
+        using (var document = OfdConverter.ToDocument(FilePath, limits: limits))
             document.Save(PdfPath);
         return PdfDocument.Open(PdfPath);
-    }
-
-    /// <summary>A plain reader of pictures; the app has its own, which also reads TIFF.</summary>
-    public static PackagePicture ReadPicture(byte[] file, string name)
-    {
-        using var bitmap = SKBitmap.Decode(file) ?? throw new InvalidDataException("Not a picture.");
-        var pixels = bitmap.Pixels;
-        var rgb = pixels.SelectMany(p => new[] { p.Red, p.Green, p.Blue }).ToArray();
-        return new PackagePicture(PdfImage.FromRgb(bitmap.Width, bitmap.Height, rgb, [.. pixels.Select(p => p.Alpha)]), null);
     }
 
     public void Dispose()

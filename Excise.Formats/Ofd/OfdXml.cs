@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Xml.Linq;
 using Excise.Core.Graphics;
 using Excise.Formats.Shared;
-using Excise.Formats.Xps;
 
 namespace Excise.Formats.Ofd;
 
@@ -92,7 +91,7 @@ internal static class OfdXml
             for (var i = 0; i < from.data.Length; i++)
                 span[i + 3] = from.data[i] switch { 'S' => 'M', 'B' => 'C', 'C' => 'Z', var other => other };
         });
-        return MarkupPath.Read(new XpsValue(text, null, new XpsScope(null, "/")));
+        return MarkupPath.Read(text);
     }
 
     public static bool IsNonZero(this XElement element) => element.Text("Rule") is not ("Even-Odd" or "EvenOdd" or "evenodd");

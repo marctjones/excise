@@ -31,36 +31,20 @@ internal static class OfdFontFile
     {
         if (data is [1, 0, >= 4 and < 32, >= 1 and <= 4, ..])
             return Wrap(data, name);
-        var isOpenType = data.AsSpan().StartsWith("OTTO"u8);
-        if (!isOpenType && !data.AsSpan().StartsWith((ReadOnlySpan<byte>)[0, 1, 0, 0]) && !data.AsSpan().StartsWith("true"u8))
+        if (!SfntTables.IsFont(data))
             return data;
 
-        var tables = Tables(data);
-        if (tables.ContainsKey("cmap") && tables.ContainsKey("name"))
+        var font = SfntTables.Read(data);
+        if (font.Contains("cmap") && font.Contains("name"))
             return data;
+        var tables = font.All.ToDictionary(table => table.Tag, table => font.Bytes(table).ToArray());
         tables.TryAdd("cmap", EmptyCharacterMap);
         tables.TryAdd("name", NameTable(name));
-        return Write(tables, isOpenType);
+        return SfntWriter.Write(font.Version == SfntTables.OpenTypeCff ? SfntTables.OpenTypeCff : SfntWriter.TrueType, tables);
     }
 
     /// <summary>A character map without characters.</summary>
     private static byte[] EmptyCharacterMap => [0, 0, 0, 0];
-
-    private static SortedDictionary<string, byte[]> Tables(byte[] data)
-    {
-        var tables = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
-        var count = BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(4));
-        for (var i = 0; i < count; i++)
-        {
-            var record = data.AsSpan(12 + i * 16, 16);
-            var offset = checked((int)BinaryPrimitives.ReadUInt32BigEndian(record[8..]));
-            var length = checked((int)BinaryPrimitives.ReadUInt32BigEndian(record[12..]));
-            // The last table of a cut file is kept as far as it goes.
-            if (offset < data.Length)
-                tables[Encoding.ASCII.GetString(record[..4])] = data.AsSpan(offset, Math.Min(length, data.Length - offset)).ToArray();
-        }
-        return tables;
-    }
 
     /// <summary>The outlines of an OpenType font (a bare CFF font) with the few tables a font file must have.</summary>
     private static byte[] Wrap(byte[] cff, string name)
@@ -85,10 +69,10 @@ internal static class OfdFontFile
         for (var glyph = 0; glyph < font.NumGlyphs; glyph++)
             Put(hmtx, glyph * 4, glyph < font.AdvanceWidths.Length ? Math.Clamp(font.AdvanceWidths[glyph], 0, ushort.MaxValue) : em);
 
-        return Write(new SortedDictionary<string, byte[]>(StringComparer.Ordinal)
+        return SfntWriter.Write(SfntTables.OpenTypeCff, new Dictionary<string, byte[]>
         {
             ["CFF "] = cff, ["cmap"] = EmptyCharacterMap, ["head"] = head, ["hhea"] = hhea, ["hmtx"] = hmtx, ["maxp"] = maxp, ["name"] = NameTable(name),
-        }, isOpenType: true);
+        });
     }
 
     /// <summary>A name table with the PostScript name alone.</summary>
@@ -115,39 +99,5 @@ internal static class OfdFontFile
             BinaryPrimitives.WriteUInt16BigEndian(table.AsSpan(at), unchecked((ushort)value));
             at += 2;
         }
-    }
-
-    private static byte[] Write(SortedDictionary<string, byte[]> tables, bool isOpenType)
-    {
-        var header = 12 + tables.Count * 16;
-        using var file = new MemoryStream();
-        file.Write(new byte[header]);
-        var records = new byte[header];
-        (isOpenType ? "OTTO"u8 : [0, 1, 0, 0]).CopyTo(records);
-        var power = (int)Math.Log2(tables.Count);
-        Put(records, 4, tables.Count, 16 << power, power, (tables.Count - (1 << power)) * 16);
-        var at = 12;
-        foreach (var (tag, table) in tables)
-        {
-            Encoding.ASCII.GetBytes(tag).CopyTo(records, at);
-            BinaryPrimitives.WriteUInt32BigEndian(records.AsSpan(at + 4), CheckSum(table));
-            BinaryPrimitives.WriteUInt32BigEndian(records.AsSpan(at + 8), (uint)file.Length);
-            BinaryPrimitives.WriteUInt32BigEndian(records.AsSpan(at + 12), (uint)table.Length);
-            file.Write(table);
-            while (file.Length % 4 != 0)
-                file.WriteByte(0);
-            at += 16;
-        }
-        var result = file.ToArray();
-        records.CopyTo(result, 0);
-        return result;
-    }
-
-    private static uint CheckSum(byte[] table)
-    {
-        uint sum = 0;
-        for (var i = 0; i < table.Length; i++)
-            sum = unchecked(sum + ((uint)table[i] << (24 - i % 4 * 8)));
-        return sum;
     }
 }
