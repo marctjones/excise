@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using Excise.Core.Fonts;
 
 namespace Excise.Rendering.Fonts;
 
@@ -43,35 +44,15 @@ internal static class TrueTypeLocaRepair
 
     private static byte[]? Repair(byte[] font)
     {
-        if (font.Length < 12) return null;
-        var numTables = ReadU16(font, 4);
-        if (numTables == 0 || 12 + numTables * 16 > font.Length) return null;
+        var tables = SfntTables.Read(font);
+        if (tables.IsDamaged) return null;
+        if (tables.Find("head") is not { Length: >= 54 } head || tables.Find("maxp") is not { Length: >= 6 } maxp
+            || tables.Find("loca") is not { } locaTable || tables.Find("glyf") is not { } glyfTable)
+            return null;
 
-        var tables = new List<(uint Tag, int Offset, int Length)>(numTables);
-        for (int i = 0; i < numTables; i++)
-        {
-            var rec = 12 + i * 16;
-            var tag = BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(rec, 4));
-            var offset = BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(rec + 8, 4));
-            var length = BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(rec + 12, 4));
-            if (offset > (uint)font.Length || length > (uint)font.Length - offset) return null;
-            tables.Add((tag, (int)offset, (int)length));
-        }
-
-        int Find(string tag)
-        {
-            var t = BinaryPrimitives.ReadUInt32BigEndian(System.Text.Encoding.ASCII.GetBytes(tag));
-            return tables.FindIndex(x => x.Tag == t);
-        }
-
-        int head = Find("head"), maxp = Find("maxp"), loca = Find("loca"), glyf = Find("glyf");
-        if (head < 0 || maxp < 0 || loca < 0 || glyf < 0) return null;
-        if (tables[head].Length < 54 || tables[maxp].Length < 6) return null;
-
-        var numGlyphs = ReadU16(font, tables[maxp].Offset + 4);
-        var longFormat = ReadU16(font, tables[head].Offset + 50) != 0;
+        var numGlyphs = ReadU16(font, maxp.Offset + 4);
+        var longFormat = ReadU16(font, head.Offset + 50) != 0;
         var entrySize = longFormat ? 4 : 2;
-        var locaTable = tables[loca];
         var entries = Math.Min(numGlyphs + 1, locaTable.Length / entrySize);
         if (entries < 2) return null;
 
@@ -86,7 +67,6 @@ internal static class TrueTypeLocaRepair
             if (i > 0 && offsets[i] < offsets[i - 1]) monotonic = false;
         }
 
-        var glyfTable = tables[glyf];
         var pastGlyf = offsets.Any(o => o > glyfTable.Length);
         if (monotonic && !pastGlyf) return null;
 
@@ -119,56 +99,16 @@ internal static class TrueTypeLocaRepair
         }
         BinaryPrimitives.WriteUInt32BigEndian(newLoca.AsSpan(glyphCount * 4), (uint)newGlyf.Length);
 
-        var newHead = font.AsSpan(tables[head].Offset, tables[head].Length).ToArray();
+        var newHead = tables.Bytes(head).ToArray();
         BinaryPrimitives.WriteUInt16BigEndian(newHead.AsSpan(50), 1);   // indexToLocFormat: long
-        BinaryPrimitives.WriteUInt32BigEndian(newHead.AsSpan(8), 0);    // checkSumAdjustment
 
-        var data = new byte[tables.Count][];
-        for (int i = 0; i < tables.Count; i++)
+        return SfntWriter.Rewrite(font, [.. tables.All.Select(t => KeyValuePair.Create(t.Tag, t.Tag switch
         {
-            data[i] = i == glyf ? newGlyf.ToArray()
-                : i == loca ? newLoca
-                : i == head ? newHead
-                : font.AsSpan(tables[i].Offset, tables[i].Length).ToArray();
-        }
-
-        return WriteSfnt(font, tables.Select(t => t.Tag).ToArray(), data);
-    }
-
-    private static byte[] WriteSfnt(byte[] original, uint[] tags, byte[][] data)
-    {
-        var headerLength = 12 + tags.Length * 16;
-        var total = (long)headerLength;
-        foreach (var d in data) total += (d.Length + 3) & ~3;
-
-        var output = new byte[total];
-        original.AsSpan(0, 12).CopyTo(output); // sfnt version and search fields
-        var offset = headerLength;
-        for (int i = 0; i < tags.Length; i++)
-        {
-            var rec = 12 + i * 16;
-            BinaryPrimitives.WriteUInt32BigEndian(output.AsSpan(rec), tags[i]);
-            BinaryPrimitives.WriteUInt32BigEndian(output.AsSpan(rec + 4), Checksum(data[i]));
-            BinaryPrimitives.WriteUInt32BigEndian(output.AsSpan(rec + 8), (uint)offset);
-            BinaryPrimitives.WriteUInt32BigEndian(output.AsSpan(rec + 12), (uint)data[i].Length);
-            data[i].CopyTo(output, offset);
-            offset += (data[i].Length + 3) & ~3;
-        }
-
-        return output;
-    }
-
-    private static uint Checksum(byte[] table)
-    {
-        uint sum = 0;
-        for (int i = 0; i < table.Length; i += 4)
-        {
-            uint word = 0;
-            for (int b = 0; b < 4; b++)
-                word = (word << 8) | (i + b < table.Length ? table[i + b] : 0u);
-            sum = unchecked(sum + word);
-        }
-        return sum;
+            "glyf" => newGlyf.ToArray(),
+            "loca" => newLoca,
+            "head" => newHead,
+            _ => tables.Bytes(t).ToArray(),
+        }))]);
     }
 
     private static int ReadU16(byte[] data, int offset) => BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(offset, 2));

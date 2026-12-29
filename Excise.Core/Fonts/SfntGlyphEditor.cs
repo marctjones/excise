@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 
 namespace Excise.Core.Fonts;
 
@@ -72,7 +71,7 @@ internal static class SfntGlyphEditor
     {
         refusal = null;
         var version = U32(font, 0);
-        var isCff = version == 0x4F54544F;               // 'OTTO'
+        var isCff = version == SfntTables.OpenTypeCff;
         if (!isCff && version != 0x00010000 && version != 0x74727565)  // 'true'
         {
             refusal = "its font program is not a single TrueType or OpenType font";
@@ -80,7 +79,7 @@ internal static class SfntGlyphEditor
         }
 
         var tables = ReadTables(font);
-        foreach (var tag in tables.Keys)
+        foreach (var (tag, _, _, _) in tables.All)
         {
             if (Verbatim.Contains(tag) || tag is "cmap" or "post" or "hmtx" or "vmtx" or "VORG" or "Zapf" || Bitmaps.Contains(tag)) continue;
             if (!isCff && tag is "glyf" or "loca") continue;
@@ -88,15 +87,15 @@ internal static class SfntGlyphEditor
             refusal = $"its font program has a '{tag.TrimEnd()}' table the editor does not know";
             return null;
         }
-        if (!tables.TryGetValue("maxp", out var maxp) || (!isCff && (!tables.ContainsKey("glyf") || !tables.ContainsKey("loca") || !tables.ContainsKey("head"))) ||
-            (isCff && !tables.ContainsKey("CFF ")))
+        if (tables.Find("maxp") is not { } maxp || (!isCff && (!tables.Contains("glyf") || !tables.Contains("loca") || !tables.Contains("head"))) ||
+            (isCff && !tables.Contains("CFF ")))
         {
             refusal = "its font program lacks the tables that hold its outlines";
             return null;
         }
 
         var numGlyphs = U16(font, maxp.Offset + 4);
-        var output = tables.ToDictionary(kv => kv.Key, kv => Slice(font, kv.Value), StringComparer.Ordinal);
+        var output = tables.All.ToDictionary(t => t.Tag, t => tables.Bytes(t).ToArray(), StringComparer.Ordinal);
         IReadOnlySet<int> blanked;
 
         if (isCff)
@@ -142,12 +141,12 @@ internal static class SfntGlyphEditor
         output.Remove("Zapf");
         foreach (var tag in Bitmaps) output.Remove(tag);
 
-        var rebuilt = BuildSfnt(version, output);
+        var rebuilt = SfntWriter.Write(version, output);
 
         // The result must read back: the same tables, and every kept outline unchanged.
         var check = ReadTables(rebuilt);
-        if (!check.Keys.ToHashSet().SetEquals(output.Keys) ||
-            output.Any(kv => !rebuilt.AsSpan(check[kv.Key].Offset, check[kv.Key].Length).SequenceEqual(kv.Value) && kv.Key != "head"))
+        if (check.All.Count != output.Count ||
+            check.All.Any(t => !output.TryGetValue(t.Tag, out var body) || (!check.Bytes(t).SequenceEqual(body) && t.Tag != "head")))
         {
             refusal = "its edited font program did not read back";
             return null;
@@ -170,9 +169,9 @@ internal static class SfntGlyphEditor
         {
             var version = U32(font, 0);
             var tables = ReadTables(font);
-            if (version == 0x4F54544F)
-                return tables.TryGetValue("CFF ", out var cff) ? CffGlyphEditor.OutlineGids(Slice(font, cff)) : null;
-            if (!tables.ContainsKey("glyf") || !tables.ContainsKey("loca") || !tables.TryGetValue("maxp", out var maxp) || !tables.ContainsKey("head"))
+            if (version == SfntTables.OpenTypeCff)
+                return tables.Copy("CFF ") is { } cff ? CffGlyphEditor.OutlineGids(cff) : null;
+            if (!tables.Contains("glyf") || !tables.Contains("loca") || tables.Find("maxp") is not { } maxp || !tables.Contains("head"))
                 return null;
             var numGlyphs = U16(font, maxp.Offset + 4);
             var loca = ReadLoca(font, tables, numGlyphs, out _);
@@ -192,8 +191,8 @@ internal static class SfntGlyphEditor
     {
         try
         {
-            if (U32(font, 0) != 0x4F54544F) return font.Length > 0 && font[0] == 1 ? font : null;
-            return ReadTables(font).TryGetValue("CFF ", out var cff) ? Slice(font, cff) : null;
+            if (U32(font, 0) != SfntTables.OpenTypeCff) return font.Length > 0 && font[0] == 1 ? font : null;
+            return ReadTables(font).Copy("CFF ");
         }
         catch (Exception ex) when (ex is IndexOutOfRangeException or ArgumentException or InvalidOperationException or OverflowException)
         {
@@ -203,25 +202,24 @@ internal static class SfntGlyphEditor
 
     // ---- glyf / loca ---------------------------------------------------------
 
-    private static int[] ReadLoca(byte[] font, Dictionary<string, (int Offset, int Length)> tables, int numGlyphs, out bool longFormat)
+    private static int[] ReadLoca(byte[] font, SfntTables tables, int numGlyphs, out bool longFormat)
     {
-        longFormat = S16(font, tables["head"].Offset + 50) == 1;
-        var loca = tables["loca"].Offset;
+        longFormat = S16(font, Required(tables, "head").Offset + 50) == 1;
+        var loca = Required(tables, "loca").Offset;
         var offsets = new int[numGlyphs + 1];
         for (var i = 0; i <= numGlyphs; i++)
             offsets[i] = longFormat ? checked((int)U32(font, loca + 4 * i)) : U16(font, loca + 2 * i) * 2;
         return offsets;
     }
 
-    private static bool BlankGlyf(byte[] font, Dictionary<string, (int Offset, int Length)> tables, int numGlyphs,
+    private static bool BlankGlyf(byte[] font, SfntTables tables, int numGlyphs,
         IReadOnlySet<int> blank, out IReadOnlySet<int> blanked, out byte[]? newGlyf, out byte[]? newLoca, out string? refusal)
     {
         blanked = new HashSet<int>();
         newGlyf = newLoca = null;
         refusal = null;
         var loca = ReadLoca(font, tables, numGlyphs, out var longFormat);
-        var glyfBase = tables["glyf"].Offset;
-        var glyfLength = tables["glyf"].Length;
+        var (_, glyfBase, glyfLength, _) = Required(tables, "glyf");
         for (var i = 0; i < numGlyphs; i++)
         {
             if (loca[i + 1] < loca[i] || loca[i + 1] > glyfLength)
@@ -241,7 +239,7 @@ internal static class SfntGlyphEditor
         {
             var g = queue.Dequeue();
             if (loca[g + 1] <= loca[g]) continue;
-            foreach (var component in CompositeComponents(font, glyfBase + loca[g], loca[g + 1] - loca[g]))
+            foreach (var component in TrueTypeGlyphData.Parts(font, glyfBase + loca[g], loca[g + 1] - loca[g]))
                 if (component >= 0 && component < numGlyphs && keep.Add(component))
                 {
                     targets.Remove(component);
@@ -284,30 +282,14 @@ internal static class SfntGlyphEditor
         var t2 = ReadTables(after);
         var l1 = ReadLoca(before, t1, numGlyphs, out _);
         var l2 = ReadLoca(after, t2, numGlyphs, out _);
+        var (g1, g2) = (Required(t1, "glyf").Offset, Required(t2, "glyf").Offset);
         for (var g = 0; g < numGlyphs; g++)
         {
-            var a = before.AsSpan(t1["glyf"].Offset + l1[g], l1[g + 1] - l1[g]);
-            var b = after.AsSpan(t2["glyf"].Offset + l2[g], l2[g + 1] - l2[g]);
+            var a = before.AsSpan(g1 + l1[g], l1[g + 1] - l1[g]);
+            var b = after.AsSpan(g2 + l2[g], l2[g + 1] - l2[g]);
             if (blanked.Contains(g) ? b.Length != 0 : !a.SequenceEqual(b)) return false;
         }
         return true;
-    }
-
-    internal static IEnumerable<int> CompositeComponents(byte[] data, int glyphOff, int glyphLen)
-    {
-        if (glyphLen < 10 || S16(data, glyphOff) >= 0) yield break;
-        var p = glyphOff + 10;
-        while (p + 4 <= glyphOff + glyphLen)
-        {
-            int flags = U16(data, p);
-            yield return U16(data, p + 2);
-            p += 4;
-            p += (flags & 0x0001) != 0 ? 4 : 2;
-            if ((flags & 0x0008) != 0) p += 2;
-            else if ((flags & 0x0040) != 0) p += 4;
-            else if ((flags & 0x0080) != 0) p += 8;
-            if ((flags & 0x0020) == 0) yield break;
-        }
     }
 
     // ---- cmap ----------------------------------------------------------------
@@ -643,79 +625,15 @@ internal static class SfntGlyphEditor
 
     // ---- sfnt container ------------------------------------------------------
 
-    internal static Dictionary<string, (int Offset, int Length)> ReadTables(byte[] font)
+    /// <exception cref="InvalidOperationException">The table list is damaged: such a font is refused, not edited.</exception>
+    internal static SfntTables ReadTables(byte[] font)
     {
-        int n = U16(font, 4);
-        var tables = new Dictionary<string, (int, int)>(StringComparer.Ordinal);
-        for (var i = 0; i < n; i++)
-        {
-            var p = 12 + 16 * i;
-            var tag = Encoding.ASCII.GetString(font, p, 4);
-            var offset = checked((int)U32(font, p + 8));
-            var length = checked((int)U32(font, p + 12));
-            if (offset < 0 || length < 0 || offset + length > font.Length)
-                throw new InvalidOperationException($"sfnt table '{tag}' out of range");
-            tables[tag] = (offset, length);
-        }
-        return tables;
+        var tables = SfntTables.Read(font);
+        return tables.IsDamaged ? throw new InvalidOperationException("the table list does not fit in the file") : tables;
     }
 
-    private static byte[] Slice(byte[] font, (int Offset, int Length) t) => font.AsSpan(t.Offset, t.Length).ToArray();
-
-    private static byte[] BuildSfnt(uint version, Dictionary<string, byte[]> tables)
-    {
-        var tags = tables.Keys.OrderBy(t => t, StringComparer.Ordinal).ToList();
-        var n = tags.Count;
-        var entrySelector = (int)Math.Floor(Math.Log2(n));
-        var searchRange = (1 << entrySelector) * 16;
-        var offset = 12 + 16 * n;
-        var layout = new List<(string Tag, int Offset)>();
-        foreach (var tag in tags)
-        {
-            layout.Add((tag, offset));
-            offset += (tables[tag].Length + 3) & ~3;
-        }
-        var o = new byte[offset];
-        W32(o, 0, version);
-        W16(o, 4, (ushort)n);
-        W16(o, 6, (ushort)searchRange);
-        W16(o, 8, (ushort)entrySelector);
-        W16(o, 10, (ushort)(n * 16 - searchRange));
-        var headAt = -1;
-        for (var i = 0; i < n; i++)
-        {
-            var (tag, at) = layout[i];
-            var body = tables[tag];
-            if (tag == "head" && body.Length >= 12)
-            {
-                body = (byte[])body.Clone();
-                W32(body, 8, 0);
-                headAt = at;
-            }
-            var rec = 12 + 16 * i;
-            for (var k = 0; k < 4; k++) o[rec + k] = (byte)tag[k];
-            W32(o, rec + 4, Checksum(body));
-            W32(o, rec + 8, (uint)at);
-            W32(o, rec + 12, (uint)body.Length);
-            Array.Copy(body, 0, o, at, body.Length);
-        }
-        if (headAt >= 0) W32(o, headAt + 8, unchecked(0xB1B0AFBA - Checksum(o)));
-        return o;
-    }
-
-    private static uint Checksum(byte[] data)
-    {
-        uint sum = 0;
-        for (var i = 0; i < data.Length; i += 4)
-        {
-            uint w = (uint)data[i] << 24;
-            if (i + 1 < data.Length) w |= (uint)data[i + 1] << 16;
-            if (i + 2 < data.Length) w |= (uint)data[i + 2] << 8;
-            if (i + 3 < data.Length) w |= data[i + 3];
-            sum = unchecked(sum + w);
-        }
-        return sum;
-    }
+    private static SfntTables.Table Required(SfntTables tables, string tag) =>
+        tables.Find(tag) ?? throw new InvalidOperationException($"no '{tag}' table");
 
     internal static int U16(byte[] d, int o) => (d[o] << 8) | d[o + 1];
     private static short S16(byte[] d, int o) => (short)U16(d, o);

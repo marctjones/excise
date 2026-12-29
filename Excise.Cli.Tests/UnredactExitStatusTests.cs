@@ -133,6 +133,55 @@ public class UnredactExitStatusTests
         finally { File.Delete(path); }
     }
 
+    /// <summary>#1704: almost every file has metadata, so it is listed and doesn't set the code.</summary>
+    [Fact]
+    public void OrdinaryMetadata_IsListed_AndExitsClean()
+    {
+        var (code, report, text) = RunWithAuthor("Jane Doe", BoxAlone, words: null);
+
+        code.Should().Be(0);
+        report.Certain.Should().ContainSingle(f => f.Text == "Jane Doe").Which.Class.Should().Be(RecoveryFindingClass.DocumentFurniture);
+        text.Should().Contain("Jane Doe").And.Contain("ordinary document metadata");
+    }
+
+    [Fact]
+    public void ARedactedTermInTheMetadata_ExitsRecovered()
+    {
+        var (code, _, text) = RunWithAuthor("Notes on Manafort", BoxAlone, words: "MANAFORT");
+
+        code.Should().Be(3, "the word fits the mark, and the metadata still holds it");
+        text.Should().Contain("The metadata still holds \"MANAFORT\"");
+    }
+
+    [Fact]
+    public void AWordOfTheListThatFitsNoMark_DoesNotCount()
+    {
+        RunWithAuthor("Notes on Manafort", BoxAlone, words: "NOTES ON MANAFORT AND EVERYBODY ELSE\nTHE").Code.Should().Be(0);
+        RunWithAuthor("Notes on Manafort", "", words: "MANAFORT").Code.Should().Be(0, "nothing was redacted");
+    }
+
+    /// <summary>The box that covered MANAFORT, whose letters are gone, on a page with other text to measure the font by.</summary>
+    private const string BoxAlone = "q 0 0 0 rg 70 697 83 17 re f Q\n";
+
+    private static (int Code, UnredactReport Report, string Text) RunWithAuthor(string author, string box, string? words)
+    {
+        var path = WriteFile(BuildPdf("BT /F1 14 Tf 72 660 Td (The rest of the page) Tj ET\n" + box, $"/Info << /Author ({author}) >>"));
+        var list = words == null ? null : path + ".txt";
+        if (list != null) File.WriteAllText(list, words);
+        try
+        {
+            var outcome = UnredactCommandHandler.Execute(Input(path) with { DictionaryPath = list }, TestContext.Current.CancellationToken);
+            var writer = new StringWriter();
+            UnredactCommandOutput.Write(outcome, json: false, writer, TextWriter.Null);
+            return (outcome.ExitCode, outcome.Report!, writer.ToString());
+        }
+        finally
+        {
+            File.Delete(path);
+            if (list != null) File.Delete(list);
+        }
+    }
+
     private static UnredactCommandInput Input(string path) => new(
         path, "certain", DictionaryPath: null, Tolerance: 0.5,
         MaxCandidates: 200);
@@ -181,7 +230,7 @@ public class UnredactExitStatusTests
         return WriteFile(ms.ToArray());
     }
 
-    private static byte[] BuildPdf(string content)
+    private static byte[] BuildPdf(string content, string trailer = "")
     {
         return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
@@ -190,7 +239,7 @@ public class UnredactExitStatusTests
             "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
             RawPdf.Stream(content),
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
-        ]);
+        ], trailer);
     }
 
     private static string WriteFile(byte[] bytes)

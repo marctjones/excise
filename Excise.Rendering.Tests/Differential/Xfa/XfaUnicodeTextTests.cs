@@ -96,7 +96,7 @@ public class XfaUnicodeTextTests : IDisposable
         }.FirstOrDefault(File.Exists);
         Assert.SkipWhen(collection == null, "no known CJK font collection (.ttc) is installed");
 
-        var sfnt = XfaFallbackFont.FirstFontOfCollection(File.ReadAllBytes(collection!));
+        var sfnt = Excise.Core.Fonts.SfntWriter.FromCollection(File.ReadAllBytes(collection!), 0);
 
         sfnt.Should().NotBeNull();
         PdfFont.FromTrueType(sfnt!, 10).CanEncodeFully("中").Should().BeTrue();

@@ -35,6 +35,7 @@ semantic versioning.
 ### Changed
 
 - **Long forms are read faster** (#2889). The whole form was read again for every page whose text or fields were needed. It is now read once, and again only after a change. In a test form of 300 pages with 6,000 fields, finding the fields of all pages took 0.2 seconds instead of 2, and reading the text 0.7 instead of 2.4.
+- **`excise unredact` ends with code 3 only for text that a redaction left behind** (#1704). Ordinary metadata, such as a title, an author or a link's address, is still listed, but it no longer sets the code, so most clean files now end with 0. A script that relied on 3 for a name in the metadata should read the list, or name the words with `--dictionary`: one that fits a redaction mark and stands in the metadata still gives 3. The JSON output is unchanged, and a searchable scan still ends with 3.
 - **Redaction, form fields, crop, shapes, lines, notes and text boxes work in the scrolling view** (#2873). Picking one of these tools switched to single page, which drew the page again. It now stays in the view you chose and works on the page you press. Text boxes, revealed hidden text and the black boxes of an applied redaction show there too.
 - **Pages stay sharp above 250 % zoom in the scrolling view,** up to 500 %.
 - **Single page and continuous are now one page view** (#2873), which only lays the pages out differently. Single page still keeps the page you leave on screen until the next one is drawn.

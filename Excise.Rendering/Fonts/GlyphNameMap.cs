@@ -54,7 +54,7 @@ internal static class GlyphNameMap
 
         try
         {
-            var cffTable = TryExtractSfntTable(fontBytes, "CFF ");
+            var cffTable = SfntTables.Read(fontBytes).Copy("CFF ");
             return cffTable != null && CffParser.Parse(cffTable) is { } cff
                 ? TryBuildFromCharset(cff, codeToGlyphName)
                 : null;
@@ -119,39 +119,5 @@ internal static class GlyphNameMap
         }
 
         return mapped > 0 ? map : null;
-    }
-
-    /// <summary>
-    /// Pull one table out of an sfnt container (OTTO / TrueType), or null.
-    /// </summary>
-    private static byte[]? TryExtractSfntTable(byte[] data, string tag)
-    {
-        if (data.Length < 12 || tag.Length != 4) return null;
-
-        int numTables = (data[4] << 8) | data[5];
-        // 16 bytes per directory entry after the 12-byte header.
-        if (numTables <= 0 || 12 + numTables * 16 > data.Length) return null;
-
-        for (int i = 0; i < numTables; i++)
-        {
-            int rec = 12 + i * 16;
-            if (data[rec] != (byte)tag[0] || data[rec + 1] != (byte)tag[1] ||
-                data[rec + 2] != (byte)tag[2] || data[rec + 3] != (byte)tag[3])
-                continue;
-
-            long offset = ((long)data[rec + 8] << 24) | ((long)data[rec + 9] << 16)
-                        | ((long)data[rec + 10] << 8) | data[rec + 11];
-            long length = ((long)data[rec + 12] << 24) | ((long)data[rec + 13] << 16)
-                        | ((long)data[rec + 14] << 8) | data[rec + 15];
-
-            // Untrusted input: a hostile directory can point anywhere.
-            if (offset < 0 || length < 0 || offset + length > data.Length) return null;
-
-            var table = new byte[length];
-            Array.Copy(data, offset, table, 0, length);
-            return table;
-        }
-
-        return null;
     }
 }

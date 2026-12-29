@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using Excise.Core.Fonts;
 
 namespace Excise.Rendering.Fonts;
 
@@ -51,8 +52,6 @@ internal static class CffToOpenType
 
         try
         {
-            // Build every table body first so we know their lengths before writing
-            // the sfnt header and directory.
             byte[] head = BuildHead(info);
             byte[] hhea = BuildHhea(info, numGlyphs);
             byte[] hmtx = BuildHmtx(info, numGlyphs);
@@ -62,82 +61,18 @@ internal static class CffToOpenType
             byte[] post = BuildPost(info);
             byte[] cmap = BuildCmap(info.UnicodeToGlyph);
 
-            // Tables required by the OTTO spec. Sort alphabetically by tag for
-            // the directory (Skia is strict about this).
-            var tables = new List<(string Tag, byte[] Data)>
+            return SfntWriter.Write(SfntTables.OpenTypeCff, new Dictionary<string, byte[]>
             {
-                ("CFF ", cffBytes),
-                ("OS/2", os2),
-                ("cmap", cmap),
-                ("head", head),
-                ("hhea", hhea),
-                ("hmtx", hmtx),
-                ("maxp", maxp),
-                ("name", name),
-                ("post", post),
-            };
-            tables.Sort((a, b) => string.CompareOrdinal(a.Tag, b.Tag));
-
-            int numTables = tables.Count;
-            int headerSize = 12;
-            int directorySize = numTables * 16;
-
-            // Compute table offsets (4-byte aligned).
-            int offset = headerSize + directorySize;
-            int[] offsets = new int[numTables];
-            for (int i = 0; i < numTables; i++)
-            {
-                offsets[i] = offset;
-                offset += AlignUp(tables[i].Data.Length, 4);
-            }
-            int totalSize = offset;
-
-            var buf = new byte[totalSize];
-            int p = 0;
-
-            // Offset Table (sfnt header).
-            int entrySelector = Log2Floor(numTables);
-            int searchRange = (1 << entrySelector) * 16;
-            int rangeShift = numTables * 16 - searchRange;
-
-            WriteU32(buf, ref p, 0x4F54544F); // 'OTTO'
-            WriteU16(buf, ref p, (ushort)numTables);
-            WriteU16(buf, ref p, (ushort)searchRange);
-            WriteU16(buf, ref p, (ushort)entrySelector);
-            WriteU16(buf, ref p, (ushort)rangeShift);
-
-            // Remember where head's checkSumAdjustment lives so we can fix it up
-            // after writing everything.
-            int headTableOffset = -1;
-
-            for (int i = 0; i < numTables; i++)
-            {
-                var (tag, data) = tables[i];
-                uint checksum = ComputeChecksum(data);
-                WriteU32(buf, ref p, TagToU32(tag));
-                WriteU32(buf, ref p, checksum);
-                WriteU32(buf, ref p, (uint)offsets[i]);
-                WriteU32(buf, ref p, (uint)data.Length);
-                if (tag == "head") headTableOffset = offsets[i];
-            }
-
-            for (int i = 0; i < numTables; i++)
-            {
-                Array.Copy(tables[i].Data, 0, buf, offsets[i], tables[i].Data.Length);
-                // Zero-padding is already in place (fresh array).
-            }
-
-            // Fix up checkSumAdjustment in head: it equals 0xB1B0AFBA minus the
-            // checksum of the entire file (with the field treated as 0).
-            if (headTableOffset >= 0)
-            {
-                uint fileChecksum = ComputeChecksum(buf);
-                uint adj = 0xB1B0AFBAu - fileChecksum;
-                int pa = headTableOffset + 8; // offset within head
-                WriteU32(buf, ref pa, adj);
-            }
-
-            return buf;
+                ["CFF "] = cffBytes,
+                ["OS/2"] = os2,
+                ["cmap"] = cmap,
+                ["head"] = head,
+                ["hhea"] = hhea,
+                ["hmtx"] = hmtx,
+                ["maxp"] = maxp,
+                ["name"] = name,
+                ["post"] = post,
+            });
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
@@ -155,7 +90,7 @@ internal static class CffToOpenType
         var ms = new MemoryStream();
         WriteU32(ms, 0x00010000); // version
         WriteU32(ms, 0x00010000); // fontRevision
-        WriteU32(ms, 0); // checkSumAdjustment (fixed up later)
+        WriteU32(ms, 0); // checkSumAdjustment, which SfntWriter sets
         WriteU32(ms, 0x5F0F3CF5); // magicNumber
         WriteU16(ms, 0x0003); // flags
         WriteU16(ms, info.UnitsPerEm);
@@ -340,35 +275,6 @@ internal static class CffToOpenType
         return ms.ToArray();
     }
 
-    // --- Checksum / utility ---
-
-    private static uint ComputeChecksum(byte[] data)
-    {
-        uint sum = 0;
-        int i = 0;
-        int end = data.Length & ~3;
-        while (i < end)
-        {
-            sum += ((uint)data[i] << 24) | ((uint)data[i + 1] << 16) |
-                   ((uint)data[i + 2] << 8) | data[i + 3];
-            i += 4;
-        }
-        // Tail: pad with zeros
-        if (i < data.Length)
-        {
-            uint tail = 0;
-            int shift = 24;
-            while (i < data.Length)
-            {
-                tail |= ((uint)data[i] << shift);
-                shift -= 8;
-                i++;
-            }
-            sum += tail;
-        }
-        return sum;
-    }
-
     private static int Log2Floor(int n)
     {
         int r = 0;
@@ -376,25 +282,8 @@ internal static class CffToOpenType
         return r;
     }
 
-    private static int AlignUp(int v, int align) => (v + align - 1) & ~(align - 1);
-
-    private static uint TagToU32(string tag)
-    {
-        return ((uint)tag[0] << 24) | ((uint)tag[1] << 16) |
-               ((uint)tag[2] << 8) | tag[3];
-    }
-
     // --- Write helpers (big-endian) ---
 
-    private static void WriteU16(byte[] buf, ref int p, ushort v)
-    {
-        buf[p++] = (byte)(v >> 8); buf[p++] = (byte)v;
-    }
-    private static void WriteU32(byte[] buf, ref int p, uint v)
-    {
-        buf[p++] = (byte)(v >> 24); buf[p++] = (byte)(v >> 16);
-        buf[p++] = (byte)(v >> 8); buf[p++] = (byte)v;
-    }
     private static void WriteU16(MemoryStream ms, ushort v)
     {
         ms.WriteByte((byte)(v >> 8)); ms.WriteByte((byte)v);

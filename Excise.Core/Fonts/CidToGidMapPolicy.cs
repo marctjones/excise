@@ -91,7 +91,7 @@ internal static class CidToGidMapPolicy
         {
             var bytes = program.DecodedData;
             var cff = bytes.Length >= 4 && bytes[0] == 'O' && bytes[1] == 'T' && bytes[2] == 'T' && bytes[3] == 'O'
-                ? SfntTableReader.ExtractTable(bytes, "CFF ")
+                ? SfntTables.Read(bytes).Copy("CFF ")
                 : bytes;
             return cff != null && CffParser.Parse(cff) is { IsCidKeyed: false };
         }

@@ -312,7 +312,7 @@ internal sealed class PdfTrueTypeFont : PdfFont
         // Only set Length1 for FontFile2 (TrueType); FontFile3 doesn't use it.
         if (!_ttf.IsCff)
             fontFileStream.SetInt("Length1", subset.Length);
-        else if (SfntTableReader.ExtractTable(_ttf.Data, "CFF ") != null)
+        else if (SfntTables.Read(_ttf.Data).Copy("CFF ") != null)
             fontFileStream.SetName("Subtype", "Type1C");
 
         // ToUnicode for just the used glyphs, FlateDecode-compressed.
@@ -360,7 +360,7 @@ internal sealed class PdfTrueTypeFont : PdfFont
 
     private byte[] SubsetCffOpenTypeRetainingGlyphIds()
     {
-        var cff = SfntTableReader.ExtractTable(_ttf.Data, "CFF ");
+        var cff = SfntTables.Read(_ttf.Data).Copy("CFF ");
         return cff == null
             ? _ttf.Data
             : CffSubsetter.SubsetRetainingGlyphIds(cff, _usedGids);

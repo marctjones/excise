@@ -186,6 +186,8 @@ internal static class UnredactCommandOutput
         WriteLimitations(report.Limitations, output);
 
         WriteCertain(report.Certain, output);
+        if (report.RedactedTermsInMetadata is { Count: > 0 } terms)
+            output.WriteLine($"✗ The metadata still holds {string.Join(", ", terms.Select(term => $"\"{term}\""))}, which fits a redaction mark.");
 
         if (report.VisibleDuplicates is { Count: > 0 } duplicates)
         {
@@ -217,11 +219,8 @@ internal static class UnredactCommandOutput
         // and "31 findings" on the Manafort leak looked identical before
         // this, and only one of them is news.
         //
-        // The EXIT CODE deliberately does not use this split — it still
-        // goes non-zero on anything, because #608 is a redacted term
-        // leaking into XMP and a script that exited 0 on that would be the
-        // silent leak this whole design refuses. The summary ranks; the
-        // exit status stays paranoid.
+        // The exit code leaves ordinary metadata out as well (#1704), but not
+        // the text of a scan.
         var meaningful = findings.Count(
             f => RecoveryFindingClassifier.IndicatesAFailedRedaction(f.Class));
         var scanText = findings.Count(f => f.Class == RecoveryFindingClass.ScanText);

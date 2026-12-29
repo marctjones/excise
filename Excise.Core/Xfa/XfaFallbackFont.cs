@@ -1,5 +1,5 @@
-using System.Buffers.Binary;
 using System.Text;
+using Excise.Core.Fonts;
 using Excise.Core.Graphics;
 
 namespace Excise.Core.Xfa;
@@ -147,7 +147,7 @@ internal static class XfaFallbackFont
         try
         {
             var bytes = File.ReadAllBytes(path);
-            return IsCollection(bytes) ? FirstFontOfCollection(bytes) : bytes;
+            return SfntWriter.IsCollection(bytes) ? SfntWriter.FromCollection(bytes, 0) : bytes;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException
             or InvalidDataException or ArgumentException or IndexOutOfRangeException
@@ -193,50 +193,5 @@ internal static class XfaFallbackFont
                 yield return path;
             }
         }
-    }
-
-    private static bool IsCollection(byte[] b) => b.Length >= 12 && b[0] == 't' && b[1] == 't' && b[2] == 'c' && b[3] == 'f';
-
-    /// <summary>
-    /// The first font of a TrueType collection as a standalone sfnt: its table directory
-    /// with every table copied after it and the offsets rewritten (a collection's offsets
-    /// are from the start of the whole file).
-    /// </summary>
-    internal static byte[]? FirstFontOfCollection(byte[] ttc)
-    {
-        if (!IsCollection(ttc) || BinaryPrimitives.ReadUInt32BigEndian(ttc.AsSpan(8)) == 0 || ttc.Length < 16)
-            return null;
-        int dir = checked((int)BinaryPrimitives.ReadUInt32BigEndian(ttc.AsSpan(12)));
-        if (dir < 0 || dir + 12 > ttc.Length)
-            return null;
-        int tables = BinaryPrimitives.ReadUInt16BigEndian(ttc.AsSpan(dir + 4));
-        int header = 12 + 16 * tables;
-        if (tables == 0 || dir + header > ttc.Length)
-            return null;
-
-        long total = header;
-        for (int i = 0; i < tables; i++)
-        {
-            int record = dir + 12 + 16 * i;
-            uint offset = BinaryPrimitives.ReadUInt32BigEndian(ttc.AsSpan(record + 8));
-            uint length = BinaryPrimitives.ReadUInt32BigEndian(ttc.AsSpan(record + 12));
-            if ((long)offset + length > ttc.Length)
-                return null;
-            total += (length + 3) & ~3L;
-        }
-
-        var sfnt = new byte[total];
-        ttc.AsSpan(dir, header).CopyTo(sfnt);
-        int at = header;
-        for (int i = 0; i < tables; i++)
-        {
-            int record = 12 + 16 * i;
-            int offset = (int)BinaryPrimitives.ReadUInt32BigEndian(sfnt.AsSpan(record + 8));
-            int length = (int)BinaryPrimitives.ReadUInt32BigEndian(sfnt.AsSpan(record + 12));
-            ttc.AsSpan(offset, length).CopyTo(sfnt.AsSpan(at));
-            BinaryPrimitives.WriteUInt32BigEndian(sfnt.AsSpan(record + 8), (uint)at);
-            at += (length + 3) & ~3;
-        }
-        return sfnt;
     }
 }

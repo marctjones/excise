@@ -128,50 +128,42 @@ internal sealed class TrueTypeFontFile
     {
         var r = new BE(data);
         uint sfnt = r.U32(0);
-        bool isCff = sfnt == 0x4F54544F; // 'OTTO'
+        bool isCff = sfnt == SfntTables.OpenTypeCff;
         bool isTrueType = sfnt == 0x00010000 || sfnt == 0x74727565; // 0x00010000 or 'true'
 
         if (!isCff && !isTrueType)
             throw new NotSupportedException(
                 "Only TrueType-outline (sfnt 0x00010000 or 'true') and CFF-based OpenType ('OTTO') fonts are supported for embedding.");
 
-        ushort numTables = r.U16(4);
-        var tables = new Dictionary<string, (int off, int len)>();
-        int p = 12;
-        for (int i = 0; i < numTables; i++, p += 16)
-        {
-            string tag = Encoding.ASCII.GetString(data, p, 4);
-            tables[tag] = ((int)r.U32(p + 8), (int)r.U32(p + 12));
-        }
-
-        (int off, int len) Req(string t) =>
-            tables.TryGetValue(t, out var v) ? v : throw new NotSupportedException($"Font missing required '{t}' table.");
+        var tables = SfntTables.Read(data);
+        SfntTables.Table Req(string t) =>
+            tables.Find(t) ?? throw new NotSupportedException($"Font missing required '{t}' table.");
 
         var head = Req("head");
-        ushort unitsPerEm = r.U16(head.off + 18);
-        short xMin = r.S16(head.off + 36), yMin = r.S16(head.off + 38);
-        short xMax = r.S16(head.off + 40), yMax = r.S16(head.off + 42);
-        ushort macStyle = r.U16(head.off + 44);
-        short indexToLocFormat = r.S16(head.off + 50);
+        ushort unitsPerEm = r.U16(head.Offset + 18);
+        short xMin = r.S16(head.Offset + 36), yMin = r.S16(head.Offset + 38);
+        short xMax = r.S16(head.Offset + 40), yMax = r.S16(head.Offset + 42);
+        ushort macStyle = r.U16(head.Offset + 44);
+        short indexToLocFormat = r.S16(head.Offset + 50);
         _ = indexToLocFormat;
 
         var maxp = Req("maxp");
-        int numGlyphs = r.U16(maxp.off + 4);
+        int numGlyphs = r.U16(maxp.Offset + 4);
 
         var hhea = Req("hhea");
-        short ascent = r.S16(hhea.off + 4), descent = r.S16(hhea.off + 6);
-        int numberOfHMetrics = r.U16(hhea.off + 34);
+        short ascent = r.S16(hhea.Offset + 4), descent = r.S16(hhea.Offset + 6);
+        int numberOfHMetrics = r.U16(hhea.Offset + 34);
 
         var hmtx = Req("hmtx");
         var adv = new ushort[numGlyphs];
         ushort last = 0;
         for (int i = 0; i < numGlyphs; i++)
         {
-            if (i < numberOfHMetrics) last = r.U16(hmtx.off + i * 4);
+            if (i < numberOfHMetrics) last = r.U16(hmtx.Offset + i * 4);
             adv[i] = last;
         }
 
-        int cmapOff = Req("cmap").off;
+        int cmapOff = Req("cmap").Offset;
         var cmap = ParseCmap(r, cmapOff);
         // Symbolic-TrueType extraction (#791) needs the raw (3,0)/(1,0) subtables
         // and the 'post' glyph names, which the best-scored Unicode cmap discards.
@@ -184,15 +176,15 @@ internal sealed class TrueTypeFontFile
         {
             symbolCmap = ParseSubtableByPlatform(r, cmapOff, 3, 0);
             macCmap = ParseSubtableByPlatform(r, cmapOff, 1, 0);
-            if (tables.TryGetValue("post", out var postTbl))
-                glyphNames = ParsePostGlyphNames(r, postTbl.off, postTbl.len, numGlyphs);
+            if (tables.Find("post") is { } post)
+                glyphNames = TrueTypeGlyphData.ReadNames(tables.Bytes(post), numGlyphs);
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             symbolCmap = null; macCmap = null; glyphNames = new Dictionary<int, string>();
         }
-        string psName = tables.TryGetValue("name", out var nameTbl)
-            ? (ReadPostScriptName(r, nameTbl.off) ?? "EmbeddedFont")
+        string psName = tables.Find("name") is { } name
+            ? (ReadPostScriptName(r, name.Offset) ?? "EmbeddedFont")
             : "EmbeddedFont";
 
         return new TrueTypeFontFile(data, unitsPerEm, numGlyphs, psName,
@@ -220,56 +212,6 @@ internal sealed class TrueTypeFontFile
             return map.Count > 0 ? map : null;
         }
         return null;
-    }
-
-    /// <summary>
-    /// Reads the 'post' table (format 1.0 / 2.0) into gid→glyph-name. Format 3.0
-    /// (and anything else) carries no names and yields an empty map. Names bridge
-    /// gid→Unicode via the Adobe Glyph List for symbolic fonts with no /ToUnicode.
-    /// </summary>
-    private static Dictionary<int, string> ParsePostGlyphNames(BE r, int postOff, int postLen, int numGlyphs)
-    {
-        var names = new Dictionary<int, string>();
-        if (postLen < 4) return names;
-        uint version = r.U32(postOff);
-        if (version == 0x00010000) // 1.0: the 258 standard Macintosh names, in order
-        {
-            for (int gid = 0; gid < numGlyphs && gid < 258; gid++)
-                if (StandardMacGlyphOrder.TryGetName(gid, out var n)) names[gid] = n;
-            return names;
-        }
-        if (version != 0x00020000) return names; // 2.5/3.0/unknown: no usable names
-
-        int p = postOff + 32;
-        int count = r.U16(p);
-        p += 2;
-        if (count > numGlyphs) count = numGlyphs;
-        var indices = new int[count];
-        for (int i = 0; i < count; i++, p += 2) indices[i] = r.U16(p);
-
-        // Custom Pascal-string names follow the index array (for indices >= 258).
-        var custom = new List<string>();
-        int end = postOff + postLen;
-        while (p < end)
-        {
-            int slen = r.Data[p++];
-            if (p + slen > end) break;
-            custom.Add(Encoding.ASCII.GetString(r.Data, p, slen));
-            p += slen;
-        }
-        for (int gid = 0; gid < count; gid++)
-        {
-            int idx = indices[gid];
-            if (idx < 258)
-            {
-                if (StandardMacGlyphOrder.TryGetName(idx, out var n)) names[gid] = n;
-            }
-            else if (idx - 258 < custom.Count)
-            {
-                names[gid] = custom[idx - 258];
-            }
-        }
-        return names;
     }
 
     private static Dictionary<int, int> ParseCmap(BE r, int cmapOff)

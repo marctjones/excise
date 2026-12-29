@@ -16,16 +16,6 @@ internal static bool DrawsThroughUnicodeCmap(PdfDocument document, PdfDictionary
     => font.GetNameOrNull("ToUnicode") is "Identity-H" or "Identity-V"
        && Fonts.Type0EncodingCMap.Resolve(document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance)).CMap == null;
 
-/// <summary>Whether the sfnt table directory of <paramref name="data"/> lists <paramref name="tag"/>.</summary>
-internal static bool HasSfntTable(byte[] data, string tag)
-{
-    if (data.Length < 12) return false;
-    var count = (data[4] << 8) | data[5];
-    for (var i = 0; i < count && 12 + 16 * i + 4 <= data.Length; i++)
-        if (System.Text.Encoding.ASCII.GetString(data, 12 + 16 * i, 4) == tag) return true;
-    return false;
-}
-
 internal static FontGlyphInfo Describe(PdfDocument document, object key, PdfDictionary font)
 {
     var name = font.GetNameOrNull("BaseFont") ?? "(unnamed)";

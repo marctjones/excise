@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using Excise.Core.Text;
 
 namespace Excise.Core.Redaction.Recovery;
 
@@ -163,4 +166,34 @@ public static class RecoveryFindingClassifier
     /// </summary>
     public static bool IndicatesAFailedRedaction(RecoveryFindingClass c) =>
         c is RecoveryFindingClass.RedactionResidue or RecoveryFindingClass.ContentCarrier;
+
+    /// <summary>
+    /// Whether the report read back text that a redaction left behind, which is what exit code 3 of
+    /// <c>excise unredact</c> says. Ordinary metadata doesn't count: almost every file has some (#1704).
+    /// It counts where it is tied to a redaction: a link under a mark, or metadata that holds a word from the
+    /// caller's list that fits a mark. The text of a scan counts, because a word blacked out in the picture alone
+    /// can still be in it.
+    /// </summary>
+    internal static bool HasLeftBehindText(RecoveryReport report) =>
+        report.AllFindings.Any(f => f.Confidence == RecoveryConfidence.Certain
+            && (Classify(f) != RecoveryFindingClass.DocumentFurniture
+                || f.MarkId != null && f.Carrier.StartsWith("action /URI", StringComparison.Ordinal)))
+        || RedactedTermsInMetadata(report).Count > 0;
+
+    /// <summary>The words that fit a mark and still stand in the metadata. Empty without a word list.</summary>
+    internal static IReadOnlyList<string> RedactedTermsInMetadata(RecoveryReport report)
+    {
+        var metadata = report.AllFindings
+            .Where(f => f.Confidence == RecoveryConfidence.Certain && Classify(f) == RecoveryFindingClass.DocumentFurniture)
+            .Select(f => f.Text)
+            .ToList();
+        if (metadata.Count == 0)
+            return [];
+
+        return report.Marks.SelectMany(m => m.Fit?.Candidates ?? []).Select(c => c.Text)
+            .Concat(report.AllFindings.SelectMany(f => f.Candidates))
+            .Distinct(StringComparer.Ordinal)
+            .Where(word => metadata.Any(text => TermMatch.Holds(text, [word], MatchRules.Default.AsWholeWord())))
+            .ToList();
+    }
 }

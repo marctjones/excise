@@ -223,7 +223,10 @@ internal sealed record UnredactReport(
     /// tick over a document whose only leak is under a deferred channel is the
     /// false reassurance this tool exists to remove.</para>
     /// </summary>
-    IReadOnlyList<string>? Limitations = null);
+    IReadOnlyList<string>? Limitations = null,
+    /// <summary>#1704: words of the dictionary that fit a mark and stand in the metadata, which sets exit code 3. For the printed report only.</summary>
+    [property: JsonIgnore]
+    IReadOnlyList<string>? RedactedTermsInMetadata = null);
 
 /// <summary>#1704 — the machine contract around one unredact run.</summary>
 internal sealed record UnredactJsonEnvelope(

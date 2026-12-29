@@ -57,23 +57,20 @@ internal sealed class SimpleFontEncoding
     private readonly bool[] _isDifference;
     private readonly bool _isType3;
 
-    private SimpleFontEncoding(BaseKind kind, string?[] baseNames, Dictionary<int, string>? differences, bool isType3)
+    private SimpleFontEncoding(BaseKind kind, string?[] baseNames, IReadOnlyList<EncodingDifferences.Entry> differences, bool isType3)
     {
         _isType3 = isType3;
         Base = kind;
         _baseNames = baseNames;
         _names = (string?[])baseNames.Clone();
         _isDifference = new bool[256];
-        if (differences != null)
+        foreach (var (code, name, _) in differences)
         {
-            foreach (var (code, name) in differences)
-            {
-                if (code is < 0 or > 255) continue;
-                _names[code] = name;
-                _isDifference[code] = true;
-            }
+            if (code is < 0 or > 255) continue;
+            _names[code] = name;
+            _isDifference[code] = true;
         }
-        HasDifferences = differences is { Count: > 0 };
+        HasDifferences = differences.Count > 0;
     }
 
     /// <summary>The base the font's codes fall back to.</summary>
@@ -173,7 +170,7 @@ internal sealed class SimpleFontEncoding
             PdfDictionary d => d.GetNameOrNull("BaseEncoding"),
             _ => null,
         };
-        var differences = encoding is PdfDictionary dict ? ParseDifferences(resolve, dict) : null;
+        var differences = encoding is PdfDictionary dict ? EncodingDifferences.Read(resolve, dict).Entries : [];
 
         var (kind, names) = baseName switch
         {
@@ -249,32 +246,6 @@ internal sealed class SimpleFontEncoding
         {
             return null;
         }
-    }
-
-    private static Dictionary<int, string>? ParseDifferences(Func<PdfObject, PdfObject> resolve, PdfDictionary encoding)
-    {
-        if (SafeResolve(resolve, encoding.GetOptional("Differences")) is not PdfArray diffs || diffs.Count == 0)
-            return null;
-
-        var map = new Dictionary<int, string>();
-        var code = 0;
-        foreach (var item in diffs)
-        {
-            switch (SafeResolve(resolve, item))
-            {
-                case PdfInteger i:
-                    code = (int)i.Value;
-                    break;
-                case PdfReal r:
-                    code = (int)r.Value;
-                    break;
-                case PdfName name:
-                    map[code] = name.Value;
-                    code++;
-                    break;
-            }
-        }
-        return map;
     }
 
     private static PdfObject? SafeResolve(Func<PdfObject, PdfObject> resolve, PdfObject? obj)

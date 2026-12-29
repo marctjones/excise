@@ -237,11 +237,11 @@ public class CffSubsetterTests
     }
 
     [Fact]
-    public void SfntTableReader_ExtractsCffTable_FromOpenTypeWrapper()
+    public void SfntTables_CopiesTheCffTable_FromOpenTypeWrapper()
     {
         var otto = TestFontFixtures.LoadLibertinusSerifCffBytes();
 
-        var cff = SfntTableReader.ExtractTable(otto, "CFF ");
+        var cff = SfntTables.Read(otto).Copy("CFF ");
 
         cff.Should().NotBeNull();
         cff![0].Should().Be(1, "the extracted table is a bare CFF v1 blob, not the OTTO wrapper");

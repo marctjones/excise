@@ -553,7 +553,7 @@ internal sealed class GlyphUnicodeDecoder
             {
                 gidToCodepoint = null;
             }
-            cff = ExtractSfntTable(fontData, "CFF ");
+            cff = SfntTables.Read(fontData).Copy("CFF ");
         }
 
         var info = cff != null ? CffParser.Parse(cff) : null;
@@ -642,28 +642,6 @@ internal sealed class GlyphUnicodeDecoder
         sfntVersion == 0x4F54544F   // 'OTTO' (CFF-based OpenType)
         || sfntVersion == 0x00010000
         || sfntVersion == 0x74727565; // 'true'
-
-    /// <summary>Extracts a table's bytes from an sfnt (OpenType) container, or null.</summary>
-    private static byte[]? ExtractSfntTable(byte[] data, string tag)
-    {
-        if (data.Length < 12 || tag.Length != 4)
-            return null;
-        int numTables = (data[4] << 8) | data[5];
-        for (int i = 0, p = 12; i < numTables && p + 16 <= data.Length; i++, p += 16)
-        {
-            if (data[p] == tag[0] && data[p + 1] == tag[1] && data[p + 2] == tag[2] && data[p + 3] == tag[3])
-            {
-                int offset = ReadU32(data, p + 8);
-                int length = ReadU32(data, p + 12);
-                if (offset < 0 || length <= 0 || (long)offset + length > data.Length)
-                    return null;
-                var table = new byte[length];
-                Array.Copy(data, offset, table, 0, length);
-                return table;
-            }
-        }
-        return null;
-    }
 
     private static int ReadU32(byte[] data, int offset) =>
         (data[offset] << 24) | (data[offset + 1] << 16) | (data[offset + 2] << 8) | data[offset + 3];

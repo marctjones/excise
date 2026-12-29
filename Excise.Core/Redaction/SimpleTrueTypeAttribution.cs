@@ -48,9 +48,9 @@ internal sealed class SimpleTrueTypeAttribution
         try
         {
             var tables = SfntGlyphEditor.ReadTables(program);
-            if (tables.TryGetValue("cmap", out var cmapTable))
+            if (tables.Find("cmap") is { } cmapTable)
             {
-                var cmap = program.AsSpan(cmapTable.Offset, cmapTable.Length).ToArray();
+                var cmap = tables.Bytes(cmapTable).ToArray();
                 int count = SfntGlyphEditor.U16(cmap, 2);
                 var codes = 0;
                 var read = new HashSet<int>();
@@ -81,17 +81,9 @@ internal sealed class SimpleTrueTypeAttribution
         }
 
         var differences = new Dictionary<int, string>();
-        if (document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance) is PdfDictionary encoding &&
-            document.Resolve(encoding.GetOptional("Differences") ?? PdfNull.Instance) is PdfArray diffs)
-        {
-            var code = 0;
-            foreach (var item in diffs)
-            {
-                var value = document.Resolve(item);
-                if (value.TryGetNumber(out var n)) code = (int)n;
-                else if (value is PdfName glyph) differences[code++] = glyph.Value;
-            }
-        }
+        if (document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance) is PdfDictionary encoding)
+            foreach (var (code, name, _) in EncodingDifferences.Read(document.Resolve, encoding).Entries)
+                differences[code] = name;
         return new SimpleTrueTypeAttribution(byKey, byName, differences, unicodeSeen);
     }
 
@@ -107,7 +99,7 @@ internal sealed class SimpleTrueTypeAttribution
         if (_differences.TryGetValue(code, out var diffName))
         {
             names.Add(diffName);
-            if (AdobeGlyphList.ToUnicode(diffName) is { } agl) AddCodePoints(agl, unicode);
+            if (GlyphNames.ToUnicode(diffName) is { } named) AddCodePoints(named, unicode);
         }
         foreach (var u in unicode)
         {
