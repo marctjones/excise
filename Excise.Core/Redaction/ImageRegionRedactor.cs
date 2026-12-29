@@ -77,13 +77,13 @@ internal static class ImageRegionRedactor
             && filters[filters.Count - 1] is "DCTDecode" or "JPXDecode")
             return false;
 
-        int width = image.GetInt("Width", 0);
-        int height = image.GetInt("Height", 0);
+        int width = image.ResolveInt(page.Document, "Width", 0);
+        int height = image.ResolveInt(page.Document, "Height", 0);
         if (width <= 0 || height <= 0)
             return false;
 
-        bool imageMask = image.GetBool("ImageMask");
-        int bpc = imageMask ? 1 : image.GetInt("BitsPerComponent", 0);
+        bool imageMask = image.ResolveBool(page.Document, "ImageMask");
+        int bpc = imageMask ? 1 : image.ResolveInt(page.Document, "BitsPerComponent", 0);
         int components = imageMask ? 1 : ComponentCount(page, image);
         if (bpc <= 0 || components <= 0)
             return false;

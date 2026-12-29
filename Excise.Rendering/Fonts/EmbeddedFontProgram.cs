@@ -51,7 +51,7 @@ internal sealed record EmbeddedFontProgram(
         if (File("FontFile3") is { } openType)
             return Decode(
                 openType,
-                openType.GetNameOrNull("Subtype") is "Type1C" or "CIDFontType0C" ? Format.BareCff : Format.Sfnt,
+                openType.ResolveName(document, "Subtype") is "Type1C" or "CIDFontType0C" ? Format.BareCff : Format.Sfnt,
                 descriptor);
         return null;
     }

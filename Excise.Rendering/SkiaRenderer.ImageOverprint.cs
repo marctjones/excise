@@ -1,3 +1,4 @@
+using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Rendering.Images;
 using Excise.Rendering.Transparency;
@@ -72,7 +73,7 @@ internal partial class RenderContext
                 if (ResolveOrNull(extGStates.GetOptional(key.Value)) is not PdfDictionary gs)
                     continue;
                 // /op absent takes /OP's value (Table 57).
-                var op = gs.ContainsKey("op") ? gs.GetBool("op") : gs.GetBool("OP");
+                var op = gs.ContainsKey("op") ? gs.ResolveBool(_page.Document, "op") : gs.ResolveBool(_page.Document, "OP");
                 if (op)
                 {
                     turnsOverprintOn = true;
@@ -90,7 +91,7 @@ internal partial class RenderContext
         foreach (var key in xObjects.Keys)
         {
             if (ResolveOrNull(xObjects.GetOptional(key.Value)) is PdfStream image &&
-                string.Equals(image.GetNameOrNull("Subtype"), "Image", StringComparison.Ordinal) &&
+                string.Equals(image.ResolveName(_page.Document, "Subtype"), "Image", StringComparison.Ordinal) &&
                 TryGetProcessColorantChannels(ResolveOrNull(image.GetOptional("ColorSpace")), out _))
             {
                 return true;
@@ -192,17 +193,17 @@ internal partial class RenderContext
             !CurrentFillOverprint ||
             CurrentBlendMode != SKBlendMode.SrcOver ||
             CurrentSoftMask != null ||
-            imageStream.GetBool("ImageMask") ||
+            imageStream.ResolveBool(_page.Document, "ImageMask") ||
             imageStream.GetOptional("SMask") != null ||
             imageStream.GetOptional("Mask") != null ||
-            imageStream.GetInt("SMaskInData", 0) != 0 ||
+            imageStream.ResolveInt(_page.Document, "SMaskInData", 0) != 0 ||
             bitsPerComponent is not (1 or 2 or 4 or 8 or 16) ||
             !TryGetProcessColorantChannels(ResolveImageColorSpaceObject(imageStream), out var channels))
         {
             return false;
         }
 
-        using var tints = DecodeProcessColorantTints(imageStream, width, height, bitsPerComponent, channels.Length);
+        using var tints = DecodeProcessColorantTints(_page.Document, imageStream, width, height, bitsPerComponent, channels.Length);
         if (tints == null)
             return false;
 
@@ -233,7 +234,7 @@ internal partial class RenderContext
             resampleCanvas.DrawImage(
                 tintImage,
                 dest,
-                ImagePainter.ImageSampling(imageToDevice, width, height, dest, imageStream.GetBool("Interpolate")),
+                ImagePainter.ImageSampling(imageToDevice, width, height, dest, imageStream.ResolveBool(_page.Document, "Interpolate")),
                 resamplePaint);
         }
 
@@ -312,7 +313,7 @@ internal partial class RenderContext
     /// opaque bitmap (unused channels zero). Null when the sample data is short.
     /// </summary>
     private static SKBitmap? DecodeProcessColorantTints(
-        PdfStream imageStream, int width, int height, int bitsPerComponent, int colorants)
+        PdfDocument document, PdfStream imageStream, int width, int height, int bitsPerComponent, int colorants)
     {
         var data = imageStream.DecodedDataOrEmpty;
         var rowBits = (long)width * colorants * bitsPerComponent;
@@ -322,11 +323,11 @@ internal partial class RenderContext
 
         var maxSample = (1 << bitsPerComponent) - 1;
         var decode = new double[colorants * 2];
-        var decodeArray = imageStream.GetOptional("Decode") as PdfArray;
+        var decodeArray = imageStream.ResolveArray(document, "Decode");
         for (var i = 0; i < colorants; i++)
         {
-            decode[2 * i] = decodeArray is { } d && d.Count >= 2 * colorants ? d.NumberAt(2 * i, null) : 0;
-            decode[(2 * i) + 1] = decodeArray is { } e && e.Count >= 2 * colorants ? e.NumberAt((2 * i) + 1, null, 1) : 1;
+            decode[2 * i] = decodeArray is { } d && d.Count >= 2 * colorants ? d.NumberAt(2 * i, document) : 0;
+            decode[(2 * i) + 1] = decodeArray is { } e && e.Count >= 2 * colorants ? e.NumberAt((2 * i) + 1, document, 1) : 1;
         }
 
         var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);

@@ -64,7 +64,7 @@ internal static class AnnotationAppearances
         {
             case PdfStream only:
                 return only;
-            case PdfDictionary states when annotation.GetNameOrNull("AS") is { } state:
+            case PdfDictionary states when annotation.ResolveName(document, "AS") is { } state:
                 return states.ResolveStream(document, state);
             case PdfDictionary states:
                 var drawings = states.Values.Select(document.Resolve).OfType<PdfStream>().Take(2).ToList();

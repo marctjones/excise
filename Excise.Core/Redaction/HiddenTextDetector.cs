@@ -231,10 +231,10 @@ public static class HiddenTextDetector
         IReadOnlyDictionary<int, string>? map = null;
         try
         {
-            if (font.GetNameOrNull("Subtype") == "TrueType"
+            if (font.ResolveName(page.Document, "Subtype") == "TrueType"
                 && font.GetOptional("Encoding") != null
                 && font.ResolveDictionary(page.Document, "FontDescriptor") is { } fd
-                && (fd.GetInt("Flags", 0) & 0x4) != 0 // bit 3: Symbolic
+                && (fd.ResolveInt(page.Document, "Flags", 0) & 0x4) != 0 // bit 3: Symbolic
                 && fd.ResolveStream(page.Document, "FontFile2") is { } ff2)
             {
                 var ttf = TrueTypeFontFile.Parse(ff2.DecodedData);

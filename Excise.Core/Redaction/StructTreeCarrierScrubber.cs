@@ -21,7 +21,7 @@ internal static class StructTreeCarrierScrubber
         // reached from its parent, its kids or an outline item's /SE, and is saved.
         var stack = new Stack<PdfObject>(
             Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
-                .Where(d => d.GetNameOrNull("Type") == "StructElem"));
+                .Where(d => d.ResolveName(document, "Type") == "StructElem"));
         if (document.Catalog?.GetOptional("StructTreeRoot") is { } root) stack.Push(root);
         while (stack.Count > 0)
         {

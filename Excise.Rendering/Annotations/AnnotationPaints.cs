@@ -19,13 +19,14 @@ internal static class AnnotationPaints
             return null;
         try
         {
+            double Number(int i) => document.Resolve(color[i]).GetNumber();
             return color.Count switch
             {
-                1 => GrayToColor(color.GetNumber(0)),
-                3 => RgbToColor(color.GetNumber(0), color.GetNumber(1), color.GetNumber(2)),
+                1 => GrayToColor(Number(0)),
+                3 => RgbToColor(Number(0), Number(1), Number(2)),
                 4 => CmykToColor(
-                    color.GetNumber(0), color.GetNumber(1),
-                    color.GetNumber(2), color.GetNumber(3)),
+                    Number(0), Number(1),
+                    Number(2), Number(3)),
                 _ => null,
             };
         }

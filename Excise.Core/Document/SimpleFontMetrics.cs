@@ -41,10 +41,10 @@ internal sealed class SimpleFontMetrics
     {
         metrics = null!;
         if (document.Resolve(fontObject) is not PdfDictionary font) return false;
-        var subtype = font.GetNameOrNull("Subtype");
+        var subtype = font.ResolveName(document, "Subtype");
         if (subtype is not ("Type1" or "TrueType" or "MMType1")) return false;
 
-        var baseFont = font.GetNameOrNull("BaseFont") ?? string.Empty;
+        var baseFont = font.ResolveName(document, "BaseFont") ?? string.Empty;
         var stripped = StripSubset(baseFont);
         if (stripped.StartsWith("Symbol", StringComparison.Ordinal) || stripped.StartsWith("ZapfDingbats", StringComparison.Ordinal))
             return false;
@@ -71,7 +71,7 @@ internal sealed class SimpleFontMetrics
                 asciiOnly = true;
                 break;
             case PdfDictionary encoding:
-                var baseEncoding = encoding.GetNameOrNull("BaseEncoding");
+                var baseEncoding = encoding.ResolveName(document, "BaseEncoding");
                 if (baseEncoding == "WinAnsiEncoding") winAnsi = true;
                 else if (baseEncoding is null or "StandardEncoding" or "MacRomanEncoding") asciiOnly = true;
                 else return false;

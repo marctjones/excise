@@ -68,9 +68,9 @@ internal static class RedactionActionRemover
 
         bool Removable(PdfDictionary action, out bool isScript)
         {
-            isScript = action.GetNameOrNull("S") == "JavaScript";
+            isScript = action.ResolveName(document, "S") == "JavaScript";
             if (isScript) return removeScripts;
-            var type = action.GetNameOrNull("S");
+            var type = action.ResolveName(document, "S");
             return removeExternal && type != null && ExternalActionTypes.Contains(type, StringComparer.Ordinal);
         }
 

@@ -79,7 +79,7 @@ internal sealed class FormAnswers
             return false;
 
         var form = (PdfDictionary)document.Resolve(document.Catalog["AcroForm"]);
-        var neededAppearances = form.GetBool("NeedAppearances", false);
+        var neededAppearances = form.ResolveBool(document, "NeedAppearances", false);
         foreach (var (field, value) in changed)
         {
             field.RestoreValue(value);
@@ -87,7 +87,7 @@ internal sealed class FormAnswers
             foreach (var widget in field.WidgetDictionaries)
                 update.Include(widget);
         }
-        if (form.GetBool("NeedAppearances", false) != neededAppearances)
+        if (form.ResolveBool(document, "NeedAppearances", false) != neededAppearances)
         {
             var hasOwnObject = document.FindObjectNumber(form) != null;
             if (!hasOwnObject)

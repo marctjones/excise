@@ -66,7 +66,7 @@ internal static class FormsDataExport
 
             var names = new Dictionary<PdfDictionary, string>(ReferenceEqualityComparer.Instance);
             foreach (var annotation in going)
-                names.TryAdd(annotation.RawDictionary, CommentNames.Of(annotation, number));
+                names.TryAdd(annotation.RawDictionary, CommentNames.Of(document, annotation, number));
             foreach (var annotation in going)
             {
                 string? answered = null;

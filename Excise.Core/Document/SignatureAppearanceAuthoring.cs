@@ -66,10 +66,11 @@ public static class SignatureAppearanceAuthoring
         PdfDocument document, PdfDictionary widget, int pageRotation, Func<PdfDocument, double, double, PdfStream?> draw)
     {
         var rectObj = document.Resolve(widget.GetOptional("Rect") ?? PdfNull.Instance);
-        if (rectObj is not PdfArray rectArr)
+        if (rectObj is not PdfArray { Count: 4 } rectArr)
             return false;
 
-        var rect = PdfRectangle.FromArray(rectArr).Normalize();
+        var rect = new PdfRectangle(rectArr.NumberAt(0, document), rectArr.NumberAt(1, document),
+            rectArr.NumberAt(2, document), rectArr.NumberAt(3, document)).Normalize();
         if (rect.Width <= 0 || rect.Height <= 0)
             return false; // deliberate invisible signature — leave AP-less.
 

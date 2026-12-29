@@ -76,7 +76,7 @@ internal static class PdfActionParser
     {
         var doc = state.Document;
         state.Actions++;
-        var type = dict.GetNameOrNull("S") ?? "Unknown";
+        var type = dict.ResolveName(doc, "S") ?? "Unknown";
 
         string? uri = null;
         string? js = null;
@@ -95,7 +95,7 @@ internal static class PdfActionParser
                 break;
 
             case "Named":
-                namedName = dict.GetNameOrNull("N");
+                namedName = dict.ResolveName(doc, "N");
                 break;
 
             case "GoTo":

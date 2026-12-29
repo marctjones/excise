@@ -99,7 +99,7 @@ internal static class PdfLinkParser
         foreach (var entry in annots)
         {
             if (doc.Resolve(entry) is not PdfDictionary annot) continue;
-            if (annot.GetNameOrNull("Subtype") != "Link") continue;
+            if (annot.ResolveName(doc, "Subtype") != "Link") continue;
 
             var rectArr = doc.Resolve(annot.GetOptional("Rect") ?? (PdfObject)PdfNull.Instance) as PdfArray;
             if (rectArr == null || rectArr.Count < 4) continue;
@@ -134,7 +134,7 @@ internal static class PdfLinkParser
             var action = doc.Resolve(annot.GetOptional("A") ?? (PdfObject)PdfNull.Instance) as PdfDictionary;
             if (action == null) return null;
 
-            var actionType = action.GetNameOrNull("S");
+            var actionType = action.ResolveName(doc, "S");
             switch (actionType)
             {
                 case "GoTo":

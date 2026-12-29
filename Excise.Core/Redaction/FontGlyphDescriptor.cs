@@ -13,16 +13,16 @@ internal static class FontGlyphDescriptor
 /// /Identity-V and the /Encoding maps codes to CIDs as identity (#2261).
 /// </summary>
 internal static bool DrawsThroughUnicodeCmap(PdfDocument document, PdfDictionary font)
-    => font.GetNameOrNull("ToUnicode") is "Identity-H" or "Identity-V"
+    => font.ResolveName(document, "ToUnicode") is "Identity-H" or "Identity-V"
        && Fonts.Type0EncodingCMap.Resolve(document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance)).CMap == null;
 
 internal static FontGlyphInfo Describe(PdfDocument document, object key, PdfDictionary font)
 {
-    var name = font.GetNameOrNull("BaseFont") ?? "(unnamed)";
+    var name = font.ResolveName(document, "BaseFont") ?? "(unnamed)";
     var label = key is int n ? $"{name} ({n} 0 R)" : name;
     var info = new FontGlyphInfo { Key = key, Font = font, Label = label };
     info.ToUnicode = font.ResolveStream(document, "ToUnicode");
-    var subtype = font.GetNameOrNull("Subtype");
+    var subtype = font.ResolveName(document, "Subtype");
     if (key is not int)
     {
         // A direct font is tracked by instance: a re-parse of its owner between

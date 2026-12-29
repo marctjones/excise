@@ -1,5 +1,6 @@
 using System.Text;
 using Excise.Core.Fonts;
+using Excise.Core.Document;
 using Excise.Core.Primitives;
 using SkiaSharp;
 
@@ -43,6 +44,7 @@ internal static class TrueTypeByteCmap
     /// Type 0 / CID fonts with Identity-H or Unicode-mapped cmaps).
     /// </summary>
     internal static ushort[]? ResolveByteCodeCmap(
+        PdfDocument document,
         SKTypeface typeface,
         PdfDictionary fontDict,
         IReadOnlyDictionary<int, string>? toUnicodeMap,
@@ -52,12 +54,12 @@ internal static class TrueTypeByteCmap
         // Type0 (CID) fonts go through a separate draw path that already
         // walks bytes 2 at a time and resolves through the descendant font;
         // the format-0 workaround would double-encode.
-        if (fontDict.GetNameOrNull("Subtype") == "Type0") return null;
+        if (fontDict.ResolveName(document, "Subtype") == "Type0") return null;
 
         // Symbolic route first, and returned unconditionally when present —
         // see the "actively wrong" note above for why the Skia-shaping probe
         // below must never see this map.
-        var symbolicMap = TryResolveSymbolicByteCmap(fontBytes, descriptor);
+        var symbolicMap = TryResolveSymbolicByteCmap(document, fontBytes, descriptor);
         if (symbolicMap != null)
             return symbolicMap;
 
@@ -112,6 +114,7 @@ internal static class TrueTypeByteCmap
     // internal (not private): SymbolicByteCmapFallbackTests (#891) exercises this
     // directly so the symbolic-flag gate is unit-tested without a full render.
     internal static ushort[]? TryResolveSymbolicByteCmap(
+        PdfDocument? document,
         byte[]? fontBytes,
         PdfDictionary? descriptor)
     {
@@ -119,7 +122,7 @@ internal static class TrueTypeByteCmap
         if (descriptor == null) return null;
         // Bit 3 (value 4): Symbolic. Gate strictly on this — see the hazard
         // note above.
-        if ((descriptor.GetInt("Flags", 0) & 0x4) == 0) return null;
+        if ((descriptor.ResolveInt(document, "Flags", 0) & 0x4) == 0) return null;
 
         TrueTypeFontFile ttf;
         try { ttf = TrueTypeFontFile.Parse(fontBytes); }

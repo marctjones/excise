@@ -74,7 +74,7 @@ internal sealed class ImagePainter
             {
                 using var masked = TryCopyWithSoftMask(bitmap, imageStream);
                 var bitmapToDraw = masked ?? bitmap;
-                DrawBitmapShared(bitmapToDraw, new SKRect(0, 0, width, height), paint, imageStream.GetBool("Interpolate"));
+                DrawBitmapShared(bitmapToDraw, new SKRect(0, 0, width, height), paint, imageStream.ResolveBool(_document, "Interpolate"));
                 _cmyk.CompositeImage(bitmapToDraw, width, height, paint);
             }
         }
@@ -93,8 +93,8 @@ internal sealed class ImagePainter
         var copy = bitmap.Copy(SKColorType.Rgba8888);
         if (copy != null && _document.Resolve(maskObj) is PdfStream maskStream)
         {
-            var maskWidth = maskStream.GetInt("Width", 0);
-            var maskHeight = maskStream.GetInt("Height", 0);
+            var maskWidth = maskStream.ResolveInt(_document, "Width", 0);
+            var maskHeight = maskStream.ResolveInt(_document, "Height", 0);
             if (maskWidth > 0 && maskHeight > 0 &&
                 _softMasks.GetSoftMaskData(
                     maskObj, maskStream, maskWidth, maskHeight,
@@ -251,7 +251,7 @@ internal sealed class ImagePainter
         try
         {
             stencil = StencilMask.CreateImageMaskStencilBitmap(
-                imageStream.DecodedDataOrEmpty, width, height, imageStream);
+                imageStream.DecodedDataOrEmpty, width, height, _document, imageStream);
             if (stencil == null)
                 return false;
 
@@ -278,7 +278,7 @@ internal sealed class ImagePainter
                         BlendMode = SKBlendMode.DstIn,
                         IsAntialias = _options.AntiAlias
                     };
-                    DrawImageMaskStencil(stencil, dest, imageStream.GetBool("Interpolate"), maskPaint);
+                    DrawImageMaskStencil(stencil, dest, imageStream.ResolveBool(_document, "Interpolate"), maskPaint);
                 }
                 finally
                 {
@@ -442,7 +442,7 @@ internal sealed class ImagePainter
             && (!IsTerminalDctFilter(imageStream.Filters) || _colorSpaces.TryResolveColorants(imageStream) != null)
             && !imageStream.Filters.Contains("JPXDecode")
             && state.GoesStraightToPage
-            && !imageStream.GetBool("ImageMask")
+            && !imageStream.ResolveBool(_document, "ImageMask")
             && !ImageOverridesGraphicsStateSoftMask(imageStream, _document);
 
     /// <summary>Target pixels kept around the clip for the draw's filter (bilinear reads one neighbour).</summary>
@@ -503,18 +503,18 @@ internal sealed class ImagePainter
         if (resolved is not PdfStream maskStream)
             return false;
 
-        if (string.Equals(maskStream.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal))
+        if (string.Equals(maskStream.ResolveName(_document, "Subtype"), "Form", StringComparison.Ordinal))
             return false;
 
-        var maskWidth = maskStream.GetInt("Width", 0);
-        var maskHeight = maskStream.GetInt("Height", 0);
+        var maskWidth = maskStream.ResolveInt(_document, "Width", 0);
+        var maskHeight = maskStream.ResolveInt(_document, "Height", 0);
         if (maskWidth <= 0 || maskHeight <= 0)
             return false;
 
-        if (SoftMaskSamples.IsFullyOpaqueSoftMask(maskStream, maskWidth, maskHeight))
+        if (SoftMaskSamples.IsFullyOpaqueSoftMask(_document, maskStream, maskWidth, maskHeight))
         {
             var directDest = new SKRect(0, 0, width, height);
-            DrawBitmapShared(bitmap, directDest, imagePaint, imageStream.GetBool("Interpolate"));
+            DrawBitmapShared(bitmap, directDest, imagePaint, imageStream.ResolveBool(_document, "Interpolate"));
             _cmyk.CompositeImage(bitmap, width, height, imagePaint);
             return true;
         }
@@ -540,13 +540,13 @@ internal sealed class ImagePainter
 
         var dest = new SKRect(0, 0, width, height);
         if ((maskedBitmap.Width != bitmap.Width || maskedBitmap.Height != bitmap.Height) &&
-            TryDrawSoftMaskedImageInDeviceSpace(maskedBitmap, dest, imagePaint, imageStream.GetBool("Interpolate")))
+            TryDrawSoftMaskedImageInDeviceSpace(maskedBitmap, dest, imagePaint, imageStream.ResolveBool(_document, "Interpolate")))
         {
             _cmyk.CompositeImage(maskedBitmap, width, height, imagePaint);
             return true;
         }
 
-        DrawBitmapShared(maskedBitmap, dest, imagePaint, imageStream.GetBool("Interpolate"));
+        DrawBitmapShared(maskedBitmap, dest, imagePaint, imageStream.ResolveBool(_document, "Interpolate"));
         _cmyk.CompositeImage(maskedBitmap, width, height, imagePaint);
         return true;
     }
@@ -641,14 +641,14 @@ internal sealed class ImagePainter
         if (resolved is not PdfStream maskStream)
             return false;
 
-        var maskWidth = maskStream.GetInt("Width", 0);
-        var maskHeight = maskStream.GetInt("Height", 0);
+        var maskWidth = maskStream.ResolveInt(_document, "Width", 0);
+        var maskHeight = maskStream.ResolveInt(_document, "Height", 0);
         if (maskWidth <= 0 || maskHeight <= 0)
             return false;
 
         // Uncached, so released when the render ends rather than early (#1468).
         _resourceScope.NoteImageSampleRead(maskStream);
-        using var maskBitmap = StencilMask.CreateExplicitImageMaskBitmap(maskStream, maskWidth, maskHeight);
+        using var maskBitmap = StencilMask.CreateExplicitImageMaskBitmap(_document, maskStream, maskWidth, maskHeight);
         if (maskBitmap == null)
             return false;
 
@@ -669,14 +669,14 @@ internal sealed class ImagePainter
         };
 
         _canvas.SaveLayer(dest, layerPaint);
-        DrawBitmapShared(bitmap, dest, interpolate: imageStream.GetBool("Interpolate"));
+        DrawBitmapShared(bitmap, dest, interpolate: imageStream.ResolveBool(_document, "Interpolate"));
 
         using var maskPaint = new SKPaint
         {
             BlendMode = SKBlendMode.DstIn,
             IsAntialias = _options.AntiAlias
         };
-        DrawBitmapShared(maskBitmap, dest, maskPaint, maskStream.GetBool("Interpolate"));
+        DrawBitmapShared(maskBitmap, dest, maskPaint, maskStream.ResolveBool(_document, "Interpolate"));
         _canvas.Restore();
 
         using var maskedForBackdrop = SoftMaskedImage.CreateImageBitmapWithAlphaMask(bitmap, maskBitmap);

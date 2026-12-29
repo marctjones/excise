@@ -90,7 +90,7 @@ internal sealed record FontEncodingMaps(
         if (descriptor.GetOptional("FontFile") != null)
             return GlyphSelection.ByName;
         if (descriptor.ResolveStream(document, "FontFile3") is { } program)
-            return program.GetNameOrNull("Subtype") == "Type1C" ? GlyphSelection.ByName : GlyphSelection.ByCmap;
+            return program.ResolveName(document, "Subtype") == "Type1C" ? GlyphSelection.ByName : GlyphSelection.ByCmap;
         return descriptor.GetOptional("FontFile2") != null ? GlyphSelection.ByCmap : GlyphSelection.NotEmbedded;
     }
 

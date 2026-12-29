@@ -171,7 +171,7 @@ partial class ContentStreamWalker
     {
         charProc = null;
         var font = _currentFont;
-        if (font == null || font.GetNameOrNull("Subtype") != "Type3") return false;
+        if (font == null || font.ResolveName(_page?.Document, "Subtype") != "Type3") return false;
         var glyphName = GetSimpleEncoding(font)?.GlyphName(charCode);
         if (string.IsNullOrEmpty(glyphName)) return false;
         if (Resolve(font.GetOptional("CharProcs")) is not PdfDictionary procs) return false;

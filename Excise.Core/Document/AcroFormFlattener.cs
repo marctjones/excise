@@ -46,7 +46,7 @@ internal static class AcroFormFlattener
     public static void Flatten(PdfDocument document, PdfAcroForm form)
     {
         var needsAppearances = document.Catalog.ResolveDictionary(document, "AcroForm") is { } dictionary
-            && dictionary.GetBool("NeedAppearances");
+            && dictionary.ResolveBool(document, "NeedAppearances");
 
         // Each page's content is rewritten once, however many fields it holds.
         var byPage = new SortedDictionary<int, List<FieldDrawTarget>>();
@@ -102,7 +102,7 @@ internal static class AcroFormFlattener
     }
 
     private static bool IsSeen(PdfDocument document, PdfDictionary widget) =>
-        ((PdfAnnotationFlags)widget.GetInt("F", 0) & NotSeen) == 0
+        ((PdfAnnotationFlags)widget.ResolveInt(document, "F", 0) & NotSeen) == 0
         && (widget.GetOptional("OC") is not { } layer || OptionalContentVisibility.IsVisibleByDefault(document, layer));
 
     /// <summary>
@@ -172,7 +172,7 @@ internal static class AcroFormFlattener
             return;
         }
         // Without /AS, the state the value names. Never just any state: that could tick an empty box.
-        if (normal is not PdfStream && target.Widget.GetNameOrNull("AS") == null)
+        if (normal is not PdfStream && target.Widget.ResolveName(document, "AS") == null)
         {
             var on = ((PdfDictionary)normal).Keys.FirstOrDefault(k => k.Value != "Off");
             if (!isOn || on == null) return;
@@ -180,7 +180,7 @@ internal static class AcroFormFlattener
         }
         // On, in a state the file has no drawing for.
         if (!StampWidgetAppearance(document, page, sb, target.Widget, target.Rect)
-            && isOn && target.Widget.GetNameOrNull("AS") != "Off")
+            && isOn && target.Widget.ResolveName(document, "AS") != "Off")
             DrawCheckmark(sb, target.Rect, EnsureHelveticaResource(page));
     }
 
@@ -223,7 +223,7 @@ internal static class AcroFormFlattener
     private static int Quadding(PdfDocument document, PdfDictionary widget)
     {
         if (FieldTree.Inherited(document.Resolve, widget, "Q") is { } own && own.TryGetNumber(out var q)) return (int)q;
-        return document.Catalog.ResolveDictionary(document, "AcroForm")?.GetInt("Q", 0) ?? 0;
+        return document.Catalog.ResolveDictionary(document, "AcroForm")?.ResolveInt(document, "Q", 0) ?? 0;
     }
 
     /// <summary>
@@ -249,7 +249,7 @@ internal static class AcroFormFlattener
         // state dict shows up anyway, follow /AS, else take the first entry.
         if (resolved is PdfDictionary states && resolved is not PdfStream)
         {
-            var stateName = widget.GetNameOrNull("AS");
+            var stateName = widget.ResolveName(document, "AS");
             rawAppearance = stateName != null ? states.GetOptional(stateName) : states.Values.FirstOrDefault();
             resolved = rawAppearance == null ? null : document.Resolve(rawAppearance);
         }

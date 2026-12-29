@@ -77,7 +77,7 @@ public static class PdfOutlineParser
                 if (!visited.Add((r.ObjectNum, r.Generation))) break;
             }
 
-            var title = current.GetStringOrNull("Title") ?? string.Empty;
+            var title = current.ResolveString(doc, "Title") ?? string.Empty;
             var destination = ResolveDestination(doc, current, namedDests);
 
             var childFirst = current.GetOptional("First");
@@ -114,7 +114,7 @@ public static class PdfOutlineParser
             var action = doc.Resolve(item.GetOptional("A") ?? (PdfObject)PdfNull.Instance) as PdfDictionary;
             if (action != null)
             {
-                var subtype = action.GetNameOrNull("S");
+                var subtype = action.ResolveName(doc, "S");
                 if (subtype != "GoTo") return null;
                 dest = action.GetOptional("D");
             }

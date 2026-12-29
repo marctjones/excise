@@ -21,9 +21,9 @@ internal static class StructureTreeObjectCut
     internal static int CutFormObjects(
         PdfDocument document, List<PdfDictionary> reachable, ICollection<CarrierResult> refusals)
     {
-        if (!reachable.Any(RedactionObjectGraph.IsFormObject)) return 0;
-        var cut = CutContentItems(document, reachable, r => RedactionObjectGraph.Resolve(document, r) is PdfDictionary d && RedactionObjectGraph.IsFormObject(d));
-        foreach (var field in RedactionObjectGraph.ReachableDictionaries(document).Where(RedactionObjectGraph.IsFormObject))
+        if (!reachable.Any(d => RedactionObjectGraph.IsFormObject(document, d))) return 0;
+        var cut = CutContentItems(document, reachable, r => RedactionObjectGraph.Resolve(document, r) is PdfDictionary d && RedactionObjectGraph.IsFormObject(document, d));
+        foreach (var field in RedactionObjectGraph.ReachableDictionaries(document).Where(d => RedactionObjectGraph.IsFormObject(document, d)))
             refusals.Add(new CarrierResult($"form field {field.ObjectNumber ?? 0} {field.GenerationNumber ?? 0} R", false,
                 "the flatten took it off its page and out of /AcroForm, but the object graph still reaches it, "
                 + "so its /V, /DV and /TU are still in the file"));
@@ -53,7 +53,7 @@ internal static class StructureTreeObjectCut
             r => RedactionObjectGraph.Resolve(document, r) is PdfDictionary d && removed.Contains(d));
         foreach (var annot in RedactionObjectGraph.ReachableDictionaries(document).Where(removed.Contains))
             refusals.Add(new CarrierResult($"annotation {annot.ObjectNumber ?? 0} {annot.GenerationNumber ?? 0} R", false,
-                $"the /{annot.GetNameOrNull("Subtype")} annotation was taken off its page, but the object graph still "
+                $"the /{annot.ResolveName(document, "Subtype")} annotation was taken off its page, but the object graph still "
                 + "reaches it, so its /Contents and action (a link's /URI) are still in the file"));
         return cut;
     }
@@ -67,7 +67,7 @@ internal static class StructureTreeObjectCut
     internal static int CutContentItems(PdfDocument document, List<PdfDictionary> reachable, Func<PdfReference, bool> gone)
     {
         bool Names(PdfObject value) =>
-            RedactionObjectGraph.Resolve(document, value) is PdfDictionary item && RedactionObjectGraph.IsContentItem(item) && item.Values.OfType<PdfReference>().Any(gone);
+            RedactionObjectGraph.Resolve(document, value) is PdfDictionary item && RedactionObjectGraph.IsContentItem(document, item) && item.Values.OfType<PdfReference>().Any(gone);
         var cut = 0;
         foreach (var dict in reachable)
             foreach (var key in dict.Keys.Select(k => k.Value).ToList())

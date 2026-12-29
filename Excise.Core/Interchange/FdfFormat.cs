@@ -122,7 +122,7 @@ internal static class FdfFormat
 
     private static void ReadContents(FormsDataFile file, PdfDictionary fdf)
     {
-        var encoding = EncodingNamed(fdf.GetNameOrNull("Encoding"));
+        var encoding = EncodingNamed(fdf.ResolveName(file.Objects, "Encoding"));
         file.PdfName = FileName(file, fdf.GetOptional("F"));
         if (Array(file, fdf, "ID") is { Count: > 0 } id)
             file.PdfId = (file.Objects.Resolve(id[0]) as PdfString)?.Bytes;
@@ -219,24 +219,24 @@ internal static class FdfFormat
         var read = annotations.Select(file.Objects.Resolve).OfType<PdfDictionary>()
             .Distinct<PdfDictionary>(ReferenceEqualityComparer.Instance).ToList();
         var cards = new Dictionary<PdfDictionary, PdfRectangle>(ReferenceEqualityComparer.Instance);
-        foreach (var popup in read.Where(a => a.GetNameOrNull("Subtype") == "Popup"))
+        foreach (var popup in read.Where(a => a.ResolveName(file.Objects, "Subtype") == "Popup"))
             if (Dictionary(file, popup, "Parent") is { } parent && Rectangle(file, popup) is { } rect)
                 cards.TryAdd(parent, rect);
 
         foreach (var annotation in read)
         {
-            if (annotation.GetNameOrNull("Subtype") == "Popup")
+            if (annotation.ResolveName(file.Objects, "Subtype") == "Popup")
                 continue;
             // Table 172 has a name here in an FDF file. Files with a reference exist too.
             if (Dictionary(file, annotation, "IRT") is { } parent)
             {
-                if (parent.GetStringOrNull("NM") is null or "")
+                if (parent.ResolveString(file.Objects, "NM") is null or "")
                     parent["NM"] = new PdfString(CommentNames.New());
                 annotation["IRT"] = parent["NM"];
             }
             var card = cards.TryGetValue(annotation, out var rect) ? rect
                 : Dictionary(file, annotation, "Popup") is { } popup ? Rectangle(file, popup) : null;
-            file.AddAnnotation(new FormsDataAnnotation(annotation.GetInt("Page", -1), annotation) { Card = card });
+            file.AddAnnotation(new FormsDataAnnotation(annotation.ResolveInt(file.Objects, "Page", -1), annotation) { Card = card });
         }
     }
 

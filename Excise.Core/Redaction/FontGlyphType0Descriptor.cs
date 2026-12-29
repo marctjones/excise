@@ -15,7 +15,7 @@ internal static class FontGlyphType0Descriptor
         if (cidFont == null) { info.Refusal = "its descendant CIDFont could not be read"; return; }
         info.CidFont = cidFont;
         var descriptor = cidFont.ResolveDictionary(document, "FontDescriptor");
-        var cidSubtype = cidFont.GetNameOrNull("Subtype");
+        var cidSubtype = cidFont.ResolveName(document, "Subtype");
         if (descriptor == null) { info.Refusal = "it has no font descriptor"; return; }
         if (cidSubtype == "CIDFontType2")
             DescribeCidFontType2(document, font, cidFont, descriptor, info);
@@ -38,7 +38,7 @@ internal static class FontGlyphType0Descriptor
                 return;
             }
         }
-        if (cidFont.GetNameOrNull("CIDToGIDMap") is { } map && map != "Identity")
+        if (cidFont.ResolveName(document, "CIDToGIDMap") is { } map && map != "Identity")
         {
             info.Refusal = $"its /CIDToGIDMap is /{map}";
             return;
@@ -105,7 +105,7 @@ internal static class FontGlyphType0Descriptor
             if (FontGlyphSupport.HasOtherProgram(document, descriptor)) info.Refusal = "its CIDFontType0 program is not a /FontFile3";
             return;
         }
-        var programSubtype = info.Program.GetNameOrNull("Subtype");
+        var programSubtype = info.Program.ResolveName(document, "Subtype");
         if (programSubtype is not ("CIDFontType0C" or "OpenType"))
         {
             info.Refusal = $"its /FontFile3 is /{programSubtype}";

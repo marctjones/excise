@@ -565,7 +565,7 @@ public class SignatureApplicationService
     private static void SetSigFlags(PdfDocument document, Action<PdfObject> changed)
     {
         // /SigFlags 3 = SignaturesExist | AppendOnly (PDF spec §12.7.2).
-        if (AcroForm(document) is not { } form || form.GetInt("SigFlags", 0) == 3)
+        if (AcroForm(document) is not { } form || form.ResolveInt(document, "SigFlags", 0) == 3)
             return;
         form.SetInt("SigFlags", 3);
         if (document.FindObjectNumber(form) != null)

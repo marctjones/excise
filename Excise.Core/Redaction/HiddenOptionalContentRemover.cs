@@ -105,7 +105,7 @@ internal static class HiddenOptionalContentRemover
         {
             if (RedactionObjectGraph.Resolve(document, xobjects.GetOptional(key) ?? PdfNull.Instance)
                 is not PdfStream form) continue;
-            if (form.GetNameOrNull("Subtype") != "Form") continue;
+            if (form.ResolveName(document, "Subtype") != "Form") continue;
             if (form.GetOptional("OC") is { } oc
                 && walk.HiddenGroups.IsToRemove(oc)) continue;
             if (walk.Path.Contains(form)) continue;
@@ -369,18 +369,18 @@ internal static class HiddenOptionalContentRemover
         PdfDocument document, PdfObject property, HiddenGroupSet hiddenGroups)
     {
         if (RedactionObjectGraph.Resolve(document, property) is not PdfDictionary dict) return;
-        if (dict.GetNameOrNull("Type") == "OCG") { hiddenGroups.Add(dict); return; }
+        if (dict.ResolveName(document, "Type") == "OCG") { hiddenGroups.Add(dict); return; }
         // An OCMD names its groups in /OCGs (one, or an array).
         var ocgs = dict.GetOptional("OCGs");
         if (ocgs == null) return;
         switch (RedactionObjectGraph.Resolve(document, ocgs))
         {
-            case PdfDictionary single when single.GetNameOrNull("Type") == "OCG":
+            case PdfDictionary single when single.ResolveName(document, "Type") == "OCG":
                 hiddenGroups.Add(single);
                 break;
             case PdfArray array:
                 foreach (var item in array)
-                    if (RedactionObjectGraph.Resolve(document, item) is PdfDictionary g && g.GetNameOrNull("Type") == "OCG")
+                    if (RedactionObjectGraph.Resolve(document, item) is PdfDictionary g && g.ResolveName(document, "Type") == "OCG")
                         hiddenGroups.Add(g);
                 break;
         }
@@ -401,14 +401,14 @@ internal static class HiddenOptionalContentRemover
 
         var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
         var pending = new Stack<PdfObject>(RedactionObjectGraph.ReachableDictionaries(document).Where(d =>
-            d.GetNameOrNull("Type") == "OCMD" && OptionalContentVisibility.IsVisibleByDefault(document, d)));
+            d.ResolveName(document, "Type") == "OCMD" && OptionalContentVisibility.IsVisibleByDefault(document, d)));
         while (pending.TryPop(out var next))
         {
             var value = RedactionObjectGraph.Resolve(document, next);
             if (value == null || !visited.Add(value)) continue;
             if (value is PdfArray operands)
                 foreach (var operand in operands) pending.Push(operand);
-            else if (value is PdfDictionary dict && dict.GetNameOrNull("Type") == "OCG")
+            else if (value is PdfDictionary dict && dict.ResolveName(document, "Type") == "OCG")
                 inUse.Add(dict);
             else if (value is PdfDictionary rule)
                 foreach (var key in new[] { "OCGs", "VE" })
@@ -514,7 +514,7 @@ internal static class HiddenOptionalContentRemover
             DropProperties(page.Resources);
         foreach (var dict in RedactionObjectGraph.ReachableDictionaries(document))
         {
-            if (dict.GetNameOrNull("Subtype") == "Form")
+            if (dict.ResolveName(document, "Subtype") == "Form")
                 DropProperties(RedactionObjectGraph.Resolve(document, dict.GetOptional("Resources") ?? PdfNull.Instance) as PdfDictionary);
         }
 

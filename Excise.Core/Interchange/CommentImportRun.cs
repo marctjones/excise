@@ -143,7 +143,7 @@ internal sealed class CommentImportRun(PdfDocument document, FormsDataFile file)
     {
         var names = new Dictionary<string, PdfAnnotation>(StringComparer.Ordinal);
         foreach (var (_, annotation) in document.GetPage(pageNumber).GetReviewAnnotations())
-            names.TryAdd(CommentNames.Of(annotation, pageNumber), annotation);
+            names.TryAdd(CommentNames.Of(document, annotation, pageNumber), annotation);
         return names;
     }
 
@@ -159,9 +159,9 @@ internal sealed class CommentImportRun(PdfDocument document, FormsDataFile file)
     private bool IsSame(FormsDataAnnotation from, string subtype, PdfAnnotation there)
     {
         static string Lines(string? text) => (text ?? "").ReplaceLineEndings("\n");
-        return there.RawDictionary.GetNameOrNull("Subtype") == subtype
+        return there.RawDictionary.ResolveName(_document, "Subtype") == subtype
             && Lines(Text(from, "Contents")) == Lines(there.Contents)
-            && Text(from, "State") == there.RawDictionary.GetStringOrNull("State");
+            && Text(from, "State") == there.RawDictionary.ResolveString(_document, "State");
     }
 
     /// <summary>The comment as the PDF will hold it; null when it has no place or cannot be copied.</summary>
@@ -183,7 +183,7 @@ internal sealed class CommentImportRun(PdfDocument document, FormsDataFile file)
         const PdfAnnotationFlags state =
             PdfAnnotationFlags.Hidden | PdfAnnotationFlags.Print | PdfAnnotationFlags.NoZoom | PdfAnnotationFlags.NoRotate;
         copy.SetInt("F", (int)(isState ? state
-            : (PdfAnnotationFlags)copy.GetInt("F", (int)PdfAnnotationFlags.Print) & ~PdfAnnotationTransfer.Cleared));
+            : (PdfAnnotationFlags)copy.ResolveInt(_document, "F", (int)PdfAnnotationFlags.Print) & ~PdfAnnotationTransfer.Cleared));
 
         GiveLook(from, copy, isState);
         return copy;
@@ -203,7 +203,7 @@ internal sealed class CommentImportRun(PdfDocument document, FormsDataFile file)
             CommentImport.CutTies(look, _document);
             copy["AP"] = new PdfDictionary { ["N"] = look };
         }
-        else if (isState || (Text(from, "IRT") is { Length: > 0 } && copy.GetNameOrNull("Subtype") == "Text"))
+        else if (isState || (Text(from, "IRT") is { Length: > 0 } && copy.ResolveName(_document, "Subtype") == "Text"))
         {
             // Read in the thread it belongs to, not on the page (Table 172).
             copy["AP"] = PdfAnnotationAuthoring.EmptyLook(_document, AppearanceImport.Rect(_document, copy));

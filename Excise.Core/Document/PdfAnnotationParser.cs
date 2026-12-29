@@ -58,7 +58,7 @@ internal static class PdfAnnotationParser
         foreach (var entry in annots)
         {
             if (doc.Resolve(entry) is not PdfDictionary annot || RectOf(doc, annot) == null) continue;
-            if (PdfCommentInventory.IsReviewSubtype(ParseSubtype(annot.GetNameOrNull("Subtype")))
+            if (PdfCommentInventory.IsReviewSubtype(ParseSubtype(annot.ResolveName(doc, "Subtype")))
                 && ParseOne(doc, annot, null) is { } parsed)
             {
                 result.Add((index, parsed));
@@ -85,16 +85,16 @@ internal static class PdfAnnotationParser
             rectArr.NumberAt(0, doc), rectArr.NumberAt(1, doc),
             rectArr.NumberAt(2, doc), rectArr.NumberAt(3, doc));
 
-        var subtype = ParseSubtype(annot.GetNameOrNull("Subtype"));
+        var subtype = ParseSubtype(annot.ResolveName(doc, "Subtype"));
 
-        var contents = annot.GetStringOrNull("Contents");
-        var author = annot.GetStringOrNull("T");
-        var name = annot.GetStringOrNull("NM");
-        var iconName = annot.GetNameOrNull("Name");
-        var flags = (PdfAnnotationFlags)annot.GetInt("F", 0);
-        var isOpen = annot.GetBool("Open", false);
-        var modDate = PdfDate.Parse(annot.GetStringOrNull("M"));
-        var creationDate = PdfDate.Parse(annot.GetStringOrNull("CreationDate"));
+        var contents = annot.ResolveString(doc, "Contents");
+        var author = annot.ResolveString(doc, "T");
+        var name = annot.ResolveString(doc, "NM");
+        var iconName = annot.ResolveName(doc, "Name");
+        var flags = (PdfAnnotationFlags)annot.ResolveInt(doc, "F", 0);
+        var isOpen = annot.ResolveBool(doc, "Open", false);
+        var modDate = PdfDate.Parse(annot.ResolveString(doc, "M"));
+        var creationDate = PdfDate.Parse(annot.ResolveString(doc, "CreationDate"));
         var color = ParseColor(doc, annot);
         var interior = ParseColorKey(doc, annot, "IC");
         var quadPoints = ParseQuadPoints(doc, annot);
@@ -124,12 +124,11 @@ internal static class PdfAnnotationParser
         string? borderStyle = null;
         if (annot.ResolveDictionary(doc, "BS") is { } bs)
         {
-            borderStyle = bs.GetNameOrNull("S");
-            var bsW = bs.GetOptional("W");
-            if (bsW != null && TryNumber(bsW, out var bsWidth))
+            borderStyle = bs.ResolveName(doc, "S");
+            if (bs.GetOptional("W") is { } bsW && doc.Resolve(bsW).TryGetNumber(out var bsWidth))
                 borderWidth = bsWidth;
             if (bs.ResolveArray(doc, "D") is { } bsD)
-                borderDash = ToNumberList(bsD);
+                borderDash = ToNumberList(doc, bsD);
         }
 
         bool hasAppearance = annot.GetOptional("AP") != null;
@@ -163,25 +162,15 @@ internal static class PdfAnnotationParser
             popupRect)
         {
             IsReply = annot.ResolveDictionary(doc, "IRT") is not null
-                && annot.GetNameOrNull("RT") != "Group",
+                && annot.ResolveName(doc, "RT") != "Group",
         };
     }
 
-    private static bool TryNumber(PdfObject obj, out double v)
-    {
-        switch (obj)
-        {
-            case PdfInteger i: v = i.Value; return true;
-            case PdfReal r: v = r.Value; return true;
-            default: v = 0; return false;
-        }
-    }
-
-    private static IReadOnlyList<double> ToNumberList(PdfArray arr)
+    private static IReadOnlyList<double> ToNumberList(PdfDocument doc, PdfArray arr)
     {
         var list = new List<double>(arr.Count);
         for (int k = 0; k < arr.Count; k++)
-            if (TryNumber(arr[k], out var v)) list.Add(v);
+            if (doc.Resolve(arr[k]).TryGetNumber(out var v)) list.Add(v);
         return list;
     }
 
@@ -237,7 +226,7 @@ internal static class PdfAnnotationParser
         if (doc.Resolve(fsObj) is not PdfDictionary fs) return (null, null, null);
 
         // /UF preferred (Unicode), /F is the legacy 7-bit/PDFDocEncoded name.
-        var fileName = fs.GetStringOrNull("UF") ?? fs.GetStringOrNull("F");
+        var fileName = fs.ResolveString(doc, "UF") ?? fs.ResolveString(doc, "F");
 
         if (fs.GetOptional("EF") is not { } efObj) return (fileName, null, null);
         if (doc.Resolve(efObj) is not PdfDictionary ef) return (fileName, null, null);
@@ -251,7 +240,7 @@ internal static class PdfAnnotationParser
         try { bytes = stream.DecodedData; }
         catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex)) { bytes = null; }
 
-        var mime = stream.GetNameOrNull("Subtype");
+        var mime = stream.ResolveName(doc, "Subtype");
         return (fileName, bytes, mime);
     }
 
@@ -264,7 +253,7 @@ internal static class PdfAnnotationParser
         double width = b.NumberAt(2, doc);
         IReadOnlyList<double>? dash = null;
         if (b.Count >= 4 && doc.Resolve(b[3]) is PdfArray dashArr)
-            dash = ToNumberList(dashArr);
+            dash = ToNumberList(doc, dashArr);
         return (width, dash);
     }
 
@@ -361,10 +350,10 @@ internal static class PdfAnnotationParser
         var actionObj = annot.GetOptional("A");
         if (actionObj != null && doc.Resolve(actionObj) is PdfDictionary action)
         {
-            var actionType = action.GetNameOrNull("S");
+            var actionType = action.ResolveName(doc, "S");
             if (actionType == "URI")
             {
-                var u = action.GetStringOrNull("URI");
+                var u = action.ResolveString(doc, "URI");
                 return (null, u);
             }
             if (actionType == "GoTo")

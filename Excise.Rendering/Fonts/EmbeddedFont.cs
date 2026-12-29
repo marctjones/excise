@@ -42,14 +42,14 @@ internal sealed record EmbeddedFont(
 
         return program.Kind switch
         {
-            EmbeddedFontProgram.Format.Type1 => LoadType1(program, font, fontDict, encoding),
+            EmbeddedFontProgram.Format.Type1 => LoadType1(document, program, font, fontDict, encoding),
             EmbeddedFontProgram.Format.BareCff => LoadBareCff(document, program, font, fontDict, encoding, notes),
-            _ => LoadSfnt(program, font, fontDict, encoding),
+            _ => LoadSfnt(document, program, font, fontDict, encoding),
         };
     }
 
     private static EmbeddedFont? LoadType1(
-        EmbeddedFontProgram program, ResolvedPdfFont font, PdfDictionary fontDict, FontEncodingMaps encoding)
+        PdfDocument document, EmbeddedFontProgram program, ResolvedPdfFont font, PdfDictionary fontDict, FontEncodingMaps encoding)
     {
         if (LoadTypeface(program.Bytes) is not { } typeface)
             return null;
@@ -57,14 +57,14 @@ internal sealed record EmbeddedFont(
         return new EmbeddedFont(
             typeface,
             GlyphNameMap.TryBuildFromOpenTypeCharset(program.Bytes, encoding.CodeToGlyphName)
-                ?? Type1GlyphMap.TryBuild(program.Bytes, fontDict, encoding, typeface)
-                ?? TrueTypeByteCmap.ResolveByteCodeCmap(typeface, fontDict, font.ToUnicodeMap, program.Bytes, program.Descriptor)
+                ?? Type1GlyphMap.TryBuild(document, program.Bytes, fontDict, encoding, typeface)
+                ?? TrueTypeByteCmap.ResolveByteCodeCmap(document, typeface, fontDict, font.ToUnicodeMap, program.Bytes, program.Descriptor)
                 ?? GlyphNameMap.TryBuildFromNumericNames(encoding.CodeToGlyphName, typeface),
             IsRawType1: true);
     }
 
     private static EmbeddedFont? LoadSfnt(
-        EmbeddedFontProgram program, ResolvedPdfFont font, PdfDictionary fontDict, FontEncodingMaps encoding)
+        PdfDocument document, EmbeddedFontProgram program, ResolvedPdfFont font, PdfDictionary fontDict, FontEncodingMaps encoding)
     {
         // A loca not in glyph order hides outlines from the backend (#2179).
         // Null, and the program untouched, for every well-formed font.
@@ -74,9 +74,9 @@ internal sealed record EmbeddedFont(
         return new EmbeddedFont(
             typeface,
             GlyphNameMap.TryBuildFromOpenTypeCharset(program.Bytes, encoding.CodeToGlyphName)
-                ?? TrueTypeByteCmap.ResolveByteCodeCmap(typeface, fontDict, font.ToUnicodeMap, program.Bytes, program.Descriptor)
+                ?? TrueTypeByteCmap.ResolveByteCodeCmap(document, typeface, fontDict, font.ToUnicodeMap, program.Bytes, program.Descriptor)
                 ?? GlyphNameMap.TryBuildFromNumericNames(encoding.CodeToGlyphName, typeface)
-                ?? TryBuildCmaplessTrueTypeMap(fontDict, program.Bytes, encoding));
+                ?? TryBuildCmaplessTrueTypeMap(document, fontDict, program.Bytes, encoding));
     }
 
     // For raw CFF (Type1C / CIDFontType0C), synthesize an OpenType container
@@ -128,7 +128,7 @@ internal sealed record EmbeddedFont(
         return new EmbeddedFont(
             typeface,
             CffByteToGlyph(cff, encoding)
-                ?? TrueTypeByteCmap.ResolveByteCodeCmap(typeface, fontDict, font.ToUnicodeMap, program.Bytes, program.Descriptor)
+                ?? TrueTypeByteCmap.ResolveByteCodeCmap(document, typeface, fontDict, font.ToUnicodeMap, program.Bytes, program.Descriptor)
                 ?? GlyphNameMap.TryBuildFromNumericNames(encoding.CodeToGlyphName, typeface),
             cff is { IsCidKeyed: true } ? cff.CidToGlyph : null);
     }
@@ -148,11 +148,12 @@ internal sealed record EmbeddedFont(
     /// every other font takes.
     /// </summary>
     private static ushort[]? TryBuildCmaplessTrueTypeMap(
+        PdfDocument document,
         PdfDictionary fontDict,
         byte[] fontBytes,
         FontEncodingMaps encoding)
     {
-        if (fontDict.GetNameOrNull("Subtype") == "Type0") return null;
+        if (fontDict.ResolveName(document, "Subtype") == "Type0") return null;
         return CmaplessTrueTypeGlyphMap.TryBuild(fontBytes, encoding.GlyphNamesOrBaseEncoding());
     }
 
@@ -227,17 +228,17 @@ internal sealed record EmbeddedFont(
 
         var info = new CffToOpenType.PdfFontInfo
         {
-            PsName = descriptor.GetNameOrNull("FontName")
-                     ?? font.Dictionary!.GetNameOrNull("BaseFont")
+            PsName = descriptor.ResolveName(document, "FontName")
+                     ?? font.Dictionary!.ResolveName(document, "BaseFont")
                      ?? "Unknown",
             UnitsPerEm = (ushort)cffInfo.UnitsPerEm,
             XMin = xMin,
             YMin = yMin,
             XMax = xMax,
             YMax = yMax,
-            Ascent = (short)descriptor.GetNumber("Ascent", 800),
-            Descent = (short)descriptor.GetNumber("Descent", -200),
-            WeightClass = (ushort)Math.Clamp((int)descriptor.GetNumber("FontWeight", 400), 1, 1000),
+            Ascent = (short)descriptor.ResolveNumber(document, "Ascent", 800),
+            Descent = (short)descriptor.ResolveNumber(document, "Descent", -200),
+            WeightClass = (ushort)Math.Clamp((int)descriptor.ResolveNumber(document, "FontWeight", 400), 1, 1000),
             UnicodeToGlyph = unicodeToGlyph,
             GlyphWidths = glyphWidths.Count > 0 ? glyphWidths : null,
         };

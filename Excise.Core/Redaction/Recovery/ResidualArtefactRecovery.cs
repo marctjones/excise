@@ -64,11 +64,8 @@ internal static class ResidualArtefactRecovery
             try
             {
                 if (document.GetPage(p).ThumbnailStream is not { } thumb) continue;
-                var width = thumb.GetOptional("Width");
-                var height = thumb.GetOptional("Height");
-                var size = width is Primitives.PdfInteger w && height is Primitives.PdfInteger h
-                    ? $" ({w.Value}x{h.Value})"
-                    : "";
+                var (width, height) = (thumb.ResolveInt(document, "Width", 0), thumb.ResolveInt(document, "Height", 0));
+                var size = width > 0 && height > 0 ? $" ({width}x{height})" : "";
                 found.Add(new ResidualArtefact(
                     "thumbnail", p,
                     $"page thumbnail /Thumb{size} — a pre-rendered picture of the page, " +

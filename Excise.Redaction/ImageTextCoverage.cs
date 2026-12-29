@@ -33,7 +33,7 @@ public static class ImageTextCoverage
         foreach (var (_, _, obj) in document.GetAllObjects())
         {
             if (obj is not PdfStream stream) continue;
-            var subtype = stream.GetNameOrNull("Subtype");
+            var subtype = stream.ResolveName(document, "Subtype");
             if (subtype == "Image") return true;
             if (subtype == "Form" && HasInlineImage(() => stream.DecodedData)) return true;
         }
@@ -86,7 +86,7 @@ public static class ImageTextCoverage
 
     private static bool IsOrHoldsImage(PdfDocument document, PdfStream stream, Dictionary<PdfDictionary, bool> known)
     {
-        if (stream.GetNameOrNull("Subtype") == "Image") return true;
+        if (stream.ResolveName(document, "Subtype") == "Image") return true;
         if (known.TryGetValue(stream, out var answer)) return answer;
         known[stream] = false; // a form that draws itself
         return known[stream] = HasInlineImage(() => stream.DecodedData)

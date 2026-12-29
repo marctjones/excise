@@ -10,6 +10,10 @@ semantic versioning.
 
 - **After a redaction, Excise looks through the whole saved file once more** for the redacted words. The checks before this one know a list of places, such as bookmarks and comments; this one reads every text, name and text stream in the file, and the report says where a word still is, with the page and the object number. It only reports and removes nothing. It skips PDF's own words, fonts, color profiles, certificates and dates, so false alarms are rare: 5 in 744 test redactions. Finding nothing is no proof, because text in pictures or in unusual encodings can't be read this way. `excise redact` prints the same note, and its exit code stays as it was.
 
+### Changed
+
+- **Numbers, names, texts and yes/no values that a PDF keeps as objects of their own are read everywhere** (#2910). PDF allows that for any value, though few programs write such files. Excise took many of them for missing, so a picture, a comment or a form field could look different or stay out. In a test that stored one kind of entry at a time separately, 34 of 492 kinds were read wrongly before and none after. Of 1,122 sample PDFs, two now use the color calibration they ask for and one shows its hatching; the others look and read as before.
+
 ## [3.50.0] - 2026-12-29
 
 ### Added

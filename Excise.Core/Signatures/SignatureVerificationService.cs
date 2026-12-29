@@ -451,7 +451,7 @@ public class SignatureVerificationService
             return;
         }
 
-        var subFilter = valueDict.GetNameOrNull("SubFilter");
+        var subFilter = valueDict.ResolveName(document, "SubFilter");
         var result = new SignatureVerificationResult
         {
             SignatureName = name,

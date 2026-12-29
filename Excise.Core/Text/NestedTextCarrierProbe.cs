@@ -38,7 +38,7 @@ internal sealed class NestedTextCarrierProbe(TextExtractor extractor)
         var font = walker.CurrentFont;
         if (font == null || ReferenceEquals(font, _lastShowFont)) return;
         _lastShowFont = font;
-        _e._reach.ShowFontIsType3 = font.GetNameOrNull("Subtype") == "Type3";
+        _e._reach.ShowFontIsType3 = font.ResolveName(_e._page.Document, "Subtype") == "Type3";
         if (!_e._reach.ShowFontIsType3 || !_type3FontsSeen.Add(font)) return;
         if (font.ResolveDictionary(_e._page.Document, "CharProcs") is not { } procs)
             return;

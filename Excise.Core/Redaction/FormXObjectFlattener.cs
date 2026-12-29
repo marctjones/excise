@@ -193,7 +193,7 @@ internal static class FormXObjectFlattener
             if (op.Name != "Do" || op.Operands.Count == 0) continue;
             if (op.Operands[0] is not PdfName n) continue;
             if (ResolveXObject(page.Document, resources, n.Value) is PdfStream s &&
-                string.Equals(s.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal))
+                string.Equals(s.ResolveName(page.Document, "Subtype"), "Form", StringComparison.Ordinal))
                 return true;
         }
         return false;
@@ -244,7 +244,7 @@ internal static class FormXObjectFlattener
         var target = name != null ? ResolveXObject(ctx.Doc, sourceResources, name) : null;
 
         bool isForm = target is PdfStream s &&
-                      string.Equals(s.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal);
+                      string.Equals(s.ResolveName(ctx.Doc, "Subtype"), "Form", StringComparison.Ordinal);
 
         if (!isForm || depth >= MaxDepth)
         {

@@ -66,7 +66,7 @@ internal sealed class HiddenLayers(PdfDocument document)
                 continue;
             switch (value)
             {
-                case PdfDictionary group when group.GetNameOrNull("Type") == "OCG":
+                case PdfDictionary group when group.ResolveName(document, "Type") == "OCG":
                     groups.Add(group);
                     break;
                 case PdfDictionary other:
@@ -96,7 +96,7 @@ internal sealed class HiddenLayers(PdfDocument document)
                 ? Entry(config, "AS") as PdfArray : null;
             foreach (var item in applications ?? [])
             {
-                if (document.Resolve(item) is not PdfDictionary application || application.GetNameOrNull("Event") != "Print"
+                if (document.Resolve(item) is not PdfDictionary application || application.ResolveName(document, "Event") != "Print"
                     || Entry(application, "Category") is not PdfArray categories
                     || !categories.Any(c => document.Resolve(c) is PdfName { Value: "Print" })
                     || Entry(application, "OCGs") is not PdfArray groups)

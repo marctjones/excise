@@ -145,7 +145,7 @@ public static partial class CarrierTextRecovery
                 foreach (var a in annots)
                 {
                     if (doc.Resolve(a) is not PdfDictionary annot) continue;
-                    var subtype = annot.GetNameOrNull("Subtype");
+                    var subtype = annot.ResolveName(doc, "Subtype");
                     if (subtype == "Redact" && RectOf(doc, annot) is { } redactRect)
                         pageMarks.Add(redactRect);
                     if (!IsViewable(doc, annot)) continue;

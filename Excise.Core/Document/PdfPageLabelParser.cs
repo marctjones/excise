@@ -20,7 +20,7 @@ internal static class PdfPageLabelParser
         foreach (var (key, value) in PdfNumberTree.Enumerate(doc, doc.Catalog.GetOptional("PageLabels")))
         {
             if (TryGetInteger(key, out var pageIndex) && doc.Resolve(value) is PdfDictionary labelDict)
-                result[pageIndex] = ParseLabelDict(labelDict);
+                result[pageIndex] = ParseLabelDict(doc, labelDict);
         }
         return new SortedList<int, PdfPageLabel>(result);
     }
@@ -29,16 +29,11 @@ internal static class PdfPageLabelParser
     /// Parse a single label dictionary.
     /// May contain /S (style), /P (prefix), /St (start number).
     /// </summary>
-    private static PdfPageLabel ParseLabelDict(PdfDictionary dict)
+    private static PdfPageLabel ParseLabelDict(PdfDocument doc, PdfDictionary dict)
     {
-        var style = dict.GetNameOrNull("S");
-        var prefix = dict.GetStringOrNull("P");
-        var startNum = 1;
-
-        if (dict.GetOptional("St") is PdfInteger stInt)
-            startNum = (int)stInt.Value;
-        else if (dict.GetOptional("St") is PdfReal stReal)
-            startNum = (int)stReal.Value;
+        var style = dict.ResolveName(doc, "S");
+        var prefix = dict.ResolveString(doc, "P");
+        var startNum = dict.ResolveInt(doc, "St", 1);
 
         var labelStyle = style switch
         {

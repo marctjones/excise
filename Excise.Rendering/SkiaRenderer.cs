@@ -240,7 +240,7 @@ public partial class SkiaRenderer
         if (document.Resolve(groupObject) is not PdfDictionary group)
             return false;
 
-        if (!string.Equals(group.GetNameOrNull("S"), "Transparency", StringComparison.Ordinal))
+        if (!string.Equals(group.ResolveName(document, "S"), "Transparency", StringComparison.Ordinal))
             return false;
 
         var colorSpaceObject = group.GetOptional("CS");
@@ -397,6 +397,7 @@ internal partial class RenderContext : IDisposable
 
     internal PageCanvas DrawCanvas => _canvas;
     internal RenderOptions DrawOptions => _options;
+    internal PdfDocument Document => _page.Document;
     internal Fonts.ResolvedRenderFont? DrawFont => CurrentFont;
     internal bool InTextBlock => _inTextBlock;
     internal bool DrawTextMarksPage => !IsOptionalContentSuppressed && !_type3ClipOnlyPass;
@@ -542,7 +543,7 @@ internal partial class RenderContext : IDisposable
             _canvas, page.Document, options, resourceScope, _resources, cancellationToken);
         _imageColorSpaces = new ImageColorSpaces(page.Document, ResolveColorSpace);
         _jpxImages = new JpxImages(page.Document, options, resourceScope, _imageColorSpaces, cancellationToken);
-        _softMasks = new SoftMaskDecoder(options, resourceScope, cancellationToken);
+        _softMasks = new SoftMaskDecoder(_page.Document, options, resourceScope, cancellationToken);
         _images = new ImagePainter(
             _canvas, page.Document, options, resourceScope, _imageColorSpaces,
             new ImageDecoder(page.Document, options, resourceScope, _imageColorSpaces, _jpxImages, cancellationToken),
@@ -1205,7 +1206,7 @@ internal partial class RenderContext : IDisposable
         if (resolvedSoftMask is Excise.Core.Primitives.PdfDictionary softMaskDictionary)
         {
             maskDictionary = softMaskDictionary;
-            var smaskMode = softMaskDictionary.GetNameOrNull("S");
+            var smaskMode = softMaskDictionary.ResolveName(_page.Document, "S");
             if (string.Equals(smaskMode, "None", StringComparison.Ordinal))
                 return SoftMaskResolution.Disabled;
 
@@ -1297,7 +1298,7 @@ internal partial class RenderContext : IDisposable
         // transparent backdrop); only a /Luminosity mask needs the luma
         // conversion (#2172).
         var isAlphaMask = IsAlphaSoftMask(maskDictionary) &&
-            string.Equals(maskStream.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal);
+            string.Equals(maskStream.ResolveName(_page.Document, "Subtype"), "Form", StringComparison.Ordinal);
         var maskBitmap = _softMaskReuse.AcquireSoftMaskBitmap(
             maskKey,
             () =>

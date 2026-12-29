@@ -89,7 +89,7 @@ internal static class PdfSignaturePictures
             var signatures = page.GetAnnotations().Where(IsSignaturePicture).ToList();
             const int notShown = (int)(PdfAnnotationFlags.Hidden | PdfAnnotationFlags.NoView);
             AcroFormFlattener.StampWidgetAppearances(document, page, signatures
-                .Where(a => (a.RawDictionary.GetInt("F", 0) & notShown) == 0)
+                .Where(a => (a.RawDictionary.ResolveInt(document, "F", 0) & notShown) == 0)
                 .Select(a => a.RawDictionary)
                 .ToList());
             foreach (var signature in signatures)
@@ -110,26 +110,26 @@ internal static class PdfSignaturePictures
             || Resolve<PdfStream>(document, xobjects, "Im0") is not { } image)
             return null;
 
-        var width = image.GetInt("Width", 0);
-        var height = image.GetInt("Height", 0);
-        if (width <= 0 || height <= 0 || Samples(image, width, height, "DeviceRGB", 3) is not { } rgb)
+        var width = image.ResolveInt(document, "Width", 0);
+        var height = image.ResolveInt(document, "Height", 0);
+        if (width <= 0 || height <= 0 || Samples(document, image, width, height, "DeviceRGB", 3) is not { } rgb)
             return null;
         byte[]? alpha = null;
         if (Resolve<PdfStream>(document, image, "SMask") is { } mask
-            && (alpha = Samples(mask, width, height, "DeviceGray", 1)) == null)
+            && (alpha = Samples(document, mask, width, height, "DeviceGray", 1)) == null)
             return null;
 
         var matrix = Resolve<PdfArray>(document, appearance, "Matrix");
         var uprightAt = matrix == null
             ? 0
             : Turned.FirstOrDefault(r => MatrixFor(r)!.Select((v, i) => (v, i))
-                .All(p => p.i < matrix.Count && Math.Abs(matrix.GetNumber(p.i) - p.v) < 1e-6), -1);
+                .All(p => p.i < matrix.Count && Math.Abs(matrix.NumberAt(p.i, document, double.NaN) - p.v) < 1e-6), -1);
         return uprightAt < 0 ? null : new Picture(rgb, alpha, width, height, uprightAt);
     }
 
-    private static byte[]? Samples(PdfStream image, int width, int height, string colorSpace, int components) =>
-        image.GetNameOrNull("ColorSpace") == colorSpace
-        && image.GetInt("BitsPerComponent", 0) == 8
+    private static byte[]? Samples(PdfDocument document, PdfStream image, int width, int height, string colorSpace, int components) =>
+        image.ResolveName(document, "ColorSpace") == colorSpace
+        && image.ResolveInt(document, "BitsPerComponent", 0) == 8
         && image.DecodedDataOrEmpty is { } data
         && data.LongLength == (long)width * height * components
             ? data

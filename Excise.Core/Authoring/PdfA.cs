@@ -125,7 +125,7 @@ internal static class PdfAWriter
                 foreach (var annotObj in annots)
                 {
                     if (document.Resolve(annotObj) is not PdfDictionary annot) continue;
-                    if (IsWidget(annot))
+                    if (IsWidget(document, annot))
                         StripAllActions(annot, visited);
                     else
                         StripForbiddenActionTypes(document, annot);
@@ -134,7 +134,8 @@ internal static class PdfAWriter
         }
     }
 
-    private static bool IsWidget(PdfDictionary dict) => dict.GetNameOrNull("Subtype") == "Widget";
+    private static bool IsWidget(PdfDocument document, PdfDictionary dict) =>
+        dict.ResolveName(document, "Subtype") == "Widget";
 
     /// <summary>
     /// A field or widget dictionary: <c>/AA</c> and <c>/A</c> both go, whatever
@@ -203,11 +204,11 @@ internal static class PdfAWriter
         if (depth > 32) return true;
         if (document.Resolve(action) is not PdfDictionary dict) return false;
 
-        var type = dict.GetNameOrNull("S");
+        var type = dict.ResolveName(document, "S");
         if (type == null || !AllowedActionTypes.Contains(type)) return true;
         if (type == "Named")
         {
-            var named = dict.GetNameOrNull("N");
+            var named = dict.ResolveName(document, "N");
             if (named == null || !AllowedNamedActions.Contains(named)) return true;
         }
 
@@ -245,13 +246,13 @@ internal static class PdfAWriter
     private static void WriteXmp(PdfDocument document, PdfAConformance conformance, bool declarePdfUa)
     {
         var part = conformance == PdfAConformance.PdfA1B ? 1 : 2;
-        var title = XmlEscape(document.Info?.GetStringOrNull("Title") ?? document.Title ?? string.Empty);
-        var producer = XmlEscape(document.Info?.GetStringOrNull("Producer") ?? "excise");
-        var creator = XmlEscape(document.Info?.GetStringOrNull("Creator") ?? string.Empty);
+        var title = XmlEscape(document.Info?.ResolveString(document, "Title") ?? document.Title ?? string.Empty);
+        var producer = XmlEscape(document.Info?.ResolveString(document, "Producer") ?? "excise");
+        var creator = XmlEscape(document.Info?.ResolveString(document, "Creator") ?? string.Empty);
         // ISO 19005-1 6.7.3: what the Info dictionary says, the XMP says too.
-        var author = XmlEscape(document.Info?.GetStringOrNull("Author") ?? string.Empty);
-        var subject = XmlEscape(document.Info?.GetStringOrNull("Subject") ?? string.Empty);
-        var keywords = XmlEscape(document.Info?.GetStringOrNull("Keywords") ?? string.Empty);
+        var author = XmlEscape(document.Info?.ResolveString(document, "Author") ?? string.Empty);
+        var subject = XmlEscape(document.Info?.ResolveString(document, "Subject") ?? string.Empty);
+        var keywords = XmlEscape(document.Info?.ResolveString(document, "Keywords") ?? string.Empty);
         var language = declarePdfUa ? XmlEscape(document.Language ?? string.Empty) : string.Empty;
 
         var sb = new StringBuilder();

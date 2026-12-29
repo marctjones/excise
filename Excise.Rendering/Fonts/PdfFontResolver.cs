@@ -9,8 +9,8 @@ internal static class PdfFontResolver
 {
     public static ResolvedPdfFont Resolve(string resourceName, PdfDictionary? fontDictionary, PdfDocument? document = null)
     {
-        var subtype = fontDictionary?.GetNameOrNull("Subtype") ?? string.Empty;
-        var baseFont = fontDictionary?.GetNameOrNull("BaseFont") ?? "Helvetica";
+        var subtype = fontDictionary?.ResolveName(document, "Subtype") ?? string.Empty;
+        var baseFont = fontDictionary?.ResolveName(document, "BaseFont") ?? "Helvetica";
         var encodingDictionary = fontDictionary != null
             ? ResolveAs<PdfDictionary>(document, fontDictionary.GetOptional("Encoding"))
             : null;
@@ -18,8 +18,8 @@ internal static class PdfFontResolver
         var simpleEncoding = isSimple
             ? SimpleFontEncoding.Build(document != null ? document.Resolve : static o => o, fontDictionary)
             : null;
-        var encodingName = fontDictionary?.GetNameOrNull("Encoding")
-                           ?? encodingDictionary?.GetNameOrNull("BaseEncoding")
+        var encodingName = fontDictionary?.ResolveName(document, "Encoding")
+                           ?? encodingDictionary?.ResolveName(document, "BaseEncoding")
                            ?? simpleEncoding?.BaseEncodingName
                            ?? "WinAnsiEncoding";
 
@@ -33,11 +33,11 @@ internal static class PdfFontResolver
             var widthsArray = ResolveAs<PdfArray>(document, fontDictionary.GetOptional("Widths"));
             if (widthsArray != null && widthsArray.Count > 0)
             {
-                firstChar = fontDictionary.GetInt("FirstChar", 0);
+                firstChar = fontDictionary.ResolveInt(document, "FirstChar", 0);
                 widths = new float[widthsArray.Count];
                 // As ContentStreamWalker.GetCharWidth, or ink leaves the place redaction puts it.
                 var undefined = ResolveAs<PdfDictionary>(document, fontDictionary.GetOptional("FontDescriptor"))
-                    ?.GetNumber("MissingWidth", 0) ?? 0;
+                    ?.ResolveNumber(document, "MissingWidth", 0) ?? 0;
                 for (var i = 0; i < widthsArray.Count; i++)
                     widths[i] = (float)widthsArray.NumberAt(i, document, undefined);
             }
@@ -54,7 +54,7 @@ internal static class PdfFontResolver
                 // embedded TrueType or CFF program gives advances are left to it,
                 // as the walker prefers them too (#1102, #1148).
                 var missing = ResolveAs<PdfDictionary>(document, fontDictionary.GetOptional("FontDescriptor"))
-                    ?.GetNumber("MissingWidth", 0) ?? 0;
+                    ?.ResolveNumber(document, "MissingWidth", 0) ?? 0;
                 firstChar = 0;
                 widths = new float[256];
                 for (var code = 0; code < 256; code++)
@@ -63,7 +63,7 @@ internal static class PdfFontResolver
 
             descriptor = ResolveAs<PdfDictionary>(document, fontDictionary.GetOptional("FontDescriptor"));
             if (descriptor != null)
-                missingWidth = (float)descriptor.GetNumber("MissingWidth", 0);
+                missingWidth = (float)descriptor.ResolveNumber(document, "MissingWidth", 0);
 
             toUnicodeMap = TryLoadToUnicodeMap(fontDictionary, document);
         }

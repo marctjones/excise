@@ -42,16 +42,16 @@ internal sealed class JpxImages(
             cancellationToken,
             ColorSpaceFromDictionary: colorSpaceObject != null,
             HeaderColour: colorSpaceObject == null ? GetJpxHeaderColour(imageStream, jpxData) : null,
-            DecodeArray: GetImageDecodeArray(imageStream),
+            DecodeArray: GetImageDecodeArray(document, imageStream),
             // Without /ColorSpace the component count is known only once the
             // decoder resolves the space, so it gets the whole key and takes
             // two entries per component.
             ColorKeyMask: TryGetColorKeyMask(
-                imageStream,
+                document, imageStream,
                 colorSpaceObject != null
                     ? colorSpace.Components
-                    : (imageStream.GetOptional("Mask") as PdfArray)?.Count / 2 ?? 0),
-            SMaskInData: imageStream.GetInt("SMaskInData", 0),
+                    : imageStream.ResolveArray(document, "Mask")?.Count / 2 ?? 0),
+            SMaskInData: imageStream.ResolveInt(document, "SMaskInData", 0),
             CacheOwner: options.ReleaseDecodedImageSamples ? null : imageStream,
             CacheLookup: imageStream);
     }
@@ -76,8 +76,8 @@ internal sealed class JpxImages(
                 new HashSet<object>(ReferenceEqualityComparer.Instance), depth: 0);
             foreach (var image in images)
             {
-                var width = image.GetInt("Width", 0);
-                var height = image.GetInt("Height", 0);
+                var width = image.ResolveInt(document, "Width", 0);
+                var height = image.ResolveInt(document, "Height", 0);
                 resourceScope.StartJpxPrefetch(image, CreateJpxRequest(image, width, height, width, height));
             }
         }
@@ -114,14 +114,14 @@ internal sealed class JpxImages(
                 continue;
             }
 
-            switch (stream.GetNameOrNull("Subtype"))
+            switch (stream.ResolveName(document, "Subtype"))
             {
                 case "Image":
                     var filters = stream.Filters;
-                    var width = stream.GetInt("Width", 0);
-                    var height = stream.GetInt("Height", 0);
+                    var width = stream.ResolveInt(document, "Width", 0);
+                    var height = stream.ResolveInt(document, "Height", 0);
                     if (filters.Count > 0 && filters[^1] == "JPXDecode" &&
-                        !stream.GetBool("ImageMask") &&
+                        !stream.ResolveBool(document, "ImageMask") &&
                         width > 0 && height > 0 &&
                         (long)width * height <= JpxImageDecoder.FullResolutionMaxPixels)
                     {

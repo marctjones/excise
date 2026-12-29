@@ -39,7 +39,7 @@ internal static class UnreadTextAudit
         var pageContent = PageContentStreams(document);
         foreach (var stream in dictionaries.OfType<PdfStream>())
         {
-            if (stream.GetNameOrNull("Type") is "EmbeddedFile" or "ObjStm" or "XRef") continue;
+            if (stream.ResolveName(document, "Type") is "EmbeddedFile" or "ObjStm" or "XRef") continue;
             if (SwallowedObjects(stream, search) is { } swallowed) rows.Add(swallowed);
             if (!pageContent.Contains(stream) && UnusedContent(document, stream, search) is { } unused) rows.Add(unused);
         }
@@ -106,7 +106,7 @@ internal static class UnreadTextAudit
             if (font.ResolveStream(document, "ToUnicode") is not { } map || !seen.Add(map)) continue;
             GlyphUnicodeDecoder.ReadToUnicode(map, out var damaged);
             if (damaged)
-                yield return new CarrierResult($"font {font.GetNameOrNull("BaseFont") ?? "(unnamed)"}", false,
+                yield return new CarrierResult($"font {font.ResolveName(document, "BaseFont") ?? "(unnamed)"}", false,
                     "its /ToUnicode map is damaged, so text in this font may not have been fully read, and " +
                     "another program may read the term in it");
         }

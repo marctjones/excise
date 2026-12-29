@@ -27,9 +27,9 @@ internal sealed class MeshSampleReader
     {
         _document = document;
         _decode = entries.Array(stream, "Decode");
-        _bitsPerCoordinate = stream.GetInt("BitsPerCoordinate", 16);
-        _bitsPerComponent = stream.GetInt("BitsPerComponent", 8);
-        _bitsPerFlag = stream.GetInt("BitsPerFlag", 2);
+        _bitsPerCoordinate = stream.ResolveInt(document, "BitsPerCoordinate", 16);
+        _bitsPerComponent = stream.ResolveInt(document, "BitsPerComponent", 8);
+        _bitsPerFlag = stream.ResolveInt(document, "BitsPerFlag", 2);
         var function = stream.GetOptional("Function");
         _function = function != null ? document.Resolve(function) : null;
         _colorSpace = colorSpaces.Resolve(stream);

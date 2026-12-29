@@ -11,6 +11,7 @@ namespace Excise.Core.Document;
 public sealed class PdfField
 {
     private readonly PdfDocument _document;
+    internal PdfDocument Document => _document;
 
     /// <summary>
     /// The fully-qualified field name, formed by concatenating the /T entries
@@ -135,7 +136,7 @@ public sealed class PdfField
     {
         get
         {
-            var flags = (PdfAnnotationFlags)(WidgetDictionaries.Count > 0 ? WidgetDictionaries[0] : RawDictionary).GetInt("F", 0);
+            var flags = (PdfAnnotationFlags)(WidgetDictionaries.Count > 0 ? WidgetDictionaries[0] : RawDictionary).ResolveInt(_document, "F", 0);
             return (flags & (PdfAnnotationFlags.Hidden | PdfAnnotationFlags.NoView)) != 0;
         }
     }

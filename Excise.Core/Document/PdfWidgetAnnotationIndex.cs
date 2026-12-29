@@ -66,7 +66,7 @@ internal static class PdfWidgetAnnotationIndex
         foreach (var entry in annots)
         {
             if (reads.Resolve(entry) is not PdfDictionary d) continue;
-            if (d.GetNameOrNull("Subtype") == "Widget")
+            if (d.ResolveName(reads.Document, "Subtype") == "Widget")
                 yield return d;
         }
     }

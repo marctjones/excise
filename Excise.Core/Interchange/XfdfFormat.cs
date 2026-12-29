@@ -322,14 +322,14 @@ internal static class XfdfFormat
             Set(attribute, Text(key));
         foreach (var (attribute, key) in NumberAttributes)
             if (from.ContainsKey(key))
-                Set(attribute, Format(from.GetNumber(key, 0)));
+                Set(attribute, Format(from.ResolveNumber(objects, key, 0)));
         foreach (var (attribute, key, _) in NumberListAttributes)
             if (List(from, key) is { } numbers)
                 Set(attribute, Format(numbers));
         foreach (var (attribute, key) in new[] { ("color", "C"), ("interior-color", "IC") })
             if (List(from, key) is { } colour)
                 Set(attribute, Hex(colour));
-        var flags = from.GetInt("F", 0);
+        var flags = from.ResolveInt(objects, "F", 0);
         if (flags != 0)
             Set("flags", string.Join(',', Flags.Where((_, bit) => (flags & 1 << bit) != 0)));
         if (Text("IRT") is { } answered)
@@ -342,18 +342,18 @@ internal static class XfdfFormat
         Set("icon", Name("Name"));
 
         var border = Entry(from, "BS") as PdfDictionary;
-        var width = border?.GetNumber("W", 1) ?? (List(from, "Border") is { Length: >= 3 } old ? old[2] : null);
+        var width = border?.ResolveNumber(objects, "W", 1) ?? (List(from, "Border") is { Length: >= 3 } old ? old[2] : null);
         if (width is { } points)
             Set("width", Format(points));
-        if (Entry(from, "BE") is PdfDictionary effect && effect.GetNameOrNull("S") == "C")
+        if (Entry(from, "BE") is PdfDictionary effect && effect.ResolveName(objects, "S") == "C")
         {
             Set("style", "cloudy");
-            Set("intensity", Format(effect.GetNumber("I", 0)));
+            Set("intensity", Format(effect.ResolveNumber(objects, "I", 0)));
         }
         else if (border != null)
         {
-            Set("style", BorderStyles.FirstOrDefault(s => s.Style == border.GetNameOrNull("S")).Name ?? "solid");
-            if (border.GetNameOrNull("S") == "D")
+            Set("style", BorderStyles.FirstOrDefault(s => s.Style == border.ResolveName(objects, "S")).Name ?? "solid");
+            if (border.ResolveName(objects, "S") == "D")
                 Set("dashes", Format(List(border, "D") ?? [3]));
         }
 
@@ -371,7 +371,7 @@ internal static class XfdfFormat
         {
             Set("head", Name("LE"));
         }
-        if (from.GetBool("Cap"))
+        if (from.ResolveBool(objects, "Cap"))
         {
             Set("caption", "yes");
             Set("caption-style", Name("CP"));
@@ -382,7 +382,7 @@ internal static class XfdfFormat
             }
         }
         if (subtype == "FreeText")
-            Set("justification", from.GetInt("Q", 0) switch { 1 => "centered", 2 => "right", _ => "left" });
+            Set("justification", from.ResolveInt(objects, "Q", 0) switch { 1 => "centered", 2 => "right", _ => "left" });
         if (Name("Sy") == "P")
             Set("symbol", "paragraph");
 

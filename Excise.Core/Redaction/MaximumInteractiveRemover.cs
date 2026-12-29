@@ -32,7 +32,7 @@ internal static class MaximumInteractiveRemover
 
         bool Goes(PdfDictionary annot)
         {
-            var subtype = annot.GetNameOrNull("Subtype");
+            var subtype = annot.ResolveName(document, "Subtype");
             var isLink = removeLinks && subtype == "Link";
             if (!isLink && !(removeMarkup && subtype != null && HiddenAnnotationRemover.MarkupSubtypes.Contains(subtype)))
                 return false;
@@ -100,7 +100,7 @@ internal static class MaximumInteractiveRemover
         int signatures = 0, unpainted = 0;
         foreach (var page in RedactionObjectGraph.SafePages(document))
         {
-            foreach (var widget in PageAnnotations.Remove(document, page, annot => annot.GetNameOrNull("Subtype") == "Widget"))
+            foreach (var widget in PageAnnotations.Remove(document, page, annot => annot.ResolveName(document, "Subtype") == "Widget"))
             {
                 if (FieldTree.TypeOf(o => RedactionObjectGraph.Resolve(document, o), widget) == "Sig") signatures++;
                 else unpainted++;

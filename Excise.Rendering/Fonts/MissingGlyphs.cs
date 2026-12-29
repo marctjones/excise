@@ -1,4 +1,5 @@
 using System.Text;
+using Excise.Core.Document;
 using Excise.Core.Fonts;
 using SkiaSharp;
 
@@ -11,7 +12,7 @@ namespace Excise.Rendering.Fonts;
 internal static class MissingGlyphs
 {
     /// <summary>Text in a font of one byte a character.</summary>
-    internal static void Report(ICollection<string>? sink, ResolvedRenderFont font, string text, SKFont drawnWith)
+    internal static void Report(ICollection<string>? sink, PdfDocument document, ResolvedRenderFont font, string text, SKFont drawnWith)
     {
         if (sink == null || font.HasEmbeddedProgram)
             return;
@@ -19,7 +20,7 @@ internal static class MissingGlyphs
         {
             if (IsSeen(rune) && drawnWith.GetGlyph(rune.Value) == 0)
             {
-                Add(sink, font);
+                Add(sink, document, font);
                 return;
             }
         }
@@ -28,6 +29,7 @@ internal static class MissingGlyphs
     /// <summary>Text in a composite font. A code whose character is not known says nothing about the font.</summary>
     internal static void Report(
         ICollection<string>? sink,
+        PdfDocument document,
         ResolvedRenderFont font,
         int[] cids,
         IReadOnlyList<(int Code, int Cid, int ByteLength)>? decoded,
@@ -41,7 +43,7 @@ internal static class MissingGlyphs
                 && decoder.Decode(decoded != null ? decoded[i].Code : cids[i], cids[i], font.SubstituteOrderingMap) is { Length: > 0 } text
                 && Rune.TryGetRuneAt(text, 0, out var rune) && IsSeen(rune))
             {
-                Add(sink, font);
+                Add(sink, document, font);
                 return;
             }
         }
@@ -51,10 +53,10 @@ internal static class MissingGlyphs
         !Rune.IsWhiteSpace(rune) && !Rune.IsControl(rune) && rune != Rune.ReplacementChar
         && Rune.GetUnicodeCategory(rune) != System.Globalization.UnicodeCategory.Format;
 
-    private static void Add(ICollection<string> sink, ResolvedRenderFont font)
+    private static void Add(ICollection<string> sink, PdfDocument document, ResolvedRenderFont font)
     {
         // Not Pdf.BaseFont, which gives a font without a name Helvetica's.
-        var name = SubstituteTypefaces.StripSubsetPrefix(font.Dictionary?.GetNameOrNull("BaseFont") ?? "");
+        var name = SubstituteTypefaces.StripSubsetPrefix(font.Dictionary?.ResolveName(document, "BaseFont") ?? "");
         if (name.Length > 0 && !sink.Contains(name))
             sink.Add(name);
     }
