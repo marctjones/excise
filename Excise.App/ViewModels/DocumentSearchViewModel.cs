@@ -232,7 +232,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     }
 
     // Per-page index of the current SearchMatches, rebuilt whenever the
-    // collection is reassigned. UpdateSearchHighlights runs on every page
+    // collection is reassigned. GetPageSearchHighlights runs on every page
     // navigation; a linear SearchMatches.Where(m => m.PageIndex == ...) scan
     // there is O(total matches) per page flip, which grows with document size
     // (a dense search on a large book — thousands of matches — turns each page
@@ -712,39 +712,10 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
             _host.CurrentPageIndex = match.PageIndex;
         }
 
-        // Update search highlights for the current page
-        UpdateSearchHighlights();
         SearchMatchRevealRequested?.Invoke(this, FirstLineArea(match));
 
         _logger.LogInformation("Navigated to match on page {PageIndex}: '{Text}'",
             match.PageIndex + 1, match.MatchedText);
-    }
-
-    /// <summary>
-    /// Update search highlight rectangles for the current page.
-    /// Updates current-page search highlights in PDF content coordinates.
-    /// </summary>
-    public void UpdateSearchHighlights()
-    {
-        _uiThread.Post(() =>
-        {
-            _host.CurrentPageSearchHighlights.Clear();
-
-            if (SearchMatches.Count == 0 || !_host.HasDocumentService)
-                return;
-
-            // Get matches for current page from the per-page index (#601):
-            // O(matches on this page) rather than an O(total matches) scan on
-            // every page navigation.
-            if (!_matchesByPage.TryGetValue(_host.CurrentPageIndex, out var pageMatches) || pageMatches.Count == 0)
-                return;
-
-            foreach (var match in pageMatches)
-                AddMatchAreas(match, _host.CurrentPageSearchHighlights);
-
-            _logger.LogDebug("Updated {Count} search highlights for page {Page}",
-                _host.CurrentPageSearchHighlights.Count, _host.CurrentPageIndex + 1);
-        });
     }
 
     /// <summary>

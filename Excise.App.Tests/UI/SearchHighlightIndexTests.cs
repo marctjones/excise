@@ -12,7 +12,7 @@ namespace Excise.App.Tests.UI;
 
 /// <summary>
 /// Behaviour-preservation guard for the #601 per-page search-match index.
-/// UpdateSearchHighlights used to scan all SearchMatches on every page
+/// The search used to scan all SearchMatches on every page
 /// navigation (SearchMatches.Where(m => m.PageIndex == current)); it now reads
 /// a per-page index. These tests pin that the index returns EXACTLY the same
 /// matches, per page, that the linear scan would — the optimization must not

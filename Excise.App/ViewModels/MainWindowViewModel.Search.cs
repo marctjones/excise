@@ -140,7 +140,6 @@ internal partial class MainWindowViewModel : IDocumentSearchHost
     /// </summary>
     private void UseSelectionForFind() => SelectionFind.UseSelectionForFind();
     public void JumpToSearchMatch(SearchMatch match) => Search.JumpToSearchMatch(match);
-    public void UpdateSearchHighlights() => Search.UpdateSearchHighlights();
 
     internal long LastSearchWorkerElapsedMs => Search.LastSearchWorkerElapsedMs;
     internal long LastSearchUiQueueElapsedMs => Search.LastSearchUiQueueElapsedMs;
@@ -190,5 +189,4 @@ internal partial class MainWindowViewModel : IDocumentSearchHost
     PdfCoreDocument? IDocumentSearchHost.PdfCoreDocument => PdfCoreDocument;
     string IDocumentSearchHost.CurrentFilePath => Document.WorkingPath;
     bool IDocumentSearchHost.HasDocumentService => _documentService != null;
-    ObservableCollection<PdfPageRect> IDocumentSearchHost.CurrentPageSearchHighlights => CurrentPageSearchHighlights;
 }

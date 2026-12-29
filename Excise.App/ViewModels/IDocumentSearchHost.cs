@@ -21,5 +21,4 @@ internal interface IDocumentSearchHost
     PdfCoreDocument? PdfCoreDocument { get; }
     string CurrentFilePath { get; }
     bool HasDocumentService { get; }
-    ObservableCollection<PdfPageRect> CurrentPageSearchHighlights { get; }
 }

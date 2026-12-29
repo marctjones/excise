@@ -114,8 +114,7 @@ public class SearchHighlightOverlayTests : IDisposable
 
         // Poll for the VM's debounced (~300 ms) walk of the document, then for the
         // highlight-overlay update that follows it:
-        //   VM.UpdateSearchHighlights → CurrentPageSearchHighlights.Add →
-        //   MainWindow.OnSearchHighlightsChanged →
+        //   Search.SearchHighlightsChanged → ViewerConnection.UpdateMarks →
         //   PdfViewerControl.SetCurrentPageSearchHighlights → SearchHighlightLayer.Highlights.
         // A timeout is not swallowed: the assertions below fail on whatever is missing.
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
@@ -129,15 +128,15 @@ public class SearchHighlightOverlayTests : IDisposable
             await Task.Delay(50);
 
         vm.SearchMatches.Should().HaveCount(8, "'Page' occurs twice on each of the 4 pages");
-        vm.CurrentPageSearchHighlights.Should().HaveCount(2,
-            "the VM computes highlights for the current page only: 'Page 1 Content' and 'Secret on Page 1'");
+        vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Should().HaveCount(2,
+            "the search gives highlights page by page: 'Page 1 Content' and 'Secret on Page 1'");
 
         var rectangleChildren = searchLayer!.Highlights.ToList();
         _out.WriteLine($"SearchHighlightsLayer has {rectangleChildren.Count} highlights");
-        rectangleChildren.Should().HaveCount(vm.CurrentPageSearchHighlights.Count,
+        rectangleChildren.Should().HaveCount(vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Count,
             "every VM highlight should map to one highlight in the layer — " +
             "if the VM has highlights but the Canvas is empty, the View glue " +
-            "(MainWindow.OnSearchHighlightsChanged → SetCurrentPageSearchHighlights) is broken");
+            "(ViewerConnection → SetCurrentPageSearchHighlights) is broken");
 
         // Position: the bitmap area bound (pre-fix, at DPI 150, highlights were ~25%
         // outside the bitmap on the right) AND the place the words were drawn. Both
