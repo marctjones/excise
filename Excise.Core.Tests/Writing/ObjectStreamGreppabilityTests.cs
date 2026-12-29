@@ -151,27 +151,6 @@ public class ObjectStreamGreppabilityTests
         for (var i = 0; i < 30; i++)
             objects.Add($"<< /PadKey{i} /PadValue{i} /Note (padding object {i}) >>");
 
-        return Assemble(objects);
-    }
-
-    /// <summary>Assemble literal object bodies into a PDF with a classic xref table.</summary>
-    private static byte[] Assemble(List<string> objects)
-    {
-        var sb = new StringBuilder();
-        sb.Append("%PDF-1.5\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets.Add(Encoding.Latin1.GetByteCount(sb.ToString()));
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-
-        var xrefOffset = Encoding.Latin1.GetByteCount(sb.ToString());
-        sb.Append($"xref\n0 {objects.Count + 1}\n");
-        sb.Append("0000000000 65535 f \n");
-        foreach (var off in offsets) sb.Append($"{off:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R >>\n"
-            + $"startxref\n{xrefOffset}\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects, version: "1.5");
     }
 }

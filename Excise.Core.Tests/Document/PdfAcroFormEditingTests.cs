@@ -20,144 +20,37 @@ public class PdfAcroFormEditingTests
     /// </summary>
     private static byte[] MakePdfWithEditableForm()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine(@"<<
-            /Type /Catalog
-            /Pages 2 0 R
-            /AcroForm << /Fields [5 0 R 6 0 R 7 0 R 8 0 R] /NeedsAppearances false >>
-        >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine(@"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]
-            /Contents 4 0 R /Annots [5 0 R 6 0 R 7 0 R 8 0 R] >>");
-        sb.AppendLine("endobj");
-
-        long contentPos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        // 5 — text field
-        long o5 = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine(@"<< /Type /Annot /Subtype /Widget /FT /Tx /T (Name)
-            /V (Alice) /DV (Anon) /Ff 0 /Rect [72 720 300 760] /P 3 0 R >>");
-        sb.AppendLine("endobj");
-
-        // 6 — button field
-        long o6 = sb.Length;
-        sb.AppendLine("6 0 obj");
-        sb.AppendLine(@"<< /Type /Annot /Subtype /Widget /FT /Btn /T (Accept)
-            /V /Yes /AS /Yes /Ff 0 /Rect [72 680 100 700] /P 3 0 R >>");
-        sb.AppendLine("endobj");
-
-        // 7 — choice field
-        long o7 = sb.Length;
-        sb.AppendLine("7 0 obj");
-        sb.AppendLine(@"<< /Type /Annot /Subtype /Widget /FT /Ch /T (Country)
-            /V (US) /Opt [(US) (UK) (FR)] /Ff 0 /Rect [72 660 200 680] /P 3 0 R >>");
-        sb.AppendLine("endobj");
-
-        // 8 — read-only text field (Ff bit 0 = 1)
-        long o8 = sb.Length;
-        sb.AppendLine("8 0 obj");
-        sb.AppendLine(@"<< /Type /Annot /Subtype /Widget /FT /Tx /T (Locked)
-            /V (immutable) /Ff 1 /Rect [72 640 200 660] /P 3 0 R >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 9");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
-        sb.AppendLine($"{contentPos:D10} 00000 n ");
-        sb.AppendLine($"{o5:D10} 00000 n ");
-        sb.AppendLine($"{o6:D10} 00000 n ");
-        sb.AppendLine($"{o7:D10} 00000 n ");
-        sb.AppendLine($"{o8:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 9 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R 6 0 R 7 0 R 8 0 R] "
+                + "/NeedsAppearances false >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+                + "/Annots [5 0 R 6 0 R 7 0 R 8 0 R] >>",
+            RawPdf.Stream(""),
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Name) /V (Alice) /DV (Anon) /Ff 0 "
+                + "/Rect [72 720 300 760] /P 3 0 R >>",
+            "<< /Type /Annot /Subtype /Widget /FT /Btn /T (Accept) /V /Yes /AS /Yes /Ff 0 "
+                + "/Rect [72 680 100 700] /P 3 0 R >>",
+            "<< /Type /Annot /Subtype /Widget /FT /Ch /T (Country) /V (US) /Opt [(US) (UK) (FR)] /Ff 0 "
+                + "/Rect [72 660 200 680] /P 3 0 R >>",
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Locked) /V (immutable) /Ff 1 "
+                + "/Rect [72 640 200 660] /P 3 0 R >>",
+        ]);
     }
 
     private static byte[] MakePdfWithRadioForm()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [6 0 R 7 0 R] >>");
-        sb.AppendLine("endobj");
-
-        long contentPos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-
-        long fieldPos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /FT /Btn /Ff 32768 /T (Choice) /V /Choice2 /Kids [6 0 R 7 0 R] >>");
-        sb.AppendLine("endobj");
-
-        long widget1Pos = sb.Length;
-        sb.AppendLine("6 0 obj");
-        sb.AppendLine("<< /Type /Annot /Subtype /Widget /Parent 5 0 R /Rect [72 700 92 720] /P 3 0 R /AS /Off /AP << /N << /Choice1 <<>> /Off <<>> >> >> >>");
-        sb.AppendLine("endobj");
-
-        long widget2Pos = sb.Length;
-        sb.AppendLine("7 0 obj");
-        sb.AppendLine("<< /Type /Annot /Subtype /Widget /Parent 5 0 R /Rect [72 660 92 680] /P 3 0 R /AS /Choice2 /AP << /N << /Choice2 <<>> /Off <<>> >> >> >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 8");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
-        sb.AppendLine($"{contentPos:D10} 00000 n ");
-        sb.AppendLine($"{fieldPos:D10} 00000 n ");
-        sb.AppendLine($"{widget1Pos:D10} 00000 n ");
-        sb.AppendLine($"{widget2Pos:D10} 00000 n ");
-        sb.AppendLine("trailer << /Size 8 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [6 0 R 7 0 R] >>",
+            RawPdf.Stream(""),
+            "<< /FT /Btn /Ff 32768 /T (Choice) /V /Choice2 /Kids [6 0 R 7 0 R] >>",
+            "<< /Type /Annot /Subtype /Widget /Parent 5 0 R /Rect [72 700 92 720] /P 3 0 R /AS /Off /AP << "
+                + "/N << /Choice1 <<>> /Off <<>> >> >> >>",
+            "<< /Type /Annot /Subtype /Widget /Parent 5 0 R /Rect [72 660 92 680] /P 3 0 R /AS /Choice2 "
+                + "/AP << /N << /Choice2 <<>> /Off <<>> >> >> >>",
+        ]);
     }
 
     // ─── PdfField.SetValue ──────────────────────────────────────────────────
@@ -493,33 +386,11 @@ public class PdfAcroFormEditingTests
     public void FlattenAcroForm_NoForm_IsNoOp()
     {
         // Build a minimal PDF without an AcroForm.
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        long o1 = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-        long o2 = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-        long o3 = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-        long xref = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 4");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{o1:D10} 00000 n ");
-        sb.AppendLine($"{o2:D10} 00000 n ");
-        sb.AppendLine($"{o3:D10} 00000 n ");
-        sb.AppendLine("trailer << /Size 4 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xref.ToString());
-        sb.AppendLine("%%EOF");
-
-        using var doc = PdfDocument.Open(Encoding.Latin1.GetBytes(sb.ToString()));
+        using var doc = PdfDocument.Open(RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        ]));
         var act = doc.FlattenAcroForm;
         act.Should().NotThrow();
     }

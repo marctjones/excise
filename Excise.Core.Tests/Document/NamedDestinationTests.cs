@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -370,53 +369,12 @@ public class NamedDestinationTests
     /// </summary>
     private static byte[] MakePdfWithNamedDestinations(string? destsDict)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine($@"<<
-            /Type /Catalog
-            /Pages 2 0 R
-            {(destsDict ?? string.Empty)}
-        >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>");
-        sb.AppendLine("endobj");
-
-        long page1Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long page2Pos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long page3Pos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{page1Pos:D10} 00000 n ");
-        sb.AppendLine($"{page2Pos:D10} 00000 n ");
-        sb.AppendLine($"{page3Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine($@"<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            $"<< /Type /Catalog /Pages 2 0 R {destsDict ?? string.Empty} >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        ]);
     }
 }

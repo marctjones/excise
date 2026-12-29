@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.ReferenceTools;
@@ -243,13 +242,11 @@ public sealed class PatternStrokeOracleTests
     /// </summary>
     private static byte[] BuildPdf(string content)
     {
-        static string Stream(string dict, string body) => $"<< {dict} /Length {body.Length} >>\nstream\n{body}\nendstream";
         const string redToBlue = "/FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [0 0 1] /N 1";
 
         const string formResources =
             "/Resources << /Pattern << /PForm 14 0 R >> >>";
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R /Resources << " +
@@ -258,38 +255,19 @@ public sealed class PatternStrokeOracleTests
             "/ExtGState << /GA << /CA 0.5 >> /GM << /SMask << /Type /Mask /S /Luminosity /G 8 0 R >> >> >> " +
             "/XObject << /FmStroke 9 0 R /FmFill 10 0 R /FmPaint 11 0 R >> " +
             "/Font << /Helv << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >>",
-            Stream("", content),
+            RawPdf.Stream(content),
             $"<< /Type /Pattern /PatternType 2 /Shading << /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 200 0] /Extend [true true] /Function << {redToBlue} >> >> >>",
-            Stream("/Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << >>",
-                "0 0.6 0 rg 0 0 10 10 re f"),
-            Stream("/Type /Pattern /PatternType 1 /PaintType 2 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 /Resources << >>",
-                "0 0 10 10 re f"),
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency /CS /DeviceGray >>",
-                "0.5 g 0 0 200 100 re f"),
-            Stream($"/Type /XObject /Subtype /Form /BBox [0 0 400 200] {formResources}",
-                "/Pattern CS /PForm SCN 40 w 0 100 m 400 100 l S"),
-            Stream($"/Type /XObject /Subtype /Form /BBox [0 0 400 200] {formResources}",
-                "/Pattern cs /PForm scn 0 80 400 40 re f"),
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 400 200]",
-                "40 w 0 100 m 400 100 l S 0 0 400 60 re f"),
+            RawPdf.Stream("0 0.6 0 rg 0 0 10 10 re f", "/Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 "
+                + "/Resources << >>"),
+            RawPdf.Stream("0 0 10 10 re f", "/Type /Pattern /PatternType 1 /PaintType 2 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 "
+                + "/Resources << >>"),
+            RawPdf.Stream("0.5 g 0 0 200 100 re f", "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency /CS /DeviceGray >>"),
+            RawPdf.Stream("/Pattern CS /PForm SCN 40 w 0 100 m 400 100 l S", $"/Type /XObject /Subtype /Form /BBox [0 0 400 200] {formResources}"),
+            RawPdf.Stream("/Pattern cs /PForm scn 0 80 400 40 re f", $"/Type /XObject /Subtype /Form /BBox [0 0 400 200] {formResources}"),
+            RawPdf.Stream("40 w 0 100 m 400 100 l S 0 0 400 60 re f", "/Type /XObject /Subtype /Form /BBox [0 0 400 200]"),
             "null",
             "null",
-            $"<< /Type /Pattern /PatternType 2 /Shading << /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 400 0] /Extend [true true] /Function << {redToBlue} >> >> >>",
-        };
-
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new long[objects.Length + 1];
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets[i + 1] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= objects.Length; i++)
-            sb.Append($"{offsets[i]:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Root 1 0 R /Size {objects.Length + 1} >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+            $"<< /Type /Pattern /PatternType 2 /Shading << /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 400 0] /Extend [true true] /Function << {redToBlue} >> >> >>"
+        ]);
     }
 }

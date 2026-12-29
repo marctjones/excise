@@ -166,58 +166,18 @@ public class RtlRedactionDifferentialTests : IDisposable
             $"{logicalScalars.Length} beginbfchar\n{bfchars}endbfchar\n" +
             "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend";
 
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, Encoding.Latin1, leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.7");
-        writer.Flush();
-
-        var offsets = new long[7];
-
-        offsets[1] = Flush(writer, ms);
-        writer.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-
-        offsets[2] = Flush(writer, ms);
-        writer.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-
-        offsets[3] = Flush(writer, ms);
-        writer.WriteLine("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                         "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>\nendobj");
-
-        offsets[4] = Flush(writer, ms);
-        writer.WriteLine($"4 0 obj\n<< /Length {content.Length} >>\nstream");
-        writer.WriteLine(content);
-        writer.WriteLine("endstream\nendobj");
-
-        offsets[5] = Flush(writer, ms);
-        writer.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica " +
-                         "/FirstChar 32 /LastChar 127 /ToUnicode 6 0 R >>\nendobj");
-
-        offsets[6] = Flush(writer, ms);
-        writer.WriteLine($"6 0 obj\n<< /Length {cmap.Length} >>\nstream");
-        writer.WriteLine(cmap);
-        writer.WriteLine("endstream\nendobj");
-
-        long xrefPos = Flush(writer, ms);
-        writer.WriteLine("xref");
-        writer.WriteLine("0 7");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 6; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.WriteLine("trailer\n<< /Root 1 0 R /Size 7 >>\nstartxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> "
+                + "/Contents 4 0 R >>",
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 32 /LastChar 127 "
+                + "/ToUnicode 6 0 R >>",
+            RawPdf.Stream(cmap),
+        ]);
     }
 
-    private static long Flush(StreamWriter writer, MemoryStream ms)
-    {
-        writer.Flush();
-        return ms.Position;
-    }
 
     private static string Reverse(string s)
     {

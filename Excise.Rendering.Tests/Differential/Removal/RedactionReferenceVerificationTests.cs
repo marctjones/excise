@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -244,28 +243,18 @@ public class RedactionReferenceVerificationTests : IDisposable
             $"/Span <</MCID 0>> BDC BT /F1 28 Tf 72 700 Td ({Secret}) Tj ET EMC " +
             $"/Span <</MCID 1>> BDC BT /F1 28 Tf 72 500 Td ({Keep}) Tj ET EMC";
 
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        void Obj(string s) { offsets.Add(sb.Length); sb.Append(s); }
-
-        sb.Append("%PDF-1.7\n");
-        Obj("1 0 obj\n<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R /MarkInfo << /Marked true >> >>\nendobj\n");
-        Obj("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-        Obj("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-            "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R /StructParents 0 >>\nendobj\n");
-        Obj($"4 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n");
-        Obj("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
-        Obj("6 0 obj\n<< /Type /StructTreeRoot /K [7 0 R] >>\nendobj\n");
-        Obj("7 0 obj\n<< /Type /StructElem /S /Document /P 6 0 R /K [8 0 R 9 0 R] >>\nendobj\n");
-        Obj($"8 0 obj\n<< /Type /StructElem /S /Span /P 7 0 R /Pg 3 0 R /K 0 /ActualText ({Secret}) >>\nendobj\n");
-        Obj($"9 0 obj\n<< /Type /StructElem /S /Span /P 7 0 R /Pg 3 0 R /K 1 /ActualText ({Keep}) >>\nendobj\n");
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 10\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size 10 /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R /MarkInfo << /Marked true >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> "
+                + "/Contents 4 0 R /StructParents 0 >>",
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /StructTreeRoot /K [7 0 R] >>",
+            "<< /Type /StructElem /S /Document /P 6 0 R /K [8 0 R 9 0 R] >>",
+            $"<< /Type /StructElem /S /Span /P 7 0 R /Pg 3 0 R /K 0 /ActualText ({Secret}) >>",
+            $"<< /Type /StructElem /S /Span /P 7 0 R /Pg 3 0 R /K 1 /ActualText ({Keep}) >>",
+        ]);
     }
 
     public void Dispose()

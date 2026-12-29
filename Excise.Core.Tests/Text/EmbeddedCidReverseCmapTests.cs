@@ -1,6 +1,5 @@
 using System.IO;
 using System.Linq;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Fonts;
@@ -179,75 +178,31 @@ public class EmbeddedCidReverseCmapTests
         byte[]? cidToGidMap, string descendantSubtype = "CIDFontType2",
         string? fontFileSubtype = null)
     {
-        var ms = new MemoryStream();
-        var offsets = new long[11];
-        void Ascii(string s)
-        {
-            var b = Encoding.ASCII.GetBytes(s);
-            ms.Write(b, 0, b.Length);
-        }
-        void Obj(int n) => offsets[n] = ms.Length;
-
         var hex = string.Concat(codes.Select(c => c.ToString("X4")));
         var content = $"BT /F0 24 Tf 72 700 Td <{hex}> Tj ET";
+        List<string> objects =
+        [
+            "<</Type/Catalog/Pages 2 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F0 4 0 R>>>>/Contents 9 0 R>>",
+            "<</Type/Font/Subtype/Type0/BaseFont/Test/Encoding/Identity-H/DescendantFonts[5 0 "
+                + $"R]{(toUnicode != null ? "/ToUnicode 10 0 R" : "")}>>",
+            $"<</Type/Font/Subtype/{descendantSubtype}/BaseFont/Test/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement "
+                + $"0>>/FontDescriptor 6 0 R/DW 1000{(cidToGidMap != null ? "/CIDToGIDMap 8 0 R" : "")}>>",
+            "<</Type/FontDescriptor/FontName/Test/Flags 4/FontBBox[0 0 1000 1000]/ItalicAngle 0/Ascent "
+                + $"800/Descent -200/CapHeight 700/StemV 80/{fontFileKey} 7 0 R>>",
+            "<</Length "
+                + $"{fontFile.Length}{(fontFileKey == "FontFile2" ? $"/Length1 {fontFile.Length}" : "")}{(fontFileSubtype != null ? $"/Subtype/{fontFileSubtype}" : "")}>>\n"
+                + $"stream\n{RawPdf.Text(fontFile)}\nendstream",
+        ];
 
-        Ascii("%PDF-1.7\n");
-        Obj(1); Ascii("1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj\n");
-        Obj(2); Ascii("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-        Obj(3); Ascii("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]" +
-                      "/Resources<</Font<</F0 4 0 R>>>>/Contents 9 0 R>> endobj\n");
-
-        Obj(4);
-        Ascii("4 0 obj <</Type/Font/Subtype/Type0/BaseFont/Test" +
-              "/Encoding/Identity-H/DescendantFonts[5 0 R]" +
-              (toUnicode != null ? "/ToUnicode 10 0 R" : "") + ">> endobj\n");
-
-        Obj(5);
-        Ascii($"5 0 obj <</Type/Font/Subtype/{descendantSubtype}/BaseFont/Test" +
-              "/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>" +
-              "/FontDescriptor 6 0 R/DW 1000" +
-              (cidToGidMap != null ? "/CIDToGIDMap 8 0 R" : "") + ">> endobj\n");
-
-        Obj(6);
-        Ascii("6 0 obj <</Type/FontDescriptor/FontName/Test/Flags 4" +
-              "/FontBBox[0 0 1000 1000]/ItalicAngle 0/Ascent 800/Descent -200" +
-              $"/CapHeight 700/StemV 80/{fontFileKey} 7 0 R>> endobj\n");
-
-        Obj(7);
-        Ascii($"7 0 obj <</Length {fontFile.Length}" +
-              (fontFileKey == "FontFile2" ? $"/Length1 {fontFile.Length}" : "") +
-              (fontFileSubtype != null ? $"/Subtype/{fontFileSubtype}" : "") +
-              ">>\nstream\n");
-        ms.Write(fontFile, 0, fontFile.Length);
-        Ascii("\nendstream endobj\n");
-
-        if (cidToGidMap != null)
-        {
-            Obj(8);
-            Ascii($"8 0 obj <</Length {cidToGidMap.Length}>>\nstream\n");
-            ms.Write(cidToGidMap, 0, cidToGidMap.Length);
-            Ascii("\nendstream endobj\n");
-        }
-
-        Obj(9);
-        Ascii($"9 0 obj <</Length {content.Length}>>\nstream\n{content}\nendstream endobj\n");
+        objects.Add(cidToGidMap != null ? RawPdf.Stream(cidToGidMap) : "null");
+        objects.Add(RawPdf.Stream(content));
 
         if (toUnicode != null)
         {
-            Obj(10);
-            Ascii($"10 0 obj <</Length {toUnicode.Length}>>\nstream\n{toUnicode}\nendstream endobj\n");
+            objects.Add(RawPdf.Stream(toUnicode));
         }
-
-        var xref = ms.Length;
-        Ascii("xref\n0 11\n0000000000 65535 f \n");
-        for (int i = 1; i <= 10; i++)
-        {
-            if (offsets[i] == 0)
-                Ascii("0000000000 65535 f \n");
-            else
-                Ascii(offsets[i].ToString("D10") + " 00000 n \n");
-        }
-        Ascii($"trailer <</Size 11/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF\n");
-        return ms.ToArray();
+        return RawPdf.FromObjects(objects);
     }
 }

@@ -1,5 +1,4 @@
 using Excise.TestSupport;
-using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
 using Excise.Core.Document;
@@ -284,24 +283,14 @@ public class SkiaRasterisationRegisterTests
         var size = fixture.GetProperty("pageSize").GetInt32();
         var objects = new List<string>
         {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            $"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {size} {size}] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n",
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            $"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {size} {size}] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << >> >>",
+            RawPdf.Stream(content),
         };
 
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Count + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-
         var path = Path.Combine(Path.GetTempPath(), $"excise-1011-{Guid.NewGuid():N}.pdf");
-        File.WriteAllBytes(path, Encoding.ASCII.GetBytes(sb.ToString()));
+        File.WriteAllBytes(path, RawPdf.FromObjects(objects));
         return path;
     }
 

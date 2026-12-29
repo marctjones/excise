@@ -4,7 +4,6 @@ using Excise.ReferenceTools;
 using SkiaSharp;
 using System;
 using System.IO;
-using System.Text;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Renderer;
@@ -118,32 +117,15 @@ public class FunctionShadingType1Tests
     {
         var hex = Convert.ToHexString(Samples) + ">";
         var content = "q\n100 0 0 100 200 600 cm\n0 0 1 1 re W n\n/Sh0 sh\nQ\n";
-
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R "
                 + "/Resources << /Shading << /Sh0 << /ShadingType 1 /ColorSpace /DeviceRGB "
                 + "/BBox [0 0 1 1] /Function 5 0 R >> >> >> >>",
-            $"<< /Length {content.Length} >>\nstream\n{content}endstream",
-            "<< /FunctionType 0 /Domain [0 1 0 1] /Range [0 1 0 1 0 1] /Size [2 2] /BitsPerSample 8 "
-                + $"/Filter /ASCIIHexDecode /Length {hex.Length} >>\nstream\n{hex}\nendstream",
-        };
-
-        var sb = new StringBuilder("%PDF-1.4\n");
-        var offsets = new int[objects.Length];
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets[i] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            sb.Append($"{offset:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Root 1 0 R /Size {objects.Length + 1} >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+            RawPdf.Stream(content),
+            RawPdf.Stream(hex, "/FunctionType 0 /Domain [0 1 0 1] /Range [0 1 0 1 0 1] /Size [2 2] /BitsPerSample 8 "
+                + "/Filter /ASCIIHexDecode")
+        ], version: "1.4");
     }
 }

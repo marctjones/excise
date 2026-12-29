@@ -74,56 +74,23 @@ public sealed class ScannedOcrRedactionRegressionTests
     {
         var contentBytes = Encoding.Latin1.GetBytes(content);
         var imageBytes = Encoding.Latin1.GetBytes(imageMarker);
-        var objectCount = includeFont ? 6 : 5;
-
-        using var ms = new MemoryStream();
-        void Write(string value)
-        {
-            var bytes = Encoding.Latin1.GetBytes(value);
-            ms.Write(bytes, 0, bytes.Length);
-        }
-
-        Write("%PDF-1.7\n");
-        var offsets = new long[objectCount + 1];
-
-        offsets[1] = ms.Position;
-        Write("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-
-        offsets[2] = ms.Position;
-        Write("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+        List<string> objects =
+        [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        ];
 
         var fontResources = includeFont ? " /Font << /F1 6 0 R >>" : string.Empty;
-        offsets[3] = ms.Position;
-        Write("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-              "/Contents 4 0 R /Resources <<" +
-              " /XObject << /Im0 5 0 R >>" +
-              fontResources +
-              " >> >>\nendobj\n");
-
-        offsets[4] = ms.Position;
-        Write($"4 0 obj\n<< /Length {contentBytes.Length} >>\nstream\n");
-        ms.Write(contentBytes, 0, contentBytes.Length);
-        Write("\nendstream\nendobj\n");
-
-        offsets[5] = ms.Position;
-        Write("5 0 obj\n<< /Type /XObject /Subtype /Image " +
-              $"/Width {imageBytes.Length} /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 " +
-              $"/Length {imageBytes.Length} >>\nstream\n");
-        ms.Write(imageBytes, 0, imageBytes.Length);
-        Write("\nendstream\nendobj\n");
+        objects.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /XObject << "
+            + $"/Im0 5 0 R >>{fontResources} >> >>");
+        objects.Add(RawPdf.Stream(contentBytes));
+        objects.Add(RawPdf.Stream(imageBytes, $"/Type /XObject /Subtype /Image /Width {imageBytes.Length} /Height 1 /ColorSpace /DeviceGray "
+            + "/BitsPerComponent 8"));
 
         if (includeFont)
         {
-            offsets[6] = ms.Position;
-            Write("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n");
+            objects.Add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
         }
-
-        var xref = ms.Position;
-        Write($"xref\n0 {objectCount + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= objectCount; i++)
-            Write($"{offsets[i]:D10} 00000 n \n");
-
-        Write($"trailer\n<< /Root 1 0 R /Size {objectCount + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
+        return RawPdf.FromObjects(objects);
     }
 }

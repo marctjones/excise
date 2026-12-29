@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Rendering.Images;
@@ -99,40 +98,13 @@ public class ImageDecodeCacheTests
     // would corrupt them).
     private static byte[] BuildSingleImagePdf(string content, string imageEntries, byte[] image)
     {
-        using var ms = new MemoryStream();
-        var offsets = new long[6];
-
-        void Ascii(string s) => Write(ms, Encoding.ASCII.GetBytes(s));
-
-        Ascii("%PDF-1.4\n");
-
-        offsets[1] = ms.Position;
-        Ascii("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-
-        offsets[2] = ms.Position;
-        Ascii("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-
-        offsets[3] = ms.Position;
-        Ascii("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-              "/Contents 4 0 R /Resources << /XObject << /Im1 5 0 R >> >> >>\nendobj\n");
-
-        offsets[4] = ms.Position;
-        Ascii($"4 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n");
-
-        offsets[5] = ms.Position;
-        Ascii($"5 0 obj\n<< /Type /XObject /Subtype /Image {imageEntries} " +
-              $"/ColorSpace /DeviceRGB /BitsPerComponent 8 /Length {image.Length} >>\nstream\n");
-        Write(ms, image);
-        Ascii("\nendstream\nendobj\n");
-
-        long xrefPos = ms.Position;
-        Ascii("xref\n0 6\n0000000000 65535 f \n");
-        for (int i = 1; i <= 5; i++)
-            Ascii($"{offsets[i]:D10} 00000 n \n");
-        Ascii("trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n" + xrefPos + "\n%%EOF\n");
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /XObject << "
+                + "/Im1 5 0 R >> >> >>",
+            RawPdf.Stream(content),
+            RawPdf.Stream(image, $"/Type /XObject /Subtype /Image {imageEntries} /ColorSpace /DeviceRGB /BitsPerComponent 8"),
+        ], version: "1.4");
     }
-
-    private static void Write(Stream s, byte[] bytes) => s.Write(bytes, 0, bytes.Length);
 }

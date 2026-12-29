@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Fonts;
@@ -329,42 +328,23 @@ public class RegisteredCMapTests
         string? widths = null, string? toUnicodeStream = null,
         string? toUnicodeNameOrRef = null)
     {
-        var sb = new StringBuilder();
-        var offsets = new long[7];
-        void Obj(int n) => offsets[n] = sb.Length;
-
         var content = $"BT /F0 24 Tf 72 700 Td <{codesHex}> Tj ET";
         var toUnicodeEntry = toUnicodeStream != null ? "/ToUnicode 6 0 R"
             : toUnicodeNameOrRef != null ? $"/ToUnicode {toUnicodeNameOrRef}"
             : "";
-
-        sb.Append("%PDF-1.7\n");
-        Obj(1); sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj\n");
-        Obj(2); sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-        Obj(3); sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]" +
-                          "/Resources<</Font<</F0 4 0 R>>>>/Contents 5 0 R>> endobj\n");
-        Obj(4); sb.Append("4 0 obj <</Type/Font/Subtype/Type0/BaseFont/Test" +
-                          $"/Encoding/{encodingName}{toUnicodeEntry}" +
-                          "/DescendantFonts[<</Type/Font/Subtype/CIDFontType2/BaseFont/Test" +
-                          $"/CIDSystemInfo<</Registry(Adobe)/Ordering({ordering})/Supplement 0>>" +
-                          $"/DW 1000 {widths}>>]>> endobj\n");
-        Obj(5); sb.Append($"5 0 obj <</Length {content.Length}>>\nstream\n{content}\nendstream endobj\n");
+        List<string> objects =
+        [
+            "<</Type/Catalog/Pages 2 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F0 4 0 R>>>>/Contents 5 0 R>>",
+            $"<</Type/Font/Subtype/Type0/BaseFont/Test/Encoding/{encodingName}{toUnicodeEntry}/DescendantFonts[<</Type/Font/Subtype/CIDFontType2/BaseFont/Test/CIDSystemInfo<</Registry(Adobe)/Ordering({ordering})/Supplement "
+                + $"0>>/DW 1000 {widths}>>]>>",
+            RawPdf.Stream(content),
+        ];
         if (toUnicodeStream != null)
         {
-            Obj(6);
-            sb.Append($"6 0 obj <</Length {toUnicodeStream.Length}>>\nstream\n{toUnicodeStream}\nendstream endobj\n");
+            objects.Add(RawPdf.Stream(toUnicodeStream));
         }
-
-        var xref = sb.Length;
-        sb.Append("xref\n0 7\n0000000000 65535 f \n");
-        for (int i = 1; i <= 6; i++)
-        {
-            sb.Append(offsets[i] == 0
-                ? "0000000000 65535 f \n"
-                : offsets[i].ToString("D10") + " 00000 n \n");
-        }
-        sb.Append($"trailer <</Size 7/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
-
 }

@@ -153,73 +153,18 @@ public class LigatureReconstructionDuplicationTests
 
         const string content = "BT /F1 24 Tf 100 700 Td (ABCDEFG) Tj ET";
 
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, Encoding.Latin1, leaveOpen: true) { NewLine = "\n" };
-
-        writer.WriteLine("%PDF-1.7");
-        writer.Flush();
-
-        var offsets = new long[7];
-
-        offsets[1] = Flush(writer, ms);
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-
-        offsets[2] = Flush(writer, ms);
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-
-        offsets[3] = Flush(writer, ms);
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                         "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>");
-        writer.WriteLine("endobj");
-
-        offsets[4] = Flush(writer, ms);
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine($"<< /Length {content.Length} >>");
-        writer.WriteLine("stream");
-        writer.WriteLine(content);
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-
-        offsets[5] = Flush(writer, ms);
-        writer.WriteLine("5 0 obj");
-        writer.WriteLine("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica " +
-                         "/FirstChar 32 /LastChar 127 /ToUnicode 6 0 R >>");
-        writer.WriteLine("endobj");
-
-        offsets[6] = Flush(writer, ms);
-        writer.WriteLine("6 0 obj");
-        writer.WriteLine($"<< /Length {cmap.Length} >>");
-        writer.WriteLine("stream");
-        writer.WriteLine(cmap);
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-
-        long xrefPos = Flush(writer, ms);
-        writer.WriteLine("xref");
-        writer.WriteLine("0 7");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 6; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 7 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> "
+                + "/Contents 4 0 R >>",
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 32 /LastChar 127 "
+                + "/ToUnicode 6 0 R >>",
+            RawPdf.Stream(cmap),
+        ]);
     }
 
-    private static long Flush(StreamWriter writer, MemoryStream ms)
-    {
-        writer.Flush();
-        return ms.Position;
-    }
 
     private static string MutoolText(string mutool, string pdfPath)
     {

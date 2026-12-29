@@ -499,57 +499,16 @@ public class GraphicsStateOperatorTests
     /// <summary>Build a minimal single-page PDF with an ExtGState resource GS1 (LW=5) and the given content stream.</summary>
     private static byte[] MakePdfWithExtGState(string contentStr)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long obj1Pos, obj2Pos, obj3Pos, obj4Pos, obj5Pos;
-
-        obj1Pos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-
-        obj2Pos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        obj3Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]");
-        sb.AppendLine("   /Resources << /Font << /F1 5 0 R >> /ExtGState << /GS1 << /LW 5.0 >> >> >>");
-        sb.AppendLine("   /Contents 4 0 R >>");
-        sb.AppendLine("endobj");
-
         var contentBytes = Encoding.Latin1.GetBytes(contentStr);
-        obj4Pos = sb.Length;
-        var header4 = $"4 0 obj\n<< /Length {contentBytes.Length} >>\nstream\n";
-        sb.Append(header4);
-        sb.Append(contentStr);
-        sb.AppendLine("\nendstream");
-        sb.AppendLine("endobj");
 
-        obj5Pos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{obj1Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj2Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj3Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj4Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj5Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> "
+                + "/ExtGState << /GS1 << /LW 5.0 >> >> >> /Contents 4 0 R >>",
+            $"<< /Length {contentBytes.Length} >>\nstream\n{contentStr}\nendstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ]);
     }
 
     #endregion

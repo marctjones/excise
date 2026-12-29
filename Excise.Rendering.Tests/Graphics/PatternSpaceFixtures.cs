@@ -1,4 +1,3 @@
-using System.Text;
 using Excise.Core.Document;
 using SkiaSharp;
 
@@ -50,46 +49,44 @@ public static class PatternSpaceFixtures
         // A plain form under a scaling cm.
         "form-under-cm" => Assemble(
             Page("/XObject << /F 5 0 R >>"),
-            Stream("", "q 0.1 0 0 0.1 0 0 cm /F Do Q"),
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 2000 1000] /Resources << /Pattern << /P 6 0 R >> >>", FillScaledRect),
+            RawPdf.Stream("q 0.1 0 0 0.1 0 0 cm /F Do Q"),
+            RawPdf.Stream(FillScaledRect, "/Type /XObject /Subtype /Form /BBox [0 0 2000 1000] /Resources << /Pattern << /P 6 0 R >> >>"),
             ScaledAxial),
         // A cm INSIDE the form that does not commute with the outer one: the
         // pattern stays in the form space, not the space of the fill.
         "form-cm-inside" => Assemble(
             Page("/XObject << /F 5 0 R >>"),
-            Stream("", "q 0.1 0 0 0.1 0 0 cm /F Do Q"),
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 2000 1000] /Resources << /Pattern << /P 6 0 R >> >>",
-                "q 0.5 0 0 2 100 50 cm /Pattern cs /P scn -200 -25 4000 500 re f Q"),
+            RawPdf.Stream("q 0.1 0 0 0.1 0 0 cm /F Do Q"),
+            RawPdf.Stream("q 0.5 0 0 2 100 50 cm /Pattern cs /P scn -200 -25 4000 500 re f Q", "/Type /XObject /Subtype /Form /BBox [0 0 2000 1000] /Resources << /Pattern << /P 6 0 R >> >>"),
             ScaledAxial),
         // A shading pattern used inside a tiling pattern's cell: it maps to the
         // cell's pattern space (one 100 pt cell here, so the column is the same).
         "pattern-in-tiling-cell" => Assemble(
             Page("/Pattern << /P 5 0 R >>"),
-            Stream("", "q 0.1 0 0 0.1 0 0 cm " + FillScaledRect + " Q"),
-            Stream("/Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /Matrix [0.1 0 0 0.1 0 0] "
-                + "/BBox [0 0 1000 1000] /XStep 1000 /YStep 1000 /Resources << /Pattern << /Q 6 0 R >> >>",
-                "/Pattern cs /Q scn 0 0 1000 1000 re f"),
+            RawPdf.Stream("q 0.1 0 0 0.1 0 0 cm " + FillScaledRect + " Q"),
+            RawPdf.Stream("/Pattern cs /Q scn 0 0 1000 1000 re f", "/Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /Matrix [0.1 0 0 0.1 0 0] "
+                + "/BBox [0 0 1000 1000] /XStep 1000 /YStep 1000 /Resources << /Pattern << /Q 6 0 R >> >>"),
             "<< /Type /Pattern /PatternType 2 /Matrix [0 600 600 0 0 200] /Shading << /ShadingType 2 "
                 + "/ColorSpace /DeviceGray /Coords [0 0 1 0] /Extend [true true] "
                 + "/Function << /FunctionType 2 /Domain [0 1] /C0 [1] /C1 [0] /N 1 >> >> >>"),
         // The same scale from the form's own /Matrix.
         "form-matrix" => Assemble(
             Page("/XObject << /F 5 0 R >>"),
-            Stream("", "/F Do"),
-            Stream("/Type /XObject /Subtype /Form /Matrix [0.1 0 0 0.1 0 0] /BBox [0 0 2000 1000] "
-                + "/Resources << /Pattern << /P 6 0 R >> >>", FillScaledRect),
+            RawPdf.Stream("/F Do"),
+            RawPdf.Stream(FillScaledRect, "/Type /XObject /Subtype /Form /Matrix [0.1 0 0 0.1 0 0] /BBox [0 0 2000 1000] "
+                + "/Resources << /Pattern << /P 6 0 R >> >>"),
             ScaledAxial),
         // A tiling pattern (1000-unit cells, black lower-left quarter) in a form under a scaling cm.
         "form-tiling" => Assemble(
             Page("/XObject << /F 5 0 R >>"),
-            Stream("", "q 0.1 0 0 0.1 0 0 cm /F Do Q"),
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 2000 1000] /Resources << /Pattern << /P 6 0 R >> >>", FillScaledRect),
-            Stream("/Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 1000 1000] "
-                + "/XStep 1000 /YStep 1000 /Resources << >>", "0 g 0 0 500 500 re f")),
+            RawPdf.Stream("q 0.1 0 0 0.1 0 0 cm /F Do Q"),
+            RawPdf.Stream(FillScaledRect, "/Type /XObject /Subtype /Form /BBox [0 0 2000 1000] /Resources << /Pattern << /P 6 0 R >> >>"),
+            RawPdf.Stream("0 g 0 0 500 500 re f", "/Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 1000 1000] "
+                + "/XStep 1000 /YStep 1000 /Resources << >>")),
         // Guard: on the page, a cm does not move pattern space.
         "page-under-cm" => Assemble(
             Page("/Pattern << /P 5 0 R >>"),
-            Stream("", "q 0.1 0 0 0.1 0 0 cm " + FillScaledRect + " Q"),
+            RawPdf.Stream("q 0.1 0 0 0.1 0 0 cm " + FillScaledRect + " Q"),
             PageAxial),
         // #2247's repro: the soft mask is set under the cm, and its group paints the pattern.
         "mask-under-cm" => MaskFixture(
@@ -111,10 +108,10 @@ public static class PatternSpaceFixtures
 
     private static byte[] MaskFixture(string content, string groupGeometry, string groupContent, string pattern) => Assemble(
         Page("/ExtGState << /M 5 0 R >>"),
-        Stream("", content),
+        RawPdf.Stream(content),
         "<< /Type /ExtGState /SMask << /Type /Mask /S /Luminosity /G 6 0 R >> >>",
-        Stream("/Type /XObject /Subtype /Form " + groupGeometry
-            + " /Group << /S /Transparency /CS /DeviceGray >> /Resources << /Pattern << /P 7 0 R >> >>", groupContent),
+        RawPdf.Stream(groupContent, "/Type /XObject /Subtype /Form " + groupGeometry
+            + " /Group << /S /Transparency /CS /DeviceGray >> /Resources << /Pattern << /P 7 0 R >> >>"),
         pattern);
 
     public static SKBitmap RenderWithExcise(byte[] pdf)
@@ -124,26 +121,11 @@ public static class PatternSpaceFixtures
             new RenderOptions { Dpi = Dpi, AntiAlias = false, BackgroundColor = SKColors.White });
     }
 
-    private static string Stream(string dictionaryEntries, string content)
-        => $"<< {dictionaryEntries} /Length {content.Length} >>\nstream\n{content}\nendstream";
 
     private static byte[] Assemble(params string[] pageAndRest)
     {
         var objects = new List<string> { Catalog, Pages };
         objects.AddRange(pageAndRest);
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Count + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 }

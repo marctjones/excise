@@ -54,10 +54,9 @@ public class TypographicCarrierRedactionTests
     {
         [RedactionCarriers.Info] = (v => CarrierTrapFixtures.WithInfo($"<< /Title {Pdf(v)} /Subject {Pdf(v)} >>"), "/Info"),
         [RedactionCarriers.Xmp] = (v => CarrierTrapFixtures.WithCatalog("/Metadata 6 0 R",
-            extra: AttachmentRedactionTests.Stream("/Type /Metadata /Subtype /XML",
-                Utf8($"<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><dc:title>{v}</dc:title></x:xmpmeta>"))), "XMP /Metadata"),
+            extra: RawPdf.Stream(Utf8($"<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><dc:title>{v}</dc:title></x:xmpmeta>"), "/Type /Metadata /Subtype /XML")), "XMP /Metadata"),
         [RedactionCarriers.Xfa] = (v => CarrierTrapFixtures.WithCatalog("/AcroForm << /Fields [] /XFA 6 0 R >>",
-            extra: AttachmentRedactionTests.Stream("", Utf8(
+            extra: RawPdf.Stream(Utf8(
                 "<xdp:xdp xmlns:xdp=\"http://ns.adobe.com/xdp/\"><template><field name=\"who\">" +
                 $"<value><text>{v}</text></value><assist><toolTip>{v}</toolTip></assist></field></template></xdp:xdp>"))), null),
         [RedactionCarriers.Outlines] = (v => CarrierTrapFixtures.WithCatalog("/Outlines 6 0 R", extra: new[]
@@ -94,7 +93,7 @@ public class TypographicCarrierRedactionTests
         CarrierTrapFixtures.WithCatalog("/Names << /EmbeddedFiles << /Names [(note.txt) 6 0 R] >> >>", extra: new[]
         {
             "<< /Type /Filespec /F (note.txt) /UF (note.txt) /EF << /F 7 0 R >> >>",
-            AttachmentRedactionTests.Stream("/Type /EmbeddedFile", Utf8(text)),
+            RawPdf.Stream(Utf8(text), "/Type /EmbeddedFile"),
         });
 
     public static TheoryData<RedactionCarriers, RedactionProfile, int, Entry> Matrix()

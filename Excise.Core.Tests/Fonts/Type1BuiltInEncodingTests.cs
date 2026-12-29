@@ -188,23 +188,7 @@ public class Type1BuiltInEncodingTests
                 ? $"<< /Length {program.Length} /Subtype /Type1C >>\nstream\n{program}\nendstream"
                 : $"<< /Length {program.Length} /Length1 {program.Length} /Length2 0 /Length3 0 >>\nstream\n{program}\nendstream");
         }
-
-        using var ms = new MemoryStream();
-        var offsets = new long[objects.Count + 1];
-        void Write(string s) { var b = Encoding.Latin1.GetBytes(s); ms.Write(b, 0, b.Length); }
-        Write("%PDF-1.4\n");
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets[i + 1] = ms.Position;
-            Write($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-
-        var xref = ms.Position;
-        Write($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= objects.Count; i++)
-            Write($"{offsets[i]:D10} 00000 n \n");
-        Write($"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return ms.ToArray();
+        return RawPdf.FromObjects(objects, version: "1.4");
     }
 
     /// <summary>

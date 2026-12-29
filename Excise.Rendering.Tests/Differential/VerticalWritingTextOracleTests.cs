@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.ReferenceTools;
@@ -56,24 +55,14 @@ public class VerticalWritingTextOracleTests
     {
         var content =
             $"BT /F0 24 Tf 1 0 0 1 300 700 Tm <65E5672C8A9E> Tj 1 0 0 1 {secondColumnX} 700 Tm <6F225B573001> Tj ET";
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new int[6];
-        void Obj(int n, string body) { offsets[n] = sb.Length; sb.Append($"{n} 0 obj {body} endobj\n"); }
-
-        Obj(1, "<</Type/Catalog/Pages 2 0 R>>");
-        Obj(2, "<</Type/Pages/Count 1/Kids[3 0 R]>>");
-        Obj(3, "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F0 4 0 R>>>>/Contents 5 0 R>>");
-        Obj(4, "<</Type/Font/Subtype/Type0/BaseFont/Test/Encoding/Identity-V/ToUnicode/Identity-H" +
-               "/DescendantFonts[<</Type/Font/Subtype/CIDFontType2/BaseFont/Test" +
-               "/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/DW 1000" +
-               "/FontDescriptor<</Type/FontDescriptor/FontName/Test/Flags 4/FontBBox[0 -120 1000 880]" +
-               "/ItalicAngle 0/Ascent 880/Descent -120/CapHeight 700/StemV 80>>>>]>>");
-        Obj(5, $"<</Length {content.Length}>>\nstream\n{content}\nendstream");
-
-        var xref = sb.Length;
-        sb.Append("xref\n0 6\n0000000000 65535 f \n");
-        for (var i = 1; i <= 5; i++) sb.Append($"{offsets[i]:D10} 00000 n \n");
-        sb.Append($"trailer <</Size 6/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F0 4 0 R>>>>/Contents 5 0 R>>",
+            "<</Type/Font/Subtype/Type0/BaseFont/Test/Encoding/Identity-V/ToUnicode/Identity-H/DescendantFonts[<</Type/Font/Subtype/CIDFontType2/BaseFont/Test/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement "
+                + "0>>/DW 1000/FontDescriptor<</Type/FontDescriptor/FontName/Test/Flags 4/FontBBox[0 -120 1000 "
+                + "880]/ItalicAngle 0/Ascent 880/Descent -120/CapHeight 700/StemV 80>>>>]>>",
+            RawPdf.Stream(content),
+        ]);
     }
 }

@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Filters;
@@ -169,26 +168,14 @@ public class FlateSizeHintTests
     /// </summary>
     private static byte[] OneImageDocument(string imageEntries, string extra, int width = 4, int height = 4)
     {
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>",
-            "<< /Length 30 >>\nstream\nq 40 0 0 40 10 10 cm /Im0 Do Q\nendstream",
-            $"<< /Type /XObject /Subtype /Image /Width {width} /Height {height} {imageEntries} /Filter /FlateDecode {extra} /Length 2 >>\nstream\nxx\nendstream",
-            "<< /N 4 /Length 4 >>\nstream\nabcd\nendstream",
-        };
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new int[objects.Length];
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets[i] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+            RawPdf.Stream("q 40 0 0 40 10 10 cm /Im0 Do Q"),
+            RawPdf.Stream("xx", $"/Type /XObject /Subtype /Image /Width {width} /Height {height} {imageEntries} "
+                + $"/Filter /FlateDecode {extra}"),
+            RawPdf.Stream("abcd", "/N 4")
+        ]);
     }
 }

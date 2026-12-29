@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using SkiaSharp;
@@ -254,22 +253,7 @@ public sealed class TransparencyOpacityRegressionTests
         };
         foreach (var (number, dictionary, stream) in extra)
             objects.Add((number, $"<< {dictionary} /Length {stream.Length} >>\nstream\n{stream}\nendstream"));
-
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new int[objects.Count + 1];
-        foreach (var (number, body) in objects)
-        {
-            offsets[number] = sb.Length;
-            sb.Append(number).Append(" 0 obj\n").Append(body).Append("\nendobj\n");
-        }
-
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
-        for (var i = 1; i <= objects.Count; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Count + 1)
-            .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 
     private static SKBitmap Render(byte[] pdf)

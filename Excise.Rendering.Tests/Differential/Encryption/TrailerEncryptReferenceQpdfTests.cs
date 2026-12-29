@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Parsing;
@@ -47,20 +46,7 @@ public class TrailerEncryptReferenceQpdfTests
         };
         if (sixthObject != null)
             objects.Add(sixthObject);
-
-        var pdf = new StringBuilder("%PDF-1.4\n");
-        var offsets = new System.Collections.Generic.List<int>();
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets.Add(pdf.Length);
-            pdf.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        var xrefPos = pdf.Length;
-        pdf.Append($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            pdf.Append($"{offset:D10} 00000 n \n");
-        pdf.Append($"trailer\n<< /Root 1 0 R /Size {objects.Count + 1} {trailerEntry} >>\nstartxref\n{xrefPos}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(pdf.ToString());
+        return RawPdf.FromObjects(objects, trailer: trailerEntry, version: "1.4");
     }
 
     private static void RequireQpdf() =>

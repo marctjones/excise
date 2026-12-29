@@ -4,7 +4,6 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.ReferenceTools;
 using SkiaSharp;
-using System.Text;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Differential.Markup;
@@ -131,28 +130,15 @@ public class CheckboxAppearanceStateTests
     private static byte[] CheckboxPdf(string appearanceState)
     {
         const string onAp = "0 0 0 rg 0 0 80 80 re f";
-        var objects = new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Annots [5 0 R] >>\nendobj\n",
-            "4 0 obj\n<< /Length 0 >>\nstream\n\nendstream\nendobj\n",
-            "5 0 obj\n<< /Type /Annot /Subtype /Widget /FT /Btn /Rect [10 10 90 90] " +
-            $"/AS /{appearanceState} /V /Off /AP << /N << /On 6 0 R >> >> >>\nendobj\n",
-            $"6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 80 80] /Length {onAp.Length} >>" +
-            $"\nstream\n{onAp}\nendstream\nendobj\n",
-        };
-
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Annots [5 0 R] >>",
+            RawPdf.Stream(""),
+            $"<< /Type /Annot /Subtype /Widget /FT /Btn /Rect [10 10 90 90] /AS /{appearanceState} /V /Off "
+                + "/AP << /N << /On 6 0 R >> >> >>",
+            RawPdf.Stream(onAp, "/Type /XObject /Subtype /Form /BBox [0 0 80 80]")
+        ]);
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
@@ -204,7 +190,6 @@ public class CheckboxAppearanceStateTests
         }
         return total;
     }
-
 
     private static string? FindCorpusFile(string corpus, string name)
     {

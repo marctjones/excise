@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Excise.Core.Document;
 using SkiaSharp;
 using System.IO;
-using System.Text;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Operators;
@@ -185,67 +184,28 @@ public class OperatorRenderCoverageTests
     /// </summary>
     private static byte[] CreatePdfWithShadings(string content)
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, Encoding.ASCII, leaveOpen: true) { NewLine = "\n" };
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-
-        var offsets = new long[10];
-
-        void Obj(int n, string body)
-        {
-            offsets[n] = ms.Position;
-            w.WriteLine($"{n} 0 obj");
-            w.WriteLine(body);
-            w.WriteLine("endobj");
-            w.Flush();
-        }
-
-        Obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
-        Obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        Obj(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
-               "/Resources << /Font << /F1 5 0 R >> /Shading << /Sh1 6 0 R /Sh2 7 0 R /Sh3 8 0 R /Sh4 9 0 R >> >> >>");
-
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {content.Length} >>");
-        w.WriteLine("stream");
-        w.Write(content);
-        w.WriteLine();
-        w.WriteLine("endstream");
-        w.WriteLine("endobj");
-        w.Flush();
-
-        Obj(5, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-        // Axial (Type 2) red -> blue, left to right across the page mid-line.
-        Obj(6, "<< /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 396 612 396] /Domain [0 1] " +
-               "/Function << /FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [0 0 1] /N 1 >> " +
-               "/Extend [true true] >>");
-        // Radial (Type 3) yellow (center, r0=0) -> green (edge, r1=300).
-        Obj(7, "<< /ShadingType 3 /ColorSpace /DeviceRGB /Coords [306 396 0 306 396 300] /Domain [0 1] " +
-               "/Function << /FunctionType 2 /Domain [0 1] /C0 [1 1 0] /C1 [0 1 0] /N 1 >> " +
-               "/Extend [true true] >>");
-        // Radial annulus with default /Extend [false false].
-        Obj(8, "<< /ShadingType 3 /ColorSpace /DeviceRGB /Coords [306 396 80 306 396 120] /Domain [0 1] " +
-               "/Function << /FunctionType 2 /Domain [0 1] /C0 [0.6 0.8 0.8] /C1 [0 0.8 0.8] /N 1 >> >>");
-        // Small axial shading with Extend true and a BBox. Without BBox clipping,
-        // the clamped shader would paint far beyond the intended 80x80 area.
-        Obj(9, "<< /ShadingType 2 /ColorSpace /DeviceRGB /Coords [100 120 180 120] /Domain [0 1] " +
-               "/Function << /FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [0 0 1] /N 1 >> " +
-               "/Extend [true true] /BBox [100 100 180 180] >>");
-
-        long xref = ms.Position;
-        w.WriteLine("xref");
-        w.WriteLine("0 10");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 9; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.WriteLine("trailer");
-        w.WriteLine("<< /Root 1 0 R /Size 10 >>");
-        w.WriteLine("startxref");
-        w.WriteLine(xref.ToString());
-        w.WriteLine("%%EOF");
-        w.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> /Shading << /Sh1 6 0 R /Sh2 7 0 R /Sh3 8 0 R /Sh4 9 0 R >> >> >>",
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            // Axial (Type 2) red -> blue, left to right across the page mid-line.
+            "<< /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 396 612 396] /Domain [0 1] /Function << "
+                + "/FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [0 0 1] /N 1 >> /Extend [true true] >>",
+            // Radial (Type 3) yellow (center, r0=0) -> green (edge, r1=300).
+            "<< /ShadingType 3 /ColorSpace /DeviceRGB /Coords [306 396 0 306 396 300] /Domain [0 1] "
+                + "/Function << /FunctionType 2 /Domain [0 1] /C0 [1 1 0] /C1 [0 1 0] /N 1 >> "
+                + "/Extend [true true] >>",
+            // Radial annulus with default /Extend [false false].
+            "<< /ShadingType 3 /ColorSpace /DeviceRGB /Coords [306 396 80 306 396 120] /Domain [0 1] "
+                + "/Function << /FunctionType 2 /Domain [0 1] /C0 [0.6 0.8 0.8] /C1 [0 0.8 0.8] /N 1 >> >>",
+            // Small axial shading with Extend true and a BBox. Without BBox clipping,
+            // the clamped shader would paint far beyond the intended 80x80 area.
+            "<< /ShadingType 2 /ColorSpace /DeviceRGB /Coords [100 120 180 120] /Domain [0 1] /Function << "
+                + "/FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [0 0 1] /N 1 >> /Extend [true true] "
+                + "/BBox [100 100 180 180] >>",
+        ], version: "1.4");
     }
 }

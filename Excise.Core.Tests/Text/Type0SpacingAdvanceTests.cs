@@ -195,7 +195,7 @@ public class Type0SpacingAdvanceTests
             "<< /Type /FontDescriptor /FontName /Test /Flags 4 /FontBBox [0 0 1000 1000] " +
                 "/ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 >>",
         };
-        return AssemblePdf(bodies);
+        return RawPdf.FromObjects(bodies, version: "1.5");
     }
 
     /// <summary>
@@ -232,7 +232,7 @@ public class Type0SpacingAdvanceTests
                 "/ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 >>",
             StreamBody("/Type /CMap /CMapName /Test-Encoding", encodingCmap),
         };
-        return AssemblePdf(bodies);
+        return RawPdf.FromObjects(bodies, version: "1.5");
     }
 
     /// <summary>
@@ -253,25 +253,7 @@ public class Type0SpacingAdvanceTests
                 "/Widths [250 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 500] " +
                 "/Encoding /WinAnsiEncoding >>",
         };
-        return AssemblePdf(bodies);
-    }
-
-    private static byte[] AssemblePdf(string[] bodies)
-    {
-        using var ms = new MemoryStream();
-        void W(string s) { var b = Encoding.Latin1.GetBytes(s); ms.Write(b, 0, b.Length); }
-        W("%PDF-1.5\n");
-        var off = new long[bodies.Length + 1];
-        for (int i = 0; i < bodies.Length; i++)
-        {
-            off[i + 1] = ms.Position;
-            W($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-        long xref = ms.Position;
-        W($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        for (int i = 1; i <= bodies.Length; i++) W($"{off[i]:D10} 00000 n \n");
-        W($"trailer\n<< /Root 1 0 R /Size {bodies.Length + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
+        return RawPdf.FromObjects(bodies, version: "1.5");
     }
 
     private static string StreamBody(string dictExtra, string content)

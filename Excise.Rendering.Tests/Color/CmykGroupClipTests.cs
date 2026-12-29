@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using SkiaSharp;
@@ -72,31 +71,15 @@ public class CmykGroupClipTests
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R /Resources 5 0 R " +
                 "/Group << /S /Transparency /CS /DeviceCMYK >> >>",
-            Stream("", $"q {clip} /E gs /X Do Q"),
+            RawPdf.Stream($"q {clip} /E gs /X Do Q"),
             $"<< /ExtGState << /E << {invocation} >> /M << /ca .99 >> >> /XObject << /X 6 0 R /Y 8 0 R >> >>",
-            Stream($"/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << {group} >>", content),
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency /CS /DeviceGray >>",
-                "1 g 0 0 200 100 re f"),
-            Stream($"/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << {CmykGroup} >>", "1 0 0 0 k 0 0 200 100 re f"),
+            RawPdf.Stream(content, $"/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << {group} >>"),
+            RawPdf.Stream("1 g 0 0 200 100 re f", "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency /CS /DeviceGray >>"),
+            RawPdf.Stream("1 0 0 0 k 0 0 200 100 re f", $"/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << {CmykGroup} >>"),
         ];
-        var pdf = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < bodies.Length; i++)
-        {
-            offsets.Add(pdf.Length);
-            pdf.Append(i + 1).Append(" 0 obj\n").Append(bodies[i]).Append("\nendobj\n");
-        }
 
-        var xref = pdf.Length;
-        pdf.Append("xref\n0 ").Append(bodies.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            pdf.Append(offset.ToString("D10", System.Globalization.CultureInfo.InvariantCulture)).Append(" 00000 n \n");
-        pdf.Append("trailer\n<< /Size ").Append(bodies.Length + 1).Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-
-        using var document = PdfDocument.Open(Encoding.Latin1.GetBytes(pdf.ToString()));
+        using var document = PdfDocument.Open(RawPdf.FromObjects(bodies));
         return new SkiaRenderer().RenderPage(document.GetPage(1), new RenderOptions { Dpi = 72 });
     }
 
-    private static string Stream(string entries, string content) =>
-        $"<< {entries} /Length {content.Length} >>\nstream\n{content}\nendstream";
 }

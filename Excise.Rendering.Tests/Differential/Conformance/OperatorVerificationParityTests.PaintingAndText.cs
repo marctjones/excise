@@ -178,7 +178,7 @@ public partial class OperatorVerificationParityTests
         var alphaPath = WriteTemp(ResourcePageFixture(
             content, 200, 200,
             "/ExtGState << /GS1 5 0 R >>",
-            "5 0 obj\n<< /Type /ExtGState /ca 0.5 >>\nendobj\n"));
+            "<< /Type /ExtGState /ca 0.5 >>"));
 
         using var muAlpha = MutoolReferenceRenderer.RenderPage(alphaPath, 1, Dpi);
         Assert.SkipWhen(muAlpha == null, "mutool could not render the ExtGState alpha fixture");
@@ -200,7 +200,7 @@ public partial class OperatorVerificationParityTests
         var viaGs = WriteTemp(ResourcePageFixture(
             "0 G /GS1 gs 20 100 m 180 100 l S", 200, 200,
             "/ExtGState << /GS1 5 0 R >>",
-            "5 0 obj\n<< /Type /ExtGState /LW 14 >>\nendobj\n"));
+            "<< /Type /ExtGState /LW 14 >>"));
         using var muLw = MutoolReferenceRenderer.RenderPage(viaGs, 1, Dpi);
         Assert.SkipWhen(muLw == null, "mutool could not render the ExtGState line-width fixture");
         int mutoolLw = InkHeight(muLw!);
@@ -952,7 +952,7 @@ public partial class OperatorVerificationParityTests
         return ResourcePageFixture(
             content, 200, 200,
             "/Properties << /oc1 5 0 R >>",
-            new[] { "5 0 obj\n<< /Type /OCG /Name (Hidden) >>\nendobj\n" },
+            new[] { "<< /Type /OCG /Name (Hidden) >>" },
             "/OCProperties << /OCGs [5 0 R] /D << /OFF [5 0 R] >> >>");
     }
 
@@ -971,10 +971,10 @@ public partial class OperatorVerificationParityTests
     {
         var objects = new List<string>
         {
-            $"1 0 obj\n<< /Type /Catalog /Pages 2 0 R {catalogExtra} >>\nendobj\n",
-            $"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {w} {h}] >>\nendobj\n",
-            $"3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << {resources} >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n",
+            $"<< /Type /Catalog /Pages 2 0 R {catalogExtra} >>",
+            $"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {w} {h}] >>",
+            $"<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << {resources} >> >>",
+            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
         };
         if (extraObjects != null) objects.AddRange(extraObjects);
         return Assemble(objects);

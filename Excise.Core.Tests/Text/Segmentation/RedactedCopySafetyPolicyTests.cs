@@ -372,36 +372,20 @@ public sealed class RedactedCopySafetyPolicyTests
     /// <summary>Six pages in Helvetica, and content stream 16 that no page uses, which shows KESTREL.</summary>
     private static byte[] SixPages(params string[] shown)
     {
-        var pdf = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        void Obj(string body)
-        {
-            offsets.Add(pdf.Length);
-            pdf.Append($"{offsets.Count} 0 obj\n{body}\nendobj\n");
-        }
-        void Content(string text)
-        {
-            var content = $"BT /F1 12 Tf 72 700 Td {text} ET";
-            Obj($"<< /Length {content.Length} >>\nstream\n{content}\nendstream");
-        }
-
-        Obj("<< /Type /Catalog /Pages 2 0 R /Extra 16 0 R >>");
-        Obj("<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R 12 0 R 14 0 R] /Count 6 >>");
-        Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+        List<string> objects =
+        [
+            "<< /Type /Catalog /Pages 2 0 R /Extra 16 0 R >>",
+            "<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R 12 0 R 14 0 R] /Count 6 >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ];
         foreach (var text in shown)
         {
-            Obj($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {offsets.Count + 2} 0 R " +
-                "/Resources << /Font << /F1 3 0 R >> >> >>");
-            Content(text);
+            objects.Add($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {objects.Count + 2} 0 R "
+                + "/Resources << /Font << /F1 3 0 R >> >> >>");
+            objects.Add(RawPdf.Stream($"BT /F1 12 Tf 72 700 Td {text} ET"));
         }
-        Content("(KESTREL) Tj");
-
-        var xref = pdf.Length;
-        pdf.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            pdf.Append($"{offset:D10} 00000 n \n");
-        pdf.Append($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(pdf.ToString());
+        objects.Add(RawPdf.Stream("BT /F1 12 Tf 72 700 Td (KESTREL) Tj ET"));
+        return RawPdf.FromObjects(objects);
     }
 
     [Fact]
@@ -613,37 +597,17 @@ public sealed class RedactedCopySafetyPolicyTests
         string title = "Draft under review")
     {
         var content = $"BT /F1 12 Tf 72 700 Td ({markedText}) Tj ET";
-        var builder = new StringBuilder();
-        var offsets = new long[8];
-        void Mark(int number) => offsets[number] = builder.Length;
-
-        builder.Append("%PDF-1.7\n");
-        Mark(1);
-        builder.Append("1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj\n");
-        Mark(2);
-        builder.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-        Mark(3);
-        builder.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]")
-            .Append("/Resources<</Font<</F1 6 0 R>>>>/Contents 4 0 R/Annots[5 0 R]>> endobj\n");
-        Mark(4);
-        builder.Append("4 0 obj <</Length ").Append(content.Length).Append(">>\nstream\n")
-            .Append(content).Append("\nendstream endobj\n");
-        Mark(5);
-        builder.Append("5 0 obj <</Type/Annot/Subtype/Redact/Rect[70 695 200 715]")
-            .Append("/F 4/QuadPoints[70 715 200 715 70 695 200 695]>> endobj\n");
-        Mark(6);
-        builder.Append("6 0 obj <</Type/Font/Subtype/Type1/BaseFont/Helvetica>> endobj\n");
-        Mark(7);
-        builder.Append($"7 0 obj <</Title({title})>> endobj\n");
-
-        var xref = builder.Length;
-        builder.Append("xref\n0 8\n0000000000 65535 f \n");
-        for (var i = 1; i <= 7; i++)
-            builder.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-        builder.Append("trailer <</Size 8/Root 1 0 R/Info 7 0 R>>\nstartxref\n")
-            .Append(xref)
-            .Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(builder.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 6 0 R>>>>/Contents 4 0 "
+                + "R/Annots[5 0 R]>>",
+            RawPdf.Stream(content),
+            "<</Type/Annot/Subtype/Redact/Rect[70 695 200 715]/F 4/QuadPoints[70 715 200 715 70 695 200 "
+                + "695]>>",
+            "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+            $"<</Title({title})>>",
+        ], trailer: "/Info 7 0 R");
     }
 
     private static byte[] BuildPdfWithMetadataAndEmbeddedFile(
@@ -651,40 +615,16 @@ public sealed class RedactedCopySafetyPolicyTests
         string embeddedFileName,
         string embeddedContent)
     {
-        var builder = new StringBuilder();
-        var offsets = new long[9];
-        void Mark(int number) => offsets[number] = builder.Length;
-
-        builder.Append("%PDF-1.7\n");
-        Mark(1);
-        builder.Append("1 0 obj <</Type/Catalog/Pages 2 0 R/Names 4 0 R>> endobj\n");
-        Mark(2);
-        builder.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-        Mark(3);
-        builder.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>> endobj\n");
-        Mark(4);
-        builder.Append("4 0 obj <</EmbeddedFiles 5 0 R>> endobj\n");
-        Mark(5);
-        builder.Append($"5 0 obj <</Names[({embeddedFileName}) 6 0 R]>> endobj\n");
-        Mark(6);
-        builder.Append($"6 0 obj <</Type/Filespec/F({embeddedFileName})/EF<</F 7 0 R>>>> endobj\n");
-        Mark(7);
         var fileBytes = Encoding.UTF8.GetBytes(embeddedContent);
-        builder.Append("7 0 obj <</Type/EmbeddedFile/Length ")
-            .Append(fileBytes.Length)
-            .Append(">>\nstream\n")
-            .Append(embeddedContent)
-            .Append("\nendstream endobj\n");
-        Mark(8);
-        builder.Append($"8 0 obj <</Title({title})>> endobj\n");
-
-        var xref = builder.Length;
-        builder.Append("xref\n0 9\n0000000000 65535 f \n");
-        for (var i = 1; i <= 8; i++)
-            builder.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-        builder.Append("trailer <</Size 9/Root 1 0 R/Info 8 0 R>>\nstartxref\n")
-            .Append(xref)
-            .Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(builder.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R/Names 4 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>",
+            "<</EmbeddedFiles 5 0 R>>",
+            $"<</Names[({embeddedFileName}) 6 0 R]>>",
+            $"<</Type/Filespec/F({embeddedFileName})/EF<</F 7 0 R>>>>",
+            $"<</Type/EmbeddedFile/Length {fileBytes.Length}>>\nstream\n{embeddedContent}\nendstream",
+            $"<</Title({title})>>",
+        ], trailer: "/Info 8 0 R");
     }
 }

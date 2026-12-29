@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using SkiaSharp;
@@ -108,44 +107,12 @@ public class AnnotationDefaultAppearanceTests
     private static byte[] CreatePdfWithAnnotation(string annotation)
     {
         var content = "";
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        var o1 = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-        var o2 = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-        var o3 = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Annots [5 0 R] >>");
-        sb.AppendLine("endobj");
-        var o4 = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine($"<< /Length {content.Length} >>");
-        sb.AppendLine("stream");
-        sb.AppendLine(content);
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-        var o5 = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine(annotation);
-        sb.AppendLine("endobj");
-        var xref = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{o1:D10} 00000 n ");
-        sb.AppendLine($"{o2:D10} 00000 n ");
-        sb.AppendLine($"{o3:D10} 00000 n ");
-        sb.AppendLine($"{o4:D10} 00000 n ");
-        sb.AppendLine($"{o5:D10} 00000 n ");
-        sb.AppendLine("trailer << /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xref.ToString());
-        sb.AppendLine("%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Annots [5 0 R] >>",
+            RawPdf.Stream(content),
+            annotation,
+        ]);
     }
 }

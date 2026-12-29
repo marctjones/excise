@@ -1,8 +1,8 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
+using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 using RenderProgram = Excise.RenderTools.Program;
@@ -218,32 +218,18 @@ public class FontAwareQualityTests
 
     private static byte[] BuildFontFixture()
     {
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<</Type/Catalog/Pages 2 0 R>>",
             "<</Type/Pages/Kids[3 0 R]/Count 1>>",
             "<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R/F2 6 0 R/F3 9 0 R>>/XObject<</X1 8 0 R>>>>>>",
-            "<</Length 0>>stream\n\nendstream",
+            RawPdf.Stream(""),
             "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
             "<</Type/Font/Subtype/TrueType/BaseFont/ABCDEF+Embedded/FontDescriptor 7 0 R>>",
             "<</Type/FontDescriptor/FontName/ABCDEF+Embedded/FontFile2 10 0 R>>",
-            "<</Type/XObject/Subtype/Form/BBox[0 0 10 10]/Resources<</Font<</T1 11 0 R>>>>/Length 0>>stream\n\nendstream",
+            RawPdf.Stream("", "/Type/XObject/Subtype/Form/BBox[0 0 10 10]/Resources<</Font<</T1 11 0 R>>>>"),
             "<</Type/Font/Subtype/Type3/BaseFont/Glyphs/FontBBox[0 0 1 1]/FontMatrix[1 0 0 1 0 0]/CharProcs<<>>/Encoding<</Differences[]>>/FirstChar 0/LastChar 0/Widths[0]>>",
-            "<</Length 1>>stream\nx\nendstream",
-            "<</Type/Font/Subtype/Type1/BaseFont/Times-Roman>>",
-        };
-        var sb = new StringBuilder("%PDF-1.4\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(Encoding.ASCII.GetByteCount(sb.ToString()));
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        var xref = Encoding.ASCII.GetByteCount(sb.ToString());
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var o in offsets)
-            sb.Append($"{o:D10} 00000 n \n");
-        sb.Append($"trailer<</Size {objects.Length + 1}/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+            RawPdf.Stream("x"),
+            "<</Type/Font/Subtype/Type1/BaseFont/Times-Roman>>"
+        ], version: "1.4");
     }
 }

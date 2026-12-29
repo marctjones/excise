@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using SkiaSharp;
@@ -50,21 +49,7 @@ public class IndirectPlacementTests
             "[2 0 0 2 20 30]", "[0 0 20 20]", "2", "20", "30",
         ];
 
-        var pdf = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        foreach (var body in objects)
-        {
-            offsets.Add(pdf.Length);
-            pdf.Append($"{offsets.Count} 0 obj\n{body}\nendobj\n");
-        }
-
-        var start = pdf.Length;
-        pdf.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            pdf.Append($"{offset:D10} 00000 n \n");
-        pdf.Append($"trailer << /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF");
-
-        using var doc = PdfDocument.Open(Encoding.ASCII.GetBytes(pdf.ToString()));
+        using var doc = PdfDocument.Open(RawPdf.FromObjects(objects));
         return new SkiaRenderer().RenderPage(doc.GetPage(1), new RenderOptions { Dpi = 72 });
     }
 }

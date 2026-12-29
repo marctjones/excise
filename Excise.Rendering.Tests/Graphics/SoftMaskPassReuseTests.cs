@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using SkiaSharp;
 using Xunit;
@@ -56,46 +55,25 @@ public sealed class SoftMaskPassReuseTests
     /// </summary>
     internal static byte[] GroupWithMaskedContentUnderMultiply()
     {
-        var objects = new List<string>
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R "
                 + "/Resources << /XObject << /F 7 0 R >> /ExtGState << /M 5 0 R >> >> >>",
-            Stream("", "1 1 0 rg 0 0 200 100 re f 0.5 0.5 0.5 rg 10 45 180 20 re f /M gs /F Do"),
+            RawPdf.Stream("1 1 0 rg 0 0 200 100 re f 0.5 0.5 0.5 rg 10 45 180 20 re f /M gs /F Do"),
             "<< /Type /ExtGState /BM /Multiply >>",
             "<< /Type /ExtGState /SMask << /Type /Mask /S /Luminosity /G 8 0 R >> >>",
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> "
-                + "/Resources << /ExtGState << /S 6 0 R /M 5 0 R /X 12 0 R >> /XObject << /Im 9 0 R /F2 11 0 R >> >>",
-                "q /S gs 0 0 1 rg 10 40 90 30 re f Q q 60 0 0 30 120 10 cm /Im Do Q /M gs /F2 Do"),
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency /CS /DeviceGray >>",
-                "0.25 g 0 0 50 100 re f 0.75 g 50 0 150 100 re f"),
-            Stream("/Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceRGB "
-                + "/BitsPerComponent 8 /Filter /ASCIIHexDecode /SMask 10 0 R", "ff000000ff00>"),
-            Stream("/Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceGray "
-                + "/BitsPerComponent 8 /Filter /ASCIIHexDecode", "40c0>"),
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> "
-                + "/Resources << /ExtGState << /S 6 0 R /X 12 0 R >> >>", "q /S gs 0 1 0 rg 30 75 140 20 re f Q"),
-            "<< /Type /ExtGState /BM /Screen >>",
-        };
-
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            sb.Append(offset.ToString("D10", System.Globalization.CultureInfo.InvariantCulture)).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Count + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+            RawPdf.Stream("q /S gs 0 0 1 rg 10 40 90 30 re f Q q 60 0 0 30 120 10 cm /Im Do Q /M gs /F2 Do", "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> /Resources << "
+                + "/ExtGState << /S 6 0 R /M 5 0 R /X 12 0 R >> /XObject << /Im 9 0 R /F2 11 0 R >> >>"),
+            RawPdf.Stream("0.25 g 0 0 50 100 re f 0.75 g 50 0 150 100 re f", "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency /CS /DeviceGray >>"),
+            RawPdf.Stream("ff000000ff00>", "/Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 "
+                + "/Filter /ASCIIHexDecode /SMask 10 0 R"),
+            RawPdf.Stream("40c0>", "/Type /XObject /Subtype /Image /Width 2 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 "
+                + "/Filter /ASCIIHexDecode"),
+            RawPdf.Stream("q /S gs 0 1 0 rg 30 75 140 20 re f Q", "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> /Resources << "
+                + "/ExtGState << /S 6 0 R /X 12 0 R >> >>"),
+            "<< /Type /ExtGState /BM /Screen >>"
+        ]);
     }
 
-    private static string Stream(string dictionaryEntries, string content)
-        => $"<< {dictionaryEntries} /Length {content.Length} >>\nstream\n{content}\nendstream";
 }

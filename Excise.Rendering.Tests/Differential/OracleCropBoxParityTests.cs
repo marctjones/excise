@@ -113,8 +113,7 @@ public class OracleCropBoxParityTests
         var content = System.Text.Encoding.ASCII.GetBytes(
             $"1 0 0 rg {CropX0:0.##} {CropY0:0.##} {CropX1 - CropX0:0.##} {CropY1 - CropY0:0.##} re f\n");
 
-        var objects = new List<byte[]>
-        {
+        return RawPdf.FromObjects([
             System.Text.Encoding.ASCII.GetBytes("<< /Type /Catalog /Pages 2 0 R >>"),
             System.Text.Encoding.ASCII.GetBytes("<< /Type /Pages /Count 1 /Kids [3 0 R] >>"),
             System.Text.Encoding.ASCII.GetBytes(
@@ -124,29 +123,8 @@ public class OracleCropBoxParityTests
             Concat(
                 System.Text.Encoding.ASCII.GetBytes($"<< /Length {content.Length} >>\nstream\n"),
                 content,
-                System.Text.Encoding.ASCII.GetBytes("endstream")),
-        };
-
-        var buffer = new MemoryStream();
-        void Write(string s) => buffer.Write(System.Text.Encoding.ASCII.GetBytes(s));
-
-        Write("%PDF-1.7\n");
-        var offsets = new List<long>();
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets.Add(buffer.Position);
-            Write($"{i + 1} 0 obj ");
-            buffer.Write(objects[i]);
-            Write("\nendobj\n");
-        }
-
-        var xref = buffer.Position;
-        Write($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            Write($"{offset:D10} 00000 n \n");
-        Write($"trailer << /Size {objects.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-
-        return buffer.ToArray();
+                System.Text.Encoding.ASCII.GetBytes("endstream"))
+        ]);
     }
 
     private static byte[] Concat(params byte[][] parts)

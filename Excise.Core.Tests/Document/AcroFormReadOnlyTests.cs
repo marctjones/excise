@@ -446,33 +446,16 @@ public class AcroFormReadOnlyTests
     /// </summary>
     private static byte[] BuildChoiceFieldPdf(string[] options, string selectedValue, bool isCombo)
     {
-        var sb = new StringBuilder();
-        var offsets = new long[8];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.7\n");
-
-        Mark(1); sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R/AcroForm 5 0 R>> endobj\n");
-        Mark(2); sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-        Mark(3);
-        sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]" +
-                  "/Annots[4 0 R]/Resources<<>>>> endobj\n");
-
         var ff = isCombo ? 0x20000 : 0;
         var optArray = string.Concat(options.Select(o => $"({o})"));
-        Mark(4);
-        sb.Append($"4 0 obj <</Type/Annot/Subtype/Widget/FT/Ch/T(field1)/Ff {ff}" +
-                  $"/Rect[100 500 400 700]/P 3 0 R/Opt[{optArray}]/V({selectedValue})>> endobj\n");
-
-        Mark(5);
-        sb.Append("5 0 obj <</Fields[4 0 R]>> endobj\n");
-
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 6\n0000000000 65535 f \n");
-        for (int i = 1; i <= 5; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer <</Size 6/Root 1 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R/AcroForm 5 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Annots[4 0 R]/Resources<<>>>>",
+            $"<</Type/Annot/Subtype/Widget/FT/Ch/T(field1)/Ff {ff}/Rect[100 500 400 700]/P 3 0 "
+                + $"R/Opt[{optArray}]/V({selectedValue})>>",
+            "<</Fields[4 0 R]>>",
+        ]);
     }
 
     /// <summary>
@@ -550,70 +533,35 @@ public class AcroFormReadOnlyTests
     /// </summary>
     private static byte[] BuildSignatureFieldPdf(string appearanceText)
     {
-        var sb = new StringBuilder();
-        var offsets = new long[9];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.7\n");
-
-        Mark(1); sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R/AcroForm 7 0 R>> endobj\n");
-        Mark(2); sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-        Mark(3);
-        sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]" +
-                  "/Annots[4 0 R]/Resources<<>>>> endobj\n");
-
-        // Field 4: Signature widget. /V is a minimal signature dict (its
-        // contents are irrelevant here — #669 is about /AP text, not /V).
-        Mark(4);
-        sb.Append("4 0 obj <</Type/Annot/Subtype/Widget/FT/Sig/T(field1)" +
-                  "/Rect[100 700 400 720]/P 3 0 R/V<</Type/Sig>>/AP<</N 5 0 R>>>> endobj\n");
-
         // Object 5: /AP/N — a Form XObject whose content just invokes a
         // further-nested Form XObject (object 6), exactly like bug854315.pdf's
         // /AP/N -> /FRM shape.
         var apContent = "q 1 0 0 1 0 0 cm /FRM Do Q";
-        Mark(5);
-        sb.Append("5 0 obj <</Type/XObject/Subtype/Form/BBox[0 0 300 20]" +
-                  $"/Resources<</XObject<</FRM 6 0 R>>>>/Length {apContent.Length}>>\n" +
-                  $"stream\n{apContent}\nendstream\nendobj\n");
 
         // Object 6: the nested form — this is where the actual Tj call lives.
         var frmContent = $"BT /F1 10 Tf 2 4 Td ({appearanceText}) Tj ET";
-        Mark(6);
-        sb.Append("6 0 obj <</Type/XObject/Subtype/Form/BBox[0 0 300 20]" +
-                  $"/Resources<</Font<</F1 8 0 R>>>>/Length {frmContent.Length}>>\n" +
-                  $"stream\n{frmContent}\nendstream\nendobj\n");
-
         // AcroForm 7: minimal — just /Fields.
-        Mark(7);
-        sb.Append("7 0 obj <</Fields[4 0 R]>> endobj\n");
-
-        Mark(8);
-        sb.Append("8 0 obj <</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>> endobj\n");
-
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 9\n0000000000 65535 f \n");
-        for (int i = 1; i <= 8; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer <</Size 9/Root 1 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        // Field 4: Signature widget. /V is a minimal signature dict (its
+        // contents are irrelevant here — #669 is about /AP text, not /V).
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R/AcroForm 7 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Annots[4 0 R]/Resources<<>>>>",
+            "<</Type/Annot/Subtype/Widget/FT/Sig/T(field1)/Rect[100 700 400 720]/P 3 0 "
+                + "R/V<</Type/Sig>>/AP<</N 5 0 R>>>>",
+            RawPdf.Stream(apContent, "/Type/XObject/Subtype/Form/BBox[0 0 300 20]/Resources<</XObject<</FRM 6 0 R>>>>"),
+            RawPdf.Stream(frmContent, "/Type/XObject/Subtype/Form/BBox[0 0 300 20]/Resources<</Font<</F1 8 0 R>>>>"),
+            "<</Fields[4 0 R]>>",
+            "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>",
+        ]);
     }
 
     private static byte[] BuildPlainPdf()
     {
-        var sb = new StringBuilder();
-        var offsets = new long[5];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.7\n");
-        Mark(1); sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj\n");
-        Mark(2); sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-        Mark(3); sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>> endobj\n");
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 4\n0000000000 65535 f \n");
-        for (int i = 1; i <= 3; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer <</Size 4/Root 1 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>",
+        ]);
     }
 }

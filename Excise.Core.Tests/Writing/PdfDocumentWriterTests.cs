@@ -1035,111 +1035,35 @@ public class PdfDocumentWriterTests
 
     private static byte[] CreatePdfWithEmbeddedFile(string fileName, string content, string version)
     {
-        var sb = new StringBuilder();
-        var offsets = new long[8];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append($"%PDF-{version}\n");
-        Mark(1);
-        sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R/Names 4 0 R>> endobj\n");
-        Mark(2);
-        sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-        Mark(3);
-        sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>> endobj\n");
-        Mark(4);
-        sb.Append("4 0 obj <</EmbeddedFiles 5 0 R>> endobj\n");
-        Mark(5);
-        sb.Append($"5 0 obj <</Names[({fileName}) 6 0 R]>> endobj\n");
-        Mark(6);
-        sb.Append($"6 0 obj <</Type/Filespec/F({fileName})/EF<</F 7 0 R>>>> endobj\n");
-        Mark(7);
         var fileBytes = Encoding.UTF8.GetBytes(content);
-        sb.Append("7 0 obj <</Type/EmbeddedFile/Length ").Append(fileBytes.Length).Append(">>\nstream\n");
-        sb.Append(content);
-        sb.Append("\nendstream endobj\n");
-
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 8\n0000000000 65535 f \n");
-        for (var i = 1; i <= 7; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer <</Size 8/Root 1 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R/Names 4 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>",
+            "<</EmbeddedFiles 5 0 R>>",
+            $"<</Names[({fileName}) 6 0 R]>>",
+            $"<</Type/Filespec/F({fileName})/EF<</F 7 0 R>>>>",
+            $"<</Type/EmbeddedFile/Length {fileBytes.Length}>>\nstream\n{content}\nendstream",
+        ], version: version);
     }
 
     private static byte[] CreatePdfWithImageXObject(string version, bool flateImage = false)
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, Encoding.ASCII, leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine($"%PDF-{version}");
-        writer.Flush();
-
-        var offsets = new long[7];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /XObject << /Im1 6 0 R >> >> >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
         const string contentStream = "q 100 0 0 100 50 550 cm /Im1 Do Q";
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine($"<< /Length {contentStream.Length} >>");
-        writer.WriteLine("stream");
-        writer.Write(contentStream);
-        writer.WriteLine();
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[5] = ms.Position;
-        writer.WriteLine("5 0 obj");
-        writer.WriteLine("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
 
         var imageBytes = flateImage ? FlateCompress([0x5A]) : new byte[] { 0x5A };
         var filter = flateImage ? " /Filter /FlateDecode" : "";
 
-        offsets[6] = ms.Position;
-        writer.WriteLine("6 0 obj");
-        writer.WriteLine($"<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8{filter} /Length {imageBytes.Length} >>");
-        writer.WriteLine("stream");
-        writer.Flush();
-        ms.Write(imageBytes);
-        writer.WriteLine();
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        var xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 7");
-        writer.WriteLine("0000000000 65535 f ");
-        for (var i = 1; i <= 6; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 7 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /XObject << "
+                + "/Im1 6 0 R >> >> >>",
+            RawPdf.Stream(contentStream),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            RawPdf.Stream(imageBytes, "/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray "
+                + $"/BitsPerComponent 8{filter}"),
+        ], version: version);
     }
 
     private static byte[] FlateCompress(byte[] data)
@@ -1190,102 +1114,41 @@ public class PdfDocumentWriterTests
 
     private static byte[] CreatePdf(IReadOnlyList<string> pageTexts, string version, bool includeOutline)
     {
-        var objectCount = 2 + (pageTexts.Count * 2) + 1 + (includeOutline ? 3 : 0);
         var fontObj = 2 + (pageTexts.Count * 2) + 1;
         var outlineRootObj = fontObj + 1;
         var firstOutlineObj = outlineRootObj + 1;
         var secondOutlineObj = firstOutlineObj + 1;
-
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, System.Text.Encoding.ASCII, leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine($"%PDF-{version}");
-        writer.Flush();
-
-        var offsets = new long[objectCount + 1];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine(includeOutline
-            ? $"<< /Type /Catalog /Pages 2 0 R /Outlines {outlineRootObj} 0 R >>"
-            : "<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
+        List<string> objects =
+        [
+            includeOutline
+                ? $"<< /Type /Catalog /Pages 2 0 R /Outlines {outlineRootObj} 0 R >>"
+                : "<< /Type /Catalog /Pages 2 0 R >>",
+        ];
 
         var kids = string.Join(" ", Enumerable.Range(0, pageTexts.Count).Select(i => $"{3 + (i * 2)} 0 R"));
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine($"<< /Type /Pages /Kids [{kids}] /Count {pageTexts.Count} >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
+        objects.Add($"<< /Type /Pages /Kids [{kids}] /Count {pageTexts.Count} >>");
 
         for (var i = 0; i < pageTexts.Count; i++)
         {
             var pageObj = 3 + (i * 2);
             var contentsObj = pageObj + 1;
             var content = $"BT /F1 12 Tf 100 700 Td ({pageTexts[i]}) Tj ET";
-
-            offsets[pageObj] = ms.Position;
-            writer.WriteLine($"{pageObj} 0 obj");
-            writer.WriteLine($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {contentsObj} 0 R /Resources << /Font << /F1 {fontObj} 0 R >> >> >>");
-            writer.WriteLine("endobj");
-            writer.Flush();
-
-            offsets[contentsObj] = ms.Position;
-            writer.WriteLine($"{contentsObj} 0 obj");
-            writer.WriteLine($"<< /Length {content.Length} >>");
-            writer.WriteLine("stream");
-            writer.Write(content);
-            writer.WriteLine();
-            writer.WriteLine("endstream");
-            writer.WriteLine("endobj");
-            writer.Flush();
+            objects.Add($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {contentsObj} 0 R /Resources << "
+                + $"/Font << /F1 {fontObj} 0 R >> >> >>");
+            objects.Add(RawPdf.Stream(content));
         }
-
-        offsets[fontObj] = ms.Position;
-        writer.WriteLine($"{fontObj} 0 obj");
-        writer.WriteLine("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
+        objects.Add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
 
         if (includeOutline)
         {
-            offsets[outlineRootObj] = ms.Position;
-            writer.WriteLine($"{outlineRootObj} 0 obj");
-            writer.WriteLine($"<< /Type /Outlines /First {firstOutlineObj} 0 R /Last {secondOutlineObj} 0 R /Count 2 >>");
-            writer.WriteLine("endobj");
-            writer.Flush();
-
-            offsets[firstOutlineObj] = ms.Position;
-            writer.WriteLine($"{firstOutlineObj} 0 obj");
-            writer.WriteLine($"<< /Title (First Chapter) /Parent {outlineRootObj} 0 R /Next {secondOutlineObj} 0 R /Dest [3 0 R /XYZ 0 792 0] >>");
-            writer.WriteLine("endobj");
-            writer.Flush();
-
-            offsets[secondOutlineObj] = ms.Position;
-            writer.WriteLine($"{secondOutlineObj} 0 obj");
-            writer.WriteLine($"<< /Title (Second Chapter) /Parent {outlineRootObj} 0 R /Prev {firstOutlineObj} 0 R /Dest [5 0 R /XYZ 0 792 0] >>");
-            writer.WriteLine("endobj");
-            writer.Flush();
+            objects.Add($"<< /Type /Outlines /First {firstOutlineObj} 0 R /Last {secondOutlineObj} 0 R /Count 2 >>");
+            objects.Add($"<< /Title (First Chapter) /Parent {outlineRootObj} 0 R /Next {secondOutlineObj} 0 R "
+                + "/Dest [3 0 R /XYZ 0 792 0] >>");
+            objects.Add($"<< /Title (Second Chapter) /Parent {outlineRootObj} 0 R /Prev {firstOutlineObj} 0 R "
+                + "/Dest [5 0 R /XYZ 0 792 0] >>");
         }
 
-        long xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine($"0 {objectCount + 1}");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= objectCount; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine($"<< /Root 1 0 R /Size {objectCount + 1} >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects(objects, version: version);
     }
 
     private static string SerializeObject(PdfObject obj)

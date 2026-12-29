@@ -312,29 +312,13 @@ public class RedactionDefaultKeepsLayoutTests : IDisposable
 
     private static byte[] Fixture(string content)
     {
-        var bodies = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {Fmt(PageWidth)} {Fmt(PageHeight)}] /Contents 4 0 R " +
             "/Resources << /Font << /F1 5 0 R >> >> >>",
-            $"<< /Length {Encoding.Latin1.GetByteCount(content)} >>\nstream\n{content}\nendstream",
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-        };
-        using var ms = new MemoryStream();
-        void Write(string value) => ms.Write(Encoding.Latin1.GetBytes(value));
-        Write("%PDF-1.7\n");
-        var offsets = new long[bodies.Length + 1];
-        for (var i = 0; i < bodies.Length; i++)
-        {
-            offsets[i + 1] = ms.Position;
-            Write($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-        var xref = ms.Position;
-        Write($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= bodies.Length; i++)
-            Write($"{offsets[i]:D10} 00000 n \n");
-        Write($"trailer\n<< /Root 1 0 R /Size {bodies.Length + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
+        ]);
     }
 }

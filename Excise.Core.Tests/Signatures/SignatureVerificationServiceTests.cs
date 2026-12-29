@@ -863,352 +863,80 @@ public class SignatureVerificationServiceTests
 
     private static byte[] MakePdfWithoutAcroForm()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long obj1Pos, obj2Pos, obj3Pos;
-
-        obj1Pos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-
-        obj2Pos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        obj3Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 4");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{obj1Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj2Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj3Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 4 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        ]);
     }
 
     private static byte[] MakePdfWithAcroFormNoFields()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long obj1Pos, obj2Pos, obj3Pos, obj4Pos;
-
-        obj1Pos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /AcroForm 4 0 R >>");
-        sb.AppendLine("endobj");
-
-        obj2Pos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        obj3Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        obj4Pos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Fields [] >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 5");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{obj1Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj2Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj3Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj4Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 5 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Fields [] >>",
+        ]);
     }
 
     private static byte[] MakePdfWithNonSigField()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long obj1Pos, obj2Pos, obj3Pos, obj4Pos, obj5Pos;
-
-        obj1Pos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /AcroForm 4 0 R >>");
-        sb.AppendLine("endobj");
-
-        obj2Pos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        obj3Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        obj4Pos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Fields [5 0 R] >>");
-        sb.AppendLine("endobj");
-
-        obj5Pos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /FT /Tx /T (TextField) >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{obj1Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj2Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj3Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj4Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj5Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Fields [5 0 R] >>",
+            "<< /FT /Tx /T (TextField) >>",
+        ]);
     }
 
     private static byte[] MakePdfWithUnsignedSigField()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long obj1Pos, obj2Pos, obj3Pos, obj4Pos, obj5Pos;
-
-        obj1Pos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /AcroForm 4 0 R >>");
-        sb.AppendLine("endobj");
-
-        obj2Pos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        obj3Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        obj4Pos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Fields [5 0 R] >>");
-        sb.AppendLine("endobj");
-
-        obj5Pos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /FT /Sig /T (TestSig) >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{obj1Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj2Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj3Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj4Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj5Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Fields [5 0 R] >>",
+            "<< /FT /Sig /T (TestSig) >>",
+        ]);
     }
 
     private static byte[] MakePdfWithInvalidByteRange()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long obj1Pos, obj2Pos, obj3Pos, obj4Pos, obj5Pos, obj6Pos;
-
-        obj1Pos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /AcroForm 4 0 R >>");
-        sb.AppendLine("endobj");
-
-        obj2Pos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        obj3Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        obj4Pos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Fields [5 0 R] >>");
-        sb.AppendLine("endobj");
-
-        obj5Pos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /FT /Sig /T (TestSig) /V 6 0 R >>");
-        sb.AppendLine("endobj");
-
-        obj6Pos = sb.Length;
-        sb.AppendLine("6 0 obj");
-        sb.AppendLine("<< /ByteRange [0 100 200 50] /Contents <AABBCCDD> >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 7");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{obj1Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj2Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj3Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj4Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj5Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj6Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 7 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Fields [5 0 R] >>",
+            "<< /FT /Sig /T (TestSig) /V 6 0 R >>",
+            "<< /ByteRange [0 100 200 50] /Contents <AABBCCDD> >>",
+        ]);
     }
 
     private static byte[] MakePdfWithEmptyContents()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long obj1Pos, obj2Pos, obj3Pos, obj4Pos, obj5Pos, obj6Pos;
-
-        obj1Pos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /AcroForm 4 0 R >>");
-        sb.AppendLine("endobj");
-
-        obj2Pos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        obj3Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        obj4Pos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Fields [5 0 R] >>");
-        sb.AppendLine("endobj");
-
-        obj5Pos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /FT /Sig /T (TestSig) /V 6 0 R >>");
-        sb.AppendLine("endobj");
-
-        obj6Pos = sb.Length;
-        sb.AppendLine("6 0 obj");
-        sb.AppendLine("<< /ByteRange [0 100 200 50] /Contents <> >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 7");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{obj1Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj2Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj3Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj4Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj5Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj6Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 7 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Fields [5 0 R] >>",
+            "<< /FT /Sig /T (TestSig) /V 6 0 R >>",
+            "<< /ByteRange [0 100 200 50] /Contents <> >>",
+        ]);
     }
 
     private static byte[] MakePdfWithInvalidSignatureBytes()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long obj1Pos, obj2Pos, obj3Pos, obj4Pos, obj5Pos, obj6Pos;
-
-        obj1Pos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /AcroForm 4 0 R >>");
-        sb.AppendLine("endobj");
-
-        obj2Pos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        obj3Pos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        sb.AppendLine("endobj");
-
-        obj4Pos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Fields [5 0 R] >>");
-        sb.AppendLine("endobj");
-
-        obj5Pos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /FT /Sig /T (TestSig) /V 6 0 R >>");
-        sb.AppendLine("endobj");
-
-        obj6Pos = sb.Length;
-        sb.AppendLine("6 0 obj");
-        sb.AppendLine("<< /ByteRange [0 AAAAAAAAAA BBBBBBBBBB CCCCCCCCCC] /Contents <DEADBEEFCAFEBABE0102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F> >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 7");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{obj1Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj2Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj3Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj4Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj5Pos:D10} 00000 n ");
-        sb.AppendLine($"{obj6Pos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 7 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(FillByteRange(sb.ToString()));
+        return Encoding.Latin1.GetBytes(FillByteRange(RawPdf.Text(RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Fields [5 0 R] >>",
+            "<< /FT /Sig /T (TestSig) /V 6 0 R >>",
+            "<< /ByteRange [0 AAAAAAAAAA BBBBBBBBBB CCCCCCCCCC] "
+                + "/Contents <DEADBEEFCAFEBABE0102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F> >>",
+        ]))));
     }
 
     private static byte[] MakePdfWithValidDetachedCmsSignature() =>

@@ -1983,68 +1983,20 @@ public class ContentStreamParserTests
     [Fact]
     public void Parse_GsOperator_WithTrInGraphicsState_ParsesSuccessfully()
     {
-        // Test line 618: gs operator where graphics state dict contains /Tr (text rendering mode)
-        // This requires a mock page with ExtGState resources
-        using var ms = new System.IO.MemoryStream();
-        using var writer = new System.IO.StreamWriter(ms, System.Text.Encoding.ASCII, leaveOpen: true);
-
-        // Create minimal PDF structure with graphics state
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[5];
-
-        // Object 1: Catalog
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 2: Pages
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        // Object 3: Page with resources including graphics state dict
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]");
-        writer.WriteLine("   /Resources << /ExtGState << /GS1 << /Type /ExtGState /Tr 2 >> >> >>");
-        writer.WriteLine("   /Contents 4 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
         // Object 4: Content stream with gs operator
         var content = "/GS1 gs";
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine($"<< /Length {content.Length} >>");
-        writer.WriteLine("stream");
-        writer.Write(content);
-        writer.WriteLine();
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-        writer.Flush();
 
-        long xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 5 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        // Test line 618: gs operator where graphics state dict contains /Tr (text rendering mode)
+        // This requires a mock page with ExtGState resources
+        var pdfData = RawPdf.FromObjects([
+            // Create minimal PDF structure with graphics state
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            // Object 3: Page with resources including graphics state dict
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /ExtGState << /GS1 << "
+                + "/Type /ExtGState /Tr 2 >> >> >> /Contents 4 0 R >>",
+            RawPdf.Stream(content),
+        ], version: "1.4");
         using var doc = Excise.Core.Document.PdfDocument.Open(pdfData);
         var page = doc.GetPage(1);
 
@@ -2059,62 +2011,16 @@ public class ContentStreamParserTests
     [Fact]
     public void Parse_GsOperator_WithoutTr_ParsesSuccessfully()
     {
-        // Positive test: gs operator with normal graphics state (no Tr)
-        using var ms = new System.IO.MemoryStream();
-        using var writer = new System.IO.StreamWriter(ms, System.Text.Encoding.ASCII, leaveOpen: true);
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[5];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]");
-        writer.WriteLine("   /Resources << /ExtGState << /GS1 << /Type /ExtGState /LW 2 >> >> >>");
-        writer.WriteLine("   /Contents 4 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
         var content = "/GS1 gs";
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine($"<< /Length {content.Length} >>");
-        writer.WriteLine("stream");
-        writer.Write(content);
-        writer.WriteLine();
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-        writer.Flush();
 
-        long xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 5");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 4; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 5 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        var pdfData = ms.ToArray();
+        // Positive test: gs operator with normal graphics state (no Tr)
+        var pdfData = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /ExtGState << /GS1 << "
+                + "/Type /ExtGState /LW 2 >> >> >> /Contents 4 0 R >>",
+            RawPdf.Stream(content),
+        ], version: "1.4");
         using var doc = Excise.Core.Document.PdfDocument.Open(pdfData);
         var page = doc.GetPage(1);
 
@@ -2195,21 +2101,13 @@ public class ContentStreamParserTests
 
     private static byte[] TestPdfWithExtGState(string ca, string CA, string bm, bool ais, bool sa)
     {
-        // Construct a tiny PDF with an ExtGState dictionary having transparency parameters.
-        var sb = new System.Text.StringBuilder();
-        var offsets = new long[5];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.5\n");
-        Mark(1); sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj\n");
-        Mark(2); sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-        Mark(3); sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</ExtGState<</G1 4 0 R>>>>>> endobj\n");
-        Mark(4); sb.Append($"4 0 obj <</Type/ExtGState/ca {ca}/CA {CA}/BM {bm}/AIS {(ais ? "true" : "false")}/SA {(sa ? "true" : "false")}/SMask/None>> endobj\n");
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 5\n0000000000 65535 f \n");
-        for (int i = 1; i <= 4; i++) sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer <</Size 5/Root 1 0 R>>\nstartxref\n").Append(xrefPos).Append("\n%%EOF\n");
-        return System.Text.Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</ExtGState<</G1 4 0 R>>>>>>",
+            $"<</Type/ExtGState/ca {ca}/CA {CA}/BM {bm}/AIS {(ais ? "true" : "false")}/SA "
+                + $"{(sa ? "true" : "false")}/SMask/None>>",
+        ], version: "1.5");
     }
 
     #endregion

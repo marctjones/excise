@@ -520,25 +520,6 @@ public class FormXObjectRedactionTests
     /// <summary>Assemble object bodies (object 1..N) into a valid PDF file.</summary>
     internal static byte[] Build(params byte[][] objects)
     {
-        using var ms = new MemoryStream();
-        void W(string s) { var b = Encoding.Latin1.GetBytes(s); ms.Write(b, 0, b.Length); }
-
-        W("%PDF-1.4\n");
-        var offsets = new long[objects.Length + 1];
-        for (int i = 0; i < objects.Length; i++)
-        {
-            offsets[i + 1] = ms.Position;
-            W($"{i + 1} 0 obj\n");
-            ms.Write(objects[i], 0, objects[i].Length);
-            W("\nendobj\n");
-        }
-
-        long xref = ms.Position;
-        W($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        for (int i = 1; i <= objects.Length; i++)
-            W($"{offsets[i]:D10} 00000 n \n");
-        W($"trailer\n<< /Root 1 0 R /Size {objects.Length + 1} >>\nstartxref\n{xref}\n%%EOF");
-
-        return ms.ToArray();
+        return RawPdf.FromObjects(objects, version: "1.4");
     }
 }

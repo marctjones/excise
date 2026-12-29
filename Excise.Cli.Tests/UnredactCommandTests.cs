@@ -66,16 +66,8 @@ public class UnredactCommandTests
             $"<< /Length {Encoding.Latin1.GetByteCount(content)} >>\nstream\n{content}endstream",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
         };
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offs = new int[objs.Length];
-        for (var i = 0; i < objs.Length; i++)
-        { offs[i] = Encoding.Latin1.GetByteCount(sb.ToString()); sb.Append(i + 1).Append(" 0 obj\n").Append(objs[i]).Append("\nendobj\n"); }
-        var xref = Encoding.Latin1.GetByteCount(sb.ToString());
-        sb.Append("xref\n0 ").Append(objs.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offs) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objs.Length + 1).Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
         var path = Path.Combine(Path.GetTempPath(), $"unredact-fake-{Guid.NewGuid():N}.pdf");
-        File.WriteAllBytes(path, Encoding.Latin1.GetBytes(sb.ToString()));
+        File.WriteAllBytes(path, RawPdf.FromObjects(objs));
         return path;
     }
 
@@ -351,7 +343,6 @@ public class UnredactCommandTests
         }
         finally { File.Delete(dict); }
     }
-
 
     [Fact]
     public void CertainMode_BoxOverJustTheWord_IsRecovered()

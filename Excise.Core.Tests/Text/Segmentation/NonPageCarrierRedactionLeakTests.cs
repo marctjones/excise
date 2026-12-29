@@ -193,27 +193,12 @@ public class NonPageCarrierRedactionLeakTests
             ? $"BT /F1 24 Tf 100 700 Td ({Secret}) Tj ET"
             : "BT /F1 24 Tf 100 700 Td (public) Tj ET";
 
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        void Obj(string body) { offsets.Add(sb.Length); sb.Append(body); }
-
-        sb.Append("%PDF-1.7\n");
-
         var catalogExtras = new StringBuilder();
         if (secretInXmp) catalogExtras.Append(" /Metadata 8 0 R");
         if (secretInOutline) catalogExtras.Append(" /Outlines 6 0 R");
 
-        Obj($"1 0 obj\n<< /Type /Catalog /Pages 2 0 R{catalogExtras} >>\nendobj\n");
-        Obj("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-        Obj("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-            "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>\nendobj\n");
-        Obj($"4 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n");
-        Obj("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
-
         // Outlines: one offending title, one innocent, to pin the inverse guard.
         var outlineTitle = secretInOutline ? Secret : "Chapter Two";
-        Obj($"6 0 obj\n<< /Type /Outlines /First 7 0 R /Last 9 0 R /Count 2 >>\nendobj\n");
-        Obj($"7 0 obj\n<< /Title ({outlineTitle}) /Parent 6 0 R /Next 9 0 R >>\nendobj\n");
 
         var xmp = secretInXmp
             ? $"<?xpacket begin='' id='W5M0MpCehiHzreSzNTczkc9d'?><x:xmpmeta xmlns:x='adobe:ns:meta/'>" +
@@ -221,20 +206,22 @@ public class NonPageCarrierRedactionLeakTests
               $"<rdf:Description dc:title='{Secret}' xmlns:dc='http://purl.org/dc/elements/1.1/'/>" +
               $"</rdf:RDF></x:xmpmeta><?xpacket end='w'?>"
             : "<?xpacket begin='' id='W5M0MpCehiHzreSzNTczkc9d'?><?xpacket end='w'?>";
-        Obj($"8 0 obj\n<< /Type /Metadata /Subtype /XML /Length {xmp.Length} >>\nstream\n{xmp}\nendstream\nendobj\n");
-
-        Obj("9 0 obj\n<< /Title (Chapter One) /Parent 6 0 R /Prev 7 0 R >>\nendobj\n");
 
         var title = secretInInfo ? Secret : "Quarterly Report";
-        Obj($"10 0 obj\n<< /Title ({title}) /Subject (Quarterly Report) >>\nendobj\n");
 
-        int xrefPos = sb.Length;
-        sb.Append("xref\n0 11\n0000000000 65535 f \n");
-        foreach (var off in offsets)
-            sb.Append(off.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size 11 /Root 1 0 R /Info 10 0 R >>\nstartxref\n").Append(xrefPos).Append("\n%%EOF");
-
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            $"<< /Type /Catalog /Pages 2 0 R{catalogExtras} >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> "
+                + "/Contents 4 0 R >>",
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /Outlines /First 7 0 R /Last 9 0 R /Count 2 >>",
+            $"<< /Title ({outlineTitle}) /Parent 6 0 R /Next 9 0 R >>",
+            RawPdf.Stream(xmp, "/Type /Metadata /Subtype /XML"),
+            "<< /Title (Chapter One) /Parent 6 0 R /Prev 7 0 R >>",
+            $"<< /Title ({title}) /Subject (Quarterly Report) >>",
+        ], trailer: "/Info 10 0 R");
     }
 
     /// <summary>

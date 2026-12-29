@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 
 namespace Excise.Rendering.Tests.Differential.Conformance.Pdf20;
 
@@ -37,22 +36,8 @@ internal static class Pdf20Fixture
             Stream("", content),
         };
         bodies.AddRange(objects);
-
-        var sb = new StringBuilder("%PDF-2.0\n");
-        var offsets = new List<int>();
-        for (int i = 0; i < bodies.Count; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(bodies[i]).Append("\nendobj\n");
-        }
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(bodies.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
         // ISO 32000-2 §7.5.5 requires /ID in a 2.0 file (#1730).
-        sb.Append("trailer\n<< /Size ").Append(bodies.Count + 1)
-          .Append(" /Root 1 0 R /ID [<00112233445566778899AABBCCDDEEFF> <00112233445566778899AABBCCDDEEFF>] >>\n")
-          .Append("startxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(bodies, trailer: "/ID [<00112233445566778899AABBCCDDEEFF> <00112233445566778899AABBCCDDEEFF>]", version: "2.0");
     }
 
     /// <summary>A stream object: <paramref name="dict"/> is the dictionary body without /Length.</summary>

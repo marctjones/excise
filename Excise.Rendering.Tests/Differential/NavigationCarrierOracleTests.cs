@@ -167,8 +167,7 @@ public sealed class NavigationCarrierOracleTests : IDisposable
 
     private static byte[] TwoPageDestinations(string key)
     {
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             $"<< /Type /Catalog /Pages 2 0 R /Names << /Dests 5 0 R >> /Outlines 8 0 R /OpenAction << /S /GoTo /D {key} >> >>",
             "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [10 0 R 11 0 R] >>",
@@ -179,19 +178,7 @@ public sealed class NavigationCarrierOracleTests : IDisposable
             "<< /Type /Outlines /First 9 0 R /Last 9 0 R /Count 1 >>",
             $"<< /Title (Chapter) /Parent 8 0 R /Dest {key} >>",
             $"<< /Type /Annot /Subtype /Link /Rect [72 600 372 620] /A << /S /GoTo /D {key} >> >>",
-            "<< /Type /Annot /Subtype /Link /Rect [72 500 372 520] /Dest (Zulu) >>",
-        };
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new int[objects.Length];
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets[i] = sb.Length;
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1).Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+            "<< /Type /Annot /Subtype /Link /Rect [72 500 372 520] /Dest (Zulu) >>"
+        ]);
     }
 }

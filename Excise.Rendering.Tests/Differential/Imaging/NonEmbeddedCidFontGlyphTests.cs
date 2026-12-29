@@ -44,7 +44,7 @@ public class NonEmbeddedCidFontGlyphTests
             "1 beginbfchar <0001> <006C> endbfchar\n" +
             "endcmap CMapName currentdict /CMap defineresource pop end end\n";
         const string content = "BT /F1 48 Tf 100 600 Td <0001> Tj ET\n";
-        var pdf = BuildPdf(
+        var pdf = RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
@@ -52,7 +52,7 @@ public class NonEmbeddedCidFontGlyphTests
             "<< /Type /Font /Subtype /Type0 /BaseFont /Helvetica /Encoding /Identity-H /DescendantFonts [6 0 R] /ToUnicode 7 0 R >>",
             "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Helvetica /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 222 /FontDescriptor 8 0 R >>",
             $"<< /Length {toUnicode.Length} >>\nstream\n{toUnicode}endstream",
-            "<< /Type /FontDescriptor /FontName /Helvetica /Flags 32 /FontBBox [0 -207 1000 718] /ItalicAngle 0 /Ascent 718 /Descent -207 /CapHeight 718 /StemV 88 >>");
+            "<< /Type /FontDescriptor /FontName /Helvetica /Flags 32 /FontBBox [0 -207 1000 718] /ItalicAngle 0 /Ascent 718 /Descent -207 /CapHeight 718 /StemV 88 >>"]);
 
         using var doc = PdfDocument.Open(pdf);
         using var bitmap = new SkiaRenderer().RenderPage(
@@ -73,22 +73,6 @@ public class NonEmbeddedCidFontGlyphTests
         var widthPt = (maxX - minX + 1) * 72.0 / Dpi;
         heightPt.Should().BeInRange(28, 40, "an l is about 34pt tall at 48pt");
         widthPt.Should().BeLessThan(10, "an l is a single thin stem");
-    }
-
-    private static byte[] BuildPdf(params string[] objects)
-    {
-        var sb = new System.Text.StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return System.Text.Encoding.Latin1.GetBytes(sb.ToString());
     }
 
     [Theory]

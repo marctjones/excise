@@ -237,45 +237,24 @@ public class PdfA1ObjectStreamSuppressionTests
     {
         var content = "BT /F1 12 Tf 72 720 Td (Archival body text) Tj ET";
         var packet = xmp == null ? null : Encoding.UTF8.GetBytes(xmp);
-        var count = packet == null ? 5 : 6;
-
-        var body = new StringBuilder();
-        var offsets = new long[count + 1];
-        void Mark(int n) => offsets[n] = body.Length;
-
-        body.Append($"%PDF-{version}\n");
-        Mark(1);
-        body.Append("1 0 obj <</Type/Catalog/Pages 2 0 R")
-            .Append(packet == null ? "" : "/Metadata 6 0 R")
-            .Append(">> endobj\n");
-        Mark(2);
-        body.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-        Mark(3);
-        body.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]"
-            + "/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>> endobj\n");
-        Mark(4);
-        body.Append($"4 0 obj <</Length {content.Length}>>\nstream\n{content}\nendstream endobj\n");
-        Mark(5);
-        body.Append("5 0 obj <</Type/Font/Subtype/Type1/BaseFont/Helvetica"
-            + "/Encoding/WinAnsiEncoding>> endobj\n");
+        List<string> objects =
+        [
+            $"<</Type/Catalog/Pages 2 0 R{(packet == null ? "" : "/Metadata 6 0 R")}>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+            RawPdf.Stream(content),
+            "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>",
+        ];
 
         // The XMP packet is ASCII here by construction (see XmpFor), so writing
         // the whole file as Latin-1 keeps byte offsets equal to string indices.
         if (packet != null)
         {
-            Mark(6);
-            body.Append($"6 0 obj <</Type/Metadata/Subtype/XML/Length {packet.Length}>>\nstream\n")
-                .Append(Encoding.Latin1.GetString(packet))
-                .Append("\nendstream endobj\n");
+            objects.Add($"<</Type/Metadata/Subtype/XML/Length {packet.Length}>>\n"
+                + $"stream\n{Encoding.Latin1.GetString(packet)}\n"
+                + "endstream");
         }
 
-        var xrefPos = body.Length;
-        body.Append($"xref\n0 {count + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= count; i++)
-            body.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-        body.Append($"trailer <</Size {count + 1}/Root 1 0 R>>\nstartxref\n")
-            .Append(xrefPos).Append("\n%%EOF\n");
-
-        return Encoding.Latin1.GetBytes(body.ToString());
+        return RawPdf.FromObjects(objects, version: version);
     }
 }

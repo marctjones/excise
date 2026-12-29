@@ -1,6 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Cli;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Cli.Tests;
@@ -99,29 +100,6 @@ public sealed class InfoCommandUnicodeDisplayTests : IDisposable
             "<< /Length 6 >>\nstream\nBT ET\nendstream",
             $"<< /Title <{hex}> >>",
         };
-
-        using var ms = new MemoryStream();
-        void Write(string value)
-        {
-            var bytes = Encoding.Latin1.GetBytes(value);
-            ms.Write(bytes, 0, bytes.Length);
-        }
-
-        Write("%PDF-1.7\n");
-        var offsets = new long[bodies.Length + 1];
-        for (var i = 0; i < bodies.Length; i++)
-        {
-            offsets[i + 1] = ms.Position;
-            Write($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-
-        var xref = ms.Position;
-        Write($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= bodies.Length; i++)
-            Write($"{offsets[i]:D10} 00000 n \n");
-
-        Write($"trailer\n<< /Root 1 0 R /Info {bodies.Length} 0 R /Size {bodies.Length + 1} >>\n"
-            + $"startxref\n{xref}\n%%EOF");
-        return ms.ToArray();
+        return RawPdf.FromObjects(bodies, trailer: $"/Info {bodies.Length} 0 R");
     }
 }

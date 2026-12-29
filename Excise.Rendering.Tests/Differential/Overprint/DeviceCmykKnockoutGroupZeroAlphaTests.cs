@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.ReferenceTools;
@@ -174,43 +173,22 @@ public class DeviceCmykKnockoutGroupZeroAlphaTests : IDisposable
         const string first = "1 0 1 0 k 50 25 100 50 re f\n";
         const string second = "1 1 0 0 k 50 25 100 50 re f\n";
 
-        return Assemble(new List<string>
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 100] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R "
-                + "/Group << /S /Transparency /CS /DeviceCMYK >> "
-                + "/Resources << /XObject << /Fm0 5 0 R >> >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {page.Length} >>\nstream\n{page}\nendstream\nendobj\n",
-            "5 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 100] "
-                + "/Group << /S /Transparency /CS /DeviceCMYK /I false /K true >> "
-                + "/Resources << /ExtGState << /GS1 8 0 R /GS0 9 0 R >> "
-                + "/XObject << /FmA 6 0 R /FmB 7 0 R >> >> "
-                + $"/Length {outer.Length} >>\nstream\n{outer}\nendstream\nendobj\n",
-            "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [50 25 150 75] "
-                + "/Group << /S /Transparency /CS /DeviceCMYK /I false /K false >> "
-                + $"/Length {first.Length} >>\nstream\n{first}\nendstream\nendobj\n",
-            "7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [50 25 150 75] "
-                + "/Group << /S /Transparency /CS /DeviceCMYK /I false /K false >> "
-                + $"/Length {second.Length} >>\nstream\n{second}\nendstream\nendobj\n",
-            "8 0 obj\n<< /Type /ExtGState /ca 1 /CA 1 >>\nendobj\n",
-            $"9 0 obj\n<< /Type /ExtGState /ca {secondElementAlpha} /CA {secondElementAlpha} >>\nendobj\n",
-        });
-    }
-
-    private static byte[] Assemble(List<string> objects)
-    {
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Count + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 100] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Group << /S /Transparency /CS /DeviceCMYK >> "
+                + "/Resources << /XObject << /Fm0 5 0 R >> >> >>",
+            RawPdf.Stream(page),
+            RawPdf.Stream(outer, "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency /CS /DeviceCMYK "
+                + "/I false /K true >> /Resources << /ExtGState << /GS1 8 0 R /GS0 9 0 R >> /XObject << /FmA 6 0 R "
+                + "/FmB 7 0 R >> >>"),
+            RawPdf.Stream(first, "/Type /XObject /Subtype /Form /BBox [50 25 150 75] /Group << /S /Transparency /CS /DeviceCMYK "
+                + "/I false /K false >>"),
+            RawPdf.Stream(second, "/Type /XObject /Subtype /Form /BBox [50 25 150 75] /Group << /S /Transparency /CS /DeviceCMYK "
+                + "/I false /K false >>"),
+            "<< /Type /ExtGState /ca 1 /CA 1 >>",
+            $"<< /Type /ExtGState /ca {secondElementAlpha} /CA {secondElementAlpha} >>",
+        ]);
     }
 
     private static SKBitmap RenderWithExcise(string path)

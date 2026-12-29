@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Operations;
@@ -23,10 +22,6 @@ public class PdfDocumentSplitterTests
     /// </summary>
     private static byte[] BuildDocument(int pageCount, IReadOnlyList<int> bookmarkPages)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        var offsets = new Dictionary<int, long>();
-
         int firstPageObj = 3;
         int catalogObj = 1;
         int pagesObj = 2;
@@ -39,112 +34,58 @@ public class PdfDocumentSplitterTests
 
         bool hasOutline = bookmarkPages.Count > 0;
         string catalogExtra = hasOutline ? $" /Outlines {outlineRootObj} 0 R" : "";
-
-        offsets[catalogObj] = sb.Length;
-        sb.AppendLine($"{catalogObj} 0 obj");
-        sb.AppendLine($"<< /Type /Catalog /Pages {pagesObj} 0 R{catalogExtra} >>");
-        sb.AppendLine("endobj");
-
-        offsets[pagesObj] = sb.Length;
-        sb.AppendLine($"{pagesObj} 0 obj");
-        sb.AppendLine($"<< /Type /Pages /Kids [{kids}] /Count {pageCount} >>");
-        sb.AppendLine("endobj");
+        List<string> objects =
+        [
+            $"<< /Type /Catalog /Pages {pagesObj} 0 R{catalogExtra} >>",
+            $"<< /Type /Pages /Kids [{kids}] /Count {pageCount} >>",
+        ];
 
         for (int i = 0; i < pageCount; i++)
         {
             int objNum = firstPageObj + i;
-            offsets[objNum] = sb.Length;
-            sb.AppendLine($"{objNum} 0 obj");
-            sb.AppendLine($"<< /Type /Page /Parent {pagesObj} 0 R /MediaBox [0 0 612 792] >>");
-            sb.AppendLine("endobj");
+            objects.Add($"<< /Type /Page /Parent {pagesObj} 0 R /MediaBox [0 0 612 792] >>");
         }
 
         if (hasOutline)
         {
-            offsets[outlineRootObj] = sb.Length;
-            sb.AppendLine($"{outlineRootObj} 0 obj");
-            sb.AppendLine($"<< /Type /Outlines /First {outlineItemObjs[0]} 0 R /Last {outlineItemObjs[^1]} 0 R /Count {outlineItemObjs.Count} >>");
-            sb.AppendLine("endobj");
+            objects.Add($"<< /Type /Outlines /First {outlineItemObjs[0]} 0 R /Last {outlineItemObjs[^1]} 0 R "
+                + $"/Count {outlineItemObjs.Count} >>");
 
             for (int i = 0; i < outlineItemObjs.Count; i++)
             {
                 int objNum = outlineItemObjs[i];
                 int targetPageObj = firstPageObj + (bookmarkPages[i] - 1);
-                offsets[objNum] = sb.Length;
-                sb.AppendLine($"{objNum} 0 obj");
                 var links = new List<string> { $"/Parent {outlineRootObj} 0 R" };
                 if (i > 0) links.Add($"/Prev {outlineItemObjs[i - 1]} 0 R");
                 if (i + 1 < outlineItemObjs.Count) links.Add($"/Next {outlineItemObjs[i + 1]} 0 R");
-                sb.AppendLine($"<< /Title (Bookmark {bookmarkPages[i]}) {string.Join(" ", links)} /Dest [{targetPageObj} 0 R /XYZ 0 0 0] >>");
-                sb.AppendLine("endobj");
+                objects.Add($"<< /Title (Bookmark {bookmarkPages[i]}) {string.Join(" ", links)} "
+                    + $"/Dest [{targetPageObj} 0 R /XYZ 0 0 0] >>");
             }
         }
 
-        long xrefPos = sb.Length;
-        int maxObj = offsets.Keys.Max();
-        sb.AppendLine("xref");
-        sb.AppendLine($"0 {maxObj + 1}");
-        sb.AppendLine("0000000000 65535 f ");
-        for (int n = 1; n <= maxObj; n++)
-            sb.AppendLine($"{offsets[n]:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine($"<< /Size {maxObj + 1} /Root {catalogObj} 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects, root: catalogObj);
     }
 
     /// <summary>Build a document where page 1 has a real /Link annotation (not the placeholder from BuildDocument) to page 2.</summary>
     private static byte[] BuildDocumentWithRealLink(int pageCount)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        var offsets = new Dictionary<int, long>();
         int firstPageObj = 3;
         int linkObj = firstPageObj + pageCount;
         var kids = string.Join(" ", Enumerable.Range(0, pageCount).Select(i => $"{firstPageObj + i} 0 R"));
-
-        offsets[1] = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-
-        offsets[2] = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine($"<< /Type /Pages /Kids [{kids}] /Count {pageCount} >>");
-        sb.AppendLine("endobj");
+        List<string> objects =
+        [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            $"<< /Type /Pages /Kids [{kids}] /Count {pageCount} >>",
+        ];
 
         for (int i = 0; i < pageCount; i++)
         {
-            int objNum = firstPageObj + i;
-            offsets[objNum] = sb.Length;
-            sb.AppendLine($"{objNum} 0 obj");
             string annots = i == 0 ? $" /Annots [{linkObj} 0 R]" : "";
-            sb.AppendLine($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]{annots} >>");
-            sb.AppendLine("endobj");
+            objects.Add($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]{annots} >>");
         }
+        objects.Add($"<< /Type /Annot /Subtype /Link /Rect [0 0 100 20] /Dest [{firstPageObj + 1} 0 R /XYZ 0 0 0] >>");
 
-        offsets[linkObj] = sb.Length;
-        sb.AppendLine($"{linkObj} 0 obj");
-        sb.AppendLine($"<< /Type /Annot /Subtype /Link /Rect [0 0 100 20] /Dest [{firstPageObj + 1} 0 R /XYZ 0 0 0] >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        int maxObj = offsets.Keys.Max();
-        sb.AppendLine("xref");
-        sb.AppendLine($"0 {maxObj + 1}");
-        sb.AppendLine("0000000000 65535 f ");
-        for (int n = 1; n <= maxObj; n++)
-            sb.AppendLine($"{offsets[n]:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine($"<< /Size {maxObj + 1} /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 
     [Fact]

@@ -320,7 +320,7 @@ public sealed class SimpleEmbeddedFontDifferentialTests
     private static byte[] SimpleEmbeddedFontPdf(
         byte[] program, FontFileKind kind, string content, string? encoding = "/WinAnsiEncoding", int flags = 32)
     {
-        var pdf = new MinimalPdf();
+        var pdf = new RawPdfObjects();
         pdf.Add("<< /Type /Catalog /Pages 2 0 R >>");
         pdf.Add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
         pdf.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 340 120] /Contents 4 0 R "
@@ -341,7 +341,7 @@ public sealed class SimpleEmbeddedFontDifferentialTests
 
     private static byte[] NonEmbeddedMMType1Pdf(string content)
     {
-        var pdf = new MinimalPdf();
+        var pdf = new RawPdfObjects();
         pdf.Add("<< /Type /Catalog /Pages 2 0 R >>");
         pdf.Add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
         pdf.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 340 120] /Contents 4 0 R "
@@ -393,50 +393,4 @@ public sealed class SimpleEmbeddedFontDifferentialTests
 
     private static string? FindRepoFile(params string[] segments) =>
         TestRepoLayout.FindFile(segments);
-
-    private sealed class MinimalPdf
-    {
-        private readonly List<(string Dict, byte[]? Stream)> _objs = new();
-
-        public int Add(string dict, byte[]? stream = null)
-        {
-            _objs.Add((dict, stream));
-            return _objs.Count;
-        }
-
-        public byte[] Build(int rootObj)
-        {
-            using var ms = new MemoryStream();
-            void W(string s) { var b = Encoding.ASCII.GetBytes(s); ms.Write(b, 0, b.Length); }
-
-            W("%PDF-1.7\n");
-            var offsets = new long[_objs.Count + 1];
-            for (int i = 0; i < _objs.Count; i++)
-            {
-                int n = i + 1;
-                offsets[n] = ms.Position;
-                var (dict, stream) = _objs[i];
-                if (stream != null)
-                {
-                    int close = dict.LastIndexOf(">>", StringComparison.Ordinal);
-                    dict = dict.Substring(0, close) + $" /Length {stream.Length} " + dict.Substring(close);
-                }
-                W($"{n} 0 obj\n{dict}\n");
-                if (stream != null)
-                {
-                    W("stream\n");
-                    ms.Write(stream, 0, stream.Length);
-                    W("\nendstream\n");
-                }
-                W("endobj\n");
-            }
-
-            long xref = ms.Position;
-            W($"xref\n0 {_objs.Count + 1}\n0000000000 65535 f \n");
-            for (int n = 1; n <= _objs.Count; n++)
-                W($"{offsets[n]:D10} 00000 n \n");
-            W($"trailer\n<< /Root {rootObj} 0 R /Size {_objs.Count + 1} >>\nstartxref\n{xref}\n%%EOF");
-            return ms.ToArray();
-        }
-    }
 }

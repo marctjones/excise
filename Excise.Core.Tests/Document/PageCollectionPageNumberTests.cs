@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -101,9 +100,7 @@ public class PageCollectionPageNumberTests
             var ops = $"BT /F1 24 Tf 72 700 Td ({text}) Tj ET";
             return $"<< /Length {ops.Length} >>\nstream\n{ops}\nendstream";
         }
-
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R /Outlines 9 0 R /AcroForm << /Fields [12 0 R] >> " +
                 "/OpenAction << /S /GoTo /D [5 0 R /Fit] >> /Dests << /Target [5 0 R /Fit] >> /StructTreeRoot 13 0 R >>",
             "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>",
@@ -118,21 +115,7 @@ public class PageCollectionPageNumberTests
             "<< /Type /Annot /Subtype /Link /Rect [72 600 200 620] /Dest [5 0 R /Fit] >>",
             "<< /Type /Annot /Subtype /Widget /FT /Tx /T (f) /V (v) /Rect [72 600 200 620] /P 5 0 R >>",
             "<< /Type /StructTreeRoot /K 14 0 R >>",
-            "<< /Type /StructElem /S /Span /P 13 0 R /Pg 5 0 R /ActualText (PGTOKEN) >>",
-        };
-
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            sb.Append($"{offset:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+            "<< /Type /StructElem /S /Span /P 13 0 R /Pg 5 0 R /ActualText (PGTOKEN) >>"
+        ]);
     }
 }

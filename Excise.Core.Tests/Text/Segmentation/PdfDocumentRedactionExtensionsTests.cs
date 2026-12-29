@@ -6,7 +6,6 @@ using Excise.Core.Text;
 using Excise.Core.Redaction;
 using Excise.TestSupport;
 using System.IO;
-using System.Text;
 using Xunit;
 
 namespace Excise.Core.Tests.Text.Segmentation;
@@ -18,30 +17,15 @@ public class PdfDocumentRedactionExtensionsTests
     /// </summary>
     private static PdfDocument OpenDoc(string contentStreamBody)
     {
-        var sb = new StringBuilder();
-        sb.Append("%PDF-1.4\n");
-        long o1 = sb.Length;
-        sb.Append("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        long o2 = sb.Length;
-        sb.Append("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-        long o3 = sb.Length;
-        sb.Append("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n");
         string streamBody = contentStreamBody;
-        long o4 = sb.Length;
-        sb.Append($"4 0 obj\n<< /Length {Encoding.Latin1.GetByteCount(streamBody)} >>\nstream\n{streamBody}\nendstream\nendobj\n");
-        long o5 = sb.Length;
-        sb.Append("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
-        long xref = sb.Length;
-        sb.Append("xref\n0 6\n");
-        sb.Append("0000000000 65535 f \n");
-        sb.Append($"{o1:D10} 00000 n \n");
-        sb.Append($"{o2:D10} 00000 n \n");
-        sb.Append($"{o3:D10} 00000 n \n");
-        sb.Append($"{o4:D10} 00000 n \n");
-        sb.Append($"{o5:D10} 00000 n \n");
-        sb.Append("trailer\n<< /Size 6 /Root 1 0 R >>\n");
-        sb.Append($"startxref\n{xref}\n%%EOF\n");
-        return PdfDocument.Open(new MemoryStream(Encoding.Latin1.GetBytes(sb.ToString())));
+        return PdfDocument.Open(new MemoryStream(RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(streamBody),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ], version: "1.4")));
     }
 
     [Fact]
@@ -179,38 +163,20 @@ public class PdfDocumentRedactionExtensionsTests
     [Fact]
     public void RedactText_WithMultiplePages_RedactsAllPages()
     {
-        var sb = new StringBuilder();
-        sb.Append("%PDF-1.4\n");
-        long o1 = sb.Length;
-        sb.Append("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        long o2 = sb.Length;
-        sb.Append("2 0 obj\n<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>\nendobj\n");
-        long o3 = sb.Length;
-        sb.Append("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 6 0 R >> >> >>\nendobj\n");
-        long o4 = sb.Length;
-        sb.Append("4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 7 0 R /Resources << /Font << /F1 6 0 R >> >> >>\nendobj\n");
         string stream1 = "BT /F1 12 Tf 100 700 Td (Hello) Tj ET";
-        long o5 = sb.Length;
-        sb.Append($"5 0 obj\n<< /Length {Encoding.Latin1.GetByteCount(stream1)} >>\nstream\n{stream1}\nendstream\nendobj\n");
         string stream2 = "BT /F1 12 Tf 100 700 Td (Hello) Tj ET";
-        long o6 = sb.Length;
-        sb.Append($"7 0 obj\n<< /Length {Encoding.Latin1.GetByteCount(stream2)} >>\nstream\n{stream2}\nendstream\nendobj\n");
-        long o7 = sb.Length;
-        sb.Append("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
-        long xref = sb.Length;
-        sb.Append("xref\n0 8\n");
-        sb.Append("0000000000 65535 f \n");
-        sb.Append($"{o1:D10} 00000 n \n");
-        sb.Append($"{o2:D10} 00000 n \n");
-        sb.Append($"{o3:D10} 00000 n \n");
-        sb.Append($"{o4:D10} 00000 n \n");
-        sb.Append($"{o5:D10} 00000 n \n");
-        sb.Append($"{o6:D10} 00000 n \n");
-        sb.Append($"{o7:D10} 00000 n \n");
-        sb.Append("trailer\n<< /Size 8 /Root 1 0 R >>\n");
-        sb.Append($"startxref\n{xref}\n%%EOF\n");
 
-        var doc = PdfDocument.Open(new MemoryStream(Encoding.Latin1.GetBytes(sb.ToString())));
+        var doc = PdfDocument.Open(new MemoryStream(RawPdf.FromObjects([
+            (1, "<< /Type /Catalog /Pages 2 0 R >>"),
+            (2, "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>"),
+            (3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << "
+                + "/F1 6 0 R >> >> >>"),
+            (4, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 7 0 R /Resources << /Font << "
+                + "/F1 6 0 R >> >> >>"),
+            (5, RawPdf.Stream(stream1)),
+            (7, RawPdf.Stream(stream2)),
+            (6, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"),
+        ], version: "1.4")));
 
         var result = doc.RedactText("Hello", RedactionOptions.Default).VerifiedRemovals;
 

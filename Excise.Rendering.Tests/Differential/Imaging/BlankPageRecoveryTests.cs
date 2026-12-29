@@ -206,8 +206,7 @@ public class BlankPageRecoveryTests
     private static byte[] BuildHelveticaPage(string contentStream)
     {
         var content = System.Text.Encoding.ASCII.GetBytes(contentStream);
-        var objects = new List<byte[]>
-        {
+        return RawPdf.FromObjects([
             System.Text.Encoding.ASCII.GetBytes("<< /Type /Catalog /Pages 2 0 R >>"),
             System.Text.Encoding.ASCII.GetBytes("<< /Type /Pages /Count 1 /Kids [3 0 R] >>"),
             System.Text.Encoding.ASCII.GetBytes(
@@ -219,27 +218,8 @@ public class BlankPageRecoveryTests
                 .Concat(System.Text.Encoding.ASCII.GetBytes("endstream"))
                 .ToArray(),
             System.Text.Encoding.ASCII.GetBytes(
-                "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"),
-        };
-
-        using var ms = new MemoryStream();
-        void Write(string s) => ms.Write(System.Text.Encoding.ASCII.GetBytes(s));
-        Write("%PDF-1.4\n");
-        var offsets = new List<long>();
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets.Add(ms.Position);
-            Write($"{i + 1} 0 obj ");
-            ms.Write(objects[i]);
-            Write("\nendobj\n");
-        }
-
-        var xref = ms.Position;
-        Write($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n");
-        foreach (var o in offsets)
-            Write($"{o:D10} 00000 n \n");
-        Write($"trailer << /Size {objects.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return ms.ToArray();
+                "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+        ], version: "1.4");
     }
 
     private static bool SameBox(SKBitmap? oracle, SKBitmap ours) =>
@@ -260,5 +240,4 @@ public class BlankPageRecoveryTests
 
         return inked;
     }
-
 }

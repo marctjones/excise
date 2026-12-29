@@ -144,80 +144,22 @@ public class ImageRedactionTests
     private static byte[] CreatePdfWithImageXObject(
         double imageX, double imageY, double imageWidth, double imageHeight)
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true)
-        {
-            NewLine = "\n"
-        };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj");
-        w.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        w.WriteLine("endobj");
-        w.Flush();
-
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj");
-        w.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        w.WriteLine("endobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
-        w.WriteLine("3 0 obj");
-        w.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    "/Contents 4 0 R /Resources << /XObject << /Im0 5 0 R >> >> >>");
-        w.WriteLine("endobj");
-        w.Flush();
-
         // q <w> 0 0 <h> <x> <y> cm /Im0 Do Q
         var contentBody =
             $"q\n{imageWidth} 0 0 {imageHeight} {imageX} {imageY} cm\n/Im0 Do\nQ";
-        offsets[4] = ms.Position;
-        w.WriteLine("4 0 obj");
-        w.WriteLine($"<< /Length {contentBody.Length} >>");
-        w.WriteLine("stream");
-        w.Write(contentBody);
-        w.WriteLine();
-        w.WriteLine("endstream");
-        w.WriteLine("endobj");
-        w.Flush();
 
         // Image XObject — 2×2 raw grayscale pixels (4 bytes) so the
         // parser has well-formed stream data, even if nothing actually
         // renders it.
         var imageData = new byte[] { 0x00, 0x80, 0x80, 0xFF };
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj");
-        w.WriteLine("<< /Type /XObject /Subtype /Image /Width 2 /Height 2 " +
-                    "/ColorSpace /DeviceGray /BitsPerComponent 8 " +
-                    $"/Length {imageData.Length} >>");
-        w.WriteLine("stream");
-        w.Flush();
-        ms.Write(imageData, 0, imageData.Length);
-        w.WriteLine();
-        w.WriteLine("endstream");
-        w.WriteLine("endobj");
-        w.Flush();
 
-        long xrefPos = ms.Position;
-        w.WriteLine("xref");
-        w.WriteLine("0 6");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine("trailer");
-        w.WriteLine("<< /Root 1 0 R /Size 6 >>");
-        w.WriteLine("startxref");
-        w.WriteLine(xrefPos.ToString());
-        w.WriteLine("%%EOF");
-        w.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /XObject << "
+                + "/Im0 5 0 R >> >> >>",
+            RawPdf.Stream(contentBody),
+            RawPdf.Stream(imageData, "/Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8"),
+        ], version: "1.4");
     }
 }

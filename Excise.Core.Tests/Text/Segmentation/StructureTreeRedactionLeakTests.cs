@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -230,32 +229,19 @@ public class StructureTreeRedactionLeakTests
         string alt = $"(Photo of {Secret})",
         string resources = "")
     {
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        void Obj(string body) { offsets.Add(sb.Length); sb.Append(body); }
-
-        sb.Append("%PDF-1.7\n");
-
-        Obj("1 0 obj\n<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R /MarkInfo << /Marked true >> >>\nendobj\n");
-        Obj("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-        Obj("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-            $"/Resources << /Font << /F1 5 0 R >> {resources} >> /Contents 4 0 R /StructParents 0 >>\nendobj\n");
-        Obj($"4 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n");
-        Obj("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n");
-
-        // StructTreeRoot -> Document -> [ Span(ActualText=SECRET), Span(KEEPME), Figure(Alt=...) ]
-        Obj("6 0 obj\n<< /Type /StructTreeRoot /K [7 0 R] >>\nendobj\n");
-        Obj("7 0 obj\n<< /Type /StructElem /S /Document /P 6 0 R /K [8 0 R 9 0 R 10 0 R] >>\nendobj\n");
-        Obj($"8 0 obj\n<< /Type /StructElem /S /Span /P 7 0 R /Pg 3 0 R /K 0 {secretCarrier} >>\nendobj\n");
-        Obj($"9 0 obj\n<< /Type /StructElem /S /Span /P 7 0 R /Pg 3 0 R /K 1 {keepCarrier} >>\nendobj\n");
-        Obj($"10 0 obj\n<< /Type /StructElem /S /Figure /P 7 0 R /Pg 3 0 R /Alt {alt} >>\nendobj\n");
-
-        int xrefPos = sb.Length;
-        sb.Append("xref\n0 11\n0000000000 65535 f \n");
-        foreach (var off in offsets)
-            sb.Append(off.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size 11 /Root 1 0 R >>\nstartxref\n").Append(xrefPos).Append("\n%%EOF");
-
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R /MarkInfo << /Marked true >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << "
+                + $"/F1 5 0 R >> {resources} >> /Contents 4 0 R /StructParents 0 >>",
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            // StructTreeRoot -> Document -> [ Span(ActualText=SECRET), Span(KEEPME), Figure(Alt=...) ]
+            "<< /Type /StructTreeRoot /K [7 0 R] >>",
+            "<< /Type /StructElem /S /Document /P 6 0 R /K [8 0 R 9 0 R 10 0 R] >>",
+            $"<< /Type /StructElem /S /Span /P 7 0 R /Pg 3 0 R /K 0 {secretCarrier} >>",
+            $"<< /Type /StructElem /S /Span /P 7 0 R /Pg 3 0 R /K 1 {keepCarrier} >>",
+            $"<< /Type /StructElem /S /Figure /P 7 0 R /Pg 3 0 R /Alt {alt} >>",
+        ]);
     }
 }

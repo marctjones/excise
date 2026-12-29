@@ -247,7 +247,7 @@ public class HostileStructureTests
     {
         // Control: the fix must end cycles, not chains. 4 -> 5 -> stream is
         // legal (§7.3.10 sets no limit on indirection) and must still reach it.
-        var bytes = ContentsThroughReferenceChain("5 0 R", ContentObject("BT ET"));
+        var bytes = ContentsThroughReferenceChain("5 0 R", RawPdf.Stream("BT ET"));
 
         using var doc = PdfDocument.Open(bytes);
         doc.Resolve(new PdfReference(4, 0)).Should().BeOfType<PdfStream>();
@@ -628,13 +628,12 @@ public class HostileStructureTests
     [Fact]
     public void TrailerPrevHoldingAReference_DoesNotThrowRaw()
     {
-        var pdf = Assemble(new List<string>
-        {
+        var pdf = RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
-            ContentObject("BT ET"),
-        });
+            RawPdf.Stream("BT ET"),
+        ]);
         var withRefPrev = Encoding.Latin1.GetString(pdf)
             .Replace("/Root 1 0 R", "/Root 1 0 R /Prev 3 0 R");
 
@@ -648,50 +647,28 @@ public class HostileStructureTests
             "a non-numeric /Prev must stop the revision walk, not escape as a cast failure");
     }
 
-    private static byte[] Assemble(IList<string> bodies)
-    {
-        var sb = new StringBuilder();
-        sb.Append("%PDF-1.7\n");
-        var offsets = new long[bodies.Count + 1];
-        for (int i = 0; i < bodies.Count; i++)
-        {
-            offsets[i + 1] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-        long xref = sb.Length;
-        sb.Append($"xref\n0 {bodies.Count + 1}\n0000000000 65535 f \n");
-        for (int i = 1; i <= bodies.Count; i++) sb.Append($"{offsets[i]:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Root 1 0 R /Size {bodies.Count + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
-    }
 
-    private static string ContentObject(string content) =>
-        $"<< /Length {content.Length} >>\nstream\n{content}\nendstream";
-
-    private static byte[] SelfReferentialLength() => Assemble(new List<string>
-    {
+    private static byte[] SelfReferentialLength() => RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
         "<< /Length 4 0 R >>\nstream\nBT ET\nendstream",   // /Length -> this object
-    });
+    ]);
 
-    private static byte[] MutualLengthCycle() => Assemble(new List<string>
-    {
+    private static byte[] MutualLengthCycle() => RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
         "<< /Length 5 0 R >>\nstream\nBT ET\nendstream",
         "<< /Length 4 0 R >>\nstream\nBT ET\nendstream",
-    });
+    ]);
 
-    private static byte[] KidsCycle() => Assemble(new List<string>
-    {
+    private static byte[] KidsCycle() => RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R >>",
         "<< /Type /Pages /Kids [2 0 R 3 0 R] /Count 2 >>",  // first kid is this node
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
-        ContentObject("BT ET"),
-    });
+        RawPdf.Stream("BT ET"),
+    ]);
 
     private static byte[] DeepPageTree(int depth)
     {
@@ -700,96 +677,87 @@ public class HostileStructureTests
             bodies.Add($"<< /Type /Pages /Kids [{i + 3} 0 R] /Count 1 /Parent {i + 1} 0 R >>");
         int leaf = depth + 2;
         bodies.Add($"<< /Type /Page /Parent {leaf - 1} 0 R /MediaBox [0 0 612 792] /Contents {leaf + 1} 0 R >>");
-        bodies.Add(ContentObject("BT ET"));
-        return Assemble(bodies);
+        bodies.Add(RawPdf.Stream("BT ET"));
+        return RawPdf.FromObjects(bodies);
     }
 
-    private static byte[] SelfReferentialParent() => Assemble(new List<string>
-    {
+    private static byte[] SelfReferentialParent() => RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 /Parent 2 0 R >>",
         "<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
-        ContentObject("BT ET"),
-    });
+        RawPdf.Stream("BT ET"),
+    ]);
 
-    private static byte[] LyingPageCount(int count) => Assemble(new List<string>
-    {
+    private static byte[] LyingPageCount(int count) => RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R >>",
         $"<< /Type /Pages /Kids [3 0 R] /Count {count} >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
-        ContentObject("BT ET"),
-    });
+        RawPdf.Stream("BT ET"),
+    ]);
 
-    private static byte[] ContentsPointingAtOwnPage() => Assemble(new List<string>
-    {
+    private static byte[] ContentsPointingAtOwnPage() => RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 3 0 R >>",
-        ContentObject("BT ET"),
-    });
+        RawPdf.Stream("BT ET"),
+    ]);
 
-    private static byte[] ContentsThroughReferenceChain(string obj4, string obj5) => Assemble(new List<string>
-    {
+    private static byte[] ContentsThroughReferenceChain(string obj4, string obj5) => RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
         obj4,
         obj5,
-    });
+    ]);
 
-    private static byte[] OutlineSelfLoop() => Assemble(new List<string>
-    {
+    private static byte[] OutlineSelfLoop() => RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R /Outlines 5 0 R >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
-        ContentObject("BT ET"),
+        RawPdf.Stream("BT ET"),
         "<< /Type /Outlines /First 6 0 R /Last 6 0 R /Count 1 >>",
         "<< /Title (secret) /Parent 5 0 R /First 6 0 R /Next 6 0 R >>",
-    });
+    ]);
 
-    private static byte[] StructTreeSelfLoop() => Assemble(new List<string>
-    {
+    private static byte[] StructTreeSelfLoop() => RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 5 0 R >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
-        ContentObject("BT ET"),
+        RawPdf.Stream("BT ET"),
         "<< /Type /StructTreeRoot /K 6 0 R >>",
         "<< /Type /StructElem /S /P /P 5 0 R /K 6 0 R /ActualText (secret) >>",
-    });
+    ]);
 
     private static byte[] NestedArrayInCatalog(int depth)
     {
         var nest = new string('[', depth) + "1" + new string(']', depth);
-        return Assemble(new List<string>
-        {
+        return RawPdf.FromObjects([
             $"<< /Type /Catalog /Pages 2 0 R /Junk {nest} >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
-            ContentObject("BT ET"),
-        });
+            RawPdf.Stream("BT ET"),
+        ]);
     }
 
-    private static byte[] PageWithContent(string content) => Assemble(new List<string>
-    {
+    private static byte[] PageWithContent(string content) => RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
-        ContentObject(content),
-    });
+        RawPdf.Stream(content),
+    ]);
 
     private static byte[] SelfInvokingFormXObject()
     {
         const string inner = "q /X1 Do Q";
-        return Assemble(new List<string>
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
                 "/Resources << /XObject << /X1 5 0 R >> >> >>",
-            ContentObject("q /X1 Do Q"),
+            RawPdf.Stream("q /X1 Do Q"),
             $"<< /Type /XObject /Subtype /Form /BBox [0 0 612 792] /Length {inner.Length} " +
                 "/Resources << /XObject << /X1 5 0 R >> >> >>\nstream\n" + inner + "\nendstream",
-        });
+        ]);
     }
 
     private static byte[] XRefPrevCycle()
@@ -799,7 +767,7 @@ public class HostileStructureTests
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
-            ContentObject("BT ET"),
+            RawPdf.Stream("BT ET"),
         };
 
         var sb = new StringBuilder();

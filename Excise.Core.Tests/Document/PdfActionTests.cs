@@ -205,51 +205,13 @@ public class PdfActionTests
     {
         // Page /AA lives directly on the page dict, not built by BuildPdf's generic
         // page stamp, so this test hand-rolls a minimal fixture.
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                       "/AA << /O 4 0 R /C 5 0 R >> >>");
-        sb.AppendLine("endobj");
-
-        long actOPos = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /S /Named /N /NextPage >>");
-        sb.AppendLine("endobj");
-
-        long actCPos = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /S /URI /URI (https://example.com/closed) >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
-        sb.AppendLine($"{actOPos:D10} 00000 n ");
-        sb.AppendLine($"{actCPos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
-
-        using var doc = PdfDocument.Open(Encoding.ASCII.GetBytes(sb.ToString()));
+        using var doc = PdfDocument.Open(RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /AA << /O 4 0 R /C 5 0 R >> >>",
+            "<< /S /Named /N /NextPage >>",
+            "<< /S /URI /URI (https://example.com/closed) >>",
+        ]));
 
         var aa = doc.GetPage(1).AdditionalActions;
         aa.Should().HaveCount(2);

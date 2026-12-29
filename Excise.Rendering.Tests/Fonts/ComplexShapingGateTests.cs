@@ -114,19 +114,11 @@ public class ComplexShapingGateTests
         var hex = Convert.ToHexString(Encoding.BigEndianUnicode.GetBytes(contents));
         string[] objects =
         {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 260 260] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Annots [4 0 R] >>\nendobj\n",
-            $"4 0 obj\n{annotation(hex)}\nendobj\n",
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 260 260] >>",
+            "<< /Type /Page /Parent 2 0 R /Annots [4 0 R] >>",
+            annotation(hex),
         };
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 }

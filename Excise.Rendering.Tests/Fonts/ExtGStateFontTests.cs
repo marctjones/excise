@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.ReferenceTools;
@@ -92,47 +91,29 @@ public class ExtGStateFontTests : IDisposable
     private static byte[] ExtGStateFontPdf()
     {
         const string content = "/GS1 gs BT 20 90 Td (HHHH) Tj ET";
-        return Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            $"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>\nendobj\n",
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            $"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>",
             // NOTE: no /Font resource at all — only the ExtGState.
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R " +
-            "/Resources << /ExtGState << /GS1 5 0 R >> >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n",
-            "5 0 obj\n<< /Type /ExtGState /Font [6 0 R 36] >>\nendobj\n",
-            "6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
-        });
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /ExtGState << /GS1 5 0 R >> >> >>",
+            RawPdf.Stream(content),
+            "<< /Type /ExtGState /Font [6 0 R 36] >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ]);
     }
 
     private static byte[] ExtGStateThenTfPdf()
     {
         const string content = "/GS1 gs BT /F1 40 Tf 20 90 Td (HHHH) Tj ET";
-        return Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            $"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R " +
-            "/Resources << /ExtGState << /GS1 5 0 R >> /Font << /F1 6 0 R >> >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n",
-            "5 0 obj\n<< /Type /ExtGState /Font [6 0 R 4] >>\nendobj\n",
-            "6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
-        });
-    }
-
-    private static byte[] Assemble(string[] objects)
-    {
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            $"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /ExtGState << /GS1 5 0 R >> /Font << "
+                + "/F1 6 0 R >> >> >>",
+            RawPdf.Stream(content),
+            "<< /Type /ExtGState /Font [6 0 R 4] >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ]);
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

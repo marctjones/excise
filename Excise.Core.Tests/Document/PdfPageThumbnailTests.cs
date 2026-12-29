@@ -73,56 +73,17 @@ public class PdfPageThumbnailTests
 
     private static byte[] MakePdfWithThumbnail(bool includeThumb)
     {
-        var thumbBytes = Encoding.ASCII.GetBytes(ThumbnailPixelData);
-
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-
-        long catalogPos = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-
-        long pagesPos = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-
-        long thumbPos = sb.Length;
-        if (includeThumb)
-        {
-            sb.AppendLine("4 0 obj");
-            sb.AppendLine($"<< /Type /XObject /Subtype /Image /Width 32 /Height 24 " +
-                           $"/ColorSpace /DeviceGray /BitsPerComponent 8 /Length {thumbBytes.Length} >>");
-            sb.AppendLine("stream");
-            sb.Append(ThumbnailPixelData);
-            sb.AppendLine();
-            sb.AppendLine("endstream");
-            sb.AppendLine("endobj");
-        }
-
-        long pagePos = sb.Length;
-        sb.AppendLine("3 0 obj");
         var thumbEntry = includeThumb ? " /Thumb 4 0 R" : "";
-        sb.AppendLine($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]{thumbEntry} >>");
-        sb.AppendLine("endobj");
-
-        long xrefPos = sb.Length;
-        int size = includeThumb ? 5 : 4;
-        sb.AppendLine("xref");
-        sb.AppendLine($"0 {size}");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{catalogPos:D10} 00000 n ");
-        sb.AppendLine($"{pagesPos:D10} 00000 n ");
-        sb.AppendLine($"{pagePos:D10} 00000 n ");
+        List<string> objects =
+        [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]{thumbEntry} >>",
+        ];
         if (includeThumb)
-            sb.AppendLine($"{thumbPos:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine($"<< /Size {size} /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xrefPos.ToString());
-        sb.AppendLine("%%EOF");
+            objects.Add(RawPdf.Stream(ThumbnailPixelData, "/Type /XObject /Subtype /Image /Width 32 /Height 24 "
+                + "/ColorSpace /DeviceGray /BitsPerComponent 8"));
 
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 }

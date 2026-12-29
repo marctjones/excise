@@ -17,66 +17,6 @@ internal static class OptimizerFixtures
 {
     internal const string Term = "Farrar";
 
-    /// <summary>
-    /// Object bodies by number (1-based). A body is either PDF syntax, or
-    /// syntax plus stream bytes.
-    /// </summary>
-    internal sealed class MiniPdf
-    {
-        private readonly List<(string Dictionary, byte[]? Stream)> _objects = new();
-
-        public int Add(string dictionary, byte[]? stream = null)
-        {
-            _objects.Add((dictionary, stream));
-            return _objects.Count;
-        }
-
-        public void Set(int number, string dictionary, byte[]? stream = null)
-            => _objects[number - 1] = (dictionary, stream);
-
-        public int Reserve() => Add("null");
-
-        public byte[] Build(int root, string trailerExtra = "")
-        {
-            using var file = new MemoryStream();
-            void Ascii(string s)
-            {
-                var b = Encoding.Latin1.GetBytes(s);
-                file.Write(b, 0, b.Length);
-            }
-
-            Ascii("%PDF-1.7\n%\xE2\xE3\xCF\xD3\n");
-            var offsets = new long[_objects.Count + 1];
-            for (var i = 0; i < _objects.Count; i++)
-            {
-                offsets[i + 1] = file.Position;
-                var (dictionary, stream) = _objects[i];
-                Ascii($"{i + 1} 0 obj\n");
-                if (stream == null)
-                {
-                    Ascii(dictionary);
-                }
-                else
-                {
-                    // Dictionary text ends with ">>"; splice /Length in.
-                    Ascii(dictionary.Substring(0, dictionary.LastIndexOf(">>", StringComparison.Ordinal)));
-                    Ascii($" /Length {stream.Length} >>\nstream\n");
-                    file.Write(stream, 0, stream.Length);
-                    Ascii("\nendstream");
-                }
-
-                Ascii("\nendobj\n");
-            }
-
-            var xref = file.Position;
-            Ascii($"xref\n0 {_objects.Count + 1}\n0000000000 65535 f \n");
-            for (var i = 1; i <= _objects.Count; i++)
-                Ascii($"{offsets[i]:D10} 00000 n \n");
-            Ascii($"trailer\n<< /Size {_objects.Count + 1} /Root {root} 0 R {trailerExtra}>>\nstartxref\n{xref}\n%%EOF\n");
-            return file.ToArray();
-        }
-    }
-
     internal static byte[] Deflate(byte[] data)
     {
         using var output = new MemoryStream();
@@ -116,7 +56,7 @@ internal static class OptimizerFixtures
     /// </summary>
     internal static byte[] UncompressedTextPageWithThumbnail(bool compressContent = false)
     {
-        var pdf = new MiniPdf();
+        var pdf = new RawPdfObjects();
         var catalog = pdf.Reserve();
         var pages = pdf.Reserve();
         var page = pdf.Reserve();
@@ -173,7 +113,7 @@ internal static class OptimizerFixtures
         string extraImageEntries = "")
     {
         placements ??= new[] { 72.0 };
-        var pdf = new MiniPdf();
+        var pdf = new RawPdfObjects();
         var catalog = pdf.Reserve();
         var pages = pdf.Reserve();
         var page = pdf.Reserve();
@@ -223,7 +163,7 @@ internal static class OptimizerFixtures
     /// </summary>
     internal static byte[] TwoIdenticalImages(string? secondDecode = null)
     {
-        var pdf = new MiniPdf();
+        var pdf = new RawPdfObjects();
         var catalog = pdf.Reserve();
         var pages = pdf.Reserve();
         var page = pdf.Reserve();
@@ -250,7 +190,7 @@ internal static class OptimizerFixtures
     /// </summary>
     internal static byte[] TextPageWithOrphanCarryingTerm()
     {
-        var pdf = new MiniPdf();
+        var pdf = new RawPdfObjects();
         var catalog = pdf.Reserve();
         var pages = pdf.Reserve();
         var page = pdf.Reserve();

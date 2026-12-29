@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -282,31 +281,14 @@ public class FunctionShadingGridTests
         var content = $"q\n0 0 612 792 re W n\n{gs}{ScaleX} 0 0 {ScaleY} {OriginX} {OriginY} cm\n/Sh0 sh\nQ\n";
         var domainY = domainMaxY.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var alpha = fillAlpha.ToString(System.Globalization.CultureInfo.InvariantCulture);
-
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
                 + $"/Resources << /Shading << /Sh0 6 0 R >> /ColorSpace << /CS0 /DeviceRGB >> /ExtGState << /GS0 << /ca {alpha} >> >> >> >>",
-            $"<< /Length {content.Length} >>\nstream\n{content}endstream",
-            $"<< /FunctionType 4 /Domain [0 1 0 1] /Range [0 1 0 1 0 1] /Length {program.Length} >>\nstream\n{program}\nendstream",
-            $"<< /ShadingType 1 /ColorSpace {colorSpace} /Domain [0 1 0 {domainY}] /Function 5 0 R >>",
-        };
-
-        var sb = new StringBuilder("%PDF-1.4\n");
-        var offsets = new int[objects.Length];
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets[i] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            sb.Append($"{offset:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Root 1 0 R /Size {objects.Length + 1} >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+            RawPdf.Stream(content),
+            RawPdf.Stream(program, "/FunctionType 4 /Domain [0 1 0 1] /Range [0 1 0 1 0 1]"),
+            $"<< /ShadingType 1 /ColorSpace {colorSpace} /Domain [0 1 0 {domainY}] /Function 5 0 R >>"
+        ], version: "1.4");
     }
 }

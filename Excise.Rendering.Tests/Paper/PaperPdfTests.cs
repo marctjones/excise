@@ -235,8 +235,7 @@ public sealed class PaperPdfTests : IDisposable
         var usage = printState == null ? "" : $"/Usage << /Print << /PrintState /{printState} >> >>";
         var application = printState == null ? "" : "/AS [<< /Event /Print /Category [/Print] /OCGs [8 0 R 9 0 R] >>]";
         const string Picture = "/Type /XObject /Subtype /Image /Width 40 /Height 20 /BitsPerComponent 8";
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             Ascii($"<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [8 0 R 9 0 R] /D << /OFF [9 0 R] {application} >> >> >>"),
             Ascii("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Ascii($"""
@@ -256,25 +255,8 @@ public sealed class PaperPdfTests : IDisposable
             Ascii($"<< /Type /OCG /Name (Hidden) {usage} >>"),
             Stream(
                 "/Type /XObject /Subtype /Form /BBox [0 0 612 792] /Group << /S /Transparency /CS /DeviceRGB >>",
-                Encoding.ASCII.GetBytes("0.9 0 0 rg 200 200 300 300 re f 0 0 0.9 rg 300 100 100 300 re f")),
-        };
-
-        using var file = new MemoryStream();
-        file.Write(Ascii("%PDF-1.7\n"));
-        var offsets = new List<long>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(file.Position);
-            file.Write(Ascii($"{i + 1} 0 obj\n"));
-            file.Write(objects[i]);
-            file.Write(Ascii("\nendobj\n"));
-        }
-        var start = file.Position;
-        file.Write(Ascii($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n"));
-        foreach (var offset in offsets)
-            file.Write(Ascii($"{offset:D10} 00000 n \n"));
-        file.Write(Ascii($"trailer << /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n"));
-        return file.ToArray();
+                Encoding.ASCII.GetBytes("0.9 0 0 rg 200 200 300 300 re f 0 0 0.9 rg 300 100 100 300 re f"))
+        ]);
     }
 
     private static byte[] Ascii(string text) => Encoding.ASCII.GetBytes(text);

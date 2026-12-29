@@ -44,11 +44,9 @@ public class ReformedTermCarrierRedactionTests
     {
         [RedactionCarriers.Info] = (v => CarrierTrapFixtures.WithInfo($"<< /Title ({v}) /Subject ({v}) >>"), "/Info"),
         [RedactionCarriers.Xmp] = (v => CarrierTrapFixtures.WithCatalog("/Metadata 6 0 R",
-            extra: AttachmentRedactionTests.Stream("/Type /Metadata /Subtype /XML",
-                $"<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><dc:title>{v}</dc:title></x:xmpmeta>")), "XMP /Metadata"),
+            extra: RawPdf.Stream($"<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><dc:title>{v}</dc:title></x:xmpmeta>", "/Type /Metadata /Subtype /XML")), "XMP /Metadata"),
         [RedactionCarriers.Xfa] = (v => CarrierTrapFixtures.WithCatalog("/AcroForm << /Fields [] /XFA 6 0 R >>",
-            extra: AttachmentRedactionTests.Stream("",
-                "<xdp:xdp xmlns:xdp=\"http://ns.adobe.com/xdp/\"><template><field name=\"who\">" +
+            extra: RawPdf.Stream("<xdp:xdp xmlns:xdp=\"http://ns.adobe.com/xdp/\"><template><field name=\"who\">" +
                 $"<value><text>{v}</text></value><assist><toolTip>{v}</toolTip></assist></field></template></xdp:xdp>")), null),
         [RedactionCarriers.Outlines] = (v => CarrierTrapFixtures.WithCatalog("/Outlines 6 0 R", extra: new[]
         {
@@ -214,14 +212,14 @@ public class ReformedTermCarrierRedactionTests
             ? CarrierTrapFixtures.WithCatalog("/Names << /EmbeddedFiles << /Names [(note.txt) 6 0 R] >> >>", extra: new[]
             {
                 "<< /Type /Filespec /F (note.txt) /UF (note.txt) /EF << /F 7 0 R >> >>",
-                AttachmentRedactionTests.Stream("/Type /EmbeddedFile", Value(nested)),
+                RawPdf.Stream(Value(nested), "/Type /EmbeddedFile"),
             })
             : CarrierTrapFixtures.WithCatalog("/Names << /EmbeddedFiles 6 0 R >>", extra: new[]
             {
                 "<< /Kids [7 0 R] >>",
                 $"<< /Limits [({Value(nested)}) ({Value(nested)})] /Names [({Value(nested)}) 8 0 R] >>",
                 "<< /Type /Filespec /F (note.bin) /EF << /F 9 0 R >> >>",
-                AttachmentRedactionTests.Stream("/Type /EmbeddedFile", "hello"),
+                RawPdf.Stream("hello", "/Type /EmbeddedFile"),
             });
         using var document = PdfDocument.Open(pdf);
 

@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.ReferenceTools;
@@ -134,21 +133,7 @@ public class ShadingExtendTests
         };
         if (pattern)
             objects.Add("<< /Type /Pattern /PatternType 2 /Shading 5 0 R /Matrix [0.5 0 0 0.5 100 50] >>");
-
-        var pdf = new StringBuilder("%PDF-1.7\n");
-        var offsets = new int[objects.Count];
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets[i] = pdf.Length;
-            pdf.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-
-        var xref = pdf.Length;
-        pdf.Append($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            pdf.Append($"{offset:D10} 00000 n \n");
-        pdf.Append($"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(pdf.ToString());
+        return RawPdf.FromObjects(objects);
     }
 }
 

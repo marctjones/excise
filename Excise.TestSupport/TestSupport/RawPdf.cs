@@ -6,7 +6,8 @@ namespace Excise.TestSupport;
 /// <summary>
 /// Writes a PDF object by object, so that a test can build files no ordinary writer makes. It starts as a
 /// valid one-page document: 1 catalog, 2 page tree, 3 page, 5 content, 6 font. Text is Latin-1, so one
-/// character is one byte.
+/// character is one byte. <see cref="FromObjects(IEnumerable{string}, string, string, int)"/> writes a file from
+/// its objects alone.
 /// </summary>
 internal sealed class RawPdf
 {
@@ -25,6 +26,44 @@ internal sealed class RawPdf
     /// <summary>More entries for the trailer.</summary>
     public string Trailer { get; set; } = "";
 
+    /// <summary>The version in the header. A document from 1.5 on is saved with object streams.</summary>
+    public string Version { get; set; } = "1.7";
+
+    /// <summary>A file of <paramref name="objects"/>, numbered from 1.</summary>
+    public static byte[] FromObjects(IEnumerable<string> objects, string trailer = "", string version = "1.7", int root = 1) =>
+        FromObjects(objects.Select(Latin1), trailer, version, root);
+
+    /// <inheritdoc cref="FromObjects(IEnumerable{string}, string, string, int)"/>
+    public static byte[] FromObjects(IEnumerable<byte[]> objects, string trailer = "", string version = "1.7", int root = 1)
+    {
+        var pdf = Empty(trailer, version, root);
+        foreach (var body in objects)
+            pdf._objects[pdf._objects.Count + 1] = body;
+        return pdf.Build();
+    }
+
+    /// <summary>A file of objects that aren't numbered in a row, or aren't in order.</summary>
+    public static byte[] FromObjects(IEnumerable<(int Number, string Body)> objects, string trailer = "", string version = "1.7", int root = 1)
+    {
+        var pdf = Empty(trailer, version, root);
+        foreach (var (number, body) in objects)
+            pdf._objects.Add(number, Latin1(body));
+        return pdf.Build();
+    }
+
+    /// <summary>The body of a stream object, with its length.</summary>
+    public static string Stream(string data, string entries = "") =>
+        $"<< {entries} /Length {data.Length} >>\nstream\n{data}\nendstream";
+
+    /// <inheritdoc cref="Stream(string, string)"/>
+    public static string Stream(byte[] data, string entries = "") => Stream(Text(data), entries);
+
+    /// <summary>Bytes as text, for the body of an object.</summary>
+    public static string Text(byte[] data) => Encoding.Latin1.GetString(data);
+
+    /// <summary>The number of the catalog.</summary>
+    public int Root { get; set; } = 1;
+
     public static byte[] Latin1(string text) => Encoding.Latin1.GetBytes(text);
 
     public static string ShowText(string text, int y = 720) => $"BT /F1 12 Tf 72 {y} Td ({text}) Tj ET";
@@ -40,7 +79,7 @@ internal sealed class RawPdf
     public void SetStream(int number, string entries, string data) => SetStream(number, entries, Latin1(data));
 
     public void SetStream(int number, string entries, byte[] data) =>
-        _objects[number] = [.. Latin1($"<< {entries} /Length {data.Length} >>\nstream\n"), .. data, .. Latin1("\nendstream")];
+        Set(number, Stream(data, entries));
 
     /// <summary>An object stream (7.5.7) that holds <paramref name="members"/>.</summary>
     public void SetObjectStream(int number, string entries, params (int Number, string Body)[] members)
@@ -71,7 +110,7 @@ internal sealed class RawPdf
     public byte[] Build()
     {
         using var file = new MemoryStream();
-        file.Write(Latin1("%PDF-1.7\n%\u00e2\u00e3\u00cf\u00d3\n"));
+        file.Write(Latin1($"%PDF-{Version}\n%\u00e2\u00e3\u00cf\u00d3\n"));
         var offsets = new Dictionary<int, long>();
         foreach (var (number, body) in _objects)
         {
@@ -89,7 +128,7 @@ internal sealed class RawPdf
                     ? string.Create(CultureInfo.InvariantCulture, $"{at:D10} 00000 n \n")
                     : "0000000000 65535 f \n");
             file.Write(Latin1(rows.ToString()));
-            file.Write(Latin1($"trailer\n<< /Size {size} /Root 1 0 R {Trailer} >>\n"));
+            file.Write(Latin1($"trailer\n<< /Size {size} /Root {Root} 0 R {Trailer} >>\n"));
         }
         else
         {
@@ -103,11 +142,18 @@ internal sealed class RawPdf
             }
             var data = rows.ToArray();
             WriteObject(file, size,
-                [.. Latin1($"<< /Type /XRef /W [1 4 1] /Size {size + 1} /Root 1 0 R {Trailer} /Length {data.Length} >>\nstream\n"),
+                [.. Latin1($"<< /Type /XRef /W [1 4 1] /Size {size + 1} /Root {Root} 0 R {Trailer} /Length {data.Length} >>\nstream\n"),
                  .. data, .. Latin1("\nendstream")]);
         }
         file.Write(Latin1($"startxref\n{table}\n%%EOF\n"));
         return file.ToArray();
+    }
+
+    private static RawPdf Empty(string trailer, string version, int root)
+    {
+        var pdf = new RawPdf { Trailer = trailer, Version = version, Root = root };
+        pdf._objects.Clear();
+        return pdf;
     }
 
     private static void WriteObject(Stream file, int number, byte[] body)

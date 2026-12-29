@@ -127,27 +127,13 @@ public class ParserFuzzTests
     private static byte[] MinimalValidPdf()
     {
         var content = "BT /F1 12 Tf 100 700 Td (Hello) Tj ET";
-        var bodies = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
                 "/Resources << /Font << /F1 5 0 R >> >> >>",
-            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-        };
-        var sb = new StringBuilder();
-        sb.Append("%PDF-1.4\n");
-        var offsets = new long[bodies.Length + 1];
-        for (int i = 0; i < bodies.Length; i++)
-        {
-            offsets[i + 1] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-        long xref = sb.Length;
-        sb.Append($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        for (int i = 1; i <= bodies.Length; i++) sb.Append($"{offsets[i]:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Root 1 0 R /Size {bodies.Length + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+        ], version: "1.4");
     }
 }

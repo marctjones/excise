@@ -46,40 +46,40 @@ public class AttachmentRedactionTests
     internal static byte[] BuildAllRoutesPdf()
     {
         var content = $"BT /F1 12 Tf 72 700 Td ({PageText}) Tj ET";
-        return RawPdf(
+        return RawPdf.FromObjects([
             // 1 catalog
             "<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(doc.txt) 10 0 R] >> >> " +
                 "/AF [12 0 R] /StructTreeRoot 20 0 R /MarkInfo << /Marked true >> >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
                 "/Resources << /Font << /F1 5 0 R >> >> /Annots [6 0 R 16 0 R 17 0 R] /AF [14 0 R] /StructParents 0 >>",
-            Stream("", content),
+            RawPdf.Stream(content),
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
             // 6 file attachment annotation
             $"<< /Type /Annot /Subtype /FileAttachment /Rect [72 600 92 620] /Contents ({AnnotContentsSecret}) " +
                 "/FS 7 0 R /Name /PushPin /StructParent 1 >>",
             $"<< /Type /Filespec /F (annot.txt) /UF (annot.txt) /Desc ({AnnotDescSecret}) /EF << /F 8 0 R >> >>",
-            Stream("/Type /EmbeddedFile /Subtype /text#2Fplain /Params << /Size 24 >>", $"ANNOT: {AnnotSecret} ..."),
+            RawPdf.Stream($"ANNOT: {AnnotSecret} ...", "/Type /EmbeddedFile /Subtype /text#2Fplain /Params << /Size 24 >>"),
             "<< >>",
             // 10 document-level file
             "<< /Type /Filespec /F (doc.txt) /UF (doc.txt) /EF << /F 11 0 R >> >>",
-            Stream("/Type /EmbeddedFile", $"DOC: {DocSecret}"),
+            RawPdf.Stream($"DOC: {DocSecret}", "/Type /EmbeddedFile"),
             // 12 catalog /AF file (not in the name tree)
             "<< /Type /Filespec /F (catalog-af.xml) /UF (catalog-af.xml) /AFRelationship /Data /EF << /F 13 0 R >> >>",
-            Stream("/Type /EmbeddedFile", $"<x>{CatalogAfSecret}</x>"),
+            RawPdf.Stream($"<x>{CatalogAfSecret}</x>", "/Type /EmbeddedFile"),
             // 14 page /AF file
             "<< /Type /Filespec /F (page-af.csv) /UF (page-af.csv) /AFRelationship /Supplement /EF << /F 15 0 R >> >>",
-            Stream("/Type /EmbeddedFile", $"a,b\n{PageAfSecret},2\n"),
+            RawPdf.Stream($"a,b\n{PageAfSecret},2\n", "/Type /EmbeddedFile"),
             // 16 sound annotation, 17 link with /GoToE into an unlisted embedded file
             "<< /Type /Annot /Subtype /Sound /Rect [100 600 120 620] /Sound 18 0 R >>",
             "<< /Type /Annot /Subtype /Link /Rect [200 600 300 620] /A << /S /GoToE /T << /R /C /N (x) >> " +
                 "/F 19 0 R >> >>",
-            Stream("/Type /Sound /R 8000", $"RIFF {SoundSecret}"),
+            RawPdf.Stream($"RIFF {SoundSecret}", "/Type /Sound /R 8000"),
             "<< /Type /Filespec /F (gotoe.bin) /UF (gotoe.bin) /EF << /F 21 0 R >> >>",
             // 20 structure tree holding the annotation through /OBJR
             "<< /Type /StructTreeRoot /K 22 0 R >>",
-            Stream("/Type /EmbeddedFile", $"opaque bytes {GoToESecret}"),
-            "<< /Type /StructElem /S /Annot /P 20 0 R /K << /Type /OBJR /Obj 6 0 R /Pg 3 0 R >> >>");
+            RawPdf.Stream($"opaque bytes {GoToESecret}", "/Type /EmbeddedFile"),
+            "<< /Type /StructElem /S /Annot /P 20 0 R /K << /Type /OBJR /Obj 6 0 R /Pg 3 0 R >> >>"]);
     }
 
     [Fact]
@@ -285,15 +285,15 @@ public class AttachmentRedactionTests
     private static byte[] InnerPdfBytes()
     {
         var content = $"BT /F1 12 Tf 72 700 Td (Inner {Term} page) Tj ET";
-        return RawPdf(
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(deep.txt) 6 0 R] >> >> >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
                 "/Resources << /Font << /F1 5 0 R >> >> >>",
-            Stream("", content),
+            RawPdf.Stream(content),
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
             "<< /Type /Filespec /F (deep.txt) /UF (deep.txt) /EF << /F 7 0 R >> >>",
-            Stream("/Type /EmbeddedFile", $"deep {Term} text"));
+            RawPdf.Stream($"deep {Term} text", "/Type /EmbeddedFile")]);
     }
 
     [Fact]
@@ -522,24 +522,5 @@ public class AttachmentRedactionTests
 
     // ── fixture plumbing ──────────────────────────────────────────────────
 
-    internal static string Stream(string dictionary, string data)
-        => $"<< {dictionary} /Length {Encoding.Latin1.GetByteCount(data)} >>\nstream\n{data}\nendstream";
 
-    internal static byte[] RawPdf(params string[] bodies)
-    {
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < bodies.Length; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(bodies[i]).Append("\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(bodies.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(bodies.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(sb.ToString());
-    }
 }

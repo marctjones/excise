@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Xunit;
@@ -26,14 +25,13 @@ public class DefaultMediaBoxTests
     [Fact]
     public void PageWithNoMediaBoxAnywhere_FallsBackToUsLetter()
     {
-        var pdf = Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
             // No /MediaBox on the Pages node...
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             // ...and none on the page either.
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R >>\nendobj\n",
-        });
+            "<< /Type /Page /Parent 2 0 R >>",
+        ]);
 
         using var doc = PdfDocument.Open(pdf);
         var page = doc.GetPage(1);
@@ -52,12 +50,11 @@ public class DefaultMediaBoxTests
     [Fact]
     public void InheritedMediaBox_StillWinsOverTheDefault()
     {
-        var pdf = Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 300 400] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R >>\nendobj\n",
-        });
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 300 400] >>",
+            "<< /Type /Page /Parent 2 0 R >>",
+        ]);
 
         using var doc = PdfDocument.Open(pdf);
         var page = doc.GetPage(1);
@@ -70,12 +67,11 @@ public class DefaultMediaBoxTests
     [Fact]
     public void MediaBoxOnThePage_WinsOverAnInheritedOne()
     {
-        var pdf = Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 300 400] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 250 350] >>\nendobj\n",
-        });
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 300 400] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 250 350] >>",
+        ]);
 
         using var doc = PdfDocument.Open(pdf);
         doc.GetPage(1).Width.Should().Be(250);
@@ -90,33 +86,17 @@ public class DefaultMediaBoxTests
     [Fact]
     public void MediaBoxInheritedFromAGrandparent_IsFound()
     {
-        var pdf = Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 320 480] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Pages /Parent 2 0 R /Kids [4 0 R] /Count 1 >>\nendobj\n",
-            "4 0 obj\n<< /Type /Page /Parent 3 0 R >>\nendobj\n",
-        });
+        var pdf = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 320 480] >>",
+            "<< /Type /Pages /Parent 2 0 R /Kids [4 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 3 0 R >>",
+        ]);
 
         using var doc = PdfDocument.Open(pdf);
         doc.GetPage(1).Width.Should().Be(320,
             "the walk must climb past an intermediate /Pages node that declares nothing — " +
             "stopping early would silently yield the US Letter default instead");
         doc.GetPage(1).Height.Should().Be(480);
-    }
-
-    private static byte[] Assemble(string[] objects)
-    {
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.ASCII.GetBytes(sb.ToString());
     }
 }

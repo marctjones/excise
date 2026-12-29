@@ -260,349 +260,60 @@ public class PdfStructTreeTests
 
     private static byte[] CreateTaggedPdfWithSingleElementK()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Type /StructTreeRoot /K 5 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[5] = ms.Position;
-        writer.WriteLine("5 0 obj");
-        writer.WriteLine("<< /Type /StructElem /S /P >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        var xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 6");
-        writer.WriteLine("0000000000 65535 f ");
-        writer.WriteLine($"{offsets[1]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[2]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[3]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[4]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[5]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 6 >>");
-        writer.WriteLine("startxref");
-        writer.Flush();
-        writer.WriteLine(xrefPos.ToString());
-        writer.Flush();
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Type /StructTreeRoot /K 5 0 R >>",
+            "<< /Type /StructElem /S /P >>",
+        ], version: "1.4");
     }
 
     private static byte[] CreateTaggedPdfWithSingleMcidK()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Type /StructTreeRoot /K 5 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[5] = ms.Position;
-        writer.WriteLine("5 0 obj");
-        writer.WriteLine("<< /Type /StructElem /S /P /K 42 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        var xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 6");
-        writer.WriteLine("0000000000 65535 f ");
-        writer.WriteLine($"{offsets[1]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[2]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[3]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[4]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[5]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 6 >>");
-        writer.WriteLine("startxref");
-        writer.Flush();
-        writer.WriteLine(xrefPos.ToString());
-        writer.Flush();
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Type /StructTreeRoot /K 5 0 R >>",
+            "<< /Type /StructElem /S /P /K 42 >>",
+        ], version: "1.4");
     }
 
     private static byte[] CreateTaggedPdfWithElementArray()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[8];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Type /StructTreeRoot /K [5 0 R 6 0 R] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[5] = ms.Position;
-        writer.WriteLine("5 0 obj");
-        writer.WriteLine("<< /Type /StructElem /S /P >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[6] = ms.Position;
-        writer.WriteLine("6 0 obj");
-        writer.WriteLine("<< /Type /StructElem /S /H1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        var xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 7");
-        writer.WriteLine("0000000000 65535 f ");
-        writer.WriteLine($"{offsets[1]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[2]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[3]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[4]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[5]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[6]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 7 >>");
-        writer.WriteLine("startxref");
-        writer.Flush();
-        writer.WriteLine(xrefPos.ToString());
-        writer.Flush();
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Type /StructTreeRoot /K [5 0 R 6 0 R] >>",
+            "<< /Type /StructElem /S /P >>",
+            "<< /Type /StructElem /S /H1 >>",
+        ], version: "1.4");
     }
 
     private static byte[] CreateTaggedPdfWithMixedArray()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[9];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Type /StructTreeRoot /K 5 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[5] = ms.Position;
-        writer.WriteLine("5 0 obj");
-        writer.WriteLine("<< /Type /StructElem /S /P /K [6 0 R 5 7 0 R 10] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[6] = ms.Position;
-        writer.WriteLine("6 0 obj");
-        writer.WriteLine("<< /Type /StructElem /S /Span >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[7] = ms.Position;
-        writer.WriteLine("7 0 obj");
-        writer.WriteLine("<< /Type /StructElem /S /Em >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        var xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 8");
-        writer.WriteLine("0000000000 65535 f ");
-        writer.WriteLine($"{offsets[1]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[2]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[3]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[4]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[5]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[6]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[7]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 8 >>");
-        writer.WriteLine("startxref");
-        writer.Flush();
-        writer.WriteLine(xrefPos.ToString());
-        writer.Flush();
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Type /StructTreeRoot /K 5 0 R >>",
+            "<< /Type /StructElem /S /P /K [6 0 R 5 7 0 R 10] >>",
+            "<< /Type /StructElem /S /Span >>",
+            "<< /Type /StructElem /S /Em >>",
+        ], version: "1.4");
     }
 
     private static byte[] CreateTaggedPdfWithNestedHierarchy()
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true);
-        writer.NewLine = "\n";
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[8];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine("<< /Type /StructTreeRoot /K [5 0 R] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[5] = ms.Position;
-        writer.WriteLine("5 0 obj");
-        writer.WriteLine("<< /Type /StructElem /S /Sect /K [6 0 R] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[6] = ms.Position;
-        writer.WriteLine("6 0 obj");
-        writer.WriteLine("<< /Type /StructElem /S /P /K [0] >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        var xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 7");
-        writer.WriteLine("0000000000 65535 f ");
-        writer.WriteLine($"{offsets[1]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[2]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[3]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[4]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[5]:D10} 00000 n ");
-        writer.WriteLine($"{offsets[6]:D10} 00000 n ");
-        writer.Flush();
-
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 7 >>");
-        writer.WriteLine("startxref");
-        writer.Flush();
-        writer.WriteLine(xrefPos.ToString());
-        writer.Flush();
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+            "<< /Type /StructTreeRoot /K [5 0 R] >>",
+            "<< /Type /StructElem /S /Sect /K [6 0 R] >>",
+            "<< /Type /StructElem /S /P /K [0] >>",
+        ], version: "1.4");
     }
 }

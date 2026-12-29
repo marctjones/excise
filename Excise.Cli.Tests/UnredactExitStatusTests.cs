@@ -4,6 +4,7 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Cli.Commands;
 using Excise.Core.Redaction.Recovery;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Cli.Tests;
@@ -182,29 +183,14 @@ public class UnredactExitStatusTests
 
     private static byte[] BuildPdf(string content)
     {
-        var objs = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
             "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
-            $"<< /Length {Encoding.Latin1.GetByteCount(content)} >>\nstream\n{content}endstream",
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-        };
-
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new int[objs.Length];
-        for (var i = 0; i < objs.Length; i++)
-        {
-            offsets[i] = Encoding.Latin1.GetByteCount(sb.ToString());
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objs[i]).Append("\nendobj\n");
-        }
-        var xref = Encoding.Latin1.GetByteCount(sb.ToString());
-        sb.Append("xref\n0 ").Append(objs.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objs.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
+        ]);
     }
 
     private static string WriteFile(byte[] bytes)

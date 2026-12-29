@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.ReferenceTools;
@@ -243,14 +242,14 @@ public class GraphicsStateTextParameterRenderingTests : IDisposable
         var resources = string.Join(" ", fonts.Select((f, i) => $"/{f.Name} {4 + i} 0 R"));
         var objects = new List<string>
         {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            $"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {w} {h}] >>\nendobj\n",
-            $"3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents {4 + fonts.Length} 0 R "
-                + $"/Resources << /Font << {resources} >> >> >>\nendobj\n",
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            $"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {w} {h}] >>",
+            $"<< /Type /Page /Parent 2 0 R /Contents {4 + fonts.Length} 0 R "
+                + $"/Resources << /Font << {resources} >> >> >>",
         };
         foreach (var (_, baseFont) in fonts)
-            objects.Add($"{4 + objects.Count - 3} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /{baseFont} >>\nendobj\n");
-        objects.Add($"{4 + fonts.Length} 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n");
+            objects.Add($"<< /Type /Font /Subtype /Type1 /BaseFont /{baseFont} >>");
+        objects.Add($"<< /Length {content.Length} >>\nstream\n{content}\nendstream");
         return Assemble(objects);
     }
 
@@ -266,32 +265,22 @@ public class GraphicsStateTextParameterRenderingTests : IDisposable
         const string form = "BT /F2 24 Tf 1 0 0 1 20 110 Tm (MMMM) Tj ET";
         return Assemble(new List<string>
         {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 300 240] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 6 0 R /Resources "
-                + "<< /Font << /F1 4 0 R >> /XObject << /Fm1 7 0 R >> >> >>\nendobj\n",
-            "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
-            "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n",
-            $"6 0 obj\n<< /Length {page.Length} >>\nstream\n{page}\nendstream\nendobj\n",
-            "7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 300 240] "
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 300 240] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 6 0 R /Resources "
+                + "<< /Font << /F1 4 0 R >> /XObject << /Fm1 7 0 R >> >> >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>",
+            $"<< /Length {page.Length} >>\nstream\n{page}\nendstream",
+            "<< /Type /XObject /Subtype /Form /BBox [0 0 300 240] "
                 + $"/Resources << /Font << /F2 5 0 R >> >> /Length {form.Length} >>\n"
-                + $"stream\n{form}\nendstream\nendobj\n",
+                + $"stream\n{form}\nendstream",
         });
     }
 
     private static byte[] Assemble(List<string> objects)
     {
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Count + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

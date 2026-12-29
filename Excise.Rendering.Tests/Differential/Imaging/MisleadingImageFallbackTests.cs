@@ -233,36 +233,14 @@ public class MisleadingImageFallbackTests
 
     private static byte[] BuildDctImagePdf(byte[] jpeg, string colorSpace, int width, int height)
     {
-        using var ms = new MemoryStream();
-        void Write(string s) => ms.Write(System.Text.Encoding.ASCII.GetBytes(s));
-
         var content = System.Text.Encoding.ASCII.GetBytes("q 100 0 0 100 20 20 cm /Im0 Do Q\n");
-        var offsets = new List<long>();
-        Write("%PDF-1.7\n");
-
-        offsets.Add(ms.Position);
-        Write("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        offsets.Add(ms.Position);
-        Write("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 140 140] >>\nendobj\n");
-        offsets.Add(ms.Position);
-        Write("3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R "
-              + "/Resources << /XObject << /Im0 5 0 R >> >> >>\nendobj\n");
-        offsets.Add(ms.Position);
-        Write($"4 0 obj\n<< /Length {content.Length} >>\nstream\n");
-        ms.Write(content);
-        Write("endstream\nendobj\n");
-        offsets.Add(ms.Position);
-        Write($"5 0 obj\n<< /Type /XObject /Subtype /Image /Width {width} /Height {height} "
-              + $"/ColorSpace {colorSpace} /BitsPerComponent 8 /Filter /DCTDecode "
-              + $"/Length {jpeg.Length} >>\nstream\n");
-        ms.Write(jpeg);
-        Write("\nendstream\nendobj\n");
-
-        var xref = ms.Position;
-        Write($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
-        foreach (var o in offsets) Write($"{o:D10} 00000 n \n");
-        Write($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 140 140] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /XObject << /Im0 5 0 R >> >> >>",
+            RawPdf.Stream(content),
+            RawPdf.Stream(jpeg, $"/Type /XObject /Subtype /Image /Width {width} /Height {height} /ColorSpace {colorSpace} "
+                + "/BitsPerComponent 8 /Filter /DCTDecode"),
+        ]);
     }
-
 }

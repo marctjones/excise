@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -161,34 +160,15 @@ public class NamedMarkedContentCarrierTests
         if (twoSpans)
             content += $"/Span /P1 BDC BT /F1 24 Tf 100 500 Td ({Second}) Tj ET EMC\n";
 
-        var objects = new List<string>
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
                 + "/Resources << /Font << /F1 5 0 R >> /Properties << /P1 6 0 R >> >> "
                 + "/Contents 4 0 R >>",
-            $"<< /Length {content.Length} >>\nstream\n{content}endstream",
+            RawPdf.Stream(content),
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-            $"<< /ActualText ({Secret}) >>",
-        };
-
-        var sb = new StringBuilder();
-        sb.Append("%PDF-1.7\n");
-        var offsets = new int[objects.Count];
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets[i] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Count + 1}\n");
-        sb.Append("0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            sb.Append($"{offset:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-
-        return Encoding.ASCII.GetBytes(sb.ToString());
+            $"<< /ActualText ({Secret}) >>"
+        ]);
     }
 }

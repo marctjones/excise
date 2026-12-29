@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.ReferenceTools;
@@ -160,33 +159,15 @@ public class UncolouredTilingPatternColourTests : IDisposable
             : "/CSP cs /P0 scn 0 0 200 200 re f";
         var patternContent = $"{cellColourOperators} 2 2 16 16 re f";
 
-        return Assemble(new List<string>
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources "
-                + "<< /ColorSpace << /CSP [/Pattern /DeviceRGB] >> "
-                + "/Pattern << /P0 5 0 R >> >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {pageContent.Length} >>\nstream\n{pageContent}\nendstream\nendobj\n",
-            $"5 0 obj\n<< /Type /Pattern /PatternType 1 /PaintType {paintType} /TilingType 1 "
-                + $"/BBox [0 0 20 20] /XStep 20 /YStep 20 /Resources << >> "
-                + $"/Length {patternContent.Length} >>\nstream\n{patternContent}\nendstream\nendobj\n",
-        });
-    }
-
-    private static byte[] Assemble(List<string> objects)
-    {
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Count + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /ColorSpace << /CSP [/Pattern "
+                + "/DeviceRGB] >> /Pattern << /P0 5 0 R >> >> >>",
+            RawPdf.Stream(pageContent),
+            RawPdf.Stream(patternContent, $"/Type /Pattern /PatternType 1 /PaintType {paintType} /TilingType 1 /BBox [0 0 20 20] /XStep 20 "
+                + "/YStep 20 /Resources << >>"),
+        ]);
     }
 
     private static SKBitmap RenderWithExcise(string path)

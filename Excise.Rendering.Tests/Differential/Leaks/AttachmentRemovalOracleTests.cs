@@ -44,41 +44,23 @@ public sealed class AttachmentRemovalOracleTests : IDisposable
     private static byte[] Fixture()
     {
         const string content = "BT /F1 12 Tf 72 700 Td (Visible body text) Tj ET";
-        var bodies = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(doc.txt) 7 0 R] >> >> >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
                 "/Resources << /Font << /F1 5 0 R >> >> /Annots [6 0 R] /AF [11 0 R] >>",
-            Stream("", content),
+            RawPdf.Stream(content),
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
             "<< /Type /Annot /Subtype /FileAttachment /Rect [72 600 92 620] /Contents (a note) /FS 9 0 R >>",
             "<< /Type /Filespec /F (doc.txt) /UF (doc.txt) /EF << /F 8 0 R >> >>",
-            Stream("/Type /EmbeddedFile", $"document level {DocPayload}"),
+            RawPdf.Stream($"document level {DocPayload}", "/Type /EmbeddedFile"),
             $"<< /Type /Filespec /F (annot.txt) /UF (annot.txt) /Desc ({AnnotDesc}) /EF << /F 10 0 R >> >>",
-            Stream("/Type /EmbeddedFile", $"annotation {AnnotPayload}"),
+            RawPdf.Stream($"annotation {AnnotPayload}", "/Type /EmbeddedFile"),
             "<< /Type /Filespec /F (page.txt) /UF (page.txt) /AFRelationship /Supplement /EF << /F 12 0 R >> >>",
-            Stream("/Type /EmbeddedFile", $"page level {PagePayload}"),
-        };
-
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < bodies.Length; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(bodies[i]).Append("\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(bodies.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(bodies.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+            RawPdf.Stream($"page level {PagePayload}", "/Type /EmbeddedFile")
+        ]);
     }
 
-    private static string Stream(string dictionary, string data)
-        => $"<< {dictionary} /Length {Encoding.ASCII.GetByteCount(data)} >>\nstream\n{data}\nendstream";
 
     private string Write(byte[] bytes)
     {
@@ -183,26 +165,6 @@ public sealed class AttachmentRemovalOracleTests : IDisposable
         return ms.ToArray();
     }
 
-    private static byte[] RawPdf(IReadOnlyList<byte[]> bodies)
-    {
-        var ms = new MemoryStream();
-        void Put(string t) => ms.Write(Encoding.Latin1.GetBytes(t));
-        Put("%PDF-1.7\n");
-        var offsets = new List<long>();
-        for (var i = 0; i < bodies.Count; i++)
-        {
-            offsets.Add(ms.Position);
-            Put($"{i + 1} 0 obj\n");
-            ms.Write(bodies[i]);
-            Put("\nendobj\n");
-        }
-        var xref = ms.Position;
-        Put($"xref\n0 {bodies.Count + 1}\n0000000000 65535 f \n");
-        foreach (var o in offsets) Put($"{o:D10} 00000 n \n");
-        Put($"trailer\n<< /Size {bodies.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return ms.ToArray();
-    }
-
     private static byte[] StreamBody(string dict, byte[] data)
         => Encoding.Latin1.GetBytes($"<< {dict} /Length {data.Length} >>\nstream\n")
             .Concat(data).Concat(Encoding.Latin1.GetBytes("\nendstream")).ToArray();
@@ -210,7 +172,7 @@ public sealed class AttachmentRemovalOracleTests : IDisposable
     private static byte[] Ascii(string s) => Encoding.Latin1.GetBytes(s);
 
     /// <summary>The inner PDF: page text, Flate-compressed, so raw bytes never show the token.</summary>
-    private static byte[] InnerPdf() => RawPdf(new[]
+    private static byte[] InnerPdf() => RawPdf.FromObjects(new[]
     {
         Ascii("<< /Type /Catalog /Pages 2 0 R >>"),
         Ascii("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
@@ -228,7 +190,7 @@ public sealed class AttachmentRemovalOracleTests : IDisposable
     {
         var inner = InnerPdf();
         Encoding.Latin1.GetString(inner).Should().NotContain(Token, "guard: the nested PDF compresses its text");
-        return RawPdf(new[]
+        return RawPdf.FromObjects(new[]
         {
             Ascii($"<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [({Token}.txt) 6 0 R (inner.pdf) 8 0 R] >> >> >>"),
             Ascii("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),

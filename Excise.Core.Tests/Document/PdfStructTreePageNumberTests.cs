@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.TestSupport;
@@ -98,8 +97,7 @@ public class PdfStructTreePageNumberTests
         }
 
         var kids = cyclic ? "[11 0 R 12 0 R 13 0 R 14 0 R 17 0 R 16 0 R]" : "[11 0 R 12 0 R 13 0 R 14 0 R 17 0 R]";
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 9 0 R >>",
             "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>",
             $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] {font} /Contents 6 0 R >>",
@@ -116,21 +114,7 @@ public class PdfStructTreePageNumberTests
             "<< /Type /StructElem /S /Figure /P 10 0 R /Pg 6 0 R /Alt (NOPAGE) >>",
             "<< /Type /StructElem /S /Span /P 12 0 R /Alt (BRAVO-CHILD) /K 0 >>",
             "<< /Type /StructElem /S /Div /P 10 0 R /Alt (LOOP) /K [16 0 R 16 0 R] >>",
-            "<< /Type /StructElem /S /P /P 10 0 R /Alt (UNTYPED-MCR) /K [<< /Pg 5 0 R /MCID 0 >>] >>",
-        };
-
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            sb.Append($"{offset:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+            "<< /Type /StructElem /S /P /P 10 0 R /Alt (UNTYPED-MCR) /K [<< /Pg 5 0 R /MCID 0 >>] >>"
+        ]);
     }
 }

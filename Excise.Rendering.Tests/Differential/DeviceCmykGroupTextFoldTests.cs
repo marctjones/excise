@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.ReferenceTools;
@@ -98,22 +97,8 @@ public class DeviceCmykGroupTextFoldTests
                 $"stream\n{groupContent}\nendstream",
         };
 
-        var pdf = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(pdf.Length);
-            pdf.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-
-        var xref = pdf.Length;
-        pdf.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            pdf.Append($"{offset:D10} 00000 n \n");
-        pdf.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-
         var path = Path.Combine(Path.GetTempPath(), $"excise-2201-{Guid.NewGuid():N}.pdf");
-        File.WriteAllBytes(path, Encoding.Latin1.GetBytes(pdf.ToString()));
+        File.WriteAllBytes(path, RawPdf.FromObjects(objects));
         return path;
     }
 

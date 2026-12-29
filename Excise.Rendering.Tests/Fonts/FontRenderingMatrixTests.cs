@@ -246,7 +246,7 @@ public class FontRenderingMatrixTests
     private static byte[] SimpleEmbeddedFontPdf(
         byte[] program, FontFileKind kind, string content, string encoding = "/WinAnsiEncoding")
     {
-        var pdf = new MinimalPdf();
+        var pdf = new RawPdfObjects();
         pdf.Add("<< /Type /Catalog /Pages 2 0 R >>");
         pdf.Add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
         pdf.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 120] /Contents 4 0 R "
@@ -271,7 +271,7 @@ public class FontRenderingMatrixTests
 
     private static byte[] Base14Pdf(string baseFont, string content)
     {
-        var pdf = new MinimalPdf();
+        var pdf = new RawPdfObjects();
         pdf.Add("<< /Type /Catalog /Pages 2 0 R >>");
         pdf.Add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
         pdf.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 120] /Contents 4 0 R "
@@ -290,7 +290,7 @@ public class FontRenderingMatrixTests
         sb.Append("> Tj ET");
         var content = sb.ToString();
 
-        var pdf = new MinimalPdf();
+        var pdf = new RawPdfObjects();
         pdf.Add("<< /Type /Catalog /Pages 2 0 R >>");                                       // 1
         pdf.Add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");                                // 2
         pdf.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 620 120] /Contents 4 0 R "
@@ -385,50 +385,4 @@ public class FontRenderingMatrixTests
         TestRepoLayout.FindFile(segments);
 
     // Minimal PDF assembler: sequential objects (1-based), auto /Length for
-    // stream objects, classic xref + trailer.
-    private sealed class MinimalPdf
-    {
-        private readonly List<(string Dict, byte[]? Stream)> _objs = new();
-
-        public int Add(string dict, byte[]? stream = null)
-        {
-            _objs.Add((dict, stream));
-            return _objs.Count;
-        }
-
-        public byte[] Build(int rootObj)
-        {
-            using var ms = new MemoryStream();
-            void W(string s) { var b = Encoding.ASCII.GetBytes(s); ms.Write(b, 0, b.Length); }
-
-            W("%PDF-1.7\n");
-            var offsets = new long[_objs.Count + 1];
-            for (int i = 0; i < _objs.Count; i++)
-            {
-                int n = i + 1;
-                offsets[n] = ms.Position;
-                var (dict, stream) = _objs[i];
-                if (stream != null)
-                {
-                    int close = dict.LastIndexOf(">>", StringComparison.Ordinal);
-                    dict = dict.Substring(0, close) + $" /Length {stream.Length} " + dict.Substring(close);
-                }
-                W($"{n} 0 obj\n{dict}\n");
-                if (stream != null)
-                {
-                    W("stream\n");
-                    ms.Write(stream, 0, stream.Length);
-                    W("\nendstream\n");
-                }
-                W("endobj\n");
-            }
-
-            long xref = ms.Position;
-            W($"xref\n0 {_objs.Count + 1}\n0000000000 65535 f \n");
-            for (int n = 1; n <= _objs.Count; n++)
-                W($"{offsets[n]:D10} 00000 n \n");
-            W($"trailer\n<< /Root {rootObj} 0 R /Size {_objs.Count + 1} >>\nstartxref\n{xref}\n%%EOF");
-            return ms.ToArray();
-        }
-    }
 }

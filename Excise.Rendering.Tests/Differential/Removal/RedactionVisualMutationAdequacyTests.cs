@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Redaction;
@@ -57,25 +56,12 @@ public sealed class RedactionVisualMutationAdequacyTests
         // Helvetica 28 pt from x=36: the longer line ends at 582 pt, inside the
         // 612 pt page, so every occurrence is on it before any gap closes.
         var content = $"BT /F1 28 Tf 36 400 Td {shows} ET\n";
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
-            $"<< /Length {Encoding.Latin1.GetByteCount(content)} >>\nstream\n{content}endstream",
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-        };
-        var builder = new StringBuilder("%PDF-1.4\n");
-        var offsets = new int[objects.Length];
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets[i] = Encoding.Latin1.GetByteCount(builder.ToString());
-            builder.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        var xref = Encoding.Latin1.GetByteCount(builder.ToString());
-        builder.Append("xref\n0 6\n0000000000 65535 f \n");
-        foreach (var offset in offsets) builder.Append($"{offset:D10} 00000 n \n");
-        builder.Append($"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(builder.ToString());
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+        ], version: "1.4");
     }
 }

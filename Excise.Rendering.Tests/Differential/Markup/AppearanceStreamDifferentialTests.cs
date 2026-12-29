@@ -189,7 +189,6 @@ public class AppearanceStreamDifferentialTests
             voters = voters.Where(o => Math.Abs(o.Bmp!.Width - mineForSize.Width) <= 2
                                     && Math.Abs(o.Bmp!.Height - mineForSize.Height) <= 2).ToList();
 
-
             // THREE, not two — the lesson of #976. At two voters a majority is
             // unanimity, so one dissenting renderer empties the reference set
             // and the failure surfaces as "no majority inked anything", which
@@ -290,29 +289,15 @@ public class AppearanceStreamDifferentialTests
         const string on = "1 0 0 rg 0 0 100 100 re f";
         const string off = "0 0 1 rg 0 0 100 100 re f";
         var asEntry = selector == null ? "" : $" /AS /{selector}";
-        var objs = new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            $"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Annots [4 0 R] >>\nendobj\n",
-            $"4 0 obj\n<< /Type /Annot /Subtype /Widget /FT /Btn /T (cb) /F 4 " +
-            $"/Rect [50 50 150 150]{asEntry} /AP << /N << {states} >> >> >>\nendobj\n",
-            $"5 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 100 100] /Length {on.Length} >>\n" +
-            $"stream\n{on}\nendstream\nendobj\n",
-            $"6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 100 100] /Length {off.Length} >>\n" +
-            $"stream\n{off}\nendstream\nendobj\n",
-        };
-
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        foreach (var o in objs) { offsets.Add(sb.Length); sb.Append(o); }
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objs.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets)
-            sb.Append(o.ToString("D10", CultureInfo.InvariantCulture)).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objs.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            $"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>",
+            "<< /Type /Page /Parent 2 0 R /Annots [4 0 R] >>",
+            $"<< /Type /Annot /Subtype /Widget /FT /Btn /T (cb) /F 4 /Rect [50 50 150 150]{asEntry} /AP << "
+                + $"/N << {states} >> >> >>",
+            RawPdf.Stream(on, "/Type /XObject /Subtype /Form /BBox [0 0 100 100]"),
+            RawPdf.Stream(off, "/Type /XObject /Subtype /Form /BBox [0 0 100 100]")
+        ]);
     }
 
     private static SKBitmap RenderBytes(byte[] pdf)

@@ -190,22 +190,10 @@ public sealed class ImageColorConverterTests
 
     private static byte[] CreateMinimalPdf()
     {
-        var sb = new System.Text.StringBuilder();
-        sb.Append("%PDF-1.4\n");
-        var o1 = sb.Length;
-        sb.Append("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        var o2 = sb.Length;
-        sb.Append("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-        var o3 = sb.Length;
-        sb.Append("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1 1] >>\nendobj\n");
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 4\n");
-        sb.Append("0000000000 65535 f \n");
-        sb.Append($"{o1:D10} 00000 n \n");
-        sb.Append($"{o2:D10} 00000 n \n");
-        sb.Append($"{o3:D10} 00000 n \n");
-        sb.Append("trailer\n<< /Size 4 /Root 1 0 R >>\n");
-        sb.Append($"startxref\n{xrefPos}\n%%EOF\n");
-        return System.Text.Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1 1] >>",
+        ], version: "1.4");
     }
 }

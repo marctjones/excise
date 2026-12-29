@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -129,27 +128,14 @@ internal static class SubstituteFontFixture
     internal static byte[] OneLinePdf(string baseFont, int flags, string extra, string text, int[]? widths = null)
     {
         var content = $"BT /F1 24 Tf 10 30 Td ({text}) Tj ET";
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 520 80] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
-            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
+            RawPdf.Stream(content),
             $"<< /Type /Font /Subtype /TrueType /BaseFont /{baseFont} /FirstChar 32 /LastChar 126 "
                 + $"/Widths [{string.Join(' ', widths ?? VerdanaWidths)}] /Encoding /WinAnsiEncoding /FontDescriptor 6 0 R >>",
-            Descriptor(baseFont, flags, extra),
-        };
-        var pdf = new StringBuilder("%PDF-1.4\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(pdf.Length);
-            pdf.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        var xref = pdf.Length;
-        pdf.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets) pdf.Append($"{offset:D10} 00000 n \n");
-        pdf.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(pdf.ToString());
+            Descriptor(baseFont, flags, extra)
+        ], version: "1.4");
     }
 }

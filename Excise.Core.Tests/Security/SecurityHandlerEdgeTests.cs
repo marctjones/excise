@@ -79,38 +79,19 @@ public class SecurityHandlerEdgeTests
         var contentCipher = Rc4.Transform(ObjectKey(4, 0), contentPlain);
         var titleCipher = Rc4.Transform(ObjectKey(7, 0), Encoding.ASCII.GetBytes(infoTitle));
 
-        using var ms = new MemoryStream();
-        var offsets = new long[8];
-        void Write(string s) { var b = Encoding.Latin1.GetBytes(s); ms.Write(b, 0, b.Length); }
-
-        Write("%PDF-1.4\n");
-        offsets[1] = ms.Position;
-        Write("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        offsets[2] = ms.Position;
-        Write("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-        offsets[3] = ms.Position;
-        Write("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-              "/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n");
-        offsets[4] = ms.Position;
-        Write($"4 0 obj\n<< /Length {contentCipher.Length} >>\nstream\n");
-        ms.Write(contentCipher, 0, contentCipher.Length);
-        Write("\nendstream\nendobj\n");
-        offsets[5] = ms.Position;
-        Write("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n");
-        offsets[6] = ms.Position;
-        Write("6 0 obj\n<< /Filter /Standard /V 1 /R 2 " +
-              $"/O <{Convert.ToHexString(o)}> /U <{Convert.ToHexString(u)}> /P {permissions} >>\nendobj\n");
-        offsets[7] = ms.Position;
-        Write($"7 0 obj\n<< /Title <{Convert.ToHexString(titleCipher)}> >>\nendobj\n");
-
         var idHex = Convert.ToHexString(idBytes);
-        long xrefPos = ms.Position;
-        Write("xref\n0 8\n0000000000 65535 f \n");
-        for (int i = 1; i <= 7; i++) Write($"{offsets[i]:D10} 00000 n \n");
-        Write("trailer\n<< /Root 1 0 R /Size 8 /Info 7 0 R /Encrypt 6 0 R " +
-              $"/ID [<{idHex}> <{idHex}>] >>\nstartxref\n{xrefPos}\n%%EOF\n");
 
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(contentCipher),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            $"<< /Filter /Standard /V 1 /R 2 /O <{Convert.ToHexString(o)}> /U <{Convert.ToHexString(u)}> "
+                + $"/P {permissions} >>",
+            $"<< /Title <{Convert.ToHexString(titleCipher)}> >>",
+        ], trailer: $"/Info 7 0 R /Encrypt 6 0 R /ID [<{idHex}> <{idHex}>]", version: "1.4");
     }
 
     [Fact]
@@ -221,27 +202,14 @@ public class SecurityHandlerEdgeTests
     private static byte[] BuildPlaintextPdf(string text, string trailerEntry)
     {
         var content = $"BT /F1 12 Tf 100 700 Td ({text}) Tj ET";
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
+            RawPdf.Stream(content),
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-            "null",
-        };
-        var pdf = new StringBuilder("%PDF-1.4\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(pdf.Length);
-            pdf.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        var xrefPos = pdf.Length;
-        pdf.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets) pdf.Append($"{offset:D10} 00000 n \n");
-        pdf.Append($"trailer\n<< /Root 1 0 R /Size {objects.Length + 1} {trailerEntry} >>\nstartxref\n{xrefPos}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(pdf.ToString());
+            "null"
+        ], trailer: trailerEntry, version: "1.4");
     }
 
     [Fact]

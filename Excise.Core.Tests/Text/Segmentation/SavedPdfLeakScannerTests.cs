@@ -294,20 +294,7 @@ public class SavedPdfLeakScannerTests
             $"<< /Type /StructElem /S /P /P 7 0 R /ActualText {Utf16Hex(ActualTextTerm)} >>",
         };
 
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-
-        using var doc = Excise.Core.Document.PdfDocument.Open(Encoding.Latin1.GetBytes(sb.ToString()));
+        using var doc = Excise.Core.Document.PdfDocument.Open(RawPdf.FromObjects(objects));
         using var ms = new MemoryStream();
         doc.Save(ms);
         return ms.ToArray();

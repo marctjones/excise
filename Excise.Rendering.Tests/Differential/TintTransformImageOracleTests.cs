@@ -100,24 +100,7 @@ public class TintTransformImageOracleTests
                    $"/ColorSpace [/DeviceN [/A /B /C] /DeviceGray 6 0 R] /Length {samples.Length} >>", samples),
             Stream($"<< /FunctionType 4 /Domain [0 1 0 1 0 1] /Range [0 1] /Length {function.Length} >>", function),
         };
-
-        using var output = new MemoryStream();
-        output.Write(Ascii("%PDF-1.7\n"));
-        var offsets = new List<long>();
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets.Add(output.Position);
-            output.Write(Ascii($"{i + 1} 0 obj\n"));
-            output.Write(objects[i]);
-            output.Write(Ascii("\nendobj\n"));
-        }
-
-        var xref = output.Position;
-        output.Write(Ascii($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n"));
-        foreach (var offset in offsets)
-            output.Write(Ascii($"{offset:D10} 00000 n \n"));
-        output.Write(Ascii($"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n"));
-        return output.ToArray();
+        return RawPdf.FromObjects(objects);
 
         static byte[] Stream(string dictionary, byte[] data)
             => [.. Ascii(dictionary + "\nstream\n"), .. data, .. Ascii("\nendstream")];

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Excise.TestSupport;
 using System.Text;
 
 namespace Excise.Cli.Tests;
@@ -69,20 +70,7 @@ internal static class UnredactFixtures
         };
         if (fixture.ExtraObject != null) objs.Add(fixture.ExtraObject);
 
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new int[objs.Count];
-        for (var i = 0; i < objs.Count; i++)
-        {
-            offsets[i] = Encoding.Latin1.GetByteCount(sb.ToString());
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objs[i]).Append("\nendobj\n");
-        }
-        var xref = Encoding.Latin1.GetByteCount(sb.ToString());
-        sb.Append("xref\n0 ").Append(objs.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objs.Count + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objs);
     }
 
     internal static string Write(Page fixture)

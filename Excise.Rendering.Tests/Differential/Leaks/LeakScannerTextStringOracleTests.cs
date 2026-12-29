@@ -77,14 +77,14 @@ public sealed class LeakScannerTextStringOracleTests
         try
         {
             var content = Deflate($"BT /F1 12 Tf 20 100 Td (Louise {pageTerm}) Tj ET");
-            using (var document = PdfDocument.Open(Build(
+            using (var document = PdfDocument.Open(RawPdf.FromObjects([
                        "<< /Type /Catalog /Pages 2 0 R /Outlines 4 0 R >>",
                        "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>",
                        "<< /Type /Page /Parent 2 0 R /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> >> >>",
                        "<< /Type /Outlines /First 5 0 R /Last 5 0 R /Count 1 >>",
                        $"<< /Title {title} /Parent 4 0 R /Dest [3 0 R /Fit] >>",
                        $"<< /Length {content.Length} /Filter /FlateDecode >>\nstream\n{content}\nendstream",
-                       "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")))
+                       "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"])))
                 document.Save(path);
             var saved = File.ReadAllBytes(path);
 
@@ -115,13 +115,13 @@ public sealed class LeakScannerTextStringOracleTests
             @"(\376\377" + string.Concat(Encoding.BigEndianUnicode.GetBytes(text)
                 .Select(b => "\\" + Convert.ToString(b, 8).PadLeft(3, '0'))) + ")";
 
-        return Build(
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R /Outlines 4 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>",
             "<< /Type /Page /Parent 2 0 R /Annots [6 0 R] >>",
             "<< /Type /Outlines /First 5 0 R /Last 5 0 R /Count 1 >>",
             $"<< /Title {Utf16Hex(TitleTerm + " chapter")} /Parent 4 0 R >>",
-            $"<< /Type /Annot /Subtype /Text /Rect [10 10 30 30] /Contents {Utf16Octal($"{LatinInUtf16} and {CommentTerm}")} >>");
+            $"<< /Type /Annot /Subtype /Text /Rect [10 10 30 30] /Contents {Utf16Octal($"{LatinInUtf16} and {CommentTerm}")} >>"]);
     }
 
     /// <summary><paramref name="text"/> zlib-compressed, as a Latin-1 string that <see cref="Build"/> writes byte for byte.</summary>
@@ -131,23 +131,5 @@ public sealed class LeakScannerTextStringOracleTests
         using (var z = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
             z.Write(Encoding.Latin1.GetBytes(text));
         return Encoding.Latin1.GetString(compressed.ToArray());
-    }
-
-    /// <summary>A file whose object <c>n</c> is <paramref name="objects"/>[n - 1], with a classic xref table.</summary>
-    private static byte[] Build(params string[] objects)
-    {
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new int[objects.Length];
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets[i] = sb.Length;
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(sb.ToString());
     }
 }

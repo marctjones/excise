@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.ColorSpaces;
 using Excise.Core.Document;
@@ -11,23 +10,11 @@ public class PdfColorSpaceTests
 {
     private static PdfDocument CreateMinimalPdf()
     {
-        var sb = new StringBuilder();
-        sb.Append("%PDF-1.4\n");
-        long o1 = sb.Length;
-        sb.Append("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        long o2 = sb.Length;
-        sb.Append("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-        long o3 = sb.Length;
-        sb.Append("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>\nendobj\n");
-        long xrefPos = sb.Length;
-        sb.Append("xref\n0 4\n");
-        sb.Append("0000000000 65535 f \n");
-        sb.Append($"{o1:D10} 00000 n \n");
-        sb.Append($"{o2:D10} 00000 n \n");
-        sb.Append($"{o3:D10} 00000 n \n");
-        sb.Append("trailer\n<< /Size 4 /Root 1 0 R >>\n");
-        sb.Append($"startxref\n{xrefPos}\n%%EOF\n");
-        var bytes = Encoding.Latin1.GetBytes(sb.ToString());
+        var bytes = RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        ], version: "1.4");
         return PdfDocument.Open(new MemoryStream(bytes));
     }
 
@@ -1127,5 +1114,4 @@ public class PdfColorSpaceTests
         (0.2126 * r + 0.7152 * g + 0.0722 * b).Should().BeLessThan(0.55,
             "the common Altona Indexed JPX brush palette entries should stay visibly dark after ICC preview conversion");
     }
-
 }

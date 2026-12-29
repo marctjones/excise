@@ -122,7 +122,7 @@ public sealed class FunctionEvaluationRenderTests
             objects.Add(Ascii($"<< /FunctionType 3 /Domain [0 1] /Functions [ {sub} ] /Bounds [ ] /Encode [ 0 1 ] >>"));
         }
 
-        using var bitmap = Render(Assemble(objects));
+        using var bitmap = Render(RawPdf.FromObjects(objects));
 
         AssertNear(bitmap.GetPixel(30, 50), (238, 0, 16));
         AssertNear(bitmap.GetPixel(100, 50), (126, 0, 128));
@@ -176,28 +176,7 @@ public sealed class FunctionEvaluationRenderTests
             Stream("<< >>", Ascii(content)),
         };
         objects.AddRange(rest);
-        return Assemble(objects);
-    }
-
-    private static byte[] Assemble(List<byte[]> objects)
-    {
-        using var output = new MemoryStream();
-        output.Write(Ascii("%PDF-1.7\n"));
-        var offsets = new List<long>();
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets.Add(output.Position);
-            output.Write(Ascii($"{i + 1} 0 obj\n"));
-            output.Write(objects[i]);
-            output.Write(Ascii("\nendobj\n"));
-        }
-
-        var xref = output.Position;
-        output.Write(Ascii($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n"));
-        foreach (var offset in offsets)
-            output.Write(Ascii($"{offset:D10} 00000 n \n"));
-        output.Write(Ascii($"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n"));
-        return output.ToArray();
+        return RawPdf.FromObjects(objects);
     }
 
     private static byte[] Stream(string dictionary, byte[] data)

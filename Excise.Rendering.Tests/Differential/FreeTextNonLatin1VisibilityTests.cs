@@ -152,34 +152,14 @@ public class FreeTextNonLatin1VisibilityTests
     /// </summary>
     private static byte[] BuildFreeTextFixture(string contentsToken)
     {
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
             "/CropBox [92 608 321.33 706.67] /Resources << >> /Annots [4 0 R] >>",
             "<< /Type /Annot /Subtype /FreeText /F 4 /Rect [104.01 673.88 152.66 693.84] " +
-            $"/DA (/Helv 10 Tf 0 g) /Contents {contentsToken} /Border [0 0 0] >>",
-        };
-
-        var buffer = new MemoryStream();
-        void Write(string s) => buffer.Write(System.Text.Encoding.ASCII.GetBytes(s));
-
-        Write("%PDF-1.7\n");
-        var offsets = new List<long>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(buffer.Position);
-            Write($"{i + 1} 0 obj {objects[i]}\nendobj\n");
-        }
-
-        var xref = buffer.Position;
-        Write($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            Write($"{offset:D10} 00000 n \n");
-        Write($"trailer << /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-
-        return buffer.ToArray();
+            $"/DA (/Helv 10 Tf 0 g) /Contents {contentsToken} /Border [0 0 0] >>"
+        ]);
     }
 
     private sealed class TempPdf : IDisposable

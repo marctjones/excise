@@ -111,14 +111,13 @@ public sealed class SoftMaskAlphaPlaneTests
     [InlineData("/TR << /FunctionType 2 /Domain [0 1] /C0 [1] /C1 [0] /N 1 >>", "0 1 1 0 k", 251, 198, 200)]
     public void TransferFunction_AppliesToTheRenderedMask(string transfer, string fill, byte red, byte green, byte blue)
     {
-        var pdf = Pdf(
+        var pdf = RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R /Resources << /ExtGState << /S 5 0 R >> >> >>",
-            Stream("", $"/S gs {fill} 10 10 80 80 re f"),
+            RawPdf.Stream($"/S gs {fill} 10 10 80 80 re f"),
             $"<< /Type /ExtGState /SMask << /Type /Mask /S /Luminosity /G 6 0 R {transfer} >> >>",
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Group << /S /Transparency /CS /DeviceGray >>",
-                "0.75 g 0 0 100 100 re f"));
+            RawPdf.Stream("0.75 g 0 0 100 100 re f", "/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Group << /S /Transparency /CS /DeviceGray >>")]);
 
         using var page = Graphics.NonIsolatedGroupFixtures.RenderWithExcise(pdf);
 
@@ -128,27 +127,6 @@ public sealed class SoftMaskAlphaPlaneTests
         ((int)actual.Blue).Should().BeInRange(blue - 2, blue + 2);
     }
 
-    private static string Stream(string dictionaryEntries, string content)
-        => $"<< {dictionaryEntries} /Length {content.Length} >>\nstream\n{content}\nendstream";
-
-    private static byte[] Pdf(params string[] objects)
-    {
-        var sb = new System.Text.StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            sb.Append(offset.ToString("D10", System.Globalization.CultureInfo.InvariantCulture)).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return System.Text.Encoding.ASCII.GetBytes(sb.ToString());
-    }
 
     private static SKBitmap Row(SKColorType type, SKAlphaType alphaType, params SKColor[] colors)
     {

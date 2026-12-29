@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.ReferenceTools;
@@ -89,48 +88,30 @@ public sealed class LargeCmOperandOracleTests : IDisposable
         "page-image" => Assemble(
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 400] /Contents 4 0 R "
             + "/Resources << /XObject << /I 5 0 R >> >> >>",
-            Stream("", "q 0.01 0 0 0.01 0 400 cm 10000 0 0 10000 5000 -35000 cm /I Do Q"),
-            Stream("/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8",
-                "\0")),
+            RawPdf.Stream("q 0.01 0 0 0.01 0 400 cm 10000 0 0 10000 5000 -35000 cm /I Do Q"),
+            RawPdf.Stream("\0", "/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8")),
 
         // The shape of 22060_A1_01_Plans R21/R24: a 2x2 black/white checker
         // image in the lower half of a tall cell, under a 0.1 scale.
         "tall-tiling-cell" => Assemble(
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 1191] /Contents 4 0 R "
             + "/Resources << /Pattern << /P 5 0 R >> >> >>",
-            Stream("", "q 0.1 0 0 0.1 0 0 cm /Pattern cs /P scn -2.14063 3489.52 3968.56 4208.57 re f Q"),
-            Stream("/Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 "
+            RawPdf.Stream("q 0.1 0 0 0.1 0 0 cm /Pattern cs /P scn -2.14063 3489.52 3968.56 4208.57 re f Q"),
+            RawPdf.Stream("0.1 0 0 0.1 0 0 cm q 0 -39455.5 18602.6 19727.8 re W n q 18600 0 0 19725 0 -39452.8 cm /I Do Q Q", "/Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 "
                 + "/BBox [-18.6026 -3985 1878.86 39.4553] /Matrix [.213333 0 0 .213333 -.231058 1190.63] "
-                + "/XStep 1897.47 /YStep 4024.46 /Resources << /XObject << /I 6 0 R >> >>",
-                "0.1 0 0 0.1 0 0 cm q 0 -39455.5 18602.6 19727.8 re W n q 18600 0 0 19725 0 -39452.8 cm /I Do Q Q"),
-            Stream("/Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8",
-                "\0\u00ff\u00ff\0")),
+                + "/XStep 1897.47 /YStep 4024.46 /Resources << /XObject << /I 6 0 R >> >>"),
+            RawPdf.Stream("\0\u00ff\u00ff\0", "/Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8")),
 
         _ => throw new ArgumentOutOfRangeException(nameof(fixture)),
     };
 
-    private static string Stream(string dictionaryEntries, string content)
-        => $"<< {dictionaryEntries} /Length {content.Length} >>\nstream\n{content}\nendstream";
 
     private static byte[] Assemble(params string[] pageAndRest)
     {
         var objects = new List<string> { "<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" };
         objects.AddRange(pageAndRest);
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Count + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
         // Latin-1 keeps each image sample one byte, so offsets stay byte offsets.
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 
     public void Dispose()
