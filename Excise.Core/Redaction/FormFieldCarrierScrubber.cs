@@ -151,16 +151,48 @@ internal static class FormFieldCarrierScrubber
                 }
                 else if (item is PdfArray pair)   // [export, display]
                 {
+                    var export = pair.Count >= 2 ? document.Resolve(pair[0]) as PdfString : null;
+                    var wordsCut = false;
                     for (var pi = 0; pi < pair.Count; pi++)
                         if (document.Resolve(pair[pi]) is PdfString ps
                             && scrub.TryApply(ps.Value, out var sp))
                         {
                             pair[pi] = new PdfString(sp);
                             changed = true;
+                            wordsCut |= pi == 1;
                         }
+                    if (wordsCut && export is { Bytes.Length: > 0 })
+                    {
+                        pair[0] = new PdfString(string.Empty);
+                        ForgetChoice(document, optHolder, export.Value);
+                    }
                 }
             }
         }
         return changed;
+    }
+
+    /// <summary>
+    /// #2966: an answer names its option by the export value, as plainly as by the words that were cut
+    /// (see <see cref="TermFieldCut"/>, which does this where the page shows them). So the answer goes too.
+    /// </summary>
+    private static void ForgetChoice(PdfDocument document, PdfDictionary field, string export)
+    {
+        bool Names(PdfObject value) => document.Resolve(value) is PdfString text && text.Value == export;
+
+        foreach (var holder in FieldTree.SelfAndAbove(document.Resolve, field))
+        {
+            foreach (var key in new[] { "V", "DV" })
+            {
+                if (holder.GetOptional(key) is not { } raw) continue;
+                if (document.Resolve(raw) is PdfArray several && several.Any(Names))
+                    holder[key] = new PdfArray(several.Where(v => !Names(v)).ToArray());
+                else if (Names(raw))
+                    holder.Remove(key);
+                else
+                    continue;
+                holder.Remove("I");
+            }
+        }
     }
 }

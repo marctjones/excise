@@ -206,6 +206,7 @@ internal static class AcroFormFlattener
             && StampWidgetAppearance(document, page, sb, widget, target.Rect))
             return;
 
+        if (field.FieldType == PdfFieldType.Choice) shown = field.OptionShowing(shown);
         if (string.IsNullOrEmpty(shown)) return;
         if (isPassword) shown = new string('*', new System.Globalization.StringInfo(shown).LengthInTextElements);
         DrawText(sb, target.Rect, shown, EnsureHelveticaResource(page), field.DefaultAppearanceFontSize ?? 10.0,
