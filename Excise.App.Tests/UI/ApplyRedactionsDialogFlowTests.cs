@@ -12,6 +12,7 @@ using Excise.App.ViewModels;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -110,6 +111,36 @@ public class ApplyRedactionsDialogFlowTests
         vm.RedactionWorkflow.PendingCount.Should().Be(1, "the mark is still pending");
         vm.RedactionPreferences.WholeWord.Should().BeFalse("a cancelled dialog changes no preference");
         store.UpdateCount.Should().Be(updatesBefore, "a cancelled dialog writes nothing");
+    }
+
+    [Theory]
+    [InlineData(WidthPolicy.OvershootPreserveLayout, true, WidthPolicy.FixedMarker)]
+    [InlineData(WidthPolicy.OvershootPreserveLayout, false, WidthPolicy.OvershootPreserveLayout)]
+    [InlineData(WidthPolicy.CollapsePreserveLayout, false, WidthPolicy.CollapsePreserveLayout)]
+    [InlineData(WidthPolicy.CloseGap, true, WidthPolicy.CloseGap)]
+    [InlineData(WidthPolicy.FixedMarker, false, WidthPolicy.OvershootPreserveLayout)]
+    public void HidingTheWidth_ChangesTheWidthOnlyWhenTheChoiceDoes(WidthPolicy saved, bool hide, WidthPolicy expected)
+    {
+        var preferences = new RedactionPreferences { Width = saved };
+        var dialog = new ApplyRedactionsDialogViewModel(preferences, pendingCount: 1, hasWords: true);
+        dialog.CanHideWidth.Should().BeTrue();
+        dialog.HideWidth.Should().Be(saved is WidthPolicy.CloseGap or WidthPolicy.FixedMarker);
+
+        dialog.HideWidth = hide;
+
+        dialog.ApplyTo(preferences).ToOptions().Width.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(RedactionProfile.Standard, false)]   // only drawn areas, which keep their own box
+    [InlineData(RedactionProfile.Maximum, true)]     // hides the width already
+    public void HidingTheWidth_IsNotOffered_WhereItChangesNothing(RedactionProfile profile, bool hasWords)
+    {
+        var preferences = new RedactionPreferences { Profile = profile };
+        var dialog = new ApplyRedactionsDialogViewModel(preferences, pendingCount: 1, hasWords: hasWords);
+
+        dialog.CanHideWidth.Should().BeFalse();
+        dialog.ApplyTo(preferences).Width.Should().Be(preferences.Width);
     }
 
     [Fact]

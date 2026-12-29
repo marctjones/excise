@@ -2967,6 +2967,12 @@ Choisir le PDF maintenant ?</value>
   <data name="HideMatches" xml:space="preserve">
     <value>Masquer les résultats</value>
   </data>
+  <data name="HideTheWidthOfRemovedWords" xml:space="preserve">
+    <value>Masquer la largeur des mots supprimés</value>
+  </data>
+  <data name="HideTheWidthOfRemovedWordsHelp" xml:space="preserve">
+    <value>Désactivé : rien ne bouge sur la page, mais l'espace laissé montre la largeur du mot, ce qui aide à le deviner. Activé : chaque mot reçoit un cadre de même taille et le reste de sa ligne se déplace.</value>
+  </data>
   <data name="Highlight" xml:space="preserve">
     <value>Surligner</value>
   </data>
@@ -6846,7 +6852,7 @@ La division le remplace.</value>
     <value>La date vient de {0}. Son certificat a expiré plus tard, le {1:d}.</value>
   </data>
   <data name="TheDefaultKeepsTheLayoutAnd" xml:space="preserve">
-    <value>Le réglage par défaut conserve la mise en page et arrondit la largeur du cadre pour qu'elle ne serve pas de règle, mais la largeur du texte supprimé peut toujours être mesurée dans le fichier. Repère de taille fixe (utilisé par Maximal) et Refermer l'espace suppriment cette largeur, mais déplacent le texte de la ligne ; Cadre de largeur exacte montre exactement la longueur du texte supprimé.</value>
+    <value>Le réglage par défaut conserve la mise en page. Son cadre est un peu plus large que le texte supprimé, mais la largeur du texte peut toujours être mesurée d'après le cadre et dans le fichier, ce qui aide à deviner un nom. Repère de taille fixe (utilisé par Maximal) et Refermer l'espace suppriment cette largeur, mais déplacent le texte de la ligne ; Cadre de largeur exacte montre exactement la longueur du texte supprimé.</value>
   </data>
   <data name="TheDesktopCouldNotSendThe" xml:space="preserve">
     <value>Le bureau n'a pas pu envoyer les pages à l'imprimante.</value>

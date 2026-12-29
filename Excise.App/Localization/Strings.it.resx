@@ -2967,6 +2967,12 @@ Scegliere ora il PDF?</value>
   <data name="HideMatches" xml:space="preserve">
     <value>Nascondi risultati</value>
   </data>
+  <data name="HideTheWidthOfRemovedWords" xml:space="preserve">
+    <value>Nascondi la larghezza delle parole rimosse</value>
+  </data>
+  <data name="HideTheWidthOfRemovedWordsHelp" xml:space="preserve">
+    <value>Disattivato: nella pagina non si sposta nulla, ma lo spazio rimasto mostra quanto era larga la parola, e questo aiuta a indovinarla. Attivato: ogni parola riceve un riquadro della stessa dimensione e il resto della riga si sposta.</value>
+  </data>
   <data name="Highlight" xml:space="preserve">
     <value>Evidenziazione</value>
   </data>
@@ -6846,7 +6852,7 @@ La divisione lo sostituisce.</value>
     <value>La data è quella indicata da {0}. Il suo certificato è scaduto dopo, il {1:d}.</value>
   </data>
   <data name="TheDefaultKeepsTheLayoutAnd" xml:space="preserve">
-    <value>Il valore predefinito conserva il layout e arrotonda il riquadro per eccesso, così la sua larghezza non fa da righello, ma la larghezza del testo rimosso si può ancora misurare dal file. Segno di dimensione fissa (usato da Massimo) e Chiudi lo spazio eliminano quella larghezza a costo di spostare il testo sulla riga; Riquadro di larghezza esatta mostra esattamente quanto era lungo il testo rimosso.</value>
+    <value>Il valore predefinito conserva il layout. Il suo riquadro è un po' più largo del testo rimosso, ma la larghezza del testo si può ancora misurare dal riquadro e dal file, e questo aiuta a indovinare un nome. Segno di dimensione fissa (usato da Massimo) e Chiudi lo spazio eliminano quella larghezza a costo di spostare il testo sulla riga; Riquadro di larghezza esatta mostra esattamente quanto era lungo il testo rimosso.</value>
   </data>
   <data name="TheDesktopCouldNotSendThe" xml:space="preserve">
     <value>Il desktop non ha potuto inviare le pagine alla stampante.</value>

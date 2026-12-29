@@ -6,8 +6,13 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **Apply Redactions can hide the width of removed words.** Each gets a box of the same size, and the rest of its line moves. The choice is kept for the next time; the default still moves nothing on the page.
+
 ### Fixed
 
+- **Preferences, the command line's help and the documents say what the default box shows**: within a line it is about as wide as the removed text. Before, they said its width was no measure.
 - **Fonts after a redaction look as if the removed letters had never been in them**: the lists of widths and characters are written again in one plain form, and a font whose letters were numbered in the order of the text gets them numbered by the alphabet. The page looks and copies as before.
 
 ## [3.51.0] - 2026-12-29

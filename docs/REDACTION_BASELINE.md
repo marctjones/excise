@@ -23,7 +23,7 @@ pick the word out of a list. Use the Maximum profile, or redact the whole line.
 | Leak | Excise | Detail |
 |---|---|---|
 | The width of the removed text, from the gap it leaves | **Does not** by default; **does** with `--profile maximum`, `--fixed-marker` or `--close-width` | Measured below. The default keeps every other letter where it was |
-| The width of the covering box | **Does** | The box is rounded up to a whole em, or has one fixed size under Maximum |
+| The width of the covering box | As the first line | By default the box is wider than the text only by the free space beside it, so within a line it is about as wide as the text. Under Maximum it has one fixed size |
 | The number of characters, in a fixed-width font or a number | As the first line | There the width is the count |
 | How the page drew the removed text: in how many pieces, and the kerning or spacing of each | **Does** | A removed word leaves one move at most, which is the width in the first line. In a tagged PDF that tags the pieces one by one, the empty tags stay |
 | Small shifts of the letters that remain on the line, which some programs make depend on the removed text | **Does** with `--profile maximum`; **does not** otherwise | Maximum gives the letters of the line even distances, so the kerning there is lost. Two traces stay: the average distance, and wider spaces that stretch a line to the margin. Letters that the page places one by one are not evened out. Redact the whole line where this matters |

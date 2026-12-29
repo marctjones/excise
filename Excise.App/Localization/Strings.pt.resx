@@ -2967,6 +2967,12 @@ Escolher o PDF agora?</value>
   <data name="HideMatches" xml:space="preserve">
     <value>Ocultar resultados</value>
   </data>
+  <data name="HideTheWidthOfRemovedWords" xml:space="preserve">
+    <value>Ocultar a largura das palavras removidas</value>
+  </data>
+  <data name="HideTheWidthOfRemovedWordsHelp" xml:space="preserve">
+    <value>Desativado: nada se move na página, mas o espaço deixado mostra a largura da palavra, o que ajuda a adivinhá-la. Ativado: cada palavra recebe uma tarja do mesmo tamanho, e o resto da linha se move.</value>
+  </data>
   <data name="Highlight" xml:space="preserve">
     <value>Realce</value>
   </data>
@@ -6846,7 +6852,7 @@ A divisão o substitui.</value>
     <value>A data é a informada por {0}. O certificado expirou depois, em {1:d}.</value>
   </data>
   <data name="TheDefaultKeepsTheLayoutAnd" xml:space="preserve">
-    <value>O padrão mantém o layout e arredonda a tarja para cima, para que a largura não sirva de régua, mas a largura do texto removido ainda pode ser medida no arquivo. Marca de tamanho fixo (a que Máximo usa) e Fechar o espaço eliminam essa largura, ao custo de mover o texto da linha; Tarja de largura exata mostra exatamente o comprimento do texto removido.</value>
+    <value>O padrão mantém o layout. A tarja é um pouco mais larga que o texto removido, mas a largura do texto ainda pode ser medida pela tarja e no arquivo, o que ajuda a adivinhar um nome. Marca de tamanho fixo (a que Máximo usa) e Fechar o espaço eliminam essa largura, ao custo de mover o texto da linha; Tarja de largura exata mostra exatamente o comprimento do texto removido.</value>
   </data>
   <data name="TheDesktopCouldNotSendThe" xml:space="preserve">
     <value>A área de trabalho não conseguiu enviar as páginas à impressora.</value>

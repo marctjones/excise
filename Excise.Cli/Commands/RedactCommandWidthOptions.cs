@@ -50,10 +50,9 @@ internal static class RedactCommandWidthOptions
         {
             Description = "The default (standard profile): nothing on the page moves. Round the " +
                 "covering box's width UP to a whole em, growing into the space beside it without " +
-                "covering neighbouring text, so the box stops being a ruler for the removed " +
-                "string's length (#1189). NOTE: this blurs only the RENDERED width -- the content " +
-                "stream still carries the removed run's advance, so a determined analyst with the " +
-                "font metrics can still measure how wide the removed text was. --profile maximum, " +
+                "covering neighbouring text (#1189). NOTE: within a line there is little such space, so " +
+                "the box is still about as wide as the removed text, and the file keeps its exact " +
+                "width, which helps someone guess a name. --profile maximum, " +
                 "--fixed-marker or --close-width close that, at the cost of reflowing the line.",
             DefaultValueFactory = _ => false,
         };

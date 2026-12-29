@@ -2967,6 +2967,12 @@ Choose the PDF now?</value>
   <data name="HideMatches" xml:space="preserve">
     <value>Hide Matches</value>
   </data>
+  <data name="HideTheWidthOfRemovedWords" xml:space="preserve">
+    <value>Hide the width of removed words</value>
+  </data>
+  <data name="HideTheWidthOfRemovedWordsHelp" xml:space="preserve">
+    <value>Off: nothing on the page moves, but the space left shows how wide the word was, which helps someone guess it. On: every word gets a box of the same size, and the rest of its line moves.</value>
+  </data>
   <data name="Highlight" xml:space="preserve">
     <value>Highlight</value>
   </data>
@@ -6846,7 +6852,7 @@ Splitting replaces it.</value>
     <value>The date is {0}'s own. Its certificate expired later, on {1:d}.</value>
   </data>
   <data name="TheDefaultKeepsTheLayoutAnd" xml:space="preserve">
-    <value>The default keeps the layout and rounds the box up so its width is not a ruler, but the removed text's width can still be measured from the file. Fixed-size marker (what Maximum uses) and Close the gap remove that width at the cost of moving text on the line; Exact-width box shows exactly how long the removed text was.</value>
+    <value>The default keeps the layout. Its box is a little wider than the removed text, but the text's width can still be measured from the box and from the file, which helps someone guess a name. Fixed-size marker (what Maximum uses) and Close the gap remove that width at the cost of moving text on the line; Exact-width box shows exactly how long the removed text was.</value>
   </data>
   <data name="TheDesktopCouldNotSendThe" xml:space="preserve">
     <value>The desktop could not send the pages to the printer.</value>
