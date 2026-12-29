@@ -24,6 +24,17 @@ output, and no finding fails it. `--output Detailed` shows the output of a test 
 dotnet test --project Excise.Repository.Tests --output Detailed
 ```
 
+## Links between Core's folders
+
+`CoreFolderLinksTests` reads the compiled `Excise.Core` with ArchUnitNET and fails when a folder refers to
+another in a way that `CoreFolderLinks.txt` doesn't list, or when a listed link is gone. Delete a link from the
+list when you remove it from the code. Add one only on purpose, such as for a new folder, and never when it
+closes a circle: 19 folders already refer to each other in one.
+
+```bash
+dotnet test --project Excise.Repository.Tests --filter-class Excise.Repository.Tests.CoreFolderLinksTests
+```
+
 ## Code metrics
 
 `tools/Excise.Metrics` reports, per function and per type or module: lines, cyclomatic

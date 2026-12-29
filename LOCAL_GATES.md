@@ -18,7 +18,8 @@ Ownership measurements (file, type and function length, partial-file spread, mix
 feature areas) are xunit tests in `Excise.Repository.Tests`. Run them by name:
 `dotnet test --project Excise.Repository.Tests --output Detailed`. They advise: the output
 lists what is new or larger than recorded, and no finding fails the suite. A long file that
-is still one job is reported, not treated as an automatic split.
+is still one job is reported, not treated as an automatic split. `CoreFolderLinksTests` there is the
+exception: it fails on a new link between two folders of `Excise.Core`.
 
 Opening every kind of file that File > Open offers is one class, `OpenEveryFileTypeTests` in `Excise.App.Tests`
 (about 45 seconds). Its files and their list are in [`tests/file-types/`](tests/file-types/README.md).
