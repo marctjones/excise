@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Excise.App.Automation;
+namespace Excise.PerfScenarios;
 
 /// <summary>
 /// Holds an <c>NSProcessInfo</c> activity assertion so macOS App Nap does not coalesce this

@@ -169,10 +169,8 @@ jobs:
         run: |
           $out = "artifacts/gui-smoke"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
-          $env:EXCISE_PERF_SCENARIO = "tests/gui-perf-scenarios.json"
-          $env:EXCISE_PERF_SCENARIO_ID = "null"
-          $env:EXCISE_PERF_SCENARIO_OUT = $out
-          $env:EXCISE_PERF_SCENARIO_SAMPLE_MS = "250"
+          $resultFile = Join-Path (Resolve-Path $out) "launch-check.json"
+          $env:EXCISE_LAUNCH_CHECK = $resultFile
           $exe = "Excise.Desktop/bin/Debug/net10.0/Excise.App.exe"
           if (-not (Test-Path $exe)) { throw "no Debug build of the app at $exe" }
           $pdf = "Excise.App.Tests/Resources/sample-pdfs/birth-certificate-request-scrambled.pdf"
@@ -180,18 +178,16 @@ jobs:
                  -RedirectStandardOutput "$out/app.out.log" `
                  -RedirectStandardError  "$out/app.err.log"
           if (-not $p.WaitForExit(180000)) {
-            $p.Kill(); throw "the app did not quit within 180s — the scenario runner shuts it down itself"
+            $p.Kill(); throw "the app did not quit within 180s; the launch check shuts it down itself"
           }
           Get-Content "$out/app.out.log","$out/app.err.log" -ErrorAction SilentlyContinue
-          $resultFile = Join-Path $out "scenario-result.json"
           if (-not (Test-Path $resultFile)) {
-            throw "no scenario-result.json — the app died before the runner finished (exit $($p.ExitCode))"
+            throw "no launch-check.json: the app died before the check finished (exit $($p.ExitCode))"
           }
           $r = Get-Content $resultFile -Raw | ConvertFrom-Json
-          Write-Host "scenario=$($r.scenario) steps=$($r.steps) failures=$($r.failures) totalMs=$($r.totalMs)"
-          if ($r.steps -lt 1)   { throw "the scenario ran no steps" }
-          if ($r.failures -ne 0) { throw "$($r.failures) scenario step(s) failed" }
-          if ($p.ExitCode -ne 0) { throw "the app exited $($p.ExitCode) after a clean scenario" }
+          Write-Host "documentOpened=$($r.documentOpened) pages=$($r.pages) runtimeMode=$($r.runtimeMode)"
+          if (-not $r.documentOpened) { throw "the PDF did not open" }
+          if ($p.ExitCode -ne 0) { throw "the app exited $($p.ExitCode) after a clean check" }
 
       - name: Upload trx and logs
         if: always()

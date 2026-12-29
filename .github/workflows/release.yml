@@ -348,11 +348,10 @@ jobs:
 
       # The static check reads bytes; this asks the RUNNING process. The installed CLI
       # renders a committed PDF (SkiaSharp's native load and the font stack), and the
-      # installed GUI runs the perf-scenario runner (the `null` scenario windows.yml
-      # smokes on its Debug build), whose result file states whether the process is
-      # JIT or AOT. Neither Windows AOT binary had been launched anywhere before this
-      # step. Blocking, not continue-on-error: a smoke that cannot fail is not a smoke
-      # (#1527).
+      # installed GUI opens it with EXCISE_LAUNCH_CHECK set (windows.yml does the same with
+      # its Debug build), and the result file states whether the process is JIT or AOT.
+      # Neither Windows AOT binary had been launched anywhere before this step. Blocking, not
+      # continue-on-error: a smoke that cannot fail is not a smoke (#1527).
       - name: Smoke the installed Native AOT CLI and GUI
         shell: pwsh
         run: |
@@ -373,28 +372,24 @@ jobs:
           Write-Host "rendered -> $png bytes"
           if ($png -le 5000) { throw "the render produced a trivial file" }
 
-          $env:EXCISE_PERF_SCENARIO = "tests/gui-perf-scenarios.json"
-          $env:EXCISE_PERF_SCENARIO_ID = "null"
-          $env:EXCISE_PERF_SCENARIO_OUT = $out
-          $env:EXCISE_PERF_SCENARIO_SAMPLE_MS = "250"
+          $resultFile = Join-Path (Resolve-Path $out) "launch-check.json"
+          $env:EXCISE_LAUNCH_CHECK = $resultFile
           $exe = Join-Path $dir "Excise.App.exe"
           $p = Start-Process -FilePath $exe -ArgumentList $pdf -PassThru `
                  -RedirectStandardOutput "$out/app.out.log" `
                  -RedirectStandardError  "$out/app.err.log"
           if (-not $p.WaitForExit(180000)) {
-            $p.Kill(); throw "the installed app did not quit within 180s; the scenario runner shuts it down itself"
+            $p.Kill(); throw "the installed app did not quit within 180s; the launch check shuts it down itself"
           }
           Get-Content "$out/app.out.log","$out/app.err.log" -ErrorAction SilentlyContinue
-          $resultFile = Join-Path $out "scenario-result.json"
           if (-not (Test-Path $resultFile)) {
-            throw "no scenario-result.json: the app died before the runner finished (exit $($p.ExitCode))"
+            throw "no launch-check.json: the app died before the check finished (exit $($p.ExitCode))"
           }
           $r = Get-Content $resultFile -Raw | ConvertFrom-Json
-          Write-Host "scenario=$($r.scenario) steps=$($r.steps) failures=$($r.failures) runtimeMode=$($r.configuration.runtimeMode)"
-          if ($r.configuration.runtimeMode -ne "aot") { throw "the installed app reports runtimeMode=$($r.configuration.runtimeMode), not aot" }
-          if ($r.steps -lt 1)    { throw "the scenario ran no steps" }
-          if ($r.failures -ne 0) { throw "$($r.failures) scenario step(s) failed" }
-          if ($p.ExitCode -ne 0) { throw "the app exited $($p.ExitCode) after a clean scenario" }
+          Write-Host "documentOpened=$($r.documentOpened) pages=$($r.pages) runtimeMode=$($r.runtimeMode)"
+          if ($r.runtimeMode -ne "aot") { throw "the installed app reports runtimeMode=$($r.runtimeMode), not aot" }
+          if (-not $r.documentOpened) { throw "the PDF did not open" }
+          if ($p.ExitCode -ne 0) { throw "the app exited $($p.ExitCode) after a clean check" }
 
       # #2783: the page program for other programs. After the checks above, which look for one zip.
       - name: Build the page program
