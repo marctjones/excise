@@ -39,7 +39,7 @@ internal static class UnredactRecoveryMapper
                         fit.CandidatesNotMeasured, fit.MissingLetters)
                     : null,
                 GuessesOf(summary, Math.Max(guessesShown, 10))));
-            linked.AddRange(summary.Findings.Select(Finding));
+            linked.AddRange(summary.Findings.Where(f => f.MarkId == summary.Mark.Id).Select(Finding));
         }
 
         return new UnredactRecoveryModel(
@@ -83,7 +83,8 @@ internal static class UnredactRecoveryMapper
         finding.Location?.PageNumber,
         finding.Location is { } location ? Rect(location.Rect) : null,
         finding.Location?.Provenance,
-        finding.MarkId);
+        finding.MarkId,
+        finding.Parts.Count == 0 ? null : finding.Parts.Select(part => part.MarkId).ToList());
 
     private static IReadOnlyList<double> Rect(Core.Primitives.PdfRectangle rect)
     {

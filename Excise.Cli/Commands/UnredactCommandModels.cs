@@ -194,7 +194,9 @@ internal sealed record UnredactModelFinding(
     int? Page,
     IReadOnlyList<double>? Rect,
     string? LocationProvenance,
-    string? MarkId);
+    string? MarkId,
+    /// <summary>#2982 — every mark a passage runs over, the first included; null for one mark or none.</summary>
+    IReadOnlyList<string>? MarkIds = null);
 
 /// <summary>
 /// #1587 — the recovery model's view of the document: every mark with its

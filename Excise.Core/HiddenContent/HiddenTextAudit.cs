@@ -149,6 +149,7 @@ internal static class HiddenTextAudit
     private sealed class AuditBlock
     {
         private readonly TextJoiner _text = new();
+        private readonly List<HiddenWord> _words = [];
         private PdfRectangle _area;
         private readonly PageContentWalk.Glyph _first;
         private PageContentWalk.Glyph _last;
@@ -162,12 +163,16 @@ internal static class HiddenTextAudit
             _first = first;
             _last = first;
             _area = first.Cell;
-            _text.Add(first.Text, first.Cell, first.SpaceBefore);
+            AddText(first);
             Hit = MakeHit();
         }
 
         public bool Continues(PageContentWalk.Glyph glyph, bool isScanText) => isScanText == _isScanText && glyph.State == _last.State && glyph.Cover?.Name == _last.Cover?.Name
-            && ((glyph.Cover != null && ReferenceEquals(glyph.Cover, _last.Cover)) || PageContentWalk.IsNear(_area, glyph.Cell));
+            && ((glyph.Cover != null && ReferenceEquals(glyph.Cover, _last.Cover)) || PageContentWalk.IsNear(_area, glyph.Cell) || IsOnNextLine(glyph.Cell));
+
+        /// <summary>A passage that begins in the middle of a line goes on at the left, where nothing of it stood so far.</summary>
+        private bool IsOnNextLine(PdfRectangle cell) =>
+            cell.Right < _last.Cell.Left && cell.Top <= _last.Cell.Top && cell.Top >= _last.Cell.Bottom - 2 * Math.Max(cell.Height, 1);
 
         public void Add(PageContentWalk.Glyph glyph)
         {
@@ -175,8 +180,24 @@ internal static class HiddenTextAudit
                 return;
             _last = glyph;
             _area = PlaceList.Union(_area, glyph.Cell);
-            _text.Add(glyph.Text, glyph.Cell, glyph.SpaceBefore);
+            AddText(glyph);
             Hit = MakeHit();
+        }
+
+        private void AddText(PageContentWalk.Glyph glyph)
+        {
+            var before = _text.Add(glyph.Text, glyph.Cell, glyph.SpaceBefore);
+            if (_isScanText)
+                return;
+            var cover = glyph.Cover?.Path.Bounds.Normalize();
+            if (_words.Count > 0 && before == null && _words[^1] is var word && word.Cover == cover)
+            {
+                _words[^1] = word with { Text = word.Text + glyph.Text, Area = PlaceList.Union(word.Area, glyph.Cell) };
+                return;
+            }
+            var cell = glyph.Cell.Normalize();
+            var from = before == ' ' && _words[^1].Area.Right < cell.Left ? _words[^1].Area.Right : cell.Left;
+            _words.Add(new HiddenWord(glyph.Text, new PdfRectangle(from, cell.Bottom, cell.Right, cell.Top), cover));
         }
 
         private HiddenTextAuditHit MakeHit()
@@ -192,7 +213,7 @@ internal static class HiddenTextAudit
                     : "invisible text (render mode 3) — extractable, never painted; the shape of an OCR layer",
             };
             var obstruction = _last.Cover?.Path.Bounds.Normalize();
-            return new HiddenTextAuditHit(_text.ToString(), _area, why, obstruction, _isScanText);
+            return new HiddenTextAuditHit(_text.ToString(), _area, why, obstruction, _isScanText) { Words = _words };
         }
     }
 }

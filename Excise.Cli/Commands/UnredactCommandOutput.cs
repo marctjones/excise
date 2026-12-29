@@ -373,6 +373,8 @@ internal static class UnredactCommandOutput
         {
             foreach (var text in readText[mark.Id].Select(f => $"\"{OneLine(f.Text!)}\" [{f.Carrier}]").Distinct())
                 output.WriteLine($"        {text}");
+            foreach (var passage in recovery.Linked.Where(f => f.MarkId != mark.Id && f.MarkIds?.Contains(mark.Id) == true))
+                output.WriteLine($"        more of the text at {passage.MarkId}");
             WriteGuesses(mark, guessesShown, output);
         });
         Part(MarkPart.Guesses, "GUESSES (these words only fit; nothing was read)", mark =>

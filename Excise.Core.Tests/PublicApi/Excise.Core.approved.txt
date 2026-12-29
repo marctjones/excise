@@ -2163,10 +2163,19 @@ namespace Excise.Core.Redaction.Recovery
         public bool IsScanText { get; init; }
         public Excise.Core.Redaction.Recovery.RecoveryLocation? Location { get; init; }
         public string? MarkId { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.RecoveredPart> Parts { get; init; }
         public required double ResidualBits { get; init; }
         public double? Score { get; init; }
         public string? Text { get; init; }
         public Excise.Core.Redaction.Recovery.RecoveredFinding LinkedTo(string markId) { }
+        public string? TextUnder(string markId) { }
+    }
+    public sealed class RecoveredPart : System.IEquatable<Excise.Core.Redaction.Recovery.RecoveredPart>
+    {
+        public RecoveredPart(string MarkId, string Text, Excise.Core.Primitives.PdfRectangle Rect) { }
+        public string MarkId { get; init; }
+        public Excise.Core.Primitives.PdfRectangle Rect { get; init; }
+        public string Text { get; init; }
     }
     public static class RecoveryChannelTiers
     {

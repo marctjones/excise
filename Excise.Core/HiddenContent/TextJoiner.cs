@@ -13,26 +13,31 @@ internal sealed class TextJoiner
     private PdfRectangle _last;
     private bool _full;
 
-    public void Add(string text, PdfRectangle cell, bool spaceBefore)
+    /// <returns>What comes before the glyph: a line break, a space, or null when it goes on with a word.</returns>
+    public char? Add(string text, PdfRectangle cell, bool spaceBefore)
     {
-        if (_full)
-            return;
+        char? before = null;
         if (_text.Length > 0)
         {
             var height = Math.Max(cell.Height, 1);
             if (Math.Abs(cell.Bottom - _last.Bottom) > height * 0.7)
-                _text.Append('\n');
+                before = '\n';
             else if (spaceBefore || cell.Left - _last.Right > height * LetterGeometry.WordGapEmFraction || cell.Right < _last.Left - height)
-                _text.Append(' ');
+                before = ' ';
         }
         _last = cell;
+        if (_full)
+            return before;
+        if (before is { } separator)
+            _text.Append(separator);
         if (_text.Length + text.Length > MaxLength)
         {
             _text.Append('…');
             _full = true;
-            return;
+            return before;
         }
         _text.Append(text);
+        return before;
     }
 
     public override string ToString() => _text.ToString();

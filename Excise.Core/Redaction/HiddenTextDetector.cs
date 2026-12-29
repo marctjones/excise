@@ -39,6 +39,8 @@ public sealed record HiddenTextRecord(
 {
     /// <summary>The searchable text of a scanned page, with no dark box over it (#1669).</summary>
     public bool IsScanText { get; init; }
+
+    internal IReadOnlyList<HiddenContent.HiddenWord> Words { get; init; } = [];
 }
 
 /// <summary>
@@ -134,7 +136,7 @@ public static class HiddenTextDetector
         {
             if (string.IsNullOrWhiteSpace(hit.Text))
                 continue;
-            records.Add(new HiddenTextRecord(pageNumber, hit.Text, hit.Area, hit.HiddenBy, hit.ObstructionBox) { IsScanText = hit.IsScanText });
+            records.Add(new HiddenTextRecord(pageNumber, hit.Text, hit.Area, hit.HiddenBy, hit.ObstructionBox) { IsScanText = hit.IsScanText, Words = hit.Words });
         }
 
         if (includeVisibleFailedRedactions)

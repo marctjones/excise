@@ -152,6 +152,18 @@ public sealed record RecoveredFinding
     public RecoveryLocation? Location { get; init; }
     /// <summary>The <see cref="RedactionMark.Id"/> this overlaps, or null.</summary>
     public string? MarkId { get; init; }
+
+    /// <summary>
+    /// What a passage has under each mark it runs over, in reading order (#2982): a box on every line, for example. Empty
+    /// for a finding under one mark or none. <see cref="MarkId"/> is then the first of them.
+    /// </summary>
+    public IReadOnlyList<RecoveredPart> Parts { get; init; } = [];
+
+    /// <summary>The words that a passage is made of, until the report says which marks they are under.</summary>
+    internal IReadOnlyList<HiddenContent.HiddenWord> Words { get; init; } = [];
+
+    /// <summary>The text under one mark: the part of a passage that is there, or all of <see cref="Text"/>.</summary>
+    public string? TextUnder(string markId) => Parts.FirstOrDefault(part => part.MarkId == markId)?.Text ?? Text;
     public double? Score { get; init; }
 
     /// <summary>The text that makes a scanned page searchable, with no dark box over it (#1669).</summary>
@@ -204,6 +216,9 @@ public sealed record RecoveredFinding
     /// <summary>Same finding, attributed to a mark.</summary>
     public RecoveredFinding LinkedTo(string markId) => this with { MarkId = markId };
 }
+
+/// <summary>The part of a recovered passage that is under one mark.</summary>
+public sealed record RecoveredPart(string MarkId, string Text, PdfRectangle Rect);
 
 /// <summary>
 /// #1587 — a redaction the document ADMITS to: the black box, the
@@ -259,9 +274,9 @@ public sealed record RecoveryReport(
     IReadOnlyList<string> ChannelsRun,
     IReadOnlyDictionary<string, string> ChannelsSkipped)
 {
-    /// <summary>Every finding, wherever it was filed.</summary>
+    /// <summary>Every finding once, wherever it was filed. A passage is among the findings of each mark it runs over.</summary>
     public IEnumerable<RecoveredFinding> AllFindings =>
-        Marks.SelectMany(m => m.Findings).Concat(Unlinked).Concat(DocumentLevel);
+        Marks.SelectMany(m => m.Findings.Where(f => f.MarkId == m.Mark.Id)).Concat(Unlinked).Concat(DocumentLevel);
 
     public int MarkCount => Marks.Count;
     public int MarksRecovered => Marks.Count(m => m.Outcome == MarkRecoveryOutcome.Recovered);

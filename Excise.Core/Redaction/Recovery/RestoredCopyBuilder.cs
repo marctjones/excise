@@ -78,7 +78,9 @@ public static class RestoredCopyBuilder
             var ops = new List<ContentOperator>(page.GetContentStream().Operators);
             foreach (var finding in byPage)
             {
-                DrawFinding(ops, finding, font, drawGuesses, ref undrawable);
+                if (finding.Parts.Count == 0) DrawFinding(ops, finding, font, drawGuesses, ref undrawable);
+                foreach (var part in finding.Parts)
+                    DrawFinding(ops, finding with { Text = part.Text, Location = finding.Location! with { Rect = part.Rect } }, font, drawGuesses, ref undrawable);
                 AddExplanatoryAnnotation(document, byPage.Key, finding);
                 drawn++;
             }
