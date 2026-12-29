@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Text under a white box is found.** `excise unredact` and `excise audit` took every white box for a background. A white box of about the text's size, with nothing written on it since, now counts like a black one (#3010).
+
 ## [3.51.0] - 2026-12-29
 
 ### Added

@@ -56,8 +56,8 @@ public class FillColourVerdictTests
             "0.4 g                        | Y - - Y Y",
             "0.5 g                        | Y - - - -",
             "0.94 g                       | Y - - - -",
-            "0.96 g                       | - - - - -",
-            "1 g                          | - - - - -",
+            "0.96 g                       | Y - - - -",
+            "1 g                          | Y - - - -",
             "1 0 0 rg                     | Y Y - Y Y",
             "0 1 0 rg                     | Y - - - -",
             "0 0 1 rg                     | Y Y - Y Y",
@@ -74,8 +74,8 @@ public class FillColourVerdictTests
             "0 0 0 0.85 k                 | Y Y - Y Y",
             "1 0 0 0 k                    | Y - - - -",
             "0 0 1 0 k                    | Y - - - -",
-            "0 0 0 0 k                    | - - - - -",
-            "0 0 0 0.03 k                 | - - - - -",
+            "0 0 0 0 k                    | Y - - - -",
+            "0 0 0 0.03 k                 | Y - - - -",
             "/DeviceCMYK cs 0 0 0 0.6 scn | Y - - - -",
         });
 
