@@ -165,8 +165,7 @@ internal partial class MainWindowViewModel : IAnnotationSelectionHost
     public Task AddCircleAnnotationFromDragAsync() => Annotations.AddCircleAnnotationFromDragAsync();
 
     /// <inheritdoc cref="AnnotationActions.AddFreeTextAnnotationFromDragAsync"/>
-    public Task AddFreeTextAnnotationFromDragAsync(string? contentsOverride = null) =>
-        Annotations.AddFreeTextAnnotationFromDragAsync(contentsOverride);
+    public Task AddFreeTextAnnotationFromDragAsync() => Annotations.AddFreeTextAnnotationFromDragAsync();
 
     /// <inheritdoc cref="AnnotationActions.AddStampAnnotationFromDragAsync"/>
     public Task AddStampAnnotationFromDragAsync(string stampName) => Annotations.AddStampAnnotationFromDragAsync(stampName);
