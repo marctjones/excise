@@ -162,7 +162,8 @@ internal static class UnredactCommandOutput
         var recovered = report.Recovery is { } model
             ? model.Linked.Count + model.Unlinked.Count + model.DocumentLevel.Count
             : 0;
-        if (report.Certain.Count == 0 && report.Residue.Count == 0 && recovered == 0)
+        if (report.Certain.Count == 0 && report.Residue.Count == 0 && recovered == 0
+            && report.Comparison is not { HiddenInOther.Count: > 0 })
         {
             output.WriteLine(report.Present is { Count: > 0 }
                 ? "✓ No recoverable text or measurable residue found (content listed below is present but was not decoded)."
@@ -185,6 +186,7 @@ internal static class UnredactCommandOutput
         // stop at the tick.
         WriteLimitations(report.Limitations, output);
 
+        if (report.Comparison is { } comparison) UnredactComparisonOutput.Write(comparison, output);
         WriteCertain(report.Certain, output);
         if (report.RedactedTermsInMetadata is { Count: > 0 } terms)
             output.WriteLine($"✗ The metadata still holds {string.Join(", ", terms.Select(term => $"\"{term}\""))}, which fits a redaction mark.");
@@ -461,7 +463,8 @@ internal static class UnredactCommandOutput
             input.RestorePath,
             input.IncludeVisibleCarriers,
             input.IncludeDeferred,
-            input.FailOn ?? "any");
+            input.FailOn ?? "any",
+            input.ComparePath);
 
         var report = outcome.Report;
         if (report != null)
