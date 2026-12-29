@@ -87,18 +87,18 @@ public sealed class EncryptionPreservationTests
     }
 
     [Fact]
-    public void GetReEncryptionOptions_Rc4Source_UpgradesToAes128()
+    public void GetReEncryptionOptions_Rc4Source_UpgradesToAes256()
     {
         // RC4 R=3 (V=2, 128-bit) real-world fixture, user password "test",
-        // restrictive P = -3904, and an owner password that is not known. AES-128
-        // is the strongest that keeps it (#2967).
+        // restrictive P = -3904. Its /O shows that the owner's password is "test" too,
+        // so nothing is lost by AES-256; OwnerPasswordTests has files with two (#2967).
         var path = ExistingFixturePath("test-pdfs/pdfjs/issue15893_reduced.pdf");
 
         using var doc = PdfDocument.Open(path, new PdfOpenOptions { UserPassword = "test" });
         var options = doc.GetReEncryptionOptions("test");
 
         options.Should().NotBeNull();
-        options!.Algorithm.Should().Be(PdfEncryptionAlgorithm.Aes128,
+        options!.Algorithm.Should().Be(PdfEncryptionAlgorithm.Aes256,
             "RC4 sources are upgraded (#643), as far as both passwords allow");
         options.Permissions.Should().Be(-3904, "the fixture's restrictive /P mask (qpdf-verified) must survive");
         options.UserPassword.Should().Be("test");
