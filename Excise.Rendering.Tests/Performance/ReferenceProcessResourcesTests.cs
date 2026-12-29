@@ -136,8 +136,11 @@ public sealed class ReferenceProcessResourcesTests
         // grows rather than relying on GC/allocator slack. Random bytes, not one
         // touched byte per page: mostly-zero pages are exactly what the macOS
         // memory compressor squeezes out of the resident set under pressure.
-        const int chunkCount = 4;
+        // Linux and Windows report the highest resident set so far, which an earlier test may have
+        // left far above the current one: fill that gap first, then grow past it.
         const int chunkSize = 50_000_000;
+        var gap = Math.Max(0, before.PeakWorkingSetBytes!.Value - process.WorkingSet64);
+        var chunkCount = 4 + (int)(gap / chunkSize) + 1;
         var chunks = new byte[chunkCount][];
         for (var i = 0; i < chunkCount; i++)
         {
@@ -148,7 +151,7 @@ public sealed class ReferenceProcessResourcesTests
         var after = ReferenceProcessResources.Capture(process);
         after.PeakWorkingSetBytes.Should().NotBeNull();
         after.PeakWorkingSetBytes!.Value.Should().BeGreaterThan(
-            before.PeakWorkingSetBytes!.Value + 100L * 1024 * 1024,
+            before.PeakWorkingSetBytes.Value + 100L * 1024 * 1024,
             "Capture() must Refresh() the process before reading OS counters, or growth after the first call is invisible");
 
         GC.KeepAlive(chunks);

@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
+using Xunit;
+
 namespace Excise.TestSupport;
 
 /// <summary>
@@ -77,6 +79,19 @@ namespace Excise.TestSupport;
 /// </summary>
 internal static class TestRepoLayout
 {
+    /// <summary>
+    /// The path of a downloaded sample file, <c>test-pdfs/<paramref name="folder"/>/<paramref name="name"/></c>.
+    /// These files aren't in the repository, so a test that needs one is skipped without it, and the
+    /// reason names the script that fetches it.
+    /// </summary>
+    public static string CorpusFile(string folder, string name, string script)
+    {
+        var path = FindFile("test-pdfs", folder, name);
+        Assert.SkipWhen(path == null || !File.Exists(path),
+            AbsenceReason(name, $"test-pdfs/{folder}/{name}") + $" Run scripts/{script}.");
+        return path!;
+    }
+
     /// <summary>
     /// Marks an absence claim inside a skip/failure message. The paths that
     /// follow are absolute and were searched; a checker re-tests them.

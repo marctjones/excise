@@ -16,6 +16,14 @@ semantic versioning.
 - **Excise says when an XPS document is digitally signed** (#2930), and that it didn't check the signature. Before, such a file opened without a word about it.
 - **Two more kinds of TIFF scans open** (#2965): those with CMYK JPEG inside, as print shops use, and those with old-style JPEG, which older scanning programs wrote. An old-style file that is too damaged to read is still refused with a message.
 
+### Fixed
+
+- **Some text whose font isn't in the PDF showed the wrong letters.** The file names such letters by number, and Excise took the number for a place in the font it used instead.
+- **ZapfDingbats symbols, such as check marks and arrows, show on Linux computers that have the font under its free name (D050000L).** They were missing or came from another font.
+- **Text in older PostScript fonts (Type 1) is no longer too light on Linux.**
+- **The text in a form field sits at the same height on every computer.** It moved a little with the fonts that were installed.
+- **A PDF that was cut off while its last changes were being saved opens with those changes, as far as they are in the file.** For some newer files Excise showed the version before.
+
 ## [3.49.0] - 2026-12-29
 
 ### Added

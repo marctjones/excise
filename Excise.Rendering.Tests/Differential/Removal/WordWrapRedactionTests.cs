@@ -223,6 +223,8 @@ public class WordWrapRedactionTests
         // turned Tm per block), which the quarter-turn snap read as upright.
         RequireOracles();
         OracleTools.Require(MutoolStextGeometry.IsAvailable, "mutool not installed [requires: tool:mutool]");
+        // Poppler draws the pages, for the reason in TurnedTextFindAndRedactTests.
+        OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed [requires: tool:pdftocairo]");
         var words = name.Split(' ');
         var pdf = ObliqueWrap(degrees, shape, viaTm, name, wrapAfter);
 
@@ -247,7 +249,7 @@ public class WordWrapRedactionTests
             }).ToList();
             quads.Should().OnlyContain(q => q.Left >= 0 && q.Top >= 0 && q.Right <= stext.Width && q.Bottom <= stext.Height,
                 "fixture sanity: the turned block lies on the page");
-            using (var before = MutoolReferenceRenderer.RenderPage(input, 1, 72))
+            using (var before = PdftocairoReferenceRenderer.RenderPage(input, 1, 72))
                 TurnedTextFindAndRedactTests.InkIn(before!, quads).Should().BeGreaterThan(0.05, "fixture sanity: the name is drawn");
             foreach (var word in words.Where(w => w.Length >= 3))
                 SavedPdfLeakScanner.FindTerm(pdf, word).Should().NotBeEmpty($"fixture sanity: the scanner finds '{word}' in the input");
@@ -276,7 +278,7 @@ public class WordWrapRedactionTests
                 var pixelOutput = Path.Combine(Path.GetTempPath(), $"excise-1891-px-{Guid.NewGuid():N}.pdf");
                 doc.Save(pixelOutput);
                 outputs.Add(pixelOutput);
-                using var after = MutoolReferenceRenderer.RenderPage(pixelOutput, 1, 72);
+                using var after = PdftocairoReferenceRenderer.RenderPage(pixelOutput, 1, 72);
                 TurnedTextFindAndRedactTests.InkIn(after!, quads).Should().BeLessThan(0.001, "no ink is left inside the name's glyph quads");
             }
         }

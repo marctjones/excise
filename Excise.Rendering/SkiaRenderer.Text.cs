@@ -438,6 +438,9 @@ internal partial class RenderContext
         }
     }
 
+    /// <summary>Whether text in the current font is drawn from the platform's glyph masks; see <see cref="FillTextUsingGlyphPath"/>.</summary>
+    private bool DrawsWithPlatformMasks => OperatingSystem.IsMacOS() && CurrentFont?.HasRawType1Program == true;
+
     /// <summary>
     /// Fill a text run from its glyph <b>outline path</b> instead of
     /// <c>SKCanvas.DrawText</c>. DrawText rasterizes glyph masks through
@@ -462,8 +465,8 @@ internal partial class RenderContext
     /// <b>Scope (#710 regression fix):</b> the outline-path fill applies to
     /// the font programs where it measurably closes the gap to the
     /// references — embedded CFF/Type1C, TrueType, OpenType, and
-    /// system-substituted faces. Embedded <b>raw Type 1 (/FontFile)</b>
-    /// faces keep the DrawText glyph-mask path: for those faces the
+    /// system-substituted faces. On macOS, embedded <b>raw Type 1 (/FontFile)</b>
+    /// faces keep the DrawText glyph-mask path: for those faces its
     /// platform masks already match mutool almost exactly
     /// (highlights.pdf p5 @72dpi: DrawText diffFraction 0.00067 vs
     /// DrawPath 0.0152 against mutool, with pdftocairo agreeing), while
@@ -476,6 +479,9 @@ internal partial class RenderContext
     /// path, so switching those faces to DrawPath only ADDED error.
     /// Verified both ways: PdfJsFontFallbackDifferentialTests (raw Type 1
     /// vs mutool) and TextRasterInkParityTests (embedded CFF ink parity).
+    /// That was measured with CoreText only. FreeType's masks of the same faces
+    /// hold 15 to 30% less ink than mutool, Poppler and Ghostscript draw, and the
+    /// outlines 97 to 102%, so every other system fills these outlines too.
     /// </summary>
     internal void FillTextUsingGlyphPath(
         SKPath? glyphRunPath, SKPaint fillPaint, Action fallbackDraw, SKFont font, Func<PlacedGlyph[]> glyphs)
@@ -489,7 +495,7 @@ internal partial class RenderContext
             return;
         }
 
-        if (CurrentFont?.HasRawType1Program == true)
+        if (DrawsWithPlatformMasks)
         {
             RenderWithCurrentSoftMask(fallbackDraw, fillPaint);
             return;
@@ -512,11 +518,11 @@ internal partial class RenderContext
     /// written) showed light arcs between the two inside curved letters.
     ///
     /// <paramref name="fallbackDraw"/> runs in the same cases as for a fill, so raw
-    /// Type 1 faces and faces without outlines fill and stroke through one scaler too.
+    /// Type 1 faces on macOS and faces without outlines fill and stroke through one scaler too.
     /// </summary>
     internal void StrokeTextUsingGlyphPath(SKPath? glyphRunPath, SKPaint strokePaint, Action fallbackDraw)
     {
-        var strokesOutline = CurrentFont?.HasRawType1Program != true && glyphRunPath is { IsEmpty: false };
+        var strokesOutline = !DrawsWithPlatformMasks && glyphRunPath is { IsEmpty: false };
         RenderWithCurrentSoftMask(
             strokesOutline ? () => _canvas.DrawPath(glyphRunPath!, strokePaint) : fallbackDraw,
             strokePaint);

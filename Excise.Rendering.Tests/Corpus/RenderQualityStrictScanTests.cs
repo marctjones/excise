@@ -30,6 +30,11 @@ public class RenderQualityStrictScanTests
     [Fact]
     public async Task SmokeAndFederalPages_MatchTheirRenderingContracts()
     {
+        var testPdfs = Path.Combine(Root, "test-pdfs");
+        foreach (var corpus in Corpora)
+            Assert.SkipWhen(!Directory.Exists(Path.Combine(testPdfs, corpus)),
+                TestRepoLayout.AbsenceReason($"the {corpus} corpus", "test-pdfs/" + corpus)
+                + $" Run scripts/download-{corpus}-corpus.sh.");
         OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed");
         OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "Ghostscript not installed");
@@ -37,7 +42,6 @@ public class RenderQualityStrictScanTests
         OracleTools.Require(PdfiumNativeReferenceRenderer.IsAvailable,
             PdfiumNativeReferenceRenderer.UnavailableReason ?? "PDFium not available");
 
-        var testPdfs = Path.Combine(Root, "test-pdfs");
         var contractsRoot = Path.Combine(testPdfs, "rendering-contracts");
         var outDir = Path.Combine(Root, "logs", "render-quality", "strict-scan-test");
         Directory.CreateDirectory(outDir);
@@ -45,8 +49,6 @@ public class RenderQualityStrictScanTests
         var problems = new List<string>();
         foreach (var corpus in Corpora)
         {
-            Assert.SkipWhen(!Directory.Exists(Path.Combine(testPdfs, corpus)),
-                TestRepoLayout.AbsenceReason($"the {corpus} corpus", "test-pdfs/" + corpus));
             var output = Path.Combine(outDir, corpus + ".json");
             File.Delete(output);
 

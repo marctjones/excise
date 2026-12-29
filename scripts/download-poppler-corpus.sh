@@ -15,7 +15,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 REPO_URL="${POPPLER_TEST_REPO:-https://gitlab.freedesktop.org/poppler/test.git}"
-REF="${POPPLER_TEST_REF:-master}"
+# The newest commit whose files all have a contract under test-pdfs/rendering-contracts/poppler. Files
+# added later fail RenderingContractCoverageTests until someone has reviewed them: move this together
+# with their contracts.
+REF="${POPPLER_TEST_REF:-46785c9a414d8918d8d4c55d3498258c7eac86c3}"
 TARGET="$ROOT/test-pdfs/poppler"
 
 usage() {
@@ -26,7 +29,8 @@ Usage:
   scripts/download-poppler-corpus.sh [options]
 
 Options:
-  --ref <ref>       Git ref to fetch. Defaults to POPPLER_TEST_REF or master.
+  --ref <ref>       Git ref to fetch. Defaults to POPPLER_TEST_REF or the commit
+                    the rendering contracts were made for.
   --target <dir>    Output directory. Defaults to test-pdfs/poppler.
   -h, --help        Show this help.
 EOF
@@ -80,16 +84,17 @@ if [[ -d "$TARGET/.git" ]]; then
         echo "Refusing to overwrite it. Clean the checkout or use a different --target." >&2
         exit 1
     fi
-
-    git -C "$TARGET" fetch --depth 1 origin "$REF"
-    git -C "$TARGET" switch --detach FETCH_HEAD
 elif [[ -e "$TARGET" && -n "$(find "$TARGET" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ]]; then
     echo "Target exists and is not an empty git checkout: $TARGET" >&2
     echo "Use a different --target or move the existing directory aside." >&2
     exit 1
 else
-    git clone --depth 1 --branch "$REF" "$REPO_URL" "$TARGET"
+    git init --quiet "$TARGET"
+    git -C "$TARGET" remote add origin "$REPO_URL"
 fi
+# Not a clone: that takes a branch or a tag, not a commit.
+git -C "$TARGET" fetch --depth 1 origin "$REF"
+git -C "$TARGET" switch --detach FETCH_HEAD
 
 MANIFEST="$TARGET/.excise-manifest.tsv"
 python3 - "$TARGET" "$MANIFEST" <<'PY'
