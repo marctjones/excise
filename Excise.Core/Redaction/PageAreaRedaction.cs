@@ -56,6 +56,20 @@ internal sealed class PageAreaRedaction(
     public IReadOnlyDictionary<int, (double Dx, double Dy)> MarkerShifts { get; private set; } =
         new Dictionary<int, (double Dx, double Dy)>();
 
+    private ILookup<int, PdfRectangle>? _lineMarkers;
+
+    /// <summary>The fixed-size markers of the text selection at <paramref name="index"/>, one for each of its lines.</summary>
+    /// <param name="letters">The page's, before the redaction.</param>
+    public IReadOnlyList<PdfRectangle> FixedMarkersOf(int index, IReadOnlyList<Letter> letters)
+    {
+        if (_lineMarkers?[index].ToList() is { Count: > 0 } markers) return markers;
+        // Text of a form field or a comment is on no line of the page.
+        var area = _glyphAreas[index];
+        return TextSelectionEngine.GroupIntoLines(letters.Where(l => !string.IsNullOrWhiteSpace(l.Value) && Strategy.Selects(l, area)))
+            .Where(line => line.Count > 0)
+            .Select(line => RedactionBoxes.FixedMarkerBoxFor(RedactionBoxes.BoundingBoxOf(line), line)).ToList();
+    }
+
     /// <summary>
     /// The steps, in order. The order matters: a step moved past another can leave text in the saved file or make the
     /// report wrong. The comments in the steps say why.
@@ -230,10 +244,8 @@ internal sealed class PageAreaRedaction(
             Width = Width,
             EvenOutLetterShifts = EvenOutLetterShifts,
             PageBox = page.CropBox,
-            // #1725: an area redaction's FixedMarker is the area itself, so the line keeps room up to its right
-            // edge; RedactText's is the fixed-size marker the remover defaults to.
-            MarkerRight = MarkerIsArea ? static (area, _) => area.Normalize().Right : null,
-            MarkerFollowsText = !MarkerIsArea,   // #1904
+            // #1725: a dragged area is its own marker. A text selection is as long as its text, so it isn't.
+            MarkerOf = MarkerIsArea ? area => TextRunAreas.Contains(area) ? AreaMarker.FixedPerLine : AreaMarker.Area : null,
         };
         _working = remover.ProcessOperations(_working, letters, _glyphAreas, Strategy);
 
@@ -241,6 +253,7 @@ internal sealed class PageAreaRedaction(
         foreach (var note in remover.WidthNotes)
             page.Document.RedactionLedger.RecordWidthNote($"page {page.PageNumber}, {note}");
         MarkerShifts = remover.MarkerShifts;
+        _lineMarkers = remover.LineMarkers;
         return remover.Ledger;
     }
 

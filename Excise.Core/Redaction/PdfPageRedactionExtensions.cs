@@ -242,8 +242,10 @@ public static class PdfPageRedactionExtensions
     /// The selected run on each line is a word span, so the underline, box,
     /// strike-through or highlight sized to it goes, exactly as
     /// <c>RedactText</c> removes one sized to a matched term (#1753). Only that
-    /// run: other occurrences of the same text are not touched. Everything else,
-    /// the covering box and the width policy included, is the area redaction.
+    /// run: other occurrences of the same text are not touched. Under
+    /// <see cref="WidthPolicy.FixedMarker"/> each line gets <c>RedactText</c>'s
+    /// fixed-size marker, because the selection's own box is as wide as the
+    /// text was. Everything else is the area redaction.
     /// </summary>
     internal static RedactionReport RedactTextRunsWithReport(
         this PdfPage page,
@@ -285,7 +287,7 @@ public static class PdfPageRedactionExtensions
         // draws BEFORE the area is removed: removing a Type3 glyph stops the
         // page drawing its procedure while the font, and the text the
         // procedure draws, stay in the saved file.
-        _ = page.Letters;
+        var letters = page.Letters;
         var nestedTextCarriers = page.NestedTextCarriers;
         var lettersLeftBefore = page.Document.RedactionLedger.MarkedLettersLeft.Count;
         var redaction = new PageAreaRedaction(page, GlyphArea.Of(list), list)
@@ -316,10 +318,16 @@ public static class PdfPageRedactionExtensions
         // line into the area, so only FixedMarker still draws there.
         // With several areas on a line, a box follows the room kept for it.
         if (options.DrawBox && (options.FixedMarker || !options.CloseWidth))
-            RedactionMarkOverlay.AppendBlackRectangles(page,
-                list.Select((area, i) => redaction.MarkerShifts.TryGetValue(i, out var shift)
-                    ? RedactionBoxes.Shifted(area, shift.Dx, shift.Dy) : area).ToList(),
-                options.BoxColor);
+            RedactionMarkOverlay.AppendBlackRectangles(page, list.SelectMany((area, i) => BoxesFor(i, area)).ToList(), options.BoxColor);
+
+        IReadOnlyList<PdfRectangle> BoxesFor(int index, PdfRectangle area)
+        {
+            // A selection is exactly as wide as its text, which FixedMarker promises not to show.
+            if (options.FixedMarker && redaction.TextRunAreas.Contains(area)
+                && redaction.FixedMarkersOf(index, letters) is { Count: > 0 } markers)
+                return markers;
+            return [redaction.MarkerShifts.TryGetValue(index, out var shift) ? RedactionBoxes.Shifted(area, shift.Dx, shift.Dy) : area];
+        }
         // #1863, from the walk before the profile pass: not a form that pass freed (#1868).
         var reachable = page.UndecodableForms.Count == 0 ? null : page.Document.ComputeReachableObjects();
         carriers.AddRange(PdfDocumentRedactionExtensions.UndecodableFormResults(page.UndecodableForms
