@@ -355,13 +355,9 @@ public partial class PdfPage
     }
 
     /// <summary>
-    /// <see cref="Text"/>, and where on the page each character of it stands (#2782).
+    /// <see cref="Text"/>, and where on the page each character of it stands (#2782). This is what the
+    /// file holds; <see cref="GetShownTextWithPositions"/> reads what the page shows.
     /// </summary>
-    /// <param name="onlyAsShown">
-    /// For a reader of the page rather than of the file. Text in layers that are off is left out, text
-    /// painted several times in one place to look bold is read once, and a form field or note reads as
-    /// what it draws, without its stored value. Never use it to decide what the file holds.
-    /// </param>
     /// <param name="cancellationToken">Gives up reading a very large page.</param>
     /// <returns>
     /// The text, and one entry for each Unicode code point of it (<c>string.EnumerateRunes</c>, which
@@ -371,16 +367,27 @@ public partial class PdfPage
     /// end has null, and so has a space where the letters around it leave no gap.
     /// </returns>
     public (string Text, IReadOnlyList<PdfRectangle?> Positions) GetTextWithPositions(
-        bool onlyAsShown = false, CancellationToken cancellationToken = default)
-    {
-        var letters = onlyAsShown
-            ? Excise.Core.Text.RepeatedLetters.LeaveOut(
-                Excise.Core.Text.TextExtractor.AsDrawn(this)
-                    .ExtractLetters(cancellationToken)
-                    .Where(letter => !letter.IsInHiddenOptionalContent))
-            : GetLetters(cancellationToken);
-        return Excise.Core.Text.TextPositions.Join(InPageTextOrder(Excise.Core.Text.ActualTextReading.Read(letters)));
-    }
+        CancellationToken cancellationToken = default) =>
+        JoinWithPositions(GetLetters(cancellationToken));
+
+    /// <summary>
+    /// The text a reader of the page sees, and where each character of it stands (#2782). Text in layers
+    /// that are off is left out, text painted several times in one place to look bold is read once, and a
+    /// form field or note reads as what it draws, without its stored value. Never use it to decide what
+    /// the file holds; that is <see cref="GetTextWithPositions"/>.
+    /// </summary>
+    /// <param name="cancellationToken">Gives up reading a very large page.</param>
+    /// <returns>The text and its positions, as <see cref="GetTextWithPositions"/> returns them.</returns>
+    public (string Text, IReadOnlyList<PdfRectangle?> Positions) GetShownTextWithPositions(
+        CancellationToken cancellationToken = default) =>
+        JoinWithPositions(Excise.Core.Text.RepeatedLetters.LeaveOut(
+            Excise.Core.Text.TextExtractor.AsDrawn(this)
+                .ExtractLetters(cancellationToken)
+                .Where(letter => !letter.IsInHiddenOptionalContent)));
+
+    private (string Text, IReadOnlyList<PdfRectangle?> Positions) JoinWithPositions(
+        IReadOnlyList<Excise.Core.Graphics.Letter> letters) =>
+        Excise.Core.Text.TextPositions.Join(InPageTextOrder(Excise.Core.Text.ActualTextReading.Read(letters)));
 
     private void StoreText(string text, int generation)
     {
