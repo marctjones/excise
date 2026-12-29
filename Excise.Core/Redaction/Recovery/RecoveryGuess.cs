@@ -25,8 +25,12 @@ internal sealed record GuessClue(GuessClueKind Kind, string Detail = "", int Fil
 /// <summary>A word that could have stood under a mark. It was not read from the file, however much speaks for it.</summary>
 internal sealed record RecoveryGuess(string Word, IReadOnlyList<GuessClue> Clues)
 {
-    /// <summary>How sure the guess is: the number of clues that don't depend on each other.</summary>
-    public int Strength => Clues.Count(c => c.Kind != GuessClueKind.FoundIn);
+    /// <summary>Of a finding with more words than this, some fit any gap by chance.</summary>
+    private const int MostWordsOfAClue = 5;
+
+    /// <summary>How sure the guess is: the number of clues that say something and don't depend on each other.</summary>
+    public int Strength => Clues.Count(c =>
+        c.Kind == GuessClueKind.Width || c is { Kind: GuessClueKind.Finding, Finding.Candidates.Count: <= MostWordsOfAClue });
 }
 
 /// <summary>The guesses for one mark.</summary>
@@ -53,7 +57,12 @@ internal sealed record MarkGuesses(IReadOnlyList<RecoveryGuess> Guesses, int Fit
             if (isWidth && finding.Candidates.Count > 0)
                 fitting = Math.Max(fitting, (int)Math.Round(Math.Pow(2, finding.ResidualBits)));
             foreach (var word in finding.Candidates)
+            {
+                // Such a finding is linked to a mark only by the words that are as wide as it.
+                if (finding.Channel == RecoveryScanner.Channels.BrokenText)
+                    Add(word, new GuessClue(GuessClueKind.Width));
                 Add(word, isWidth ? new GuessClue(GuessClueKind.Width) : new GuessClue(GuessClueKind.Finding, finding.Carrier, Finding: finding));
+            }
         }
         foreach (var candidate in summary.Fit?.Candidates ?? [])
         {

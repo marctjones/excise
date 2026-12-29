@@ -94,6 +94,32 @@ public class UnredactMarkBreachExitTests
         finally { File.Delete(path); }
     }
 
+    /// <summary>
+    /// A link that a word was cut out of, whose own text still has the word: a guess, which counts
+    /// when the word also fits a mark. Ordinary files have broken links too.
+    /// </summary>
+    [Theory]
+    [InlineData("https://example.com/claim--file", 48, 4, "holloway? fits mark p1m1")]
+    [InlineData("https://example.com/claim--file", 90, 0, "may be holloway?, which fits no mark")]
+    [InlineData("https://example.com/claim-holloway-file", 48, 0, "")]
+    public void ABrokenLink_CountsOnlyWhenItsWordFitsAMark(string address, int width, int exitCode, string printed)
+    {
+        var pdf = new Excise.TestSupport.RawPdf();
+        pdf.Set(3, Excise.TestSupport.RawPdf.Page("/Annots [<< /Type /Annot /Subtype /Link /Rect [72 690 300 712] /A << /S /URI /URI (" + address + ") >> >>]"));
+        pdf.SetStream(5, "", Excise.TestSupport.RawPdf.ShowText("Claim of") + $" 0 g 130 717 {width} 13 re f BT /F1 12 Tf {131 + width} 720 Td (against the city) Tj ET "
+            + Excise.TestSupport.RawPdf.ShowText("claim holloway file", 695));
+        var outcome = RunOn(pdf.Build(), out var path);
+        try
+        {
+            outcome.ExitCode.Should().Be(exitCode);
+            using var human = new StringWriter();
+            UnredactCommandOutput.Write(outcome, json: false, human, TextWriter.Null);
+            if (printed.Length == 0) human.ToString().Should().NotContain("looks cut");
+            else human.ToString().Should().Contain(printed);
+        }
+        finally { File.Delete(path); }
+    }
+
     [Fact]
     public void TextRecoveredUnderAMark_StillExitsThree()
     {

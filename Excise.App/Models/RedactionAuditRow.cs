@@ -270,6 +270,7 @@ internal static class RedactionAuditWords
             RecoveryScanner.Channels.Thumbnail => Strings.RedactionAudit_SmallPictureOfThePage,
             RecoveryScanner.Channels.Attachment => Strings.RedactionAudit_Attachment,
             RecoveryScanner.Channels.FormField => Strings.RedactionAudit_FormField,
+            RecoveryScanner.Channels.BrokenText => Strings.RedactionAudit_BrokenText,
             RecoveryScanner.Channels.Xfa => Strings.RedactionAudit_FormData,
             RecoveryScanner.Channels.Spacing when finding.Location != null => Strings.RedactionAudit_WidthsOfTheRemovedPieces,
             RecoveryScanner.Channels.Spacing => Strings.RedactionAudit_SmallShiftsBetweenLetters,

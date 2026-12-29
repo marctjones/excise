@@ -168,7 +168,7 @@ internal static class UnredactCommandOutput
         }
 
         var recovered = report.Recovery is { } model
-            ? model.Linked.Count + model.Unlinked.Count + model.DocumentLevel.Count
+            ? model.Linked.Concat(model.Unlinked).Concat(model.DocumentLevel).Count(f => !UnredactCommandHandler.IsLooseBreak(f.Channel, f.MarkId))
             : 0;
         if (report.Certain.Count == 0 && report.Residue.Count == 0 && recovered == 0)
         {
@@ -313,10 +313,11 @@ internal static class UnredactCommandOutput
                 "(a leak where nothing was redacted on the page).");
         }
 
-        if (recovery.DocumentLevel.Count > 0)
+        var documentLevel = recovery.DocumentLevel.Count(f => !UnredactCommandHandler.IsLooseBreak(f.Channel, f.MarkId));
+        if (documentLevel > 0)
         {
             output.WriteLine(
-                $"  … plus {recovery.DocumentLevel.Count} document-level finding(s) with no page location.");
+                $"  … plus {documentLevel} document-level finding(s) with no page location.");
         }
 
         // #1689: these have no text that another part of the report would show.
@@ -329,6 +330,8 @@ internal static class UnredactCommandOutput
             output.WriteLine($"      {(finding.Page is { } page ? $"page {page}: " : "")}{finding.Carrier}");
         if (spacing.Count > MostSpacing)
             output.WriteLine($"      … and {spacing.Count - MostSpacing} more (--json lists them)");
+
+        WriteBrokenText(recovery, output);
 
         output.WriteLine($"  channels run: {string.Join(", ", recovery.ChannelsRun)}");
         if (recovery.ChannelsSkipped.Count > 0)
@@ -456,6 +459,30 @@ internal static class UnredactCommandOutput
         if (fit.CandidatesNotMeasured > 0)
             output.WriteLine(
                 $"        {fit.CandidatesNotMeasured} word(s) not tested: the font in the file has no width for {Letters(fit.MissingLetters)}");
+    }
+
+    /// <summary>Text a word was cut out of. The words are guesses, and the ones that fit a mark come first.</summary>
+    private static void WriteBrokenText(UnredactRecoveryModel recovery, TextWriter output)
+    {
+        const int most = 20, mostWords = 8;
+        var broken = recovery.Linked.Concat(recovery.DocumentLevel)
+            .Where(f => f.Channel == RecoveryScanner.Channels.BrokenText).ToList();
+        if (broken.Count == 0) return;
+
+        output.WriteLine("  text that looks cut (guesses; links and scripts are broken in ordinary files too):");
+        foreach (var finding in broken.Take(most))
+        {
+            var words = string.Join(", ", finding.Candidates.Take(mostWords).Select(word => word + "?"))
+                + (finding.Candidates.Count > mostWords ? $" and {finding.Candidates.Count - mostWords} more" : "");
+            output.WriteLine($"      {finding.Carrier}" + (finding switch
+            {
+                { MarkId: { } mark } => $": {words} fits mark {mark}",
+                { Candidates.Count: > 0 } => $": may be {words}, which fits no mark",
+                _ => "",
+            }));
+        }
+        if (broken.Count > most)
+            output.WriteLine($"      … and {broken.Count - most} more (--json lists them)");
     }
 
     private static UnredactJsonEnvelope Envelope(

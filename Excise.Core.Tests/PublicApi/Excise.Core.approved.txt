@@ -2240,6 +2240,7 @@ namespace Excise.Core.Redaction.Recovery
         public static class Channels
         {
             public const string Attachment = "attachment";
+            public const string BrokenText = "broken-text";
             public const string Carrier = "carrier";
             public const string CoveredImage = "covered-image";
             public const string CoveredVector = "covered-vector";
@@ -2325,7 +2326,7 @@ namespace Excise.Core.Redaction.Recovery
     }
     public static class RestoredCopyBuilder
     {
-        public static Excise.Core.Redaction.Recovery.RestoredCopyBuilder.RestoreResult Apply(Excise.Core.Document.PdfDocument document, Excise.Core.Redaction.Recovery.RecoveryReport report) { }
+        public static Excise.Core.Redaction.Recovery.RestoredCopyBuilder.RestoreResult Apply(Excise.Core.Document.PdfDocument document, Excise.Core.Redaction.Recovery.RecoveryReport report, bool drawGuesses = false) { }
         public readonly struct RestoreResult : System.IEquatable<Excise.Core.Redaction.Recovery.RestoredCopyBuilder.RestoreResult>
         {
             public RestoreResult(int ItemsDrawn, int DocumentLevelItems, bool SummaryPageAdded, int UndrawableCharacters = 0) { }

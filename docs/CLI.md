@@ -165,7 +165,7 @@ Exit status is scriptable, and keys on **what kind of evidence** turned up
 |---:|---|
 | **0** | nothing survives under any redaction mark |
 | **3** | text that a redaction left behind was recovered |
-| **4** | the value under a mark is constrained (width-residue candidates) |
+| **4** | the value under a mark is constrained: words from the list fit its width, or a word suggested by broken text does |
 | **5** | material survives under a mark and nothing decoded it — image pixels, a vector drawing, an opaque attachment |
 | **6** | *reserved* — page text held by a carrier with no mark breached (not yet emitted; see #1703) |
 | 1 / 2 | the run failed: 1 I/O or unhandled error, 2 usage or a missing dependency |
@@ -180,6 +180,14 @@ set **3**. So a name that is left only in the metadata doesn't set the code eith
 the run can tell that it was redacted: name the words to look for with `--dictionary`, and
 one that fits a mark and stands in the metadata sets **3**. So does a link under a mark.
 Read the list, or `report.certain` in the JSON output, when metadata matters to you.
+
+**Text that looks cut.** Removing a word from a link address, a script, an internal name or an
+attached data file can leave something visibly broken, such as `claim--file` or `app.rt`. The
+report lists such places and, where it can, the missing word. The suggestions come from the file
+itself and from the names JavaScript and Acrobat use. They are guesses: broken links and scripts
+also occur in files that nobody redacted, so a break alone never sets the status. A suggested
+word that also fits the width of a mark sets **4**. A long list of suggestions fits almost any
+mark by chance. In the JSON output this is the channel `broken-text`.
 
 ### Which words fit a gap
 
@@ -201,7 +209,8 @@ the report names the missing letters. The words can't be measured on scanned pag
 where the removed text was in another font than the text beside it.
 
 ⚠️ **A word that fits isn't proof.** Many words have the same width, and the right one may not be in
-any list. The words Excise collects never change the exit code; only those of `--dictionary` can.
+any list. The words Excise collects never change the exit code. Those of `--dictionary` can, and so can
+a word that broken text suggests.
 
 A **3** doesn't prove a failed redaction. Text that the page doesn't show, such as the
 description of a picture, sets it as well, also in files that nobody redacted (#1669).

@@ -278,7 +278,10 @@ A form can stop calculating without its hidden fields or scripts, and the copy h
 **Tools > Audit > Review Redactions** checks the whole document and opens a list in the sidebar. It works on any PDF, also one that another program redacted.
 
 - **Boxes and marks** lists every dark box and redaction mark in page order, with the text that can still be read there.
-- Text in italics is only a guess, for example how many characters would fit a gap.
+- Text in italics with a question mark is only a guess: a word that fits the gap, or how many characters would. Nothing was read there.
+- **Show recovered text in its boxes** puts the text that was read into its box on the page, in a green frame.
+- **Mark boxes that have guesses** puts a tag such as "3 words fit" beside a box. The box stays black. Choose the tag, or the line in the list, to see the words and what speaks for each.
+- Choose a word to try it in the box. **My Pick** and **Rule Out** mark a word in the list while the document is open. Nothing of this is saved or changes the document.
 - **Not under a box** lists other text that the page does not show, such as an earlier version of the file or a comment.
 
 Choose a line, or use **Previous** and **Next**, to go to its place on the page. In a long document, tick **Hide boxes with nothing recovered**. You can stop a check at any time.

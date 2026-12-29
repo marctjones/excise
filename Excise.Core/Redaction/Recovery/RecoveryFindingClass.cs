@@ -121,6 +121,10 @@ public static class RecoveryFindingClassifier
             RecoveryScanner.Channels.Residue => RecoveryFindingClass.RedactionResidue,
             RecoveryScanner.Channels.Spacing => RecoveryFindingClass.RedactionResidue,
 
+            // Ordinary files have broken links and scripts too. Only a word that also fits a mark says something.
+            RecoveryScanner.Channels.BrokenText => isLinkedToAMark
+                ? RecoveryFindingClass.RedactionResidue : RecoveryFindingClass.DocumentFurniture,
+
             // Restates page content, so a leak when the page was redacted.
             RecoveryScanner.Channels.Carrier => RecoveryFindingClass.ContentCarrier,
             RecoveryScanner.Channels.MarkedContent => RecoveryFindingClass.ContentCarrier,
