@@ -471,19 +471,6 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
-    public void EnteringEditingMode_LeavesContinuousViewWithoutChangingPreference()
-    {
-        _viewModel.ViewMode = PdfViewMode.Continuous;
-        _viewModel.ApplyContinuousScrollPreference(true);
-
-        _viewModel.IsRedactionMode = true;
-
-        _viewModel.ViewMode.Should().Be(PdfViewMode.SinglePage);
-        _viewModel.IsContinuousView.Should().BeFalse();
-        _viewModel.ContinuousScrollPreference.Should().BeTrue();
-    }
-
-    [Fact]
     public void ReapplyingInactiveEditingModes_DoesNotOverrideExplicitSinglePageView()
     {
         _viewModel.ViewMode = PdfViewMode.SinglePage;
@@ -504,21 +491,16 @@ public class MainWindowViewModelTests
     [InlineData(EditingMode.Redaction)]
     [InlineData(EditingMode.FormAuthoring)]
     [InlineData(EditingMode.Typewriter)]
-    public void ExitingEditingMode_RestoresSavedContinuousScrollPreference(EditingMode mode)
+    public void EditingModes_StayInTheContinuousView(EditingMode mode)
     {
-        // Text selection is excluded (#815): it no longer forces single-page, so
-        // it never "exits" back to continuous — see TextSelection_StaysInContinuous.
         _viewModel.ApplyContinuousScrollPreference(true);
 
         SetEditingMode(mode, true);
-        _viewModel.IsContinuousView.Should().BeFalse("draw/edit modes are single-page only");
+        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous, "every tool works in the scrolling view (#2873)");
 
         SetEditingMode(mode, false);
-
         _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous);
-        _viewModel.IsContinuousView.Should().BeTrue(
-            "leaving an editing mode must re-apply the saved continuous-scroll preference, " +
-            "otherwise the preference is a one-way valve and the session is stranded in single-page");
+        _viewModel.ContinuousScrollPreference.Should().BeTrue();
     }
 
     [Theory]
