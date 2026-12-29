@@ -148,15 +148,24 @@ public class NestedContentTextCarrierRedactionTests : IDisposable
         var saved = Redact(source,
             d => d.Pages[0].RedactAreaWithReport(Drawn, RedactionOptions.Default with { DrawBox = false }), out var report);
 
-        SavedPdfLeakScanner.FindTerm(saved, term).Should().NotBeEmpty($"the {kind} is kept in the saved file");
-        report.IsCleanSuccess.Should().BeFalse($"the {kind}'s text was not examined");
-        report.Carriers.Should().Contain(c => c.RefusedReason != null && c.Carrier.Contains(kind) &&
-                                              c.RefusedReason.Contains("may lie in the redacted area"));
+        var isLetter = carrier == "type3-charproc";
+        if (isLetter)
+        {
+            SavedPdfLeakScanner.FindTerm(saved, term).Should().BeEmpty("the letter that draws it was removed, and its drawing with it (#2944)");
+            report.IsCleanSuccess.Should().BeTrue(report.ToString());
+        }
+        else
+        {
+            SavedPdfLeakScanner.FindTerm(saved, term).Should().NotBeEmpty($"the {kind} is kept in the saved file");
+            report.IsCleanSuccess.Should().BeFalse($"the {kind}'s text was not examined");
+            report.Carriers.Should().Contain(c => c.RefusedReason != null && c.Carrier.Contains(kind) &&
+                                                  c.RefusedReason.Contains("may lie in the redacted area"));
+        }
 
         using var after = MutoolReferenceRenderer.RenderPage(WriteTemp(saved), 1, Dpi);
         var inkAfter = InkFractionIn(after!, Drawn);
-        if (carrier == "type3-charproc")
-            inkAfter.Should().BeLessThan(0.001, "the Type3 glyph show is page content and is removed; its procedure, and the term, stay in the font");
+        if (isLetter)
+            inkAfter.Should().BeLessThan(0.001, "the Type3 glyph show is page content and is removed");
         else
             inkAfter.Should().BeApproximately(before, 0.005, $"mutool still paints the {kind}: it was covered by nothing and removed by nothing");
     }

@@ -318,13 +318,14 @@ public static class PdfPageRedactionExtensions
         carriers.AddRange(PdfDocumentRedactionExtensions.UndecodableFormResults(page.UndecodableForms
             .Where(form => form.ObjectNumber is not { } n || reachable!.Contains(n))
             .Select(form => (form, page.PageNumber))));
+        // Before the text carriers are listed: it takes a Type 3 letter's drawing out, with the text in it (#2944).
+        var fontRows = fontUsageBefore == null ? [] : ScrubFontGlyphs(page.Document, fontUsageBefore).ToList();
         if (nestedTextCarriers.Count > 0)
             carriers.AddRange(PdfDocumentRedactionExtensions.NestedTextCarrierResults(
                 CarriersTheAreasReach(nestedTextCarriers, page.NestedTextCarriers, list)
                     .Select(c => (c, page.PageNumber)),
                 query: null, page.Document.ComputeReachableObjects()));
-        if (fontUsageBefore != null)
-            carriers.AddRange(ScrubFontGlyphs(page.Document, fontUsageBefore));
+        carriers.AddRange(fontRows);
         page.Document.ReplaceFileId();   // #2662
         return AreaReport(page.Document, options, metadataRow, removals, carriers, imageCounts, listUnexamined);
     }
