@@ -56,6 +56,9 @@ public class PdfDocumentWriter
     /// <summary>See <see cref="PdfDocument.SaveToBytesWithoutLockedAttachments"/>.</summary>
     internal bool EmptyLockedAttachments { get; init; }
 
+    /// <summary>The objects this writer adds get no number below this one: they are kept for objects that come later.</summary>
+    internal int FirstAddedObjectNumber { get; init; }
+
     private const int MaxObjectsPerCompactObjectStream = 200;
 
     /// <summary>
@@ -312,7 +315,7 @@ public class PdfDocumentWriter
         var maxExisting = allObjects.Count == 0 ? 0 : allObjects.Max(o => o.ObjectNumber);
         if (_encryptionOptions != null)
             maxExisting = Math.Max(maxExisting, _encryptObjNum);
-        var objectStreamNumber = SaveSession.UnusedNumberFrom(checked(maxExisting + 1));
+        var objectStreamNumber = SaveSession.UnusedNumberFrom(Math.Max(checked(maxExisting + 1), FirstAddedObjectNumber));
         var perStream = OptimizeForSize ? MaxObjectsPerCompactObjectStream : MaxObjectsPerObjectStream;
         foreach (var chunk in packable.Chunk(perStream))
         {

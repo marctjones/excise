@@ -91,6 +91,7 @@ internal sealed class CertificateSigningActions
         }
 
         await _host.FinishTypingOnPage();
+        await _documentService.WaitForAllPagesAsync();
         if (WarnedThatFileChangedOnDisk())
             return;
         if (await ReadyToSignAsync(fieldName) is not var (field, answers, signers, emptyBoxesLeft))

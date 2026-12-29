@@ -89,6 +89,7 @@ internal sealed class DocumentShareActions
         // The file's own bytes, because writing it anew would break signatures in it.
         if (!_document.FileState.DiffersFromFile)
         {
+            await _documentService.WaitForAllPagesAsync();
             var unchanged = UnchangedFile;
             await Task.Run(() => File.Copy(unchanged, path));
             return true;

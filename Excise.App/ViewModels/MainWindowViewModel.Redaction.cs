@@ -164,6 +164,7 @@ internal partial class MainWindowViewModel
 
             _logger.LogInformation("Applying {Count} redactions to create: {Path}", RedactionWorkflow.PendingCount, saveFilePath);
 
+            await _documentService.WaitForAllPagesAsync();
             var document = _documentService.GetCurrentDocument();
             if (document == null)
             {

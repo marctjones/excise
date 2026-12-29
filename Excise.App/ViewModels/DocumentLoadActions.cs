@@ -111,7 +111,7 @@ internal sealed class DocumentLoadActions : ViewModelBase
             var pdfPath = await _document.ResolveWorkingPdfAsync(filePath);
             _logger.LogInformation(">>> STEP 5: Loading Excise.Core document");
             _document.Pdf = recovered == null
-                ? await _acquirer.AcquireAsync(pdfPath, status => _host.OperationStatus = status)
+                ? await _acquirer.AcquireAsync(pdfPath, status => _host.OperationStatus = status, _document.Image?.TakeDocument())
                 : await _acquirer.AcquireRecoveredAsync(recovered);
             timings.DocumentInstancesLoadedElapsedMs = stopwatch.ElapsedMilliseconds;
 

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using Excise.Core.Document;
+using Excise.Core.Writing;
 using Excise.Xps;
 
 namespace Excise.App.Services;
@@ -19,12 +20,17 @@ namespace Excise.App.Services;
 /// with a message written for the user.
 /// </param>
 /// <param name="CountPages">How many pages <paramref name="ToDocument"/> makes, without making them.</param>
+/// <param name="Open">
+/// For a kind whose files can take long: writes the pages to a new PDF, whose path comes second, and returns it open
+/// before all of them are there (<see cref="PdfFileInParts"/>). Null when the whole file is made first.
+/// </param>
 internal sealed record PageFileKind(
     string Title,
     string Noun,
     IReadOnlyList<string> Extensions,
     Func<string, CancellationToken, PdfDocument> ToDocument,
-    Func<string, int> CountPages);
+    Func<string, int> CountPages,
+    Func<string, string, PdfDocument>? Open = null);
 
 /// <summary>
 /// The files that are not PDFs and open as PDF pages: they can be opened, inserted and combined like
@@ -35,7 +41,7 @@ internal static class PageFiles
     private static readonly PageFileKind[] Kinds =
     [
         new("Image", "an image", ImagePages.Extensions, static (path, _) => ImagePages.ToDocument(path), ImagePages.CountPages),
-        new("DjVu File", "a DjVu file", DjVuPages.Extensions, DjVuPages.ToDocument, DjVuPages.CountPages),
+        new("DjVu File", "a DjVu file", DjVuPages.Extensions, DjVuPages.ToDocument, DjVuPages.CountPages, DjVuPages.Open),
         new("XPS Document", "an XPS document", XpsPages.Extensions, XpsPages.ToDocument, XpsConverter.CountPages),
     ];
 

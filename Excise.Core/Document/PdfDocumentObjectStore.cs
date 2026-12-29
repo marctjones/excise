@@ -1,6 +1,7 @@
 using Excise.Core.Filters;
 using Excise.Core.Parsing;
 using Excise.Core.Primitives;
+using Excise.Core.Writing;
 using Excise.Core.Encryption;
 
 namespace Excise.Core.Document;
@@ -67,6 +68,39 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         _parser.IndirectObjectResolver = ResolveLengthReference;
     }
 
+    /// <summary>
+    /// The objects of a file that is still being written: they are not in the cross-reference table, and asking
+    /// for one waits for it. Set once, before the document is handed out.
+    /// </summary>
+    internal PdfFileInParts? Parts { get; set; }
+
+    /// <summary>The object's entry: from the file's table, or from the part of the file it was written with.</summary>
+    private bool TryGetEntry(int objectNumber, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out XRefEntry? entry)
+    {
+        // The table written before the parts may list their numbers as free.
+        if (Parts?.Has(objectNumber) != true)
+            return _xref.TryGetValue(objectNumber, out entry);
+        entry = _removedObjects.Contains(objectNumber) ? null : Parts.Find(objectNumber);
+        return entry != null;
+    }
+
+    /// <summary>Every entry in use. Waits for a file that is still being written.</summary>
+    private IEnumerable<(int Number, XRefEntry Entry)> EntriesInUse()
+    {
+        foreach (var (number, entry) in _xref)
+        {
+            if (entry.InUse)
+                yield return (number, entry);
+        }
+        if (Parts == null)
+            yield break;
+        foreach (var number in Parts.AllNumbers())
+        {
+            if (TryGetEntry(number, out var entry))
+                yield return (number, entry);
+        }
+    }
+
     /// <summary>Set once by the open pipeline after it reads /Encrypt, whose strings are never encrypted (ISO 32000-2 §7.6.2).</summary>
     internal PdfStandardSecurityHandler? SecurityHandler { get; set; }
 
@@ -80,7 +114,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
     // Attachments can hang on a page as well as on the document, so look at every object. Such files are rare.
     internal bool HasLockedAttachments
-        => LockedMethods != null && AnyLocked(_xref.Where(entry => entry.Value.InUse).Select(entry => entry.Key).ToArray());
+        => LockedMethods != null && AnyLocked(EntriesInUse().Select(item => item.Number).ToArray());
 
     /// <summary>Whether something reachable from <paramref name="root"/> is locked.</summary>
     internal bool HasLockedStreamsUnder(PdfObject root)
@@ -158,7 +192,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
     /// <summary>The generation the file gives an object: 0 for a new one and for one in an object stream (§7.5.8.3).</summary>
     internal int GenerationOf(int objectNumber) =>
-        _xref.TryGetValue(objectNumber, out var entry) && !entry.IsCompressed ? entry.Generation : 0;
+        TryGetEntry(objectNumber, out var entry) && !entry.IsCompressed ? entry.Generation : 0;
 
     internal PdfReference AddIndirectObject(PdfObject obj)
     {
@@ -208,7 +242,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     internal void RemoveObject(int objectNumber)
     {
         ObjectTableChanges++;
-        if (_xref.Remove(objectNumber))
+        if (_xref.Remove(objectNumber) || Parts?.Has(objectNumber) == true)
             _removedObjects.Add(objectNumber);
         if (objectNumber == _highestObjectNumber)
             _highestObjectNumber = null;
@@ -227,7 +261,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
             var changed = new List<ChangedObject>();
             foreach (var (number, obj) in _objectCache)
             {
-                if (!_xref.TryGetValue(number, out var entry) || !entry.InUse || !HasChanged(number, entry, obj))
+                if (!TryGetEntry(number, out var entry) || !entry.InUse || !HasChanged(number, entry, obj))
                     continue;
                 changed.Add(ChangedObject.From(number, entry.IsCompressed ? 0 : entry.Generation, obj));
             }
@@ -290,6 +324,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     internal bool TryCopySourceTo(Stream destination)
     {
         var buffer = new byte[1 << 20];
+        Parts?.WaitForAll();
         for (long position = 0; ;)
         {
             int read;
@@ -351,7 +386,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                 return false;
             if (_replacedObjects.Contains(objectNumber))
                 return false;
-            if (!_xref.TryGetValue(objectNumber, out var entry) || !entry.InUse)
+            if (!TryGetEntry(objectNumber, out var entry) || !entry.InUse)
                 return false;
             if (!entry.IsCompressed && entry.Offset <= 0)
                 return false;
@@ -432,8 +467,9 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     /// </summary>
     internal int[] SnapshotInUseObjectNumbers()
     {
+        Parts?.WaitForAll();
         lock (_parseLock)
-            return _xref.Where(e => e.Value.InUse).Select(e => e.Key).OrderBy(n => n).ToArray();
+            return EntriesInUse().Select(item => item.Number).OrderBy(n => n).ToArray();
     }
 
     /// <summary>
@@ -445,6 +481,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     /// </summary>
     internal byte[]? TryReadSourceBytes(long maxBytes)
     {
+        Parts?.WaitForAll();
         lock (_parseLock)
         {
             if (!_stream.CanSeek || !_stream.CanRead || _stream.Length > maxBytes)
@@ -507,7 +544,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         lock (_parseLock)
         {
             return GetObject(reference) is PdfNull
-                && _xref.TryGetValue(reference.ObjectNum, out var entry)
+                && TryGetEntry(reference.ObjectNum, out var entry)
                 && entry is { InUse: true, IsCompressed: false }
                 && !_unparseableObjects.Contains(reference.ObjectNum);
         }
@@ -517,6 +554,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     /// <param name="decodeLater">Leave a stream not yet read undecoded until its first reader wants it.</param>
     internal PdfObject GetObject(int objectNumber, bool decodeLater = false)
     {
+        // Before the lock, so that nobody who needs another object waits too.
+        Parts?.WaitFor(objectNumber);
         lock (_parseLock)
         {
             if (_objectCache.TryGetValue(objectNumber, out var cached))
@@ -524,8 +563,16 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
             // ISO 32000-1 7.3.10: an undefined or free indirect reference is
             // the null object, not a document-level parse failure (#884).
-            if (!_xref.TryGetValue(objectNumber, out var entry) || !entry.InUse)
+            if (!TryGetEntry(objectNumber, out var entry) || !entry.InUse)
+            {
+                if (Parts?.IsLost(objectNumber) == true)
+                {
+                    _unparseableObjects.Add(objectNumber);
+                    _unreadableObjects.Add(objectNumber);
+                    _objectCache[objectNumber] = PdfNull.Instance;
+                }
                 return PdfNull.Instance;
+            }
 
             PdfObject obj;
             if (entry.IsCompressed)
@@ -867,11 +914,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
     internal IEnumerable<(int ObjectNumber, int Generation, PdfObject Object)> GetAllObjects()
     {
-        foreach (var (objectNumber, entry) in _xref)
-        {
-            if (entry.InUse)
-                yield return (objectNumber, entry.Generation, GetObject(objectNumber));
-        }
+        foreach (var (objectNumber, entry) in EntriesInUse())
+            yield return (objectNumber, entry.Generation, GetObject(objectNumber));
     }
 
     /// <summary>
@@ -1258,6 +1302,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
     public void Dispose()
     {
+        Parts?.Dispose();
         _parser.Dispose();
         foreach (var entry in _objectStreamCache.Values)
             entry.Parser.Dispose();

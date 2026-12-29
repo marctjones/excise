@@ -76,6 +76,7 @@ internal sealed class DocumentWriteActions
         var target = filePath ?? _document.WorkingPath;
         try
         {
+            await _documentService.WaitForAllPagesAsync();
             // Form answers are added to the end of the file, which keeps every byte it had.
             if (answers == null
                 && _documentService.GetCurrentDocument()?.DescribeUnreadableObjects() is { } lost
@@ -137,6 +138,11 @@ internal sealed class DocumentWriteActions
                     _recentFiles.Add(filePath);
             }
             return true;
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogInformation("Save stopped: the document was closed");
+            return false;
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)

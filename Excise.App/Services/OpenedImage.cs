@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Threading;
+using Excise.Core.Document;
 using Excise.Core.Signatures;
 
 namespace Excise.App.Services;
@@ -14,6 +16,7 @@ namespace Excise.App.Services;
 internal sealed class OpenedImage : IDisposable
 {
     private readonly PrivateTempFile _copy;
+    private PdfDocument? _document;
 
     private OpenedImage(string imagePath)
     {
@@ -51,6 +54,11 @@ internal sealed class OpenedImage : IDisposable
                 File.WriteAllBytes(opened.PdfPath, SignedFileContent.ReadPdf(imagePath));
                 return opened;
             }
+            if (PageFiles.KindOf(imagePath)?.Open is { } open)
+            {
+                opened._document = open(imagePath, opened.PdfPath);
+                return opened;
+            }
             using var document = PageFiles.ToDocument(imagePath)
                 ?? throw new InvalidDataException($"{Path.GetFileName(imagePath)} is not a file Excise can read.");
             document.Save(opened.PdfPath);
@@ -63,5 +71,15 @@ internal sealed class OpenedImage : IDisposable
         }
     }
 
-    public void Dispose() => _copy.Dispose();
+    /// <summary>
+    /// The copy, when it is open already because its pages are still being written; null when it is to be opened
+    /// from <see cref="PdfPath"/>. The caller owns it.
+    /// </summary>
+    public PdfDocument? TakeDocument() => Interlocked.Exchange(ref _document, null);
+
+    public void Dispose()
+    {
+        TakeDocument()?.Dispose();
+        _copy.Dispose();
+    }
 }

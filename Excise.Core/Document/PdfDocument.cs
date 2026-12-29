@@ -68,6 +68,13 @@ public partial class PdfDocument : IDisposable
     internal void TakeObjects(PdfDocument other, int first, int end)
         => _objectStore.TakeObjects(other._objectStore, first, end);
 
+    /// <inheritdoc cref="PdfDocumentObjectStore.Parts"/>
+    internal Writing.PdfFileInParts? Parts
+    {
+        get => _objectStore.Parts;
+        set => _objectStore.Parts = value;
+    }
+
     /// <inheritdoc cref="PdfDocumentObjectStore.NextFreeObjectNumber"/>
     internal int NextFreeObjectNumber => _objectStore.NextFreeObjectNumber;
 

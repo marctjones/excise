@@ -56,7 +56,7 @@ internal sealed class OutlineJumpActions
 
             try
             {
-                var text = _textExtraction.ExtractTextFromPage(_document.WorkingPath, _navigation.CurrentPageIndex);
+                var text = _document.ReadPageText(_textExtraction, _navigation.CurrentPageIndex);
                 return text ?? string.Empty;
             }
             catch (System.Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))

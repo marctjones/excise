@@ -91,6 +91,7 @@ internal sealed class HiddenTextRevealViewModel : ViewModelBase
         try
         {
             var token = cts.Token;
+            await _host.WaitForAllPagesAsync();
             var highlights = await Task.Run(
                 () => ScanHiddenTextHighlights(filePath, pageIndex, token),
                 token);

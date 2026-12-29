@@ -115,6 +115,7 @@ internal sealed class ReduceFileSizeActions
         if (document == null)
             return null;
 
+        await _documentService.WaitForAllPagesAsync();
         var saved = document.SaveToBytes();
         var encryption = _documentService.GetReEncryptionOptions();
         var beforeBytes = !string.IsNullOrWhiteSpace(_document.WorkingPath) && File.Exists(_document.WorkingPath)

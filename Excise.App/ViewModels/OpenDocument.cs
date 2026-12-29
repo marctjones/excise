@@ -151,6 +151,14 @@ internal sealed class OpenDocument : ViewModelBase
         return opened.PdfPath;
     }
 
+    /// <summary>The text of a page as it is in the file, or as it is open while the file does not have every page yet.</summary>
+    /// <param name="extraction">Reads the file.</param>
+    /// <param name="pageIndex">Counted from 0.</param>
+    public string ReadPageText(PdfTextExtractionService extraction, int pageIndex) =>
+        _documentService.HasAllPages || Pdf is not { } pdf
+            ? extraction.ExtractTextFromPage(WorkingPath, pageIndex)
+            : pdf.GetPage(pageIndex + 1).Text;
+
     public void ReleaseImage(OpenedImage? image)
     {
         if (ReferenceEquals(image, Image))
