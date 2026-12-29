@@ -105,7 +105,7 @@ public class HiddenTextDetectorTests
             overlayKind: OverlayKind.DarkGrayRectangle);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
     }
@@ -119,7 +119,7 @@ public class HiddenTextDetectorTests
             overlayKind: OverlayKind.LightGrayRectangle);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().BeEmpty();
     }
@@ -133,7 +133,7 @@ public class HiddenTextDetectorTests
             overlayKind: OverlayKind.RedRectangle);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
         hits.First().HiddenBy.Should().Contain("rgb");
@@ -153,7 +153,7 @@ public class HiddenTextDetectorTests
             fillOperator: 'f');
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
     }
@@ -168,7 +168,7 @@ public class HiddenTextDetectorTests
             fillOperator: 'S');
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().BeEmpty();
     }
@@ -185,7 +185,7 @@ public class HiddenTextDetectorTests
             "TEXT", textX: 100, textY: 700);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
     }
@@ -202,7 +202,7 @@ public class HiddenTextDetectorTests
             overlayKind: OverlayKind.BlackFilledRectangle);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
         var record = hits.First();
@@ -245,7 +245,7 @@ public class HiddenTextDetectorTests
             coveragePercent: 0.6);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
     }
@@ -264,7 +264,7 @@ public class HiddenTextDetectorTests
             coveragePercent: 0.3);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty("a box that majority-covers leading glyphs hides them (#1149)");
         hits[0].Text.Length.Should().BeLessThan(4,
@@ -282,7 +282,7 @@ public class HiddenTextDetectorTests
             coveragePercent: 0.05);
 
         using var doc = PdfDocument.Open(pdf);
-        HiddenTextDetector.ScanPage(doc.GetPage(1), 1).Should().BeEmpty(
+        HiddenTextDetector.ScanPage(doc.GetPage(1)).Should().BeEmpty(
             "a box covering no glyph's majority is not a redaction");
     }
 
@@ -295,7 +295,7 @@ public class HiddenTextDetectorTests
     {
         var pdf = BuildPdfWithMultipleHiddenTexts();
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().HaveCountGreaterThanOrEqualTo(1);
     }
@@ -312,7 +312,7 @@ public class HiddenTextDetectorTests
             overlayKind: OverlayKind.BlackFilledRectangle);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
         hits[0].Text.Should().Be("TjText");
@@ -327,7 +327,7 @@ public class HiddenTextDetectorTests
             overlayKind: OverlayKind.BlackFilledRectangle);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
     }
@@ -340,7 +340,7 @@ public class HiddenTextDetectorTests
             overlayKind: OverlayKind.BlackFilledRectangle);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
     }
@@ -353,7 +353,7 @@ public class HiddenTextDetectorTests
             overlayKind: OverlayKind.BlackFilledRectangle);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
     }
@@ -370,7 +370,7 @@ public class HiddenTextDetectorTests
             c: 1.0, m: 1.0, y: 1.0, k: 1.0);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
     }
@@ -383,7 +383,7 @@ public class HiddenTextDetectorTests
             c: 0.0, m: 0.0, y: 0.0, k: 0.0);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().BeEmpty();
     }
@@ -399,7 +399,7 @@ public class HiddenTextDetectorTests
             "Nested", textX: 100, textY: 700);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
     }
@@ -411,7 +411,7 @@ public class HiddenTextDetectorTests
             "Trans", textX: 100, textY: 700);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
     }
@@ -426,7 +426,7 @@ public class HiddenTextDetectorTests
         var pdf = BuildEmptyPdf();
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().BeEmpty();
     }
@@ -442,7 +442,7 @@ public class HiddenTextDetectorTests
             "Stroke", textX: 100, textY: 700);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().BeEmpty();
     }
@@ -454,7 +454,7 @@ public class HiddenTextDetectorTests
             "NoOp", textX: 100, textY: 700);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().BeEmpty();
     }
@@ -473,7 +473,7 @@ public class HiddenTextDetectorTests
             fillOperator: 'B');
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
     }
@@ -488,7 +488,7 @@ public class HiddenTextDetectorTests
             fillOperator: '*'); // Will be used as f* when fill is called
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         // Depending on operator handling, should detect or pass
         hits.Should().NotBeNull();
@@ -504,7 +504,7 @@ public class HiddenTextDetectorTests
             fillOperator: 'f'); // Standard f
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
     }
@@ -519,7 +519,7 @@ public class HiddenTextDetectorTests
             fillOperator: 'f');
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
     }
@@ -534,7 +534,7 @@ public class HiddenTextDetectorTests
             fillOperator: 'f');
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
     }
@@ -546,7 +546,7 @@ public class HiddenTextDetectorTests
         var pdf = BuildPdfWithUnmatchedQOperator();
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeNull();
     }
@@ -558,7 +558,7 @@ public class HiddenTextDetectorTests
         var pdf = BuildPdfWithIncompleteCmOperator();
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeNull();
     }
@@ -570,7 +570,7 @@ public class HiddenTextDetectorTests
         var pdf = BuildPdfWithIncompleteRgOperator();
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeNull();
     }
@@ -582,7 +582,7 @@ public class HiddenTextDetectorTests
         var pdf = BuildPdfWithGrayOperator();
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().NotBeEmpty();
     }
@@ -594,7 +594,7 @@ public class HiddenTextDetectorTests
         var pdf = BuildPdfWithDoNonImageOperator();
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().BeEmpty("non-image XObject should be ignored");
     }
@@ -606,7 +606,7 @@ public class HiddenTextDetectorTests
         var pdf = BuildPdfWithIncompleteReOperator();
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().BeEmpty();
     }
@@ -618,7 +618,7 @@ public class HiddenTextDetectorTests
         var pdf = BuildPdfWithEmptyTjOperator();
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().BeEmpty();
     }
@@ -632,7 +632,7 @@ public class HiddenTextDetectorTests
             overlayKind: OverlayKind.LightGrayRectangle);
 
         using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().BeEmpty("gray at 0.95 boundary should not be obstructive");
     }

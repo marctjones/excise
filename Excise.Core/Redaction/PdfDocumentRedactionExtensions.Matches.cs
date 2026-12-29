@@ -314,7 +314,7 @@ public static partial class PdfDocumentRedactionExtensions
                         _images.Add(transform.UnitSquareBounds().Normalize());
                 }
                 // Invisible text and text under a picture are judged below: over a scan the picture shows the word.
-                _covered.AddRange(HiddenTextDetector.ScanPage(page, page.PageNumber)
+                _covered.AddRange(HiddenTextDetector.ScanPage(page)
                     .Where(r => r.HiddenBy != HiddenTextDetector.SymbolCmapUnrecoverable
                                 && !r.HiddenBy.StartsWith("image", StringComparison.Ordinal)
                                 && !r.HiddenBy.StartsWith("inline image", StringComparison.Ordinal)

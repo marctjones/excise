@@ -87,7 +87,7 @@ public static class HiddenTextDetector
         for (int p = 1; p <= document.PageCount; p++)
         {
             beforePage?.Invoke(p);
-            all.AddRange(ScanPage(document.GetPage(p), p, includeVisibleFailedRedactions));
+            all.AddRange(ScanPage(document.GetPage(p), includeVisibleFailedRedactions));
         }
         return all;
     }
@@ -103,12 +103,10 @@ public static class HiddenTextDetector
             .Where(hit => !hit.Text.All(c => char.IsPunctuation(c) || char.IsWhiteSpace(c)));
 
     /// <summary>
-    /// Scan a single page. <paramref name="pageNumber"/> is the 1-based
-    /// page number to record in emitted records.
+    /// Scan a single page. The records carry its <see cref="PdfPage.PageNumber"/>.
     /// </summary>
-    public static IReadOnlyList<HiddenTextRecord> ScanPage(PdfPage page, int pageNumber = 1,
-        bool includeVisibleFailedRedactions = false)
-        => ScanPageCore(page, pageNumber, includeVisibleFailedRedactions, darkBoxes: null);
+    public static IReadOnlyList<HiddenTextRecord> ScanPage(PdfPage page, bool includeVisibleFailedRedactions = false)
+        => ScanPageCore(page, includeVisibleFailedRedactions, darkBoxes: null);
 
     /// <summary>
     /// The page's dark opaque filled rectangles, in page space — the marks a
@@ -119,13 +117,14 @@ public static class HiddenTextDetector
     internal static IReadOnlyList<PdfRectangle> DarkFilledBoxes(PdfPage page)
     {
         var boxes = new List<PdfRectangle>();
-        ScanPageCore(page, page.PageNumber, includeVisibleFailedRedactions: false, darkBoxes: boxes);
+        ScanPageCore(page, includeVisibleFailedRedactions: false, darkBoxes: boxes);
         return boxes;
     }
 
-    private static IReadOnlyList<HiddenTextRecord> ScanPageCore(PdfPage page, int pageNumber,
+    private static IReadOnlyList<HiddenTextRecord> ScanPageCore(PdfPage page,
         bool includeVisibleFailedRedactions, List<PdfRectangle>? darkBoxes)
     {
+        var pageNumber = page.PageNumber;
         var records = new List<HiddenTextRecord>();
         var layers = new HiddenLayers(page.Document);
         var fonts = new ContentStreamWalker.FontCache();

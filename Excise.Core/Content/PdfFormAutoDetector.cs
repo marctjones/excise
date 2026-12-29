@@ -42,10 +42,11 @@ public static class PdfFormAutoDetector
     private const double CheckboxAspectTolerance = 0.4;   // 0 = exact square; 0.4 = pretty loose
 
     /// <summary>
-    /// Scan one page. Returns suggested fields in stream order.
+    /// Scan one page. Returns suggested fields in stream order, with the page's <see cref="PdfPage.PageNumber"/>.
     /// </summary>
-    public static IReadOnlyList<SuggestedField> ScanPage(PdfPage page, int pageNumber = 1)
+    public static IReadOnlyList<SuggestedField> ScanPage(PdfPage page)
     {
+        int pageNumber = page.PageNumber;
         var ops = page.GetContentStream().Operators;
         if (ops.Count == 0) return Array.Empty<SuggestedField>();
 
@@ -157,7 +158,7 @@ public static class PdfFormAutoDetector
     {
         var all = new List<SuggestedField>();
         for (int p = 1; p <= doc.PageCount; p++)
-            all.AddRange(ScanPage(doc.GetPage(p), p));
+            all.AddRange(ScanPage(doc.GetPage(p)));
         return all;
     }
 

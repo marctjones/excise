@@ -123,7 +123,7 @@ public static partial class CarrierTextRecovery
             try
             {
                 pageMarks.AddRange(HiddenTextDetector.DarkFilledBoxes(page));
-                covered = HiddenTextDetector.ScanPage(page, i, includeVisibleFailedRedactions: true);
+                covered = HiddenTextDetector.ScanPage(page, includeVisibleFailedRedactions: true);
                 pageMarks.AddRange(covered.Select(h => h.BoundingBox));
             }
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))

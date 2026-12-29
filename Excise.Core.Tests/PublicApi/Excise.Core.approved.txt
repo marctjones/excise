@@ -307,7 +307,7 @@ namespace Excise.Core.Content
     {
         public static int Apply(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<Excise.Core.Content.SuggestedField> suggestions) { }
         public static System.Collections.Generic.IReadOnlyList<Excise.Core.Content.SuggestedField> Scan(Excise.Core.Document.PdfDocument doc) { }
-        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Content.SuggestedField> ScanPage(Excise.Core.Document.PdfPage page, int pageNumber = 1) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Content.SuggestedField> ScanPage(Excise.Core.Document.PdfPage page) { }
     }
     public sealed class SuggestedField : System.IEquatable<Excise.Core.Content.SuggestedField>
     {
@@ -1854,7 +1854,7 @@ namespace Excise.Core.Redaction
     public static class HiddenTextDetector
     {
         public static System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.HiddenTextRecord> Scan(Excise.Core.Document.PdfDocument document, bool includeVisibleFailedRedactions = false) { }
-        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.HiddenTextRecord> ScanPage(Excise.Core.Document.PdfPage page, int pageNumber = 1, bool includeVisibleFailedRedactions = false) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.HiddenTextRecord> ScanPage(Excise.Core.Document.PdfPage page, bool includeVisibleFailedRedactions = false) { }
     }
     public sealed class HiddenTextRecord : System.IEquatable<Excise.Core.Redaction.HiddenTextRecord>
     {
