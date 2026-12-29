@@ -125,33 +125,11 @@ internal sealed record FontEncodingMaps(
         var map = BuildBaseEncodingTable(baseEncoding);
         var glyphNames = BuildBaseEncodingGlyphNameTable(map);
 
-        var differences = PdfFontResolver.ResolveArray(document, encodingDict, "Differences");
-        if (differences != null)
+        foreach (var (code, name, _) in EncodingDifferences.Read(document.Resolve, encodingDict).Entries)
         {
-            int currentCode = 0;
-            for (int i = 0; i < differences.Count; i++)
-            {
-                var item = differences[i];
-                if (item is PdfName name)
-                {
-                    if (currentCode >= 0 && currentCode < 256)
-                    {
-                        glyphNames[currentCode] = name.Value;
-                        map[currentCode] = AdobeGlyphList.TryGet(name.Value, out var ch)
-                            ? ch
-                            : '\0';
-                    }
-                    currentCode++;
-                }
-                else if (item is PdfInteger intNum)
-                {
-                    currentCode = (int)intNum.Value;
-                }
-                else if (item is PdfReal realNum)
-                {
-                    currentCode = (int)realNum.Value;
-                }
-            }
+            if (code is < 0 or > 255) continue;
+            glyphNames[code] = name;
+            map[code] = AdobeGlyphList.TryGet(name, out var ch) ? ch : '\0';
         }
 
         return new FontEncodingMaps(baseEncoding, map, glyphNames, BuildUnicodeToCodeMap(map));

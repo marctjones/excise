@@ -81,17 +81,9 @@ internal sealed class SimpleTrueTypeAttribution
         }
 
         var differences = new Dictionary<int, string>();
-        if (document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance) is PdfDictionary encoding &&
-            document.Resolve(encoding.GetOptional("Differences") ?? PdfNull.Instance) is PdfArray diffs)
-        {
-            var code = 0;
-            foreach (var item in diffs)
-            {
-                var value = document.Resolve(item);
-                if (value.TryGetNumber(out var n)) code = (int)n;
-                else if (value is PdfName glyph) differences[code++] = glyph.Value;
-            }
-        }
+        if (document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance) is PdfDictionary encoding)
+            foreach (var (code, name, _) in EncodingDifferences.Read(document.Resolve, encoding).Entries)
+                differences[code] = name;
         return new SimpleTrueTypeAttribution(byKey, byName, differences, unicodeSeen);
     }
 

@@ -75,16 +75,7 @@ internal sealed class SimpleFontMetrics
                 if (baseEncoding == "WinAnsiEncoding") winAnsi = true;
                 else if (baseEncoding is null or "StandardEncoding" or "MacRomanEncoding") asciiOnly = true;
                 else return false;
-                if (document.Resolve(encoding.GetOptional("Differences") ?? PdfNull.Instance) is PdfArray diffs)
-                {
-                    var code = -1;
-                    foreach (var item in diffs)
-                    {
-                        var resolved = document.Resolve(item);
-                        if (resolved.TryGetNumber(out var n)) code = (int)n;
-                        else if (resolved is PdfName && code >= 0) differences.Add(code++);
-                    }
-                }
+                differences.UnionWith(Fonts.EncodingDifferences.Read(document.Resolve, encoding).Entries.Select(e => e.Code));
                 break;
             default:
                 return false;
