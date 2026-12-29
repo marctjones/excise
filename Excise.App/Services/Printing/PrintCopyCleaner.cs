@@ -146,8 +146,13 @@ internal static class PrintCopyCleaner
         // From each box up to the top of its field, so a deep or looping tree cannot run away.
         var kept = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
         foreach (var widget in keptWidgets)
-            for (var node = widget; node != null && kept.Add(node);)
-                node = node.GetOptional("Parent") is { } parent ? copy.Resolve(parent) as PdfDictionary : null;
+        {
+            foreach (var node in FieldTree.SelfAndAbove(copy.Resolve, widget))
+            {
+                if (!kept.Add(node))
+                    break;
+            }
+        }
 
         foreach (var node in kept)
         {

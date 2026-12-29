@@ -274,11 +274,10 @@ internal static class XfaWidgetWriter
     {
         PdfObject reference = entry;
         var node = widget;
-        for (int depth = 0; depth < 64 && node.GetOptional("Parent") is { } parentEntry
-             && document.Resolve(parentEntry) is PdfDictionary parent; depth++)
+        foreach (var above in FieldTree.SelfAndAbove(document.Resolve, widget).Skip(1))
         {
-            reference = parentEntry;
-            node = parent;
+            reference = node["Parent"];
+            node = above;
         }
         if (reference is PdfReference r)
             numbers.Add(r.ObjectNum);

@@ -39,14 +39,8 @@ internal sealed class FieldTreeLinkSnapshot
         var lists = new List<(PdfArray, int?, PdfObject[])>();
         var snapshot = new FieldTreeLinkSnapshot(document, lists);
 
-        var chain = new HashSet<int>();
-        var node = annotation;
-        for (var depth = 0; node != null && depth < 64; depth++)
-        {
-            if (document.GetReferenceTo(node) is { } reference && !chain.Add(reference.ObjectNum))
-                break;
-            node = node.GetOptional("Parent") is { } parent ? document.Resolve(parent) as PdfDictionary : null;
-        }
+        var chain = FieldTree.SelfAndAbove(document.Resolve, annotation)
+            .Select(document.GetReferenceTo).OfType<PdfReference>().Select(reference => reference.ObjectNum).ToHashSet();
         if (chain.Count == 0
             || document.Catalog.GetOptional("AcroForm") is not { } acroFormRaw
             || document.Resolve(acroFormRaw) is not PdfDictionary acroForm)

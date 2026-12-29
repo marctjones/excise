@@ -323,20 +323,9 @@ public sealed class PdfField
     /// </summary>
     private string? NearestDefaultAppearance()
     {
-        // See #1922. Re-read mutable dictionaries and bound malformed parent cycles.
-        var visited = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-        PdfDictionary? current = RawDictionary;
-        while (current != null && visited.Add(current))
-        {
-            if (current.GetOptional("DA") is { } appearance)
-            {
-                var resolved = _document.Resolve(appearance);
-                if (resolved is not PdfNull)
-                    return (resolved as PdfString)?.Value;
-            }
-            current = current.GetOptional("Parent") is { } parent
-                ? _document.Resolve(parent) as PdfDictionary : null;
-        }
+        // Read each time (#1922): the dictionaries can change.
+        if (FieldTree.Inherited(_document.Resolve, RawDictionary, "DA") is { } own)
+            return (own as PdfString)?.Value;
         var acroForm = _document.Catalog.GetOptional("AcroForm");
         var root = acroForm == null ? null : _document.Resolve(acroForm) as PdfDictionary;
         return root?.GetOptional("DA") is { } rootAppearance

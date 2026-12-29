@@ -31,6 +31,39 @@ public class FieldTreeTests
         document.GetAcroForm()!.Fields.Single().Widgets.Select(w => w.Rect.Right).Should().Equal(9, 50);
     }
 
+    [Fact]
+    public void AFieldThirtyLevelsDown_TakesItsTypeFlagsAndFontFromTheTop()
+    {
+        // The parser looked 16 levels up, so this field had a type for signing and none in the form.
+        const int levels = 30;
+        var objects = new List<string>
+        {
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [{levels + 4} 0 R] >>",
+            "<< /T (L) /FT /Tx /Ff 4096 /DA (/Helv 11 Tf 0 g) /MaxLen 7 /Kids [5 0 R] >>",
+        };
+        for (var number = 5; number < levels + 4; number++)
+            objects.Add($"<< /T (L) /Parent {number - 1} 0 R /Kids [{number + 1} 0 R] >>");
+        objects.Add($"<< /T (Last) /Parent {levels + 3} 0 R /Subtype /Widget /Rect [0 0 9 9] >>");
+        using var document = PdfDocument.Open(RawPdf.FromObjects(objects));
+
+        var field = document.GetAcroForm()!.Fields.Single();
+
+        field.FieldType.Should().Be(PdfFieldType.Text);
+        field.IsMultiline.Should().BeTrue();
+        field.DefaultAppearanceFontSize.Should().Be(11);
+    }
+
+    [Fact]
+    public void FieldsThatNameEachOtherAsParent_AreReadOnceEach()
+    {
+        using var document = Form("<< /T (F) /Parent 6 0 R >>");
+
+        FieldTree.SelfAndAbove(document.Resolve, (PdfDictionary)document.GetObject(6)).Should().HaveCount(2);
+        FieldTree.TypeOf(document.Resolve, (PdfDictionary)document.GetObject(6)).Should().BeNull();
+    }
+
     private static PdfDocument Form(string field) => PdfDocument.Open(RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

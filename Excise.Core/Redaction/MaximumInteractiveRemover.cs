@@ -142,7 +142,7 @@ internal static class MaximumInteractiveRemover
             {
                 if (RedactionObjectGraph.Resolve(document, item) is PdfDictionary annot && annot.GetNameOrNull("Subtype") == "Widget")
                 {
-                    if (FieldType(document, annot) == "Sig") signatures++;
+                    if (FieldTree.TypeOf(o => RedactionObjectGraph.Resolve(document, o), annot) == "Sig") signatures++;
                     else unpainted++;
                     continue;
                 }
@@ -155,17 +155,5 @@ internal static class MaximumInteractiveRemover
         }
         return (flattened, signatures, unpainted,
             RedactionObjectGraph.Resolve(document, document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary);
-    }
-
-    /// <summary>§12.7.4.1: <c>/FT</c> is inheritable, so a widget kid finds it on an ancestor.</summary>
-    internal static string? FieldType(PdfDocument document, PdfDictionary field)
-    {
-        PdfDictionary? node = field;
-        for (var depth = 0; node != null && depth < 32; depth++)
-        {
-            if (node.GetNameOrNull("FT") is { } type) return type;
-            node = RedactionObjectGraph.Resolve(document, node.GetOptional("Parent") ?? PdfNull.Instance) as PdfDictionary;
-        }
-        return null;
     }
 }

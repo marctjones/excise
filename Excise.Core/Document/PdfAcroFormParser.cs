@@ -127,7 +127,7 @@ internal static class PdfAcroFormParser
     {
         // Get field type (/FT: /Btn, /Tx, /Ch, /Sig). FT may be inherited from
         // a parent field — walk /Parent chain if not present locally.
-        var fieldTypeStr = ResolveInheritedName(reads, fieldDict, "FT");
+        var fieldTypeStr = FieldTree.TypeOf(reads.Resolve, fieldDict);
         var fieldType = fieldTypeStr switch
         {
             "Btn" => PdfFieldType.Button,
@@ -145,7 +145,7 @@ internal static class PdfAcroFormParser
         }
 
         // Get flags (/Ff) — bit flags for field properties
-        int flags = ResolveInheritedInt(reads, fieldDict, "Ff", defaultValue: 0);
+        int flags = FieldTree.FlagsOf(reads.Resolve, fieldDict);
         bool isReadOnly = (flags & 0x1) != 0;     // Bit 0
         bool isRequired = (flags & 0x2) != 0;     // Bit 1
         // #1898: OR in the static-XFA template's own signal, matched by the
@@ -313,41 +313,6 @@ internal static class PdfAcroFormParser
     {
         var bracket = name.LastIndexOf('[');
         return bracket > 0 && name.EndsWith(']') ? name[..bracket] : name;
-    }
-
-    /// <summary>
-    /// Walk the /Parent chain to find an inherited name entry. Used for /FT,
-    /// /Ff, etc. which can be set on an ancestor and inherited by descendants
-    /// per PDF §12.7.4.4 (Field hierarchy).
-    /// </summary>
-    private static string? ResolveInheritedName(FormReads reads, PdfDictionary fieldDict, string key)
-    {
-        var current = fieldDict;
-        for (int depth = 0; depth < 16 && current != null; depth++)
-        {
-            var name = current.GetNameOrNull(key);
-            if (name != null) return name;
-
-            var parent = current.GetOptional("Parent");
-            if (parent == null) return null;
-            current = reads.Resolve(parent) as PdfDictionary;
-        }
-        return null;
-    }
-
-    private static int ResolveInheritedInt(FormReads reads, PdfDictionary fieldDict, string key, int defaultValue)
-    {
-        var current = fieldDict;
-        for (int depth = 0; depth < 16 && current != null; depth++)
-        {
-            if (current.ContainsKey(key))
-                return current.GetInt(key, defaultValue);
-
-            var parent = current.GetOptional("Parent");
-            if (parent == null) return defaultValue;
-            current = reads.Resolve(parent) as PdfDictionary;
-        }
-        return defaultValue;
     }
 
     private static string? ExtractWidgetExportValue(FormReads reads, PdfDictionary widgetDict)

@@ -318,9 +318,7 @@ internal sealed class TermFieldCut : IFormFieldCut
     private bool HasFormatAction(PdfDictionary field)
     {
         // The action may be inherited from a parent field.
-        var visited = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-        for (var at = field; at != null && visited.Add(at);
-             at = _document.Resolve(at.GetOptional("Parent") ?? PdfNull.Instance) as PdfDictionary)
+        foreach (var at in FieldTree.SelfAndAbove(_document.Resolve, field))
         {
             if (_document.RedactionLedger.HadFormatAction(at)
                 || (_document.Resolve(at.GetOptional("AA") ?? PdfNull.Instance) is PdfDictionary actions

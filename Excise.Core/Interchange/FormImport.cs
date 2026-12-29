@@ -153,17 +153,9 @@ internal static class FormImport
         return index >= 0 && index < field.Widgets.Count && field.Widgets[index].ExportValue is { } state ? state : value;
     }
 
-    private static int? MaxLength(PdfDocument document, PdfField field)
-    {
-        PdfDictionary? at = field.RawDictionary;
-        for (var depth = 0; at != null && depth < 32; depth++)
-        {
-            if (at.GetOptional("MaxLen") is { } most)
-                return document.Resolve(most) is PdfInteger { Value: > 0 and <= int.MaxValue } number ? (int)number.Value : null;
-            at = at.GetOptional("Parent") is { } parent ? document.Resolve(parent) as PdfDictionary : null;
-        }
-        return null;
-    }
+    private static int? MaxLength(PdfDocument document, PdfField field) =>
+        FieldTree.Inherited(document.Resolve, field.RawDictionary, "MaxLen") is PdfInteger { Value: > 0 and <= int.MaxValue } number
+            ? (int)number.Value : null;
 
     private static string FirstLine(Exception ex) => ex is ArgumentException { ParamName: { } name }
         ? ex.Message.Replace($" (Parameter '{name}')", "", StringComparison.Ordinal)

@@ -68,8 +68,7 @@ internal sealed class FormFieldScripts
         // On the field, an ancestor, or (producers do this) its widget.
         PdfAction? Find(string trigger)
         {
-            var visited = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-            for (var at = field.RawDictionary; at != null && visited.Add(at); at = Resolve(at.GetOptional("Parent")))
+            foreach (var at in FieldTree.SelfAndAbove(document.Resolve, field.RawDictionary))
                 if (Action(at, trigger) is { } action)
                     return action;
             return field.WidgetDictionaries.Count > 0 ? Action(field.WidgetDictionaries[0], trigger) : null;

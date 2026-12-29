@@ -70,23 +70,23 @@ internal static class AcroFormFlattener
             if (targets.Count > 0) AppendFieldDrawing(document, page, targets, needsAppearances);
             RemoveWidgetAnnotations(document, page, removed);
         }
+        var emptied = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
         foreach (var field in form.Fields)
-            if (field.FieldType != PdfFieldType.Signature) EmptyValues(document, field);
+            if (field.FieldType != PdfFieldType.Signature) EmptyValues(document, field, emptied);
     }
 
     /// <summary>
     /// A tagged file's structure tree still names each widget, so the widget is saved after it is off its page.
     /// It must not keep an answer the page does not show.
     /// </summary>
-    private static void EmptyValues(PdfDocument document, PdfField field)
+    private static void EmptyValues(PdfDocument document, PdfField field, HashSet<PdfDictionary> emptied)
     {
         foreach (var part in field.WidgetDictionaries.Append(field.RawDictionary))
         {
-            var current = part;
-            for (var depth = 0; depth < 64 && current != null; depth++)
+            foreach (var holder in FieldTree.SelfAndAbove(document.Resolve, part))
             {
-                foreach (var key in new[] { "V", "DV", "RV", "AP" }) current.Remove(key);
-                current = current.ResolveDictionary(document, "Parent");
+                if (!emptied.Add(holder)) break;   // and so are the fields above it
+                foreach (var key in new[] { "V", "DV", "RV", "AP" }) holder.Remove(key);
             }
         }
     }
@@ -222,12 +222,7 @@ internal static class AcroFormFlattener
     /// <summary><c>/Q</c>: 0 left, 1 centred, 2 right. From the widget, its field or the form.</summary>
     private static int Quadding(PdfDocument document, PdfDictionary widget)
     {
-        var current = widget;
-        for (var depth = 0; depth < 64 && current != null; depth++)
-        {
-            if (current.GetOptional("Q") is { } own && document.Resolve(own).TryGetNumber(out var q)) return (int)q;
-            current = current.ResolveDictionary(document, "Parent");
-        }
+        if (FieldTree.Inherited(document.Resolve, widget, "Q") is { } own && own.TryGetNumber(out var q)) return (int)q;
         return document.Catalog.ResolveDictionary(document, "AcroForm")?.GetInt("Q", 0) ?? 0;
     }
 

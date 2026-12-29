@@ -132,7 +132,7 @@ internal sealed class SignedVersionComparer
 
         foreach (var (field, name, _) in SignedFieldDetector.Fields(_earlier))
         {
-            var type = SignedFieldDetector.TypeOf(_earlier, field);
+            var type = FieldTree.TypeOf(_earlier.Resolve, field);
             if (!field.ContainsKey("T") || !later.Remove(name, out var now)
                 || type is not ("Tx" or "Ch" or "Btn") || _rules.RefusalToFill(name) != null)
                 continue;

@@ -16,8 +16,7 @@ public static partial class CarrierTextRecovery
         // A field above its boxes can hold a script no page leads to.
         var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
         foreach (var field in doc.GetAcroForm()?.Fields ?? [])
-            for (var node = field.RawDictionary; node != null && seen.Add(node);
-                 node = doc.Resolve(node.GetOptional("Parent") ?? PdfNull.Instance) as PdfDictionary)
+            foreach (var node in FieldTree.SelfAndAbove(doc.Resolve, field.RawDictionary).TakeWhile(seen.Add))
                 index.Fields.Add((node, node.ObjectNumber ?? 0, field.PageNumber ?? 0, field.FullName));
 
         var actions = new List<CarrierText>();

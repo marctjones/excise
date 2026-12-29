@@ -482,25 +482,12 @@ public class SignatureApplicationService
     private static void MakeReadOnly(PdfDocument document, PdfDictionary field, Action<PdfObject> changed)
     {
         const int readOnly = 1;
-        var flags = InheritedFlags(document, field);
+        var flags = FieldTree.FlagsOf(document.Resolve, field);
         // A field without an object of its own cannot be added to the end of a file; the lock still covers it.
         if ((flags & readOnly) != 0 || document.FindObjectNumber(field) == null)
             return;
         field.SetInt("Ff", flags | readOnly);
         changed(field);
-    }
-
-    /// <summary><c>/Ff</c> is inheritable (Table 226): the nearest one counts.</summary>
-    private static int InheritedFlags(PdfDocument document, PdfDictionary field)
-    {
-        PdfDictionary? node = field;
-        for (var depth = 0; node != null && depth < 64; depth++)
-        {
-            if (node.ContainsKey("Ff"))
-                return node.GetInt("Ff", 0);
-            node = document.Resolve(node.GetOptional("Parent") ?? PdfNull.Instance) as PdfDictionary;
-        }
-        return 0;
     }
 
     /// <summary>
