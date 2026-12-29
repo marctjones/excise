@@ -253,8 +253,8 @@ public static partial class CarrierTextRecovery
         public bool Full => _budget.Exhausted;
 
         /// <summary>A child scan whose findings are labelled "<paramref name="label"/> &gt; …".</summary>
-        public Collector Nested(string label, int hostPage, bool deeper) =>
-            new(_found, _seen, _budget, Token, Prefix + label + " > ", deeper ? Depth + 1 : Depth, hostPage);
+        public Collector Nested(string label, int hostPage) =>
+            new(_found, _seen, _budget, Token, Prefix + label + " > ", Depth + 1, hostPage);
 
         public void Text(string carrier, string? text, int page, int obj = 0, string? location = null, PdfRectangle? area = null,
             string? visibleScope = null)

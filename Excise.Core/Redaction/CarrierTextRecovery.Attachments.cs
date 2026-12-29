@@ -136,7 +136,7 @@ public static partial class CarrierTextRecovery
 
         using (nested)
         {
-            var child = c.Nested($"{carrier}[pdf:{displayName}]", c.Prefix.Length > 0 ? c.HostPage : page, deeper: true);
+            var child = c.Nested($"{carrier}[pdf:{displayName}]", c.Prefix.Length > 0 ? c.HostPage : page);
             for (var i = 1; i <= nested.PageCount; i++)
             {
                 c.Token.ThrowIfCancellationRequested();
