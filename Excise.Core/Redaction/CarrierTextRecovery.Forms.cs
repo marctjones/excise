@@ -21,9 +21,9 @@ public static partial class CarrierTextRecovery
 
     private static void ScanAcroForm(PdfDocument doc, Collector c, InteractiveIndex index)
     {
-        var acro = doc.Resolve(doc.Catalog?.GetOptional("AcroForm") ?? PdfNull.Instance) as PdfDictionary;
+        var acro = doc.Catalog?.ResolveDictionary(doc, "AcroForm");
         var pageOf = PageIndexByDictionary(doc);
-        var dr = doc.Resolve(acro?.GetOptional("DR") ?? PdfNull.Instance) as PdfDictionary;
+        var dr = acro?.ResolveDictionary(doc, "DR");
 
         // A widget no /Fields entry reaches still carries its field's values
         // (§12.7.3.1 merged field/widget, #670), and is what a Maximum flatten
@@ -31,7 +31,7 @@ public static partial class CarrierTextRecovery
         // /Fields walk visits, and names, every widget it does reach.
         var widgets = new List<PdfObject>();
         for (var p = 1; p <= doc.PageCount; p++)
-            if (doc.Resolve(doc.GetPage(p).Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots)
+            if (doc.GetPage(p).Dictionary.ResolveArray(doc, "Annots") is { } annots)
                 foreach (var item in annots)
                     if (doc.Resolve(item) is PdfDictionary annot && FieldTree.IsBox(annot))
                         widgets.Add(item);
@@ -59,7 +59,7 @@ public static partial class CarrierTextRecovery
             c.Text("acroform /TU", ReadText(doc, node, "TU"), page, objNum, location, area);
             ReportOptions(doc, c, node, page, objNum, location, area, ownAppearance);
 
-            if (doc.Resolve(node.GetOptional("MK") ?? PdfNull.Instance) is PdfDictionary mk)
+            if (node.ResolveDictionary(doc, "MK") is { } mk)
                 foreach (var key in MkCaptionKeys)
                     c.Text($"widget /MK /{key}", ReadText(doc, mk, key), page, objNum, location, area, ownAppearance);
 
@@ -116,7 +116,7 @@ public static partial class CarrierTextRecovery
         if (doc.PageCount == 0) return "";
         var widgets = new List<PdfDictionary>();
         if (node.ContainsKey("AP") || node.GetNameOrNull("Subtype") == "Widget") widgets.Add(node);
-        if (doc.Resolve(node.GetOptional("Kids") ?? PdfNull.Instance) is PdfArray kids)
+        if (node.ResolveArray(doc, "Kids") is { } kids)
             foreach (var k in kids)
                 if (doc.Resolve(k) is PdfDictionary kid && (kid.ContainsKey("AP") || kid.GetNameOrNull("Subtype") == "Widget"))
                     widgets.Add(kid);
@@ -138,7 +138,7 @@ public static partial class CarrierTextRecovery
     /// </summary>
     private static PdfRectangle? KidsArea(PdfDocument doc, PdfDictionary node)
     {
-        if (doc.Resolve(node.GetOptional("Kids") ?? PdfNull.Instance) is not PdfArray kids) return null;
+        if (node.ResolveArray(doc, "Kids") is not { } kids) return null;
         PdfRectangle? union = null;
         foreach (var k in kids)
         {
@@ -187,7 +187,7 @@ public static partial class CarrierTextRecovery
 
     /// <summary>The page a widget lives on via <c>/P</c>, or 0 when unknown.</summary>
     private static int PageOf(PdfDocument doc, PdfDictionary node, Dictionary<PdfDictionary, int> pageOf) =>
-        doc.Resolve(node.GetOptional("P") ?? PdfNull.Instance) is PdfDictionary p && pageOf.TryGetValue(p, out var n)
+        node.ResolveDictionary(doc, "P") is { } p && pageOf.TryGetValue(p, out var n)
             ? n
             : 0;
 
@@ -199,7 +199,7 @@ public static partial class CarrierTextRecovery
         var catalog = doc.Catalog;
 
         // Document-level JavaScript name tree (§12.6.4.17 / §7.7.4).
-        if (doc.Resolve(catalog?.GetOptional("Names") ?? PdfNull.Instance) is PdfDictionary names)
+        if (catalog?.ResolveDictionary(doc, "Names") is { } names)
             foreach (var (key, value) in PdfNameTree.Enumerate(doc, names.GetOptional("JavaScript")))
             {
                 c.Token.ThrowIfCancellationRequested();
@@ -214,7 +214,7 @@ public static partial class CarrierTextRecovery
             c.Token.ThrowIfCancellationRequested();
             var page = doc.GetPage(i);
             walker.WalkAdditional(page.Dictionary.GetOptional("AA"), "page /AA", i, null, 0);
-            if (doc.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is not PdfArray annots)
+            if (page.Dictionary.ResolveArray(doc, "Annots") is not { } annots)
                 continue;
             foreach (var annotObj in annots)
             {
@@ -236,7 +236,7 @@ public static partial class CarrierTextRecovery
         }
 
         // Outline items: /A can be a URI or JavaScript action.
-        if (doc.Resolve(catalog?.GetOptional("Outlines") ?? PdfNull.Instance) is PdfDictionary outlines)
+        if (catalog?.ResolveDictionary(doc, "Outlines") is { } outlines)
         {
             var stack = new Stack<PdfObject>();
             if (outlines.GetOptional("First") is { } first) stack.Push(first);

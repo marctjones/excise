@@ -174,11 +174,11 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
 
         var rawIconRect = new PdfRectangle(
             pdfX, pdfY - PdfAnnotation.TextIconSize, pdfX + PdfAnnotation.TextIconSize, pdfY);
-        var iconRect = page != null ? ClampRectToPage(rawIconRect, page) : rawIconRect;
+        var iconRect = page != null ? AnnotationGeometry.KeepOnPage(rawIconRect, page) : rawIconRect;
 
         var rawCardRect = new PdfRectangle(
             pdfX, pdfY - DefaultStickyNoteCardHeight, pdfX + DefaultStickyNoteCardWidth, pdfY);
-        var cardRect = page != null ? ClampRectToPage(rawCardRect, page) : rawCardRect;
+        var cardRect = page != null ? AnnotationGeometry.KeepOnPage(rawCardRect, page) : rawCardRect;
 
         // A card already open is finished first: one note is typed at a time.
         CommitOpenStickyNotePopup();
@@ -261,7 +261,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         }
 
         var icon = note.Rect.Normalize();
-        return ClampRectToPage(
+        return AnnotationGeometry.KeepOnPage(
             new PdfRectangle(
                 icon.Left, icon.Top - DefaultStickyNoteCardHeight, icon.Left + DefaultStickyNoteCardWidth, icon.Top),
             page);
@@ -532,25 +532,5 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         _annotationWorkflow.MoveTextNote(pageNumber, fromIconRect, toIconRect, popupRect);
         _host.AdjustAnnotationBookkeeping(dirtyDelta);
         await _host.RefreshAfterDocumentMutationAsync();
-    }
-
-    /// <summary>
-    /// Keep a note's rect inside its page's /MediaBox by translating it (never
-    /// resizing) — used both for a freshly-placed note near a page edge and
-    /// for a drag-to-move landing point (#1794). A note wider/taller than the
-    /// page itself is left overflowing rather than shrunk: resizing on
-    /// placement would be a surprising, unrequested change to a size the user
-    /// (or the default) chose.
-    /// </summary>
-    internal static PdfRectangle ClampRectToPage(PdfRectangle rect, PdfPage page)
-    {
-        var box = page.MediaBox.Normalize();
-        var width = rect.Right - rect.Left;
-        var height = rect.Top - rect.Bottom;
-
-        var left = Math.Clamp(rect.Left, box.Left, Math.Max(box.Left, box.Right - width));
-        var bottom = Math.Clamp(rect.Bottom, box.Bottom, Math.Max(box.Bottom, box.Top - height));
-
-        return new PdfRectangle(left, bottom, left + width, bottom + height);
     }
 }

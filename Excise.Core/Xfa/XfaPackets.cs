@@ -93,7 +93,7 @@ internal sealed class XfaPackets
     /// </summary>
     internal static List<PdfStream>? ReadPacketStreams(PdfDocument document)
     {
-        if (document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is not PdfDictionary acroForm
+        if (document.Catalog.ResolveDictionary(document, "AcroForm") is not { } acroForm
             || acroForm.GetOptional("XFA") is not { } xfa)
             return null;
 

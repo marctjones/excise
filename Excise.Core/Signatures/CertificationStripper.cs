@@ -67,7 +67,7 @@ internal static class CertificationStripper
 
     /// <summary>True when the catalog's <c>/Perms</c> names a DocMDP or UR3 signature.</summary>
     internal static bool HasCertification(PdfDocument document)
-        => document.Resolve(document.Catalog.GetOptional("Perms") ?? PdfNull.Instance) is PdfDictionary perms
+        => document.Catalog.ResolveDictionary(document, "Perms") is { } perms
            && CertificationKeys.Any(perms.ContainsKey);
 
     /// <summary>
@@ -160,7 +160,7 @@ internal static class CertificationStripper
         if (docMdp && catalog.Remove("Legal"))
             removed.Add("/Legal: the legal attestation that accompanies a certification signature (§12.8.7)");
 
-        if (document.Resolve(catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary acroForm
+        if (catalog.ResolveDictionary(document, "AcroForm") is { } acroForm
             && document.Resolve(acroForm.GetOptional("SigFlags") ?? PdfNull.Instance) is PdfInteger flags
             && ((int)flags.Value & AppendOnly) != 0
             && !SignedFieldDetector.HasSignedField(document))
@@ -224,7 +224,7 @@ internal static class CertificationStripper
     /// <summary>A field that holds a value: it has <c>/FT</c> (its own or inherited) and no kid that is a field.</summary>
     private static bool IsTerminalField(PdfDocument document, PdfDictionary field)
     {
-        if (document.Resolve(field.GetOptional("Kids") ?? PdfNull.Instance) is PdfArray kids
+        if (field.ResolveArray(document, "Kids") is { } kids
             && kids.Any(k => document.Resolve(k) is PdfDictionary kid && kid.ContainsKey("T")))
         {
             return false;
@@ -243,7 +243,7 @@ internal static class CertificationStripper
         {
             owner = parent;
         }
-        else if (document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary acroForm)
+        else if (document.Catalog.ResolveDictionary(document, "AcroForm") is { } acroForm)
         {
             owner = acroForm;
         }
@@ -258,11 +258,11 @@ internal static class CertificationStripper
         // A non-terminal parent left with no kids is a field that holds nothing; take it out too,
         // walking up, so no empty namesake of a generated subform field stays in the tree.
         while (parent != null
-            && document.Resolve(parent.GetOptional("Kids") ?? PdfNull.Instance) is PdfArray { Count: 0 }
+            && parent.ResolveArray(document, "Kids") is { Count: 0 }
             && !parent.ContainsKey("FT") && !parent.ContainsKey("V"))
         {
-            var grandparent = document.Resolve(parent.GetOptional("Parent") ?? PdfNull.Instance) as PdfDictionary;
-            var acroForm = document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) as PdfDictionary;
+            var grandparent = parent.ResolveDictionary(document, "Parent");
+            var acroForm = document.Catalog.ResolveDictionary(document, "AcroForm");
             var holder = grandparent ?? acroForm;
             if (holder == null || !RemoveFrom(document, holder, grandparent != null ? "Kids" : "Fields", parent))
                 break;

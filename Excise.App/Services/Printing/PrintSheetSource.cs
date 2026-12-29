@@ -95,8 +95,6 @@ internal sealed class PrintSheetSource
 
     public int SheetCount => _sheets.Count;
 
-    public int PageIndexOf(int sheet) => _sheets[sheet];
-
     /// <summary>
     /// The <c>PageSettings.Landscape</c> value for <paramref name="sheet"/>
     /// given the paper's portrait size, or null to keep the dialog's choice.

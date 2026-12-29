@@ -26,9 +26,9 @@ internal static class NameTreeKeyCarrierScrubber
     /// </remarks>
     internal static bool ScrubNameTreeKeys(PdfDocument document, CarrierScrub scrub)
     {
-        var names = document.Resolve(document.Catalog.GetOptional("Names") ?? PdfNull.Instance) as PdfDictionary;
-        var legacy = document.Resolve(document.Catalog.GetOptional("Dests") ?? PdfNull.Instance) as PdfDictionary;
-        var destTree = document.Resolve(names?.GetOptional("Dests") ?? PdfNull.Instance) as PdfDictionary;
+        var names = document.Catalog.ResolveDictionary(document, "Names");
+        var legacy = document.Catalog.ResolveDictionary(document, "Dests");
+        var destTree = names?.ResolveDictionary(document, "Dests");
 
         // One map for both destination stores: a /Dest name is resolved against either.
         var destTaken = KeyTexts(document, destTree);
@@ -74,7 +74,7 @@ internal static class NameTreeKeyCarrierScrubber
         }
         // A /Limits bound repeats a key; a stale one can hold a key that is gone.
         var staleBound = PdfNameTree.Nodes(document, root).Any(node =>
-            document.Resolve(node.GetOptional("Limits") ?? PdfNull.Instance) is PdfArray limits
+            node.ResolveArray(document, "Limits") is { } limits
             && limits.Any(bound => document.Resolve(bound) is PdfString b && scrub.TryApply(b.Value, out _)));
         if (!renamed && !staleBound) return false;
         PdfNameTree.Rewrite(document, root, pairs);

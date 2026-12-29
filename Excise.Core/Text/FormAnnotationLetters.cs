@@ -135,7 +135,7 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor)
     private HashSet<PdfDictionary> PageWidgetSet()
     {
         var set = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-        if (_e._page.Document.Resolve(_e._page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is not PdfArray annots)
+        if (_e._page.Dictionary.ResolveArray(_e._page.Document, "Annots") is not { } annots)
             return set;
         foreach (var item in annots)
         {
@@ -208,7 +208,7 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor)
         for (var i = 0; i < widgets.Count; i++)
         {
             if (WidgetIsOnThisPage(field, i)
-                && _e._page.Document.Resolve(widgets[i].GetOptional("Rect") ?? PdfNull.Instance) is PdfArray rectArray
+                && widgets[i].ResolveArray(_e._page.Document, "Rect") is { } rectArray
                 && AppearanceMapping.TryGetNumbers(_e._page.Document, rectArray, 4, out var r))
                 return new PdfRectangle(r[0], r[1], r[2], r[3]);
         }
@@ -229,7 +229,7 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor)
         var result = new List<Letter>();
         if (ResolveNormalAppearance(widget) is not { } appearance)
             return result;
-        if (_e._page.Document.Resolve(widget.GetOptional("Rect") ?? PdfNull.Instance) is not PdfArray rectArray
+        if (widget.ResolveArray(_e._page.Document, "Rect") is not { } rectArray
             || !AppearanceMapping.TryGetNumbers(_e._page.Document, rectArray, 4, out var r)
             || !AppearanceMapping.TryFormToPage(_e._page.Document, appearance,
                 new PdfRectangle(r[0], r[1], r[2], r[3]), out var formToPage))
@@ -277,7 +277,7 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor)
     /// <summary>A widget's <c>/AP /N</c> form, by <c>/AS</c> for a state dictionary (first entry when <c>/AS</c> is absent or names none).</summary>
     private PdfStream? ResolveNormalAppearance(PdfDictionary widget)
     {
-        if (widget.GetOptional("AP") is not { } apObj || _e._page.Document.Resolve(apObj) is not PdfDictionary ap)
+        if (widget.ResolveDictionary(_e._page.Document, "AP") is not { } ap)
             return null;
         if (ap.GetOptional("N") is not { } nObj)
             return null;
@@ -334,7 +334,7 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor)
     private bool AppearanceReadsChoiceDisplay(PdfField field, List<Letter> drawn, string value)
     {
         if (field.FieldType != PdfFieldType.Choice || drawn.Count == 0) return false;
-        if (_e._page.Document.Resolve(field.RawDictionary.GetOptional("Opt") ?? PdfNull.Instance) is not PdfArray opt)
+        if (field.RawDictionary.ResolveArray(_e._page.Document, "Opt") is not { } opt)
             return false;
         foreach (var item in opt)
         {
@@ -374,8 +374,7 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor)
     /// </remarks>
     private string ExtractWidgetAppearanceText(PdfDictionary widgetDict)
     {
-        var apObj = widgetDict.GetOptional("AP");
-        if (apObj == null || _e._page.Document.Resolve(apObj) is not PdfDictionary ap)
+        if (widgetDict.ResolveDictionary(_e._page.Document, "AP") is not { } ap)
             return string.Empty;
 
         var nObj = ap.GetOptional("N");

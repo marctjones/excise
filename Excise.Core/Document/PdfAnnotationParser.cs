@@ -27,9 +27,8 @@ internal static class PdfAnnotationParser
         PdfDictionary pageDict,
         System.Func<System.Collections.Generic.Dictionary<string, PdfObject>?>? namedDests)
     {
-        var annotsObj = pageDict.GetOptional("Annots");
-        if (annotsObj == null) return Array.Empty<PdfAnnotation>();
-        if (doc.Resolve(annotsObj) is not PdfArray annots) return Array.Empty<PdfAnnotation>();
+        if (pageDict.ResolveArray(doc, "Annots") is not { } annots)
+            return Array.Empty<PdfAnnotation>();
 
         var result = new List<PdfAnnotation>();
         foreach (var entry in annots)
@@ -51,7 +50,7 @@ internal static class PdfAnnotationParser
     internal static IReadOnlyList<(int Index, PdfAnnotation Annotation)> ParseReviewAnnotations(
         PdfDocument doc, PdfDictionary pageDict)
     {
-        if (pageDict.GetOptional("Annots") is not { } annotsObj || doc.Resolve(annotsObj) is not PdfArray annots)
+        if (pageDict.ResolveArray(doc, "Annots") is not { } annots)
             return Array.Empty<(int, PdfAnnotation)>();
 
         var result = new List<(int, PdfAnnotation)>();
@@ -71,7 +70,7 @@ internal static class PdfAnnotationParser
 
     /// <summary>The annotation's /Rect array; null when it has none, and is then no annotation (Table 166).</summary>
     private static PdfArray? RectOf(PdfDocument doc, PdfDictionary annot) =>
-        doc.Resolve(annot.GetOptional("Rect") ?? PdfNull.Instance) is PdfArray { Count: >= 4 } rect ? rect : null;
+        annot.ResolveArray(doc, "Rect") is { Count: >= 4 } rect ? rect : null;
 
     internal static PdfAnnotation? ParseOne(
         PdfDocument doc,
@@ -123,13 +122,13 @@ internal static class PdfAnnotationParser
         // Border / BorderStyle
         var (borderWidth, borderDash) = ParseBorderArray(doc, annot);
         string? borderStyle = null;
-        if (annot.GetOptional("BS") is { } bsObj && doc.Resolve(bsObj) is PdfDictionary bs)
+        if (annot.ResolveDictionary(doc, "BS") is { } bs)
         {
             borderStyle = bs.GetNameOrNull("S");
             var bsW = bs.GetOptional("W");
             if (bsW != null && TryNumber(bsW, out var bsWidth))
                 borderWidth = bsWidth;
-            if (bs.GetOptional("D") is { } bsDObj && doc.Resolve(bsDObj) is PdfArray bsD)
+            if (bs.ResolveArray(doc, "D") is { } bsD)
                 borderDash = ToNumberList(bsD);
         }
 
@@ -163,7 +162,7 @@ internal static class PdfAnnotationParser
             annot,
             popupRect)
         {
-            IsReply = annot.GetOptional("IRT") is { } irt && doc.Resolve(irt) is PdfDictionary
+            IsReply = annot.ResolveDictionary(doc, "IRT") is not null
                 && annot.GetNameOrNull("RT") != "Group",
         };
     }
@@ -311,9 +310,8 @@ internal static class PdfAnnotationParser
     private static (double R, double G, double B)? ParseColorKey(
         PdfDocument doc, PdfDictionary annot, string key)
     {
-        var cObj = annot.GetOptional(key);
-        if (cObj == null) return null;
-        if (doc.Resolve(cObj) is not PdfArray arr) return null;
+        if (annot.ResolveArray(doc, key) is not { } arr)
+            return null;
 
         return arr.Count switch
         {
@@ -329,9 +327,8 @@ internal static class PdfAnnotationParser
 
     internal static IReadOnlyList<PdfRectangle>? ParseQuadPoints(PdfDocument doc, PdfDictionary annot)
     {
-        var qpObj = annot.GetOptional("QuadPoints");
-        if (qpObj == null) return null;
-        if (doc.Resolve(qpObj) is not PdfArray arr) return null;
+        if (annot.ResolveArray(doc, "QuadPoints") is not { } arr)
+            return null;
         if (arr.Count < 8 || arr.Count % 8 != 0) return null;
 
         var rects = new List<PdfRectangle>(arr.Count / 8);

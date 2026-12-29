@@ -64,7 +64,7 @@ public static partial class CarrierTextRecovery
             c.Text($"{carrier} /F", f, page, fsObj);
         c.Text($"{carrier} /Desc", ReadText(doc, fs, "Desc"), page, fsObj, displayName);
 
-        var hasEmbeddedStream = doc.Resolve(fs.GetOptional("EF") ?? PdfNull.Instance) is PdfDictionary;
+        var hasEmbeddedStream = fs.ResolveDictionary(doc, "EF") is not null;
         if (file.Bytes is null)
         {
             if (hasEmbeddedStream)

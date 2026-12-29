@@ -40,7 +40,7 @@ public static partial class CarrierTextRecovery
         Guarded(collector, "document details", () => ScanInfo(doc, collector));
         Guarded(collector, "XMP", () =>
         {
-            if (doc.Resolve(doc.Catalog.GetOptional("Metadata") ?? PdfNull.Instance) is PdfStream packet
+            if (doc.Catalog.ResolveStream(doc, "Metadata") is { } packet
                 && SafeDecoded(packet) is { Length: > 0 } bytes
                 && XfaXmlCarrier.TryLoadXml(bytes, out var xmp, out _) && xmp.Root is { } root)
                 ReportXmpProperties(root, collector, packet.ObjectNumber ?? 0, "XMP");

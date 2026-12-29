@@ -1,4 +1,5 @@
 using System.Linq;
+using Excise.Core.Document;
 using Excise.Core.Content;
 using Excise.Core.Primitives;
 
@@ -39,10 +40,10 @@ internal sealed class NestedTextCarrierProbe(TextExtractor extractor)
         _lastShowFont = font;
         _e._reach.ShowFontIsType3 = font.GetNameOrNull("Subtype") == "Type3";
         if (!_e._reach.ShowFontIsType3 || !_type3FontsSeen.Add(font)) return;
-        if (_e._page.Document.Resolve(font.GetOptional("CharProcs") ?? PdfNull.Instance) is not PdfDictionary procs)
+        if (font.ResolveDictionary(_e._page.Document, "CharProcs") is not { } procs)
             return;
         // §9.6.5: a glyph procedure's resources are the font's /Resources.
-        var fontResources = _e._page.Document.Resolve(font.GetOptional("Resources") ?? PdfNull.Instance) as PdfDictionary;
+        var fontResources = font.ResolveDictionary(_e._page.Document, "Resources");
         foreach (var value in procs.Values)
             if (_e._page.Document.Resolve(value) is PdfStream proc)
             {

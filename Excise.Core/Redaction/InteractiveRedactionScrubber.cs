@@ -173,11 +173,7 @@ internal static class InteractiveRedactionScrubber
         OrphanCandidates orphans,
         HashSet<PdfDictionary> removedAnnots)
     {
-        var annotsObj = page.Dictionary.GetOptional("Annots");
-        if (annotsObj == null)
-            return 0;
-
-        if (page.Document.Resolve(annotsObj) is not PdfArray annots)
+        if (page.Dictionary.ResolveArray(page.Document, "Annots") is not { } annots)
             return 0;
 
         var removed = 0;
@@ -217,7 +213,7 @@ internal static class InteractiveRedactionScrubber
             {
                 if (page.Document.Resolve(annots[i]) is PdfDictionary popup
                     && popup.GetNameOrNull("Subtype") == "Popup"
-                    && page.Document.Resolve(popup.GetOptional("Parent") ?? PdfNull.Instance) is PdfDictionary parent
+                    && popup.ResolveDictionary(page.Document, "Parent") is { } parent
                     && removedAnnots.Contains(parent))
                 {
                     orphans.Watch(annots[i]);

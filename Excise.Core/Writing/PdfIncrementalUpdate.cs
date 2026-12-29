@@ -243,7 +243,7 @@ internal sealed class PdfIncrementalUpdate : IDisposable
         var trailer = new PdfDictionary();
         foreach (var (key, value) in Document.Trailer)
             trailer[key] = value;
-        if (Document.Resolve(Document.Trailer.GetOptional("ID") ?? PdfNull.Instance) is PdfArray { Count: > 0 } id
+        if (Document.Trailer.ResolveArray(Document, "ID") is { Count: > 0 } id
             && Document.Resolve(id[0]) is PdfString original)
             trailer["ID"] = new PdfArray(original);
         else

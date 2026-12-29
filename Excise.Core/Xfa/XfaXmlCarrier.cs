@@ -147,8 +147,7 @@ internal static class XfaXmlCarrier
         acroForm = null!;
         xfa = null!;
 
-        if (document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance)
-            is not PdfDictionary resolvedAcroForm)
+        if (document.Catalog.ResolveDictionary(document, "AcroForm") is not { } resolvedAcroForm)
         {
             return false;
         }

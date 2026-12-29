@@ -162,9 +162,9 @@ internal static class FormFieldScrubber
     /// </summary>
     private static bool HasNormalAppearance(PdfDocument document, PdfDictionary widget)
     {
-        if (document.Resolve(widget.GetOptional("AP") ?? PdfNull.Instance) is not PdfDictionary ap)
+        if (widget.ResolveDictionary(document, "AP") is not { } ap)
             return false;
-        return document.Resolve(ap.GetOptional("N") ?? PdfNull.Instance) is PdfDictionary;
+        return ap.ResolveDictionary(document, "N") is not null;
     }
 
     private static void RecordUnreadableFormFields(PdfPage page, Exception ex)

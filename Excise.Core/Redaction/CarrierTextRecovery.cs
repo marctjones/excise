@@ -405,7 +405,7 @@ public static partial class CarrierTextRecovery
 
     private static void ScanStructureTree(PdfDocument doc, Collector c)
     {
-        if (doc.Resolve(doc.Catalog?.GetOptional("StructTreeRoot") ?? PdfNull.Instance) is not PdfDictionary root)
+        if (doc.Catalog?.ResolveDictionary(doc, "StructTreeRoot") is not { } root)
             return;
 
         var stack = new Stack<PdfObject>();
@@ -564,7 +564,7 @@ public static partial class CarrierTextRecovery
         {
             c.Token.ThrowIfCancellationRequested();
             var page = doc.GetPage(i);
-            if (doc.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is not PdfArray annots)
+            if (page.Dictionary.ResolveArray(doc, "Annots") is not { } annots)
                 continue;
             foreach (var annotObj in annots)
             {
@@ -589,12 +589,12 @@ public static partial class CarrierTextRecovery
 
     /// <summary>The address a link opens, or null when it does something else.</summary>
     private static string? LinkAddress(PdfDocument doc, PdfDictionary annot) =>
-        doc.Resolve(annot.GetOptional("A") ?? PdfNull.Instance) is PdfDictionary action ? ReadText(doc, action, "URI") : null;
+        annot.ResolveDictionary(doc, "A") is { } action ? ReadText(doc, action, "URI") : null;
 
     /// <summary>An annotation's normalised /Rect, or null.</summary>
     private static PdfRectangle? RectOf(PdfDocument doc, PdfDictionary annot)
     {
-        if (doc.Resolve(annot.GetOptional("Rect") ?? PdfNull.Instance) is not PdfArray r || r.Count < 4) return null;
+        if (annot.ResolveArray(doc, "Rect") is not { } r || r.Count < 4) return null;
         var v = new double[4];
         for (var k = 0; k < 4; k++)
             if (!doc.Resolve(r[k]).TryGetNumber(out v[k])) return null;
@@ -602,8 +602,8 @@ public static partial class CarrierTextRecovery
     }
 
     private static PdfDictionary? AcroFormDefaultResources(PdfDocument doc) =>
-        doc.Resolve(doc.Catalog?.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary acro
-            ? doc.Resolve(acro.GetOptional("DR") ?? PdfNull.Instance) as PdfDictionary
+        doc.Catalog?.ResolveDictionary(doc, "AcroForm") is { } acro
+            ? acro.ResolveDictionary(doc, "DR")
             : null;
 
     /// <summary>
@@ -644,7 +644,7 @@ public static partial class CarrierTextRecovery
     {
         var content = SafeDecoded(stream);
         if (content is null || content.Length == 0) return null;
-        var resources = doc.Resolve(stream.GetOptional("Resources") ?? PdfNull.Instance) as PdfDictionary
+        var resources = stream.ResolveDictionary(doc, "Resources")
                         ?? fallbackResources;
         var letters = new TextExtractor(page) { IncludeFormFieldValues = false }
             .ExtractLettersFrom(content, resources, ct);

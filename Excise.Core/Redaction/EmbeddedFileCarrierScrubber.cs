@@ -27,8 +27,8 @@ internal static class EmbeddedFileCarrierScrubber
     {
         var files = document.GetEmbeddedFiles();
         if (files.Count == 0) return false;
-        var tree = document.Resolve(document.Catalog?.GetOptional("Names") ?? PdfNull.Instance) is PdfDictionary names
-            ? document.Resolve(names.GetOptional("EmbeddedFiles") ?? PdfNull.Instance) as PdfDictionary
+        var tree = document.Catalog?.ResolveDictionary(document, "Names") is { } names
+            ? names.ResolveDictionary(document, "EmbeddedFiles")
             : null;
 
         var remove = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
@@ -85,7 +85,7 @@ internal static class EmbeddedFileCarrierScrubber
     // attachment can't be partially scrubbed.
     internal static bool FilterAnnotationFileAttachments(PdfDocument document, PdfDictionary pageDict, HashSet<PdfDictionary> remove)
     {
-        if (document.Resolve(pageDict.GetOptional("Annots") ?? PdfNull.Instance) is not PdfArray annots)
+        if (pageDict.ResolveArray(document, "Annots") is not { } annots)
             return false;
 
         var changed = false;
@@ -95,7 +95,7 @@ internal static class EmbeddedFileCarrierScrubber
                 continue;
             if (annot.GetNameOrNull("Subtype") != "FileAttachment")
                 continue;
-            if (document.Resolve(annot.GetOptional("FS") ?? PdfNull.Instance) is not PdfDictionary fs || !remove.Contains(fs))
+            if (annot.ResolveDictionary(document, "FS") is not { } fs || !remove.Contains(fs))
                 continue;
 
             annots.RemoveAt(i);
@@ -119,7 +119,7 @@ internal static class EmbeddedFileCarrierScrubber
     // Remove matching filespecs from an /AF (associated files) array (§7.7.4).
     internal static bool FilterAssociatedFiles(PdfDocument document, PdfDictionary? owner, HashSet<PdfDictionary> remove)
     {
-        if (owner == null || document.Resolve(owner.GetOptional("AF") ?? PdfNull.Instance) is not PdfArray af)
+        if (owner == null || owner.ResolveArray(document, "AF") is not { } af)
             return false;
         var kept = new PdfArray();
         var changed = false;

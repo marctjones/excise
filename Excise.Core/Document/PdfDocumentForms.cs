@@ -20,11 +20,7 @@ internal static class PdfDocumentForms
     /// </remarks>
     internal static PdfAcroForm? GetAcroForm(PdfDocument document)
     {
-        var acroFormObj = document.Catalog.GetOptional("AcroForm");
-        if (acroFormObj == null)
-            return null;
-
-        if (document.Resolve(acroFormObj) is not PdfDictionary acroFormDict)
+        if (document.Catalog.ResolveDictionary(document, "AcroForm") is not { } acroFormDict)
             return null;
 
         if (document.AcroFormMemo is { } memo && memo.IsCurrent(acroFormDict))
@@ -45,9 +41,8 @@ internal static class PdfDocumentForms
     /// </summary>
     internal static void SetAcroFormNeedAppearances(PdfDocument document)
     {
-        var acroFormObj = document.Catalog.GetOptional("AcroForm");
-        if (acroFormObj == null) return;
-        if (document.Resolve(acroFormObj) is not PdfDictionary acroFormDict) return;
+        if (document.Catalog.ResolveDictionary(document, "AcroForm") is not { } acroFormDict)
+            return;
         acroFormDict.SetBool("NeedAppearances", true);
     }
 }

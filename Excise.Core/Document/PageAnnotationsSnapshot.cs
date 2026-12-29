@@ -36,8 +36,7 @@ public sealed class PageAnnotationsSnapshot
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(annotation);
 
-        if (document.Resolve(document.GetPage(pageNumber).Dictionary.GetOptional("Annots") ?? PdfNull.Instance)
-            is not PdfArray annots)
+        if (document.GetPage(pageNumber).Dictionary.ResolveArray(document, "Annots") is not { } annots)
         {
             return null;
         }
@@ -55,8 +54,7 @@ public sealed class PageAnnotationsSnapshot
     public void Restore(PdfDocument? current)
     {
         if (current != null &&
-            current.Resolve(current.GetPage(_pageNumber).Dictionary.GetOptional("Annots") ?? PdfNull.Instance)
-            is PdfArray annots)
+            current.GetPage(_pageNumber).Dictionary.ResolveArray(current, "Annots") is { } annots)
         {
             while (annots.Count > 0) annots.RemoveAt(annots.Count - 1);
             foreach (var entry in _entries) annots.Add(entry);

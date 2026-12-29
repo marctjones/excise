@@ -12,7 +12,7 @@ internal static class FontGlyphWidthEditor
 
 internal static (PdfDictionary, string, PdfArray)? EditWidths(PdfDocument document, FontGlyphInfo plan)
 {
-    if (document.Resolve(plan.Font.GetOptional("Widths") ?? PdfNull.Instance) is not PdfArray widths) return null;
+    if (plan.Font.ResolveArray(document, "Widths") is not { } widths) return null;
     var first = (int)plan.Font.GetNumber("FirstChar", 0);
     var drop = plan.RemovedCodes.Where(c => c >= first && c < first + widths.Count).ToHashSet();
     if (drop.Count == 0) return null;
@@ -28,7 +28,7 @@ internal static (PdfDictionary, string, PdfArray)? EditWidths(PdfDocument docume
 
 internal static (PdfDictionary, string, PdfArray)? EditW(PdfDocument document, FontGlyphInfo plan)
 {
-    if (plan.CidFont == null || document.Resolve(plan.CidFont.GetOptional("W") ?? PdfNull.Instance) is not PdfArray w)
+    if (plan.CidFont == null || plan.CidFont.ResolveArray(document, "W") is not { } w)
         return null;
     var drop = plan.RemovedCids;
     if (drop.Count == 0) return null;

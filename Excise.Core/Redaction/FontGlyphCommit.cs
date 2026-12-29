@@ -51,7 +51,7 @@ internal static class FontGlyphCommit
                 if (plan.CharProcs.IsIndirect) FontGlyphSupport.Register(document, plan.CharProcs);
                 else document.ReplaceIndirectObject((int)plan.Key, plan.Font);
             }
-            if (document.Resolve(plan.Font.GetOptional("Encoding") ?? PdfNull.Instance) is PdfDictionary encoding
+            if (plan.Font.ResolveDictionary(document, "Encoding") is { } encoding
                 && planned.DifferencesEdits.Remove(encoding, out var differences)
                 && planned.Infos.Values.Where(i => ReferenceEquals(document.Resolve(i.Font.GetOptional("Encoding") ?? PdfNull.Instance), encoding))
                     .All(i => !planned.Refused.ContainsKey(i)))

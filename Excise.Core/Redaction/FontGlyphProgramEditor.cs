@@ -144,7 +144,7 @@ internal static byte[]? EditType1Program(byte[] data, List<FontGlyphInfo> users,
 /// <summary>The descriptor's /CharSet without <paramref name="removedNames"/>.</summary>
 internal static void EditCharSet(PdfDocument document, FontGlyphInfo plan, IReadOnlyList<string> removedNames)
 {
-    if (document.Resolve(plan.Font.GetOptional("FontDescriptor") ?? PdfNull.Instance) is not PdfDictionary descriptor
+    if (plan.Font.ResolveDictionary(document, "FontDescriptor") is not { } descriptor
         || document.Resolve(descriptor.GetOptional("CharSet") ?? PdfNull.Instance) is not PdfString charSet)
         return;
     var drop = removedNames.ToHashSet(StringComparer.Ordinal);

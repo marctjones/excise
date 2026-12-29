@@ -1051,7 +1051,7 @@ internal static class XfaDynamicFill
         foreach (var page in document.Pages)
         {
             if (XfaWidgetWriter.Record(document, page) is not { } record
-                || document.Resolve(record.GetOptional(XfaWidgetWriter.WidgetsKey) ?? PdfNull.Instance) is not PdfArray listed)
+                || record.ResolveArray(document, XfaWidgetWriter.WidgetsKey) is not { } listed)
             {
                 continue;
             }
@@ -1175,7 +1175,7 @@ internal static class XfaDynamicFill
 
         private CarrierUndo(PdfDocument document)
         {
-            _acroForm = document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) as PdfDictionary;
+            _acroForm = document.Catalog.ResolveDictionary(document, "AcroForm");
             _entry = _acroForm?.GetOptional("XFA");
             var xfa = _entry == null ? null : document.Resolve(_entry);
             if (xfa is PdfStream single)

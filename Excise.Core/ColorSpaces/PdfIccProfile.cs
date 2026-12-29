@@ -147,7 +147,7 @@ internal sealed class PdfIccProfile
             if (UsesBlackPointCompensation(intent))
                 xyz = CompensateBlackPoint(xyz, BlackPoint, default);
             var adapted = AdaptD50ToD65(xyz.X, xyz.Y, xyz.Z);
-            color = XyzD65ToSrgb(adapted.X, adapted.Y, adapted.Z);
+            color = PdfColorConverter.XyzD65ToSrgb(adapted.X, adapted.Y, adapted.Z);
         }
 
         if (color.HasValue)
@@ -703,22 +703,6 @@ internal sealed class PdfIccProfile
              0.9555766 * x - 0.0230393 * y + 0.0631636 * z,
             -0.0282895 * x + 1.0099416 * y + 0.0210077 * z,
              0.0122982 * x - 0.0204830 * y + 1.3299098 * z);
-    }
-
-    private static (double R, double G, double B) XyzD65ToSrgb(double x, double y, double z)
-    {
-        double r = 3.2406 * x - 1.5372 * y - 0.4986 * z;
-        double g = -0.9689 * x + 1.8758 * y + 0.0415 * z;
-        double b = 0.0557 * x - 0.2040 * y + 1.0570 * z;
-        return (EncodeSrgb(r), EncodeSrgb(g), EncodeSrgb(b));
-    }
-
-    private static double EncodeSrgb(double value)
-    {
-        value = Math.Clamp(value, 0, 1);
-        return value <= 0.0031308
-            ? 12.92 * value
-            : 1.055 * Math.Pow(value, 1.0 / 2.4) - 0.055;
     }
 
     private static bool TryReadXyzTag(

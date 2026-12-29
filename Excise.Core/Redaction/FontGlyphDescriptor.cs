@@ -21,7 +21,7 @@ internal static FontGlyphInfo Describe(PdfDocument document, object key, PdfDict
     var name = font.GetNameOrNull("BaseFont") ?? "(unnamed)";
     var label = key is int n ? $"{name} ({n} 0 R)" : name;
     var info = new FontGlyphInfo { Key = key, Font = font, Label = label };
-    info.ToUnicode = document.Resolve(font.GetOptional("ToUnicode") ?? PdfNull.Instance) as PdfStream;
+    info.ToUnicode = font.ResolveStream(document, "ToUnicode");
     var subtype = font.GetNameOrNull("Subtype");
     if (key is not int)
     {
@@ -31,7 +31,7 @@ internal static FontGlyphInfo Describe(PdfDocument document, object key, PdfDict
         // One with no program, map, widths or names of its own holds nothing to remove.
         if (subtype is not ("Type1" or "TrueType") || font.ContainsKey("ToUnicode") || font.ContainsKey("Widths")
             || font.ContainsKey("FontDescriptor")
-            || document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance) is PdfDictionary)
+            || font.ResolveDictionary(document, "Encoding") is not null)
             info.Refusal = "it is a direct object inside a resource dictionary";
         return info;
     }

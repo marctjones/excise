@@ -34,7 +34,7 @@ internal static class AttachmentCarryOver
         var names = PdfAttachmentGraph.ResolveDict(target, target.Catalog.GetOptional("Names"));
         var tree = PdfAttachmentGraph.ResolveDict(target, names?.GetOptional("EmbeddedFiles"));
         var listed = PdfNameTree.Enumerate(target, tree).ToList();
-        var associated = target.Resolve(target.Catalog.GetOptional("AF") ?? PdfNull.Instance) as PdfArray ?? new PdfArray();
+        var associated = target.Catalog.ResolveArray(target, "AF") ?? new PdfArray();
 
         foreach (var file in files)
         {

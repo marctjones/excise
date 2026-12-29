@@ -89,7 +89,7 @@ internal static class XfaImage
 
     private static byte[]? FromDocument(PdfDocument document, string href)
     {
-        if (document.Resolve(document.Catalog.GetOptional("Names") ?? PdfNull.Instance) is not PdfDictionary names)
+        if (document.Catalog.ResolveDictionary(document, "Names") is not { } names)
             return null;
         foreach (var (key, value) in PdfNameTree.Enumerate(document, names.GetOptional("XFAImages")))
         {

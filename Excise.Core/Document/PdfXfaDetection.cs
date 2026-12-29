@@ -55,8 +55,7 @@ public static class PdfXfaDetection
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        if (document.Catalog.GetOptional("AcroForm") is not { } acroFormObj
-            || document.Resolve(acroFormObj) is not PdfDictionary acroForm)
+        if (document.Catalog.ResolveDictionary(document, "AcroForm") is not { } acroForm)
         {
             return PdfXfaFormKind.None;
         }

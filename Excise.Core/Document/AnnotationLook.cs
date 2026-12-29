@@ -208,7 +208,7 @@ internal sealed record AnnotationLook(PdfRectangle Rect, PdfStream Form, string?
     private static IEnumerable<MarkedLine> MarkedLines(PdfDocument document, PdfAnnotation markup)
     {
         if (markup.QuadPoints is not { Count: > 0 } boxes
-            || document.Resolve(markup.RawDictionary.GetOptional("QuadPoints") ?? PdfNull.Instance) is not PdfArray points)
+            || markup.RawDictionary.ResolveArray(document, "QuadPoints") is not { } points)
             return [new MarkedLine(markup.Rect.Normalize())];
         return boxes.Select((box, i) =>
         {
@@ -255,7 +255,7 @@ internal sealed record AnnotationLook(PdfRectangle Rect, PdfStream Form, string?
     private static string StandardFont(PdfDocument document, string name)
     {
         PdfDictionary? In(PdfDictionary? from, string key) =>
-            from?.GetOptional(key) is { } value ? document.Resolve(value) as PdfDictionary : null;
+            from?.ResolveDictionary(document, key);
         var font = In(In(In(In(document.Catalog, "AcroForm"), "DR"), "Font"), name)?.GetNameOrNull("BaseFont") ?? name;
         bool Has(params string[] parts) => parts.Any(p => font.Contains(p, StringComparison.OrdinalIgnoreCase));
         return Has("Cour", "CoBo", "CoOb", "CoBI") ? PdfFont.StandardFonts.Courier

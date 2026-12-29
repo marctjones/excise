@@ -29,7 +29,7 @@ public static partial class CarrierTextRecovery
     /// </remarks>
     private static void ScanXfa(PdfDocument doc, Collector c)
     {
-        if (doc.Resolve(doc.Catalog?.GetOptional("AcroForm") ?? PdfNull.Instance) is not PdfDictionary acro
+        if (doc.Catalog?.ResolveDictionary(doc, "AcroForm") is not { } acro
             || acro.GetOptional("XFA") is not { } xfa)
             return;
 

@@ -1,3 +1,4 @@
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Document;
@@ -395,10 +396,8 @@ public static class AcroFormAuthoring
         {
             if (value == null || value == "Off")
                 return true;
-            return widget.GetOptional("AP") is { } apObj
-                && document.Resolve(apObj) is PdfDictionary ap
-                && ap.GetOptional("N") is { } normalObj
-                && document.Resolve(normalObj) is PdfDictionary states
+            return widget.ResolveDictionary(document, "AP") is { } ap
+                && ap.ResolveDictionary(document, "N") is { } states
                 && states.ContainsKey(value);
         }
 
@@ -522,7 +521,7 @@ public static class AcroFormAuthoring
     private static bool TryReadRect(PdfDocument document, PdfDictionary widget, out PdfRectangle rect)
     {
         rect = default!;
-        if (widget.GetOptional("Rect") is not { } rectObj || document.Resolve(rectObj) is not PdfArray array || array.Count < 4)
+        if (widget.ResolveArray(document, "Rect") is not { } array || array.Count < 4)
             return false;
 
         var values = new double[4];
@@ -597,8 +596,7 @@ public static class AcroFormAuthoring
         var removed = false;
         for (var pageNumber = 1; pageNumber <= document.PageCount; pageNumber++)
         {
-            if (document.Resolve(document.GetPage(pageNumber).Dictionary.GetOptional("Annots") ?? PdfNull.Instance)
-                is not PdfArray annots) continue;
+            if (document.GetPage(pageNumber).Dictionary.ResolveArray(document, "Annots") is not { } annots) continue;
             for (var i = annots.Count - 1; i >= 0; i--)
             {
                 if (document.Resolve(annots[i]) is PdfDictionary d && targets.Contains(d))
@@ -832,11 +830,7 @@ public static class AcroFormAuthoring
         var fonts = EnsureDrFonts(document, EnsureAcroForm(document));
         if (fonts.ContainsKey("Helv")) return;
 
-        var helv = new PdfDictionary();
-        helv.SetName("Type", "Font");
-        helv.SetName("Subtype", "Type1");
-        helv.SetName("BaseFont", "Helvetica");
-        helv.SetName("Encoding", "WinAnsiEncoding");
+        var helv = PdfFont.Helvetica(1).CreateFontDictionary();
         PdfAUpkeep.FontAdded(document, helv);
         fonts["Helv"] = helv;
     }

@@ -149,30 +149,6 @@ internal sealed class AnnotationWorkflowService
     }
 
     /// <summary>
-    /// Drag-to-move a note's CARD (#1797), not the note itself: repositions
-    /// only the linked <c>/Popup</c>'s <c>/Rect</c>. <paramref name="iconRect"/>
-    /// identifies the note by its own, never-moving <c>/Rect</c> — the same
-    /// identity <see cref="UpdateTextNote"/> uses
-    /// — so a drag can never accidentally match the wrong note just because
-    /// its card happened to be dragged near another one's.
-    /// </summary>
-    /// <param name="pageNumber">1-based page the note lives on.</param>
-    /// <param name="iconRect">The note's own /Rect — its identity, unaffected by this call.</param>
-    /// <param name="newPopupRect">The card's new position/size.</param>
-    internal PdfAnnotation MoveTextNotePopup(int pageNumber, PdfRectangle iconRect, PdfRectangle newPopupRect)
-    {
-        var saveDocument = GetLoadedDocument();
-        var saveAnnotation = FindTextAnnotationAt(saveDocument, pageNumber, iconRect)
-            ?? throw new InvalidOperationException(
-                $"No sticky note found at the given rect on page {pageNumber}.");
-
-        var moved = saveDocument.MoveTextAnnotationPopup(saveAnnotation, newPopupRect);
-
-        _logger.LogInformation("Moved sticky note's card on page {PageNumber}", pageNumber);
-        return moved;
-    }
-
-    /// <summary>
     /// Gives a note's card a new rectangle (#1647), with a <c>/Popup</c> to keep it in when the
     /// note has none. Null takes that <c>/Popup</c> away again, for undo.
     /// </summary>

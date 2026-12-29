@@ -13,8 +13,8 @@ internal static string? SharedCarrierRefusal(List<FontGlyphInfo> users, bool use
 
 internal static PdfStream? CidSetOf(PdfDocument document, FontGlyphInfo font) =>
     font.CidFont != null
-    && document.Resolve(font.CidFont.GetOptional("FontDescriptor") ?? PdfNull.Instance) is PdfDictionary descriptor
-        ? document.Resolve(descriptor.GetOptional("CIDSet") ?? PdfNull.Instance) as PdfStream
+    && font.CidFont.ResolveDictionary(document, "FontDescriptor") is { } descriptor
+        ? descriptor.ResolveStream(document, "CIDSet")
         : null;
 
 internal static void RefuseUsers(List<FontGlyphInfo> users, List<FontGlyphInfo> plans, Dictionary<FontGlyphInfo, string> refused, string why)
@@ -59,7 +59,7 @@ internal static bool Decoded(PdfStream stream, out byte[] data)
 internal static readonly string[] FontFileKeys = { "FontFile", "FontFile2", "FontFile3" };
 
 internal static bool HasOtherProgram(PdfDocument document, PdfDictionary descriptor) =>
-    FontFileKeys.Any(k => document.Resolve(descriptor.GetOptional(k) ?? PdfNull.Instance) is PdfStream);
+    FontFileKeys.Any(k => descriptor.ResolveStream(document, k) is not null);
 
 
 internal static int? IntOf(PdfDocument document, PdfDictionary dict, string key) =>

@@ -410,8 +410,8 @@ public class TextExtractor
             case "gs":
                 if (operands.Count >= 1 && operands[0] is PdfName gsName &&
                     walker.ResolveResource("ExtGState", gsName.Value) is PdfDictionary gs &&
-                    _page.Document.Resolve(gs.GetOptional("SMask") ?? PdfNull.Instance) is PdfDictionary smask &&
-                    _page.Document.Resolve(smask.GetOptional("G") ?? PdfNull.Instance) is PdfStream group)
+                    gs.ResolveDictionary(_page.Document, "SMask") is { } smask &&
+                    smask.ResolveStream(_page.Document, "G") is { } group)
                 {
                     _nested.Note(group, "soft-mask group", null, walker);
                     _reach.NoteSoftMaskGroup(group, walker);
@@ -574,10 +574,7 @@ public class TextExtractor
 
         foreach (var resources in walker.ActiveResources)
         {
-            var propertiesObj = resources.GetOptional("Properties");
-            if (propertiesObj == null)
-                continue;
-            if (_page.Document.Resolve(propertiesObj) is not PdfDictionary properties)
+            if (resources.ResolveDictionary(_page.Document, "Properties") is not { } properties)
                 continue;
             var propObj = properties.GetOptional(propertyName.Value);
             if (propObj == null)
@@ -622,11 +619,7 @@ public class TextExtractor
 
         foreach (var resources in walker.ActiveResources)
         {
-            var propertiesObj = resources.GetOptional("Properties");
-            if (propertiesObj == null)
-                continue;
-
-            if (_page.Document.Resolve(propertiesObj) is not PdfDictionary properties)
+            if (resources.ResolveDictionary(_page.Document, "Properties") is not { } properties)
                 continue;
 
             var propertyObj = properties.GetOptional(propertyName.Value);

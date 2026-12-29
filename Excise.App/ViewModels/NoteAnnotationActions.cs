@@ -116,6 +116,6 @@ internal sealed class NoteAnnotationActions
         var top = page.MediaBox.Normalize().Top - 48;
         var rect = new PdfRectangle(
             left, top - DefaultStickyNoteHeight, left + DefaultStickyNoteWidth, top).Normalize();
-        return StickyNoteActions.ClampRectToPage(rect, page);
+        return AnnotationGeometry.KeepOnPage(rect, page);
     }
 }

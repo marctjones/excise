@@ -466,9 +466,8 @@ internal sealed partial class ContentStreamWalker
 
         PdfObject? Lookup(PdfDictionary resources)
         {
-            var categoryObj = resources.GetOptional(category);
-            if (categoryObj == null) return null;
-            if (_page.Document.Resolve(categoryObj) is not PdfDictionary entries) return null;
+            if (resources.ResolveDictionary(_page.Document, category) is not { } entries)
+                return null;
             var entry = entries.GetOptional(name);
             return entry == null ? null : _page.Document.Resolve(entry);
         }
@@ -511,12 +510,6 @@ internal sealed partial class ContentStreamWalker
 
     /// <summary>Current text matrix (§9.4.2).</summary>
     public ContentTransform Tm => new(_tm_a, _tm_b, _tm_c, _tm_d, _tm_e, _tm_f);
-
-    /// <summary>
-    /// Translation of the text line matrix (§9.4.2). Its linear part always equals
-    /// <see cref="Tm"/>'s: only <c>Tm</c> sets it, and <c>Td</c>/<c>T*</c> move the origin.
-    /// </summary>
-    internal (double E, double F) TextLineOrigin => (_tlm_e, _tlm_f);
 
     /// <summary>
     /// The §9.3 text state parameters (Table 103) as the walk leaves them: font size (Tf, or an

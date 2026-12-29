@@ -10,10 +10,10 @@ internal static class FontGlyphType1Descriptor
 {
     internal static void Describe(PdfDocument document, PdfDictionary font, FontGlyphInfo info, string subtype)
     {
-        var descriptor = document.Resolve(font.GetOptional("FontDescriptor") ?? PdfNull.Instance) as PdfDictionary;
+        var descriptor = font.ResolveDictionary(document, "FontDescriptor");
         if (descriptor == null) return;
-        var fontFile = document.Resolve(descriptor.GetOptional("FontFile") ?? PdfNull.Instance) as PdfStream;
-        if (fontFile == null && document.Resolve(descriptor.GetOptional("FontFile3") ?? PdfNull.Instance) is PdfStream fontFile3
+        var fontFile = descriptor.ResolveStream(document, "FontFile");
+        if (fontFile == null && descriptor.ResolveStream(document, "FontFile3") is { } fontFile3
             && fontFile3.GetNameOrNull("Subtype") == "Type1C")
         {
             fontFile = fontFile3;

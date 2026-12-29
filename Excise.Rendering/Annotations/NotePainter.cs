@@ -138,7 +138,7 @@ internal sealed class NotePainter
 
     private SKColor PopupWindowColor(PdfDictionary parent)
     {
-        if (parent.GetOptional("C") is { } colour && _document.Resolve(colour) is PdfArray { Count: 3 } c)
+        if (parent.ResolveArray(_document, "C") is { Count: 3 } c)
         {
             static double At(PdfArray a, int i) => a[i] switch
             {

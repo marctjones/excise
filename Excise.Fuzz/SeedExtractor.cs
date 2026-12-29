@@ -49,7 +49,7 @@ internal static class SeedExtractor
                 if (obj is not PdfDictionary dict) return;
                 foreach (var key in new[] { "FontFile", "FontFile2", "FontFile3", "ToUnicode", "Encoding" })
                 {
-                    if (dict.GetOptional(key) is { } value && doc.Resolve(value) is PdfStream program)
+                    if (dict.ResolveStream(doc, key) is { } program)
                         Write("font", program.DecodedData, 128 * 1024);
                 }
             }
@@ -86,8 +86,8 @@ internal static class SeedExtractor
         {
             if (image.GetOptional(key) is not { } raw) continue;
             var value = doc.Resolve(raw);
-            if (key == "DecodeParms" && value is PdfDictionary parms && parms.GetOptional("JBIG2Globals") is { } g
-                && doc.Resolve(g) is PdfStream globalStream)
+            if (key == "DecodeParms" && value is PdfDictionary parms
+                && parms.ResolveStream(doc, "JBIG2Globals") is { } globalStream)
             {
                 // The payload form holds one stream; global segments decode the same in front of it.
                 globals = globalStream.DecodedData;

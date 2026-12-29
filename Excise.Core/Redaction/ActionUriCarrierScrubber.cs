@@ -81,7 +81,7 @@ internal static class ActionUriCarrierScrubber
             var page = document.GetPage(i);
             changed |= ScrubAdditionalActions(document, page.Dictionary.GetOptional("AA"), scrub);
 
-            if (document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots)
+            if (page.Dictionary.ResolveArray(document, "Annots") is { } annots)
                 foreach (var annotObj in annots)
                     if (document.Resolve(annotObj) is PdfDictionary annot)
                     {

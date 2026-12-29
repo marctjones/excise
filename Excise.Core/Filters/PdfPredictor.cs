@@ -262,7 +262,7 @@ internal static class PdfPredictor
     /// <summary>A predictor row wider than this is left to the array path (a hostile /Columns).</summary>
     private const int MaxStreamRowBytes = 64 * 1024 * 1024;
 
-    private sealed class PredictorDecodeStream : Stream
+    private sealed class PredictorDecodeStream : ReadOnceStream
     {
         private readonly Stream _inner;
         private readonly PredictorKind _kind;
@@ -291,8 +291,6 @@ internal static class PdfPredictor
             _prevRow = kind == PredictorKind.Png ? new byte[rowBytes] : Array.Empty<byte>();
         }
 
-        public override int Read(byte[] buffer, int offset, int count)
-            => Read(buffer.AsSpan(offset, count));
 
         public override int Read(Span<byte> buffer)
         {
@@ -369,14 +367,5 @@ internal static class PdfPredictor
             base.Dispose(disposing);
         }
 
-        public override bool CanRead => true;
-        public override bool CanSeek => false;
-        public override bool CanWrite => false;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-        public override void Flush() { }
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 }

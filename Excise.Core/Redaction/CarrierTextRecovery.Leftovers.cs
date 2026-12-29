@@ -274,7 +274,7 @@ public static partial class CarrierTextRecovery
             var page = doc.GetPage(i);
             ReportPieceInfo(doc, c, page.Dictionary, i, "page");
             if (page.Resources is { } resources
-                && doc.Resolve(resources.GetOptional("XObject") ?? PdfNull.Instance) is PdfDictionary xobjects)
+                && resources.ResolveDictionary(doc, "XObject") is { } xobjects)
             {
                 foreach (var (name, value) in xobjects)
                     if (doc.Resolve(value) is PdfDictionary form)

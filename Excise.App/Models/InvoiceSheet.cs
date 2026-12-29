@@ -13,10 +13,7 @@ internal sealed record InvoiceSection(string Title, IReadOnlyList<InvoiceRow> Ro
 /// <param name="Details">The address, tax numbers and contact, a line each.</param>
 internal sealed record InvoicePartyText(string Role, string Name, string Details);
 
-internal sealed record InvoiceLineRow(string Id, string Name, string Description, string Quantity, string UnitPrice, string Tax, string Total)
-{
-    public bool HasDescription => Description.Length > 0;
-}
+internal sealed record InvoiceLineRow(string Id, string Name, string Description, string Quantity, string UnitPrice, string Tax, string Total);
 
 /// <summary>What the invoice view shows (#2762), in the order of a printed invoice.</summary>
 internal sealed class InvoiceSheet
@@ -91,8 +88,6 @@ internal sealed class InvoiceSheet
     public IReadOnlyList<InvoiceSection> Sections { get; }
 
     public IReadOnlyList<InvoiceLineRow> Lines { get; }
-
-    public bool HasLines => Lines.Count > 0;
 
     public string? MoreLines { get; }
 

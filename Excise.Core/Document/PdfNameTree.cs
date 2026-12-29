@@ -25,7 +25,7 @@ internal static class PdfNameTree
     {
         foreach (var node in Nodes(doc, root))
         {
-            if (doc.Resolve(node.GetOptional(leafKey) ?? PdfNull.Instance) is not PdfArray pairs) continue;
+            if (node.ResolveArray(doc, leafKey) is not { } pairs) continue;
             for (var i = 0; i + 1 < pairs.Count; i += 2)
                 yield return (pairs[i], pairs[i + 1]);
         }
@@ -64,7 +64,7 @@ internal static class PdfNameTree
             var (obj, depth) = pending.Pop();
             if (doc.Resolve(obj) is not PdfDictionary node || depth > MaxDepth || !seen.Add(node)) continue;
             yield return node;
-            if (doc.Resolve(node.GetOptional("Kids") ?? PdfNull.Instance) is PdfArray kids)
+            if (node.ResolveArray(doc, "Kids") is { } kids)
                 for (var i = kids.Count - 1; i >= 0; i--)
                     pending.Push((kids[i], depth + 1));
         }

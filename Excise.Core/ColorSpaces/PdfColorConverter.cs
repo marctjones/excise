@@ -5,6 +5,23 @@ namespace Excise.Core.ColorSpaces;
 /// </summary>
 internal static partial class PdfColorConverter
 {
+    /// <summary>XYZ relative to D65 white, to sRGB (0..1).</summary>
+    internal static (double R, double G, double B) XyzD65ToSrgb(double x, double y, double z)
+    {
+        double r = 3.2406 * x - 1.5372 * y - 0.4986 * z;
+        double g = -0.9689 * x + 1.8758 * y + 0.0415 * z;
+        double b = 0.0557 * x - 0.2040 * y + 1.0570 * z;
+        return (Encode(r), Encode(g), Encode(b));
+
+        static double Encode(double value)
+        {
+            value = Math.Clamp(value, 0, 1);
+            return value <= 0.0031308
+                ? 12.92 * value
+                : 1.055 * Math.Pow(value, 1.0 / 2.4) - 0.055;
+        }
+    }
+
     /// <summary>
     /// DeviceCMYK to sRGB (0..1). DeviceCMYK is an uncalibrated output space, so a
     /// screen renderer has to assume a press; mutool, Ghostscript and PDFium all

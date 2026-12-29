@@ -39,7 +39,7 @@ internal sealed class PdfStructTreeParser
     private PdfStructTreeParser(PdfDocument doc, PdfDictionary root)
     {
         _doc = doc;
-        if (doc.Resolve(root.GetOptional("RoleMap") ?? PdfNull.Instance) is not PdfDictionary roleMap) return;
+        if (root.ResolveDictionary(doc, "RoleMap") is not { } roleMap) return;
         foreach (var key in roleMap.Keys)
         {
             if (doc.Resolve(roleMap.GetOptional(key.Value)!) is PdfName target)
@@ -53,7 +53,7 @@ internal sealed class PdfStructTreeParser
     /// </summary>
     public static PdfStructElement? ParseStructureTree(PdfDocument doc)
     {
-        if (doc.Resolve(doc.Catalog.GetOptional("StructTreeRoot") ?? PdfNull.Instance) is not PdfDictionary root)
+        if (doc.Catalog.ResolveDictionary(doc, "StructTreeRoot") is not { } root)
             return null;
 
         var parser = new PdfStructTreeParser(doc, root);
@@ -86,7 +86,7 @@ internal sealed class PdfStructTreeParser
             {
                 if (doc.Resolve(element.GetOptional("S") ?? PdfNull.Instance) is PdfName type && parser.RoleMapped(type.Value) == "Table")
                     table = element;
-                element = doc.Resolve(element.GetOptional("P") ?? PdfNull.Instance) as PdfDictionary;
+                element = element.ResolveDictionary(doc, "P");
             }
             if (table != null && parser.ParseElement(table, parentPage: null, depth: 0) is { } parsed) tables.Add(parsed);
         }
@@ -126,7 +126,7 @@ internal sealed class PdfStructTreeParser
                         list ??= element;
                     }
                 }
-                element = doc.Resolve(element.GetOptional("P") ?? PdfNull.Instance) as PdfDictionary;
+                element = element.ResolveDictionary(doc, "P");
             }
             if (item != null) items[mcid] = new(item, Math.Max(level - 1, 0), ordered ? PlaceIn(list!, item) : null, isLabel, StartsBefore(item));
         }
@@ -180,7 +180,7 @@ internal sealed class PdfStructTreeParser
                     paragraphs[mcid] = element;
                     break;
                 }
-                element = doc.Resolve(element.GetOptional("P") ?? PdfNull.Instance) as PdfDictionary;
+                element = element.ResolveDictionary(doc, "P");
             }
         }
         return paragraphs;
@@ -193,7 +193,7 @@ internal sealed class PdfStructTreeParser
     private static (PdfStructTreeParser Parser, PdfArray Owners)? OwnersOn(PdfPage page)
     {
         var doc = page.Document;
-        return doc.Resolve(doc.Catalog.GetOptional("StructTreeRoot") ?? PdfNull.Instance) is PdfDictionary root
+        return doc.Catalog.ResolveDictionary(doc, "StructTreeRoot") is { } root
             && doc.Resolve(page.Dictionary.GetOptional("StructParents") ?? PdfNull.Instance) is PdfInteger { Value: var key }
             && doc.Resolve(PdfNumberTree.Enumerate(doc, root.GetOptional("ParentTree"))
                 .FirstOrDefault(entry => doc.Resolve(entry.Key) is PdfInteger number && number.Value == key).Value ?? PdfNull.Instance) is PdfArray owners

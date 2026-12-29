@@ -847,7 +847,7 @@ public partial class PdfPage
     {
         foreach (var node in SelfAndAncestors())
         {
-            if (node.GetOptional(key) is { } obj && _document.Resolve(obj) is PdfDictionary dict)
+            if (node.ResolveDictionary(_document, key) is { } dict)
                 return dict;
         }
         return null;

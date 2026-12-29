@@ -20,7 +20,7 @@ internal static class JavaScriptCarrierScrubber
         var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
         var stack = new Stack<PdfObject>();
 
-        var names = document.Resolve(document.Catalog?.GetOptional("Names") ?? PdfNull.Instance) as PdfDictionary;
+        var names = document.Catalog?.ResolveDictionary(document, "Names");
         if (names != null) stack.Push(names.GetOptional("JavaScript") ?? PdfNull.Instance);
         if (document.Catalog?.GetOptional("OpenAction") is { } oa) stack.Push(oa);
         if (document.Catalog?.GetOptional("AA") is { } aa) stack.Push(aa);

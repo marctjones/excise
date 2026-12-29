@@ -580,7 +580,7 @@ public static class PdfXfaLayout
             generatedWidgets.UnionWith(XfaWidgetWriter.GeneratedWidgets(document, page));
         for (int i = 0; i < pages.Count; i++)
         {
-            if (document.Resolve(pages[i].Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots
+            if (pages[i].Dictionary.ResolveArray(document, "Annots") is { } annots
                 && annots.Any(a => document.Resolve(a) is not PdfDictionary d || !generatedWidgets.Contains(d)))
             {
                 return i + 1;
@@ -605,7 +605,7 @@ public static class PdfXfaLayout
 
         // Everything a failure must put back: each page's own entries, and the field tree.
         var pageEntries = existing.Select(p => p.Dictionary.Select(kv => (kv.Key, kv.Value)).ToList()).ToList();
-        var acroForm = document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) as PdfDictionary;
+        var acroForm = document.Catalog.ResolveDictionary(document, "AcroForm");
         var fieldsEntry = acroForm?.GetOptional("Fields");
 
         var writer = new XfaPdfWriter(document, budget, report, options.ImageDecoder, options.EmitWidgets);
@@ -655,7 +655,7 @@ public static class PdfXfaLayout
     internal static bool StandIn(PdfDocument document, PdfDocument worked)
     {
         // A picture linked by name is in the document.
-        if (document.Resolve(document.Catalog.GetOptional("Names") ?? PdfNull.Instance) is PdfDictionary names && names.ContainsKey("XFAImages")
+        if (document.Catalog.ResolveDictionary(document, "Names") is { } names && names.ContainsKey("XFAImages")
             || document.Pages.Any(p => p.Reference is not { Generation: 0 }))
         {
             return false;
@@ -746,7 +746,7 @@ public static class PdfXfaLayout
         ArgumentNullException.ThrowIfNull(document);
 
         bool changed = document.Catalog.Remove("NeedsRendering");
-        if (document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is not PdfDictionary acroForm
+        if (document.Catalog.ResolveDictionary(document, "AcroForm") is not { } acroForm
             || acroForm.GetOptional("XFA") is not { } xfa)
         {
             return changed;
@@ -916,7 +916,7 @@ public static class PdfXfaLayout
            && document.Resolve(value) is PdfBoolean { Value: true };
 
     internal static bool HasXfaEntry(PdfDocument document)
-        => document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary acroForm
+        => document.Catalog.ResolveDictionary(document, "AcroForm") is { } acroForm
            && acroForm.GetOptional("XFA") != null;
 
     private static void Mark(PdfPage page, PdfString stamp)
@@ -935,9 +935,9 @@ public static class PdfXfaLayout
 
     private static bool IsMarked(PdfDocument document, PdfPage page)
     {
-        if (document.Resolve(page.Dictionary.GetOptional("PieceInfo") ?? PdfNull.Instance) is not PdfDictionary pieceInfo
-            || document.Resolve(pieceInfo.GetOptional(PieceInfoOwner) ?? PdfNull.Instance) is not PdfDictionary data
-            || document.Resolve(data.GetOptional("Private") ?? PdfNull.Instance) is not PdfDictionary privateData)
+        if (page.Dictionary.ResolveDictionary(document, "PieceInfo") is not { } pieceInfo
+            || pieceInfo.ResolveDictionary(document, PieceInfoOwner) is not { } data
+            || data.ResolveDictionary(document, "Private") is not { } privateData)
         {
             return false;
         }
@@ -967,8 +967,8 @@ public static class PdfXfaLayout
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(pieceInfo);
         droppedAny = true;
-        if (document.Resolve(pieceInfo.GetOptional(PieceInfoOwner) ?? PdfNull.Instance) is not PdfDictionary data
-            || document.Resolve(data.GetOptional("Private") ?? PdfNull.Instance) is not PdfDictionary privateData)
+        if (pieceInfo.ResolveDictionary(document, PieceInfoOwner) is not { } data
+            || data.ResolveDictionary(document, "Private") is not { } privateData)
         {
             return null;
         }

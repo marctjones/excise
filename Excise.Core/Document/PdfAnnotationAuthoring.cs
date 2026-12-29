@@ -218,7 +218,7 @@ public static class PdfAnnotationAuthoring
         ValidateRect(normalized);
 
         var raw = existing.RawDictionary;
-        if (raw.GetOptional("Popup") is not { } popupRef || document.Resolve(popupRef) is not PdfDictionary popup)
+        if (raw.ResolveDictionary(document, "Popup") is not { } popup)
             throw new InvalidOperationException("This note has no linked /Popup to reposition.");
 
         popup["Rect"] = PdfArray.FromRectangle(
@@ -240,7 +240,7 @@ public static class PdfAnnotationAuthoring
         PdfRectangle? popupRect)
     {
         var raw = existing.RawDictionary;
-        var linked = raw.GetOptional("Popup") is { } popupRef && document.Resolve(popupRef) is PdfDictionary;
+        var linked = raw.ResolveDictionary(document, "Popup") is not null;
         if (popupRect is { } rect && linked)
         {
             document.MoveTextAnnotationPopup(existing, rect);
@@ -1380,8 +1380,7 @@ public static class PdfAnnotationAuthoring
         ArgumentNullException.ThrowIfNull(annotation);
 
         var page = document.GetPage(pageNumber);
-        var annotsObj = page.Dictionary.GetOptional("Annots");
-        if (annotsObj == null || document.Resolve(annotsObj) is not PdfArray annots)
+        if (page.Dictionary.ResolveArray(document, "Annots") is not { } annots)
             return false;
 
         // A /Text annotation's linked /Popup (§12.5.6.14, AddTextAnnotation's
@@ -1482,7 +1481,7 @@ public static class PdfAnnotationAuthoring
         // States are appended, so one pass in document order follows the author's chain to its end.
         foreach (var candidate in document.GetPage(pageNumber).GetAnnotations())
             if (PdfCommentInventory.ReviewStateOf(candidate) != null && candidate.Author == by
-                && document.Resolve(candidate.RawDictionary.GetOptional("IRT") ?? PdfNull.Instance) is PdfDictionary inReplyTo
+                && candidate.RawDictionary.ResolveDictionary(document, "IRT") is { } inReplyTo
                 && ReferenceEquals(inReplyTo, parent.RawDictionary))
             {
                 parent = candidate;
@@ -1539,7 +1538,7 @@ public static class PdfAnnotationAuthoring
     /// <summary>Give an annotation written directly in <c>/Annots</c> the object number an <c>/IRT</c> needs.</summary>
     private static PdfReference MakeIndirect(PdfDocument document, int pageNumber, PdfDictionary annotation)
     {
-        if (document.Resolve(document.GetPage(pageNumber).Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots)
+        if (document.GetPage(pageNumber).Dictionary.ResolveArray(document, "Annots") is { } annots)
             for (var i = 0; i < annots.Count; i++)
                 if (ReferenceEquals(annots[i], annotation))
                 {

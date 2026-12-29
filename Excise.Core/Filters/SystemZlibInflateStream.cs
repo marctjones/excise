@@ -20,7 +20,7 @@ namespace Excise.Core.Filters;
 /// ignored. <c>SystemZlibInflateTests</c> pins each ending, and a truncation
 /// at every cut point, against System.IO.Compression.
 /// </remarks>
-internal sealed unsafe partial class SystemZlibInflateStream : Stream
+internal sealed unsafe partial class SystemZlibInflateStream : ReadOnceStream
 {
     private const string LibZ = "/usr/lib/libz.1.dylib";
 
@@ -79,11 +79,6 @@ internal sealed unsafe partial class SystemZlibInflateStream : Stream
 
     ~SystemZlibInflateStream() => Release();
 
-    public override int Read(byte[] buffer, int offset, int count)
-    {
-        ValidateBufferArguments(buffer, offset, count);
-        return Read(buffer.AsSpan(offset, count));
-    }
 
     public override int Read(Span<byte> buffer)
     {
@@ -158,14 +153,6 @@ internal sealed unsafe partial class SystemZlibInflateStream : Stream
     }
 
     public override bool CanRead => _z != null;
-    public override bool CanSeek => false;
-    public override bool CanWrite => false;
-    public override long Length => throw new NotSupportedException();
-    public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-    public override void Flush() { }
-    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-    public override void SetLength(long value) => throw new NotSupportedException();
-    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 
     private static bool Probe()
     {

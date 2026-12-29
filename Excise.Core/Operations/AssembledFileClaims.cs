@@ -61,7 +61,7 @@ internal static class AssembledFileClaims
     /// <summary>Pages of another file were put into this one, without their tags (#2757).</summary>
     public static void PagesInserted(PdfDocument target, PdfDocument source)
     {
-        if (target.Resolve(target.Catalog.GetOptional("Metadata") ?? PdfNull.Instance) is not PdfStream stream
+        if (target.Catalog.ResolveStream(target, "Metadata") is not { } stream
             || (stream.IsFiltered && !stream.TryEnsureDecoded()) || XmpDescription.Load(stream.DecodedData) is not { } packet)
             return;
         var changed = Remove(packet, PdfUaId);
@@ -75,7 +75,7 @@ internal static class AssembledFileClaims
     /// <summary>Takes the PDF/A claim out of the document's metadata.</summary>
     internal static void DropPdfA(PdfDocument document)
     {
-        if (document.Resolve(document.Catalog.GetOptional("Metadata") ?? PdfNull.Instance) is not PdfStream stream
+        if (document.Catalog.ResolveStream(document, "Metadata") is not { } stream
             || (stream.IsFiltered && !stream.TryEnsureDecoded()) || XmpDescription.Load(stream.DecodedData) is not { } packet)
         {
             document.Catalog.Remove("Metadata");
@@ -129,7 +129,7 @@ internal static class AssembledFileClaims
 
     internal static int? OutputColorCount(PdfDocument document)
     {
-        if (document.Resolve(document.Catalog.GetOptional("OutputIntents") ?? PdfNull.Instance) is not PdfArray intents)
+        if (document.Catalog.ResolveArray(document, "OutputIntents") is not { } intents)
             return null;
         return intents.Select(document.Resolve).OfType<PdfDictionary>()
             .Select(i => document.Resolve(i.GetOptional("DestOutputProfile") ?? PdfNull.Instance)).OfType<PdfStream>()

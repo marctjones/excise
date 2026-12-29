@@ -40,7 +40,7 @@ internal static class VoidedSignatures
             box.Remove("AP");
         RedactionFeatureStripper.RemoveSignatures(document, dictionaries > 0, refusals);
         document.Catalog.Remove("Legal");
-        if (document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary form && form.Remove("SigFlags")
+        if (document.Catalog.ResolveDictionary(document, "AcroForm") is { } form && form.Remove("SigFlags")
             && document.Catalog.GetOptional("AcroForm") is PdfDictionary)
             document.Catalog["AcroForm"] = form;   // a direct form: mark the catalog that holds it modified
 

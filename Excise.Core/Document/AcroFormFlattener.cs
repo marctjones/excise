@@ -45,8 +45,8 @@ internal static class AcroFormFlattener
 
     public static void Flatten(PdfDocument document, PdfAcroForm form)
     {
-        var needsAppearances = document.Catalog.GetOptional("AcroForm") is { } raw
-            && document.Resolve(raw) is PdfDictionary dictionary && dictionary.GetBool("NeedAppearances");
+        var needsAppearances = document.Catalog.ResolveDictionary(document, "AcroForm") is { } dictionary
+            && dictionary.GetBool("NeedAppearances");
 
         // Each page's content is rewritten once, however many fields it holds.
         var byPage = new SortedDictionary<int, List<FieldDrawTarget>>();
@@ -119,7 +119,7 @@ internal static class AcroFormFlattener
         var sb = ClosedOffContent(page);
         foreach (var widget in widgets)
         {
-            if (TryGetNumbers(document, document.Resolve(widget.GetOptional("Rect") ?? PdfNull.Instance) as PdfArray, 4, out var r))
+            if (TryGetNumbers(document, widget.ResolveArray(document, "Rect"), 4, out var r))
             {
                 var rect = new PdfRectangle(Math.Min(r[0], r[2]), Math.Min(r[1], r[3]), Math.Max(r[0], r[2]), Math.Max(r[1], r[3]));
                 StampWidgetAppearance(document, page, sb, widget, rect);
@@ -238,8 +238,7 @@ internal static class AcroFormFlattener
     private static bool StampWidgetAppearance(
         PdfDocument document, PdfPage page, StringBuilder sb, PdfDictionary widget, PdfRectangle rect)
     {
-        var rawAp = widget.GetOptional("AP");
-        if (rawAp == null || document.Resolve(rawAp) is not PdfDictionary ap)
+        if (widget.ResolveDictionary(document, "AP") is not { } ap)
             return false;
 
         var rawAppearance = ap.GetOptional("N");
@@ -294,8 +293,7 @@ internal static class AcroFormFlattener
             page.Dictionary["Resources"] = resources;
         }
 
-        var rawXObjects = resources.GetOptional("XObject");
-        if (rawXObjects == null || document.Resolve(rawXObjects) is not PdfDictionary xobjects)
+        if (resources.ResolveDictionary(document, "XObject") is not { } xobjects)
         {
             xobjects = new PdfDictionary();
             resources["XObject"] = xobjects;
@@ -420,9 +418,8 @@ internal static class AcroFormFlattener
 
     private static void RemoveWidgetAnnotations(PdfDocument document, PdfPage page, HashSet<PdfDictionary> widgets)
     {
-        var annotsObj = page.Dictionary.GetOptional("Annots");
-        if (annotsObj == null) return;
-        if (document.Resolve(annotsObj) is not PdfArray annots) return;
+        if (page.Dictionary.ResolveArray(document, "Annots") is not { } annots)
+            return;
 
         for (int i = annots.Count - 1; i >= 0; i--)
         {

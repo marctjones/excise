@@ -49,7 +49,7 @@ internal static class FontGlyphMapPlan
 
         // #2167: a Type1 or Type3 font's /Differences names the removed glyphs too.
         foreach (var encoding in plans.Where(p => (p.Type1 != null || p.CharProcs != null) && !refused.ContainsKey(p))
-                     .Select(p => document.Resolve(p.Font.GetOptional("Encoding") ?? PdfNull.Instance) as PdfDictionary)
+                     .Select(p => p.Font.ResolveDictionary(document, "Encoding"))
                      .Where(e => e != null).Distinct(ReferenceEqualityComparer.Instance).Cast<PdfDictionary>())
         {
             var users = infos.Values.Where(i => ReferenceEquals(document.Resolve(i.Font.GetOptional("Encoding") ?? PdfNull.Instance), encoding)).ToList();

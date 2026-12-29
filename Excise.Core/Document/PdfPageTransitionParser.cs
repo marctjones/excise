@@ -13,10 +13,8 @@ internal static class PdfPageTransitionParser
     /// </summary>
     public static PdfPageTransition? Parse(PdfDocument doc, PdfDictionary pageDict)
     {
-        var transObj = pageDict.GetOptional("Trans");
-        if (transObj == null) return null;
-
-        if (doc.Resolve(transObj) is not PdfDictionary trans) return null;
+        if (pageDict.ResolveDictionary(doc, "Trans") is not { } trans)
+            return null;
 
         var style = trans.GetNameOrNull("S") switch
         {

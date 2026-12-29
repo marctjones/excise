@@ -92,7 +92,7 @@ internal sealed class FormsDataFile : IDisposable
         PdfId is { Length: > 0 } id && IdOf(document) is { Length: > 0 } own ? id.AsSpan().SequenceEqual(own) : null;
 
     internal static byte[]? IdOf(PdfDocument document) =>
-        document.Trailer.GetOptional("ID") is { } value && document.Resolve(value) is PdfArray { Count: > 0 } id
+        document.Trailer.ResolveArray(document, "ID") is { Count: > 0 } id
             ? (document.Resolve(id[0]) as PdfString)?.Bytes
             : null;
 

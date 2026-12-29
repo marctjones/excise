@@ -169,7 +169,7 @@ internal sealed class PageRules
         var matrix = AppearanceMapping.TryGetNumbers(_document, form.ResolveArray(_document, "Matrix"), 6, out var numbers) ? numbers : null;
         _depth++;
         var sink = new Sink(this);
-        _walker.RunNested(form.DecodedData, _document.Resolve(form.GetOptional("Resources") ?? PdfNull.Instance) as PdfDictionary,
+        _walker.RunNested(form.DecodedData, form.ResolveDictionary(_document, "Resources"),
             matrix, fromIdentityCtm: false, ref sink);
         _depth--;
     }

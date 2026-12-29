@@ -78,7 +78,7 @@ internal static class StructureTreeRedactionScrubber
     {
         var doc = page.Document;
 
-        var root = doc.Resolve(doc.Catalog.GetOptional("StructTreeRoot") ?? PdfNull.Instance) as PdfDictionary;
+        var root = doc.Catalog.ResolveDictionary(doc, "StructTreeRoot");
         if (root == null) return false;   // untagged document: nothing to scrub
 
         var affectedMcids = new HashSet<int>();
@@ -93,7 +93,7 @@ internal static class StructureTreeRedactionScrubber
 
     /// <summary>Scrub the elements that own the marked content <paramref name="mcids"/> of this page.</summary>
     internal static bool ScrubContent(PdfPage page, HashSet<int> mcids) =>
-        page.Document.Resolve(page.Document.Catalog.GetOptional("StructTreeRoot") ?? PdfNull.Instance) is PdfDictionary root
+        page.Document.Catalog.ResolveDictionary(page.Document, "StructTreeRoot") is { } root
         && Scrub(page, root, mcids, []);
 
     private static bool Scrub(PdfPage page, PdfDictionary root, HashSet<int> affectedMcids, IReadOnlyList<string> removedText)

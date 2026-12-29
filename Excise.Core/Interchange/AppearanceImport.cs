@@ -113,7 +113,7 @@ internal static class AppearanceImport
     }
 
     internal static PdfRectangle Rect(PdfDocument document, PdfDictionary annotation) =>
-        annotation.GetOptional("Rect") is { } value && document.Resolve(value) is PdfArray { Count: 4 } sides
+        annotation.ResolveArray(document, "Rect") is { Count: 4 } sides
             ? new PdfRectangle(sides.NumberAt(0, document), sides.NumberAt(1, document),
                 sides.NumberAt(2, document), sides.NumberAt(3, document)).Normalize()
             : default;

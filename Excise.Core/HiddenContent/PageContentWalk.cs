@@ -317,7 +317,7 @@ internal sealed class PageContentWalk
         if (property is not PdfName name)
             return property;
         foreach (var resources in _walker.ActiveResources)
-            if (resources.GetOptional("Properties") is { } raw && _document.Resolve(raw) is PdfDictionary properties
+            if (resources.ResolveDictionary(_document, "Properties") is { } properties
                 && properties.GetOptional(name.Value) is { } entry)
                 return entry;
         return null;
@@ -437,7 +437,7 @@ internal sealed class PageContentWalk
         _markedFloor = _marked.Count;
         try
         {
-            var resources = _document.Resolve(form.GetOptional("Resources") ?? PdfNull.Instance) as PdfDictionary;
+            var resources = form.ResolveDictionary(_document, "Resources");
             var sink = new Sink(this);
             _walker.RunNested(form.DecodedData, resources, matrix, fromIdentity, ref sink);
         }

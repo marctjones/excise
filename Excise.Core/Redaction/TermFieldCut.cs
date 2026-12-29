@@ -208,7 +208,7 @@ internal sealed class TermFieldCut : IFormFieldCut
     /// </summary>
     private bool CutSelection(PdfDictionary field)
     {
-        if (_document.Resolve(field.GetOptional("Opt") ?? PdfNull.Instance) is not PdfArray options)
+        if (field.ResolveArray(_document, "Opt") is not { } options)
             return false;
 
         var saves = new HashSet<string>(StringComparer.Ordinal);
@@ -321,7 +321,7 @@ internal sealed class TermFieldCut : IFormFieldCut
         foreach (var at in FieldTree.SelfAndAbove(_document.Resolve, field))
         {
             if (_document.RedactionLedger.HadFormatAction(at)
-                || (_document.Resolve(at.GetOptional("AA") ?? PdfNull.Instance) is PdfDictionary actions
+                || (at.ResolveDictionary(_document, "AA") is { } actions
                     && (actions.GetOptional("F") != null || actions.GetOptional("K") != null)))
                 return true;
         }
