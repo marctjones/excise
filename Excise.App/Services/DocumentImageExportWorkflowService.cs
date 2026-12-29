@@ -1,3 +1,4 @@
+using Excise.Core.IO;
 using Microsoft.Extensions.Logging;
 using SkiaSharp;
 
@@ -104,8 +105,7 @@ internal sealed class DocumentImageExportWorkflowService
     {
         using var encodedData = Encode(bitmap, format)
             ?? throw new InvalidOperationException($"Could not encode image as {format.Extension}.");
-        using var fileStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write);
-        encodedData.SaveTo(fileStream);
+        AtomicFileReplace.Write(outputPath, encodedData.SaveTo);
     }
 
     // #1471: PNG uses the Sub row filter at zlib level 6 instead of Skia's

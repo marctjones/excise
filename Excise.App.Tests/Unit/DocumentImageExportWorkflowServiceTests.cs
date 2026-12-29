@@ -27,12 +27,14 @@ public sealed class DocumentImageExportWorkflowServiceTests : IDisposable
     {
         var outputPath = Path.Combine(_tempDir, "page.jpg");
         var workflow = CreateWorkflow(_ => CreateBitmap());
+        using var old = new OldFile(outputPath);
 
         var result = await workflow.ExportPageAsync(
             new PageImageExportRequest(_document, 0, outputPath, 150));
 
         result.WasWritten.Should().BeTrue();
         result.OutputPath.Should().Be(outputPath);
+        old.ShouldBeReplacedNotWrittenOver();
         var bytes = File.ReadAllBytes(outputPath);
         bytes.Should().HaveCountGreaterThan(2);
         bytes[0].Should().Be(0xff);

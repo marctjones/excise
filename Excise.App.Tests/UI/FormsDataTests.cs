@@ -90,8 +90,10 @@ public sealed class FormsDataTests : IDisposable
     {
         var source = await OpenAsync(Pdf("filled.pdf", filled: true));
         _picker.WillSave(Target("data." + extension)).WillSave(Target("comments." + extension));
+        using var old = new OldFile(Target("data." + extension));
         await source.ExportFormDataCommand.Execute();
         await source.ExportCommentsCommand.Execute();
+        old.ShouldBeReplacedNotWrittenOver();
 
         var path = Pdf("blank.pdf", filled: false);
         var before = File.ReadAllBytes(path);

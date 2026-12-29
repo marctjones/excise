@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Host;
+using Excise.Core.IO;
 using Excise.Core.Document;
 using Excise.Core.Encryption;
 using Excise.Core.Interchange;
@@ -98,7 +99,8 @@ internal sealed class FormsDataActions
             if (copy == null)
                 return;
             using var file = read(copy.Document, _host.CurrentFilePath);
-            await File.WriteAllBytesAsync(path, FormsDataFile.IsXfdfName(path) ? XfdfFormat.Write(file) : FdfFormat.Write(file));
+            var bytes = FormsDataFile.IsXfdfName(path) ? XfdfFormat.Write(file) : FdfFormat.Write(file);
+            await Task.Run(() => AtomicFileReplace.Write(path, stream => stream.Write(bytes)));
             _logger.LogInformation("{Title}: wrote {Count} item(s)", title, count(file));
             _toastService.ShowSuccess($"Exported to {Path.GetFileName(path)}", file.Notes.Count > 0 ? Lines(file.Notes) : null);
             await _outgoing.ReportAsync(copy, path);
