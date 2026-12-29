@@ -159,7 +159,6 @@ internal static class KnownOffenders
         ["function:Excise.Rendering.RenderContext.RenderFormGroupThroughSkiaLayer"] = 154,
         ["function:Excise.Rendering.RenderContext.RenderImageXObject"] = 140,
         ["function:Excise.Rendering.RenderContext.RenderTextFieldValue"] = 174,
-        ["function:Excise.Rendering.RenderContext.RenderWithCurrentSoftMask"] = 148,
         ["function:Excise.Rendering.RenderContext.TryRenderDeviceCmykFormGroup"] = 137,
         ["function:Excise.Rendering.SkiaRenderer.RenderPage"] = 176,
         ["partials:Excise.App.ViewModels.MainWindowViewModel"] = 49,

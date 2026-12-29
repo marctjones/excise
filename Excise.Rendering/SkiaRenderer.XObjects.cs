@@ -221,21 +221,20 @@ internal partial class RenderContext
                 };
             }
 
-            RenderWithCurrentSoftMask(
+            RenderGroupWithCurrentSoftMask(
                 drawGroup,
                 paint,
                 layerBounds,
-                // Seed only under a Normal invocation: under any other /BM,
-                // Restore would blend a layer that already holds the
-                // backdrop against that same backdrop (see
-                // RenderWithCurrentSoftMask). The isolated layer is exact
-                // there whenever the group's own contents are Normal.
-                seedBackdrop: !isolated && normalInvocation,
                 // DrawFormContent draws the group at full alpha; the
                 // group's own /ca belongs to the composite of the finished
-                // group (§11.6.6), so it goes on the layer. Every other
-                // caller has its alpha in the content already (#1393).
-                layerAlpha: invocationState.FillAlpha,
+                // group (§11.6.6), so it goes on the layer. Every single
+                // object has its alpha in the content already (#1393).
+                groupAlpha: invocationState.FillAlpha,
+                // Seed only under a Normal invocation: under any other /BM,
+                // Restore would blend a layer that already holds the
+                // backdrop against that same backdrop. The isolated layer is
+                // exact there whenever the group's own contents are Normal.
+                seedBackdrop: !isolated && normalInvocation,
                 removeBackdropUnderBlend: removeBackdropUnderBlend);
             return;
         }
