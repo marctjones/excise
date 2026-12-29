@@ -68,7 +68,29 @@ internal sealed class XpsFile : IDisposable
         return this;
     }
 
+    public XpsFile Without(string name)
+    {
+        _parts.RemoveAll(p => p.Name == name);
+        return this;
+    }
+
     public XpsFile Part(string name, string text) => Part(name, Encoding.UTF8.GetBytes(text));
+
+    /// <summary>What a program that signs an XPS document adds, without real signatures: an empty origin part that lists them.</summary>
+    public XpsFile Signed(int signatures)
+    {
+        const string Relationships = "http://schemas.openxmlformats.org/package/2006/relationships";
+        string List(IEnumerable<(string Type, string Target)> all) => $"<Relationships xmlns=\"{Relationships}\">" + string.Concat(all.Select((r, i) =>
+            $"<Relationship Id=\"R{i}\" Type=\"{r.Type}\" Target=\"{r.Target}\"/>")) + "</Relationships>";
+        var fixedRepresentation = Namespace == Xps ? "http://schemas.microsoft.com/xps/2005/06/fixedrepresentation" : "http://schemas.openxps.org/oxps/v1.0/fixedrepresentation";
+        Part("/_rels/.rels", List([(fixedRepresentation, "/Documents.fdseq"), ($"{Relationships}/digital-signature/origin", "/package/services/digital-signature/origin.psdsor")]));
+        Part("/package/services/digital-signature/origin.psdsor", "");
+        Part("/package/services/digital-signature/_rels/origin.psdsor.rels", List(Enumerable.Range(1, signatures)
+            .Select(i => ($"{Relationships}/digital-signature/signature", $"xml-signature/{i}.psdsxs"))));
+        for (var i = 1; i <= signatures; i++)
+            Part($"/package/services/digital-signature/xml-signature/{i}.psdsxs", "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\"/>");
+        return this;
+    }
 
     /// <summary>A page of 400 by 300 units with <paramref name="markup"/> on it.</summary>
     public XpsFile Page(string markup, double width = 400, double height = 300)

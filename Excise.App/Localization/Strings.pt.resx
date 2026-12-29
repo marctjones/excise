@@ -6978,10 +6978,10 @@ A divisão o substitui.</value>
     <value>O arquivo não foi exportado</value>
   </data>
   <data name="TheFileYouOpenedHoldsAn" xml:space="preserve">
-    <value>O arquivo que você abriu contém uma assinatura ou um selo eletrônico. O Excise mostra selos, mas não pode verificar se são autênticos.</value>
+    <value>O arquivo que você abriu contém uma assinatura ou um selo eletrônico. O Excise não pode verificar a autenticidade.</value>
   </data>
   <data name="TheFileYouOpenedHoldsElectronic" xml:space="preserve">
-    <value>O arquivo que você abriu contém {0} assinaturas ou selos eletrônicos. O Excise mostra selos, mas não pode verificar se são autênticos.</value>
+    <value>O arquivo que você abriu contém {0} assinaturas ou selos eletrônicos. O Excise não pode verificar a autenticidade.</value>
   </data>
   <data name="TheFingerprintCouldNotBeCopied" xml:space="preserve">
     <value>Não foi possível copiar a impressão digital.</value>

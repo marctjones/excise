@@ -49,6 +49,10 @@ internal sealed class XpsConverter
     /// <exception cref="InvalidDataException">As for <see cref="ToDocument"/>.</exception>
     public static int CountPages(string path) => Run(path, XpsLimits.Default, converter => converter.ReadPages().Count);
 
+    /// <summary>How many digital signatures the file holds. None of them is checked.</summary>
+    /// <exception cref="InvalidDataException">As for <see cref="ToDocument"/>.</exception>
+    public static int CountSignatures(string path) => Run(path, XpsLimits.Default, converter => converter.Signatures());
+
     private static T Run<T>(string path, XpsLimits limits, Func<XpsConverter, T> work)
     {
         var name = Path.GetFileName(path);
@@ -98,6 +102,25 @@ internal sealed class XpsConverter
             .Where(_package.Has)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
+    }
+
+    /// <summary>
+    /// The signatures that the package's signature origin lists (ISO/IEC 29500-2, digital signatures). A list that
+    /// can't be read counts as one, because only a signed file has it. Places where somebody is asked to sign are not signatures.
+    /// </summary>
+    private int Signatures()
+    {
+        try
+        {
+            return _package.Related("/", "digital-signature/origin")
+                .SelectMany(origin => _package.Related(origin, "digital-signature/signature"))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Count();
+        }
+        catch (InvalidDataException)
+        {
+            return 1;
+        }
     }
 
     // ── Pages ───────────────────────────────────────────────────────────────

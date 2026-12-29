@@ -26,7 +26,8 @@ the app already has one. No network, no other program and no part of Windows is 
 - **Rare JPEG XR pictures**: more than four colour channels, and colours that are not stored as gray, RGB or CMYK.
   A note on the page takes the picture's place.
 - **Colour profiles.** Colours that name an ICC profile use their plain values.
-- **Digital signatures, print tickets and the document structure** other than the outline.
+- **Checking digital signatures.** The app says that a file has them and that they were not checked. Who signed isn't shown.
+- **Print tickets and the document structure** other than the outline.
 - **Line ends** that differ between the start and the end of a line, and triangular ends: a PDF line has one kind.
   A corner sharper than its miter limit is cut off straight between its outer corners, not farther out.
 

@@ -6978,10 +6978,10 @@ Splitting replaces it.</value>
     <value>The file was not exported</value>
   </data>
   <data name="TheFileYouOpenedHoldsAn" xml:space="preserve">
-    <value>The file you opened holds an electronic signature or seal. Excise shows seals but can't check whether they are genuine.</value>
+    <value>The file you opened holds an electronic signature or seal. Excise can't check whether it is genuine.</value>
   </data>
   <data name="TheFileYouOpenedHoldsElectronic" xml:space="preserve">
-    <value>The file you opened holds {0} electronic signatures or seals. Excise shows seals but can't check whether they are genuine.</value>
+    <value>The file you opened holds {0} electronic signatures or seals. Excise can't check whether they are genuine.</value>
   </data>
   <data name="TheFingerprintCouldNotBeCopied" xml:space="preserve">
     <value>The fingerprint could not be copied.</value>
