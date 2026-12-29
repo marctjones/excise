@@ -231,7 +231,7 @@ internal static class FdfFormat
             if (Dictionary(file, annotation, "IRT") is { } parent)
             {
                 if (parent.GetStringOrNull("NM") is null or "")
-                    parent["NM"] = PdfString.FromUnicode(CommentNames.New());
+                    parent["NM"] = new PdfString(CommentNames.New());
                 annotation["IRT"] = parent["NM"];
             }
             var card = cards.TryGetValue(annotation, out var rect) ? rect
@@ -257,7 +257,7 @@ internal static class FdfFormat
     {
         var fdf = new PdfDictionary();
         if (file.PdfName is { } name)
-            fdf["F"] = PdfString.FromUnicode(name);
+            fdf["F"] = new PdfString(name);
         if (file.PdfId is { Length: > 0 } id)
             fdf["ID"] = new PdfArray(new PdfString(id, isHex: true), new PdfString(id, isHex: true));
         if (file.Fields.Count > 0)
@@ -327,10 +327,10 @@ internal static class FdfFormat
         foreach (var field in fields)
         {
             var node = Node(field.FullName);
-            PdfObject One(string value) => field.IsName ? PdfName.FromText(value) : PdfString.FromUnicode(value);
+            PdfObject One(string value) => field.IsName ? PdfName.FromText(value) : new PdfString(value);
             node["V"] = field.Values.Count switch
             {
-                0 => PdfString.FromUnicode(""),
+                0 => new PdfString(""),
                 1 => One(field.Values[0]),
                 _ => new PdfArray(field.Values.Select(One)),
             };
@@ -342,7 +342,7 @@ internal static class FdfFormat
             if (nodes.TryGetValue(fullName, out var known))
                 return known;
             var dot = fullName.LastIndexOf('.');
-            var node = new PdfDictionary { ["T"] = PdfString.FromUnicode(fullName[(dot + 1)..]) };
+            var node = new PdfDictionary { ["T"] = new PdfString(fullName[(dot + 1)..]) };
             var siblings = top;
             if (dot > 0)
             {

@@ -1,5 +1,4 @@
 using Excise.Core.Primitives;
-using Excise.Core.Xfa;
 
 namespace Excise.Core.Document;
 
@@ -17,8 +16,14 @@ internal static class PdfAcroFormParser
     /// <summary>
     /// Parse an AcroForm dictionary and return a structured PdfAcroForm object.
     /// </summary>
-    public static PdfAcroForm Parse(PdfDocument doc, PdfDictionary acroFormDict)
+    public static PdfAcroForm Parse(PdfDocument doc, PdfDictionary acroFormDict) =>
+        Parse(doc, acroFormDict, new FormReads(doc));
+
+    /// <summary>As above; every object the form is read from goes through <paramref name="reads"/>.</summary>
+    internal static PdfAcroForm Parse(PdfDocument doc, PdfDictionary acroFormDict, FormReads reads)
     {
+        reads.Note(acroFormDict);
+
         // Read NeedAppearances flag (default false). Some old fixtures used
         // the pluralized key; accept both, but prefer the spec key.
         bool needsAppearances = acroFormDict.GetBool(
@@ -28,22 +33,22 @@ internal static class PdfAcroFormParser
         // Widget → page association from every page's own /Annots array
         // (#671: /P is optional per spec, so this is the fallback — and for
         // some widgets, the only source of truth at all).
-        var widgetToPage = PdfWidgetAnnotationIndex.BuildWidgetToPageMap(doc);
+        var widgetToPage = PdfWidgetAnnotationIndex.BuildWidgetToPageMap(reads);
 
         // #1898: a static-XFA form's own template may mark a field
         // multi-line even when the AcroForm shadow field's /Ff bit 12 does
         // not. Read once per form, not once per field.
-        var xfaMultilineNames = XfaMultilineFieldNames.Read(doc);
+        _ = reads.XfaMultilineNames;
 
         // Parse the /Fields array (top-level fields)
         var fields = new List<PdfField>();
         var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
         var fieldsObj = acroFormDict.GetOptional("Fields");
-        if (fieldsObj != null && doc.Resolve(fieldsObj) is PdfArray fieldsArray)
+        if (fieldsObj != null && reads.Resolve(fieldsObj) is PdfArray fieldsArray)
         {
             foreach (var fieldRef in fieldsArray)
             {
-                ParseFieldTree(doc, fieldRef, parentName: "", depth: 0, seen, fields, widgetToPage, xfaMultilineNames);
+                ParseFieldTree(reads, fieldRef, parentName: "", depth: 0, seen, fields, widgetToPage);
             }
         }
 
@@ -55,17 +60,16 @@ internal static class PdfAcroFormParser
     /// A "leaf" field is one with no /Kids array, or whose /Kids are Widget annotations.
     /// </summary>
     private static void ParseFieldTree(
-        PdfDocument doc,
+        FormReads reads,
         PdfObject? fieldObj,
         string parentName,
         int depth,
         HashSet<PdfDictionary> seen,
         List<PdfField> outputFields,
-        Dictionary<PdfDictionary, int> widgetToPage,
-        IReadOnlySet<string> xfaMultilineNames)
+        Dictionary<PdfDictionary, int> widgetToPage)
     {
         // Resolve indirect reference
-        if (fieldObj == null || doc.Resolve(fieldObj) is not PdfDictionary fieldDict
+        if (fieldObj == null || reads.Resolve(fieldObj) is not PdfDictionary fieldDict
             || depth > MaxDepth || !seen.Add(fieldDict))
             return;
 
@@ -77,36 +81,36 @@ internal static class PdfAcroFormParser
 
         // Check if this field has kids (subsidiary fields)
         var kidsObj = fieldDict.GetOptional("Kids");
-        bool hasKids = kidsObj != null && doc.Resolve(kidsObj) is PdfArray;
+        bool hasKids = kidsObj != null && reads.Resolve(kidsObj) is PdfArray;
 
         if (hasKids && kidsObj != null)
         {
-            if (doc.Resolve(kidsObj) is PdfArray kidsArray)
+            if (reads.Resolve(kidsObj) is PdfArray kidsArray)
             {
                 // If all kids are pure Widget annotations (no /T name), treat current node as a leaf.
                 // Widget kids WITH /T are sub-fields that happen to also be widgets — recurse into them.
                 bool allPureWidgets = kidsArray.All(k =>
-                    doc.Resolve(k) is PdfDictionary d &&
+                    reads.Resolve(k) is PdfDictionary d &&
                     d.GetNameOrNull("Subtype") == "Widget" &&
                     d.GetStringOrNull("T") == null);
 
                 if (allPureWidgets)
                 {
-                    var field = ExtractField(doc, fieldDict, fullName, partialName ?? "", widgetToPage, xfaMultilineNames);
+                    var field = ExtractField(reads, fieldDict, fullName, partialName ?? "", widgetToPage);
                     if (field != null)
                         outputFields.Add(field);
                 }
                 else
                 {
                     foreach (var kidRef in kidsArray)
-                        ParseFieldTree(doc, kidRef, fullName, depth + 1, seen, outputFields, widgetToPage, xfaMultilineNames);
+                        ParseFieldTree(reads, kidRef, fullName, depth + 1, seen, outputFields, widgetToPage);
                 }
             }
         }
         else
         {
             // Terminal field (leaf). Extract its properties and create a PdfField.
-            var field = ExtractField(doc, fieldDict, fullName, partialName ?? "", widgetToPage, xfaMultilineNames);
+            var field = ExtractField(reads, fieldDict, fullName, partialName ?? "", widgetToPage);
             if (field != null)
                 outputFields.Add(field);
         }
@@ -116,17 +120,16 @@ internal static class PdfAcroFormParser
     /// Extract a single terminal field from its dictionary and create a PdfField object.
     /// </summary>
     private static PdfField? ExtractField(
-        PdfDocument doc,
+        FormReads reads,
         PdfDictionary fieldDict,
         string fullName,
         string partialName,
         Dictionary<PdfDictionary, int> widgetToPage,
-        IReadOnlySet<string> xfaMultilineNames,
         bool consultP = true)
     {
         // Get field type (/FT: /Btn, /Tx, /Ch, /Sig). FT may be inherited from
         // a parent field — walk /Parent chain if not present locally.
-        var fieldTypeStr = ResolveInheritedName(doc, fieldDict, "FT");
+        var fieldTypeStr = ResolveInheritedName(reads, fieldDict, "FT");
         var fieldType = fieldTypeStr switch
         {
             "Btn" => PdfFieldType.Button,
@@ -140,18 +143,18 @@ internal static class PdfAcroFormParser
         IReadOnlyList<string>? options = null;
         if (fieldType == PdfFieldType.Choice)
         {
-            options = ExtractOptions(doc, fieldDict.GetOptional("Opt"));
+            options = ExtractOptions(reads, fieldDict.GetOptional("Opt"));
         }
 
         // Get flags (/Ff) — bit flags for field properties
-        int flags = ResolveInheritedInt(doc, fieldDict, "Ff", defaultValue: 0);
+        int flags = ResolveInheritedInt(reads, fieldDict, "Ff", defaultValue: 0);
         bool isReadOnly = (flags & 0x1) != 0;     // Bit 0
         bool isRequired = (flags & 0x2) != 0;     // Bit 1
         // #1898: OR in the static-XFA template's own signal, matched by the
         // field's bare name (the AcroForm /T segment strips no "[n]" suffix
         // the template itself doesn't carry).
         bool isMultiline = (flags & 0x1000) != 0 // Bit 12
-            || xfaMultilineNames.Contains(StripSomIndex(partialName));
+            || reads.XfaMultilineNames.Contains(StripSomIndex(partialName));
 
         // Get rectangle and page number from Widget annotation.
         // A field can be a widget itself, or have widget kids.
@@ -165,20 +168,20 @@ internal static class PdfAcroFormParser
         if (subtype == "Widget")
         {
             widgetDicts.Add(fieldDict);
-            (rect, pageNumber) = ExtractWidgetInfo(doc, fieldDict, widgetToPage, consultP);
+            (rect, pageNumber) = ExtractWidgetInfo(reads, fieldDict, widgetToPage, consultP);
             if (rect != null)
-                widgets.Add(new PdfFieldWidget(rect.Value, pageNumber, ExtractWidgetExportValue(doc, fieldDict)) { Dictionary = fieldDict });
+                widgets.Add(new PdfFieldWidget(rect.Value, pageNumber, ExtractWidgetExportValue(reads, fieldDict)) { Dictionary = fieldDict });
         }
         else
         {
             // Otherwise, look for widget kids
-            var widgetKids = FindWidgetKids(doc, fieldDict);
+            var widgetKids = FindWidgetKids(reads, fieldDict);
             widgetDicts.AddRange(widgetKids);
             foreach (var widget in widgetKids)
             {
-                var (widgetRect, widgetPageNumber) = ExtractWidgetInfo(doc, widget, widgetToPage, consultP);
+                var (widgetRect, widgetPageNumber) = ExtractWidgetInfo(reads, widget, widgetToPage, consultP);
                 if (widgetRect != null)
-                    widgets.Add(new PdfFieldWidget(widgetRect.Value, widgetPageNumber, ExtractWidgetExportValue(doc, widget)) { Dictionary = widget });
+                    widgets.Add(new PdfFieldWidget(widgetRect.Value, widgetPageNumber, ExtractWidgetExportValue(reads, widget)) { Dictionary = widget });
             }
 
             if (widgets.Count > 0)
@@ -190,7 +193,7 @@ internal static class PdfAcroFormParser
         }
 
         return new PdfField(
-            document: doc,
+            document: reads.Document,
             fullName: fullName,
             partialName: partialName,
             fieldType: fieldType,
@@ -204,7 +207,7 @@ internal static class PdfAcroFormParser
             widgetDictionaries: widgetDicts.AsReadOnly(),
             flags: flags,
             widgets: widgets.AsReadOnly(),
-            widgetPageNumbers: widgetDicts.Select(w => WidgetPage(doc, w, widgetToPage, consultP)).ToList());
+            widgetPageNumbers: widgetDicts.Select(w => WidgetPage(reads, w, widgetToPage, consultP)).ToList());
     }
 
     /// <summary>
@@ -215,27 +218,27 @@ internal static class PdfAcroFormParser
     /// <c>/Annots</c> page is the one a reader paints.
     /// </summary>
     private static int? WidgetPage(
-        PdfDocument doc, PdfDictionary widget, Dictionary<PdfDictionary, int> widgetToPage, bool consultP)
+        FormReads reads, PdfDictionary widget, Dictionary<PdfDictionary, int> widgetToPage, bool consultP)
     {
         if (widgetToPage.TryGetValue(widget, out var page))
             return page;
-        return consultP && doc.TryGetPageNumber(widget.GetOptional("P"), out var pn) ? pn : null;
+        return consultP && reads.TryGetPageNumber(widget.GetOptional("P"), out var pn) ? pn : null;
     }
 
     /// <summary>
     /// Find Widget annotation dictionaries associated with a field.
     /// A field's /Kids array may contain Widget annotations (/Subtype /Widget).
     /// </summary>
-    private static List<PdfDictionary> FindWidgetKids(PdfDocument doc, PdfDictionary fieldDict)
+    private static List<PdfDictionary> FindWidgetKids(FormReads reads, PdfDictionary fieldDict)
     {
         var widgets = new List<PdfDictionary>();
         var kidsObj = fieldDict.GetOptional("Kids");
-        if (kidsObj == null || doc.Resolve(kidsObj) is not PdfArray kidsArray)
+        if (kidsObj == null || reads.Resolve(kidsObj) is not PdfArray kidsArray)
             return widgets;
 
         foreach (var kidRef in kidsArray)
         {
-            if (doc.Resolve(kidRef) is PdfDictionary kidDict)
+            if (reads.Resolve(kidRef) is PdfDictionary kidDict)
             {
                 var subtype = kidDict.GetNameOrNull("Subtype");
                 if (subtype == "Widget")
@@ -250,7 +253,7 @@ internal static class PdfAcroFormParser
     /// Extract rectangle and page number from a Widget annotation dictionary.
     /// </summary>
     private static (PdfRectangle? rect, int? pageNumber) ExtractWidgetInfo(
-        PdfDocument doc,
+        FormReads reads,
         PdfDictionary widgetDict,
         Dictionary<PdfDictionary, int> widgetToPage,
         bool consultP)
@@ -260,7 +263,7 @@ internal static class PdfAcroFormParser
 
         // Extract /Rect
         var rectObj = widgetDict.GetOptional("Rect");
-        if (rectObj != null && doc.Resolve(rectObj) is PdfArray rectArray && rectArray.Count >= 4)
+        if (rectObj != null && reads.Resolve(rectObj) is PdfArray rectArray && rectArray.Count >= 4)
         {
             // Rect = [left bottom right top]
             if (rectArray[0].TryGetNumber(out var left) &&
@@ -273,7 +276,7 @@ internal static class PdfAcroFormParser
         }
 
         // Extract page number from /P (page reference)
-        if (consultP && doc.TryGetPageNumber(widgetDict.GetOptional("P"), out var pn))
+        if (consultP && reads.TryGetPageNumber(widgetDict.GetOptional("P"), out var pn))
             pageNumber = pn;
 
         // #671: /P is OPTIONAL per spec (§12.5.2) — page association can be
@@ -315,9 +318,9 @@ internal static class PdfAcroFormParser
         IReadOnlySet<PdfDictionary> alreadyLinked)
     {
         List<PdfField>? result = null;
-        IReadOnlySet<string>? xfaMultilineNames = null;
+        var reads = new FormReads(doc);
 
-        foreach (var widget in PdfWidgetAnnotationIndex.GetPageAnnotWidgets(doc, pageDict))
+        foreach (var widget in PdfWidgetAnnotationIndex.GetPageAnnotWidgets(reads, pageDict))
         {
             if (alreadyLinked.Contains(widget)) continue;
             if (widget.GetNameOrNull("FT") == null) continue; // not a merged field/widget
@@ -333,10 +336,9 @@ internal static class PdfAcroFormParser
                 [widget] = pageNumber
             };
 
-            xfaMultilineNames ??= XfaMultilineFieldNames.Read(doc);
             var field = ExtractField(
-                doc, widget, fullName: partialName, partialName: partialName,
-                widgetToPage: widgetToPage, xfaMultilineNames: xfaMultilineNames, consultP: false);
+                reads, widget, fullName: partialName, partialName: partialName,
+                widgetToPage: widgetToPage, consultP: false);
             if (field != null)
                 (result ??= new List<PdfField>()).Add(field);
         }
@@ -356,7 +358,7 @@ internal static class PdfAcroFormParser
     /// /Ff, etc. which can be set on an ancestor and inherited by descendants
     /// per PDF §12.7.4.4 (Field hierarchy).
     /// </summary>
-    private static string? ResolveInheritedName(PdfDocument doc, PdfDictionary fieldDict, string key)
+    private static string? ResolveInheritedName(FormReads reads, PdfDictionary fieldDict, string key)
     {
         var current = fieldDict;
         for (int depth = 0; depth < 16 && current != null; depth++)
@@ -366,12 +368,12 @@ internal static class PdfAcroFormParser
 
             var parent = current.GetOptional("Parent");
             if (parent == null) return null;
-            current = doc.Resolve(parent) as PdfDictionary;
+            current = reads.Resolve(parent) as PdfDictionary;
         }
         return null;
     }
 
-    private static int ResolveInheritedInt(PdfDocument doc, PdfDictionary fieldDict, string key, int defaultValue)
+    private static int ResolveInheritedInt(FormReads reads, PdfDictionary fieldDict, string key, int defaultValue)
     {
         var current = fieldDict;
         for (int depth = 0; depth < 16 && current != null; depth++)
@@ -381,19 +383,19 @@ internal static class PdfAcroFormParser
 
             var parent = current.GetOptional("Parent");
             if (parent == null) return defaultValue;
-            current = doc.Resolve(parent) as PdfDictionary;
+            current = reads.Resolve(parent) as PdfDictionary;
         }
         return defaultValue;
     }
 
-    private static string? ExtractWidgetExportValue(PdfDocument doc, PdfDictionary widgetDict)
+    private static string? ExtractWidgetExportValue(FormReads reads, PdfDictionary widgetDict)
     {
         var apObj = widgetDict.GetOptional("AP");
-        if (apObj == null || doc.Resolve(apObj) is not PdfDictionary ap)
+        if (apObj == null || reads.Resolve(apObj) is not PdfDictionary ap)
             return null;
 
         var nObj = ap.GetOptional("N");
-        if (nObj == null || doc.Resolve(nObj) is not PdfDictionary normal || normal is PdfStream)
+        if (nObj == null || reads.Resolve(nObj) is not PdfDictionary normal || normal is PdfStream)
             return null;
 
         foreach (var key in normal.Keys)
@@ -408,12 +410,12 @@ internal static class PdfAcroFormParser
     /// /Opt is an array of strings, or an array of [exportValue, displayValue] pairs.
     /// Returns the display values.
     /// </summary>
-    private static IReadOnlyList<string>? ExtractOptions(PdfDocument doc, PdfObject? optObj)
+    private static IReadOnlyList<string>? ExtractOptions(FormReads reads, PdfObject? optObj)
     {
         if (optObj == null)
             return null;
 
-        if (doc.Resolve(optObj) is not PdfArray optArray)
+        if (reads.Resolve(optObj) is not PdfArray optArray)
             return null;
 
         var options = new List<string>();
@@ -427,7 +429,7 @@ internal static class PdfAcroFormParser
             {
                 options.Add(name.Value);
             }
-            else if (doc.Resolve(item) is PdfArray pair && pair.Count >= 2)
+            else if (reads.Resolve(item) is PdfArray pair && pair.Count >= 2)
             {
                 // [exportValue, displayValue] — we want displayValue (index 1)
                 var displayValue = pair[1];

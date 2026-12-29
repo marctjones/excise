@@ -31,13 +31,14 @@ internal static class PdfWidgetAnnotationIndex
     /// §12.5.2 — a widget belongs to whichever page lists it in /Annots,
     /// independent of whether the optional /P entry agrees or is even present.
     /// </summary>
-    public static Dictionary<PdfDictionary, int> BuildWidgetToPageMap(PdfDocument doc)
+    public static Dictionary<PdfDictionary, int> BuildWidgetToPageMap(FormReads reads)
     {
+        var doc = reads.Document;
         var map = new Dictionary<PdfDictionary, int>(ReferenceEqualityComparer.Instance);
         for (int pageNumber = 1; pageNumber <= doc.PageCount; pageNumber++)
         {
             var pageDict = doc.GetPage(pageNumber).Dictionary;
-            foreach (var widget in GetPageAnnotWidgets(doc, pageDict))
+            foreach (var widget in GetPageAnnotWidgets(reads, pageDict))
             {
                 // First page to claim a widget wins; a widget legitimately
                 // belongs to exactly one page, so a second claim (malformed
@@ -55,15 +56,16 @@ internal static class PdfWidgetAnnotationIndex
     /// a page's own /Annots array. Annotation arrays are flat per §12.5.2 —
     /// this does not walk /Kids or /Parent chains.
     /// </summary>
-    public static IEnumerable<PdfDictionary> GetPageAnnotWidgets(PdfDocument doc, PdfDictionary pageDict)
+    public static IEnumerable<PdfDictionary> GetPageAnnotWidgets(FormReads reads, PdfDictionary pageDict)
     {
+        reads.Note(pageDict);
         var annotsObj = pageDict.GetOptional("Annots");
         if (annotsObj == null) yield break;
-        if (doc.Resolve(annotsObj) is not PdfArray annots) yield break;
+        if (reads.Resolve(annotsObj) is not PdfArray annots) yield break;
 
         foreach (var entry in annots)
         {
-            if (doc.Resolve(entry) is not PdfDictionary d) continue;
+            if (reads.Resolve(entry) is not PdfDictionary d) continue;
             if (d.GetNameOrNull("Subtype") == "Widget")
                 yield return d;
         }

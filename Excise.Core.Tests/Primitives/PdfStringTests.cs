@@ -364,4 +364,35 @@ public class PdfStringTests
         str.Bytes.Should().StartWith(new byte[] { 0xFE, 0xFF });
         str.Value.Should().Be("Hello世界");
     }
+
+    // ---- Text that Excise writes reads back unchanged (#2891). ----
+
+    [Theory]
+    [InlineData("10\u00A0000 \u20AC")]          // a no-break space came back as a euro sign
+    [InlineData("\u0080\u0085\u009F")]
+    [InlineData("\u2022 Part I \u2014 \u201CTerms\u201D")]
+    [InlineData("\u00FE\u00FFtext")]            // bytes that look like a UTF-16 mark
+    [InlineData("\u00EF\u00BB\u00BFtext")]      // and like a UTF-8 mark
+    [InlineData("tab\tline\r\n\u0018")]
+    [InlineData("Caf\u00E9 \u4E16\u754C \U0001F600")]
+    public void TextString_ReadsBackUnchanged(string text)
+    {
+        new PdfString(text).Value.Should().Be(text);
+        PdfString.FromText(text).Value.Should().Be(text);
+    }
+
+    [Fact]
+    public void EveryPdfDocEncodedByte_IsWrittenBackAsItWas()
+    {
+        for (var b = 0; b < 256; b++)
+            new PdfString(new PdfString(new[] { (byte)b }).Value).Bytes.Should().Equal((byte)b);
+    }
+
+    [Fact]
+    public void CharacterCodes_AreWrittenAsTheyAre()
+    {
+        var codes = string.Concat(Enumerable.Range(0, 256).Select(i => (char)i));
+
+        PdfString.FromCharacterCodes(codes).Bytes.Should().Equal(Encoding.Latin1.GetBytes(codes));
+    }
 }

@@ -1,3 +1,5 @@
+using Excise.Core.Primitives;
+
 namespace Excise.Core.Document;
 
 /// <summary>
@@ -20,6 +22,11 @@ public sealed class PdfAcroForm
     /// pre-rendered /AP entries.
     /// </summary>
     public bool NeedsAppearances { get; }
+
+    /// <summary>The widgets of all <see cref="Fields"/>, by identity.</summary>
+    internal IReadOnlySet<PdfDictionary> LinkedWidgets => _linkedWidgets ??= new HashSet<PdfDictionary>(
+        Fields.SelectMany(f => f.WidgetDictionaries), ReferenceEqualityComparer.Instance);
+    private IReadOnlySet<PdfDictionary>? _linkedWidgets;
 
     internal PdfAcroForm(IReadOnlyList<PdfField> fields, bool needsAppearances)
     {
