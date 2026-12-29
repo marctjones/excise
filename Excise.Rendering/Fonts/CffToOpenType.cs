@@ -23,11 +23,14 @@ namespace Excise.Rendering.Fonts;
 /// </summary>
 internal static class CffToOpenType
 {
+    /// <summary>What the PDF says about the font. Its measures are in thousandths of the em, as in PDF.</summary>
     public sealed class PdfFontInfo
     {
+        /// <summary>The font program's units to the em, which the tables are written in (#2717).</summary>
+        public ushort UnitsPerEm = 1000;
         /// <summary>FontName for /name and /post tables. "Unknown" when absent.</summary>
         public string PsName = "Unknown";
-        /// <summary>FontBBox from /FontDescriptor (font design units).</summary>
+        /// <summary>FontBBox from /FontDescriptor.</summary>
         public short XMin, YMin = -300, XMax = 1000, YMax = 1000;
         public short Ascent = 800, Descent = -200;
         /// <summary>Italic angle in fixed-point 16.16. /FontDescriptor /ItalicAngle value.</summary>
@@ -36,7 +39,7 @@ internal static class CffToOpenType
         public ushort WeightClass = 400;
         /// <summary>Unicode codepoint → CFF glyph index. Used to build the cmap.</summary>
         public IReadOnlyDictionary<char, int> UnicodeToGlyph = new Dictionary<char, int>();
-        /// <summary>Glyph index → advance width in font design units (0..numGlyphs-1).
+        /// <summary>Glyph index → advance width (0..numGlyphs-1).
         /// When null, hmtx is built with a stub width for every glyph.</summary>
         public IReadOnlyDictionary<int, ushort>? GlyphWidths;
     }
@@ -52,7 +55,7 @@ internal static class CffToOpenType
             // the sfnt header and directory.
             byte[] head = BuildHead(info);
             byte[] hhea = BuildHhea(info, numGlyphs);
-            byte[] hmtx = BuildHmtx(numGlyphs, info.GlyphWidths);
+            byte[] hmtx = BuildHmtx(info, numGlyphs);
             byte[] maxp = BuildMaxp(numGlyphs);
             byte[] name = BuildName(info.PsName);
             byte[] os2 = BuildOs2(info);
@@ -144,6 +147,9 @@ internal static class CffToOpenType
 
     // --- Table builders ---
 
+    private static short InUnits(PdfFontInfo info, short thousandths) =>
+        (short)Math.Clamp(thousandths * info.UnitsPerEm / 1000, short.MinValue, short.MaxValue);
+
     private static byte[] BuildHead(PdfFontInfo info)
     {
         var ms = new MemoryStream();
@@ -152,13 +158,13 @@ internal static class CffToOpenType
         WriteU32(ms, 0); // checkSumAdjustment (fixed up later)
         WriteU32(ms, 0x5F0F3CF5); // magicNumber
         WriteU16(ms, 0x0003); // flags
-        WriteU16(ms, 1000); // unitsPerEm (CFF convention)
+        WriteU16(ms, info.UnitsPerEm);
         WriteI64(ms, 0); // created
         WriteI64(ms, 0); // modified
-        WriteI16(ms, info.XMin);
-        WriteI16(ms, info.YMin);
-        WriteI16(ms, info.XMax);
-        WriteI16(ms, info.YMax);
+        WriteI16(ms, InUnits(info, info.XMin));
+        WriteI16(ms, InUnits(info, info.YMin));
+        WriteI16(ms, InUnits(info, info.XMax));
+        WriteI16(ms, InUnits(info, info.YMax));
         WriteU16(ms, 0); // macStyle
         WriteU16(ms, 6); // lowestRecPPEM
         WriteI16(ms, 2); // fontDirectionHint
@@ -171,13 +177,13 @@ internal static class CffToOpenType
     {
         var ms = new MemoryStream();
         WriteU32(ms, 0x00010000);
-        WriteI16(ms, info.Ascent);
-        WriteI16(ms, info.Descent);
+        WriteI16(ms, InUnits(info, info.Ascent));
+        WriteI16(ms, InUnits(info, info.Descent));
         WriteI16(ms, 0); // lineGap
-        WriteU16(ms, 1000); // advanceWidthMax (upper bound)
+        WriteU16(ms, info.UnitsPerEm); // advanceWidthMax (upper bound)
         WriteI16(ms, 0); // minLeftSideBearing
         WriteI16(ms, 0); // minRightSideBearing
-        WriteI16(ms, info.XMax); // xMaxExtent
+        WriteI16(ms, InUnits(info, info.XMax)); // xMaxExtent
         WriteI16(ms, 1); // caretSlopeRise
         WriteI16(ms, 0); // caretSlopeRun
         WriteI16(ms, 0); // caretOffset
@@ -187,7 +193,7 @@ internal static class CffToOpenType
         return ms.ToArray();
     }
 
-    private static byte[] BuildHmtx(int numGlyphs, IReadOnlyDictionary<int, ushort>? glyphWidths)
+    private static byte[] BuildHmtx(PdfFontInfo info, int numGlyphs)
     {
         // One entry per glyph. Populate with PDF /Widths keyed by glyph index
         // when available — Skia uses hmtx for measuring multi-glyph runs even
@@ -196,9 +202,9 @@ internal static class CffToOpenType
         for (int g = 0; g < numGlyphs; g++)
         {
             ushort w = 500;
-            if (glyphWidths != null && glyphWidths.TryGetValue(g, out var found))
+            if (info.GlyphWidths != null && info.GlyphWidths.TryGetValue(g, out var found))
                 w = found;
-            WriteU16(ms, w);
+            WriteU16(ms, (ushort)Math.Min(ushort.MaxValue, w * info.UnitsPerEm / 1000));
             WriteI16(ms, 0);
         }
         return ms.ToArray();
@@ -249,9 +255,9 @@ internal static class CffToOpenType
         WriteU16(ms, 0x0040); // fsSelection (regular)
         WriteU16(ms, 0x20); // usFirstCharIndex
         WriteU16(ms, 0xFFFF); // usLastCharIndex
-        WriteI16(ms, info.Ascent); WriteI16(ms, info.Descent); WriteI16(ms, 0); // sTypo*
-        WriteU16(ms, (ushort)Math.Max(0, (int)info.Ascent)); // usWinAscent
-        WriteU16(ms, (ushort)Math.Max(0, -(int)info.Descent)); // usWinDescent
+        WriteI16(ms, InUnits(info, info.Ascent)); WriteI16(ms, InUnits(info, info.Descent)); WriteI16(ms, 0); // sTypo*
+        WriteU16(ms, (ushort)Math.Max(0, (int)InUnits(info, info.Ascent))); // usWinAscent
+        WriteU16(ms, (ushort)Math.Max(0, -(int)InUnits(info, info.Descent))); // usWinDescent
         WriteU32(ms, 1); WriteU32(ms, 0); // codePageRange
         WriteI16(ms, 500); // sxHeight
         WriteI16(ms, 700); // sCapHeight

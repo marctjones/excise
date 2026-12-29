@@ -68,6 +68,7 @@ semantic versioning.
 - **A page made to unpack to gigabytes is refused early** (#2908). A test file of 16 MB took 30 seconds and 7.7 GB of memory to draw, and now takes less than 2 seconds and 1.4 GB.
 - **JPEG pictures with stray bytes between their parts work everywhere** (#2906). Pages drew them, but dynamic XFA forms left them out, and hidden camera data in them could not be removed.
 - **Text in newer right-to-left scripts, such as Adlam, is treated as right to left everywhere.** Copying, reading order and typed comments each had their own list of these letters, and some lists left those scripts out. (#2914)
+- **Text in some embedded fonts is no longer drawn too large and overlapping.** Some fonts measure their letters on a finer grid than usual, and Excise ignored that. (#2717)
 
 ## [3.39.0] - 2026-12-28
 

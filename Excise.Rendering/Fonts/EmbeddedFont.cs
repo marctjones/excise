@@ -212,7 +212,10 @@ internal sealed record EmbeddedFont(
             ? ([], [])
             : CffCmapAndWidths(cffInfo, font, encoding);
 
-        short xMin = cffInfo.XMin, yMin = cffInfo.YMin, xMax = cffInfo.XMax, yMax = cffInfo.YMax;
+        // The program's own box is in its font units; the rest of what the PDF says is in thousandths of the em.
+        short Thousandths(short units) => (short)(units * 1000 / cffInfo.UnitsPerEm);
+        short xMin = Thousandths(cffInfo.XMin), yMin = Thousandths(cffInfo.YMin);
+        short xMax = Thousandths(cffInfo.XMax), yMax = Thousandths(cffInfo.YMax);
         var bbox = PdfFontResolver.ResolveArray(document, descriptor, "FontBBox");
         if (bbox != null && bbox.Count >= 4)
         {
@@ -227,6 +230,7 @@ internal sealed record EmbeddedFont(
             PsName = descriptor.GetNameOrNull("FontName")
                      ?? font.Dictionary!.GetNameOrNull("BaseFont")
                      ?? "Unknown",
+            UnitsPerEm = (ushort)cffInfo.UnitsPerEm,
             XMin = xMin,
             YMin = yMin,
             XMax = xMax,

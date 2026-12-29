@@ -774,6 +774,23 @@ public class CidGlyphSelectionMatrixTests
         return pdf.Build(1);
     }
 
+    /// <summary>#2717: glyphs of a font with 2000 units to the em were drawn at twice their size.</summary>
+    [Fact]
+    public void CffWithItsOwnFontMatrix_IsDrawnAtItsSize()
+    {
+        static SKRectI Bounds(bool halfSize)
+        {
+            using var bmp = Render(CidType0Pdf(BuildCidKeyedCff(halfSize: halfSize), codesHex: "0007", wEntry: "7 [700]"));
+            return InkBounds(bmp);
+        }
+
+        var full = Bounds(halfSize: false);
+        var half = Bounds(halfSize: true);
+
+        ((double)half.Width / full.Width).Should().BeApproximately(0.5, 0.03);
+        ((double)half.Height / full.Height).Should().BeApproximately(0.5, 0.03);
+    }
+
     // ==== synthetic CID-keyed CFF =============================================
 
     /// <summary>
@@ -787,8 +804,12 @@ public class CidGlyphSelectionMatrixTests
     /// sizes are computable before offsets are known.
     /// </summary>
     internal static byte[] BuildCidKeyedCff(
-        int cidForGlyph1 = CffCidSquare, int cidForGlyph2 = CffCidTallRect)
+        int cidForGlyph1 = CffCidSquare, int cidForGlyph2 = CffCidTallRect, bool halfSize = false)
     {
+        // FontMatrix (12 7) [.0005 0 0 .0005 0 0]: 2000 units to the em instead of 1000.
+        byte[] scale = { 0x1E, 0xA0, 0x00, 0x5F }, zero = { 0x8B };
+        byte[] fontMatrix = halfSize ? Concat(scale, zero, zero, scale, zero, zero, new byte[] { 0x0C, 0x07 }) : [];
+
         // Charstrings (Type 2). Even-argument rmoveto → no leading width →
         // width = defaultWidthX (700) from the Private DICT.
         byte[] notdef = { 0x0E };                                     // endchar
@@ -835,7 +856,7 @@ public class CidGlyphSelectionMatrixTests
         // Font DICT (inside FDArray): Private [size offset] (op 18).
         // 11 bytes with 5-byte ints; FDArray INDEX adds 5 bytes of framing.
         byte[] FontDict(int privOffset) =>
-            Concat(Int5(privateDict.Length), Int5(privOffset), new byte[] { 0x12 });
+            Concat(fontMatrix, Int5(privateDict.Length), Int5(privOffset), new byte[] { 0x12 });
         int fdArrayLen = BuildIndex(FontDict(0)).Length;
 
         // Top DICT (fixed size — every operand is a 5-byte int):
