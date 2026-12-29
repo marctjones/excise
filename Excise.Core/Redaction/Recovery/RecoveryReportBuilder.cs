@@ -151,9 +151,12 @@ public sealed class RecoveryReportBuilder
             // The kind follows the evidence: a channel reading under a painted
             // obstruction saw a box; the residue channel saw a hole where a run
             // used to be and nothing was drawn over it.
-            var kind = finding.Channel == "residue"
-                ? RedactionMarkKind.EmptiedRegion
-                : RedactionMarkKind.FilledBox;
+            var kind = finding.Channel switch
+            {
+                RecoveryScanner.Channels.Residue => RedactionMarkKind.EmptiedRegion,
+                RecoveryScanner.Channels.ScanBox => RedactionMarkKind.PictureBox,
+                _ => RedactionMarkKind.FilledBox,
+            };
 
             // #1625: a DRAWN mark has to clear the same size gate here as it
             // does in RedactionMarkDetector. Without this, a 468 × 0.48 pt
@@ -174,9 +177,12 @@ public sealed class RecoveryReportBuilder
             perPage[location.PageNumber] = ++n;
             marks.Add(new RedactionMark(
                 $"p{location.PageNumber}m{n}", location.PageNumber, normalized, kind,
-                kind == RedactionMarkKind.EmptiedRegion
-                    ? "emptied region (no mark drawn)"
-                    : $"obstruction reported by the {finding.Channel} channel"));
+                kind switch
+                {
+                    RedactionMarkKind.EmptiedRegion => "emptied region (no mark drawn)",
+                    RedactionMarkKind.PictureBox => "dark box in the picture of a scan",
+                    _ => $"obstruction reported by the {finding.Channel} channel",
+                }));
         }
 
         marks.Sort((a, b) => a.PageNumber != b.PageNumber

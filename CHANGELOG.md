@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **`excise unredact` and Review Redactions find words blacked out in a scan that its searchable text still holds.** When a word is covered only in the scanned picture, the text recognised before is still in the file, and anyone can copy it. Each such box is now listed with the words under it. Junk that text recognition reads from the black box itself is left out. A scan takes longer to check, about 0.15 to 0.35 seconds a page, because its pages are drawn. Words covered in white are not looked for.
+
 ### Changed
 
 - **Find shows exactly what redaction removes.** Both now search a page the same way. Find marks the letters it found, not the whole words around them. It no longer joins a phrase over two table cells, or from the foot of one column to the head of the next.

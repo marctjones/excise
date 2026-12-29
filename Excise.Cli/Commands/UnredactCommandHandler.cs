@@ -140,9 +140,7 @@ internal static class UnredactCommandHandler
         // reason, never silently absent.
         RecoveryScanner.ScanInto(
             document, builder, cancellationToken, dictionary, pdfBytes,
-            input.IncludeDeferred
-                ? RecoveryScanOptions.IncludingDeferred
-                : RecoveryScanOptions.Default);
+            new RecoveryScanOptions(input.IncludeDeferred) { DrawPage = ScanPictures.Draw });
 
         foreach (var hit in HiddenTextDetector.ScanForAudit(document))
         {

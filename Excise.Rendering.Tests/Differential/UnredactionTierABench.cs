@@ -153,7 +153,7 @@ internal static class UnredactionTierABench
         // here instead of silently landing in this bucket.
         "box-inside-form-xobject" => null,          // #1606
         "box-light-or-low-contrast" => null,
-        "ocr-layer-left-in-place" => null,          // needs a raster + tesseract
+        "ocr-layer-left-in-place" => null,          // needs the page drawn: ScanBoxFinderTests
         "letter-shifts-on-a-redacted-line" => null, // reported as present, with no text
         "partial-glyph-removal-kerning" => null,    // needs the residue engine; #1589
         "image-covered-only" => null,               // covered, but the fixture asserts presence not text

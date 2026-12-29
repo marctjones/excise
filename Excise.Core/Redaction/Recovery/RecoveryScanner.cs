@@ -54,6 +54,7 @@ public static class RecoveryScanner
         public const string Attachment = "attachment";
         public const string Xfa = "xfa";
         public const string Spacing = "spacing";
+        public const string ScanBox = "scan-box";
 
         /// <summary>
         /// Every channel name this assembly knows, so a caller declaring what
@@ -68,7 +69,7 @@ public static class RecoveryScanner
         {
             HiddenText, Carrier, MarkedContent, CoveredImage, CoveredVector,
             ImageLayer, FormField, Residue, OcrDifferential, PriorRevision,
-            MarkRegion, Thumbnail, Attachment, Xfa, Spacing,
+            MarkRegion, Thumbnail, Attachment, Xfa, Spacing, ScanBox,
         };
     }
 
@@ -104,7 +105,7 @@ public static class RecoveryScanner
         var marks = RedactionMarkDetector.Detect(document, steps.Next(5));
         builder.AddMarks(marks);
 
-        AddHiddenText(document, builder, cancellationToken, steps.Next(25));
+        var scanPages = AddHiddenText(document, builder, cancellationToken, steps.Next(25));
         AddMarkRegionText(document, marks, builder, cancellationToken, steps.Next(2));
         steps.Next(50);
         var visibleCarrierText = AddCarriers(document, builder, cancellationToken);
@@ -117,6 +118,7 @@ public static class RecoveryScanner
         AddImageLayerLeaks(document, builder, cancellationToken, options);
         AddMarkFits(document, marks, builder, dictionary, cancellationToken);
         AddSpacing(document, marks, builder, cancellationToken, steps.Next(2));
+        AddScanBoxes(document, marks, scanPages, options.DrawPage, builder, cancellationToken, steps.Next(Steps.Drawing));
         steps.Next(10);
         AddPriorRevision(pdfBytes, builder, cancellationToken);
         steps.Next(0);
@@ -205,6 +207,9 @@ public static class RecoveryScanner
     /// <summary>How far a scan has come, and the place where it can be stopped.</summary>
     private sealed class Steps(IProgress<int>? progress, int pageCount, CancellationToken cancellationToken)
     {
+        /// <summary>Drawing the pages of a scan takes as long as all the rest or longer. It comes on top of the other shares.</summary>
+        public const int Drawing = 100;
+
         private int _done;
         private int _share;
 
@@ -214,20 +219,22 @@ public static class RecoveryScanner
             cancellationToken.ThrowIfCancellationRequested();
             _done += _share;
             _share = share;
-            progress?.Report(_done);
+            progress?.Report(_done * 100 / (100 + Drawing));
             var done = _done;
             return page =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                progress?.Report(done + share * (page - 1) / Math.Max(1, pageCount));
+                progress?.Report((done + share * (page - 1) / Math.Max(1, pageCount)) * 100 / (100 + Drawing));
             };
         }
     }
 
-    private static void AddHiddenText(
+    /// <summary>Returns the pages with the searchable text of a scan.</summary>
+    private static SortedSet<int> AddHiddenText(
         PdfDocument document, RecoveryReportBuilder builder, CancellationToken cancellationToken, Action<int> beforePage)
     {
         builder.ChannelRan(Channels.HiddenText);
+        var scanPages = new SortedSet<int>();
         foreach (var hit in HiddenTextDetector.ScanForAudit(document, beforePage))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -238,6 +245,34 @@ public static class RecoveryScanner
                 // The detector knows exactly which fill covered this run; the
                 // hint keeps the link exact instead of re-deriving it.
                 hit.ObstructionBox);
+            if (hit.IsScanText)
+                scanPages.Add(hit.PageNumber);
+        }
+        return scanPages;
+    }
+
+    /// <summary>Words blacked out in the picture of a scan that its searchable text still holds.</summary>
+    private static void AddScanBoxes(
+        PdfDocument document, IReadOnlyList<RedactionMark> marks, SortedSet<int> scanPages, Func<PdfPage, CancellationToken, ScanPicture>? drawPage,
+        RecoveryReportBuilder builder, CancellationToken cancellationToken, Action<int> beforePage)
+    {
+        if (drawPage == null)
+        {
+            builder.ChannelSkipped(Channels.ScanBox, "needs the pages drawn, and this caller does not draw");
+            return;
+        }
+        builder.ChannelRan(Channels.ScanBox);
+        foreach (var hit in ScanBoxRecovery.Scan(
+                     document, scanPages, drawPage, reason => builder.ChannelSkipped(Channels.ScanBox + " (partial)", reason),
+                     beforePage, cancellationToken))
+        {
+            // A box that the page draws is in the picture too, and the hidden-text channel has read under it.
+            if (marks.Any(mark => mark.PageNumber == hit.PageNumber && RecoveryReportBuilder.OverlapFraction(hit.Area, mark.Rect) >= 0.5))
+                continue;
+            builder.AddFinding(
+                RecoveredFinding.Certain(
+                    Channels.ScanBox, ScanBoxRecovery.Carrier, hit.Text, new RecoveryLocation(hit.PageNumber, hit.Area, "word boxes")),
+                hit.Box);
         }
     }
 
