@@ -617,6 +617,22 @@ public class AttachmentsPanelTests : IDisposable
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
+    public async Task ADocumentThatAsksForItsAttachments_OpensOnThePane()
+    {
+        var path = Path.Combine(_tempDir, "asks.pdf");
+        using (var document = PdfDocument.Open(PdfWithAttachment()))
+        {
+            document.Catalog.SetName("PageMode", "UseAttachments");
+            document.Save(path);
+        }
+        var vm = MainWindowViewModelTestFactory.Create();
+        await vm.LoadDocumentAsync(path);
+
+        vm.IsAttachmentsSidebarVisible.Should().BeTrue();
+        vm.AttachmentsNoticeMessage.Should().EndWith("See the Attachments pane.");
+    }
+
+    [FixedAvaloniaFact(Timeout = 30000)]
     public async Task AttachmentsNotice_TracksThePane_AndStaysOpenWhenItIsHidden()
     {
         var vm = MainWindowViewModelTestFactory.Create();

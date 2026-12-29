@@ -408,7 +408,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         ViewTurn.PropertyChanged += OnViewTurnPropertyChanged;
         DocumentLoad = new DocumentLoadActions(
             _logger, Document, _documentService, _documentAcquirer, PageTool, Outline, Thumbnails, _textIndexSession,
-            AnnotationInventory, Navigation, ViewTurn, ReadingPlace, EditingState, WriteBack, _recentFilesList,
+            AnnotationInventory, AttachmentsPane, Navigation, ViewTurn, ReadingPlace, EditingState, WriteBack, _recentFilesList,
             Lifecycle, this);
         DocumentLoad.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(LastDocumentOpenTiming));
         DocumentOpen = new DocumentOpenActions(
@@ -444,6 +444,14 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             CertificateSigning.ResetSignedDocumentWarning();
         };
         Lifecycle.Opened += (_, _) => LookAtOpenedDocument();
+        // #1414: attachments are invisible in the page view, so a document can
+        // carry a full XML copy of itself (ZUGFeRD/Factur-X) with nothing on
+        // screen to say so. DocumentLoadActions lists them on open, and the pane warns.
+        AttachmentsPane.ListedOnOpen += (_, _) =>
+        {
+            Sidebar.ShowAttachmentsIfRequested();
+            _ = AttachedInvoice.SearchAsync(); // not awaited: the menu item turns on when it is found
+        };
         Lifecycle.OpenFailed += (_, _) =>
         {
             // #1563: a failed open used to leave the previous list on screen. The
@@ -475,16 +483,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <summary>What each feature reads from a document just opened, in the order the window shows it.</summary>
     private void LookAtOpenedDocument()
     {
-        // #1414: attachments are invisible in the page view, so a document can
-        // carry a full XML copy of itself (ZUGFeRD/Factur-X) with nothing on
-        // screen to say so. List them on open and WARN, per the capability's
-        // "warn when their presence is not otherwise obvious".
-        AttachmentsPane.RefreshAttachments();
-        _ = AttachedInvoice.SearchAsync(); // not awaited: the menu item turns on when it is found
         BookmarksPane.LoadForOpenDocument(); // #2379
-        // #2452: the document's /PageMode can ask for its outline or attachments.
-        Sidebar.ApplyDocumentPageMode();
-        AttachmentsPane.ShowAttachmentsNoticeOnOpen();
+        Sidebar.ApplyDocumentPageMode(); // #2452
 
         // #1547: a dynamic XFA form shows only a placeholder page here; say why.
         RefreshXfaNotice();
