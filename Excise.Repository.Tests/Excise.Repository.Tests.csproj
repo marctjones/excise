@@ -12,6 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Excise.TestSupport\Excise.TestSupport.csproj" />
     <ProjectReference Include="..\tools\Excise.Metrics\Excise.Metrics.csproj" />
   </ItemGroup>
 
@@ -22,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="Excise.TestSupport" />
     <Using Include="Xunit" />
   </ItemGroup>
 
