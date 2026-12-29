@@ -21,6 +21,7 @@ excise autodetect-fields <input> [output] [--apply]
 excise audit             <file>           [--json]
 excise unredact          <file>           [--mode certain|residue|both] [--dictionary w.txt] [--words-from <file|folder>]...
                                           [--guesses N] [--compare other.pdf] [--images] [--restore out.pdf [--restore-guesses]] [--json]
+excise scan              <file|folder>... [--json] [--password P] [--time-limit 60]
 excise demo
 ```
 
@@ -132,6 +133,44 @@ excise unredact purportedly-redacted.pdf --json
 # ...including the deferred image channels
 excise unredact purportedly-redacted.pdf --images
 ```
+
+## Hostile and damaged files (`excise scan`)
+
+```bash
+excise scan invoice.pdf
+excise scan ~/Downloads --json > report.json
+```
+
+`scan` looks through files, or folders and the folders in them, and gives each PDF one result. It runs
+nothing in the file and contacts nothing.
+
+| Result | Exit | Meaning |
+|---|---|---|
+| nothing found | 0 | None of the signs below. **It does not mean that the file is safe** |
+| damaged | 3 | Excise had to repair the file, or can't read parts of it |
+| suspicious | 4 | It has something that is known from attacks and rare in ordinary files |
+| not checked | 5 | It needs a password, doesn't open, or took longer than `--time-limit` seconds |
+
+For several files the exit code is that of the worst result: suspicious, then not checked, then damaged. It is 1
+when the scan itself failed, for example because a path doesn't exist.
+
+Suspicious are:
+
+- programs, files, addresses and network shares that open without a click, and links that start a program
+- attached programs, and attachments whose names hide their type
+- scripts that use functions known from attacks, or reach outside the document without a click
+- content that is in another file, and form data that asks for one
+- data that unpacks to 128 MB or more from a small part of the file, drawings that repeat each other more than a
+  million times, and actions that start each other in a loop
+- a program or archive before the start or after the end of the PDF
+
+Scripts, attachments and links to files are common in ordinary files, so they are listed but don't change the result.
+
+This is not a virus scan. It doesn't unpack pictures or look inside attachments, fonts and nested PDFs, and it doesn't run
+scripts to see what they do. A new kind of attack looks like an ordinary file.
+
+The app looks at every file it opens, after the first page is shown, and names suspicious findings in a banner. It leaves out
+what needs the whole file unpacked: huge data, repeating drawings and content in other files.
 
 ## De-redaction audit (`excise unredact`)
 

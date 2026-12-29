@@ -93,17 +93,26 @@
   <data name="AFileAttachedToThisPage" xml:space="preserve">
     <value>Un file allegato a questa pagina.</value>
   </data>
+  <data name="ALinkInItStartsAProgram" xml:space="preserve">
+    <value>Un suo link avvia un programma: {0}</value>
+  </data>
   <data name="AllowedNoNewSignatureFieldsSign" xml:space="preserve">
     <value>{0} non consentiva nuovi campi firma. Firma uno di quelli vuoti.</value>
   </data>
   <data name="AlsoShowLayerContentThatSome" xml:space="preserve">
     <value>Mostra anche il contenuto dei livelli che alcuni lettori PDF mostrano quando un modulo lascia aperto un livello o ne chiude uno che non ha aperto. Disattivato per impostazione predefinita; sempre attivo in modalità Oscuramento e finché c'è un contrassegno di oscuramento in sospeso.</value>
   </data>
+  <data name="AnAttachmentsNameHidesItsType" xml:space="preserve">
+    <value>Il nome di un allegato nasconde il tipo di file: {0}</value>
+  </data>
   <data name="AnnotationPermissionPBit6" xml:space="preserve">
     <value>autorizzazione per le annotazioni (/P bit 6)</value>
   </data>
   <data name="AnnotationToolbar" xml:space="preserve">
     <value>Barra Annotazioni</value>
+  </data>
+  <data name="AnotherFileFollowsItsEnd" xml:space="preserve">
+    <value>Dopo la sua fine è nascosto un altro file ({0}).</value>
   </data>
   <data name="ANumberSuchAs" xml:space="preserve">
     <value>un numero, come {0}</value>
@@ -128,6 +137,15 @@
   </data>
   <data name="ApplyTheCurrentRedactionSelection" xml:space="preserve">
     <value>Applica la selezione di oscuramento corrente.</value>
+  </data>
+  <data name="AProgramIsAttached" xml:space="preserve">
+    <value>È allegato un programma: {0}</value>
+  </data>
+  <data name="AScriptInItLooksLikeAnAttack" xml:space="preserve">
+    <value>Un suo script usa un metodo noto da attacchi: {0}</value>
+  </data>
+  <data name="AScriptInItReachesOutside" xml:space="preserve">
+    <value>Un suo script cerca di inviare, recuperare o aprire qualcosa senza un clic: {0}</value>
   </data>
   <data name="AScriptOfTheDocument" xml:space="preserve">
     <value>Uno script del documento.</value>
@@ -249,6 +267,12 @@
   <data name="CommentsForMissingPages_Other" xml:space="preserve">
     <value>{0} commenti riguardano pagine che questo PDF non ha.</value>
   </data>
+  <data name="CompressedPartsAreDamaged_One" xml:space="preserve">
+    <value>Una parte compressa è danneggiata e non può essere letta.</value>
+  </data>
+  <data name="CompressedPartsAreDamaged_Other" xml:space="preserve">
+    <value>{0} parti compresse sono danneggiate e non possono essere lette.</value>
+  </data>
   <data name="Content" xml:space="preserve">
     <value>contenuto</value>
   </data>
@@ -314,6 +338,9 @@
   </data>
   <data name="DarkPages" xml:space="preserve">
     <value>Pagine scure</value>
+  </data>
+  <data name="DataFollowsItsEnd" xml:space="preserve">
+    <value>Dopo la sua fine ci sono altri dati ({0} byte).</value>
   </data>
   <data name="DecreaseTheZoomLevel" xml:space="preserve">
     <value>Riduci il livello di zoom.</value>
@@ -477,6 +504,12 @@
   <data name="Files" xml:space="preserve">
     <value>{0} file</value>
   </data>
+  <data name="FilesAreAttached_One" xml:space="preserve">
+    <value>È allegato un file.</value>
+  </data>
+  <data name="FilesAreAttached_Other" xml:space="preserve">
+    <value>Sono allegati {0} file.</value>
+  </data>
   <data name="FilesAttachedToPagesLeftOut_One" xml:space="preserve">
     <value>Un file allegato a una pagina è stato tralasciato.</value>
   </data>
@@ -627,6 +660,12 @@
   <data name="IsTooLargeXPixels" xml:space="preserve">
     <value>{0} è troppo grande: {1} x {2} pixel.</value>
   </data>
+  <data name="ItContainsScripts_One" xml:space="preserve">
+    <value>Contiene uno script, come molti moduli.</value>
+  </data>
+  <data name="ItContainsScripts_Other" xml:space="preserve">
+    <value>Contiene {0} script, come molti moduli.</value>
+  </data>
   <data name="ItDescribesRemovedTextAndIs" xml:space="preserve">
     <value>descrive testo rimosso ed è usato anche da contenuto che resta</value>
   </data>
@@ -660,6 +699,9 @@
   <data name="ItHoldsOnlyASignatureThe" xml:space="preserve">
     <value>Contiene solo una firma. Il documento a cui appartiene è un file separato.</value>
   </data>
+  <data name="ItIsAlsoAnotherKindOfFile" xml:space="preserve">
+    <value>È anche un altro tipo di file ({0}), quindi può fare altro se lo apre un programma diverso.</value>
+  </data>
   <data name="ItIsAnEncryptedMessageOpen" xml:space="preserve">
     <value>È un messaggio crittografato. Aprilo nel programma di posta che ha il tuo certificato e salva il documento da lì.</value>
   </data>
@@ -687,6 +729,12 @@
   <data name="ItMayShowInAnotherPlace" xml:space="preserve">
     <value>può apparire in un altro punto, quindi il suo contenuto nascosto è stato lasciato al suo posto</value>
   </data>
+  <data name="ItsActionsRunInALoop" xml:space="preserve">
+    <value>Le sue azioni si avviano a vicenda in un ciclo, il che può bloccare un lettore.</value>
+  </data>
+  <data name="ItsBookmarksLeadInACircle" xml:space="preserve">
+    <value>I suoi segnalibri formano un circolo.</value>
+  </data>
   <data name="ItsContentCouldNotBeRead" xml:space="preserve">
     <value>non è stato possibile leggere o riscrivere il suo contenuto, quindi non ne è stato tolto nulla</value>
   </data>
@@ -696,11 +744,35 @@
   <data name="ItsContentWasNotReadThe" xml:space="preserve">
     <value>il suo contenuto non è stato letto allo stesso modo due volte, quindi non ne è stato tolto nulla</value>
   </data>
+  <data name="ItsDrawingsRepeatEachOther" xml:space="preserve">
+    <value>I suoi disegni si ripetono a vicenda più di un milione di volte, il che può bloccare un lettore.</value>
+  </data>
   <data name="ItSendsTheFormWhichExcise" xml:space="preserve">
     <value>invia il modulo, cosa che Excise non fa mai</value>
   </data>
+  <data name="ItsFormAsksForAnOutsideFile" xml:space="preserve">
+    <value>I dati del suo modulo chiedono un file esterno al documento: {0}</value>
+  </data>
   <data name="ItsKindOfKeyCannotSign" xml:space="preserve">
     <value>Il suo tipo di chiave non può firmare un PDF.</value>
+  </data>
+  <data name="ItsPagesCouldNotBeRead" xml:space="preserve">
+    <value>Non è stato possibile leggere tutto il contenuto: {0}</value>
+  </data>
+  <data name="ItTriesToContactAnAddress" xml:space="preserve">
+    <value>Cerca di contattare un indirizzo senza un clic: {0}</value>
+  </data>
+  <data name="ItTriesToOpenANetworkFile" xml:space="preserve">
+    <value>Cerca di aprire senza un clic un file su un altro computer, il che può rivelare le credenziali di Windows: {0}</value>
+  </data>
+  <data name="ItTriesToOpenAnotherFile" xml:space="preserve">
+    <value>Cerca di aprire un altro file senza un clic: {0}</value>
+  </data>
+  <data name="ItTriesToStartAProgram" xml:space="preserve">
+    <value>Cerca di avviare un programma o di aprire un file senza un clic: {0}</value>
+  </data>
+  <data name="ItUnpacksToAHugeSize" xml:space="preserve">
+    <value>Una sua piccola parte occupa {0} MB o più una volta decompressa, il che può bloccare un lettore.</value>
   </data>
   <data name="JumpToSearchMatch" xml:space="preserve">
     <value>Vai al risultato della ricerca</value>
@@ -855,6 +927,12 @@
   <data name="Links" xml:space="preserve">
     <value>link</value>
   </data>
+  <data name="LinksOpenOtherFiles_One" xml:space="preserve">
+    <value>Un suo link apre un altro file.</value>
+  </data>
+  <data name="LinksOpenOtherFiles_Other" xml:space="preserve">
+    <value>{0} suoi link aprono altri file.</value>
+  </data>
   <data name="List" xml:space="preserve">
     <value>elenco</value>
   </data>
@@ -890,6 +968,15 @@
   </data>
   <data name="MarkAllForRedaction" xml:space="preserve">
     <value>Contrassegna tutto da oscurare</value>
+  </data>
+  <data name="PartOfItsContentIsElsewhere" xml:space="preserve">
+    <value>Parte del suo contenuto viene caricata da un’altra posizione: {0}</value>
+  </data>
+  <data name="PartsOfItAreDamaged_One" xml:space="preserve">
+    <value>Una sua parte è danneggiata e non può essere letta.</value>
+  </data>
+  <data name="PartsOfItAreDamaged_Other" xml:space="preserve">
+    <value>{0} sue parti sono danneggiate e non possono essere lette.</value>
   </data>
   <data name="ScanTextBesideItsPicture" xml:space="preserve">
     <value>A pagina {0} il testo ricercabile non si trova dove lo mostra la scansione. Parti di una parola oscurata potrebbero essere ancora visibili: controllare la pagina prima di condividerla.</value>

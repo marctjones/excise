@@ -44,6 +44,7 @@ partial class Program
             AutodetectFieldsCommand.Create(),
             AuditCommand.Create(),
             UnredactCommand.Create(),
+            ScanCommand.Create(),
             EncryptCommand.Create(),
             DecryptCommand.Create(),
             OptimizeCommand.Create(),

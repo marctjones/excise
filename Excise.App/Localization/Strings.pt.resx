@@ -2351,6 +2351,9 @@ Nada foi removido e nenhum arquivo foi gravado. Suas {0} áreas marcadas continu
   <data name="ExciseDetectedLayoutOmissionsOrFailed" xml:space="preserve">
     <value>O Excise detectou omissões de layout ou cálculos com falha. O conteúdo pode estar ausente, cortado ou em outra página. Não use esta visualização como o formulário completo; confira-o no Adobe Acrobat Reader ou no Firefox.</value>
   </data>
+  <data name="ExciseDoesNoneOfThisByItself" xml:space="preserve">
+    <value>O Excise não faz nada disso sozinho, mas outro programa pode fazer. Tenha cuidado com o arquivo se não souber quem o enviou.</value>
+  </data>
   <data name="ExciseDoesNotGoOnlineTo" xml:space="preserve">
     <value>O Excise não acessa a Internet para verificar se um certificado foi revogado. Uma data vem do computador do signatário, a menos que um serviço de carimbo de tempo seja indicado.</value>
   </data>
@@ -3724,6 +3727,12 @@ A divisão o substitui.</value>
   </data>
   <data name="More" xml:space="preserve">
     <value>Mais</value>
+  </data>
+  <data name="MoreSignsOfAnAttack_One" xml:space="preserve">
+    <value>Há mais um sinal de ataque.</value>
+  </data>
+  <data name="MoreSignsOfAnAttack_Other" xml:space="preserve">
+    <value>Há mais {0} sinais de ataque.</value>
   </data>
   <data name="MoreStamps_Menu" xml:space="preserve">
     <value>M_ais carimbos</value>
@@ -7520,6 +7529,9 @@ Importá-los mesmo assim?</value>
   </data>
   <data name="ThisFileHasSeveralAndAllows" xml:space="preserve">
     <value>Este arquivo tem várias e não permite novas.</value>
+  </data>
+  <data name="ThisFileMayBeHarmful" xml:space="preserve">
+    <value>Este arquivo pode ser prejudicial</value>
   </data>
   <data name="ThisFormAlsoContainsXFAData" xml:space="preserve">
     <value>Este formulário também contém dados XFA.</value>

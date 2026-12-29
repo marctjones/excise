@@ -177,6 +177,7 @@ internal partial class MainWindowViewModel : ISessionActionsHost
         Session.Release();
         _thumbnailSession.Dispose();
         SignatureNotice.Dispose();
+        RepairNotice.Dispose();
         PerformanceSettingsApplied = null;
         _logger.LogInformation("Document session released");
     }

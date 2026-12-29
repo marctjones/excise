@@ -93,17 +93,26 @@
   <data name="AFileAttachedToThisPage" xml:space="preserve">
     <value>A file attached to this page.</value>
   </data>
+  <data name="ALinkInItStartsAProgram" xml:space="preserve">
+    <value>A link in it starts a program: {0}</value>
+  </data>
   <data name="AllowedNoNewSignatureFieldsSign" xml:space="preserve">
     <value>{0} allowed no new signature fields. Sign one of the empty ones.</value>
   </data>
   <data name="AlsoShowLayerContentThatSome" xml:space="preserve">
     <value>Also show layer content that some PDF viewers display when a form leaves a layer open or closes one it did not open. Off by default; always on in Redaction Mode and while a redaction mark is pending.</value>
   </data>
+  <data name="AnAttachmentsNameHidesItsType" xml:space="preserve">
+    <value>The name of an attachment hides what kind of file it is: {0}</value>
+  </data>
   <data name="AnnotationPermissionPBit6" xml:space="preserve">
     <value>annotation permission (/P bit 6)</value>
   </data>
   <data name="AnnotationToolbar" xml:space="preserve">
     <value>Annotation Toolbar</value>
+  </data>
+  <data name="AnotherFileFollowsItsEnd" xml:space="preserve">
+    <value>Another file is hidden after its end ({0}).</value>
   </data>
   <data name="ANumberSuchAs" xml:space="preserve">
     <value>a number, such as {0}</value>
@@ -128,6 +137,15 @@
   </data>
   <data name="ApplyTheCurrentRedactionSelection" xml:space="preserve">
     <value>Apply the current redaction selection.</value>
+  </data>
+  <data name="AProgramIsAttached" xml:space="preserve">
+    <value>A program is attached: {0}</value>
+  </data>
+  <data name="AScriptInItLooksLikeAnAttack" xml:space="preserve">
+    <value>A script in it uses a method known from attacks: {0}</value>
+  </data>
+  <data name="AScriptInItReachesOutside" xml:space="preserve">
+    <value>A script in it tries to send, fetch or open something without a click: {0}</value>
   </data>
   <data name="AScriptOfTheDocument" xml:space="preserve">
     <value>A script of the document.</value>
@@ -249,6 +267,12 @@
   <data name="CommentsForMissingPages_Other" xml:space="preserve">
     <value>{0} comments are for pages this PDF does not have.</value>
   </data>
+  <data name="CompressedPartsAreDamaged_One" xml:space="preserve">
+    <value>A compressed part is damaged and can't be read.</value>
+  </data>
+  <data name="CompressedPartsAreDamaged_Other" xml:space="preserve">
+    <value>{0} compressed parts are damaged and can't be read.</value>
+  </data>
   <data name="Content" xml:space="preserve">
     <value>content</value>
   </data>
@@ -314,6 +338,9 @@
   </data>
   <data name="DarkPages" xml:space="preserve">
     <value>Dark Pages</value>
+  </data>
+  <data name="DataFollowsItsEnd" xml:space="preserve">
+    <value>Other data follows its end ({0} bytes).</value>
   </data>
   <data name="DecreaseTheZoomLevel" xml:space="preserve">
     <value>Decrease the zoom level.</value>
@@ -477,6 +504,12 @@
   <data name="Files" xml:space="preserve">
     <value>{0} files</value>
   </data>
+  <data name="FilesAreAttached_One" xml:space="preserve">
+    <value>A file is attached.</value>
+  </data>
+  <data name="FilesAreAttached_Other" xml:space="preserve">
+    <value>{0} files are attached.</value>
+  </data>
   <data name="FilesAttachedToPagesLeftOut_One" xml:space="preserve">
     <value>A file attached to a page was left out.</value>
   </data>
@@ -627,6 +660,12 @@
   <data name="IsTooLargeXPixels" xml:space="preserve">
     <value>{0} is too large: {1} x {2} pixels.</value>
   </data>
+  <data name="ItContainsScripts_One" xml:space="preserve">
+    <value>It contains a script, as many forms do.</value>
+  </data>
+  <data name="ItContainsScripts_Other" xml:space="preserve">
+    <value>It contains {0} scripts, as many forms do.</value>
+  </data>
   <data name="ItDescribesRemovedTextAndIs" xml:space="preserve">
     <value>it describes removed text and is also used by content that stays</value>
   </data>
@@ -660,6 +699,9 @@
   <data name="ItHoldsOnlyASignatureThe" xml:space="preserve">
     <value>It holds only a signature. The document it belongs to is a separate file.</value>
   </data>
+  <data name="ItIsAlsoAnotherKindOfFile" xml:space="preserve">
+    <value>It is also another kind of file ({0}), so it can do something else when a different program opens it.</value>
+  </data>
   <data name="ItIsAnEncryptedMessageOpen" xml:space="preserve">
     <value>It is an encrypted message. Open it in the mail program that has your certificate, and save the document from there.</value>
   </data>
@@ -687,6 +729,12 @@
   <data name="ItMayShowInAnotherPlace" xml:space="preserve">
     <value>it may show in another place, so its hidden content was left in place</value>
   </data>
+  <data name="ItsActionsRunInALoop" xml:space="preserve">
+    <value>Its actions start each other in a loop, which can freeze a reader.</value>
+  </data>
+  <data name="ItsBookmarksLeadInACircle" xml:space="preserve">
+    <value>Its bookmarks lead in a circle.</value>
+  </data>
   <data name="ItsContentCouldNotBeRead" xml:space="preserve">
     <value>its content could not be read or written back, so nothing was taken out of it</value>
   </data>
@@ -696,11 +744,35 @@
   <data name="ItsContentWasNotReadThe" xml:space="preserve">
     <value>its content was not read the same way twice, so nothing was taken out of it</value>
   </data>
+  <data name="ItsDrawingsRepeatEachOther" xml:space="preserve">
+    <value>Its drawings repeat each other more than a million times, which can freeze a reader.</value>
+  </data>
   <data name="ItSendsTheFormWhichExcise" xml:space="preserve">
     <value>it sends the form, which excise never does</value>
   </data>
+  <data name="ItsFormAsksForAnOutsideFile" xml:space="preserve">
+    <value>Its form data asks for a file from outside the document: {0}</value>
+  </data>
   <data name="ItsKindOfKeyCannotSign" xml:space="preserve">
     <value>Its kind of key cannot sign a PDF.</value>
+  </data>
+  <data name="ItsPagesCouldNotBeRead" xml:space="preserve">
+    <value>Not everything in it could be read: {0}</value>
+  </data>
+  <data name="ItTriesToContactAnAddress" xml:space="preserve">
+    <value>It tries to contact an address without a click: {0}</value>
+  </data>
+  <data name="ItTriesToOpenANetworkFile" xml:space="preserve">
+    <value>It tries to open a file on another computer without a click, which can give away your Windows sign-in: {0}</value>
+  </data>
+  <data name="ItTriesToOpenAnotherFile" xml:space="preserve">
+    <value>It tries to open another file without a click: {0}</value>
+  </data>
+  <data name="ItTriesToStartAProgram" xml:space="preserve">
+    <value>It tries to start a program or open a file without a click: {0}</value>
+  </data>
+  <data name="ItUnpacksToAHugeSize" xml:space="preserve">
+    <value>A small part of it unpacks to {0} MB or more, which can freeze a reader.</value>
   </data>
   <data name="JumpToSearchMatch" xml:space="preserve">
     <value>Jump To Search Match</value>
@@ -855,6 +927,12 @@
   <data name="Links" xml:space="preserve">
     <value>links</value>
   </data>
+  <data name="LinksOpenOtherFiles_One" xml:space="preserve">
+    <value>A link in it opens another file.</value>
+  </data>
+  <data name="LinksOpenOtherFiles_Other" xml:space="preserve">
+    <value>{0} links in it open other files.</value>
+  </data>
   <data name="List" xml:space="preserve">
     <value>list</value>
   </data>
@@ -890,6 +968,15 @@
   </data>
   <data name="MarkAllForRedaction" xml:space="preserve">
     <value>Mark All for Redaction</value>
+  </data>
+  <data name="PartOfItsContentIsElsewhere" xml:space="preserve">
+    <value>Part of its content is loaded from somewhere else: {0}</value>
+  </data>
+  <data name="PartsOfItAreDamaged_One" xml:space="preserve">
+    <value>A part of it is damaged and can't be read.</value>
+  </data>
+  <data name="PartsOfItAreDamaged_Other" xml:space="preserve">
+    <value>{0} parts of it are damaged and can't be read.</value>
   </data>
   <data name="ScanTextBesideItsPicture" xml:space="preserve">
     <value>On page {0}, the searchable text doesn't lie where the scan shows it. Parts of a redacted word may still be visible, so look at the page before you share it.</value>

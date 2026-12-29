@@ -1,28 +1,54 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Excise.App.Services;
+using Excise.Core.Safety;
+using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// The banner shown when the parser had to repair a document to open it (#2276):
-/// the document's <see cref="Excise.Core.Document.PdfDocument.LoadWarnings"/>. What
-/// is on screen is excise's reconstruction, and content the damage cut off is not in
-/// it; another reader may show the file differently. Persistent and closable, like
-/// the attachments and XFA notices beside it, because that stays true while the
-/// document is open. XAML binds to it directly.
+/// The banner over a file that is damaged or looks hostile. When the parser had to repair a document to open it
+/// (#2276), it shows the document's <see cref="Excise.Core.Document.PdfDocument.LoadWarnings"/>: what is on screen
+/// is excise's reconstruction, and content the damage cut off is not in it; another reader may show the file
+/// differently. When <see cref="SafetyScanner"/> finds signs of an attack, it names them. Persistent and closable,
+/// like the attachments and XFA notices beside it, because that stays true while the document is open. XAML binds
+/// to it directly.
 /// </summary>
-internal sealed class RepairNoticeViewModel : ViewModelBase
+/// <remarks>
+/// The scan reads the file on disk once more, off the UI thread and after the first page is up, so opening doesn't
+/// wait for it and it doesn't wait for the open document. It looks at what the file asks a reader to do;
+/// <c>excise scan</c> also unpacks everything in it.
+/// </remarks>
+internal sealed class RepairNoticeViewModel : ViewModelBase, IDisposable
 {
-    private readonly OpenDocument _document;
-    private bool _isOpen;
-    private string _message = string.Empty;
+    /// <summary>The banner names this many findings; more would cover the page.</summary>
+    private const int MaxShown = 3;
 
-    public RepairNoticeViewModel(OpenDocument document)
+    private readonly ILogger _logger;
+    private readonly OpenDocument _document;
+    private readonly PdfDocumentService _documentService;
+    private bool _isOpen;
+    private string _title = string.Empty;
+    private string _message = string.Empty;
+    private CancellationTokenSource? _scanCancellation;
+
+    public RepairNoticeViewModel(ILogger logger, OpenDocument document, PdfDocumentService documentService)
     {
+        _logger = logger;
         _document = document;
+        _documentService = documentService;
     }
 
-    public string Title => Strings.DocumentWasRepairedToOpen;
+    public string Title
+    {
+        get => _title;
+        private set => this.RaiseAndSetIfChanged(ref _title, value);
+    }
 
     /// <summary>Whether the banner is showing; its close button writes false back.</summary>
     public bool IsOpen
@@ -31,31 +57,99 @@ internal sealed class RepairNoticeViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _isOpen, value);
     }
 
-    /// <summary>What the parser repaired, and what that means for a redaction.</summary>
+    /// <summary>What looks hostile, what the parser repaired, and what that means for a redaction.</summary>
     public string Message
     {
         get => _message;
         private set => this.RaiseAndSetIfChanged(ref _message, value);
     }
 
-    /// <summary>Show the banner when the document just opened carries load warnings.</summary>
+    /// <summary>The scan in progress or last finished; a test awaits it.</summary>
+    internal Task Scan { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// Show the banner when the document just opened carries load warnings, and again when the scan that starts
+    /// here finds something suspicious.
+    /// </summary>
     internal void ShowOnOpen()
     {
-        var warnings = _document.Pdf?.LoadWarnings;
-        if (warnings is not { Count: > 0 })
-        {
-            Clear();
+        Clear();
+        if (_document.Pdf is not { } pdf)
             return;
-        }
+        var repairs = pdf.LoadWarnings.Count == 0 ? null
+            : UiText.Format(Strings.OtherReadersMayShowThisFile, string.Join(" ", pdf.LoadWarnings.Distinct()));
+        if (repairs != null)
+            Show(Strings.DocumentWasRepairedToOpen, repairs);
 
-        Message = UiText.Format(Strings.OtherReadersMayShowThisFile, string.Join(" ", warnings.Distinct()));
+        // The phone's window has no place for the banner.
+        if (OperatingSystem.IsAndroid())
+            return;
+        var cancellation = _scanCancellation = new CancellationTokenSource();
+        Scan = ScanAsync(_document.WorkingPath, _documentService.CurrentUserPassword, repairs, cancellation);
+    }
+
+    private async Task ScanAsync(string path, string? password, string? repairs, CancellationTokenSource cancellation)
+    {
+        try
+        {
+            var token = cancellation.Token;
+            var report = await Task.Run(() =>
+            {
+                using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                return SafetyScanner.Scan(file, password, SafetyScanDepth.Actions, token);
+            }, token);
+            if (cancellation.IsCancellationRequested || report.Result != SafetyResult.Suspicious)
+                return;
+            _logger.LogWarning("The file has signs of an attack: {Kinds}",
+                string.Join(", ", report.Findings.Where(f => f.Level == SafetyLevel.Suspicious).Select(f => f.Kind)));
+            Show(Strings.ThisFileMayBeHarmful, Describe(report.Findings) + (repairs == null ? "" : "\n" + repairs));
+        }
+        catch (OperationCanceledException)
+        {
+            // The document was closed.
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            _logger.LogWarning(ex, "The scan for signs of an attack failed");
+        }
+        finally
+        {
+            if (ReferenceEquals(_scanCancellation, cancellation))
+                _scanCancellation = null;
+            cancellation.Dispose();
+        }
+    }
+
+    private static string Describe(IReadOnlyList<SafetyFinding> findings)
+    {
+        // The same program or address behind a click as well is no news.
+        var suspicious = findings.Where(f => f.Level == SafetyLevel.Suspicious)
+            .DistinctBy(f => f.Detail.Length == 0 ? f.Kind.ToString() : f.Detail).ToList();
+        var lines = suspicious.Take(MaxShown).Select(f => f.Text).ToList();
+        if (suspicious.Count > MaxShown)
+            lines.Add(UiText.Plural(nameof(Strings.MoreSignsOfAnAttack_Other), suspicious.Count - MaxShown));
+        lines.Add(Strings.ExciseDoesNoneOfThisByItself);
+        return string.Join("\n", lines);
+    }
+
+    private void Show(string title, string message)
+    {
+        Title = title;
+        Message = message;
         IsOpen = true;
     }
 
-    /// <summary>Hide the banner; the document it described is gone or replaced.</summary>
+    /// <summary>Stop a scan that is running and hide the banner; the document it described is gone or replaced.</summary>
     internal void Clear()
     {
+        _scanCancellation?.Cancel();
+        _scanCancellation?.Dispose();
+        _scanCancellation = null;
         IsOpen = false;
+        Title = string.Empty;
         Message = string.Empty;
     }
+
+    /// <summary>The window's session is over; closing its document has already stopped the scan.</summary>
+    public void Dispose() => _scanCancellation?.Dispose();
 }
