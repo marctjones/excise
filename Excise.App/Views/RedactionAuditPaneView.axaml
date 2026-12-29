@@ -1,0 +1,132 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Excise.App.ViewModels"
+             xmlns:models="using:Excise.App.Models"
+             x:Class="Excise.App.Views.RedactionAuditPaneView"
+             x:DataType="vm:MainWindowViewModel"
+             Focusable="False"
+             AutomationProperties.AccessibilityView="Raw">
+
+    <!-- #2962: Redactions pane, opened by Tools > Audit > Review Redactions. Its texts are all in
+         RedactionAuditWords. What was read is upright, what is only a guess is in italics. -->
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <Border Grid.Row="0" Classes="pane-header">
+            <DockPanel>
+                <TextBlock Classes="pane-title" Text="{x:Static models:RedactionAuditWords.Title}"/>
+                <TextBlock x:Name="RedactionCount" Classes="caption"
+                           Text="{Binding RedactionAudit.CountText}"
+                           HorizontalAlignment="Right"/>
+            </DockPanel>
+        </Border>
+
+        <StackPanel Grid.Row="1" Margin="12,8" Spacing="8">
+            <DockPanel x:Name="RedactionAuditProgress" HorizontalSpacing="8" VerticalSpacing="4"
+                       IsVisible="{Binding RedactionAudit.Work.IsBusy}">
+                <TextBlock DockPanel.Dock="Top" Classes="pane-text" TextWrapping="Wrap"
+                           Text="{x:Static models:RedactionAuditWords.Checking}"/>
+                <Button x:Name="StopRedactionAuditButton" DockPanel.Dock="Right" Classes="compact"
+                        Content="{x:Static models:RedactionAuditWords.Stop}"
+                        Command="{Binding RedactionAudit.StopCommand}"/>
+                <ProgressBar MinWidth="0" VerticalAlignment="Center"
+                             Value="{Binding RedactionAudit.Work.Percent}"
+                             AutomationProperties.Name="{x:Static models:RedactionAuditWords.Checking}"/>
+            </DockPanel>
+
+            <DockPanel x:Name="RedactionAuditOutOfDate" HorizontalSpacing="8"
+                       IsVisible="{Binding RedactionAudit.IsOutOfDate}">
+                <Button DockPanel.Dock="Right" Classes="compact" VerticalAlignment="Center"
+                        Content="{x:Static models:RedactionAuditWords.CheckAgain}"
+                        Command="{Binding RedactionAudit.CheckCommand}"/>
+                <TextBlock Classes="caption" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Text="{x:Static models:RedactionAuditWords.OutOfDate}"/>
+            </DockPanel>
+
+            <DockPanel x:Name="RedactionAuditStopped" HorizontalSpacing="8"
+                       IsVisible="{Binding RedactionAudit.WasStopped}">
+                <Button DockPanel.Dock="Right" Classes="compact" VerticalAlignment="Center"
+                        Content="{x:Static models:RedactionAuditWords.Check}"
+                        Command="{Binding RedactionAudit.CheckCommand}"/>
+                <TextBlock Classes="pane-text" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Text="{x:Static models:RedactionAuditWords.NotChecked}"/>
+            </DockPanel>
+
+            <TextBlock x:Name="NoRedactionBoxes" Classes="pane-text" TextWrapping="Wrap"
+                       Text="{x:Static models:RedactionAuditWords.NoBoxes}"
+                       IsVisible="{Binding RedactionAudit.HasNoBoxes}"/>
+            <TextBlock x:Name="RedactionAuditNotes" Classes="warning" TextWrapping="Wrap"
+                       Text="{Binding RedactionAudit.Notes}"
+                       IsVisible="{Binding RedactionAudit.Notes, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+            <TextBlock x:Name="RedactionAuditLimit" Classes="caption" TextWrapping="Wrap"
+                       Text="{x:Static models:RedactionAuditWords.Limit}"
+                       IsVisible="{Binding RedactionAudit.HasResult}"/>
+            <CheckBox x:Name="OnlyWithFindingsBox" MinWidth="0" MinHeight="0"
+                      IsVisible="{Binding RedactionAudit.CanFilter}"
+                      IsChecked="{Binding RedactionAudit.OnlyWithFindings}"
+                      AutomationProperties.Name="{x:Static models:RedactionAuditWords.OnlyWithFindings}">
+                <TextBlock Classes="pane-text" TextWrapping="Wrap"
+                           Text="{x:Static models:RedactionAuditWords.OnlyWithFindings}"/>
+            </CheckBox>
+        </StackPanel>
+
+        <ListBox x:Name="RedactionAuditList" Classes="pane-list"
+                 Grid.Row="2"
+                 ItemsSource="{Binding RedactionAudit.Rows}"
+                 SelectedItem="{Binding RedactionAudit.Selected, Mode=TwoWay}"
+                 IsVisible="{Binding RedactionAudit.HasRows}"
+                 Tapped="OnRowTapped"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 AutomationProperties.Name="{x:Static models:RedactionAuditWords.Title}">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem" x:DataType="models:RedactionAuditRow">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
+                </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="models:RedactionAuditRow">
+                    <StackPanel Spacing="2" ToolTip.Tip="{Binding ToolTipText}">
+                        <TextBlock Classes="pane-title" Text="{Binding GroupTitle}" TextWrapping="Wrap"
+                                   IsVisible="{Binding HasGroupTitle}"/>
+                        <DockPanel HorizontalSpacing="8">
+                            <TextBlock DockPanel.Dock="Right" Classes="caption accent-text" Text="{Binding PageText}"/>
+                            <TextBlock Classes="pane-text" Text="{Binding Title}" TextWrapping="Wrap"/>
+                        </DockPanel>
+                        <TextBlock Classes.error="{Binding IsRecovered}"
+                                   Classes.warning="{Binding IsUnclear}"
+                                   Classes.caption="{Binding IsNothing}"
+                                   Text="{Binding ResultText}" IsVisible="{Binding HasResult}"/>
+                        <TextBlock Classes="pane-text" Text="{Binding Text}" IsVisible="{Binding HasText}"
+                                   TextWrapping="Wrap" MaxLines="6" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Classes="caption" FontStyle="Italic" Text="{Binding Guess}" IsVisible="{Binding HasGuess}"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                Padding="8" IsVisible="{Binding RedactionAudit.HasResult}">
+            <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding RedactionAudit.CanStep}">
+                    <Button x:Name="PreviousRedactionButton" Classes="compact"
+                            Content="{x:Static models:RedactionAuditWords.Previous}"
+                            Command="{Binding RedactionAudit.PreviousCommand}"
+                            AutomationProperties.Name="{x:Static models:RedactionAuditWords.PreviousName}"/>
+                    <TextBlock x:Name="RedactionPosition" Grid.Column="1" Classes="caption"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Text="{Binding RedactionAudit.PositionText}"/>
+                    <Button x:Name="NextRedactionButton" Grid.Column="2" Classes="compact"
+                            Content="{x:Static models:RedactionAuditWords.Next}"
+                            Command="{Binding RedactionAudit.NextCommand}"
+                            AutomationProperties.Name="{x:Static models:RedactionAuditWords.NextName}"/>
+                </Grid>
+                <Button x:Name="ReviewHiddenContentFromRedactionsButton" Classes="compact"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Content="{x:Static models:RedactionAuditWords.HiddenContent}"
+                        Command="{Binding ReviewHiddenContentCommand}"
+                        ToolTip.Tip="{x:Static models:RedactionAuditWords.HiddenContentToolTip}"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

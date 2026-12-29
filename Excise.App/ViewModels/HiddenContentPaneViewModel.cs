@@ -236,7 +236,7 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
         try
         {
             using var copy = await _outgoing.PrepareAsync(MarkedAreasDecision.Keep);
-            var read = BytesOf(copy!);
+            var read = copy!.Bytes();
             var progress = ProgressOf(work);
             var report = await Task.Run(() => HiddenContentCleaner.Check(read(), progress, work.Token), work.Token);
             if (!IsCurrent(work))
@@ -261,18 +261,6 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
         {
             End(work);
         }
-    }
-
-    /// <summary>
-    /// The PDF to work on. The open document is written out here, on the UI thread, so that it is consistent; a
-    /// private copy can wait for the background thread.
-    /// </summary>
-    private static Func<byte[]> BytesOf(OutgoingCopy copy)
-    {
-        if (!ReferenceEquals(copy.Document, copy.Original))
-            return copy.Document.SaveToBytes;
-        var bytes = copy.Original.SaveToBytes();
-        return () => bytes;
     }
 
     private void ShowReport(HiddenContentReport? report)
@@ -506,7 +494,7 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
             using var copy = await _outgoing.PrepareAsync(decision);
             if (copy == null)
                 return;
-            var read = BytesOf(copy);
+            var read = copy.Bytes();
             var encryption = copy.Encryption;
             var progress = ProgressOf(work);
             var cleaned = await Task.Run(() =>

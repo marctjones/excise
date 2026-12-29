@@ -182,6 +182,7 @@ render.page	CliOnly	-
 automation.batch	CliOnly	-
 audit.hiddenText	NotMutating	-
 tools.reviewHiddenContent	NotMutating	-
+tools.reviewRedactions	NotMutating	-
 tools.revealHiddenText	NotMutating	-
 tools.manageCertificates	NotMutating	-
 tools.verifySignatures	NotMutating	-

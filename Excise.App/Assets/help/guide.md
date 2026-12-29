@@ -247,6 +247,7 @@ You can also say whether readers may print, copy or change the copy. Most PDF pr
 
 - **File > Document Properties** shows the title and author saved in the file.
 - **Tools > Audit > Review Hidden Content** checks the whole document for what it holds and does not show. See below.
+- **Tools > Audit > Review Redactions** goes through every black box and shows what can still be read. See below.
 - **View > Sidebar Panes > Attachments** lists files hidden inside the PDF. It is offered only when there are some. A file you save from there is marked as downloaded, so Windows or macOS may warn you before a program runs.
 - **Tools > Invoice Data** shows the invoice attached to a Factur-X or ZUGFeRD file, and where the page differs. Choose it again to go back to the page. The notice names what was compared. It does not say the invoice is genuine or valid.
 
@@ -271,6 +272,20 @@ To share the document without these things:
 Covered text is not removed this way, because the page could look different. Choose it, then **Mark for Redaction**, and apply the redactions.
 
 A form can stop calculating without its hidden fields or scripts, and the copy has no certificate signatures. Text inside pictures, such as a scan, is not checked. Neither is text drawn in a tiling pattern, a soft mask or a Type 3 font.
+
+## Check what a redaction still gives away
+
+**Tools > Audit > Review Redactions** checks the whole document and opens a list in the sidebar. It works on any PDF, also one that another program redacted.
+
+- **Boxes and marks** lists every dark box and redaction mark in page order, with the text that can still be read there.
+- Text in italics is only a guess, for example how many characters would fit a gap.
+- **Not under a box** lists other text that the page does not show, such as an earlier version of the file or a comment.
+
+Choose a line, or use **Previous** and **Next**, to go to its place on the page. In a long document, tick **Hide boxes with nothing recovered**. You can stop a check at any time.
+
+"Nothing recovered" does not prove that a redaction is safe. Pictures under a box, and text inside pictures, are not checked. Dark boxes that only belong to the design, such as a table heading, are listed too.
+
+To repair a redaction, redact the original document again. If you have no original, mark the area here and apply the redactions.
 
 # Save and print
 

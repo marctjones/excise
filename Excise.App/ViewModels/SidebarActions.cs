@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Excise.App.Models;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -39,7 +41,10 @@ internal sealed class SidebarActions : ViewModelBase
     private SidebarPane _chosenSidebarPane = SidebarPane.Thumbnails;
     private bool _isCopyHistoryOffered;
     private bool _isAssistantOffered;
-    private SidebarPane? _paneBeforeHiddenContent;
+
+    /// <summary>The panes that check the open document. Only their menu items open them, and they go with the document.</summary>
+    private readonly HashSet<SidebarPane> _offeredChecks = [];
+    private SidebarPane _paneBeforeChecks = SidebarPane.Thumbnails;
 
     public bool IsSidebarOpen
     {
@@ -66,17 +71,21 @@ internal sealed class SidebarActions : ViewModelBase
         SidebarPane.Attachments => _attachments.HasAttachments,
         SidebarPane.CopyHistory => IsCopyHistoryOffered,
         SidebarPane.Assistant => IsAssistantOffered,
-        SidebarPane.HiddenContent => IsHiddenContentOffered,
+        SidebarPane.HiddenContent or SidebarPane.RedactionAudit => _offeredChecks.Contains(pane),
         _ => true,
     };
 
-    public bool HasSidebarPaneChoice => _outline.HasNodes || _bookmarks.HasBookmarks || _comments.HasComments || _attachments.HasAttachments || IsCopyHistoryOffered || IsAssistantOffered || IsHiddenContentOffered;
+    public bool HasSidebarPaneChoice => _outline.HasNodes || _bookmarks.HasBookmarks || _comments.HasComments || _attachments.HasAttachments || IsCopyHistoryOffered || IsAssistantOffered || _offeredChecks.Count > 0;
 
     public bool IsCopyHistoryOffered => _isCopyHistoryOffered;
 
     public bool IsAssistantOffered => _isAssistantOffered;
 
-    public bool IsHiddenContentOffered => _paneBeforeHiddenContent != null;
+    public bool IsHiddenContentOffered => _offeredChecks.Contains(SidebarPane.HiddenContent);
+
+    public bool IsRedactionAuditOffered => _offeredChecks.Contains(SidebarPane.RedactionAudit);
+
+    private static bool IsCheck(SidebarPane pane) => pane is SidebarPane.HiddenContent or SidebarPane.RedactionAudit;
 
     public string SidebarTitle => ActiveSidebarPane switch
     {
@@ -87,6 +96,7 @@ internal sealed class SidebarActions : ViewModelBase
         SidebarPane.CopyHistory => "Copy History",
         SidebarPane.Assistant => "Assistant",
         SidebarPane.HiddenContent => "Hidden Content",
+        SidebarPane.RedactionAudit => RedactionAuditWords.Title,
         _ => "Thumbnails",
     };
 
@@ -133,6 +143,8 @@ internal sealed class SidebarActions : ViewModelBase
     }
 
     public bool IsHiddenContentSidebarVisible => IsSidebarShowing(SidebarPane.HiddenContent);
+
+    public bool IsRedactionAuditSidebarVisible => IsSidebarShowing(SidebarPane.RedactionAudit);
 
     public void ToggleSidebar() => IsSidebarOpen = !IsSidebarOpen;
 
@@ -181,17 +193,16 @@ internal sealed class SidebarActions : ViewModelBase
     }
 
     internal string ChosenSidebarPaneName =>
-        (_chosenSidebarPane == SidebarPane.HiddenContent ? _paneBeforeHiddenContent ?? SidebarPane.Thumbnails : _chosenSidebarPane)
-        .ToString();
+        (IsCheck(_chosenSidebarPane) ? _paneBeforeChecks : _chosenSidebarPane).ToString();
 
-    /// <summary>The document closes: the pane goes, and the one the user had before it comes back.</summary>
-    internal void WithdrawHiddenContentPane()
+    /// <summary>The document closes: the panes that check it go, and the one the user had before them comes back.</summary>
+    internal void WithdrawChecks()
     {
-        if (_paneBeforeHiddenContent == null)
+        if (_offeredChecks.Count == 0)
             return;
-        if (_chosenSidebarPane == SidebarPane.HiddenContent)
-            _chosenSidebarPane = _paneBeforeHiddenContent.Value;
-        _paneBeforeHiddenContent = null;
+        if (IsCheck(_chosenSidebarPane))
+            _chosenSidebarPane = _paneBeforeChecks;
+        _offeredChecks.Clear();
         RaiseSidebarChanged();
     }
 
@@ -227,8 +238,12 @@ internal sealed class SidebarActions : ViewModelBase
     {
         if (shown)
         {
-            if (pane == SidebarPane.HiddenContent && _chosenSidebarPane != SidebarPane.HiddenContent)
-                _paneBeforeHiddenContent = _chosenSidebarPane;
+            if (IsCheck(pane))
+            {
+                if (!IsCheck(_chosenSidebarPane))
+                    _paneBeforeChecks = _chosenSidebarPane;
+                _offeredChecks.Add(pane);
+            }
             _chosenSidebarPane = pane;
             _isCopyHistoryOffered |= pane == SidebarPane.CopyHistory;
             _isAssistantOffered |= pane == SidebarPane.Assistant;
@@ -262,5 +277,7 @@ internal sealed class SidebarActions : ViewModelBase
         this.RaisePropertyChanged(nameof(IsAssistantSidebarVisible));
         this.RaisePropertyChanged(nameof(IsHiddenContentOffered));
         this.RaisePropertyChanged(nameof(IsHiddenContentSidebarVisible));
+        this.RaisePropertyChanged(nameof(IsRedactionAuditOffered));
+        this.RaisePropertyChanged(nameof(IsRedactionAuditSidebarVisible));
     }
 }

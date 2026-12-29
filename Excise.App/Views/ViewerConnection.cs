@@ -136,7 +136,8 @@ internal sealed class ViewerConnection
     {
         switch (e.PropertyName)
         {
-            case nameof(MainWindowViewModel.MarkedCommentArea) or nameof(MainWindowViewModel.MarkedHiddenContentArea):
+            case nameof(MainWindowViewModel.MarkedCommentArea) or nameof(MainWindowViewModel.MarkedHiddenContentArea)
+                or nameof(MainWindowViewModel.MarkedRedactionAuditArea):
                 if (_markedPlace() != _shownMarkedPlace)
                     UpdateMarks();
                 break;

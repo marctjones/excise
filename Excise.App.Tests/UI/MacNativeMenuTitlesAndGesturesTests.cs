@@ -179,6 +179,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Tools/Invoice Data|",
         "Tools/Audit|",
         "Tools/Audit/Review Hidden Content|",
+        "Tools/Audit/Review Redactions|",
         "Tools/Audit/Reveal Hidden Text|",
         "Tools/Audit/Reveal Hidden Annotations|",
         "Tools/Audit/Show Extended Layer Content|",

@@ -324,6 +324,8 @@ internal static class PdfCommandIds
     public const string RevealHiddenText = "tools.revealHiddenText";
     /// <summary>#2687 — list what the document holds and does not show, in the sidebar.</summary>
     public const string ReviewHiddenContent = "tools.reviewHiddenContent";
+    /// <summary>#2962 — list the document's redactions, and what can still be read under each.</summary>
+    public const string ReviewRedactions = "tools.reviewRedactions";
     /// <summary>#2762 — show the invoice data of a Factur-X or ZUGFeRD file.</summary>
     public const string InvoiceData = "tools.invoiceData";
     public const string VerifySignatures = "tools.verifySignatures";

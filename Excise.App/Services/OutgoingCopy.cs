@@ -1,3 +1,4 @@
+using System;
 using Excise.Core.Document;
 using Excise.Core.Encryption;
 using Excise.Core.Redaction;
@@ -35,6 +36,18 @@ internal sealed class OutgoingCopy : IDisposable
 
     /// <summary>What redacting the copy did; null when no mark was applied.</summary>
     public RedactedCopySafetyReport? SafetyReport { get; }
+
+    /// <summary>
+    /// The PDF to read in the background. The open document is written out here, on the UI thread, so that it is
+    /// consistent; a private copy can wait for the background thread.
+    /// </summary>
+    public Func<byte[]> Bytes()
+    {
+        if (!ReferenceEquals(Document, Original))
+            return Document.SaveToBytes;
+        var bytes = Original.SaveToBytes();
+        return () => bytes;
+    }
 
     public void Dispose()
     {

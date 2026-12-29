@@ -28,18 +28,21 @@ internal sealed class MainWindowViewerConnection
             return;
         Action<Action> remember = _window.SessionBinding.Remember;
         var shared = new ViewerConnection(
-            viewer, viewModel, () => viewModel.MarkedCommentArea ?? viewModel.MarkedHiddenContentArea, remember);
+            viewer, viewModel, () => viewModel.MarkedCommentArea ?? viewModel.MarkedHiddenContentArea ?? viewModel.MarkedRedactionAuditArea, remember);
 
         EventHandler<PdfPageRect> reveal = (_, area) => shared.Reveal(area);
         var hidden = viewModel.HiddenContent;
         var review = viewModel.RedactionReview;
+        var redactions = viewModel.RedactionAudit;
         hidden.RevealRequested += reveal;
+        redactions.RevealRequested += reveal;
         review.RevealRequested += reveal;
         review.ListReady += _window.OnRedactionReviewReady;
         viewModel.PageAreaRevealRequested += reveal;
         remember(() =>
         {
             hidden.RevealRequested -= reveal;
+            redactions.RevealRequested -= reveal;
             review.RevealRequested -= reveal;
             review.ListReady -= _window.OnRedactionReviewReady;
             viewModel.PageAreaRevealRequested -= reveal;
