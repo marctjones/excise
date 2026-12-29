@@ -119,15 +119,8 @@ public partial class PdfPage
         var linked = form?.Fields.Where(onThisPage).ToList()
             ?? new List<PdfField>();
 
-        var linkedWidgets = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-        if (form != null)
-        {
-            foreach (var f in form.Fields)
-                foreach (var w in f.WidgetDictionaries)
-                    linkedWidgets.Add(w);
-        }
-
-        var orphaned = PdfAcroFormParser.ExtractOrphanedPageWidgetFields(_document, _pageDict, pageNum, linkedWidgets);
+        var orphaned = PdfAcroFormParser.ExtractOrphanedPageWidgetFields(
+            _document, _pageDict, pageNum, form?.LinkedWidgets ?? new HashSet<PdfDictionary>());
         if (orphaned.Count == 0)
             return linked;
 

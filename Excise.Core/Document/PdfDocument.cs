@@ -93,6 +93,11 @@ public partial class PdfDocument : IDisposable
     // #2629: the packets last read, so that filling a form does not read its unchanged template again.
     internal volatile Xfa.XfaPacketsMemo? XfaPacketsMemo;
 
+    // #2889: the form last read, with what it was read from (PdfDocumentForms.GetAcroForm owns it).
+    internal volatile AcroFormMemo? AcroFormMemo;
+
+    internal int ObjectTableChanges => _objectStore.ObjectTableChanges;
+
     internal PdfReference GetOrAddDrawnImage(Graphics.PdfImage image)
         => _authoring.GetOrAddDrawnImage(image);
 

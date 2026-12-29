@@ -34,6 +34,7 @@ semantic versioning.
 
 ### Changed
 
+- **Long forms are read faster** (#2889). The whole form was read again for every page whose text or fields were needed. It is now read once, and again only after a change. In a test form of 300 pages with 6,000 fields, finding the fields of all pages took 0.2 seconds instead of 2, and reading the text 0.7 instead of 2.4.
 - **Redaction, form fields, crop, shapes, lines, notes and text boxes work in the scrolling view** (#2873). Picking one of these tools switched to single page, which drew the page again. It now stays in the view you chose and works on the page you press. Text boxes, revealed hidden text and the black boxes of an applied redaction show there too.
 - **Pages stay sharp above 250 % zoom in the scrolling view,** up to 500 %.
 - **Single page and continuous are now one page view** (#2873), which only lays the pages out differently. Single page still keeps the page you leave on screen until the next one is drawn.

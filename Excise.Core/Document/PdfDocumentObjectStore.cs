@@ -120,8 +120,15 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     private int HighestObjectNumber => _highestObjectNumber ??= _xref.Count == 0 ? 0 : _xref.Keys.Max();
     private int? _highestObjectNumber;
 
+    /// <summary>
+    /// How often an object number was given to another object, or taken away (#2889). With each object's own
+    /// <see cref="PdfDictionary.MutationCount"/> it tells whether something read earlier is still what is there.
+    /// </summary>
+    internal int ObjectTableChanges { get; private set; }
+
     private void SetEntry(int number, XRefEntry entry)
     {
+        ObjectTableChanges++;
         _xref[number] = entry;
         if (number > _highestObjectNumber)
             _highestObjectNumber = number;
@@ -169,12 +176,14 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
     internal void ReplaceIndirectObject(int objectNumber, PdfObject obj)
     {
+        ObjectTableChanges++;
         _objectCache[objectNumber] = obj;
         _replacedObjects.Add(objectNumber);
     }
 
     internal void RemoveObject(int objectNumber)
     {
+        ObjectTableChanges++;
         if (_xref.Remove(objectNumber))
             _removedObjects.Add(objectNumber);
         if (objectNumber == _highestObjectNumber)

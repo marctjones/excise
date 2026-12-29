@@ -66,11 +66,15 @@ public class PageCollection : IReadOnlyList<PdfPage>
         LoadPages();
     }
 
+    /// <summary>How often the pages were read from the page tree: once, and again after each page added, removed or moved.</summary>
+    internal int LoadCount { get; private set; }
+
     /// <summary>
     /// Load all pages from the page tree.
     /// </summary>
     private void LoadPages()
     {
+        LoadCount++;
         _pages.Clear();
         _pageNumbers.Clear();
         _malformedPageTree = false;

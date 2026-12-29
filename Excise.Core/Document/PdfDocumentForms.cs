@@ -14,6 +14,10 @@ internal static class PdfDocumentForms
     /// Returns null if the document has no AcroForm.
     /// PDF spec §12.7.
     /// </summary>
+    /// <remarks>
+    /// The form is kept until something it was read from changes (#2889): every page asks for it when its
+    /// text or its fields are read, and reading it walks all fields and the annotations of all pages.
+    /// </remarks>
     internal static PdfAcroForm? GetAcroForm(PdfDocument document)
     {
         var acroFormObj = document.Catalog.GetOptional("AcroForm");
@@ -23,7 +27,13 @@ internal static class PdfDocumentForms
         if (document.Resolve(acroFormObj) is not PdfDictionary acroFormDict)
             return null;
 
-        return PdfAcroFormParser.Parse(document, acroFormDict);
+        if (document.AcroFormMemo is { } memo && memo.IsCurrent(acroFormDict))
+            return memo.Form;
+
+        var reads = new FormReads(document);
+        var form = PdfAcroFormParser.Parse(document, acroFormDict, reads);
+        document.AcroFormMemo = new AcroFormMemo(form, acroFormDict, reads);
+        return form;
     }
 
     /// <summary>
