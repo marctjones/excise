@@ -5,8 +5,8 @@ using System.Linq;
 using System.Threading;
 using Excise.Core.Document;
 using Excise.Core.Writing;
-using Excise.Ofd;
-using Excise.Xps;
+using Excise.Formats.Ofd;
+using Excise.Formats.Xps;
 
 namespace Excise.App.Services;
 

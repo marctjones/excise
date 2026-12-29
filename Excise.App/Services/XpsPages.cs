@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using Excise.Core.Document;
-using Excise.Xps;
+using Excise.Formats.Xps;
 
 namespace Excise.App.Services;
 

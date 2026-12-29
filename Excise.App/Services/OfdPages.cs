@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Threading;
 using Excise.Core.Document;
-using Excise.Ofd;
-using Excise.Xps;
+using Excise.Formats.Ofd;
+using Excise.Formats.Xps;
 
 namespace Excise.App.Services;
 

@@ -6,9 +6,9 @@ using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Filters.Ccitt;
 using Excise.Core.Primitives;
-using Excise.DjVu;
-using Excise.DjVu.Color;
-using Excise.DjVu.Mask;
+using Excise.Formats.DjVu;
+using Excise.Formats.DjVu.Color;
+using Excise.Formats.DjVu.Mask;
 using SkiaSharp;
 
 namespace Excise.App.Services;

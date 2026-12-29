@@ -7,7 +7,7 @@ using System.Threading;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Writing;
-using Excise.DjVu;
+using Excise.Formats.DjVu;
 
 namespace Excise.App.Services;
 

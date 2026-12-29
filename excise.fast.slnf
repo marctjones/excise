@@ -8,9 +8,7 @@
       "Excise.Redaction.Tests\\Excise.Redaction.Tests.csproj",
       "Excise.Pages.Tests\\Excise.Pages.Tests.csproj",
       "Excise.XfaJavaScript.Tests\\Excise.XfaJavaScript.Tests.csproj",
-      "Excise.DjVu.Tests\\Excise.DjVu.Tests.csproj",
-      "Excise.Ofd.Tests\\Excise.Ofd.Tests.csproj",
-      "Excise.Xps.Tests\\Excise.Xps.Tests.csproj"
+      "Excise.Formats.Tests\\Excise.Formats.Tests.csproj"
     ]
   }
 }

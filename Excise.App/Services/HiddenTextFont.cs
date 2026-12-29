@@ -8,7 +8,7 @@ using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Fonts;
 using Excise.Core.Primitives;
-using Excise.DjVu;
+using Excise.Formats.DjVu;
 
 namespace Excise.App.Services;
 

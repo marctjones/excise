@@ -69,7 +69,7 @@
     <!-- #2380: TIFFs written by libtiff (Pillow, tiffcp), one per coding and layout -->
     <Content Include="Resources\tiff\*.tif" Link="Unit\tiff\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- #2766: DjVu files, and DjVuLibre's drawing of their pages. See make-samples.py there -->
-    <Content Include="..\Excise.DjVu.Tests\Samples\**" Link="Unit\djvu\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\Excise.Formats.Tests\DjVu\Samples\**" Link="Unit\djvu\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- Real-world test PDFs -->
     <Content Include="Resources\sample-pdfs\birth-certificate-request-scrambled.pdf" Link="UI\test-pdfs\birth-certificate-request-scrambled.pdf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
@@ -82,9 +82,9 @@
     <!-- #2058: Remove Page + Undo through the view model, on the #2012 back-reference fixtures. -->
     <!-- ONE fixture/corpus locator, same reasoning (#1527). -->
     <!-- One writer of OFD files, likewise. -->
-    <Compile Include="..\Excise.Ofd.Tests\OfdFile.cs" Link="Utilities\OfdFile.cs" />
+    <Compile Include="..\Excise.Formats.Tests\Ofd\OfdFile.cs" Link="Utilities\OfdFile.cs" />
     <!-- One writer of XPS files for the tests of the converter and of opening them. -->
-    <Compile Include="..\Excise.Xps.Tests\XpsFile.cs" Link="Utilities\XpsFile.cs" />
+    <Compile Include="..\Excise.Formats.Tests\Xps\XpsFile.cs" Link="Utilities\XpsFile.cs" />
     <!-- #2820: Android's own printing and files, against the stand-ins for Android in Android/AndroidStandIns.cs. -->
     <Compile Include="..\Excise.Android\AndroidDocumentPrinter.cs;..\Excise.Android\AndroidContentDocuments.cs;..\Excise.Android\SharedFiles.cs"
              Link="Android\Shipped\%(Filename)%(Extension)" />

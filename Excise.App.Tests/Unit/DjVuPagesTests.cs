@@ -11,7 +11,7 @@ using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
 using Excise.Core.Text;
-using Excise.DjVu;
+using Excise.Formats.DjVu;
 using Excise.ReferenceTools;
 using Excise.Rendering;
 using Excise.TestSupport;

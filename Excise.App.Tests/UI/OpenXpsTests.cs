@@ -10,12 +10,12 @@ using Excise.App.Tests.Utilities;
 using Excise.App.Views;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
-using Excise.Xps.Tests;
+using Excise.Formats.Tests.Xps;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
 
-/// <summary>An XPS document opens like a PDF, is never written to, and Save makes a PDF. What the pages hold is tested in Excise.Xps.Tests.</summary>
+/// <summary>An XPS document opens like a PDF, is never written to, and Save makes a PDF. What the pages hold is tested in Excise.Formats.Tests.Xps.</summary>
 [Collection("AvaloniaTests")]
 public sealed class OpenXpsTests
 {

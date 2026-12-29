@@ -2,8 +2,8 @@ using System;
 using System.Buffers.Binary;
 using System.IO;
 using Excise.Core.Filters.Jbig2;
-using Excise.DjVu;
-using Excise.DjVu.Mask;
+using Excise.Formats.DjVu;
+using Excise.Formats.DjVu.Mask;
 
 namespace Excise.App.Services;
 

@@ -6,12 +6,12 @@ using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.Views;
 using Excise.Core.Document;
-using Excise.Ofd.Tests;
+using Excise.Formats.Tests.Ofd;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
 
-/// <summary>An OFD document opens like a PDF, is never written to, and says that its signatures were not checked. What the pages hold is tested in Excise.Ofd.Tests.</summary>
+/// <summary>An OFD document opens like a PDF, is never written to, and says that its signatures were not checked. What the pages hold is tested in Excise.Formats.Tests.Ofd.</summary>
 [Collection("AvaloniaTests")]
 public sealed class OpenOfdTests
 {
