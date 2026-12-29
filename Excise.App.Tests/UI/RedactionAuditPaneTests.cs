@@ -11,6 +11,7 @@ using Excise.Core.Document;
 using Excise.Core.Redaction;
 using Excise.Core.Redaction.Recovery;
 using Excise.Core.Tests.Redaction.Recovery;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -154,9 +155,14 @@ public sealed class RedactionAuditPaneTests : IDisposable
     [FixedAvaloniaFact]
     public async Task ARedactedDocument_HasNothingToRead()
     {
-        using var document = PdfDocument.Open(RedactionAuditPdf.Build());
+        var original = RedactionAuditPdf.Build();
+        SavedPdfLeakScanner.FindTerm(original, "Jane Doe").Should().NotBeEmpty();
+        using var document = PdfDocument.Open(original);
         document.RedactText("Jane Doe", new RedactionOptions { DrawBox = true });
-        var vm = await ReviewAsync(document.SaveToBytes());
+        var redacted = document.SaveToBytes();
+        SavedPdfLeakScanner.FindTerm(redacted, "Jane Doe").Should().BeEmpty();
+
+        var vm = await ReviewAsync(redacted);
         Boxes(vm).Where(r => r.PageNumber == 1).Should().OnlyContain(r => !r.HasText);
     }
 
