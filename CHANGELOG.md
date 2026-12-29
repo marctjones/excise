@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **Find shows exactly what redaction removes.** Both now search a page the same way. Find marks the letters it found, not the whole words around them. It no longer joins a phrase over two table cells, or from the foot of one column to the head of the next.
+
 ## [3.50.0] - 2026-12-29
 
 ### Added

@@ -146,7 +146,7 @@ internal sealed class DocumentTextIndex
             catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 _logger.LogWarning(ex, "Text index could not extract page {Page}", pageIndex + 1);
-                pageText = new PageWordStore.PageText(string.Empty, [], ShowsOnlyPictures: false);
+                pageText = new PageWordStore.PageText(string.Empty, [], Find: null, ShowsOnlyPictures: false);
                 Volatile.Write(ref _pageUnreadable[pageIndex], true);
             }
             // Annotations before the page: IsPageIndexed keys off the
@@ -203,19 +203,15 @@ internal sealed class DocumentTextIndex
 /// string instance and the same four doubles — except that U+FFFF is left out and
 /// the words of a right-to-left line are in reading order (#2613,
 /// <see cref="RightToLeftWordOrder"/>).
-/// <para>#2242: <paramref name="Parts"/> is the word cut at every
-/// <see cref="Excise.Core.Text.TextSelectionEngine.IsLooseWordGap"/> (pdfTeX's kerned
-/// word space), or null when there is no such gap. Only the second, term-with-a-space
-/// pass of Find reads it; the words themselves are unchanged.</para>
 /// </remarks>
-internal readonly record struct IndexedWord(string Text, PdfRectangle BoundingBox, IndexedWord[]? Parts = null)
+internal readonly record struct IndexedWord(string Text, PdfRectangle BoundingBox)
 {
     internal static IndexedWord[] FromWords(IReadOnlyList<Word> words)
     {
         words = RightToLeftWordOrder.Apply(words);
         var result = new IndexedWord[words.Count];
         for (int i = 0; i < result.Length; i++)
-            result[i] = new IndexedWord(TextOf(words[i]), words[i].BoundingBox, PartsOf(words[i]));
+            result[i] = new IndexedWord(TextOf(words[i]), words[i].BoundingBox);
         return result;
     }
 
@@ -225,20 +221,4 @@ internal readonly record struct IndexedWord(string Text, PdfRectangle BoundingBo
     /// </summary>
     private static string TextOf(Word word) =>
         word.Text.Contains('\uFFFF') ? word.Text.Replace("\uFFFF", "", StringComparison.Ordinal) : word.Text;
-
-    private static IndexedWord[]? PartsOf(Word word)
-    {
-        var breaks = TextSelectionEngine.LooseWordBreaks(word.Letters);
-        if (breaks.Count == 0) return null;
-        var parts = new IndexedWord[breaks.Count + 1];
-        var from = 0;
-        for (var p = 0; p < parts.Length; p++)
-        {
-            var to = p < breaks.Count ? breaks[p] : word.Letters.Count;
-            var part = new Word(word.Letters.Skip(from).Take(to - from).ToArray());
-            parts[p] = new IndexedWord(TextOf(part), part.BoundingBox);
-            from = to;
-        }
-        return parts;
-    }
 }

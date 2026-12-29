@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Excise.Core.Document;
+using Excise.Core.Redaction;
 
 namespace Excise.App.Services;
 
@@ -23,7 +24,8 @@ namespace Excise.App.Services;
 /// drops the page's cached letters — so the rewritten page is walked again on
 /// its next read and a stale entry is replaced, never returned.</para>
 /// <para>Redaction does not read this: it reads <c>page.Letters</c>, which
-/// walks the page's current bytes.</para>
+/// walks the page's current bytes, and searches them the same way
+/// (<see cref="SearchablePage"/>).</para>
 /// <para>Thread-safe: <see cref="ConditionalWeakTable{TKey,TValue}"/> is, and
 /// a lost race only costs a walk, because a stale stamp is never served.</para>
 /// </remarks>
@@ -34,10 +36,11 @@ internal static class PageWordStore
     /// <summary>A page's text and words.</summary>
     /// <param name="Text">The page's text.</param>
     /// <param name="Words">The page's words.</param>
+    /// <param name="Find">The page as Find searches it; null when it could not be read.</param>
     /// <param name="ShowsOnlyPictures">
     /// The page draws something but no text (#2376): a scan, or letters drawn as shapes.
     /// </param>
-    internal sealed record PageText(string Text, IReadOnlyList<IndexedWord> Words, bool ShowsOnlyPictures)
+    internal sealed record PageText(string Text, IReadOnlyList<IndexedWord> Words, PageFind? Find, bool ShowsOnlyPictures)
     {
         public bool HasText => !string.IsNullOrWhiteSpace(Text);
     }
@@ -54,8 +57,8 @@ internal static class PageWordStore
         if (Entries.TryGetValue(page, out var entry) && entry.Generation == page.TextContentGeneration)
             return entry.Page;
 
-        var (text, words, generation) = page.ExtractTextAndWordsWithoutRetainingLetters(cancellationToken);
-        var fresh = new PageText(text, IndexedWord.FromWords(words),
+        var (text, words, find, generation) = page.ExtractTextAndWordsWithoutRetainingLetters(cancellationToken);
+        var fresh = new PageText(text, IndexedWord.FromWords(words), find,
             ShowsOnlyPictures: string.IsNullOrWhiteSpace(text) && DrawsSomething(page));
         Entries.AddOrUpdate(page, new Entry(generation, fresh));
         return fresh;

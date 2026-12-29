@@ -228,7 +228,7 @@ public partial class PdfPage
     /// evict the pages a reader is working on. The text is cached (it is one
     /// string); the letters and words are not.
     /// </remarks>
-    internal (string Text, IReadOnlyList<Excise.Core.Text.Word> Words, int Generation) ExtractTextAndWordsWithoutRetainingLetters(
+    internal (string Text, IReadOnlyList<Excise.Core.Text.Word> Words, Excise.Core.Redaction.PageFind Find, int Generation) ExtractTextAndWordsWithoutRetainingLetters(
         CancellationToken cancellationToken = default)
     {
         // Read BEFORE the letters, and returned: a rewrite that lands during
@@ -251,7 +251,7 @@ public partial class PdfPage
             text = BuildPageText(letters);
             StoreText(text, generation);
         }
-        return (text, words, generation);
+        return (text, words, new Excise.Core.Redaction.PageFind(letters), generation);
     }
 
     /// <summary>

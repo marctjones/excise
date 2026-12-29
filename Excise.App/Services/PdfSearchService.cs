@@ -2,6 +2,7 @@ using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging;
 using System.Text;
 using Excise.Core.Document;
+using Excise.Core.Redaction;
 using Excise.Core.Text;
 using System;
 using System.Collections.Generic;
@@ -114,12 +115,10 @@ internal class PdfSearchService
                     coverage?.UnsearchedPages.Add(i); // #2385
                 else
                     coverage?.AddRead(i, page, index.GetPageAnnotations(i).Count > 0);
-                var pageText = page.Text;
-                var pageWords = page.Words;
                 if (useRegex)
-                    matches.AddRange(SearchWithRegex(pageText, searchTerm, pageWords, i, rules));
+                    matches.AddRange(SearchWithRegex(searchTerm, page.Words, i, rules));
                 else
-                    matches.AddRange(SearchSubstring(pageText, pageWords, searchTerm, i, rules));
+                    matches.AddRange(SearchText(page, searchTerm, i, rules));
                 // Comments and form values are not page text, so the index does
                 // not hold them; read them as live search does (#2311). Before,
                 // a search that landed on the built index missed them.
@@ -239,15 +238,14 @@ internal class PdfSearchService
             // Same shape the document index holds, so both searches run one
             // matching code path.
             var stored = PageWordStore.Get(page);
-            var (pageText, words) = (stored.Text, stored.Words);
 
             if (useRegex)
             {
-                matches.AddRange(SearchWithRegex(pageText, searchTerm, words, pageIndex, rules));
+                matches.AddRange(SearchWithRegex(searchTerm, stored.Words, pageIndex, rules));
             }
             else
             {
-                matches.AddRange(SearchSubstring(pageText, words, searchTerm, pageIndex, rules));
+                matches.AddRange(SearchText(stored, searchTerm, pageIndex, rules));
             }
 
             // Annotation text (sticky-note bodies, free-text callouts,
@@ -467,7 +465,6 @@ internal class PdfSearchService
     /// Search using regular expression
     /// </summary>
     private List<SearchMatch> SearchWithRegex(
-        string pageText,
         string pattern,
         IReadOnlyList<IndexedWord> words,
         int pageIndex,
@@ -482,10 +479,8 @@ internal class PdfSearchService
         // index arithmetic below (word spans, contexts) is done consistently
         // in folded space.
         // #924: the haystack comes from the WORDS, not from page.Text, which
-        // drops content on multi-column pages. BuildSearchableText folds as it
-        // goes, so no separate fold of pageText is needed — the parameter is
-        // now unused and kept only so the call sites read unchanged.
-        (pageText, var wordSpans) = BuildSearchableText(words);
+        // drops content on multi-column pages. BuildSearchableText folds as it goes.
+        var (pageText, wordSpans) = BuildSearchableText(words);
         pattern = MatchingNormalization.Fold(pattern);
 
         try
@@ -509,79 +504,27 @@ internal class PdfSearchService
     }
 
     /// <summary>
-    /// Search for substring matches; under <see cref="MatchRules.WholeWord"/> only those a non-word character bounds (#1834)
+    /// The matches of a term in the page's text: the ones redaction would remove, found by the same search
+    /// (<see cref="SearchablePage"/>).
     /// </summary>
-    private static List<SearchMatch> SearchSubstring(
-        string pageText,
-        IReadOnlyList<IndexedWord> words,
-        string searchTerm,
-        int pageIndex,
-        MatchRules rules)
-    {
-        var matches = new List<SearchMatch>();
-
-        // Arabic can be stored as shaped presentation forms (#632), Latin
-        // text as ligature code points (#722), and accents in either
-        // canonical spelling (#724) while the user types plain/precomposed
-        // letters; fold both sides into the canonical matching space. Word
-        // spans and context are computed in the same folded space, so all
-        // index arithmetic stays consistent.
-        // #924: haystack from the WORDS, not page.Text — see BuildSearchableText.
-        (pageText, var wordSpans) = BuildSearchableText(words);
-        searchTerm = NormalizeNeedle(searchTerm);
-        if (searchTerm.Length == 0) return matches;
-
-        var found = new List<(int From, int To)>();
-        Collect(pageText, wordSpans, skipOverlapping: false);
-
-        // #2242: a term with a space in it is searched again over the words cut
-        // at every kerned word gap (pdfTeX's TJ word space, no space glyph), as
-        // redaction matching is. The pass only adds: a hit the first pass found is
-        // not reported twice, and a term without a space never reaches it.
-        // #2067: under word forms every term takes the pass: a form is a whole word.
-        if ((searchTerm.Any(char.IsWhiteSpace) || rules.Separators.WordForms) && words.Any(w => w.Parts != null))
+    private static IEnumerable<SearchMatch> SearchText(
+        PageWordStore.PageText page, string searchTerm, int pageIndex, MatchRules rules) =>
+        page.Find?.Find(new TermQuery(searchTerm, rules)).Select(found =>
         {
-            var (looseText, looseSpans) = BuildSearchableText(words, looseWordGaps: true);
-            Collect(looseText, looseSpans, skipOverlapping: true);
-        }
-
-        return matches;
-
-        void Collect(string text, List<WordSpan> spans, bool skipOverlapping)
-        {
-            int index = 0;
-            // The matched text can be longer or shorter than the term: a separator
-            // run in the term matches the text's own run (open- source for open source).
-            while ((index = TermMatch.IndexOf(text, searchTerm, rules, index, out var length)) != -1)
+            var before = found.StartsPage ? found.Before : "..." + found.Before;
+            return new SearchMatch
             {
-                var core = (From: CoreIndex(spans, index), To: CoreIndex(spans, index + length - 1));
-                if (!(skipOverlapping && found.Exists(f => f.From <= core.To && core.From <= f.To))
-                    && TryFindLineBoxes(spans, index, length, out var first, out var further))
-                {
-                    found.Add(core);
-                    matches.Add(PageMatch(pageIndex, text, index, length, first, further));
-                }
-
-                index += Math.Max(1, length);
-            }
-        }
-    }
-
-    /// <summary>
-    /// A haystack index as an offset into the page's words joined with no
-    /// separator: the same for the two haystacks of <see cref="SearchSubstring"/>,
-    /// so a hit both find is recognised as one. An inserted separator reads as
-    /// the next word's first character.
-    /// </summary>
-    private static int CoreIndex(List<WordSpan> spans, int index)
-    {
-        foreach (var span in spans)
-        {
-            if (index < span.Start) return span.Core;
-            if (index < span.End) return span.Core + (index - span.Start);
-        }
-        return spans.Count == 0 ? 0 : spans[^1].Core + (spans[^1].End - spans[^1].Start);
-    }
+                PageIndex = pageIndex,
+                MatchedText = found.Text,
+                X = found.Boxes[0].Left,
+                Y = found.Boxes[0].Bottom,
+                Width = found.Boxes[0].Width,
+                Height = found.Boxes[0].Height,
+                FurtherLines = found.Boxes.Skip(1).ToList(),
+                Context = before + found.Text + found.After + (found.EndsPage ? "" : "..."),
+                ContextMatchStart = before.Length,
+            };
+        }) ?? [];
 
     /// <summary>
     /// Build the searchable text FROM the words, together with an exact span
@@ -616,15 +559,10 @@ internal class PdfSearchService
     /// A term that only matched BECAUSE of a missing space no longer matches;
     /// that is the intended direction.
     /// </summary>
-    /// <param name="looseWordGaps">#2242: cut each word into its
-    /// <see cref="IndexedWord.Parts"/>, one span each, joined by a space; a word
-    /// whose folded parts do not spell its folded text stays whole.</param>
-    private static (string Text, List<WordSpan> Spans) BuildSearchableText(
-        IReadOnlyList<IndexedWord> words, bool looseWordGaps = false)
+    private static (string Text, List<WordSpan> Spans) BuildSearchableText(IReadOnlyList<IndexedWord> words)
     {
         var sb = new StringBuilder();
         var spans = new List<WordSpan>(words.Count);
-        var core = 0;
 
         foreach (var word in words)
         {
@@ -635,29 +573,11 @@ internal class PdfSearchService
             if (wordText.Length == 0)
                 continue;
 
-            if (looseWordGaps && word.Parts is { } parts)
-            {
-                var partTexts = parts.Select(part => MatchingNormalization.Fold(part.Text)).ToArray();
-                if (string.Concat(partTexts) == wordText)
-                {
-                    for (var p = 0; p < parts.Length; p++)
-                    {
-                        if (partTexts[p].Length == 0) continue;
-                        if (sb.Length > 0) sb.Append(' ');
-                        spans.Add(new WordSpan(sb.Length, sb.Length + partTexts[p].Length, parts[p], core));
-                        sb.Append(partTexts[p]);
-                        core += partTexts[p].Length;
-                    }
-                    continue;
-                }
-            }
-
             if (sb.Length > 0)
                 sb.Append(' ');
 
-            spans.Add(new WordSpan(sb.Length, sb.Length + wordText.Length, word, core));
+            spans.Add(new WordSpan(sb.Length, sb.Length + wordText.Length, word));
             sb.Append(wordText);
-            core += wordText.Length;
         }
 
         return (sb.ToString(), spans);
@@ -747,8 +667,7 @@ internal class PdfSearchService
     private static bool OnOneLine(PdfRectangle a, PdfRectangle b) =>
         Math.Min(a.Top, b.Top) - Math.Max(a.Bottom, b.Bottom) >= 0.5 * Math.Min(a.Height, b.Height);
 
-    /// <param name="Core">Offset of the span's first character in the words joined with no separator (<see cref="CoreIndex"/>).</param>
-    private readonly record struct WordSpan(int Start, int End, IndexedWord Word, int Core);
+    private readonly record struct WordSpan(int Start, int End, IndexedWord Word);
 
     /// <summary>
     /// Get surrounding context for a match

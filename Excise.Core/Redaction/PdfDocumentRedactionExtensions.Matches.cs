@@ -16,7 +16,7 @@ public static partial class PdfDocumentRedactionExtensions
     private const int ContextLength = 40;
 
     // Two matches whose centres are this close are one word drawn twice (#1101).
-    private const double OverprintTolerance = 2.0;
+    internal const double OverprintTolerance = 2.0;
 
     /// <summary>
     /// Every match <see cref="RedactText(PdfDocument, string, RedactionOptions, Action{int, int})"/> would
@@ -217,16 +217,17 @@ public static partial class PdfDocumentRedactionExtensions
     /// <summary>The page's text in reading order, for the words around a match.</summary>
     private sealed class PageReading
     {
+        private readonly PageLines _lines;
         private readonly PageSearchText _text;
         private readonly Dictionary<Letter, (int From, int To)> _span = new(ReferenceEqualityComparer.Instance);
 
         public PageReading(IReadOnlyList<Letter> letters)
         {
-            var lines = new PageLines(letters);
-            _text = PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: true, keepLineEndHyphen: true);
+            _lines = new PageLines(letters);
+            _text = PageSearchText.Of(_lines, _lines.StreamOrder, joinEveryLineChange: true, keepLineEndHyphen: true);
             for (var c = 0; c < _text.CharToLetter.Count; c++)
             {
-                var letter = _text.View[_text.CharToLetter[c]];
+                var letter = LetterAt(c);
                 _span.TryAdd(letter, (c, c + letter.Value.Length));
             }
         }
@@ -276,10 +277,12 @@ public static partial class PdfDocumentRedactionExtensions
             return Clean(_text.Text[to..at]);
         }
 
+        private Letter LetterAt(int character) => _lines.View[_text.ViewLetter(_text.CharToLetter[character])];
+
         // Page text, one widget or one kind of annotation: context never runs from one into another.
         private (string?, PdfDictionary?) SourceAt(int character)
         {
-            var letter = _text.View[_text.CharToLetter[character]];
+            var letter = LetterAt(character);
             return IsInteractive(letter) ? (letter.FontName, letter.SourceWidget) : (null, null);
         }
 
