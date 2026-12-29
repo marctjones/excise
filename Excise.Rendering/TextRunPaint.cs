@@ -4,120 +4,164 @@ using SkiaSharp;
 namespace Excise.Rendering;
 
 /// <summary>
-/// Paint of a laid-out text run: fill, stroke, clip and pattern. Layout and
-/// spacing are owned by <see cref="TextRunLayout"/>, <see cref="CidRunLayout"/>
-/// and <see cref="TextRunSpacing"/>. Simple-font glyph paint is
-/// <see cref="SimpleTextRunPaint"/>; CID glyph paint is
-/// <see cref="CidTextRunPaint"/>. This type sets the canvas and
-/// chooses the run.
+/// Paint of one text run: its font, paints and place on the page, and the one order of steps
+/// (fill, stroke, clip, each plain or through a pattern) that every kind of text goes through.
+/// <see cref="TextRunGlyphs"/> gives the shapes. Layout and spacing are owned by
+/// <see cref="TextRunLayout"/>, <see cref="CidRunLayout"/> and <see cref="TextRunSpacing"/>;
+/// <see cref="SimpleTextRun"/> chooses how a simple font's text becomes glyphs.
 /// </summary>
-internal static class TextRunPaint
+internal sealed class TextRunPaint : IDisposable
 {
-    internal static void PaintSimple(RenderContext ctx, string text, byte[]? sourceBytes = null)
+    private readonly float _x;
+    private readonly float _y;
+    private readonly float _horizontalScale;
+
+    // Null when the render mode or a pattern leaves nothing to paint in one colour.
+    private readonly SKPaint? _fill;
+    private readonly SKPaint? _stroke;
+    private readonly SKPathEffect? _dash;
+
+    // Outlines collected over the run: a pattern paints them all at once (#2229), and a clipping
+    // render mode adds them to the text object's clip.
+    private readonly SKPath? _fillPatternOutline;
+    private readonly SKPath? _strokePatternOutline;
+    private readonly SKPath? _clipOutline;
+
+    private TextRunPaint(RenderContext context, ResolvedRenderFont pdfFont, bool isVertical = false)
     {
-        if (!ctx.InTextBlock || ctx.DrawFont?.Typeface == null)
-            return;
-        var currentFont = ctx.DrawFont!;
+        Context = context;
+        PdfFont = pdfFont;
+        Spacing = TextRunSpacing.Capture(context);
+        Font = RenderContext.CreateTextFont(pdfFont.Typeface!, Spacing.EffectiveSize);
+        (_x, _y) = context.PenOriginWithRise();
+        // Vertical writing has no horizontal scaling (§9.3.4).
+        _horizontalScale = isVertical ? 1f : Spacing.HorizontalScaleFactor;
 
-        // GLYPH FRAME from here down: everything below draws inside the matrix
-        // CreateTextRenderingMatrix builds, and that matrix already carries the
-        // sign of a negative Tf size as a basis flip (#970).
-        var run = TextRunSpacing.Capture(ctx);
-        var fillText = run.Fills;
-        var strokeText = run.Strokes;
-        var fillWithPattern = fillText && ctx.DrawFillPatternName != null;
-#pragma warning disable CA2000 // #2363: disposed at the end of the run
-        SKPath? localFillPatternPath = fillWithPattern ? new SKPath() : null;
-#pragma warning restore CA2000
-        // #2229: a pattern stroke collects the glyph outlines and strokes them
-        // through the pattern after the run, as a pattern fill does.
-#pragma warning disable CA2000 // #2363: disposed at the end of the run
-        SKPath? localStrokePatternPath = strokeText && ctx.DrawStrokePatternName != null ? new SKPath() : null;
-#pragma warning restore CA2000
-
-        using var font = RenderContext.CreateTextFont(currentFont.Typeface!, run.EffectiveSize);
-        using var fillPaint = ctx.CreateTextPaint(SKPaintStyle.Fill, ctx.DrawFillColor, ctx.DrawFillAlpha);
-        using var strokePaint = ctx.CreateTextPaint(SKPaintStyle.Stroke, ctx.DrawStrokeColor, ctx.DrawStrokeAlpha);
-        using var measurePaint = new SKPaint { IsAntialias = ctx.DrawOptions.AntiAlias };
-        using var strokeDash = ctx.DrawDashEffect();
-        if (strokeDash != null)
-            strokePaint.PathEffect = strokeDash;
-
-        var (x, y) = ctx.PenOriginWithRise();
-        float ySign = run.YSign;
-        float th = run.HorizontalScaleFactor;
-        // A clip-only Type 3 glyph pass (Tr 7, #514) executes the CharProc
-        // for coverage only — nested text it shows must not mark the page.
-        if (ctx.DrawTextMarksPage)
+        if (Spacing.Fills)
         {
-            if (fillText || strokeText)
-                MissingGlyphs.Report(ctx.DrawOptions.MissingFontSink, ctx.Document, currentFont, text, font);
-            ctx.DrawCanvas.Save();
-            var textMatrix = ctx.CreateTextRenderingMatrix(x, y, th, ySign);
-            ctx.DrawCanvas.Concat(in textMatrix);
-            SimpleTextRunPaint.Draw(ctx, text, sourceBytes, currentFont, font, fillPaint, strokePaint, measurePaint, run,
-                localFillPatternPath, localStrokePatternPath, x, y, th, ySign);
-            ctx.DrawCanvas.Restore();
-            ctx.RenderTextPatternFill(localFillPatternPath, x, y, th, ySign);
-            ctx.RenderTextPatternStroke(localStrokePatternPath, x, y, th, ySign);
+            if (context.DrawFillPatternName != null)
+                _fillPatternOutline = new SKPath();
+            else
+                _fill = context.CreateTextPaint(SKPaintStyle.Fill, context.DrawFillColor, context.DrawFillAlpha);
         }
 
-        localFillPatternPath?.Dispose();
-        localStrokePatternPath?.Dispose();
+        if (Spacing.Strokes)
+        {
+            if (context.DrawStrokePatternName != null)
+            {
+                _strokePatternOutline = new SKPath();
+            }
+            else
+            {
+                _stroke = context.CreateTextPaint(SKPaintStyle.Stroke, context.DrawStrokeColor, context.DrawStrokeAlpha);
+                _dash = context.DrawDashEffect();
+                if (_dash != null)
+                    _stroke.PathEffect = _dash;
+            }
+        }
+
+        if (Spacing.Clips)
+            _clipOutline = new SKPath();
     }
 
-    internal static void PaintCid(RenderContext ctx, byte[] bytes)
-    {
-        if (!ctx.InTextBlock || ctx.DrawFont?.Typeface == null || bytes.Length == 0)
-            return;
-        var currentFont = ctx.DrawFont!;
+    internal RenderContext Context { get; }
 
-        var cids = RenderContext.DecodeCidRun(bytes, currentFont, out var decoded);
+    internal ResolvedRenderFont PdfFont { get; }
+
+    internal SKFont Font { get; }
+
+    internal TextRunSpacing Spacing { get; }
+
+    private bool MarksPage => Spacing.Fills || Spacing.Strokes;
+
+    internal static void PaintSimple(RenderContext context, string text, byte[]? sourceBytes = null)
+    {
+        if (!CanPaint(context))
+            return;
+
+        using var run = new TextRunPaint(context, context.DrawFont!);
+        if (run.MarksPage)
+            MissingGlyphs.Report(context.DrawOptions.MissingFontSink, context.Document, run.PdfFont, text, run.Font);
+        run.Begin();
+        SimpleTextRun.Paint(run, text, sourceBytes);
+        run.End();
+    }
+
+    internal static void PaintCid(RenderContext context, byte[] bytes)
+    {
+        if (!CanPaint(context) || bytes.Length == 0)
+            return;
+        var pdfFont = context.DrawFont!;
+        var cids = RenderContext.DecodeCidRun(bytes, pdfFont, out var decoded);
         if (cids.Length == 0)
             return;
 
-        var run = TextRunSpacing.Capture(ctx);
-        var isVertical = currentFont.CidIsVertical;
-        using var font = RenderContext.CreateTextFont(currentFont.Typeface!, run.EffectiveSize);
-        var placed = CidRunLayout.Place(ctx, cids, decoded, currentFont, font, run);
-        var gids = placed.GlyphIds;
-        var positions = placed.Positions;
-        var fallbackGlyphScales = placed.FallbackScales;
+        using var run = new TextRunPaint(context, pdfFont, pdfFont.CidIsVertical);
+        var placed = CidRunLayout.Place(context, cids, decoded, pdfFont, run.Font, run.Spacing);
+        if (run.MarksPage)
+            MissingGlyphs.Report(context.DrawOptions.MissingFontSink, context.Document, pdfFont, cids, decoded, placed.GlyphIds);
+        run.Begin();
+        using (var glyphs = new GlyphIdRun(run, placed.GlyphIds, placed.Positions, placed.FallbackScales))
+            run.Paint(glyphs);
+        run.End();
+    }
 
-        var fillText = run.Fills;
-        var strokeText = run.Strokes;
-        var fillWithPattern = fillText && ctx.DrawFillPatternName != null;
-#pragma warning disable CA2000 // #2363: disposed at the end of the run
-        SKPath? localFillPatternPath = fillWithPattern ? new SKPath() : null;
-#pragma warning restore CA2000
-#pragma warning disable CA2000 // #2363: disposed at the end of the run
-        SKPath? localStrokePatternPath = strokeText && ctx.DrawStrokePatternName != null ? new SKPath() : null;
-#pragma warning restore CA2000
+    // A clip-only Type 3 glyph pass (Tr 7, #514) executes the CharProc
+    // for coverage only — nested text it shows must not mark the page.
+    private static bool CanPaint(RenderContext context) =>
+        context.InTextBlock && context.DrawFont?.Typeface != null && context.DrawTextMarksPage;
 
-        using var fillPaint = ctx.CreateTextPaint(SKPaintStyle.Fill, ctx.DrawFillColor, ctx.DrawFillAlpha);
-        using var strokePaint = ctx.CreateTextPaint(SKPaintStyle.Stroke, ctx.DrawStrokeColor, ctx.DrawStrokeAlpha);
-        using var strokeDash = ctx.DrawDashEffect();
-        if (strokeDash != null)
-            strokePaint.PathEffect = strokeDash;
+    /// <summary>
+    /// Fills, strokes and clips as the text rendering mode says (§9.3.6). A paint through a pattern and
+    /// a clip only collect the outline here; <see cref="End"/> uses them.
+    /// </summary>
+    internal void Paint(TextRunGlyphs glyphs)
+    {
+        if (_fill != null)
+            Context.FillText(glyphs, Font, _fill);
+        else
+            Collect(glyphs, _fillPatternOutline);
 
-        float ySign = run.YSign;
-        float drawHScale = isVertical ? 1f : run.HorizontalScaleFactor;
-        var (x, y) = ctx.PenOriginWithRise();
-        if (ctx.DrawTextMarksPage)
-        {
-            if (fillText || strokeText)
-                MissingGlyphs.Report(ctx.DrawOptions.MissingFontSink, ctx.Document, currentFont, cids, decoded, gids);
-            ctx.DrawCanvas.Save();
-            var textMatrix = ctx.CreateTextRenderingMatrix(x, y, drawHScale, ySign);
-            ctx.DrawCanvas.Concat(in textMatrix);
-            CidTextRunPaint.Draw(ctx, currentFont, font, fillPaint, strokePaint, run, gids, positions, fallbackGlyphScales,
-                localFillPatternPath, localStrokePatternPath, x, y, drawHScale, ySign);
-            ctx.DrawCanvas.Restore();
-            ctx.RenderTextPatternFill(localFillPatternPath, x, y, drawHScale, ySign);
-            ctx.RenderTextPatternStroke(localStrokePatternPath, x, y, drawHScale, ySign);
-        }
+        if (_stroke != null)
+            Context.StrokeText(glyphs, Font, _stroke);
+        else
+            Collect(glyphs, _strokePatternOutline);
 
-        localFillPatternPath?.Dispose();
-        localStrokePatternPath?.Dispose();
+        Collect(glyphs, _clipOutline);
+    }
+
+    private static void Collect(TextRunGlyphs glyphs, SKPath? collected)
+    {
+        if (collected != null && glyphs.Outline is { IsEmpty: false } outline)
+            collected.AddPath(outline, SKPathAddMode.Append);
+    }
+
+    // GLYPH FRAME between Begin and End: everything draws inside the matrix
+    // CreateTextRenderingMatrix builds, and that matrix already carries the
+    // sign of a negative Tf size as a basis flip (#970).
+    private void Begin()
+    {
+        Context.DrawCanvas.Save();
+        var textMatrix = Context.CreateTextRenderingMatrix(_x, _y, _horizontalScale, Spacing.YSign);
+        Context.DrawCanvas.Concat(in textMatrix);
+    }
+
+    private void End()
+    {
+        Context.AddPendingTextClipPath(_clipOutline, _x, _y, _horizontalScale, Spacing.YSign);
+        Context.DrawCanvas.Restore();
+        Context.RenderTextPatternFill(_fillPatternOutline, _x, _y, _horizontalScale, Spacing.YSign);
+        Context.RenderTextPatternStroke(_strokePatternOutline, _x, _y, _horizontalScale, Spacing.YSign);
+    }
+
+    public void Dispose()
+    {
+        _fill?.Dispose();
+        _stroke?.Dispose();
+        _dash?.Dispose();
+        _fillPatternOutline?.Dispose();
+        _strokePatternOutline?.Dispose();
+        _clipOutline?.Dispose();
+        Font.Dispose();
     }
 }

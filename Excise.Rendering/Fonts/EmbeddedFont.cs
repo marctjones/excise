@@ -21,7 +21,7 @@ namespace Excise.Rendering.Fonts;
 /// <param name="IsRawType1">
 /// The program is a raw Type 1 /FontFile (PFA/PFB), as opposed to TrueType or
 /// CFF/OpenType. Fill-mode text for these faces must keep the pre-#710 DrawText
-/// (glyph mask) path: see FillTextUsingGlyphPath.
+/// (glyph mask) path: see RenderContext.FillText.
 /// </param>
 internal sealed record EmbeddedFont(
     SKTypeface Typeface,

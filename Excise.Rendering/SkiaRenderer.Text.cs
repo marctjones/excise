@@ -438,7 +438,7 @@ internal partial class RenderContext
         }
     }
 
-    /// <summary>Whether text in the current font is drawn from the platform's glyph masks; see <see cref="FillTextUsingGlyphPath"/>.</summary>
+    /// <summary>Whether text in the current font is drawn from the platform's glyph masks; see <see cref="FillText"/>.</summary>
     private bool DrawsWithPlatformMasks => OperatingSystem.IsMacOS() && CurrentFont?.HasRawType1Program == true;
 
     /// <summary>
@@ -457,7 +457,7 @@ internal partial class RenderContext
     /// exact area coverage of the true outline, identical on every
     /// platform, and within ~0.1% ink of mutool on the same outline.
     ///
-    /// <paramref name="fallbackDraw"/> runs when the run yields no outline
+    /// <see cref="TextRunGlyphs.DrawText"/> runs when the run yields no outline
     /// geometry: bitmap-only faces (e.g. color emoji) have no outlines but
     /// do render via DrawText, and an all-whitespace run is a harmless
     /// no-op either way. See issue #710.
@@ -483,54 +483,52 @@ internal partial class RenderContext
     /// hold 15 to 30% less ink than mutool, Poppler and Ghostscript draw, and the
     /// outlines 97 to 102%, so every other system fills these outlines too.
     /// </summary>
-    internal void FillTextUsingGlyphPath(
-        SKPath? glyphRunPath, SKPaint fillPaint, Action fallbackDraw, SKFont font, Func<PlacedGlyph[]> glyphs)
+    internal void FillText(TextRunGlyphs glyphs, SKFont font, SKPaint paint)
     {
         if (_options.OmitText)
             return;
         if (_canvas.IsCollecting)
         {
-            if (!GoesOnPaperAsPicture(glyphRunPath?.Bounds ?? SKRect.Empty, fillPaint.BlendMode, fillPaint.Color.Alpha / 255f))
-                _canvas.DrawGlyphs(glyphs(), font, fillPaint);
+            var alpha = paint.Color.Alpha / 255f;
+            if (NeedsPictureOnPaper(paint.BlendMode, alpha))
+                _canvas.NeedPicture(glyphs.Outline?.Bounds ?? SKRect.Empty);
+            else
+                _canvas.DrawGlyphs(glyphs.Placed(), font, paint);
             return;
         }
 
-        if (DrawsWithPlatformMasks)
-        {
-            RenderWithCurrentSoftMask(fallbackDraw, fillPaint);
-            return;
-        }
-
-        if (glyphRunPath != null && !glyphRunPath.IsEmpty)
-        {
-            RenderWithCurrentSoftMask(() => _canvas.DrawPath(glyphRunPath, fillPaint), fillPaint);
-            return;
-        }
-
-        RenderWithCurrentSoftMask(fallbackDraw, fillPaint);
+        PaintText(glyphs, paint);
     }
 
     /// <summary>
     /// Stroke a text run along the same glyph outlines that
-    /// <see cref="FillTextUsingGlyphPath"/> fills. DrawText strokes the platform
+    /// <see cref="FillText"/> fills. DrawText strokes the platform
     /// scaler's hinted outline, which can lie a fraction of a pixel away from the
     /// filled one, so text that is filled and stroked (Tr 2, how simulated bold is
     /// written) showed light arcs between the two inside curved letters.
-    ///
-    /// <paramref name="fallbackDraw"/> runs in the same cases as for a fill, so raw
-    /// Type 1 faces on macOS and faces without outlines fill and stroke through one scaler too.
     /// </summary>
-    internal void StrokeTextUsingGlyphPath(SKPath? glyphRunPath, SKPaint strokePaint, Action fallbackDraw)
+    internal void StrokeText(TextRunGlyphs glyphs, SKFont font, SKPaint paint)
     {
-        var strokesOutline = !DrawsWithPlatformMasks && glyphRunPath is { IsEmpty: false };
+        if (_canvas.IsCollecting)
+            StrokeGlyphsOnPaper(glyphs.Placed(), font, paint);
+        else
+            PaintText(glyphs, paint);
+    }
+
+    // Raw Type 1 faces on macOS and faces without outlines fill and stroke through one scaler, DrawText's.
+    private void PaintText(TextRunGlyphs glyphs, SKPaint paint)
+    {
+        var outline = DrawsWithPlatformMasks ? null : glyphs.Outline;
         RenderWithCurrentSoftMask(
-            strokesOutline ? () => _canvas.DrawPath(glyphRunPath!, strokePaint) : fallbackDraw,
-            strokePaint);
+            outline is { IsEmpty: false }
+                ? () => _canvas.DrawPath(outline, paint)
+                : () => glyphs.DrawText(paint),
+            paint);
     }
 
     /// <summary>
     /// Outline-path equivalent of <see cref="DrawFallbackGlyph"/> for fill
-    /// mode (see <see cref="FillTextUsingGlyphPath"/> for why fills avoid
+    /// mode (see <see cref="FillText"/> for why fills avoid
     /// DrawText). Returns the glyph positioned at <paramref name="cursor"/>
     /// with the fallback horizontal squeeze applied, or null when the glyph
     /// has no outline (bitmap-only face) and the caller must fall back to
@@ -616,20 +614,6 @@ internal partial class RenderContext
         RenderStrokePattern(textPath);
     }
 
-    internal static void AddScaledGlyphPath(SKPath? destination, SKPath? glyphPath, float cursor, float horizontalScale)
-    {
-        if (destination == null || glyphPath == null || glyphPath.IsEmpty)
-            return;
-
-        using var transformedGlyphPath = new SKPath();
-        var glyphMatrix = new SKMatrix(
-            horizontalScale, 0, cursor,
-            0, 1, 0,
-            0, 0, 1);
-        glyphPath.Transform(glyphMatrix, transformedGlyphPath);
-        destination.AddPath(transformedGlyphPath, SKPathAddMode.Append);
-    }
-
     internal void AddPendingTextClipPath(SKPath? localPath, float x, float y, float horizontalScale, float scaleY)
     {
         if (localPath == null || localPath.IsEmpty)
@@ -705,51 +689,19 @@ internal partial class RenderContext
         return path;
     }
 
-    internal SKPath BuildGlyphIdTextPath(ushort[] gids, SKTypeface typeface, SKFont font, SKPaint measurePaint)
+    internal SKPath BuildGlyphIdTextPath(
+        ushort[] gids, SKPoint[]? positions, float[]? horizontalScales, SKTypeface typeface, SKFont font)
     {
         var path = new SKPath();
-        if (gids.Length == 0)
-            return path;
-
-        var widths = font.GetGlyphWidths(new ReadOnlySpan<ushort>(gids), measurePaint);
-        float cursor = 0f;
-        for (int i = 0; i < gids.Length; i++)
-        {
-            var glyphPath = GetCachedGlyphOutlineById(font, typeface, gids[i]);
-            if (glyphPath != null && !glyphPath.IsEmpty)
-                path.AddPath(glyphPath, cursor, 0, SKPathAddMode.Append);
-            if (i < widths.Length)
-                cursor += widths[i];
-        }
-
-        return path;
-    }
-
-    internal SKPath BuildGlyphIdTextPath(ushort[] gids, SKPoint[] positions, SKTypeface typeface, SKFont font)
-    {
-        var path = new SKPath();
+        positions ??= PositionsAtFontAdvances(gids, font);
         var count = Math.Min(gids.Length, positions.Length);
-        for (int i = 0; i < count; i++)
-        {
-            var glyphPath = GetCachedGlyphOutlineById(font, typeface, gids[i]);
-            if (glyphPath != null && !glyphPath.IsEmpty)
-                path.AddPath(glyphPath, positions[i].X, positions[i].Y, SKPathAddMode.Append);
-        }
-
-        return path;
-    }
-
-    internal SKPath BuildGlyphIdTextPath(ushort[] gids, SKPoint[] positions, float[] horizontalScales, SKTypeface typeface, SKFont font)
-    {
-        var path = new SKPath();
-        var count = Math.Min(Math.Min(gids.Length, positions.Length), horizontalScales.Length);
         for (int i = 0; i < count; i++)
         {
             var glyphPath = GetCachedGlyphOutlineById(font, typeface, gids[i]);
             if (glyphPath == null || glyphPath.IsEmpty)
                 continue;
 
-            var scale = horizontalScales[i];
+            var scale = horizontalScales?[i] ?? 1f;
             if (Math.Abs(scale - 1f) < 0.001f)
             {
                 path.AddPath(glyphPath, positions[i].X, positions[i].Y, SKPathAddMode.Append);
@@ -766,6 +718,16 @@ internal partial class RenderContext
         }
 
         return path;
+    }
+
+    private SKPoint[] PositionsAtFontAdvances(ushort[] gids, SKFont font)
+    {
+        using var measurePaint = new SKPaint { IsAntialias = _options.AntiAlias };
+        var widths = font.GetGlyphWidths(new ReadOnlySpan<ushort>(gids), measurePaint);
+        var positions = new SKPoint[gids.Length];
+        for (int i = 1; i < positions.Length; i++)
+            positions[i] = new SKPoint(positions[i - 1].X + widths[i - 1], 0);
+        return positions;
     }
 
     internal void DrawPositionedGlyphIds(ushort[] gids, SKPoint[] positions, float[] horizontalScales, SKFont font, SKPaint paint)

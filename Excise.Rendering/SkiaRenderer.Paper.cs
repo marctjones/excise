@@ -62,14 +62,14 @@ internal partial class RenderContext
     /// </summary>
     private bool GoesOnPaperAsPicture(SKRect? localBounds, SKBlendMode blendMode, float alpha)
     {
-        if (!_canvas.IsCollecting ||
-            (CurrentSoftMask == null && blendMode == SKBlendMode.SrcOver && (alpha >= 1 || !_canvas.Page.CompositesInCmyk)))
-        {
+        if (!_canvas.IsCollecting || !NeedsPictureOnPaper(blendMode, alpha))
             return false;
-        }
         _canvas.NeedPicture(localBounds);
         return true;
     }
+
+    private bool NeedsPictureOnPaper(SKBlendMode blendMode, float alpha) =>
+        CurrentSoftMask != null || blendMode != SKBlendMode.SrcOver || (alpha < 1 && _canvas.Page.CompositesInCmyk);
 
     /// <summary>Overprint keeps the inks underneath, which shapes in RGB cannot (§11.7.4).</summary>
     private bool OverprintsOnPaper(SKPath path, DeviceCmykColor? sourceCmyk, StrokeSettings? stroke)
