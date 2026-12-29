@@ -74,10 +74,11 @@ internal sealed class FormsDataActions
         if (!_documentService.IsDocumentLoaded || !_host.EnsureDocumentPermission(DocumentAction.Extract, action))
             return;
 
+        var marked = MarkedAreasDecision.Cancel;
         try
         {
             // An area marked for redaction may lie over a comment or an answer.
-            var marked = await _outgoing.AskAsync();
+            marked = await _outgoing.AskAsync();
             if (marked == MarkedAreasDecision.Cancel)
                 return;
             using (var now = read(_documentService.GetCurrentDocument()!, _host.CurrentFilePath))
@@ -95,19 +96,21 @@ internal sealed class FormsDataActions
                 SuggestedFileName = Path.GetFileNameWithoutExtension(_host.CurrentFilePath) + suffix + ".fdf",
                 Filters = [FilePickerFilters.Fdf, FilePickerFilters.Xfdf],
                 DefaultExtension = "fdf",
+                IsDelivered = true,
             }));
             if (path == null)
                 return;
 
-            using var copy = await _outgoing.PrepareAsync(marked);
-            if (copy == null)
-                return;
-            using var file = read(copy.Document, _host.CurrentFilePath);
-            var bytes = FormsDataFile.IsXfdfName(path) ? XfdfFormat.Write(file) : FdfFormat.Write(file);
-            await Task.Run(() => AtomicFileReplace.Write(path, stream => stream.Write(bytes)));
-            _logger.LogInformation("{Title}: wrote {Count} item(s)", title, count(file));
-            _toastService.ShowSuccess($"Exported to {Path.GetFileName(path)}", file.Notes.Count > 0 ? Lines(file.Notes) : null);
-            await _outgoing.ReportAsync(copy, path);
+            var delivered = false;
+            try
+            {
+                delivered = await WriteAsync(path);
+            }
+            finally
+            {
+                if (!delivered)
+                    await _filePicker.AbandonAsync(path);
+            }
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -116,6 +119,21 @@ internal sealed class FormsDataActions
             _toastService.ShowError("The file was not exported", ex.Message);
         }
 #pragma warning restore CA1031
+
+        async Task<bool> WriteAsync(string path)
+        {
+            using var copy = await _outgoing.PrepareAsync(marked);
+            if (copy == null)
+                return false;
+            using var file = read(copy.Document, _host.CurrentFilePath);
+            var bytes = FormsDataFile.IsXfdfName(path) ? XfdfFormat.Write(file) : FdfFormat.Write(file);
+            await Task.Run(() => AtomicFileReplace.Write(path, stream => stream.Write(bytes)));
+            await _filePicker.DeliverAsync(path);
+            _logger.LogInformation("{Title}: wrote {Count} item(s)", title, count(file));
+            _toastService.ShowSuccess($"Exported to {Path.GetFileName(path)}", file.Notes.Count > 0 ? Lines(file.Notes) : null);
+            await _outgoing.ReportAsync(copy, path);
+            return true;
+        }
     }
 
     internal async Task ImportAsync()

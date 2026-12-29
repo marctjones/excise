@@ -63,5 +63,6 @@ This puts a picture of your signature on the page. Your signatures stay on this 
 - **Save** puts your changes in the document where it is kept. **Save As**, in **More**, makes a new file.
 - Changes that you have not saved come back if Android ends Excise or it stops by itself. **Keep unsaved work**, in **Settings**, turns this off.
 - **Share**, in **More**, gives a copy to another app, such as your mail. Changes that you have not saved are in the copy. The document itself stays as it was.
+- **Comments and Form Data**, in **More**, brings comments or the answers in a form in from an FDF or XFDF file, or puts them in one. Other PDF programs read these files too.
 - **Print**, in **More**, opens Android's own print screen. Choose the printer, the paper and the pages there. Your changes are printed, saved or not.
 - Excise itself never uses the network. A copy that you share goes only to the app that you pick.

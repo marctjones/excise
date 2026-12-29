@@ -106,6 +106,12 @@ internal sealed record SaveFileRequest
     /// that reaches the place the user picked (#2679).
     /// </summary>
     public bool IsSaveAs { get; init; }
+
+    /// <summary>
+    /// The caller writes the file and then calls <see cref="IFilePicker.DeliverAsync"/>, or
+    /// <see cref="IFilePicker.AbandonAsync"/>. Any other save but Save As is refused where documents have no paths (#2933).
+    /// </summary>
+    public bool IsDelivered { get; init; }
 }
 
 /// <summary>
@@ -128,4 +134,13 @@ internal interface IFilePicker
 
     /// <summary>The chosen folder's local path; null if cancelled or unavailable.</summary>
     Task<string?> PickFolderAsync(string title);
+
+    /// <summary>
+    /// The new file is written at <paramref name="path"/>, which <see cref="SaveFileAsync"/> gave. Where documents
+    /// have no paths, this puts it where the user wants it, and that may fail.
+    /// </summary>
+    Task DeliverAsync(string path) => Task.CompletedTask;
+
+    /// <summary>There will be no file at <paramref name="path"/>, which <see cref="SaveFileAsync"/> gave.</summary>
+    Task AbandonAsync(string path) => Task.CompletedTask;
 }

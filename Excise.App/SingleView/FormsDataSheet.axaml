@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Excise.App.SingleView.FormsDataSheet"
+             Focusable="False"
+             AutomationProperties.AccessibilityView="Raw">
+
+    <ScrollViewer>
+        <StackPanel Margin="8,0,8,16">
+            <Button Classes="toolbar-button sheet-row" Tag="Import" Click="OnRowClicked"
+                    Content="Import Comments or Form Data"/>
+            <Button Classes="toolbar-button sheet-row" Tag="ExportComments" Click="OnRowClicked"
+                    Content="Export Comments"/>
+            <Button Classes="toolbar-button sheet-row" Tag="ExportFormData" Click="OnRowClicked"
+                    Content="Export Form Data"/>
+            <TextBlock Classes="help" Margin="8" TextWrapping="Wrap"
+                       Text="FDF and XFDF files hold comments or the answers in a form, without the PDF. The ending of the name you give the file, .fdf or .xfdf, decides which it is."/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

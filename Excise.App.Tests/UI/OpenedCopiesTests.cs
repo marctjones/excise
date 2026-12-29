@@ -188,7 +188,7 @@ public sealed class OpenedCopiesTests : IDisposable
 
         public void Share(string path) => Shared.Add(path);
 
-        public string NameOf(string address) => address.Split('/').Last() + ".pdf";
+        public string NameOf(string address) => address.Split('/').Last() is var name && Path.HasExtension(name) ? name : name + ".pdf";
 
         public bool CanWrite(string address) => !ReadOnly.Contains(address);
 
