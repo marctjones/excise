@@ -71,6 +71,9 @@ internal static class CffSubsetter
     /// </summary>
     private class CffSubsetParser
     {
+        private const int OpCharset = 15;
+        private const int OpCharStrings = 17;
+
         private readonly byte[] _data;
         private int _pos;
 
@@ -113,8 +116,12 @@ internal static class CffSubsetter
                 throw new InvalidOperationException("No Top DICT");
 
             byte[] topDict = topDictIndex[0];
-            int charStringsOffset = ExtractCharStringsOffset(topDict);
-            int charsetOffset = ExtractCharsetOffset(topDict);
+            var top = CffDict.Read(topDict);
+            if (!top.TryGetValue(OpCharStrings, out var charStrings) || charStrings.Count == 0)
+                throw new InvalidOperationException("CharStrings offset not found in Top DICT");
+            int charStringsOffset = (int)charStrings[0];
+            // Without one, the predefined ISOAdobe charset.
+            int charsetOffset = top.TryGetValue(OpCharset, out var charset) && charset.Count > 0 ? (int)charset[0] : 0;
 
             // String INDEX (copy verbatim — rarely contains glyph-specific data)
             byte[] stringIndexBytes = CopyIndex();
@@ -185,159 +192,21 @@ internal static class CffSubsetter
             return output.ToArray();
         }
 
-        private static int ExtractCharStringsOffset(byte[] topDict)
-        {
-            var dict = ParseDict(topDict);
-            if (dict.TryGetValue(17, out var csOp) && csOp.Count > 0)
-                return (int)csOp[0];
-            throw new InvalidOperationException("CharStrings offset not found in Top DICT");
-        }
-
-        private static int ExtractCharsetOffset(byte[] topDict)
-        {
-            var dict = ParseDict(topDict);
-            if (dict.TryGetValue(15, out var csetOp) && csetOp.Count > 0)
-                return (int)csetOp[0];
-            return 0; // Default to predefined ISOAdobe
-        }
-
-        private static Dictionary<int, List<double>> ParseDict(byte[] dict)
-        {
-            var result = new Dictionary<int, List<double>>();
-            var stack = new List<double>();
-            int i = 0;
-            while (i < dict.Length)
-            {
-                byte b = dict[i];
-                if (b <= 21)
-                {
-                    int op = b;
-                    if (b == 12 && i + 1 < dict.Length)
-                    {
-                        op = 1200 + dict[i + 1];
-                        i += 2;
-                    }
-                    else i++;
-                    result[op] = new List<double>(stack);
-                    stack.Clear();
-                }
-                else if (b == 28)
-                {
-                    short v = (short)((dict[i + 1] << 8) | dict[i + 2]);
-                    stack.Add(v); i += 3;
-                }
-                else if (b == 29)
-                {
-                    int v = (dict[i + 1] << 24) | (dict[i + 2] << 16) | (dict[i + 3] << 8) | dict[i + 4];
-                    stack.Add(v); i += 5;
-                }
-                else if (b == 30)
-                {
-                    i++;
-                    while (i < dict.Length)
-                    {
-                        byte nb = dict[i++];
-                        if ((nb & 0x0F) == 0x0F || (nb >> 4) == 0x0F) break;
-                    }
-                    stack.Add(0);
-                }
-                else if (b >= 32 && b <= 246)
-                {
-                    stack.Add(b - 139); i++;
-                }
-                else if (b >= 247 && b <= 250)
-                {
-                    stack.Add((b - 247) * 256 + dict[i + 1] + 108); i += 2;
-                }
-                else if (b >= 251 && b <= 254)
-                {
-                    stack.Add(-(b - 251) * 256 - dict[i + 1] - 108); i += 2;
-                }
-                else
-                {
-                    i++;
-                }
-            }
-            return result;
-        }
-
+        /// <summary>The Top DICT with the two offsets changed; everything else is copied byte for byte.</summary>
         private static byte[] PatchTopDict(byte[] topDict, int charsetOffset, int charStringsOffset)
         {
             var output = new MemoryStream();
-            int segmentStart = 0;
-
-            for (int i = 0; i < topDict.Length;)
+            int copied = 0;
+            foreach (var entry in CffDict.Entries(topDict))
             {
-                byte b = topDict[i];
-                if (b <= 21 && b != 28)
-                {
-                    int opStart = i;
-                    int op = b;
-                    if (b == 12 && i + 1 < topDict.Length)
-                    {
-                        op = 1200 + topDict[i + 1];
-                        i += 2;
-                    }
-                    else
-                    {
-                        i++;
-                    }
-
-                    if (op == 15)
-                    {
-                        EncodeOperand(output, charsetOffset);
-                        output.Write(topDict, opStart, i - opStart);
-                    }
-                    else if (op == 17)
-                    {
-                        EncodeOperand(output, charStringsOffset);
-                        output.Write(topDict, opStart, i - opStart);
-                    }
-                    else
-                    {
-                        output.Write(topDict, segmentStart, i - segmentStart);
-                    }
-
-                    segmentStart = i;
-                }
-                else if (b == 28)
-                {
-                    i += 3;
-                }
-                else if (b == 29)
-                {
-                    i += 5;
-                }
-                else if (b == 30)
-                {
-                    i++;
-                    while (i < topDict.Length)
-                    {
-                        byte nb = topDict[i++];
-                        if ((nb & 0x0F) == 0x0F || (nb >> 4) == 0x0F) break;
-                    }
-                }
-                else if (b >= 32 && b <= 246)
-                {
-                    i++;
-                }
-                else if (b >= 247 && b <= 250)
-                {
-                    i += 2;
-                }
-                else if (b >= 251 && b <= 254)
-                {
-                    i += 2;
-                }
-                else
-                {
-                    i++;
-                }
+                int? offset = entry.Operator switch { OpCharset => charsetOffset, OpCharStrings => charStringsOffset, _ => null };
+                if (offset is { } changed)
+                    EncodeOperand(output, changed);
+                int from = offset == null ? entry.Start : entry.OperatorStart;
+                output.Write(topDict, from, entry.End - from);
+                copied = entry.End;
             }
-
-            if (segmentStart < topDict.Length)
-                output.Write(topDict, segmentStart, topDict.Length - segmentStart);
-
+            output.Write(topDict, copied, topDict.Length - copied);
             return output.ToArray();
         }
 

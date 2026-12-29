@@ -87,7 +87,7 @@ internal static class CffParser
             // Top DICT INDEX — one entry per font (usually just 1)
             var topDicts = ReadIndex(ref reader);
             if (topDicts.Count == 0) return null;
-            var topDict = ParseDict(topDicts[0]);
+            var topDict = CffDict.Read(topDicts[0]);
 
             // String INDEX — additional strings beyond the 391 standard ones.
             var stringIndex = ReadIndex(ref reader);
@@ -241,7 +241,7 @@ internal static class CffParser
                 GlyphNames = glyphNames,
                 IsCidKeyed = isCidKeyed,
                 CidToGlyph = cidToGlyph,
-                // CFF FontMatrix is stored as reals, which ParseDict flattens to
+                // CFF FontMatrix is stored as reals, which CffDict reads as
                 // 0; rather than mis-read it, assume the standard 1000-unit em
                 // ([0.001 0 0 0.001 0 0]), true for effectively every embedded
                 // /FontFile3. A non-standard FontMatrix would scale the advance —
@@ -267,7 +267,7 @@ internal static class CffParser
     /// ranges), plus supplements when the format byte's high bit is set.
     /// </summary>
     private static string?[]? ReadBuiltInEncoding(
-        byte[] cff, Dictionary<int, List<double>> topDict, string[] glyphNames, List<byte[]> stringIndex)
+        byte[] cff, Dictionary<int, IReadOnlyList<double>> topDict, string[] glyphNames, List<byte[]> stringIndex)
     {
         var offset = topDict.TryGetValue(16, out var op) && op.Count > 0 ? (int)op[0] : 0;
         if (offset == 0)
@@ -424,7 +424,7 @@ internal static class CffParser
     /// far enough to recover its optional leading width operand.
     /// </summary>
     private static int[] InterpretAdvanceWidths(
-        byte[] cff, Dictionary<int, List<double>> topDict,
+        byte[] cff, Dictionary<int, IReadOnlyList<double>> topDict,
         List<byte[]> globalSubrs, int charStringsOffset, int numGlyphs)
     {
         int defaultWidthX = 0, nominalWidthX = 0;
@@ -439,7 +439,7 @@ internal static class CffParser
             {
                 var privBytes = new byte[privSize];
                 Array.Copy(cff, privOffset, privBytes, 0, privSize);
-                var privDict = ParseDict(privBytes);
+                var privDict = CffDict.Read(privBytes);
                 if (privDict.TryGetValue(20, out var dw) && dw.Count > 0) defaultWidthX = (int)dw[0];
                 if (privDict.TryGetValue(21, out var nw) && nw.Count > 0) nominalWidthX = (int)nw[0];
                 // Local Subrs op 19: offset is relative to the Private DICT start.
@@ -587,72 +587,6 @@ internal static class CffParser
 
         Run(charString, 0);
         return width;
-    }
-
-    // --- DICT parsing ---
-
-    // Returns map from operator → operand stack snapshot (topmost value at end).
-    // Two-byte operators encoded as 1200 + second byte.
-    private static Dictionary<int, List<double>> ParseDict(byte[] dict)
-    {
-        var result = new Dictionary<int, List<double>>();
-        var stack = new List<double>();
-        int i = 0;
-        while (i < dict.Length)
-        {
-            byte b = dict[i];
-            if (b <= 21)
-            {
-                int op = b;
-                if (b == 12 && i + 1 < dict.Length)
-                {
-                    op = 1200 + dict[i + 1];
-                    i += 2;
-                }
-                else i++;
-                result[op] = new List<double>(stack);
-                stack.Clear();
-            }
-            else if (b == 28)
-            {
-                // 2-byte signed integer operand
-                short v = (short)((dict[i + 1] << 8) | dict[i + 2]);
-                stack.Add(v); i += 3;
-            }
-            else if (b == 29)
-            {
-                int v = (dict[i + 1] << 24) | (dict[i + 2] << 16) | (dict[i + 3] << 8) | dict[i + 4];
-                stack.Add(v); i += 5;
-            }
-            else if (b == 30)
-            {
-                // Real number (BCD). Skip — we don't need reals for the ops we care about.
-                i++;
-                while (i < dict.Length)
-                {
-                    byte nb = dict[i++];
-                    if ((nb & 0x0F) == 0x0F || (nb >> 4) == 0x0F) break;
-                }
-                stack.Add(0); // dummy
-            }
-            else if (b >= 32 && b <= 246)
-            {
-                stack.Add(b - 139); i++;
-            }
-            else if (b >= 247 && b <= 250)
-            {
-                stack.Add((b - 247) * 256 + dict[i + 1] + 108); i += 2;
-            }
-            else if (b >= 251 && b <= 254)
-            {
-                stack.Add(-(b - 251) * 256 - dict[i + 1] - 108); i += 2;
-            }
-            else
-            {
-                i++; // reserved / unknown — skip
-            }
-        }
-        return result;
     }
 
     // Lightweight cursor over the CFF blob.
