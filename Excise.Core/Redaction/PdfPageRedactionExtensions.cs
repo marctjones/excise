@@ -286,6 +286,7 @@ public static class PdfPageRedactionExtensions
         {
             Strategy = options.Strategy,
             Width = options.Width,
+            EvenOutLetterShifts = options.EvenOutLetterShifts,
             ScrubDocumentCarriers = options.ScrubDocumentCarriers,
             RemoveAttachments = !options.KeepAttachments,
             MarkerIsArea = true,

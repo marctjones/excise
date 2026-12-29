@@ -119,6 +119,7 @@ public static class RecoveryFindingClassifier
             RecoveryScanner.Channels.CoveredImage => RecoveryFindingClass.RedactionResidue,
             RecoveryScanner.Channels.CoveredVector => RecoveryFindingClass.RedactionResidue,
             RecoveryScanner.Channels.Residue => RecoveryFindingClass.RedactionResidue,
+            RecoveryScanner.Channels.Spacing => RecoveryFindingClass.RedactionResidue,
 
             // Restates page content, so a leak when the page was redacted.
             RecoveryScanner.Channels.Carrier => RecoveryFindingClass.ContentCarrier,

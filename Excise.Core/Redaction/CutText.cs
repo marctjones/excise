@@ -213,6 +213,44 @@ internal static class CutText
         "CS" or "cs" or "SC" or "SCN" or "sc" or "scn" or "G" or "g" or "RG" or "rg" or "K" or "k" or
         "m" or "l" or "c" or "v" or "y" or "h" or "re" or "W" or "W*" or "n";
 
+    /// <summary>
+    /// Give the kerning numbers between the letters of one line their average (#1689), so they no longer
+    /// differ from letter to letter and the line still ends where it did.
+    /// </summary>
+    /// <param name="output">The operators written.</param>
+    /// <param name="lineOf">The line of each show in <paramref name="output"/> whose line lost text.</param>
+    public static void EvenOut(List<ContentOperator> output, IReadOnlyDictionary<ContentOperator, object> lineOf)
+    {
+        if (lineOf.Count == 0) return;
+        var averages = lineOf
+            .SelectMany(show => KerningIn(show.Key).Select(at => (Line: show.Value, Number: NumberAt(show.Key, at))))
+            .GroupBy(n => n.Line, n => n.Number, ReferenceEqualityComparer.Instance)
+            .ToDictionary(g => g.Key!, g => Number(g.Average()), ReferenceEqualityComparer.Instance);
+        for (var i = 0; i < output.Count; i++)
+        {
+            var show = output[i];
+            if (!lineOf.TryGetValue(show, out var line) || KerningIn(show) is not { Count: > 0 } between) continue;
+            var elements = ((PdfArray)show.ExecutedOperands[0]).ToList();
+            foreach (var at in between) elements[at] = averages[line];
+            output[i] = new ContentOperator("TJ", [new PdfArray(elements)]) { BoundingBox = show.BoundingBox };
+        }
+    }
+
+    private static double NumberAt(ContentOperator show, int at) =>
+        ((PdfArray)show.ExecutedOperands[0])[at].TryGetNumber(out var number) ? number : 0;
+
+    /// <summary>Where a TJ array has a kerning number between two strings.</summary>
+    private static List<int> KerningIn(ContentOperator show)
+    {
+        var between = new List<int>();
+        if (show.Name != "TJ" || show.ExecutedOperands is not [PdfArray array]) return between;
+        for (var i = 1; i + 1 < array.Count; i++)
+            if (array[i].TryGetNumber(out var n) && n != 0 && OperandGlyphSplitter.IsKerning(n) &&
+                array[i - 1] is PdfString { Bytes.Length: > 0 } && array[i + 1] is PdfString { Bytes.Length: > 0 })
+                between.Add(i);
+        return between;
+    }
+
     /// <summary>A show without a glyph: it only moves the pen.</summary>
     public static bool IsAdvance(ContentOperator op) =>
         op.Name is "Tj" or "TJ" && op.ExecutedOperands is [var operand] && operand switch

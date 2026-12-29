@@ -78,6 +78,22 @@ public class UnredactMarkBreachExitTests
     /// The mark-linked codes must not displace the text one: a recovered string
     /// under a box is still the most serious finding and still exits 3.
     /// </summary>
+    /// <summary>#1689: a gap made of several numbers says more about the text under the mark than the mark does.</summary>
+    [Fact]
+    public void AGapInPiecesUnderAMark_ExitsFive()
+    {
+        const string content =
+            "BT /F1 12 Tf 50 700 Td [(Dear ) -500 () -3 -1668 () (, thank you for all of this)] TJ ET 0 g 76 698 29 13 re f";
+        var outcome = RunOn(Excise.TestSupport.RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            Excise.TestSupport.RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]), out var path);
+        try { outcome.ExitCode.Should().Be(5); }
+        finally { File.Delete(path); }
+    }
+
     [Fact]
     public void TextRecoveredUnderAMark_StillExitsThree()
     {

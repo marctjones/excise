@@ -83,6 +83,9 @@ internal class GlyphRemover
     /// </summary>
     public WidthPolicy Width { get; set; } = WidthPolicy.CollapsePreserveLayout;
 
+    /// <summary>#1689: <see cref="RedactionOptions.EvenOutLetterShifts"/>. Only under a policy that closes the width.</summary>
+    internal bool EvenOutLetterShifts { get; set; }
+
     /// <summary>
     /// #1725 — under <see cref="WidthPolicy.FixedMarker"/>, the page-space x at
     /// which the marker drawn for one redaction area ends, given that area and
@@ -183,7 +186,10 @@ internal class GlyphRemover
 
         var result = new List<ContentOperator>(operations.Count);
         var writer = new TextObjectWriter(
-            operations, selection, ledger, _textSegmenter, _reconstructor, BlankInPlace, result, WidthNotes);
+            operations, selection, ledger, _textSegmenter, _reconstructor, BlankInPlace, result, WidthNotes)
+        {
+            EvenOutLetterShifts = EvenOutLetterShifts,
+        };
 
         int i = 0;
         foreach (var block in blocks)

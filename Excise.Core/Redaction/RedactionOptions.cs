@@ -493,6 +493,14 @@ public sealed record RedactionOptions
     /// </summary>
     public bool FlattenInteractiveContent { get; init; }
 
+    /// <summary>
+    /// Give the letters that remain in a redacted line even distances (#1689). Some programs shift each letter
+    /// a little by a rule that depends on the whole line, the removed text included. Kerning in that line is
+    /// lost too. It works with the policies that close the width, because the others keep every letter where
+    /// it was. Default false; <see cref="RedactionProfile.Maximum"/> sets it. Enforced by: Core.
+    /// </summary>
+    public bool EvenOutLetterShifts { get; init; }
+
     /// <summary>The all-defaults options — the <see cref="RedactionProfile.Standard"/> profile.</summary>
     public static RedactionOptions Default { get; } = new();
 
@@ -532,6 +540,7 @@ public sealed record RedactionOptions
         RemoveMarkupAnnotations = true,
         RemoveFieldNames = true,
         FlattenInteractiveContent = true,
+        EvenOutLetterShifts = true,
         CarrierPolicy = Redaction.CarrierScrubPolicy.Default.With(
             Redaction.RedactionCarriers.Outlines
             | Redaction.RedactionCarriers.Annotations

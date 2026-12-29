@@ -26,7 +26,7 @@ pick the word out of a list. Use the Maximum profile, or redact the whole line.
 | The width of the covering box | **Does** | The box is rounded up to a whole em, or has one fixed size under Maximum |
 | The number of characters, in a fixed-width font or a number | As the first line | There the width is the count |
 | How the page drew the removed text: in how many pieces, and the kerning or spacing of each | **Does** | A removed word leaves one move at most, which is the width in the first line. In a tagged PDF that tags the pieces one by one, the empty tags stay |
-| Small shifts of the letters that remain on the line, which some programs make depend on the removed text | **Does not** | Kept as they are in every mode, Maximum included. Redact the whole line where this matters |
+| Small shifts of the letters that remain on the line, which some programs make depend on the removed text | **Does** with `--profile maximum`; **does not** otherwise | Maximum gives the letters of the line even distances, so the kerning there is lost. Two traces stay: the average distance, and wider spaces that stretch a line to the margin. Letters that the page places one by one are not evened out. Redact the whole line where this matters |
 | The width of a word covered in a scanned page | **Does not** | The area you mark is blanked in the picture. Mark more than the word |
 | Neighbouring words that give away the removed one | **Cannot** | The choice of what to redact is yours |
 
@@ -43,8 +43,9 @@ and of men in the US census of 1990, 1,355 different ones.
 | `--fixed-marker`, `--profile maximum` | 1 | Nothing: the gap is the same for every name |
 | `--close-width` | none | Nothing: there is no gap |
 
-This is one simple kind of page. It does not measure the small shifts in the fourth line above, and
-`excise unredact` does not look for them.
+This is one simple kind of page. It does not measure the small shifts in the table above.
+`excise unredact` lists the lines that have them, and gaps that
+are made of several numbers. It does not work out what the text was.
 
 ## Hidden data (sources 2 and 3)
 

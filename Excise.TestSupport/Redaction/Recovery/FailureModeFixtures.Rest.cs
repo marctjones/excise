@@ -130,6 +130,23 @@ internal static partial class FailureModeFixtures
             $"q 2 w 0 0 1 RG 80 610 m 100 700 140 620 180 700 c S Q\n" +
             $"q 0 0 0 rg 72 600 {size} {size} re f Q\n"));
 
+    // ── letter-shifts-on-a-redacted-line ────────────────────────────────────
+    // Parameter: what the spacing says, and how it is written.
+
+    private const string BoxAfterDear = "0 g 101 698 29 13 re f\n";
+
+    /// <summary>The same words twice evenly and once, beside the box, shifted letter by letter.</summary>
+    internal static byte[] ShiftsBesideABox() => Build(
+        "BT /F1 12 Tf 72 728 Td (Dear friend of ours) Tj 0 -14 Td (Dear friend of ours) Tj 0 -14 Td " +
+        "[(D) 7 (e) -6 (ar) -2700 (f) 5 (ri) -8 (e) 6 (nd o) -7 (f ou) 4 (rs)] TJ ET\n" + BoxAfterDear);
+
+    internal static byte[] GapInPiecesInOneArray() => Build(
+        "BT /F1 12 Tf 72 700 Td [(Dear ) -500 () -3 -556 () 2 -556 () 5 -556 (, thank you)] TJ ET\n" + BoxAfterDear);
+
+    internal static byte[] GapInPiecesLetterByLetter() => Build(
+        "BT /F1 12 Tf 72 700 Td (Dear ) Tj 29.3 0 Td [-500 ()] TJ 6 0 Td [-556 ()] TJ 6.7 0 Td [-1112 ()] TJ " +
+        "13.3 0 Td (, thank you) Tj ET\n" + BoxAfterDear);
+
     // ── leftover-page-thumbnail ─────────────────────────────────────────────
     // Parameter: WHICH page carries it, since /Thumb is per-page and a report
     // that says "the document has a thumbnail" is not actionable.

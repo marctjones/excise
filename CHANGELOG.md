@@ -6,6 +6,14 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **`excise unredact` looks at the spacing on redacted lines** (#1689). It lists lines on which the remaining letters have small shifts of their own, which some programs work out from the whole line, the removed text included. It also lists a gap that is made of several numbers, one for each piece of text a redaction took out. A gap like that under a mark sets exit code 5; the shifts set none. In 892 test PDFs it lists shifts in 13 and such gaps in none.
+
+### Changed
+
+- **The Maximum profile gives the letters that remain in a redacted line even distances** (#1689). The kerning in that line is lost. The other settings keep every distance as it was. For programs that use `Excise.Core`, the option is `RedactionOptions.EvenOutLetterShifts`.
+
 ### Fixed
 
 - **`excise unredact` has fewer false alarms** (#1669). It no longer counts what programs write into files that nobody redacted: soft hyphens and joiners between letters, the file name and author of a placed picture, Acrobat's marks in an empty signature, the settings file that Distiller attaches, the settings and metadata of an XFA form, and a link described by its own address. Of 29 published documents, 13 still end with 3 and 27 did before 3.48.0. What is left is text that the page really doesn't show, such as the description of a picture.

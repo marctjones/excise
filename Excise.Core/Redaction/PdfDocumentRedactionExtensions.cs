@@ -519,6 +519,7 @@ public static partial class PdfDocumentRedactionExtensions
             {
                 Strategy = options.Strategy,
                 Width = options.Width,
+                EvenOutLetterShifts = options.EvenOutLetterShifts,
                 RemoveWordDecorations = true,
             };
             _imageCounts += redaction.Run();
