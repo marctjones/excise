@@ -12,7 +12,26 @@ semantic versioning.
 
 ### Changed
 
-- **Two functions of the library changed.** `PdfDocument.AddTextAnnotation` no longer has `withPopup`: pass `popupRect` to give the note a pop-up. `PdfPage.GetTextWithPositions(onlyAsShown: true)` is now `GetShownTextWithPositions()`.
+- **Restrictions need a password of their own.** In Document > Security, a copy that restricts printing, copying or anything else now needs a password to change permissions, and it must differ from the password to open. Without one, anyone who could open the copy could also lift its restrictions. A file that is already set up that way still opens and saves as before. `excise encrypt --permissions` asks for the same, and takes names now, such as `--permissions print,copy`, beside the number.
+- **The Document metadata choice under Redaction in Preferences is gone**, because it never had an effect: a redacted copy never keeps its metadata. For the same reason `excise redact --carrier-policy` refuses `report-only` where the content is removed anyway, as with `info=report-only`.
+- **The command line refuses input that it used to skip or misread:**
+  - `excise split --boundaries` names an entry that is not a page of the document. `1,5x,10` used to lose the `5x`.
+  - `excise add-field --type Checkbox --value` takes `Yes` or `Off`. Anything else, such as `true`, used to add an empty box. `--option` is only for `--type Choice`, and `--value` is not for `--type Signature`.
+  - `excise redact --box-color` can't be combined with `--close-width` or `--quantize-gap`, which draw no box.
+  - `excise batch` refuses a workflow with a setting that it doesn't know or that the step doesn't use, before the first step runs.
+- For programs that use the library:
+  - `PdfDocument.AddTextAnnotation` no longer has `withPopup`: pass `popupRect` to give the note a pop-up.
+  - `PdfPage.GetTextWithPositions(onlyAsShown: true)` is now `GetShownTextWithPositions()`.
+  - `HiddenTextDetector.ScanPage` and `PdfFormAutoDetector.ScanPage` no longer take a page number; they use the page's own.
+  - `PdfPageRect` needs `unitsPerPoint` for the viewer spaces and refuses it for the spaces in points. `WithSpace` is now `Relabel`, because it converts nothing.
+  - Only `PdfOptimizationOptions.ForPreset` sets `Preset`, and `TargetImageDpi` below 1 or `JpegQuality` outside 1 to 100 throws.
+  - `AddTextField` and `PdfDocumentBuilder.TextField` throw for `comb` without `maxLength` or together with `multiline`, and for `maxLength` below 1. They used to ignore `comb`.
+  - `PdfDocumentBuilder.Table` and `FillableTable` throw when `columnWeights` doesn't have one width for each column. A missing one used to hide its column in `Table`.
+  - `PdfDocumentSplitter` throws for a boundary that is not a page of the document.
+
+### Fixed
+
+- **Form steps in `excise batch` use the step's `password`,** so they can fill in and extend a file that needs one to open. The copy stays encrypted.
 
 ## [3.51.0] - 2026-12-29
 
