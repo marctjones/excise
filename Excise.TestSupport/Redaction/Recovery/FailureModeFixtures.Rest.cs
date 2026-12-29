@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using Excise.TestSupport;
 using static Excise.Core.Tests.Redaction.Recovery.RecoveryFixtureBuilder;
 
 namespace Excise.Core.Tests.Redaction.Recovery;
@@ -129,6 +130,34 @@ internal static partial class FailureModeFixtures
         => Build(string.Create(CultureInfo.InvariantCulture,
             $"q 2 w 0 0 1 RG 80 610 m 100 700 140 620 180 700 c S Q\n" +
             $"q 0 0 0 rg 72 600 {size} {size} re f Q\n"));
+
+    // ── text-broken-by-a-cut ────────────────────────────────────────────────
+    // Parameter: what the word was cut out of.
+
+    /// <summary>"your" is missing from the address and still stands in the link's text.</summary>
+    internal static byte[] BrokenLink()
+    {
+        var pdf = new RawPdf("View your account");
+        pdf.Set(3, RawPdf.Page("/Annots [<< /Type /Annot /Subtype /Link /Rect [70 710 300 740] /A << /S /URI /URI (https://www.irs.gov/view--account) >> >>]"));
+        return pdf.Build();
+    }
+
+    /// <summary>"alert" is missing from a call.</summary>
+    internal static byte[] BrokenScript()
+    {
+        var pdf = new RawPdf("Ordinary page text");
+        pdf.Set(1, "<< /Type /Catalog /Pages 2 0 R /OpenAction << /S /JavaScript /JS (app.\\(\"Hello\"\\);) >> >>");
+        return pdf.Build();
+    }
+
+    /// <summary>"name" is missing from a field's name and still stands in its description.</summary>
+    internal static byte[] BrokenFieldName()
+    {
+        var pdf = new RawPdf("Ordinary page text");
+        pdf.Set(1, "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R] >> >>");
+        pdf.Set(7, "<< /FT /Tx /T (applicant__field) /TU (Applicant name field) >>");
+        return pdf.Build();
+    }
 
     // ── letter-shifts-on-a-redacted-line ────────────────────────────────────
     // Parameter: what the spacing says, and how it is written.

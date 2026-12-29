@@ -54,6 +54,7 @@ public static class RecoveryScanner
         public const string Attachment = "attachment";
         public const string Xfa = "xfa";
         public const string Spacing = "spacing";
+        public const string BrokenText = "broken-text";
 
         /// <summary>
         /// Every channel name this assembly knows, so a caller declaring what
@@ -68,7 +69,7 @@ public static class RecoveryScanner
         {
             HiddenText, Carrier, MarkedContent, CoveredImage, CoveredVector,
             ImageLayer, FormField, Residue, OcrDifferential, PriorRevision,
-            MarkRegion, Thumbnail, Attachment, Xfa, Spacing,
+            MarkRegion, Thumbnail, Attachment, Xfa, Spacing, BrokenText,
         };
     }
 
@@ -117,6 +118,7 @@ public static class RecoveryScanner
         AddImageLayerLeaks(document, builder, cancellationToken, options);
         AddMarkFits(document, marks, builder, dictionary, cancellationToken);
         AddSpacing(document, marks, builder, cancellationToken, steps.Next(2));
+        AddBrokenText(document, marks, builder, cancellationToken);
         steps.Next(10);
         AddPriorRevision(pdfBytes, builder, cancellationToken);
         steps.Next(0);
@@ -411,6 +413,65 @@ public static class RecoveryScanner
                 Channels.Spacing, finding.Description,
                 finding.Rect is { } rect ? new RecoveryLocation(finding.PageNumber, rect, "the line's text") : null));
         }
+    }
+
+    /// <summary>
+    /// Links, scripts, names and attached data that a word was cut out of, and what the word may be. A word that also
+    /// fits a mark is linked to that mark; without one the break is only listed, because ordinary files have them too.
+    /// </summary>
+    private static void AddBrokenText(
+        PdfDocument document, IReadOnlyList<RedactionMark> marks, RecoveryReportBuilder builder, CancellationToken cancellationToken)
+    {
+        builder.ChannelRan(Channels.BrokenText);
+        var broken = BrokenTextRecovery.Scan(
+            document, CarrierTextRecovery.ScanForBrokenText(document, cancellationToken),
+            reason => builder.ChannelSkipped(Channels.BrokenText + " (partial)", reason), cancellationToken);
+        var fits = broken.Any(b => b.Words.Count > 0)
+            ? WordsThatFit(document, marks, broken.SelectMany(b => b.Words).Distinct(StringComparer.Ordinal).ToList(), cancellationToken)
+            : [];
+
+        foreach (var text in broken)
+        {
+            // The mark that the fewest of these words fit says the most.
+            var best = fits
+                .Select(fit => (fit.Mark, Words: text.Words.Where(fit.Words.Contains).ToList()))
+                .Where(fit => fit.Words.Count > 0)
+                .OrderByDescending(fit => fit.Mark.PageNumber == text.PageNumber).ThenBy(fit => fit.Words.Count)
+                .FirstOrDefault();
+            if (best.Mark is { } mark)
+                builder.AddFinding(RecoveredFinding.Candidate(Channels.BrokenText, text.Describe(), best.Words, Math.Log2(best.Words.Count),
+                    new RecoveryLocation(mark.PageNumber, mark.Rect, "a mark the word fits")), mark.Rect);
+            else
+                builder.AddFinding(text.Words.Count > 0
+                    ? RecoveredFinding.Candidate(Channels.BrokenText, text.Describe(), text.Words, Math.Log2(text.Words.Count), location: null)
+                    : RecoveredFinding.PresentOnly(Channels.BrokenText, text.Describe(), location: null));
+        }
+    }
+
+    /// <summary>
+    /// The marks that some of <paramref name="words"/> fit, as written, in small letters, in capitals or with a first
+    /// capital: a script or an address often writes a word in another case than the page.
+    /// </summary>
+    private static List<(RedactionMark Mark, HashSet<string> Words)> WordsThatFit(
+        PdfDocument document, IReadOnlyList<RedactionMark> marks, IReadOnlyList<string> words, CancellationToken cancellationToken)
+    {
+        var written = words.SelectMany(word => new[]
+            {
+                word, word.ToLowerInvariant(), word.ToUpperInvariant(), char.ToUpperInvariant(word[0]) + word[1..].ToLowerInvariant(),
+            }.Distinct(StringComparer.Ordinal).Select(form => (Form: form, Word: word)))
+            .ToLookup(pair => pair.Form, pair => pair.Word, StringComparer.Ordinal);
+        var fitting = marks.ToDictionary(mark => mark.Id, _ => new HashSet<string>(StringComparer.Ordinal), StringComparer.Ordinal);
+
+        // A fit report names at most 50 words.
+        foreach (var some in written.Select(form => form.Key).Chunk(50))
+        {
+            var measured = new RecoveryReportBuilder().AddMarks(marks);
+            AddMarkFits(document, marks, measured, some, cancellationToken);
+            foreach (var summary in measured.Build().Marks)
+                foreach (var candidate in summary.Fit?.Candidates ?? [])
+                    fitting[summary.Mark.Id].UnionWith(written[candidate.Text]);
+        }
+        return marks.Where(mark => fitting[mark.Id].Count > 0).Select(mark => (mark, fitting[mark.Id])).ToList();
     }
 
     /// <summary>

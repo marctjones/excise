@@ -2216,6 +2216,7 @@ namespace Excise.Core.Redaction.Recovery
         public static class Channels
         {
             public const string Attachment = "attachment";
+            public const string BrokenText = "broken-text";
             public const string Carrier = "carrier";
             public const string CoveredImage = "covered-image";
             public const string CoveredVector = "covered-vector";

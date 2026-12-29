@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **`excise unredact` suggests words from text that looks cut.** When someone removed a word from a link address, a script, an internal name or an attached data file and left the rest, the report shows the place and, where it can, the missing word. The suggestions come from the file itself and from the names JavaScript and Acrobat use. Each is a guess. The exit status changes, to 4, only when a suggested word also fits a black box.
+
 ## [3.50.0] - 2026-12-29
 
 ### Added

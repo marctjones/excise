@@ -121,6 +121,10 @@ public static class RecoveryFindingClassifier
             RecoveryScanner.Channels.Residue => RecoveryFindingClass.RedactionResidue,
             RecoveryScanner.Channels.Spacing => RecoveryFindingClass.RedactionResidue,
 
+            // Ordinary files have broken links and scripts too. Only a word that also fits a mark says something.
+            RecoveryScanner.Channels.BrokenText => isLinkedToAMark
+                ? RecoveryFindingClass.RedactionResidue : RecoveryFindingClass.DocumentFurniture,
+
             // Restates page content, so a leak when the page was redacted.
             RecoveryScanner.Channels.Carrier => RecoveryFindingClass.ContentCarrier,
             RecoveryScanner.Channels.MarkedContent => RecoveryFindingClass.ContentCarrier,
@@ -200,7 +204,10 @@ public static class RecoveryFindingClassifier
                 || f.MarkId != null && f.Carrier.StartsWith("action /URI", StringComparison.Ordinal)))
         || RedactedTermsInMetadata(report).Count > 0;
 
-    /// <summary>The words that fit a mark and still stand in the metadata. Empty without a word list.</summary>
+    /// <summary>
+    /// The words that fit a mark and still stand in the metadata. Empty without a word list: a word guessed from broken
+    /// text often comes from the metadata itself.
+    /// </summary>
     internal static IReadOnlyList<string> RedactedTermsInMetadata(RecoveryReport report)
     {
         var metadata = report.AllFindings
@@ -211,7 +218,7 @@ public static class RecoveryFindingClassifier
             return [];
 
         return report.Marks.SelectMany(m => m.Fit?.Candidates ?? []).Select(c => c.Text)
-            .Concat(report.AllFindings.SelectMany(f => f.Candidates))
+            .Concat(report.AllFindings.Where(f => f.Channel != RecoveryScanner.Channels.BrokenText).SelectMany(f => f.Candidates))
             .Distinct(StringComparer.Ordinal)
             .Where(word => metadata.Any(text => TermMatch.Holds(text, [word], MatchRules.Default.AsWholeWord())))
             .ToList();

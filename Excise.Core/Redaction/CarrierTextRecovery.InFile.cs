@@ -12,13 +12,7 @@ public static partial class CarrierTextRecovery
     /// </summary>
     internal static IReadOnlyList<CarrierText> ScanScripts(PdfDocument doc, CancellationToken cancellationToken)
     {
-        var index = new InteractiveIndex();
-        // A field above its boxes can hold a script no page leads to.
-        var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-        foreach (var field in doc.GetAcroForm()?.Fields ?? [])
-            foreach (var node in FieldTree.SelfAndAbove(doc.Resolve, field.RawDictionary).TakeWhile(seen.Add))
-                index.Fields.Add((node, node.ObjectNumber ?? 0, field.PageNumber ?? 0, field.FullName));
-
+        var index = IndexFields(doc);
         var actions = new List<CarrierText>();
         var inActions = new Collector(actions, cancellationToken, prefix: "", depth: 0);
         Guarded(inActions, "scripts", () => ScanActions(doc, inActions, index));
@@ -27,6 +21,36 @@ public static partial class CarrierTextRecovery
         Guarded(inForm, "XFA scripts", () => ScanXfa(doc, inForm));
         return [.. actions.Where(f => f.Carrier.StartsWith("JavaScript", StringComparison.Ordinal)),
             .. form.Where(f => f.Carrier == XfaScriptCarrier)];
+    }
+
+    private static InteractiveIndex IndexFields(PdfDocument doc)
+    {
+        var index = new InteractiveIndex();
+        // A field above its boxes can hold a script no page leads to.
+        var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        foreach (var field in doc.GetAcroForm()?.Fields ?? [])
+            foreach (var node in FieldTree.SelfAndAbove(doc.Resolve, field.RawDictionary).TakeWhile(seen.Add))
+                index.Fields.Add((node, node.ObjectNumber ?? 0, field.PageNumber ?? 0, field.FullName));
+        return index;
+    }
+
+    /// <summary>
+    /// The links, scripts and attached text files of <paramref name="doc"/> at their full length, to look for places where a
+    /// word was cut out. Attached PDFs are not opened.
+    /// </summary>
+    internal static IReadOnlyList<CarrierText> ScanForBrokenText(PdfDocument doc, CancellationToken cancellationToken)
+    {
+        // Each part has its own limit, so that a book with thousands of links doesn't hide its attachments.
+        return [.. Part("actions", c => ScanActions(doc, c, IndexFields(doc))), .. Part("XFA scripts", c => ScanXfa(doc, c)),
+            .. Part("attachments", c => ScanAttachments(doc, c))];
+
+        IEnumerable<CarrierText> Part(string name, Action<Collector> scan)
+        {
+            var found = new List<CarrierText>();
+            var collector = new Collector(found, cancellationToken, prefix: "", depth: MaxAttachmentDepth) { Whole = true };
+            Guarded(collector, name, () => scan(collector));
+            return found.Where(f => f.Kind == CarrierFindingKind.Text);
+        }
     }
 
     /// <summary>

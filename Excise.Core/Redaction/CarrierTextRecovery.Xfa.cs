@@ -106,7 +106,7 @@ public static partial class CarrierTextRecovery
         }
     }
 
-    private const string XfaScriptCarrier = "XFA template script";
+    internal const string XfaScriptCarrier = "XFA template script";
 
     private static void ScanXfaTemplate(XElement template, Collector c, int xfaObj)
     {
@@ -131,6 +131,7 @@ public static partial class CarrierTextRecovery
             }
             else if (local == "script")
             {
+                if (c.Whole && element.Attribute("contentType")?.Value.Contains("javascript", StringComparison.OrdinalIgnoreCase) != true) continue;
                 carrier = XfaScriptCarrier;
             }
 

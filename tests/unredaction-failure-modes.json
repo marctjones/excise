@@ -149,6 +149,17 @@
       "note": "Reported as present. The text that would give such shifts is not worked out."
     },
     {
+      "id": "text-broken-by-a-cut",
+      "description": "A link address, script, internal name or attached data file that a word was cut out of, so that what is left shows which word is missing.",
+      "producers": [
+        "redactors that delete the matched characters and leave the rest"
+      ],
+      "channel": "broken-text",
+      "status": "partial",
+      "evidence": "BrokenTextTests",
+      "note": "Gives candidates only. A cut that leaves a valid script, address or name is not seen, and names of people come only from the file itself."
+    },
+    {
       "id": "image-covered-only",
       "description": "A box drawn over an image; the image XObject is intact underneath.",
       "producers": [

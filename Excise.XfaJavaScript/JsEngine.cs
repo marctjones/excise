@@ -62,6 +62,24 @@ public static class JsEngine
         }
     }
 
+    /// <summary>Where <paramref name="source"/> stops being JavaScript; null when it doesn't, or when that is unknown because it uses a part left out.</summary>
+    internal static int? SyntaxErrorAt(string source)
+    {
+        try
+        {
+            JsParser.Parse(source, new JsLimits());
+            return null;
+        }
+        catch (JsSyntaxException ex)
+        {
+            return ex.Position;
+        }
+        catch (Exception ex) when (ex is JsRefuseException or InsufficientExecutionStackException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>A number as JavaScript writes it in text: 0.1, 1e+21, NaN.</summary>
     public static string NumberText(double value) => JsNumberText.Format(value);
 

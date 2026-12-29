@@ -455,7 +455,7 @@ internal static class UnredactCommandHandler
         // A width-residue gap IS the mark — an emptied region inferred from the
         // glyph advances — so it needs no separate link to count.
         if (residue.Any(finding => finding.Status != "no-box") ||
-            report.AllFindings.Any(f => f.Confidence == RecoveryConfidence.Candidate))
+            report.AllFindings.Any(f => f.Confidence == RecoveryConfidence.Candidate && !IsLooseBreak(f.Channel, f.MarkId)))
             return UnredactBreach.ConstrainedUnderMark;
 
         // The #1707 rung. PRESENT-ONLY IS NOT A RECOVERY — but present-only
@@ -467,6 +467,13 @@ internal static class UnredactCommandHandler
 
         return UnredactBreach.None;
     }
+
+    /// <summary>
+    /// A broken link, script or name whose missing word fits no mark. Files that nobody redacted have them too, so they are
+    /// listed and don't count.
+    /// </summary>
+    internal static bool IsLooseBreak(string channel, string? markId) =>
+        channel == RecoveryScanner.Channels.BrokenText && markId == null;
 
     internal static bool TryParseFailOn(string? value, out UnredactFailOn failOn)
     {
@@ -523,7 +530,7 @@ internal static class UnredactCommandHandler
         var modelOnly = recovery.Linked
             .Concat(recovery.Unlinked)
             .Concat(recovery.DocumentLevel)
-            .Where(f => !legacyChannels.Contains(f.Channel, StringComparer.Ordinal))
+            .Where(f => !legacyChannels.Contains(f.Channel, StringComparer.Ordinal) && !IsLooseBreak(f.Channel, f.MarkId))
             .ToList();
 
         // ⚠️ #1690 — a DEFERRED channel's finding is REPORTED but not GRADED.

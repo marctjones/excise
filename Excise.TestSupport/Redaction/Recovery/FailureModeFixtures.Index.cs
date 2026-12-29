@@ -170,6 +170,12 @@ internal static partial class FailureModeFixtures
             new Variant(nameof(GapInPiecesInOneArray), () => GapInPiecesInOneArray()),
             new Variant(nameof(GapInPiecesLetterByLetter), () => GapInPiecesLetterByLetter()),
         },
+        ["text-broken-by-a-cut"] = new[]
+        {
+            new Variant(nameof(BrokenLink), () => BrokenLink()),
+            new Variant(nameof(BrokenScript), () => BrokenScript()),
+            new Variant(nameof(BrokenFieldName), () => BrokenFieldName()),
+        },
         ["partial-glyph-removal-kerning"] = new[]
         {
             new Variant("residue band B1 (width-preserving)", null),
