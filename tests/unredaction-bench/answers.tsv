@@ -1,0 +1,40 @@
+# answers.tsv: what `excise unredact` should find in the documents of manifest.tsv.
+#
+# No hidden text is in this file. A phrase is given as the number of its letters and
+# digits, and the SHA-256 of those letters in lower case with spaces and punctuation left
+# out. A hash hides a long phrase well and a short one badly, because short ones can be
+# guessed. So a phrase has at least 20 letters, and a document whose hidden text would
+# harm anyone stays out of the list, whatever its form.
+#
+# The phrases come from the source in source_url, or from the fuller release in `other`,
+# and never from what Excise read. To add one:
+#   echo 'the published words' | python3 scripts/score-unredaction-bench.py --hash-phrase
+#
+# COLUMNS (tab-separated)
+#   id          a vetted row of manifest.tsv
+#   page        page of the redacted file, or - for the whole file
+#   technique   1 text under a box, 3 searchable text behind a blacked-out scan,
+#               5 the same words elsewhere in the file, 8 two releases of one document
+#   expect      phrase: unredact reads it. nothing: unredact reads nothing under a mark
+#   letters     letters and digits of the phrase, or -
+#   sha256      of those letters, or -
+#   other       the release to compare with (a row of manifest.tsv), or -
+#   source_url  where the hidden words were published, or -
+#   note        how much of the hidden text the phrase is
+#
+#id	page	technique	expect	letters	sha256	other	source_url	note
+manafort-2019-breach-response-471	6	1	phrase	62	b0cbe85c963e75d2af41550678367bbb3002ec62518184f51360906cda2a7359	-	https://www.ajc.com/blog/jamie-dupree/manafort-legal-team-botches-redactions-reveals-campaign-contacts-with-russian/iyGwxLTb04zd3cnxzb4MOL/	part of a longer hidden passage
+manafort-2019-breach-response-471	9	1	phrase	55	298ab4356fee51610ce0e28e04b5b5ba703143583deeaeae7a70633c97cd22dd	-	https://www.buzzfeednews.com/article/zoetillman/paul-manafort-redacted-konstanin-kilimnik-lying	one hidden sentence
+eu-astrazeneca-apa-2021	-	5	phrase	25	1241766046b4e1c72b173493b845c51ef117f81ee5f7ddccc57990d2b62eae05	-	https://maldita.es/malditateexplica/20210129/contrato-comision-europea-vacunas-astrazeneca-covid-19/	clause 7.4(c), blacked out on page 14, repeated by a bookmark; the report gives it in Spanish
+mar-a-lago-affidavit-2022-08	23	8	phrase	35	51fea634780820d3ce7036799bd1ac72a43782fe0c0e99063168f8edb66e10fa	mar-a-lago-affidavit-2022-09	https://www.justsecurity.org/wp-content/uploads/2022/09/just-security-fbi-mar-a-lago-afidavit-with-fewer-redactions-less-redacted.pdf	start of a sentence
+mar-a-lago-affidavit-2022-08	19	8	phrase	38	eb1f772d8e6210b3d097ba2b5333816e7c588ed014cb45b21004cf8dc5adf277	mar-a-lago-affidavit-2022-09	https://www.justsecurity.org/wp-content/uploads/2022/09/just-security-fbi-mar-a-lago-afidavit-with-fewer-redactions-less-redacted.pdf	one hidden sentence
+rwanda-memo-1994-release-2003	3	8	phrase	49	2bd02ddc2599eb38364db3f3c835814e588690377901c48811275529e35cf6b0	rwanda-memo-1994-release-2001	https://nsarchive2.gwu.edu/NSAEBB/NSAEBB420/	part of a hidden paragraph
+rwanda-memo-1994-release-2007	1	8	phrase	38	cec2c7a4c7e2bbf2aed51a73c65456eb12cf9fc76e28bcd53bd47d6d2738cce1	rwanda-memo-1994-release-2001	https://nsarchive2.gwu.edu/NSAEBB/NSAEBB420/	start of the hidden sentence
+rwanda-memo-1994-release-2012	3	8	phrase	49	2bd02ddc2599eb38364db3f3c835814e588690377901c48811275529e35cf6b0	rwanda-memo-1994-release-2001	https://nsarchive2.gwu.edu/NSAEBB/NSAEBB420/	part of a hidden paragraph
+fcc-google-street-view-redacted	10	8	phrase	66	0293904dfc6d4227fd7c2b73f8ab6a20e6485aeb1f65bc5767ec31a85c5da6c7	fcc-google-street-view-full	https://epic.org/privacy/google/FCC%20Google%20SV%20Enforcement%20UNREDACTED.pdf	start of paragraph 21; no searchable text in either file
+fcc-google-street-view-redacted	11	8	phrase	67	b99d5b3d498285c29216886d100867d7b987c357738f586db121eb066fa1dd3c	fcc-google-street-view-full	https://epic.org/privacy/google/FCC%20Google%20SV%20Enforcement%20UNREDACTED.pdf	part of paragraph 22; no searchable text in either file
+fbi-iob-2001-69-v1	1	8	phrase	46	59e1cc755b51a5208b20224f143034b546c43da67efd93394192f6bdbdc56bf4	fbi-iob-2001-69-v2	https://www.eff.org/deeplinks/2010/12/fbi-arbitrarily-covers-evidence-misconduct	part of the hidden passage
+fbi-iob-2003-115-v2	1	8	phrase	55	2b73e17f2859dd946b7357793898a2cecd6e43da2c049d99250f0b18f7950341	fbi-iob-2003-115-v1	https://www.eff.org/deeplinks/2010/12/fbi-arbitrarily-covers-evidence-misconduct	part of the hidden passage
+fbi-iob-2006-305-v2	1	8	phrase	53	15b9003d092125dfec900bee6d0b5313dc329c5c2e54015b868c338f21382a1d	fbi-iob-2006-305-v1	https://www.eff.org/deeplinks/2010/12/fbi-arbitrarily-covers-evidence-misconduct	one hidden sentence
+manafort-2019-breach-response-472	-	1	nothing	-	-	-	-	the corrected filing
+mar-a-lago-affidavit-2022-08	-	3	nothing	-	-	-	-	searchable text made after the black areas

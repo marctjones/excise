@@ -119,6 +119,15 @@ tagged PDFs, every one carrying `/StructTreeRoot`, `/ActualText` or `/Alt`, the
 Deliberately skipped entirely: PDF/VT, 3D, HisDoc1B, the table-recognition
 sets. They test things excise does not claim to do.
 
+## Real failed redactions
+
+`scripts/download-unredaction-bench.sh` fetches public documents whose redaction failed, or that were released
+twice with different redactions, into `test-pdfs/unredaction-bench/`. `tests/unredaction-bench/manifest.tsv` says
+where each file comes from and why it may be used, and also lists the well-known cases that were left out, with the
+reason. `tests/unredaction-bench/answers.tsv` says what was hidden, as hashes and never as text. Then
+`scripts/download-unredaction-bench.sh --score` compares what `excise unredact` reads with those answers. Both run
+only when someone starts them.
+
 ## What does not exist
 
 There is **no public PDF redaction benchmark**, and no public collection of
