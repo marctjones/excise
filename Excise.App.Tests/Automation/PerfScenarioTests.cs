@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Excise.App.Automation;
+using Excise.PerfScenarios;
 using Excise.TestSupport;
 using AwesomeAssertions;
 using Xunit;

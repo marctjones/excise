@@ -30,6 +30,10 @@ semantic versioning.
 - **The setting for how many pages to keep ready in single page is gone** from the Performance settings, because that view no longer has its own store of pages. A value stored by an earlier version is ignored.
 - **For programs that use the viewer control:** `SinglePageCacheCapacity` and `SinglePageCacheByteBudget` are removed from `PdfViewerControl`, as are the `SinglePage` members of `PdfViewerRenderDiagnostics` and `CacheTrimResult`, and the `excise.viewer.single_page` measurements.
 
+### Removed
+
+- **The app no longer contains the code that runs scripted speed measurements** (#2877). Setting `EXCISE_PERF_SCENARIO` or `EXCISE_VISUAL_TRACE_OUT` has no effect on it any more; `docs/AUTOMATION_API.md` says how to build an app for measuring.
+
 ### Fixed
 
 - **Deleting a page from some damaged tagged PDFs no longer hangs when the file is saved** (#2881). A part of the document structure that names itself as its own child made the save go round forever.

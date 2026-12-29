@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics;
 
-namespace Excise.App.Automation;
+namespace Excise.PerfScenarios;
 
 /// <summary>
 /// One in-process reading taken at a scenario step boundary (#1497).
