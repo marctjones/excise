@@ -16,9 +16,10 @@ internal class StreamDecompressor
     }
 
     /// <summary>
-    /// Decompress a stream in place, setting its DecodedData property.
+    /// Decompress a stream in place, setting its DecodedData property. A stream seen to grow past
+    /// <paramref name="maxBytes"/> is refused on the way.
     /// </summary>
-    public void Decompress(PdfStream stream)
+    public void Decompress(PdfStream stream, long maxBytes = StreamDecodeLimits.MaxDecompressedBytes)
     {
         var data = stream.EncodedData;
         var filters = stream.Filters;
@@ -27,7 +28,10 @@ internal class StreamDecompressor
         for (int i = 0; i < filters.Count; i++)
         {
             var filterParms = i < parms.Count ? parms[i] : null;
-            data = _filters.Decode(filters[i], data, new PdfFilterDecodeContext(filterParms, stream));
+            // What goes into another filter, or a predictor, can be longer than what comes out of it.
+            var isResult = i == filters.Count - 1 && filterParms?.ContainsKey("Predictor") != true;
+            data = _filters.Decode(filters[i], data, new PdfFilterDecodeContext(
+                filterParms, stream, isResult ? maxBytes : StreamDecodeLimits.MaxDecompressedBytes));
         }
 
         stream.SetDecodedData(data);

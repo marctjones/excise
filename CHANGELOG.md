@@ -76,6 +76,8 @@ semantic versioning.
 - **A failed export no longer damages the file it was to replace** (#2903). Saving an attachment, the content of a signed file, form data, comments or a page as a picture wrote straight over a file with that name, so a full disk left a cut-off file.
 - **The window stays usable while a protected, unprotected, unrestricted or flattened copy is written** (#2895), and the status bar says that it is being written. Changes made meanwhile do not reach the copy.
 - **On the Mac, Finder offers Excise for DjVu, XPS, FDF and XFDF files** (#2923), so they can be opened from there. Excise does not take over as the default for them.
+- **A page made to unpack to gigabytes is refused early** (#2908). A test file of 16 MB took 30 seconds and 7.7 GB of memory to draw, and now takes less than 2 seconds and 1.4 GB.
+- **JPEG pictures with stray bytes between their parts work everywhere** (#2906). Pages drew them, but dynamic XFA forms left them out, and hidden camera data in them could not be removed.
 
 ## [3.39.0] - 2026-12-28
 

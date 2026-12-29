@@ -1,6 +1,8 @@
+using System.Text;
 using AwesomeAssertions;
 using Excise.Core.ColorSpaces;
 using Excise.Core.Document;
+using Excise.Core.Filters;
 using Excise.Core.Primitives;
 using Excise.Core.Tests.Parsing;
 
@@ -84,6 +86,31 @@ public class HangingFileTests
 
         streams.Select(s => s.IsDecoded).Should().Equal(true, true, false, true, true);
         streams[2].DecodedData.Should().HaveCount(100, "it decodes again when it is read");
+    }
+
+    /// <summary>#2908: a page decodes a stream only as far as it has room, and never just to let it go.</summary>
+    [Fact]
+    public void AStreamOverWhatThePageHasLeft_StaysUndecoded_AndStillReadsForOthers()
+    {
+        var pdf = new RawPdf();
+        pdf.Set(3, RawPdf.Page(contents: "[5 0 R 6 0 R]"));
+        pdf.SetStream(5, "/Filter /FlateDecode", BasicStreamFilters.EncodeFlate(new byte[100_000]));
+        // Encoded twice: the bytes in between are more than the 1,000 that come out.
+        pdf.SetStream(6, "/Filter [/FlateDecode /ASCIIHexDecode]", BasicStreamFilters.EncodeFlate(Encoding.ASCII.GetBytes(new string('4', 2000))));
+        using var document = PdfDocument.Open(pdf.Build());
+        PdfStream Stream(int number) => (PdfStream)document.ResolveUndecoded(new PdfReference(number, 0));
+
+        document.GetPage(1).ReleaseDecodedContentStreams().Should().Be(0);
+        Stream(5).IsDecoded.Should().BeFalse("releasing a page's content must not read it first");
+
+        Stream(5).DecodesToMoreThan(99_999).Should().BeTrue();
+        Stream(5).IsDecoded.Should().BeFalse();
+        Stream(5).DecodeFailureReason.Should().BeNull("nothing is wrong with the stream");
+        Stream(5).DecodesToMoreThan(100_000).Should().BeFalse();
+        Stream(6).DecodesToMoreThan(1000).Should().BeFalse();
+        Stream(6).DecodesToMoreThan(999).Should().BeTrue();
+
+        document.GetPage(1).GetContentStreamBytes().Should().HaveCount(100_000 + 1 + 1000 + 1);
     }
 
     private static PdfStream Decoded(int length)

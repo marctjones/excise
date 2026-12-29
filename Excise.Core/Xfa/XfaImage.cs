@@ -142,7 +142,7 @@ internal static class XfaImage
             return null;
         }
 
-        var (dpiX, dpiY) = JpegDensity(bytes);
+        var (dpiX, dpiY) = JpegSegmentReader.ReadDensity(bytes) ?? (72, 72);
         return (image, image.Width * 72 / dpiX, image.Height * 72 / dpiY);
     }
 
@@ -205,23 +205,6 @@ internal static class XfaImage
             || (b[0] == (byte)'M' && b[1] == (byte)'M' && b[2] == 0 && b[3] == 42)))
             return "TIFF";
         return "unrecognised";
-    }
-
-    /// <summary>The JFIF density in dots per inch; 72 (one pixel per point) when absent.</summary>
-    private static (double X, double Y) JpegDensity(byte[] jpeg)
-    {
-        // APP0 "JFIF\0": version(2) units(1) Xdensity(2) Ydensity(2), right after SOI.
-        if (jpeg.Length >= 18 && jpeg[2] == 0xFF && jpeg[3] == 0xE0
-            && jpeg[6] == (byte)'J' && jpeg[7] == (byte)'F' && jpeg[8] == (byte)'I' && jpeg[9] == (byte)'F' && jpeg[10] == 0)
-        {
-            int units = jpeg[13];
-            double x = BinaryPrimitives.ReadUInt16BigEndian(jpeg.AsSpan(14));
-            double y = BinaryPrimitives.ReadUInt16BigEndian(jpeg.AsSpan(16));
-            double scale = units switch { 1 => 1, 2 => 2.54, _ => 0 };
-            if (scale > 0 && x > 0 && y > 0)
-                return (x * scale, y * scale);
-        }
-        return (72, 72);
     }
 
     private const double InchesPerMetre = 39.3701;

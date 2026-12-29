@@ -8,9 +8,8 @@ internal static partial class PdfFunctionEvaluator
     /// Reads <paramref name="funcObj"/> once for evaluating it many times, as a
     /// shading grid does (#2358). The result gives the same values as
     /// <see cref="Evaluate(PdfObject?, double[], Func{PdfObject, PdfObject}?)"/>:
-    /// Type 0 and Type 2 functions, and arrays of them, run the same arithmetic in
-    /// the same order on arrays read here; anything else is evaluated by
-    /// <c>Evaluate</c> itself. The dictionary is read when this is called, so
+    /// Type 0 and Type 2 functions, and arrays of them, run the same code on arrays
+    /// read here; anything else is evaluated by <c>Evaluate</c> itself. The dictionary is read when this is called, so
     /// prepare again after the function is edited.
     /// </summary>
     public static PreparedPdfFunction Prepare(PdfObject? funcObj, Func<PdfObject, PdfObject>? resolve)
@@ -28,9 +27,6 @@ internal static partial class PdfFunctionEvaluator
             },
             isPrepared: true);
     }
-
-    private static readonly double[] DefaultC0 = { 0.0 };
-    private static readonly double[] DefaultC1 = { 1.0 };
 
     /// <summary>The prepared form, or null where only <c>Evaluate</c> itself will do.</summary>
     private static PreparedNode? PrepareNode(PdfObject? funcObj, Reader reader, int depth)
@@ -101,7 +97,7 @@ internal static partial class PdfFunctionEvaluator
     }
 
     /// <summary>The steps <c>Evaluate</c> takes around every typed function: clip the
-    /// inputs to /Domain, then NaN to the /Range minimum (or 0) and clip to /Range.</summary>
+    /// inputs to /Domain, then finish the outputs.</summary>
     private abstract class DictionaryNode(double[]? domain, double[]? range, int outputs) : PreparedNode
     {
         // Scratch for the clipped inputs. A prepared function is used by one caller
@@ -119,136 +115,26 @@ internal static partial class PdfFunctionEvaluator
                     _clipped = new double[inputs.Length];
                 inputs.CopyTo(_clipped, 0);
                 clipped = _clipped;
-                for (var i = 0; i < clipped.Length && i * 2 + 1 < domain.Length; i++)
-                {
-                    var lo = Math.Min(domain[i * 2], domain[i * 2 + 1]);
-                    var hi = Math.Max(domain[i * 2], domain[i * 2 + 1]);
-                    clipped[i] = Math.Clamp(clipped[i], lo, hi);
-                }
+                ClipToPairs(clipped, domain);
             }
 
             EvaluateTyped(clipped, result);
-            for (var i = 0; i < result.Length; i++)
-            {
-                if (double.IsNaN(result[i]))
-                    result[i] = range != null && i * 2 < range.Length ? range[i * 2] : 0;
-            }
-
-            if (range is { Length: >= 2 })
-            {
-                for (var i = 0; i < result.Length && i * 2 + 1 < range.Length; i++)
-                {
-                    var lo = Math.Min(range[i * 2], range[i * 2 + 1]);
-                    var hi = Math.Max(range[i * 2], range[i * 2 + 1]);
-                    result[i] = Math.Clamp(result[i], lo, hi);
-                }
-            }
+            FinishOutputs(result, range);
         }
 
         protected abstract void EvaluateTyped(double[] inputs, Span<double> result);
     }
 
-    /// <summary><see cref="EvaluateSampled"/> with its per-call arrays kept.</summary>
-    private sealed class SampledNode : DictionaryNode
+    private sealed class SampledNode(double[]? domain, double[]? range, SampledFunctionData sampled)
+        : DictionaryNode(domain, range, sampled.OutputComponentCount)
     {
-        private readonly SampledFunctionData _sampled;
-        private readonly int[] _lows;
-        private readonly int[] _highs;
-        private readonly double[] _fractions;
-
-        public SampledNode(double[]? domain, double[]? range, SampledFunctionData sampled)
-            : base(domain, range, sampled.OutputComponentCount)
-        {
-            _sampled = sampled;
-            _lows = new int[sampled.Sizes.Length];
-            _highs = new int[sampled.Sizes.Length];
-            _fractions = new double[sampled.Sizes.Length];
-        }
-
-        protected override void EvaluateTyped(double[] inputs, Span<double> result)
-        {
-            var sampled = _sampled;
-            var sizes = sampled.Sizes;
-            var dims = sizes.Length;
-            for (var dim = 0; dim < dims; dim++)
-            {
-                var coordinate = SampleCoordinate(sampled, inputs, dim);
-                _lows[dim] = (int)Math.Floor(coordinate);
-                _highs[dim] = Math.Min(_lows[dim] + 1, sizes[dim] - 1);
-                _fractions[dim] = coordinate - _lows[dim];
-            }
-
-            var components = sampled.OutputComponentCount;
-            result.Clear();
-            var vertexCount = 1 << dims;
-            for (var vertex = 0; vertex < vertexCount; vertex++)
-            {
-                double weight = 1.0;
-                var index = 0;
-                var stride = 1;
-                for (var dim = 0; dim < dims; dim++)
-                {
-                    var high = ((vertex >> dim) & 1) != 0;
-                    index += (high ? _highs[dim] : _lows[dim]) * stride;
-                    stride *= sizes[dim];
-                    weight *= high ? _fractions[dim] : 1 - _fractions[dim];
-                }
-
-                var sampleOffset = index * components;
-                for (var c = 0; c < components; c++)
-                {
-                    var sampleIndex = sampleOffset + c;
-                    var value = sampleIndex < sampled.Samples.Length ? sampled.Samples[sampleIndex] : 0;
-                    result[c] += value * weight;
-                }
-            }
-
-            for (var c = 0; c < components; c++)
-            {
-                if (c * 2 + 1 < sampled.Decode.Length)
-                {
-                    var min = sampled.Decode[c * 2];
-                    var max = sampled.Decode[c * 2 + 1];
-                    result[c] = result[c] * (max - min) + min;
-                }
-                if (c * 2 + 1 < sampled.Range.Length)
-                    result[c] = Math.Clamp(result[c], sampled.Range[c * 2], sampled.Range[c * 2 + 1]);
-            }
-        }
+        protected override void EvaluateTyped(double[] inputs, Span<double> result) => Sample(sampled, inputs, result);
     }
 
-    /// <summary><see cref="EvaluateExponential"/> with /N, /C0 and /C1 read once.</summary>
     private sealed class ExponentialNode(double[]? domain, double[]? range, double n, double[] c0, double[] c1)
         : DictionaryNode(domain, range, Math.Max(c0.Length, c1.Length))
     {
-        protected override void EvaluateTyped(double[] inputs, Span<double> result)
-        {
-            var t = inputs.Length > 0 ? inputs[0] : 0;
-            for (var i = 0; i < result.Length; i++)
-            {
-                var v0 = i < c0.Length ? c0[i] : 0;
-                var v1 = i < c1.Length ? c1[i] : 1;
-                result[i] = v0 + Math.Pow(t, n) * (v1 - v0);
-            }
-        }
-    }
-
-    /// <summary>
-    /// <see cref="ResolveSampleCoordinates"/> for one dimension: the input clipped to
-    /// the sampled function's domain, encoded, and clipped to the sample grid.
-    /// </summary>
-    private static double SampleCoordinate(SampledFunctionData sampled, double[] inputs, int dim)
-    {
-        var input = dim < inputs.Length ? inputs[dim] : 0.0;
-        var d0 = sampled.Domain.Length > dim * 2 ? sampled.Domain[dim * 2] : 0.0;
-        var d1 = sampled.Domain.Length > dim * 2 + 1 ? sampled.Domain[dim * 2 + 1] : 1.0;
-        var e0 = sampled.Encode.Length > dim * 2 ? sampled.Encode[dim * 2] : 0.0;
-        var e1 = sampled.Encode.Length > dim * 2 + 1 ? sampled.Encode[dim * 2 + 1] : sampled.Sizes[dim] - 1;
-        input = Math.Clamp(input, Math.Min(d0, d1), Math.Max(d0, d1));
-        var encoded = Math.Abs(d1 - d0) > double.Epsilon
-            ? e0 + (input - d0) * (e1 - e0) / (d1 - d0)
-            : e0;
-        return Math.Clamp(encoded, 0, sampled.Sizes[dim] - 1);
+        protected override void EvaluateTyped(double[] inputs, Span<double> result) => Interpolate(n, c0, c1, inputs, result);
     }
 
     /// <summary>

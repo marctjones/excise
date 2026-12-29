@@ -72,38 +72,23 @@ public sealed class PdfImage
     public static PdfImage FromJpeg(byte[] jpeg)
     {
         ArgumentNullException.ThrowIfNull(jpeg);
-        if (jpeg.Length <= 2 || jpeg[0] != 0xFF || jpeg[1] != 0xD8)
+        if (!JpegSegmentReader.IsJpeg(jpeg))
             throw Refuse("is not a JPEG");
-        int pos = 2;
-        while (pos + 4 <= jpeg.Length)
-        {
-            if (jpeg[pos] != 0xFF)
-                throw Refuse("is a malformed JPEG");
-            byte marker = jpeg[pos + 1];
-            if (marker is 0xFF)
-            {
-                pos++;
-                continue;
-            }
-            if (marker is 0x01 or (>= 0xD0 and <= 0xD7))
-            {
-                pos += 2;
-                continue;
-            }
 
-            int length = BinaryPrimitives.ReadUInt16BigEndian(jpeg.AsSpan(pos + 2));
-            if (marker is >= 0xC0 and <= 0xCF and not 0xC4 and not 0xC8 and not 0xCC)
-            {
-                if (marker > 0xC2 || pos + 10 > jpeg.Length)
-                    throw Refuse("is a JPEG coding PDF readers do not decode (lossless, hierarchical or arithmetic)");
-                int precision = jpeg[pos + 4], components = jpeg[pos + 9];
-                int height = BinaryPrimitives.ReadUInt16BigEndian(jpeg.AsSpan(pos + 5));
-                int width = BinaryPrimitives.ReadUInt16BigEndian(jpeg.AsSpan(pos + 7));
-                if (precision != 8 || width == 0 || height == 0 || components is not (1 or 3))
-                    throw Refuse($"is a {precision}-bit, {components}-component JPEG; only 8-bit gray or colour with its size in the frame header is supported");
-                return new PdfImage(width, height, (byte[])jpeg.Clone(), null, components == 1 ? "DeviceGray" : "DeviceRGB");
-            }
-            pos += 2 + length;
+        var reader = new JpegSegmentReader(jpeg);
+        while (reader.Read() && reader.Marker != JpegSegmentReader.Sos)
+        {
+            if (!reader.IsFrameHeader)
+                continue;
+            var frame = reader.Payload;
+            if (reader.Marker > 0xC2 || frame.Length < 6)
+                throw Refuse("is a JPEG coding PDF readers do not decode (lossless, hierarchical or arithmetic)");
+            int precision = frame[0], components = frame[5];
+            int height = BinaryPrimitives.ReadUInt16BigEndian(frame[1..]);
+            int width = BinaryPrimitives.ReadUInt16BigEndian(frame[3..]);
+            if (precision != 8 || width == 0 || height == 0 || components is not (1 or 3))
+                throw Refuse($"is a {precision}-bit, {components}-component JPEG; only 8-bit gray or colour with its size in the frame header is supported");
+            return new PdfImage(width, height, (byte[])jpeg.Clone(), null, components == 1 ? "DeviceGray" : "DeviceRGB");
         }
         throw Refuse("is a JPEG with no frame header");
     }

@@ -367,6 +367,14 @@ public class PdfStream : PdfDictionary
     }
 
     internal void DeferDecode(Action<PdfStream> decode)
+        => DeferDecode((stream, _) => decode(stream));
+
+    /// <summary>
+    /// As the overload, with a decode that takes the most bytes it may produce. It throws the resource
+    /// guard when the stream has more and that is under <see cref="Filters.StreamDecodeLimits.MaxDecompressedBytes"/>.
+    /// <paramref name="verifyRedecode"/>: as <see cref="MarkReleasable"/> does for what a page draws and redaction reads.
+    /// </summary>
+    internal void DeferDecode(Action<PdfStream, long> decode, bool verifyRedecode = false)
     {
         ArgumentNullException.ThrowIfNull(decode);
         if (_decodedData != null)
@@ -374,6 +382,7 @@ public class PdfStream : PdfDictionary
 
         var deferral = new DeferredDecode(decode);
         _pendingDecode = deferral;
+        _verifyRedecode = verifyRedecode;
         _deferral = deferral;
     }
 
@@ -393,6 +402,10 @@ public class PdfStream : PdfDictionary
     /// (see <see cref="_verifyRedecode"/>).
     /// </remarks>
     internal void MarkReleasable(Action<PdfStream> decode)
+        => MarkReleasable((stream, _) => decode(stream));
+
+    /// <inheritdoc cref="MarkReleasable(Action{PdfStream})"/>
+    internal void MarkReleasable(Action<PdfStream, long> decode)
     {
         ArgumentNullException.ThrowIfNull(decode);
         if (!IsFiltered || _decodedData == null || _deferral != null)
@@ -425,6 +438,25 @@ public class PdfStream : PdfDictionary
         => _decodedData != null || DecodeOnDemand() != null;
 
     /// <summary>
+    /// Whether the stream decodes to more than <paramref name="maxBytes"/>, decoding it no further than
+    /// that. One that does stays undecoded, for a later reader with more room. False for a stream that
+    /// cannot be decoded.
+    /// </summary>
+    internal bool DecodesToMoreThan(long maxBytes)
+    {
+        if (!IsFiltered)
+            return _encodedData.LongLength > maxBytes;
+        try
+        {
+            return (_decodedData ?? DecodeOnDemand(maxBytes))?.LongLength > maxBytes;
+        }
+        catch (Parsing.PdfParseException ex) when (ex.IsResourceGuard)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>
     /// Runs the pending deferred decode if there is one and returns the decoded
     /// bytes as they stood INSIDE the decode lock — null when the stream is not
     /// decoded (refused, replaced, or never deferred and never decoded).
@@ -439,7 +471,7 @@ public class PdfStream : PdfDictionary
     /// then looked at the field again would see null and report a refusal that
     /// never happened (#1468).
     /// </remarks>
-    private byte[]? DecodeOnDemand()
+    private byte[]? DecodeOnDemand(long maxBytes = global::Excise.Core.Filters.StreamDecodeLimits.MaxDecompressedBytes)
     {
         var deferral = _deferral;
         if (deferral == null)
@@ -457,7 +489,7 @@ public class PdfStream : PdfDictionary
                 _redecodeInProgress = true;
                 try
                 {
-                    deferral.Decode(this);
+                    deferral.Decode(this, maxBytes);
                 }
                 finally
                 {
@@ -470,7 +502,8 @@ public class PdfStream : PdfDictionary
                 // same single attempt the eager path made. An
                 // OutOfMemoryException skips this and leaves the decode
                 // pending, as the eager path left the object uncached so a
-                // later resolve retried.
+                // later resolve retried. So does a stream over a reader's own
+                // maxBytes: the next reader may have more room.
                 _pendingDecode = null;
 
                 // Set AFTER the decode: the decompressor publishes its result
@@ -650,9 +683,9 @@ public class PdfStream : PdfDictionary
 
     private sealed class DeferredDecode
     {
-        public DeferredDecode(Action<PdfStream> decode) => Decode = decode;
+        public DeferredDecode(Action<PdfStream, long> decode) => Decode = decode;
 
-        public Action<PdfStream> Decode { get; }
+        public Action<PdfStream, long> Decode { get; }
     }
 
     /// <summary>

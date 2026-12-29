@@ -284,6 +284,32 @@ public class PdfGraphicsImageTests
             .Which.DecodedData.Should().Equal(255, 128, 0, 255);
     }
 
+    /// <summary>#2906: every reader of a JPEG's segments passes over what lies between them, as decoders do.</summary>
+    [Fact]
+    public void Jpeg_WithStrayBytesBetweenItsSegments_IsRead_AndLosesThemWithItsMetadata()
+    {
+        byte[] start = [0xFF, 0xD8], stray = [1, 2, 0xFF, 0x00, 3, 0xFF], end = [0xFF, 0xD9];
+        byte[] jfif = [0xFF, 0xE0, 0, 16, .. "JFIF\0"u8, 1, 1, 2, 0, 100, 0, 50, 0, 0];
+        byte[] comment = [0xFF, 0xFE, 0, 8, .. "SECRET"u8];
+        byte[] frame = JpegHeader(0xC0, 10, 20, 3)[2..^2];
+        byte[] scan = [0xFF, 0xDA, 0, 3, 7, 5, 0xFF, 0, 6, 0xFF, 0xD0, 8];
+        byte[] jpeg = [.. start, .. jfif, .. stray, .. comment, .. stray, .. frame, .. scan, .. end, .. "AFTER"u8];
+
+        var image = PdfImage.FromJpeg(jpeg);
+        (image.Width, image.Height).Should().Be((10, 20));
+        JpegSegmentReader.ReadDensity(jpeg).Should().Be((254.0, 127.0));
+        JpegMetadata.Strip(jpeg).Should().Equal([.. start, .. jfif, .. frame, .. scan, .. end]);
+        JpegMetadata.Strip([.. start, .. jfif, .. frame, .. scan]).Should().Equal([.. start, .. jfif, .. frame, .. scan, .. end], "a JPEG cut short is finished");
+    }
+
+    [Fact]
+    public void Jpeg_WhoseSegmentsCannotBeFollowed_IsNotStripped()
+    {
+        byte[] scan = [0xFF, 0xDA, 0, 3, 7, 5];
+        foreach (byte[] damaged in (byte[][])[[0xFF, 0xD8, 1, 2, 3], [0xFF, 0xD8, .. scan, 0xFF, 0xC4, 0, 1, 9], [0xFF, 0xD8, 0xFF, 0xD9]])
+            FluentActions.Invoking(() => JpegMetadata.Strip(damaged)).Should().Throw<ArgumentException>();
+    }
+
     public static TheoryData<string, byte[]> Unsupported => new()
     {
         { "not an image", [1, 2, 3, 4] },
