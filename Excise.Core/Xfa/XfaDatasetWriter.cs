@@ -494,6 +494,16 @@ internal sealed class XfaDatasetWriter
     }
 
     /// <summary>
+    /// The data group for one more instance of the subform at the end of the chain, whose <c>dataRef</c> names
+    /// all of its instances' groups (<see cref="XfaSom.NamesAllOfOne"/>), behind the last of them.
+    /// </summary>
+    public XElement? AddByDataRef(XfaDatasetField field, XElement scope)
+    {
+        var reference = _chain[^1].Element.Child("bind")?.Attr("ref");
+        return CreateByDataRef(field, reference, RefStartsAtScope(reference) ? scope : null, another: true);
+    }
+
+    /// <summary>
     /// Add the data node created for <paramref name="target"/>. The merge gives same-named objects of
     /// one scope their data nodes in document order (XFA 3.3 p191), so a node created for the third of
     /// three same-named groups alone would be read back as the first one's. The namesakes before it
@@ -596,7 +606,7 @@ internal sealed class XfaDatasetWriter
     /// p199, #2021) through <see cref="XfaSom.EvaluateOrCreate"/>; null (and a note) when the
     /// expression is one the spec or excise refuses to create.
     /// </summary>
-    private XElement? CreateByDataRef(XfaDatasetField field, string? reference, XElement? scope)
+    private XElement? CreateByDataRef(XfaDatasetField field, string? reference, XElement? scope, bool another = false)
     {
         var root = _snapshot.EnsureDataRoot(_chain[0].Element.Attr("name"));
         if (root == null)
@@ -610,10 +620,13 @@ internal sealed class XfaDatasetWriter
             (parent, name) =>
             {
                 var child = NewData(ChildNamespace(parent), name);
-                parent.Add(child);
+                if (another && parent.Elements().LastOrDefault(e => e.Name.LocalName == name) is { } last)
+                    last.AddAfterSelf(child);
+                else
+                    parent.Add(child);
                 return child;
             },
-            out var created, out var refusal);
+            out var created, out var refusal, another);
         if (node == null)
         {
             _note($"XFA datasets not updated for '{field.FullName}': it has no data node and {refusal}.");

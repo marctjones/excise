@@ -5,6 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Excise.App.Controls;
 using Excise.App.Services.Host;
+using Excise.Core.Xfa;
 using Microsoft.Extensions.Logging;
 using System.Threading.Tasks;
 
@@ -193,6 +194,42 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         };
 
         return await dialog.ShowAsync<int?>();
+    }
+
+    /// <summary>A question of the form's own. Escape, or closing the dialog, agrees to nothing.</summary>
+    public async Task<int> AskForFormAsync(string title, string message, XfaQuestionButtons buttons)
+    {
+        var refusal = new XfaQuestion(message, buttons).Refusal;
+        var surface = GetSurface();
+        if (surface == null)
+        {
+            _logger.LogWarning("Could not show a form's question: Main window not found.");
+            return refusal;
+        }
+
+        var messageText = Body(message);
+        AutomationProperties.SetName(messageText, title);
+        AutomationProperties.SetHelpText(messageText, message);
+
+        (string Text, int Answer)[] choices = buttons switch
+        {
+            XfaQuestionButtons.OkCancel => [("OK", XfaQuestion.Ok), ("Cancel", XfaQuestion.Cancel)],
+            XfaQuestionButtons.YesNo => [("Yes", XfaQuestion.Yes), ("No", XfaQuestion.No)],
+            _ => [("Yes", XfaQuestion.Yes), ("No", XfaQuestion.No), ("Cancel", XfaQuestion.Cancel)],
+        };
+        var footer = new Button[choices.Length];
+        for (var i = 0; i < choices.Length; i++)
+        {
+            var refuses = choices[i].Answer == refusal;
+            footer[i] = FooterButton(choices[i].Text, title, null,
+                i == 0 ? DialogButtonRole.Primary : refuses ? DialogButtonRole.Cancel : DialogButtonRole.Extra, isDefault: i == 0);
+            footer[i].IsCancel = refuses;
+        }
+        var dialog = CreateDialog(surface, title, messageText, null, footer);
+        foreach (var (button, choice) in System.Linq.Enumerable.Zip(footer, choices))
+            button.Click += (_, _) => dialog.Close(choice.Answer);
+
+        return await dialog.ShowAsync<int?>() ?? refusal;
     }
 
     /// <summary>

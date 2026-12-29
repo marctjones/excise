@@ -238,9 +238,39 @@ internal sealed class XfaStaticDataSync
         return null;
     }
 
+    /// <summary>#2633: write data that no field shows, as a script changed it. Returns null when stored, else why not, with nothing stored.</summary>
+    internal static string? WriteRecords(PdfDocument document, IReadOnlyList<XfaRecordChange> changes, Action<string> note)
+    {
+        if (!XfaXmlCarrier.TryGetXfa(document, out _, out var entry))
+            return "the document has no XFA form.";
+        if (XfaPackets.TryRead(document, out var packets, out _) && packets!.HasXmlSignature)
+            return "the form carries an XML signature, whose signed data must not change (XFA 3.3 p559).";
+        if (XfaDatasetSnapshot.TryBuild(document, document.Resolve(entry), out var reason) is not { } snapshot)
+            return reason;
+        foreach (var change in changes)
+        {
+            var node = change.Path.Aggregate(snapshot.DataRoot, (at, index) => at?.Elements().ElementAtOrDefault(index));
+            if (node?.Name.LocalName != change.Name || (change.Value != null && node.HasElements))
+                return $"the form's data has no place for '{change.Name}'.";
+            try
+            {
+                XmlConvert.VerifyXmlChars((change.TypeName ?? "") + change.Value);
+            }
+            catch (XmlException)
+            {
+                return $"the value for '{change.Name}' has a character XML cannot carry.";
+            }
+            node.SetAttributeValue("typeName", change.TypeName);
+            if (change.Value != null && change.Value != node.Value)
+                node.Value = change.Value;
+        }
+        snapshot.Store(document, note);
+        return null;
+    }
+
     /// <inheritdoc cref="XfaRepeatingInstances.Write"/>
-    internal static string? WriteInstances(PdfDocument document, IReadOnlyList<string> expressions, bool add, Action<string> note)
-        => XfaRepeatingInstances.Write(document, expressions, add, note);
+    internal static string? WriteInstances(PdfDocument document, IReadOnlyList<string> expressions, bool add, Action<string> note, bool byScript = false)
+        => XfaRepeatingInstances.Write(document, expressions, add, note, byScript);
 
     /// <inheritdoc cref="XfaRepeatingInstances.Query"/>
     internal static bool QueryInstances(XfaFormNode form, string expression, out int count, out int min, out int max, out string? refusal)

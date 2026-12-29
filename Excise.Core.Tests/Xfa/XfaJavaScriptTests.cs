@@ -25,7 +25,7 @@ public class XfaJavaScriptTests
     private static string Check(string name, int row, string inner = "") =>
         Field(name, row, "<ui><checkButton/></ui><items><integer>1</integer><integer>0</integer></items>", inner);
 
-    private static string Field(string name, int row, string ui, string inner) =>
+    internal static string Field(string name, int row, string ui, string inner) =>
         $"<field name=\"{name}\" x=\"1in\" y=\"{row * 0.4:0.0}in\" w=\"3in\" h=\"0.3in\">{ui}{inner}</field>";
 
     internal static byte[] Pdf(string fields, string data = "") =>
@@ -211,7 +211,7 @@ public class XfaJavaScriptTests
     [InlineData("var c = this.constructor.constructor('return 1')()")]
     [InlineData("eval('1')")]
     [InlineData("SOAP.connect('http://example.com')")]
-    [InlineData("B.madeUp = 1")]
+    [InlineData("B.nodes = 1")]
     [InlineData("var x = B.madeUp")]
     public void AnythingOutsideTheForm_EndsTheScript_WhichIsUndoneAndNamed(string source)
     {

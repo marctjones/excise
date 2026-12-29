@@ -66,7 +66,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     /// <summary>#2640: the form cannot be finished here, however much of it can be typed in.</summary>
     internal const string CannotCompleteXfaNoticeTitle = "This form can't be completed in excise.";
     internal const string MissingSectionsXfaNoticeSentence =
-        "The form's scripts add sections or rows, which excise doesn't do yet, so parts of it are probably missing here.";
+        "The form's scripts add sections or rows when it opens, which excise doesn't do yet, so parts of it are probably missing here.";
     private const string CompleteInAcrobatSentence =
         " Use Adobe Acrobat Reader to complete it.";
     internal const string LaidOutXfaNoticeMessage = LaidOutXfaNoticeBase + FillableXfaNoticeSentence;

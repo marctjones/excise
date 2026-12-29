@@ -5,7 +5,7 @@ namespace Excise.XfaJavaScript;
 /// <summary>Runs one parsed script.</summary>
 internal sealed class JsInterpreter
 {
-    private readonly IJsHost? _host;
+    private IJsHost? _host;
     private readonly JsBudget _budget;
     private readonly JsConvert _convert;
     private readonly JsGlobals _globals;
@@ -14,7 +14,9 @@ internal sealed class JsInterpreter
     private JsScope _scope = new(null);
     /// <summary>Null in a function that was not called on an object.</summary>
     private object? _this;
+    private readonly JsScriptGlobals _globalThis = new();
     private int _callDepth;
+    private int _scriptDepth;
     private object? _returned;
     private object? _last = JsUndefined.Value;
 
@@ -38,7 +40,7 @@ internal sealed class JsInterpreter
             return dates.Text(time);
         };
         _globals = new JsGlobals(_convert, budget, patterns, dates);
-        _members = new JsMembers(_convert, budget, _globals, patterns, dates) { Open = OpenLibrary };
+        _members = new JsMembers(_convert, budget, _globals, patterns, dates) { Open = OpenLibrary, RunScript = RunScript };
         _libraries = new JsLibraries(budget, _members.Changed);
     }
 
@@ -60,6 +62,37 @@ internal sealed class JsInterpreter
             _budget.CheckTime();
             return JsConvert.ToHost(_last);
         });
+    }
+
+    /// <summary>Run another script of the form inside this one. It has its own variables, and shares the libraries and limits.</summary>
+    private void RunScript(JsScriptCall call)
+    {
+        var host = _host;
+        try
+        {
+            if (call.Program.Script is not { } script) throw new JsRefuseException($"{call.What}: {call.Program.Reason}");
+            if (++_scriptDepth > _budget.Limits.MaxScriptDepth)
+                throw new JsRefuseException($"the form's scripts start each other without end, the last one {call.What}", JsLimit.Rounds);
+            _budget.Step();
+            _host = call.Host;
+            Inside(new JsScope(null), _convert.FromHost(call.Host.This), () =>
+            {
+                _last = JsUndefined.Value;
+                Declare(script);
+                ExecAll(script.Body);
+                call.Finished?.Invoke(JsConvert.ToHost(_last));
+            });
+            _scriptDepth--;
+        }
+        catch (JsThrownException ex)
+        {
+            throw new JsRefuseException($"{call.What}: {ex.Describe()}");
+        }
+        finally
+        {
+            _host = host;
+            call.Left?.Invoke();
+        }
     }
 
     /// <summary>Start a library and do nothing else.</summary>
@@ -207,7 +240,7 @@ internal sealed class JsInterpreter
     }
 
     /// <summary>All that the code running now can reach, but for the host.</summary>
-    private IEnumerable<object?> Visible() => [_scope, _this, .. _libraries.Scopes];
+    private IEnumerable<object?> Visible() => [_scope, _this, _globalThis, .. _libraries.Scopes];
 
     private Flow ExecForIn(JsForIn loop)
     {
@@ -309,7 +342,7 @@ internal sealed class JsInterpreter
             case JsNumber n: return n.Value;
             case JsString s: return s.Value;
             case JsLiteral l: return l.Value;
-            case JsThis: return _this ?? throw new JsRefuseException("'this' in a function that was not called on an object");
+            case JsThis: return _this ??= _globalThis;
             case JsFunctionExpr f: return Close(f.Code);
             case JsPatternExpr p:
                 _budget.ReserveObjects(1);
@@ -555,7 +588,11 @@ internal sealed class JsInterpreter
         if (name == "Date" && TryReadHost(name, out value)) return true;
         if (JsGlobals.TryGet(name, out value)) return true;
         if (JsGlobals.IsLeftOut(name)) throw new JsRefuseException(name);
-        return TryReadHost(name, out value);
+        if (TryReadHost(name, out value) || _globalThis.TryGetValue(name, out value)) return true;
+        // Acrobat's own, for the scripts of a form.
+        if (name != "util" || _host == null) return false;
+        value = JsAcrobatUtil.Value;
+        return true;
     }
 
     private bool TryReadHost(string name, out object? value)

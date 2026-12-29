@@ -3,7 +3,20 @@ namespace Excise.XfaJavaScript;
 /// <summary>A date as a script holds it: milliseconds since 1970 in UTC, or NaN when it is no date.</summary>
 internal sealed class JsDateValue(double time)
 {
-    public double Time { get; set; } = time;
+    /// <summary>The time, for a script that uses it.</summary>
+    public double Time
+    {
+        get => IsVague ? throw new JsRefuseException("the time of a date read without its year, month or day") : Raw;
+        set => Raw = value;
+    }
+
+    /// <summary>The time as it stands, for the library's own copies and comparisons.</summary>
+    public double Raw { get; private set; } = time;
+
+    /// <summary>Whether <c>util.scand</c> read it by a pattern that leaves out its year, month or day.</summary>
+    public bool IsVague { get; init; }
+
+    public JsDateValue Copy(bool kept = false) => new(Raw) { IsVague = IsVague, Kept = kept };
 
     /// <inheritdoc cref="JsScope.Kept"/>
     public bool Kept { get; set; }

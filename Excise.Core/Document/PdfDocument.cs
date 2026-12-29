@@ -60,6 +60,14 @@ public partial class PdfDocument : IDisposable
     internal PdfReference AddIndirectObject(PdfObject obj)
         => _objectStore.AddIndirectObject(obj);
 
+    /// <inheritdoc cref="PdfDocumentObjectStore.AddIndirectObject(int, PdfObject)"/>
+    internal void AddIndirectObject(int number, PdfObject obj)
+        => _objectStore.AddIndirectObject(number, obj);
+
+    /// <inheritdoc cref="PdfDocumentObjectStore.TakeObjects"/>
+    internal void TakeObjects(PdfDocument other, int first, int end)
+        => _objectStore.TakeObjects(other._objectStore, first, end);
+
     /// <inheritdoc cref="PdfDocumentObjectStore.NextFreeObjectNumber"/>
     internal int NextFreeObjectNumber => _objectStore.NextFreeObjectNumber;
 
@@ -104,6 +112,18 @@ public partial class PdfDocument : IDisposable
     /// <summary>The image drawn before with this <see cref="Graphics.PdfImage.Identity"/>; null when there is none, or it was edited since.</summary>
     internal PdfReference? FindDrawnImage(string identity)
         => _authoring.FindDrawnImage(identity);
+
+    /// <inheritdoc cref="PdfDocumentAuthoringCache.DrawnImages"/>
+    internal Dictionary<string, PdfReference> DrawnImages()
+        => _authoring.DrawnImages();
+
+    /// <inheritdoc cref="PdfDocumentAuthoringCache.ShareDrawnImages"/>
+    internal void ShareDrawnImages(IReadOnlyDictionary<string, PdfReference> elsewhere)
+        => _authoring.ShareDrawnImages(elsewhere);
+
+    /// <inheritdoc cref="PdfDocumentAuthoringCache.TakeDrawnImages"/>
+    internal void TakeDrawnImages(PdfDocument other)
+        => _authoring.TakeDrawnImages(other._authoring);
 
     internal void RememberAuthoredWidgetAppearance(PdfDictionary widget, AuthoredWidgetAppearance appearance)
         => _authoring.RememberAuthoredWidgetAppearance(widget, appearance);

@@ -827,6 +827,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// task that ends when the value is in the document or was refused (#2754). It then asks
     /// <see cref="FormFieldEditGate"/> and <see cref="FormFieldRefusal"/> itself, and
     /// <see cref="FormFieldEdited"/> is not raised. Null, or no function: the viewer stores the value.
+    /// Also asked, with no value, when a push button of a dynamic XFA form is pressed.
     /// </summary>
     public Func<Excise.Core.Document.PdfField, string?, System.Threading.Tasks.Task?>? FormFieldStore { get; set; }
 

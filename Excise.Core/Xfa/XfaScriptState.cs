@@ -7,13 +7,32 @@ namespace Excise.Core.Xfa;
 /// </summary>
 internal static class XfaScriptState
 {
-    private const string Access = "@access", NullTest = "@nullTest", TextColor = "@textColor", IsFilled = "@filled";
+    private const string Access = "@access", NullTest = "@nullTest", TextColor = "@textColor", IsFilled = "@filled", Own = "@own", Items = "@items", Caption = "@caption";
+    private const int MaxCaption = 10_000;
 
     /// <summary>
     /// The entry for a value a person or an event script gave a field that a script also sets when the form
     /// opens. That script runs in every layout, and must not take the value back.
     /// </summary>
     public static string Filled(string path) => path + IsFilled;
+
+    /// <summary>The same entries after rows came and went: under the parts' new paths (<see cref="XfaEventRun.Moved"/>), without the parts that are gone.</summary>
+    public static IReadOnlyDictionary<string, string> AfterMoves(IReadOnlyDictionary<string, string> state, IReadOnlyDictionary<string, string?> moved)
+    {
+        if (state.Count == 0 || moved.Count == 0)
+            return state;
+        var kept = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (key, value) in state)
+        {
+            var at = key.LastIndexOf('@');
+            var end = at > key.LastIndexOf(']') ? at : key.Length;
+            if (!moved.TryGetValue(key[..end], out var place))
+                kept[key] = value;
+            else if (place != null)
+                kept[place + key[end..]] = value;
+        }
+        return kept;
+    }
 
     /// <summary>The changes between two states of the part at <paramref name="path"/>, as entries.</summary>
     public static IEnumerable<(string Key, string Value)> Changes(string path, in XfaNodeState before, XfaFormNode now)
@@ -23,6 +42,9 @@ internal static class XfaScriptState
         Add(Access, before.Access, now.AccessOverride);
         Add(NullTest, before.NullTest, now.NullTestOverride);
         Add(TextColor, before.TextColor, now.TextColorOverride);
+        Add(Items, before.Items, now.ItemsOverride);
+        Add(Caption, before.Caption, now.CaptionOverride);
+        Add(Own, before.OwnValues, now.OwnValues);
         return changes;
 
         void Add(string property, string? old, string? value)
@@ -43,6 +65,9 @@ internal static class XfaScriptState
             node.AccessOverride = state.GetValueOrDefault(path + Access, node.AccessOverride!);
             node.NullTestOverride = state.GetValueOrDefault(path + NullTest, node.NullTestOverride!);
             node.TextColorOverride = state.GetValueOrDefault(path + TextColor, node.TextColorOverride!);
+            node.ItemsOverride = state.GetValueOrDefault(path + Items, node.ItemsOverride!);
+            node.CaptionOverride = state.GetValueOrDefault(path + Caption, node.CaptionOverride!);
+            node.OwnValues = state.GetValueOrDefault(path + Own, node.OwnValues!);
         }
     }
 
@@ -85,6 +110,9 @@ internal static class XfaScriptState
         return values;
     }
 
+    /// <summary>An entry that goes into the file. What scripts keep under names of their own does not: it can hold what was answered.</summary>
+    public static bool IsSaved(string key) => !key.EndsWith(Own, StringComparison.Ordinal);
+
     /// <summary>An entry read from a file, which may be anyone's: whether its value is one the property can have.</summary>
     public static bool IsValid(string key, string value)
     {
@@ -94,10 +122,14 @@ internal static class XfaScriptState
             Access => IsAccess(value),
             NullTest => IsNullTest(value),
             TextColor => XfaColor.TryParse(value, out _),
+            Items => XfaListItems.IsValid(value),
+            Caption => IsCaption(value),
             IsFilled => value == "1",
             _ => IsPresence(value),
         };
     }
+
+    public static bool IsCaption(string value) => value.Length <= MaxCaption;
 
     public static bool IsPresence(string value) => value is "visible" or "hidden" or "invisible" or "inactive";
 
@@ -108,10 +140,12 @@ internal static class XfaScriptState
 
 /// <summary>What a script can change about one object of the form, to put it back when the script fails.</summary>
 internal readonly record struct XfaNodeState(
-    string? Value, System.Xml.Linq.XElement? Rich, string? Presence, string? TextColor, string? Access, string? NullTest, string? ToolTip)
+    string? Value, System.Xml.Linq.XElement? Rich, string? Presence, string? TextColor, string? Access, string? NullTest, string? ToolTip, string? OwnValues,
+    string? Items, string? Caption)
 {
     public static XfaNodeState Of(XfaFormNode node) => new(node.Value, node.RichValue, node.PresenceOverride,
-        node.TextColorOverride, node.AccessOverride, node.NullTestOverride, node.ToolTipOverride);
+        node.TextColorOverride, node.AccessOverride, node.NullTestOverride, node.ToolTipOverride, node.OwnValues,
+        node.ItemsOverride, node.CaptionOverride);
 
     public void PutBack(XfaFormNode node)
     {
@@ -121,6 +155,9 @@ internal readonly record struct XfaNodeState(
         node.AccessOverride = Access;
         node.NullTestOverride = NullTest;
         node.ToolTipOverride = ToolTip;
+        node.OwnValues = OwnValues;
+        node.ItemsOverride = Items;
+        node.CaptionOverride = Caption;
     }
 
     public void PutValueBack(XfaFormNode node)

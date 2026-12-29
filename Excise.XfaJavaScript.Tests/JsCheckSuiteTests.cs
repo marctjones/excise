@@ -129,7 +129,7 @@ public class JsCheckSuiteTests
     public void ThePublicSurface_IsOnlyTheEntry()
     {
         typeof(JsEngine).Assembly.GetExportedTypes().Select(t => t.Name).Should().BeEquivalentTo(
-            "JsEngine", "JsProgram", "JsLibrary", "JsLimit", "JsOutcome", "JsStatus", "JsLimits", "JsUndefined", "IJsHost", "IJsObject");
+            "JsEngine", "JsProgram", "JsLibrary", "JsLimit", "JsOutcome", "JsStatus", "JsLimits", "JsUndefined", "IJsHost", "IJsObject", "JsScriptCall");
     }
 
     private sealed class Box : Dictionary<string, object?>, IJsObject

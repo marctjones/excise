@@ -59,6 +59,15 @@ internal sealed class XfaFormNode
     /// <inheritdoc cref="AccessOverride"/>
     public string? ToolTipOverride { get; set; }
 
+    /// <summary>The items a script gave this choice list (<see cref="XfaListItems"/>), and the caption it gave this field (#2924); null where none did.</summary>
+    public string? ItemsOverride { get; set; }
+
+    /// <inheritdoc cref="ItemsOverride"/>
+    public string? CaptionOverride { get; set; }
+
+    /// <summary>What the form's JavaScript keeps on this instance under names of its own (<see cref="XfaOwnValues"/>).</summary>
+    public string? OwnValues { get; set; }
+
     /// <summary>
     /// A script that runs when the form opens set this value. It runs again in every layout, so a value a
     /// person gives the field afterwards has to be put back over it (<see cref="XfaScriptState.Filled"/>).
@@ -323,6 +332,9 @@ internal sealed class XfaMerge
         int initial = Math.Max(0, occur.IntAttr("initial", min));
         return (min, max, initial);
     }
+
+    /// <summary>One more instance of <paramref name="subform"/> with nothing in it yet, as a merge makes it from an empty data group (#2920).</summary>
+    internal XfaFormNode NewInstance(XElement subform) => BuildSubformInstance(subform, scope: null, depth: 1);
 
     private XfaFormNode BuildSubformInstance(XElement subform, XElement? scope, int depth)
     {
@@ -670,6 +682,8 @@ internal static class XfaValues
     /// </summary>
     public static IReadOnlyList<XfaItem> ChoiceItems(XfaFormNode node)
     {
+        if (node.ItemsOverride != null)
+            return XfaListItems.Read(node.ItemsOverride);
         if (node.BoundItems != null)
             return node.BoundItems;
 

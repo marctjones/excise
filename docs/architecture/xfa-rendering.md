@@ -85,13 +85,13 @@ named below), not to this page.
    is after the entry. What they write is an answer: values go into the datasets as a fill writes them, and
    shown or hidden objects into `XfaFillSession.Presence`, applied before `calculate` on every layout and
    saved in the first page's `/PieceInfo` record. So these scripts are held to more than a calculation: a root
-   or property excise does not provide (`$host`, `$record`, `access`...) ends the script instead of reading as
+   or property excise does not provide (`$host`, `access`...) ends the script instead of reading as
    blank, and a value with nowhere to be stored undoes it. The person's entry is kept whatever happens. A value
    a script sets sets off no further event, so nothing loops. The field's `validate` script test runs last, its
    writes are undone, and a "no" is a warning. Undo restores a snapshot of the data and presence
    (`XfaFillSession.LastChange`); it runs no event script. A failure is reported after the fill, as is a formula
    that starts to fail (#2689, `XfaFillSession.CalculationProblems`).
-   Not run: scripts on buttons, `mouseDown`, `enter`, `docReady` and every other event, a
+   Buttons are decision 16. Not run: `mouseDown`, `enter`, `docReady` and every other event, a
    script marked `runAt="server"`, and an event that listens to another object (`ref`).
 7. **A laid-out dynamic form is fillable through `PdfField.SetValue` (#2029, slice S2).** Its
    values are drawn by AcroForm widgets the layout generates (decision 11, #2028). A generated
@@ -228,23 +228,49 @@ named below), not to this page.
     or refuses it before its first line; #1571, a general engine, stays closed. The scripts that run are
     `initialize`, `calculate` and `ready` as the form opens (`ready` of a page's header or footer once for each
     page), and the `change`, `click`, `exit` and `validate` scripts of a field a person fills.
-    - *Reach.* `XfaScripts.JavaScript.cs` is the whole of it: the merged form's objects, `$record` for
-      reading, `xfa.layout.page` and `pageCount`, and `xfa.host.messageBox`, whose text becomes a notice. A
-      script can set a value, `presence`, `access`, `mandatory` and a text color. Any other name ends the script; nothing
-      reads as blank. A message box with a choice of buttons ends it too, because nobody answers.
+    - *Reach.* `XfaScripts.JavaScript.cs` is the whole of it: the merged form's objects, `$record`, `xfa.layout.page` and `pageCount`, and `xfa.host.messageBox`, whose text becomes a notice. A
+      script can set a value, `presence`, `access`, `mandatory` and a text color. Any other name ends the script, except those
+      under *Own values*; nothing reads as blank.
+    - *Buttons (#2920).* A press runs the `click` scripts as an entry does, with the same clock, transaction and one Undo.
+      A message box with a choice of buttons is a question: it ends the work on the copy, the person is asked, and the work
+      is run again with the answer (`XfaQuestions`, ten questions at most). So the window never waits for a
+      script nor a script for the window. Where nobody can be asked, a question ends the script. A button with `submit` or
+      `execute`, in a header or footer, or without a script that runs here says why it does nothing (`XfaFieldInfo.WhyNoPress`).
     - *The form's own functions.* A `script` in `variables` is a library (`XfaLibraries`) that scripts reach by its name.
       Its variables last while the form is open: text and numbers a script leaves there are kept, and a changed list or
       object is not, so a later script that needs it is stopped and named. Every layout runs the opening scripts again. They get fresh
       libraries, so they can't reset what later scripts left. Names inside a library are looked for from where it is in the form;
       `$` and `resolveNode` mean the object whose script called, as forms that pass `"this"` rely on.
+    - *Rows (#2920).* `addInstance`, `removeInstance` and `setInstances` change the merged form at once, so the script finds
+      its new row, and are noted in order by SOM path (`XfaScripts.Rows.cs`). Afterwards the same changes go into the data through
+      `XfaRepeatingInstances`, as the Form rows panel makes them, then the values, under the paths the rows have by then.
+      What scripts hid, locked or colored moves with its row. Sections that bind by name, or by a `dataRef` that ends in
+      `[*]`, take rows; others have no data to count them by. A new row's own scripts run in the next layout, so reading what they
+      set ends the script. Scripts of the opening can't change rows: they run again in every layout, and
+      would add theirs each time.
+    - *Starting another script (#2633).* `execEvent` runs an object's own script at once, inside the one that asks, so one
+      clock, one transaction and one Undo hold for both. In JavaScript it runs in the same interpreter (`JsScriptCall`), and the starting
+      script can't catch its failure. Scripts may start each other, as a check and an exit script in one form do, 20 deep at most. The
+      started script sees no typed text in `xfa.event`. An event that submits or executes ends the script.
+    - *Own values.* A script can keep a value on an object under a name XFA doesn't have, such as `this.checked = true`
+      (`XfaOwnValues`). A name that some script of the form sets reads as `undefined` until then; any other unknown name still ends
+      the script. These values last while the form is open, and are never saved: they can hold what was answered, where a
+      redaction would not look. A section without a row reads as `undefined` too.
+    - *The form's data (#2633).* Scripts read and write the values and `typeName` of `$record`. What an opening script writes stays
+      in the merged form; what an entry or a button writes is stored in the datasets. Data that a field shows is one
+      value with the field. Where the two differ in form (a check box, a bind picture), the script ends.
     - *Failure.* A script that ends early is undone and named, like a formula. A value it should have worked
       out is not guessed.
-    - *Not run.* Buttons, `enter`, `full`, `docReady`, and every event for printing, saving, submitting and signing.
-      A script cannot add or remove rows, go online, open a file or run another object's script.
+    - *Not run.* `enter`, `mouseUp`, `mouseDown`, `full`, `docReady`, and every event for printing, saving, submitting and signing.
+      A script cannot go online or open a file.
     - *Beside the window.* `XfaFormWork` copies the form's data, does the entry, the scripts and the layout on
       the copy, and then puts data and pages in the document in one go, on the thread that owns it. `XfaFormRuns` in the app
       takes entries one at a time. Saving, printing, exporting and Undo wait for it; changes to the pages
       are refused meanwhile. Closing the document drops the work.
+      The pages are written on the copy too (#2925): it stands in for the document, with the same page numbers and new objects numbered
+      from where the document ends, so `PdfXfaLayout.TakePages` moves the objects in and copies nothing. When the document has used
+      those numbers since, or links its pictures by name, the pages are written on it as before. On the RESA journal (82 pages) the
+      window was held 6 to 27 ms after the first change (102 ms), where it was 290 to 660 ms, on 2026-12-29.
     - *Ends.* All scripts of one entry, or of one opening, share `XfaScriptClock` (5 seconds of script time), which the Stop button
       also ends. Then nothing the scripts changed is kept, the entry is, and the form shows the results from before,
       with a notice that they may be out of date. The next entry runs them again. Calculations that set each other off stop as soon
@@ -260,8 +286,16 @@ named below), not to this page.
     - *Dates.* A form's own script or field called `Date` comes before JavaScript's, as two of the collected forms need; `new Date` is always
       JavaScript's. `JsCalendar` does the arithmetic of ECMAScript 5.1 itself; the clock and the time zone come from `JsLimits.Clock`.
       The methods that write a date in the computer's language are left out, and a text that JavaScript engines read differently as a date, such as
-      `1/2/20`, ends the script. Acrobat's `util.scand` and `util.printd` are left out too: how they read what doesn't fit their pattern is not
-      documented. A loop that has read the clock since it was last compared doesn't count as repeating itself.
+      `1/2/20`, ends the script. A loop that has read the clock since it was last compared doesn't count as repeating itself.
+    - *Acrobat's date functions* (#2924). `util.scand` and `util.printd` (`JsAcrobatDates`) do what Adobe's reference says: numbers by the
+      pattern, years below 50 in the 2000s, null for a text that is no date. A text with digits that doesn't fit the pattern,
+      names of months and days, and am or pm when writing end the script, because the reference doesn't say what comes out. So does using a date
+      whose pattern leaves out the year, month or day for more than asking whether there is one.
+    - *Choice lists and captions* (#2924). `clearItems`, `addItem`, `deleteItem` and `#items` work on `XfaFormNode.ItemsOverride`, and a caption's text
+      on `CaptionOverride`. Both are kept, undone and saved like a presence. A list holds at most 2,000 items. Another caption font ends
+      the script: real forms use it for Hindi text that is only readable in a font of its own.
+    - *`this` in a function called on its own* is an object with what the script put in it. Reading anything else from it ends the script,
+      because it could be a name of the form.
     - *Endless loops.* Each loop counts its rounds and each function its calls (`JsLimits`). After 1,000 rounds a loop is
       also compared with an earlier round, saved again each time the count doubles (Brent's method). When all it can reach is the same,
       the form included, it can never end and is stopped. The whole state is compared, not a hash, so a loop that would end is
@@ -547,8 +581,8 @@ The result lists what the rendition leaves out, and the banner summarises it:
   the page counts of a long form differ: Luxembourg's RESA journal of 2017-01-31 takes 82 pages here
   and 119 in pdf.js, with the same 685 entries in both (#2669). Every denomination, RCS number and
   deposit reference of those entries is on Excise's pages. A publication whose reference is a link
-  keeps that number in a hidden field; the visible caption is filled by JavaScript that sets a caption, which excise does not
-  let it, so the caption stays the template's `RESA_YYYY_NNNN-P`. The form's own scripts hide its empty lines; without them it takes 100 pages here.
+  keeps that number in a hidden field, and the form's JavaScript writes it into the visible caption (#2924); only the page
+  headers still show the template's `RESA_YYYY_NNNN`. The form's own scripts hide its empty lines; without them it takes 100 pages here.
 - A word may overhang its line by 0.05 em before it wraps or breaks.
 
 ### Speed
@@ -602,7 +636,7 @@ hand-made hostile shapes. Each input may only return or throw one of the two scr
 and must stay inside its steps, characters, allocation and time.
 
 **What a script can read.** Only what `IFcHost` and `IFcObject` expose: the merged form
-(`XfaScripts.Host.ResolveRoot` answers `xfa`, `$form` and, for a calculation, `$record`;
+(`XfaScripts.Host.ResolveRoot` answers `xfa`, `$form` and `$record`;
 every other root, `$data` and `$host` included, is empty) and its field values and properties. The built-ins
 are pure functions of their arguments except `Date`, `Time` and `Uuid`. There is no
 reflection, no dynamic code, no file, network, clipboard, environment or host-application
@@ -610,11 +644,10 @@ access: `Get`, `Post`, `Put` and every host method are absent for FormCalc, not 
 (`FormCalcInterpreterTests.HostFunctions_DoNotExist`, `NoBuiltinReachesTheOutsideWorld`).
 The only methods a script may call on an object are `resolveNode`/`resolveNodes`, whose
 argument must be a plain SOM accessor, and `xfa.layout.pageCount()`, which has none.
-`execEvent` is absent: it runs another object's script. India's LLP Form 1 and MGT-14 call it on
-opening to find out whether JavaScript is on, and that failure is reported in `ScriptFailures` (#2633).
-A calculation may read and write `$record` values and `typeName` (#2633): a US urgent care insurance
-form labels its data that way, and those writes stay in the form. Event scripts still cannot reach
-`$record`.
+`execEvent` runs a script of the form that is there anyway (decision 16). India's LLP Form 1 and MGT-14 call it on
+opening to find out whether JavaScript is on (#2633).
+A script may read and write `$record` values and `typeName` (#2633): a US urgent care insurance
+form labels its data that way, and those writes stay in the form. An event script's are stored (decision 16).
 
 **What a script can write.** A field's `rawValue` and any object's `presence`, through
 `IFcObject.TrySetProperty`, in the in-memory form model only. What an event script wrote there (#2690, an

@@ -15,6 +15,9 @@ internal sealed class XfaScriptClock(CancellationToken stop, TimeSpan? limit = n
     /// <summary>Ends the script that is running.</summary>
     public CancellationToken Stop => stop;
 
+    /// <summary>Set where a script may ask the person something; null where there is nobody to ask.</summary>
+    public XfaQuestions? Questions { get; init; }
+
     /// <summary>Why no more scripts run; null while they may.</summary>
     public string? Ended { get; private set; }
 

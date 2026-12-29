@@ -133,7 +133,7 @@ public class JsLimitTests
 
     [Fact]
     public void ThisInAPlainCall_IsNotGuessed() =>
-        JsEngine.Run("function f() { return this; } f()", new Settable()).Reason.Should().Contain("'this'");
+        JsEngine.Run("function f() { return this.other; } f()", new Settable()).Reason.Should().Contain("'this'");
 
     private sealed class Countdown(int left) : IJsHost, IJsObject
     {

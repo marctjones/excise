@@ -60,6 +60,12 @@ internal sealed class XfaFillSession
     /// <summary>The message of each <c>validate</c> script that did not accept the last fill (#2690).</summary>
     public IReadOnlyList<string> LastCheckProblems { get; set; } = [];
 
+    /// <summary>A button was pressed, not a field filled: each press says what went wrong, also when the one before said it.</summary>
+    public bool Pressed { get; set; }
+
+    /// <summary>The button pressed changed nothing about the form, so it was not laid out again.</summary>
+    public bool Unchanged { get; set; }
+
     /// <summary>A session for working on a copy of the form, which reports back through <see cref="Adopt"/>.</summary>
     public XfaFillSession ForCopy(XfaFormCopy copy, XfaScriptClock scripts) => new(Options, Form, Fields)
     {
@@ -77,7 +83,7 @@ internal sealed class XfaFillSession
         Libraries = worked.Libraries;
         LastCheckProblems = worked.LastCheckProblems;
         foreach (var problem in worked._toldEventProblems)
-            EventFailed(problem);
+            EventFailed(problem, again: worked.Pressed);
         foreach (var note in worked.Notes)
             Note(note);
         TellMessages(worked._newMessages);
@@ -104,10 +110,10 @@ internal sealed class XfaFillSession
         CalculationProblems = problems;
     }
 
-    /// <summary>A script a fill set off did not finish. Said once: the same field may be filled many times.</summary>
-    public void EventFailed(string problem)
+    /// <summary>A script a fill set off did not finish. Said once, but for <paramref name="again"/>: the same field may be filled many times.</summary>
+    public void EventFailed(string problem, bool again = false)
     {
-        if (!_toldEventProblems.Add(problem))
+        if (!_toldEventProblems.Add(problem) && !again)
             return;
         _newScriptProblems.Add(problem);
         Note($"XFA: a script of the form did not finish: {problem}");
@@ -270,12 +276,13 @@ internal static class XfaDynamicFill
         var runScripts = !held && session.Options.RunFormCalc;
         var entered = CaptureData(document);
         bool scripted = false;
+        XfaFieldInfo? filled = info;
         var messages = new List<string>();
         IReadOnlyList<string> layoutNotes;
         try
         {
             var scriptNotes = new List<string>();
-            scripted = runScripts && RunEventScripts(document, session, info, value, ref data, scriptNotes, messages, cancellationToken);
+            scripted = runScripts && RunEventScripts(document, session, ref filled, value, ref data, scriptNotes, messages, cancellationToken);
             layoutNotes = LayOutFilled(document, session, entered, ref scripted, cancellationToken);
             if (scripted)
                 notes.AddRange(scriptNotes);
@@ -291,8 +298,49 @@ internal static class XfaDynamicFill
             session.Note(note);
         if (scripted)
             session.LastChange = new XfaFillChange(before, CaptureData(document));
-        if (runScripts)
-            session.LastCheckProblems = RunChecks(session, info, data, cancellationToken);
+        if (runScripts && (scripted ? filled : info) is { } there)
+            session.LastCheckProblems = RunChecks(session, there, data, cancellationToken);
+    }
+
+    /// <summary>
+    /// Run the <c>click</c> scripts of <paramref name="button"/> on a copy of the form (#2878), as an entry's scripts
+    /// run: each is a transaction, all of them share one time limit, and one Undo takes everything back.
+    /// </summary>
+    internal static void Press(PdfDocument document, XfaFillSession session, XfaFieldInfo button, CancellationToken cancellationToken)
+    {
+        if (button.WhyNoPress is { } reason)
+            throw new InvalidOperationException($"The button '{button.SomPath}' was not pressed: {reason}.");
+        var before = CaptureData(document);
+        session.Pressed = true;
+        session.LastChange = null;
+        session.LastCheckProblems = [];
+        var notes = new List<string>();
+        var messages = new List<string>();
+        string? data = null;
+        XfaFieldInfo? pressed = button;
+        var changed = RunEventScripts(document, session, ref pressed, null, ref data, notes, messages, cancellationToken);
+        if (changed)
+        {
+            try
+            {
+                foreach (var note in PdfXfaLayout.Relayout(document, session, cancellationToken, eventScripts: true).Concat(notes))
+                    session.Note(note);
+            }
+            catch (InvalidOperationException ex)
+            {
+                before.PutBack(document);
+                session.EventFailed($"what the button changed was undone: {ex.Message}");
+                changed = false;
+            }
+        }
+        else if (session.Scripts.Ended is { } ended)
+        {
+            session.EventFailed(ended);
+        }
+        session.TellMessages(messages);
+        session.Unchanged = !changed;
+        if (changed)
+            session.LastChange = new XfaFillChange(before, CaptureData(document));
     }
 
     /// <summary>
@@ -323,11 +371,13 @@ internal static class XfaDynamicFill
     /// #2690: run the scripts the fill of <paramref name="info"/> sets off and store what each writes. Each is
     /// a transaction, its storing included. The next one runs on the form as the last one left it, calculated
     /// again. Returns whether any changed the form. A script may let only part of <paramref name="value"/>, the text
-    /// typed, through; <paramref name="data"/> is then what the field holds instead.
+    /// typed, through; <paramref name="data"/> is then what the field holds instead. When scripts add or remove rows
+    /// (#2920), <paramref name="filled"/> becomes the field where it is now, or null when its own row is gone.
     /// </summary>
-    private static bool RunEventScripts(PdfDocument document, XfaFillSession session, XfaFieldInfo info, string? value, ref string? data, List<string> notes, List<string> messages,
+    private static bool RunEventScripts(PdfDocument document, XfaFillSession session, ref XfaFieldInfo? filled, string? value, ref string? data, List<string> notes, List<string> messages,
         CancellationToken cancellationToken)
     {
+        var info = filled!;
         var scripts = XfaEventScripts.After(session, info, data);
         if (scripts.Count == 0)
             return false;
@@ -335,19 +385,25 @@ internal static class XfaDynamicFill
         var limit = session.Options.TimeLimit < XfaEventScripts.TimeLimit ? session.Options.TimeLimit : XfaEventScripts.TimeLimit;
         var budget = new XfaBudget(limit, cancellationToken, session.Scripts);
         bool changed = false;
-        XfaFormNode? form = null;
+        (XfaFormNode Form, Func<System.Xml.Linq.XElement, XfaFormNode> NewRow, System.Xml.Linq.XElement? Data)? merged = null;
+        var moves = new List<IReadOnlyDictionary<string, string?>>();
         var typed = info.UiKind is "textEdit" or "numericEdit" or "dateTimeEdit" or "passwordEdit"
             ? (value ?? "").Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n') : null;
-        foreach (var script in scripts)
+        foreach (var planned in scripts)
         {
+            if (Now(planned.Path) is not { } path)
+                break;   // a script removed the row it is in
+            var script = planned with { Path = path };
             // Out of time or stopped: LayOutFilled drops what the scripts before this one changed.
             if (!session.Scripts.MayRun())
                 break;
             var before = CaptureData(document);
+            var fields = session.Fields;
             try
             {
-                form ??= PdfXfaLayout.MergeForEvents(document, session, budget);
-                var run = XfaScripts.RunEvent(form, session.Libraries, script, data, info.Value, budget, typed);
+                merged ??= PdfXfaLayout.MergeForEvents(document, session, budget);
+                var run = XfaScripts.RunEvent(merged.Value.Form, session.Libraries, script, data, info.Value, budget, typed,
+                    pages: changed || info.UiKind != "button" ? null : document.PageCount, newRow: merged.Value.NewRow, data: merged.Value.Data);
                 if (run.Failure != null)
                     session.EventFailed(run.Failure);
                 if (!run.ChangedAnything)
@@ -357,13 +413,16 @@ internal static class XfaDynamicFill
                         session.Note($"XFA: {note}");
                     continue;
                 }
-                form = null;
+                if (run.Rows.Count > 0)
+                    session.Update(session.Form, XfaFieldMap.Build(merged.Value.Form, [], [], xmlSignature: false, budget));
+                merged = null;
                 var scriptNotes = new List<string>();
                 var problem = TakeLeft(session, info, ref run, out var left, scriptNotes) ?? Store(document, session, run, scriptNotes);
                 if (problem != null)
                 {
                     before.PutBack(document);
-                    session.EventFailed($"{script.Activity} on '{script.Path}': {problem}");
+                    session.Update(session.Form, fields);
+                    session.EventFailed($"{script.Activity} on '{LastName(script.Path)}': {problem}");
                     continue;
                 }
                 messages.AddRange(run.Messages);
@@ -375,15 +434,27 @@ internal static class XfaDynamicFill
                 notes.AddRange(scriptNotes);
                 notes.AddRange(run.Notes.Select(n => $"XFA: {n}"));
                 changed = true;
+                if (run.Moved.Count > 0)
+                {
+                    moves.Add(run.Moved);
+                    filled = Now(planned.Path) == null ? null
+                        : info = info with { SomPath = After(run.Moved, info.SomPath)!, GroupSomPath = After(run.Moved, info.GroupSomPath) };
+                }
             }
             catch (XfaLayoutException ex)
             {
                 before.PutBack(document);
-                session.EventFailed($"{script.Activity} on '{script.Path}': {ex.Message}");
+                session.Update(session.Form, fields);
+                session.EventFailed($"{script.Activity} on '{LastName(script.Path)}': {ex.Message}");
                 break;
             }
         }
         return changed;
+
+        string? Now(string path) => moves.Aggregate((string?)path, (at, moved) => After(moved, at));
+
+        static string? After(IReadOnlyDictionary<string, string?> moved, string? path) =>
+            path != null && moved.TryGetValue(path, out var place) ? place : path;
     }
 
     /// <summary>
@@ -415,11 +486,26 @@ internal static class XfaDynamicFill
             : $"The form changed \"{Short(typed)}\" in '{Short(field)}' to \"{Short(left)}\".";
     }
 
+    private static string LastName(string path) => path[(path.LastIndexOf('.') + 1)..].Replace("[0]", "", StringComparison.Ordinal);
+
     private static string Short(string text) => text.Length <= 60 ? text : text[..60] + "…";
 
     /// <summary>Store what one script wrote; null when all of it was, else why not (the caller puts the data back).</summary>
     private static string? Store(PdfDocument document, XfaFillSession session, XfaEventRun run, List<string> notes)
     {
+        if (run.Records.Count > 0 && XfaStaticDataSync.WriteRecords(document, run.Records, notes.Add) is { } unwritten)
+            return unwritten;
+        foreach (var change in run.Rows)
+        {
+            if (XfaStaticDataSync.WriteInstances(document, change.Expressions, change.Add, notes.Add, byScript: true) is { } refusal)
+            {
+                // The reason names the row by its whole path, for whoever asked by path.
+                var why = change.Expressions.Find(e => refusal.StartsWith($"'{e}': ", StringComparison.Ordinal)) is { } named ? refusal[(named.Length + 4)..] : refusal;
+                return $"it {(change.Add ? "adds" : "removes")} a row of '{LastName(change.Expressions[0])}': {why}";
+            }
+        }
+        session.Presence = XfaScriptState.AfterMoves(session.Presence, run.Moved);
+
         var writes = new List<(XfaFieldInfo Info, string? Data)>();
         foreach (var (path, old, value) in run.Values)
         {
@@ -492,7 +578,7 @@ internal static class XfaDynamicFill
             }
             catch (XfaLayoutException ex)
             {
-                session.EventFailed($"validate on '{script.Path}': {ex.Message}");
+                session.EventFailed($"validate on '{LastName(script.Path)}': {ex.Message}");
                 break;
             }
         }
@@ -619,6 +705,8 @@ internal static class XfaDynamicFill
                 new[] { $"the form excise saved cannot be filled again: {document.XfaFillRefusal ?? "it was not laid out on open"}" },
                 Array.Empty<string>());
         }
+        if (info.UiKind == "button")
+            return new XfaFieldEditInfo(info.WhyNoPress is { } reason ? [reason] : [], [], info.UiRect?.ToPdfRectangle(), info.Label);
         return new XfaFieldEditInfo(info.ShownReadOnlyReasons, info.Editable ? XfaValidation.Hints(info) : Array.Empty<string>(),
             info.UiRect?.ToPdfRectangle(), info.Label);
     }

@@ -56,6 +56,8 @@ internal sealed class JsConvert(JsBudget budget)
                 return $"/{written}/{regExp.Flags}";
             case JsDateValue date:
                 return preferText ? DateText(date.Time) : date.Time;
+            case JsAcrobatUtil:
+                throw new JsRefuseException("util as a value");
             case JsMathObject:
                 return "[object Math]";
             case JsFunctionValue or JsClosure or JsLibrary:
@@ -175,7 +177,7 @@ internal sealed class JsConvert(JsBudget budget)
     public static object? ToHost(object? value) => value switch
     {
         JsBoxedValue boxed => boxed.Value,
-        JsFunctionValue or JsMathObject or JsClosure or JsLibrary => throw new JsRefuseException("function as a value"),
+        JsFunctionValue or JsMathObject or JsAcrobatUtil or JsClosure or JsLibrary => throw new JsRefuseException("function as a value"),
         JsRegExp => throw new JsRefuseException("pattern as a value"),
         JsDateValue => throw new JsRefuseException("date as a value"),
         _ => value,

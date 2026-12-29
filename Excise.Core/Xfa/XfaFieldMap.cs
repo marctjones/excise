@@ -220,13 +220,34 @@ internal sealed record XfaFieldInfo
         }
     }
 
+    /// <summary>Why pressing this button does nothing here, in a reader's words; null when it runs a script (#2878).</summary>
+    public string? WhyNoPress
+    {
+        get
+        {
+            var clicks = Node.Element.ChildrenNamed("event")
+                .Where(e => e.AttrOr("activity", "") == "click" && e.AttrOr("ref", "$") is "" or "$").ToList();
+            return this switch
+            {
+                { UiKind: not "button" } => "it is not a button",
+                { XmlSignature: true } => "the form is digitally signed",
+                { Access: XfaAccess.Protected or XfaAccess.NonInteractive } => "the form keeps this button locked",
+                _ when clicks.Exists(e => e.Child("submit") != null) => "it sends the form, which excise never does",
+                _ when clicks.Exists(e => e.Child("execute") != null) => "it goes online, which a form can't do in excise",
+                { InPageArea: true } => "excise doesn't run buttons in a page's header or footer",
+                _ when !clicks.Exists(e => XfaScripts.ClientSource(e.Child("script")) != null) => "it has no script that excise runs",
+                _ => null,
+            };
+        }
+    }
+
     /// <summary>What the form calls the field: its caption, else its tooltip, on one line; null when it has neither (#2641).</summary>
     public string? Label
     {
         get
         {
             var text = OneLine(Node.Element.Child("caption") is { } caption && caption.AttrOr("presence", "visible") == "visible"
-                ? caption.Child("value")?.Value : null) ?? OneLine(Node.ToolTipOverride ?? Node.Element.Child("assist")?.Child("toolTip")?.Value);
+                ? Node.CaptionOverride ?? caption.Child("value")?.Value : null) ?? OneLine(Node.ToolTipOverride ?? Node.Element.Child("assist")?.Child("toolTip")?.Value);
             return text is { Length: > 80 } ? text[..79].TrimEnd() + "…" : text;
 
             static string? OneLine(string? raw)
@@ -411,7 +432,7 @@ internal static class XfaFieldMap
                 HasCalculate = calculate != null,
                 CalculateOverride = overrideValue,
                 Items = items,
-                ItemsFromData = ui is "choiceList" or "checkButton" && node.BoundItems != null,
+                ItemsFromData = ui is "choiceList" or "checkButton" && node.BoundItems != null && node.ItemsOverride == null,
                 OnValue = isCheck ? XfaValues.OnValue(node) : null,
                 OffValue = isCheck ? XfaValues.OffValue(node) : null,
                 // p759: the third value is the neutral one, ignored for a radio button.
@@ -448,6 +469,12 @@ internal static class XfaFieldMap
 
     private static XElement? Widget(XElement field)
         => field.Child("ui")?.Elements().FirstOrDefault(w => w.Name.LocalName is not ("extras" or "picture"));
+
+    /// <summary>The kind of input a field has, such as <c>textEdit</c>.</summary>
+    internal static string UiKind(XElement field) => Widget(field)?.Name.LocalName ?? "textEdit";
+
+    /// <summary>Whether the form data has a place for the object's value.</summary>
+    internal static bool IsBound(XElement element) => BindingOf(element) != XfaBindingKind.None;
 
     /// <summary>The object's own access: what a script set, else the template's.</summary>
     public static XfaAccess AccessOf(XfaFormNode node) => AccessOf(node.AccessOverride ?? node.Element.Attr("access"));

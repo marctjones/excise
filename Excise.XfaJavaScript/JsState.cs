@@ -86,7 +86,7 @@ internal sealed class JsState
                 case JsRegExp regExp:
                     return Tell(regExp.LastIndex);
                 case JsDateValue date:
-                    return Tell(date.Time);
+                    return Tell(date.Raw);
                 case JsPlainObject plain:
                     return TellNamed(plain);
                 case JsArrayValue array:

@@ -68,7 +68,7 @@ public class XfaScriptPageCountTests
     [InlineData("xfa.layout.relayout()")]
     [InlineData("xfa.layout.pageCount(1)")]
     [InlineData("xfa.host.pageCount()")]
-    [InlineData("B.execEvent(\"click\")")]
+    [InlineData("B.selectAll(\"click\")")]
     [InlineData("$.pageCount()")]
     public void AnythingElse_IsStillRefusedAndReported(string script)
     {

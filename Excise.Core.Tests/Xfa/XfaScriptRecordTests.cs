@@ -7,7 +7,7 @@ namespace Excise.Core.Tests.Xfa;
 
 /// <summary>
 /// #2633: a calculation may label the form's data through <c>$record</c>, as the US urgent care
-/// insurance application does. Event scripts still cannot reach <c>$record</c>, and <c>execEvent</c> stays out.
+/// insurance application does. What JavaScript and the scripts of an entry may do is in <see cref="XfaStartedScriptTests"/>.
 /// </summary>
 public class XfaScriptRecordTests
 {
@@ -37,7 +37,7 @@ public class XfaScriptRecordTests
     }
 
     [Theory]
-    [InlineData("$.rawValue = B.execEvent(\"click\")")]
+    [InlineData("B.selectAll(\"click\")")]
     [InlineData("$record.Missing.typeName = \"x\"")]
     public void AnythingElse_IsStillRefusedAndReported(string script)
     {

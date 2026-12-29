@@ -13,6 +13,9 @@ namespace Excise.Core.Tests.Xfa;
 /// </summary>
 public class XfaFormWorkTests
 {
+    /// <summary>Eight by eight gray pixels.</summary>
+    private const string SmallJpeg = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAFA3PEY8MlBGQUZaVVBfeMiCeG5uePWvuZHI////////////////////////////////////////////////////wAALCAAIAAgBAREA/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oACAEBAAA/AI6//9k=";
+
     private const string Rows = "<subform name=\"Row\" layout=\"tb\"><occur min=\"1\" max=\"5\" initial=\"1\"/>"
         + "<field name=\"Item\" w=\"3in\" h=\"0.3in\"><ui><textEdit/></ui></field></subform>";
 
@@ -76,6 +79,58 @@ public class XfaFormWorkTests
         XfaDynamicFill.RepeatingSections(document).Single().Count.Should().Be(2);
         Do(XfaFormWork.ChangeRow(document, "form1.Row[1]", add: false));
         XfaDynamicFill.RepeatingSections(document).Single().Count.Should().Be(1);
+    }
+
+    /// <summary>#2925: the pages are written beside the document and moved in, and are the same as those written on it.</summary>
+    [Theory]
+    [InlineData(1, 3, false)]
+    [InlineData(3, 1, false)]
+    [InlineData(2, 2, false)]
+    [InlineData(1, 3, true)]
+    public void PagesWrittenBesideTheDocument_AreTheOnesWrittenOnIt(int before, int after, bool numbersTaken)
+    {
+        const string Picture = "<draw name=\"Logo\" w=\"1in\" h=\"1in\"><value><image contentType=\"image/jpeg\">{0}</image></value></draw>";
+        var rows = $"<field name=\"N\" w=\"3in\" h=\"0.3in\"><ui><textEdit/></ui>{On("exit", "_Tall.setInstances(Number(this.rawValue));")}</field>"
+            + string.Format(System.Globalization.CultureInfo.InvariantCulture, Picture, SmallJpeg)
+            + "<subform name=\"Tall\" layout=\"tb\"><occur min=\"1\" max=\"9\" initial=\"1\"/><field name=\"T\" w=\"3in\" h=\"6in\"><ui><textEdit/></ui></field></subform>";
+        var pdf = XfaTestForms.BuildPdf(XfaTestForms.Template(rows), XfaTestForms.Data(string.Concat(Enumerable.Repeat("<Tall><T>żółw 你好</T></Tall>", before))));
+        using var direct = Open(pdf, out _);
+        using var worked = Open(pdf, out _);
+        Set(direct, "N", $"{after}");
+
+        var work = XfaFormWork.Fill(worked, Path("N"), $"{after}");
+        if (numbersTaken)
+            worked.AddIndirectObject(new Excise.Core.Primitives.PdfDictionary());
+        Do(work);
+        // Once more, so that the picture is there already.
+        Do(XfaFormWork.Fill(worked, Path("N"), $"{after}"));
+        direct.XfaFillSession!.Notes.Should().Equal(worked.XfaFillSession!.Notes);
+
+        using var a = PdfDocument.Open(direct.SaveToBytes());
+        using var b = PdfDocument.Open(worked.SaveToBytes());
+        b.PageCount.Should().Be(a.PageCount);
+        for (int i = 0; i < a.PageCount; i++)
+        {
+            b.Pages[i].GetContentStreamBytes().Should().Equal(a.Pages[i].GetContentStreamBytes());
+            b.Pages[i].Text.Should().Be(a.Pages[i].Text);
+            b.Pages[i].GetAnnotations().Select(n => (n.Subtype, n.Rect)).Should().Equal(a.Pages[i].GetAnnotations().Select(n => (n.Subtype, n.Rect)));
+            foreach (var widget in XfaWidgetWriter.GeneratedWidgets(b, b.Pages[i]))
+                widget.GetReference("P").Should().Be(b.Pages[i].Reference);
+        }
+        b.GetAllObjects().Count().Should().Be(a.GetAllObjects().Count(), "nothing of the pages before is left in the file");
+        var fields = (PdfDocument d) => d.GetAcroForm()!.Fields.Select(f => (f.FullName, f.Value)).ToList();
+        fields(b).Should().Equal(fields(a));
+    }
+
+    [Fact]
+    public void ACommentOnThePage_StaysWhenThePagesAreMovedIn()
+    {
+        using var document = Open(Pdf(TextField("A", 1)), out _);
+        PdfAnnotationAuthoring.AddHighlightAnnotation(document, 1, new Excise.Core.Primitives.PdfRectangle(10, 10, 50, 20), "Mine", "Me");
+        Do(XfaFormWork.Fill(document, Path("A"), "x"));
+        using var saved = PdfDocument.Open(document.SaveToBytes());
+        saved.Pages[0].GetAnnotations().Select(a => a.Subtype).Should().BeEquivalentTo([PdfAnnotationSubtype.Highlight, PdfAnnotationSubtype.Widget]);
+        saved.GetAcroForm()!.FindField(Path("A"))!.Value.Should().Be("x");
     }
 
     [Fact]

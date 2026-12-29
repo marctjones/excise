@@ -226,7 +226,7 @@ internal sealed class XfaLeaf
             Widget = widget,
             WidgetKind = kind,
             WidgetMargin = XfaInsets.From(widget?.Child("margin")),
-            Caption = CaptionFrom(e.Child("caption"), font, para, isButton: kind == "button"),
+            Caption = CaptionFrom(e.Child("caption"), node.CaptionOverride, font, para, isButton: kind == "button"),
             Wrap = wrap,
             Paragraphs = paragraphs,
             Shape = shape,
@@ -270,7 +270,7 @@ internal sealed class XfaLeaf
         return true;
     }
 
-    private static XfaCaptionSpec? CaptionFrom(XElement? caption, XfaFontSpec fieldFont, XfaParaSpec fieldPara, bool isButton)
+    private static XfaCaptionSpec? CaptionFrom(XElement? caption, string? set, XfaFontSpec fieldFont, XfaParaSpec fieldPara, bool isButton)
     {
         if (caption == null || caption.TakesNoSpace())
             return null;
@@ -278,7 +278,11 @@ internal sealed class XfaLeaf
         var font = caption.Child("font") is { } f ? XfaFontSpec.From(f, fieldFont.FormFonts) : fieldFont;
         var value = caption.Child("value");
         List<XfaParagraph> paragraphs = new();
-        if (value != null)
+        if (set != null)
+        {
+            paragraphs = XfaText.PlainParagraphs(set, font);
+        }
+        else if (value != null)
         {
             var exData = value.Child("exData");
             if (exData != null && XfaRichText.FindXhtmlBody(exData) is { } body)

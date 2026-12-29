@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reactive;
 using System.Threading;
 using System.Threading.Tasks;
@@ -29,6 +30,12 @@ internal sealed class XfaFormRuns : ViewModelBase
 
     /// <summary>End the scripts that run now: what the person entered is kept, what the scripts did is not.</summary>
     public ReactiveCommand<Unit, Unit> StopCommand { get; }
+
+    /// <summary>
+    /// Shows the person a question a script asks, and answers with their choice (<see cref="XfaQuestion"/>'s numbers).
+    /// The script does not wait: its work is dropped, and done again with the answer.
+    /// </summary>
+    public Func<XfaQuestion, Task<int>>? Ask { get; set; }
 
     /// <summary>Scripts have been running for a while.</summary>
     public bool IsNoticeOpen
@@ -80,12 +87,20 @@ internal sealed class XfaFormRuns : ViewModelBase
         {
             await before;
             // Twice at most: something else that changed the form's data meanwhile is one moment, not a habit.
+            var answers = new List<(XfaQuestion, int)>();
             for (var attempt = 1; ; attempt++)
             {
                 ThrowIfClosed();
                 var work = start();
+                work.Answers = Ask == null ? null : answers;
                 await WorkAsync(work);
                 ThrowIfClosed();
+                if (work.Question is { } question)
+                {
+                    answers.Add((question, await Ask!(question)));
+                    attempt--;
+                    continue;
+                }
                 if (work.Apply() is { } change)
                 {
                     await applied(change);

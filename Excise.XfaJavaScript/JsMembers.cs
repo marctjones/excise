@@ -51,6 +51,10 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
                 };
             case JsMathObject when !IsInherited(name):
                 return JsGlobals.MathMember(name);
+            case JsAcrobatUtil:
+                return JsAcrobatUtil.Member(name);
+            case JsScriptGlobals:
+                throw new JsRefuseException($"'{name}' of 'this' in a function that was not called on an object");
             case JsFunctionValue function:
                 return JsGlobals.FunctionMember(function, name);
             default:
@@ -116,6 +120,7 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
     {
         var names = target switch
         {
+            JsScriptGlobals => throw new JsRefuseException("for in over 'this' in a function that was not called on an object"),
             null or JsUndefined or bool or double => [],
             string s => Enumerable.Range(0, s.Length).Select(i => JsNumberText.Format(i)).ToList(),
             JsArrayValue array => [.. Enumerable.Range(0, array.Count).Select(i => JsNumberText.Format(i)), .. array.Named?.Keys ?? Enumerable.Empty<string>()],
@@ -132,7 +137,7 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
     public bool Has(object? target, string name) => target switch
     {
         IJsObject host => HasHost(host, name),
-        JsPlainObject plain => plain.ContainsKey(name) || IsInherited(name),
+        JsPlainObject plain => plain.ContainsKey(name) || (plain is JsScriptGlobals ? throw new JsRefuseException("'in' on a built-in object") : IsInherited(name)),
         JsArrayValue array => name == "length" || IsInherited(name) || JsArrayMethods.Has(name) || array.Named?.ContainsKey(name) == true
             || (JsArrayMethods.IsIndex(name, out var i) && i < array.Count),
         null or JsUndefined or string or double or bool =>
@@ -163,7 +168,7 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
             var key = convert.ToText(args.Count > 0 ? args[0] : JsUndefined.Value);
             return target switch
             {
-                JsPlainObject plain => plain.ContainsKey(key),
+                JsPlainObject plain and not JsScriptGlobals => plain.ContainsKey(key),
                 JsArrayValue array => key == "length" || array.Named?.ContainsKey(key) == true || (JsArrayMethods.IsIndex(key, out var i) && i < array.Count),
                 string s => key == "length" || (JsArrayMethods.IsIndex(key, out var i) && i < s.Length),
                 _ => throw new JsRefuseException("hasOwnProperty on a built-in object"),
@@ -208,6 +213,8 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
         return host.TryGet(name, out _);
     }
 
+    public required Action<JsScriptCall> RunScript { get; init; }
+
     private const string MethodOwner = "method";
 
     private static JsThrownException NotAFunction(string name) =>
@@ -218,6 +225,11 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
         budget.HostUses++;
         var passed = args.Select(JsConvert.ToHost).ToList();
         if (!host.TryCall(name, passed, out result)) return false;
+        if (result is JsScriptCall script)
+        {
+            RunScript(script);
+            result = JsUndefined.Value;
+        }
         result = convert.FromHost(result);
         return true;
     }

@@ -10,6 +10,8 @@ internal sealed class JsGlobals(JsConvert convert, JsBudget budget, JsPatternMet
     public static bool IsLeftOut(string name) => name is "JSON" or "escape" or "unescape" or "encodeURI"
         or "encodeURIComponent" or "decodeURI" or "decodeURIComponent" or "EvalError" or "SyntaxError" or "URIError";
 
+    private readonly JsAcrobatDates _acrobat = new(convert, dates, budget);
+
     public static bool TryGet(string name, out object? value)
     {
         value = name switch
@@ -76,6 +78,8 @@ internal sealed class JsGlobals(JsConvert convert, JsBudget budget, JsPatternMet
             case ("", "Date"):
                 budget.ReserveString(40);
                 return dates.Text(dates.Now());   // without new it is the time now, as text
+            case ("util", _):
+                return _acrobat.Call(function.Name, args);
             case ("Date", _):
                 return dates.CallStatic(function.Name, args);
             case ("", "parseInt"):

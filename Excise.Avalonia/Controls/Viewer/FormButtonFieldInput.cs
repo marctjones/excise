@@ -7,15 +7,13 @@ using Excise.Core.Document;
 
 namespace Excise.Avalonia.Controls;
 
-/// <summary>The input of a checkbox or a radio group. A push button has none.</summary>
+/// <summary>The input of a checkbox or a radio group, and of a push button of a dynamic XFA form. Any other push button has none.</summary>
 internal static class FormButtonFieldInput
 {
     internal static Control? Create(PdfField field, FormFieldInputFactory.Member? member, IFormFieldEditSink sink)
     {
-        // A push button of a dynamic XFA form keeps an input that takes no value, so that its tooltip
-        // can say why it does nothing.
-        if (field.IsPushButton && field.XfaEditInfo == null)
-            return null;
+        if (field.IsPushButton)
+            return field.XfaEditInfo == null ? null : CreatePushButton(field, sink);
 
         // One input stands for the whole field: any value other than "Off" or none is on. Of several,
         // each is on for its own value.
@@ -105,6 +103,38 @@ internal static class FormButtonFieldInput
                 checkBox.IsChecked = FieldIsOn();
         };
         return checkBox;
+    }
+
+    /// <summary>
+    /// A button over the one the page draws, for the host to run its script (#2878). One that does nothing here is
+    /// disabled, and its tooltip says why.
+    /// </summary>
+    private static Button CreatePushButton(PdfField field, IFormFieldEditSink sink)
+    {
+        var button = new Button
+        {
+            Background = new SolidColorBrush(Color.FromArgb(0x20, 0x00, 0xAA, 0x44)),
+            Padding = default,
+            FocusAdorner = null,
+            Template = new global::Avalonia.Controls.Templates.FuncControlTemplate<Button>((_, _) => new Border
+            {
+                [!Border.BackgroundProperty] = new global::Avalonia.Data.TemplateBinding(global::Avalonia.Controls.Primitives.TemplatedControl.BackgroundProperty),
+                [!Border.BorderBrushProperty] = new global::Avalonia.Data.TemplateBinding(global::Avalonia.Controls.Primitives.TemplatedControl.BorderBrushProperty),
+                [!Border.BorderThicknessProperty] = new global::Avalonia.Data.TemplateBinding(global::Avalonia.Controls.Primitives.TemplatedControl.BorderThicknessProperty),
+            }),
+        };
+        button.Click += (_, _) =>
+        {
+            try
+            {
+                sink.StoreInHost(field, null);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+            {
+                sink.EditRejected(field.FullName, ex.Message);
+            }
+        };
+        return button;
     }
 
     /// <summary>The check mark an input draws when the page does not (#2286): the renderer's own shape.</summary>

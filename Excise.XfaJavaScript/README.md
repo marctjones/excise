@@ -13,6 +13,7 @@ The language is ECMAScript 5.1 without the parts below:
 - `var`, `if`/`else`, `switch`, `try`/`catch`/`finally`, `throw`, and every operator except `instanceof` and `delete`.
 - Regular expressions, with `test`, `exec`, `match`, `search`, `replace` and `split`. In `replace` a function can give the new text.
 - `Date` with all its methods but the ones that depend on the computer's language. It reads the clock and the time zone (`JsLimits.Clock`).
+- Acrobat's `util.scand` and `util.printd` with numbers, as Adobe's reference describes them, when there is a host.
 - The other string, array and number methods that take no function.
 - `Math` without the functions whose last digit differs between operating systems, and without `random`.
 - Host objects, their methods, and `new` of a host constructor.
@@ -23,6 +24,8 @@ refuse the script before its first line. Inside one they stop it when it gets th
 real forms keep many functions together and use few.
 
 `JsLibrary` holds functions and variables that several scripts share. The host gives it as the value of a name.
+When a call to the host is to run another script of the form, the host answers with a `JsScriptCall`: that script runs in the same
+run, within the same limits, and its error ends both.
 Text and numbers left in its variables stay for the next script; a list or object a script changed does not.
 
 ## What the caller gets

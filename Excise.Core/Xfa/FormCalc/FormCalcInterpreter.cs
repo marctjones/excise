@@ -478,12 +478,14 @@ internal sealed class FormCalcInterpreter
 
         if (c.Callee is FcMember { Kind: FcMemberKind.Child } member)
         {
-            // The only methods a script may call are the two that look objects up, and what an object answers itself.
+            // The only methods a script may call are the two that look objects up, execEvent, and what an object answers itself.
             var owner = Objects(Eval(member.Target, f)).FirstOrDefault();
             if (owner != null && member.Name is "resolveNode" or "resolveNodes" && args.Count == 1)
                 return ResolveSom(FormCalcValue.ToText(args[0]), owner, single: member.Name == "resolveNode");
             if (owner != null && args.Count == 0 && owner.TryAsk(member.Name, out var answer))
                 return answer;
+            if (owner != null && member.Name == "execEvent" && args.Count == 1 && owner.TryStart(FormCalcValue.ToText(args[0])))
+                return null;
         }
         throw new FormCalcRuntimeException("That method is not available to scripts.");
     }

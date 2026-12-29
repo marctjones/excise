@@ -253,6 +253,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             _logger, _documentService, _filePicker, _toastService, FileState, _history, OutgoingCopies, this, Lifecycle);
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
         FormFields.XfaRuns.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(IsXfaScriptNoticeOpen));
+        FormFields.XfaRuns.Ask = question => _dialogService.AskForFormAsync(
+            FormFieldActions.FormQuestionTitle, Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(question.Text), question.Buttons);
         History.BeforeReplay = FormFields.XfaRuns.SettledAsync;
         Permissions.IsFormBusy = () => FormFields.XfaRuns.IsBusy;
         AnnotationTools = new AnnotationToolModes(PageTool, this);

@@ -19,24 +19,36 @@ internal sealed record XfaEventRun(
     /// <summary>What a <c>change</c> script let through of the text typed (<see cref="XfaTyping"/>); null when all of it.</summary>
     public string? Left { get; init; }
 
+    /// <summary>What it changed about data that no field shows (#2633).</summary>
+    public IReadOnlyList<XfaRecordChange> Records { get; init; } = [];
+
+    /// <summary>The rows it added and removed (#2920), in order.</summary>
+    public IReadOnlyList<XfaRowChange> Rows { get; init; } = [];
+
+    /// <summary>Where each part of the form that another row's coming or going moved is now, by its path before; null for a part that is gone.</summary>
+    public IReadOnlyDictionary<string, string?> Moved { get; init; } = new Dictionary<string, string?>();
+
     public static XfaEventRun Failed(string why) => new([], [], why);
 
-    public bool ChangedAnything => Values.Count > 0 || State.Count > 0 || Left != null;
+    public bool ChangedAnything => Values.Count > 0 || State.Count > 0 || Left != null || Rows.Count > 0 || Records.Count > 0;
 }
+
+/// <summary>A data node a script wrote: its place under the record, its name there, and what it holds now. A null value is left as it is.</summary>
+internal sealed record XfaRecordChange(IReadOnlyList<int> Path, string Name, string? TypeName, string? Value);
 
 /// <summary>A value an event script set, and what the object held before.</summary>
 internal readonly record struct XfaValueChange(string Path, string? Old, string? New);
 
 /// <summary>
 /// #2690: the scripts, FormCalc and JavaScript (#2754), a person sets off by filling a field: its <c>change</c>, <c>click</c> and
-/// <c>exit</c> events and its <c>validate</c> script. They run once each, in that order, on the form as it is
+/// <c>exit</c> events and its <c>validate</c> script, or by pressing a button (#2878): its <c>click</c> event. They run once each, in that order, on the form as it is
 /// after the entry, and only for the field that was filled and the exclusion group around it: a value a script
 /// sets is no user action, so it sets off no further event and nothing can loop.
 /// </summary>
 /// <remarks>
 /// The same interpreters, limits and transaction as a calculation. Two things are stricter, because what these
 /// scripts write is stored as an answer and not worked out again: a root or property excise does not provide
-/// (<c>$host</c>, <c>$record</c>, <c>access</c>...) ends the script instead of reading as blank, and the
+/// (<c>$host</c>, <c>access</c>...) ends the script instead of reading as blank, and the
 /// caller undoes the script when a value it wrote has nowhere to be stored.
 /// </remarks>
 internal static class XfaEventScripts
@@ -44,17 +56,19 @@ internal static class XfaEventScripts
     /// <summary>Wall-clock time for all event scripts of one fill, the merges they need included.</summary>
     internal static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(5);
 
-    /// <summary>The scripts to run after <paramref name="filled"/> took <paramref name="data"/>; empty for most fields.</summary>
+    /// <summary>
+    /// The scripts to run after <paramref name="filled"/> took <paramref name="data"/>, or was pressed; empty for most fields.
+    /// </summary>
     public static IReadOnlyList<XfaEventScript> After(XfaFillSession session, XfaFieldInfo filled, string? data)
     {
         var objects = Objects(session, filled, data);
         var scripts = new List<XfaEventScript>();
-        foreach (var activity in new[] { "change", "click", "exit" })
+        foreach (var activity in filled.UiKind == "button" ? ["click"] : new[] { "change", "click", "exit" })
         {
             foreach (var info in objects)
             {
                 // Text is typed, not clicked; a click on a list only opens it.
-                if (activity == "click" && info.UiKind is not ("checkButton" or "exclGroup"))
+                if (activity == "click" && info.UiKind is not ("checkButton" or "exclGroup" or "button"))
                     continue;
                 foreach (var ev in info.Node.Element.ChildrenNamed("event"))
                 {

@@ -102,15 +102,16 @@ internal static class XfaSom
     /// </summary>
     /// <param name="scope">The data scope <c>$</c> and a bare relative name start from.</param>
     /// <param name="newChild">Creates (and appends) a child data node of the given name under a parent.</param>
+    /// <param name="another">Create one more node even when the expression names some already, for a row to add.</param>
     /// <param name="created">True when at least one node was created.</param>
     /// <param name="refusal">Why nothing was created, when the result is null.</param>
     public static XElement? EvaluateOrCreate(
         string? expression, XElement? scope, XElement dataRoot, XfaBudget budget,
-        Func<XElement, string, XElement> newChild, out bool created, out string? refusal)
+        Func<XElement, string, XElement> newChild, out bool created, out string? refusal, bool another = false)
     {
         created = false;
         refusal = null;
-        if (Evaluate(expression, scope, dataRoot, budget).FirstOrDefault() is { } existing)
+        if (!another && Evaluate(expression, scope, dataRoot, budget).FirstOrDefault() is { } existing)
             return existing;
 
         var path = new SomPath(expression ?? string.Empty);
@@ -221,6 +222,23 @@ internal static class XfaSom
             created = true;
         }
         return node;
+    }
+
+    /// <summary>
+    /// The path names all nodes of one name under one parent (<c>$.order.item[*]</c>), so that another one belongs
+    /// behind the last (#2920).
+    /// </summary>
+    public static bool NamesAllOfOne(string? expression)
+    {
+        if (string.IsNullOrWhiteSpace(expression) || expression.Length > 1024)
+            return false;
+        var path = new SomPath(expression);
+        while (path.More)
+        {
+            if (path.Next(out var step) != null || step.Descendant || (step.Index == "*") == path.More)
+                return false;
+        }
+        return path.Start is SomStart.Record or SomStart.Data or SomStart.Scope || (path.Start == SomStart.Name && path.BeginsAsAName);
     }
 
     /// <summary>Where a path starts.</summary>

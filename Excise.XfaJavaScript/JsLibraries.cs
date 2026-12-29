@@ -82,7 +82,7 @@ internal sealed class JsLibraries(JsBudget budget, HashSet<object> changed)
     {
         if (library.Memory != null)
         {
-            foreach (var (name, value) in library.Memory) scope.Variables[name] = value is JsDateValue date ? new JsDateValue(date.Time) { Kept = true } : value;
+            foreach (var (name, value) in library.Memory) scope.Variables[name] = value is JsDateValue date ? date.Copy(kept: true) : value;
             return;
         }
         library.Memory = askedHost
@@ -92,7 +92,7 @@ internal sealed class JsLibraries(JsBudget budget, HashSet<object> changed)
     }
 
     /// <summary>What stays of a value for the next script. A date is a number to a script that reads it, so a copy stays.</summary>
-    private static object? Remembered(object? value) => value is JsDateValue date ? new JsDateValue(date.Time)
+    private static object? Remembered(object? value) => value is JsDateValue date ? date.Copy()
         : JsConvert.IsPrimitive(value) ? value : JsLibrary.Forgotten;
 
     private static bool IsSame(object? a, object? b) => ReferenceEquals(a, b)

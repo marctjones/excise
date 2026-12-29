@@ -353,13 +353,15 @@ public static class PdfXfaLayout
     /// <summary>
     /// #2690: the form as it is now, merged and calculated but not laid out, for the event scripts of a fill
     /// to work on. Throws <see cref="XfaLayoutException"/> when it cannot be read within <paramref name="budget"/>.
+    /// <c>NewRow</c> makes one more instance of a subform of it, and <c>Data</c> is the record it was merged from.
     /// </summary>
-    internal static XfaFormNode MergeForEvents(PdfDocument document, XfaFillSession session, XfaBudget budget)
+    internal static (XfaFormNode Form, Func<System.Xml.Linq.XElement, XfaFormNode> NewRow, System.Xml.Linq.XElement? Data) MergeForEvents(PdfDocument document, XfaFillSession session, XfaBudget budget)
     {
         if (!XfaPackets.TryRead(document, out var packets, out var reason))
             throw new XfaLayoutException(reason);
-        return MergeAndCalculate(packets!, session.Options, session.Presence, session.Libraries, budget, new XfaReport(),
-            new XfaPageCount(session.Copy?.PageCount ?? document.PageCount), lastResults: null).Form;
+        var (_, merge, form) = MergeAndCalculate(packets!, session.Options, session.Presence, session.Libraries, budget, new XfaReport(),
+            new XfaPageCount(session.Copy?.PageCount ?? document.PageCount), lastResults: null);
+        return (form, merge.NewInstance, packets!.DataRoot);
     }
 
     private static (XfaTemplate Template, XfaMerge Merge, XfaFormNode Form) MergeAndCalculate(
@@ -643,6 +645,69 @@ public static class PdfXfaLayout
         session.Libraries = computed.Libraries;
         session.TakeCalculationProblems(report.CalculationProblems);
         return report.Notes;
+    }
+
+    /// <summary>
+    /// Give <paramref name="worked"/>, a document that stands in for <paramref name="document"/>, its pages without anything
+    /// on them, so that <see cref="WritePages"/> can write there on another thread (#2925): the pages under the same numbers,
+    /// and new objects under numbers this document has not come to. False when the pages need something else of the document.
+    /// </summary>
+    internal static bool StandIn(PdfDocument document, PdfDocument worked)
+    {
+        // A picture linked by name is in the document.
+        if (document.Resolve(document.Catalog.GetOptional("Names") ?? PdfNull.Instance) is PdfDictionary names && names.ContainsKey("XFAImages")
+            || document.Pages.Any(p => p.Reference is not { Generation: 0 }))
+        {
+            return false;
+        }
+        worked.ReserveObjectNumbersBelow(document.NextFreeObjectNumber);
+        var kids = new PdfArray();
+        var tree = new PdfDictionary { ["Type"] = new PdfName("Pages"), ["Kids"] = kids, ["Count"] = new PdfInteger(document.PageCount) };
+        var root = worked.AddIndirectObject(tree);
+        worked.Catalog["Pages"] = root;
+        foreach (var page in document.Pages)
+        {
+            var reference = page.Reference!;
+            worked.AddIndirectObject(reference.ObjectNum, new PdfDictionary { ["Type"] = new PdfName("Page"), ["Parent"] = root });
+            kids.Add(reference);
+        }
+        worked.ShareDrawnImages(document.DrawnImages());
+        worked.XfaFallbackEmbedding = new XfaFallbackEmbedding(worked, beside: true);
+        return true;
+    }
+
+    /// <summary>
+    /// Put the pages written on a stand-in (<see cref="StandIn"/>) in the document. Its objects from
+    /// <paramref name="first"/> up are moved, not copied. False, with nothing done, when this document has used those numbers since.
+    /// </summary>
+    internal static bool TakePages(PdfDocument document, PdfDocument worked, int first)
+    {
+        if (document.NextFreeObjectNumber > first)
+            return false;
+        int before = document.PageCount;
+        if (worked.PageCount != before && AnnotatedPage(document) is { } annotated)
+            throw new InvalidOperationException(PageCountRefusal(worked.PageCount, before, annotated));
+
+        XfaWidgetWriter.DetachGenerated(document);
+        var pages = worked.Pages.Select(p => p.Dictionary).ToList();
+        document.TakeObjects(worked, first, worked.NextFreeObjectNumber);
+        for (int i = 0; i < pages.Count; i++)
+        {
+            var page = i < before ? document.Pages[i] : document.Pages.AddBlank();
+            XfaPdfWriter.Clear(page);
+            foreach (var (key, value) in pages[i])
+            {
+                if (key.Value is not ("Type" or "Parent" or "Annots"))
+                    page.Dictionary[key] = value;
+            }
+            page.InvalidateTextExtractionCache();
+        }
+        for (int i = before - 1; i >= pages.Count; i--)
+            document.Pages.RemoveAt(i);
+        XfaWidgetWriter.Take(document, worked);
+        document.TakeDrawnImages(worked);
+        (document.XfaFallbackEmbedding ??= new XfaFallbackEmbedding(document)).Take(worked.XfaFallbackEmbedding!);
+        return true;
     }
 
     /// <summary>

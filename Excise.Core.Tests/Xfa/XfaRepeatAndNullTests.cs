@@ -185,7 +185,7 @@ public class XfaRepeatAndNullTests
     [Theory]
     [InlineData("<bind match=\"none\"/>", "*binds no data*")]
     [InlineData("<bind match=\"global\"/>", "*match=\"global\"*")]
-    [InlineData("<bind match=\"dataRef\" ref=\"$.Row[*]\"/>", "*match=\"dataRef\"*")]
+    [InlineData("<bind match=\"dataRef\" ref=\"$.Row[0]\"/>", "*match=\"dataRef\"*")]
     public void Instances_OfASubformThatDoesNotOwnItsData_AreRefused(string bind, string message)
     {
         using var document = LaidOut(Row("<occur min=\"1\" max=\"-1\"/>", bind: bind), XfaTestForms.Data("<Row><Item>a</Item></Row>"));
