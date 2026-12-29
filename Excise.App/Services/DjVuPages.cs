@@ -48,6 +48,8 @@ internal static class DjVuPages
     public static PdfDocument ToDocument(string path, CancellationToken cancellation) =>
         Read(path, file =>
         {
+            // Waiting for pages that are already done doesn't look at the stop.
+            cancellation.ThrowIfCancellationRequested();
             // The document reads the PDF for as long as it is open, also after the file has lost its name.
             using var copy = new PrivateTempFile("excise-pages-", "pages.pdf");
             var document = Start(file, copy.Path, Workers);
