@@ -96,7 +96,7 @@ public class PageCollectionNestedTreeTests
         page.Rotation.Should().Be(rotation);
         var font = page.GetFont("F1");
         font.Should().NotBeNull("/Resources lived on the Pages node, so the clone must carry it");
-        font!.GetNameOrNull("BaseFont").Should().Be("Helvetica");
+        font!.GetDirectNameOrNull("BaseFont").Should().Be("Helvetica");
     }
 
     /// <summary>Asserts on saved-and-reopened OUTPUT pages, not on the clones in memory.</summary>
@@ -299,7 +299,7 @@ public class PageCollectionNestedTreeTests
             page.Rotation.Should().Be(90,
                 $"{marker}: /Rotate is inherited from the intermediate Pages node, not declared locally");
             page.Resources.Should().NotBeNull($"{marker}: /Resources is inherited from the intermediate Pages node");
-            page.Resources!.GetArray("ProcSet").Select(v => v.ToString()).Should().Contain("/PDF");
+            page.Resources!.GetDirectArray("ProcSet").Select(v => v.ToString()).Should().Contain("/PDF");
         }
 
         // The third leaf sits under a DIFFERENT intermediate node with no

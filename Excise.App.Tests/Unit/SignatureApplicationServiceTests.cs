@@ -845,8 +845,8 @@ public class SignatureApplicationServiceTests : IDisposable
             CreateVerifier().VerifySignatures(signed).Should().OnlyContain(r => r.IsValid);
             using var result = PdfDocument.Open(signed);
             var form = result.GetAcroForm()!;
-            form.FindField("Name")!.RawDictionary.GetInt("Ff", 0).Should().Be(isNameLocked ? 1 : 0);
-            form.FindField("City")!.RawDictionary.GetInt("Ff", 0).Should().Be(isCityLocked ? 3 : 2);
+            form.FindField("Name")!.RawDictionary.GetDirectInt("Ff", 0).Should().Be(isNameLocked ? 1 : 0);
+            form.FindField("City")!.RawDictionary.GetDirectInt("Ff", 0).Should().Be(isCityLocked ? 3 : 2);
         }
     }
 

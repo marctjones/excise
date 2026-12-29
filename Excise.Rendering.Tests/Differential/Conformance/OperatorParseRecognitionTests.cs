@@ -170,7 +170,7 @@ public class OperatorParseRecognitionTests
         if (bi.Category == OperatorCategory.Unknown) return "BI has Category=Unknown";
         if (bi.Operands.Count < 1 || bi.Operands[0] is not Excise.Core.Primitives.PdfDictionary dict)
             return "BI exposes no image dictionary";
-        if (dict.GetInt("W", -1) != 4) return $"/W is {dict.GetInt("W", -1)}, want 4";
+        if (dict.GetDirectInt("W", -1) != 4) return $"/W is {dict.GetDirectInt("W", -1)}, want 4";
         var data = bi.InlineImageData is null ? "<null>" : Encoding.ASCII.GetString(bi.InlineImageData);
         if (data != InlineImageData) return $"image data is '{data}', want '{InlineImageData}'";
         if (index + 1 >= ops.Count || ops[index + 1].Name != "Q")

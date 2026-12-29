@@ -166,7 +166,7 @@ public class FormsDataTests
             string Describe(PdfAnnotation a) =>
                 $"{a.Subtype} {a.Rect.Left:F1} {a.Rect.Bottom:F1} {a.Rect.Right:F1} {a.Rect.Top:F1} {a.Contents?.ReplaceLineEndings("|")} "
                 + $"{a.Author} {Bytes(a.Color)} {a.BorderWidth} {a.InteriorColor} {a.PopupRect} {a.IsReply} {a.Name} {a.Flags} "
-                + $"{a.RawDictionary.GetStringOrNull("State")} {string.Join(',', a.Vertices ?? [])} {a.InkStrokes?.Count}";
+                + $"{a.RawDictionary.GetDirectStringOrNull("State")} {string.Join(',', a.Vertices ?? [])} {a.InkStrokes?.Count}";
             saved.GetPage(page).GetAnnotations().Where(a => a.Subtype != PdfAnnotationSubtype.Popup).Select(Describe).Should()
                 .Equal(reviewed.GetPage(page).GetAnnotations().Where(a => a.Subtype != PdfAnnotationSubtype.Popup).Select(Describe));
             saved.GetPage(page).GetAnnotations().Where(a => a.Subtype != PdfAnnotationSubtype.Popup)

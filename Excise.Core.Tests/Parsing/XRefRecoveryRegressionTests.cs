@@ -48,10 +48,10 @@ public class XRefRecoveryRegressionTests
 
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
 
-        doc.Catalog.GetNameOrNull("Type").Should().Be("Catalog",
+        doc.Catalog.GetDirectNameOrNull("Type").Should().Be("Catalog",
             "the type-2 entry must resolve to object 1, not to whatever occupies " +
             $"slot {MalformedXRefFixtures.DecoySlot}");
-        doc.Catalog.GetNameOrNull("Subtype").Should().BeNull(
+        doc.Catalog.GetDirectNameOrNull("Subtype").Should().BeNull(
             "a /Subtype /Link on the catalog means the decoy annotation was returned");
         doc.PageCount.Should().Be(1);
     }
@@ -67,7 +67,7 @@ public class XRefRecoveryRegressionTests
 
         var decoy = doc.GetObject(MalformedXRefFixtures.DecoyObjectNumber)
             .Should().BeOfType<PdfDictionary>().Subject;
-        decoy.GetNameOrNull("Subtype").Should().Be("Link");
+        decoy.GetDirectNameOrNull("Subtype").Should().Be("Link");
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class XRefRecoveryRegressionTests
         // qpdf --show-npages, mutool info and pdftocairo all report one page.
         using var doc = PdfDocument.Open(CorpusFixture(Bug1978317, "pdf.js corpus fixture"));
 
-        doc.Catalog.GetNameOrNull("Type").Should().Be("Catalog");
+        doc.Catalog.GetDirectNameOrNull("Type").Should().Be("Catalog");
         doc.PageCount.Should().Be(1);
         new TextExtractor(doc.GetPage(1)).ExtractText().Length.Should().BeGreaterThan(1000,
             "the page's text must come back too — resolving the catalog is only " +
@@ -134,8 +134,8 @@ public class XRefRecoveryRegressionTests
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
 
         doc.PageCount.Should().Be(1);
-        doc.Catalog.GetNameOrNull("Type").Should().Be("Catalog");
-        doc.Info!.GetStringOrNull("Title").Should().Be("second revision",
+        doc.Catalog.GetDirectNameOrNull("Type").Should().Be("Catalog");
+        doc.Info!.GetDirectStringOrNull("Title").Should().Be("second revision",
             "the update's own objects must win — a rebuild that merged over them " +
             "would rewind the document to a superseded revision");
 

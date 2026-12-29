@@ -138,7 +138,7 @@ public sealed class NestedEditEvictionStressTests : IDisposable
         doc.TryEvictFromCache(image).Should().BeFalse();
 
         using var saved = PdfDocument.Open(doc.SaveToBytes());
-        ((PdfArray)Image(saved)["Decode"]).GetInt(0).Should().Be(1);
+        ((PdfArray)Image(saved)["Decode"]).GetDirectInt(0).Should().Be(1);
     }
 
     /// <summary>Resolve everything and render every page once, as an open, viewed document has.</summary>

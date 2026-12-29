@@ -26,13 +26,13 @@ internal static class CarrierStringReader
 
     /// <summary>
     /// Read a string value, RESOLVING an indirect reference first — the load-
-    /// bearing difference from <see cref="PdfDictionary.GetStringOrNull"/>, which
+    /// bearing difference from <see cref="PdfDictionary.GetDirectStringOrNull"/>, which
     /// returns null the moment the value is stored as <c>N 0 R</c> rather than a
     /// literal.
     ///
     /// <para>#1155: foss-primer stores every bookmark title as an indirect string
     /// object (<c>/Title 60 0 R</c> → <c>60 0 obj (Familiarize yourself…)</c>),
-    /// and <see cref="ScrubOutlines"/> read those with <c>GetStringOrNull</c>, got
+    /// and <see cref="ScrubOutlines"/> read those with <c>GetDirectStringOrNull</c>, got
     /// null, and walked past a real carrier while reporting the scrub complete.
     /// The <c>CanaryInjectionLeakTests</c> suite missed it because its fixture
     /// writes the title as a DIRECT literal (<c>/Title (canary)</c>). /Info values

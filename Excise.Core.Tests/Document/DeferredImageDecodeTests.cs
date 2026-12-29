@@ -239,7 +239,7 @@ public class DeferredImageDecodeTests
         using var doc = PdfDocument.Open(source.SaveToBytes());
         var image = GetImage(doc);
 
-        var globals = image.GetDictionary("DecodeParms").GetOptional("JBIG2Globals")
+        var globals = image.GetDirectDictionary("DecodeParms").GetOptional("JBIG2Globals")
             .Should().BeOfType<PdfStream>().Subject;
         globals.IsDecoded.Should().BeTrue(
             "a decode must never wait on a second stream's lock, so globals are decoded under the parse lock");

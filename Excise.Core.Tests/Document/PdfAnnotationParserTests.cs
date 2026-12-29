@@ -908,7 +908,7 @@ public class PdfAnnotationParserTests
         var result = PdfAnnotationParser.Parse(doc, pageDict, null);
 
         result[0].RawDictionary.Should().NotBeNull();
-        result[0].RawDictionary.GetNameOrNull("Subtype").Should().Be("Text");
+        result[0].RawDictionary.GetDirectNameOrNull("Subtype").Should().Be("Text");
     }
 
     // ─── Phase 10 subtype-specific data ──────────────────────────────────────

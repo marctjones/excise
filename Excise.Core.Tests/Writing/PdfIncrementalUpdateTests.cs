@@ -62,7 +62,7 @@ public class PdfIncrementalUpdateTests
         reopened.PageCount.Should().Be(1);
         var list = reopened.Resolve(reopened.Catalog["ExciseTest"]).Should().BeOfType<PdfArray>().Subject;
         var inner = reopened.Resolve(list[0]).Should().BeOfType<PdfDictionary>().Subject;
-        inner.GetString("Text").Should().Be("inner");
+        inner.GetDirectString("Text").Should().Be("inner");
     }
 
     [Fact]
@@ -78,8 +78,8 @@ public class PdfIncrementalUpdateTests
 
         second.AsSpan(0, first.Length).SequenceEqual(first).Should().BeTrue();
         using var reopened = PdfDocument.Open(second);
-        reopened.Catalog.GetString("ExciseTitle").Should().Be("added");
-        reopened.Catalog.GetInt("Second", 0).Should().Be(2);
+        reopened.Catalog.GetDirectString("ExciseTitle").Should().Be("added");
+        reopened.Catalog.GetDirectInt("Second", 0).Should().Be(2);
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public class PdfIncrementalUpdateTests
         int size, number;
         using (var update = PdfIncrementalUpdate.Open(new MemoryStream(original)))
         {
-            size = update.Document.Trailer.GetInt("Size", 0);
+            size = update.Document.Trailer.GetDirectInt("Size", 0);
             number = update.Document.AddIndirectObject(new PdfDictionary()).ObjectNum;
         }
 
@@ -179,7 +179,7 @@ public class PdfIncrementalUpdateTests
         added.Should().Contain("trailer").And.NotContain("/XRefStm", "that entry is about the older section");
         using var reopened = PdfDocument.Open(updated);
         reopened.GetPage(1).Height.Should().Be(350, "the older sections are still followed through /Prev");
-        reopened.Catalog.GetString("ExciseTitle").Should().Be("added");
+        reopened.Catalog.GetDirectString("ExciseTitle").Should().Be("added");
     }
 
     /// <summary>One blank page: written by Excise with a cross-reference stream, or by hand with a table.</summary>

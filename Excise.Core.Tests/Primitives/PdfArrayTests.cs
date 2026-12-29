@@ -124,7 +124,7 @@ public class PdfArrayTests
     {
         var array = new PdfArray(new PdfReal(3.14));
 
-        var result = array.GetNumber(0);
+        var result = array.GetDirectNumber(0);
 
         result.Should().BeApproximately(3.14, 0.001);
     }
@@ -134,7 +134,7 @@ public class PdfArrayTests
     {
         var array = new PdfArray(new PdfInteger(42));
 
-        var result = array.GetNumber(0);
+        var result = array.GetDirectNumber(0);
 
         result.Should().Be(42.0);
     }
@@ -144,7 +144,7 @@ public class PdfArrayTests
     {
         var array = new PdfArray(new PdfInteger(42));
 
-        var result = array.GetInt(0);
+        var result = array.GetDirectInt(0);
 
         result.Should().Be(42);
     }
@@ -154,7 +154,7 @@ public class PdfArrayTests
     {
         var array = new PdfArray(new PdfReal(42.7));
 
-        var result = array.GetInt(0);
+        var result = array.GetDirectInt(0);
 
         result.Should().Be(42);
     }
@@ -164,7 +164,7 @@ public class PdfArrayTests
     {
         var array = new PdfArray(new PdfString("Hello"));
 
-        var result = array.GetString(0);
+        var result = array.GetDirectString(0);
 
         result.Should().Be("Hello");
     }
@@ -174,7 +174,7 @@ public class PdfArrayTests
     {
         var array = new PdfArray(new PdfInteger(42));
 
-        var action = () => array.GetString(0);
+        var action = () => array.GetDirectString(0);
 
         action.Should().Throw<InvalidCastException>();
     }
@@ -184,7 +184,7 @@ public class PdfArrayTests
     {
         var array = new PdfArray(new PdfName("Type"));
 
-        var result = array.GetName(0);
+        var result = array.GetDirectName(0);
 
         result.Should().Be("Type");
     }
@@ -194,7 +194,7 @@ public class PdfArrayTests
     {
         var array = new PdfArray(new PdfInteger(42));
 
-        var action = () => array.GetName(0);
+        var action = () => array.GetDirectName(0);
 
         action.Should().Throw<InvalidCastException>();
     }

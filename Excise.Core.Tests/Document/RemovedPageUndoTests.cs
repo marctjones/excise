@@ -253,11 +253,11 @@ public sealed class RemovedPageUndoTests
                 PdfOutlineParser.Parse(doc).Single().PageNumber.Should().Be(2, $"{label}: the bookmark goes to page 2");
                 break;
             case Back.NamedDestination:
-                var names = Dict(doc, Dict(doc, catalog["Names"])["Dests"]).GetArray("Names");
+                var names = Dict(doc, Dict(doc, catalog["Names"])["Dests"]).GetDirectArray("Names");
                 FirstRef(doc, names[1]).Should().Be(pageTwo, $"{label}: the named destination names page 2");
                 break;
             case Back.LinkOnKeptPage:
-                var link = Dict(doc, doc.Pages[0].Dictionary.GetArray("Annots")[0]);
+                var link = Dict(doc, doc.Pages[0].Dictionary.GetDirectArray("Annots")[0]);
                 FirstRef(doc, link["Dest"]).Should().Be(pageTwo, $"{label}: the link goes to page 2");
                 break;
             case Back.OpenAction:
@@ -268,8 +268,8 @@ public sealed class RemovedPageUndoTests
                 Arr(doc, root["K"]).Count.Should().Be(3, $"{label}: every page's element is in the tree");
                 var element = StructElementByPage(doc, 2);
                 element.Should().NotBeNull($"{label}: page 2's element names page 2 in /Pg");
-                element!.GetStringOrNull("ActualText").Should().Be(F.StructActualText, label);
-                doc.Pages[1].Dictionary.GetInt("StructParents").Should().Be(1, label);
+                element!.GetDirectStringOrNull("ActualText").Should().Be(F.StructActualText, label);
+                doc.Pages[1].Dictionary.GetDirectInt("StructParents").Should().Be(1, label);
                 var nums = Arr(doc, Dict(doc, root["ParentTree"])["Nums"]);
                 var entry = Enumerable.Range(0, nums.Count / 2)
                     .Where(i => doc.Resolve(nums[2 * i]) is PdfInteger { Value: 1 })

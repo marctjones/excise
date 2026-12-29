@@ -324,7 +324,7 @@ internal static class PdfDocumentOpenPipeline
             {
                 // PDF 2.0 can encrypt embedded files only, while document strings and streams use /Identity
                 // (#1167). The document is readable without the password.
-                objectStore.LockedMethods = CryptMethods.Read(encryptDict, encryptDict.GetInt("V", 0));
+                objectStore.LockedMethods = CryptMethods.Read(encryptDict, encryptDict.GetDirectInt("V", 0));
             }
         }
         catch (PdfEncryptionNotSupportedException) when (allowEncrypted)
@@ -358,7 +358,7 @@ internal static class PdfDocumentOpenPipeline
     private static bool UsesDocumentIdInKeyDerivation(PdfDictionary encryptDict)
     {
         // A /V or /R that is no number is refused by Build, with a reason.
-        return encryptDict.GetInt("V", 0) != 5 && encryptDict.GetInt("R", 0) < 5;
+        return encryptDict.GetDirectInt("V", 0) != 5 && encryptDict.GetDirectInt("R", 0) < 5;
     }
 
     private static PdfDocumentOpenResult CompleteResult(
@@ -448,9 +448,9 @@ internal static class PdfDocumentOpenPipeline
 
     private static bool UsesIdentityCryptFiltersForDocumentContent(PdfDictionary encryptDict)
         => string.Equals(
-               encryptDict.GetNameOrNull("StmF"), "Identity", StringComparison.Ordinal)
+               encryptDict.GetDirectNameOrNull("StmF"), "Identity", StringComparison.Ordinal)
            && string.Equals(
-               encryptDict.GetNameOrNull("StrF"), "Identity", StringComparison.Ordinal);
+               encryptDict.GetDirectNameOrNull("StrF"), "Identity", StringComparison.Ordinal);
 
     private static bool IsRecoverableIncrementalXRefException(Exception ex)
         => ex is PdfParseException or FormatException or OverflowException or KeyNotFoundException;

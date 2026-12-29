@@ -153,7 +153,7 @@ internal sealed class OfdNavigation(PdfDocument document, DrawingBudget budget)
             dictionary["Parent"] = parent.Reference;
             if (i > 0)
                 (entries[i - 1].Dictionary["Next"], dictionary["Prev"]) = (reference, entries[i - 1].Reference);
-            shown += 1 + Math.Max(0, dictionary.GetInt("Count", 0));
+            shown += 1 + Math.Max(0, dictionary.GetDirectInt("Count", 0));
         }
         (parent.Dictionary["First"], parent.Dictionary["Last"]) = (entries[0].Reference, entries[^1].Reference);
         parent.Dictionary.SetInt("Count", isOpen ? shown : -shown);

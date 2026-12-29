@@ -129,8 +129,8 @@ public sealed class TamReviewCffSubsetTests
                 continue;
 
             if (current is PdfDictionary font
-                && font.GetNameOrNull("Type") == "Font"
-                && font.GetNameOrNull("BaseFont") == baseName)
+                && font.GetDirectNameOrNull("Type") == "Font"
+                && font.GetDirectNameOrNull("BaseFont") == baseName)
             {
                 return font;
             }

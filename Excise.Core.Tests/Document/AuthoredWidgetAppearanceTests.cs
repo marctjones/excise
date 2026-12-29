@@ -46,7 +46,7 @@ public class AuthoredWidgetAppearanceTests
         foreach (var field in form.Fields)
         {
             var widget = field.RawDictionary;
-            var flags = widget.GetInt("F", 0);
+            var flags = widget.GetDirectInt("F", 0);
             (flags & 4).Should().Be(4, $"{field.FullName}: the Print flag must be set");
             (flags & (1 | 2 | 32)).Should().Be(0, $"{field.FullName}: Invisible, Hidden and NoView must be clear");
 
@@ -61,18 +61,18 @@ public class AuthoredWidgetAppearanceTests
                 var states = (PdfDictionary)normal!;
                 doc.Resolve(states.GetOptional("Yes")!).Should().BeOfType<PdfStream>();
                 doc.Resolve(states.GetOptional("Off")!).Should().BeOfType<PdfStream>();
-                states.ContainsKey(widget.GetNameOrNull("AS")!).Should().BeTrue($"{field.FullName}: /AS names a state /N has");
+                states.ContainsKey(widget.GetDirectNameOrNull("AS")!).Should().BeTrue($"{field.FullName}: /AS names a state /N has");
             }
             else
             {
                 var stream = normal.Should().BeOfType<PdfStream>().Subject;
-                stream.GetNameOrNull("Subtype").Should().Be("Form");
+                stream.GetDirectNameOrNull("Subtype").Should().Be("Form");
                 stream.GetOptional("BBox").Should().NotBeNull();
             }
         }
 
         var acroForm = (PdfDictionary)doc.Resolve(doc.Catalog.GetOptional("AcroForm")!);
-        acroForm.GetBool("NeedAppearances").Should().BeFalse("the widgets carry their own appearances");
+        acroForm.GetDirectBool("NeedAppearances").Should().BeFalse("the widgets carry their own appearances");
     }
 
     /// <summary>The independent check: a renderer that is not excise draws the values.</summary>
@@ -107,7 +107,7 @@ public class AuthoredWidgetAppearanceTests
         form.FindField("subscribe")!.SetValue("Off");
 
         var acroForm = (PdfDictionary)doc.Resolve(doc.Catalog.GetOptional("AcroForm")!);
-        acroForm.GetBool("NeedAppearances").Should().BeFalse("the authored appearances were redrawn");
+        acroForm.GetDirectBool("NeedAppearances").Should().BeFalse("the authored appearances were redrawn");
 
         var text = MutoolTextOracle.ExtractAllPages(doc.SaveToBytes());
         text.Should().Contain("Grace Hopper", "the redrawn appearance shows the new value");
@@ -132,7 +132,7 @@ public class AuthoredWidgetAppearanceTests
         doc.GetAcroForm()!.FindField("name")!.SetValue("Grace Hopper");
 
         var acroForm = (PdfDictionary)doc.Resolve(doc.Catalog.GetOptional("AcroForm")!);
-        acroForm.GetBool("NeedAppearances").Should().BeFalse("the /Helv appearance was regenerated from /DA and /DR");
+        acroForm.GetDirectBool("NeedAppearances").Should().BeFalse("the /Helv appearance was regenerated from /DA and /DR");
 
         var text = MutoolTextOracle.ExtractAllPages(doc.SaveToBytes());
         text.Should().Contain("Grace Hopper", "the regenerated appearance shows the new value");

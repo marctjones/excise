@@ -79,7 +79,7 @@ public class MidTierCoverageTests
         page.Rotation = 0;
         page.Rotation.Should().Be(0);
         page.Dictionary.ContainsKey("Rotate").Should().BeTrue();
-        page.Dictionary.GetInt("Rotate").Should().Be(0);
+        page.Dictionary.GetDirectInt("Rotate").Should().Be(0);
     }
 
     /// <summary>

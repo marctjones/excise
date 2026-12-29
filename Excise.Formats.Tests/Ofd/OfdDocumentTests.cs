@@ -97,7 +97,7 @@ public sealed class OfdDocumentTests
         using var document = file.ToPdf();
         document.GetPage(1).Text.Trim().Should().Be("OK");
         var font = (PdfDictionary)document.Resolve(((PdfDictionary)document.Resolve(document.GetPage(1).Resources!["Font"])).Values.First());
-        font.GetName("BaseFont").Should().Be("LiberationSans", "the document's name for the font stands in for the missing one");
+        font.GetDirectName("BaseFont").Should().Be("LiberationSans", "the document's name for the font stands in for the missing one");
     }
 
     [Fact]
@@ -138,16 +138,16 @@ public sealed class OfdDocumentTests
         document.Author.Should().Be("A. Writer");
         var links = ((PdfArray)document.Resolve(document.GetPage(1).Dictionary["Annots"])).Select(a => (PdfDictionary)document.Resolve(a)).ToList();
         links.Should().HaveCount(2, "a link to a file on the computer is left out");
-        ((PdfDictionary)document.Resolve(links[0]["A"])).GetString("URI").Should().Be("https://example.com/");
+        ((PdfDictionary)document.Resolve(links[0]["A"])).GetDirectString("URI").Should().Be("https://example.com/");
         var target = (PdfArray)document.Resolve(links[1]["Dest"]);
         target[0].Should().Be(document.GetPageReference(2));
         (100 - target[3].GetNumber() * 25.4 / 72).Should().BeApproximately(30, 0.01);
 
         var outlines = (PdfDictionary)document.Resolve(document.Catalog["Outlines"]);
         var one = (PdfDictionary)document.Resolve(outlines["First"]);
-        one.GetString("Title").Should().Be("One");
+        one.GetDirectString("Title").Should().Be("One");
         ((PdfDictionary)document.Resolve(one["First"])).ContainsKey("Dest").Should().BeTrue();
-        outlines.GetInt("Count").Should().Be(2);
+        outlines.GetDirectInt("Count").Should().Be(2);
         document.GetEmbeddedFiles().Select(f => f.FileName).Should().Equal("notes.txt");
     }
 

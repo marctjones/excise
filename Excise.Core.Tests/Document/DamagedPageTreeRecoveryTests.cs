@@ -32,7 +32,7 @@ public class DamagedPageTreeRecoveryTests
         doc.PageCount.Should().Be(1, "object 7 is a /Page too, but its xref entry is free");
         var page = doc.GetPage(1);
         page.Dictionary.Should().NotBeOfType<PdfStream>();
-        page.Dictionary.GetNameOrNull("Type").Should().Be("Page");
+        page.Dictionary.GetDirectNameOrNull("Type").Should().Be("Page");
         page.Height.Should().Be(200, "the recovered page still inherits /MediaBox through /Parent");
         page.Reference.Should().Be(new PdfReference(3, 0));
     }

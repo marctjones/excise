@@ -313,7 +313,7 @@ public class BuilderReadBackTests
         var actions = (PdfDictionary)document.Resolve(
             document.GetAcroForm()!.FindField("born")!.RawDictionary.GetOptional("AA")!);
         var format = (PdfDictionary)document.Resolve(actions.GetOptional("F")!);
-        format.GetStringOrNull("JS").Should().Contain("dd.mm.yyyy");
+        format.GetDirectStringOrNull("JS").Should().Contain("dd.mm.yyyy");
     }
 
     [Fact]
@@ -323,8 +323,8 @@ public class BuilderReadBackTests
             .CheckBox("On", "on", checkedByDefault: true).CheckBox("Off", "off")
             .Dropdown("Tier", ["Basic", "Pro"], "tier", defaultValue: "Pro"));
 
-        Field(pdf, "on", f => f.RawDictionary.GetNameOrNull("AS")).Should().NotBe("Off");
-        Field(pdf, "off", f => f.RawDictionary.GetNameOrNull("AS")).Should().Be("Off");
+        Field(pdf, "on", f => f.RawDictionary.GetDirectNameOrNull("AS")).Should().NotBe("Off");
+        Field(pdf, "off", f => f.RawDictionary.GetDirectNameOrNull("AS")).Should().Be("Off");
         Field(pdf, "tier", f => (f.Value, f.IsComboBox)).Should().Be(("Pro", true));
         Field(pdf, "tier", f => f.Options).Should().Equal("Basic", "Pro");
         Words(pdf).Select(word => word.Text).Should().Contain("Pro", "other readers show the chosen value");

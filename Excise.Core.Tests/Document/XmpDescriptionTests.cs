@@ -100,7 +100,7 @@ public class XmpDescriptionTests
         document.SyncXmpDescription(When).Should().BeFalse();
 
         document.Catalog.ContainsKey("Metadata").Should().BeFalse("a file with no XMP gets none");
-        document.Info!.GetStringOrNull("ModDate").Should().Be("D:20261221073000-05'00'");
+        document.Info!.GetDirectStringOrNull("ModDate").Should().Be("D:20261221073000-05'00'");
     }
 
     [Fact]

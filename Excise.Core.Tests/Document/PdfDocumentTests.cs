@@ -152,7 +152,7 @@ public class PdfDocumentTests
         var font = page.GetFont("F1");
 
         font.Should().NotBeNull();
-        font!.GetName("BaseFont").Should().Be("Helvetica");
+        font!.GetDirectName("BaseFont").Should().Be("Helvetica");
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public class PdfDocumentTests
         using var doc = PdfDocument.Open(pdfData);
 
         doc.Catalog.Should().NotBeNull();
-        doc.Catalog.GetName("Type").Should().Be("Catalog");
+        doc.Catalog.GetDirectName("Type").Should().Be("Catalog");
         doc.Catalog.ContainsKey("Pages").Should().BeTrue();
     }
 
@@ -379,7 +379,7 @@ public class PdfDocumentTests
         var resolved = doc.Resolve(catalogRef);
 
         resolved.Should().BeOfType<PdfDictionary>();
-        (resolved as PdfDictionary)?.GetName("Type").Should().Be("Catalog");
+        (resolved as PdfDictionary)?.GetDirectName("Type").Should().Be("Catalog");
     }
 
     [Fact]
@@ -543,7 +543,7 @@ public class PdfDocumentTests
         var resolved = doc.Resolve(pagesRef);
 
         resolved.Should().BeOfType<PdfDictionary>();
-        (resolved as PdfDictionary)!.GetName("Type").Should().Be("Pages");
+        (resolved as PdfDictionary)!.GetDirectName("Type").Should().Be("Pages");
     }
 
     [Fact]

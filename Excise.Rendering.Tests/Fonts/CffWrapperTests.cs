@@ -104,7 +104,7 @@ public class CffWrapperTests
             var ff3Obj = desc.GetOptional("FontFile3");
             if (ff3Obj == null) continue;
             if (doc.Resolve(ff3Obj) is not Excise.Core.Primitives.PdfStream stream) continue;
-            if (stream.GetNameOrNull("Subtype") != "Type1C") continue;
+            if (stream.GetDirectNameOrNull("Subtype") != "Type1C") continue;
             return stream.DecodedData;
         }
         return null;

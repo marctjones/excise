@@ -136,7 +136,7 @@ public class ImageRedactorTests
         // of the 2x2 image (0x00,0x80,0x80,0xFF) survives. The clone is a fresh
         // Flate stream (decoded on reload in production); decode its bytes here.
         var redacted = (PdfStream)page.GetXObject(doOp.GetName(0)!)!;
-        redacted.GetNameOrNull("Filter").Should().Be("FlateDecode");
+        redacted.GetDirectNameOrNull("Filter").Should().Be("FlateDecode");
         using var zin = new System.IO.MemoryStream(redacted.EncodedData);
         using var z = new System.IO.Compression.ZLibStream(
             zin, System.IO.Compression.CompressionMode.Decompress);

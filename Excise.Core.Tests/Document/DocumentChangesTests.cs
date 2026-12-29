@@ -227,7 +227,7 @@ public sealed class DocumentChangesTests
     {
         using var document = PdfDocument.Open(saved);
         return document.GetAllObjects()
-            .Where(o => o.Object is not PdfStream stream || stream.GetNameOrNull("Type") is not ("ObjStm" or "XRef"))
+            .Where(o => o.Object is not PdfStream stream || stream.GetDirectNameOrNull("Type") is not ("ObjStm" or "XRef"))
             .OrderBy(o => o.ObjectNumber)
             .Select(o => ChangedObject.From(o.ObjectNumber, o.Generation, o.Object))
             .Select(o => $"{o.Number} {o.Generation} {o.Text} {(o.StreamData == null ? "" : Convert.ToHexString(o.StreamData))}")

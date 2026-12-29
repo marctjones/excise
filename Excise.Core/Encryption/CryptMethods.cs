@@ -34,8 +34,8 @@ internal sealed class CryptMethods
             Strings = Streams = CryptMethod.Rc4;
             return;
         }
-        Strings = Named(encryptDict.GetNameOrNull("StrF") ?? Identity);
-        Streams = Named(encryptDict.GetNameOrNull("StmF") ?? Identity);
+        Strings = Named(encryptDict.GetDirectNameOrNull("StrF") ?? Identity);
+        Streams = Named(encryptDict.GetDirectNameOrNull("StmF") ?? Identity);
     }
 
     public CryptMethod Strings { get; }
@@ -58,7 +58,7 @@ internal sealed class CryptMethods
         if (index < 0)
             return null;
         var parameters = stream.DecodeParams;
-        return (index < parameters.Count ? parameters[index]?.GetNameOrNull("Name") : null) ?? Identity;
+        return (index < parameters.Count ? parameters[index]?.GetDirectNameOrNull("Name") : null) ?? Identity;
     }
 
     /// <summary>The method of the crypt filter <paramref name="name"/>.</summary>
@@ -70,7 +70,7 @@ internal sealed class CryptMethods
         var usual = _version == 5 ? CryptMethod.Aes : CryptMethod.Rc4;
         if (_filters?.GetDirectDictionaryOrNull(name) is not { } filter)
             return usual;
-        return (filter.GetNameOrNull("CFM") ?? "None") switch
+        return (filter.GetDirectNameOrNull("CFM") ?? "None") switch
         {
             "None" => CryptMethod.None,
             "AESV2" or "AESV3" => CryptMethod.Aes,

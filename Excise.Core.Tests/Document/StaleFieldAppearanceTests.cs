@@ -161,7 +161,7 @@ public sealed class StaleFieldAppearanceTests
         }
 
         var acroForm = (PdfDictionary)doc.Resolve(doc.Catalog.GetOptional("AcroForm")!)!;
-        acroForm.GetBool("NeedAppearances").Should().BeTrue("the list box and the rotated widget were left to the reader");
+        acroForm.GetDirectBool("NeedAppearances").Should().BeTrue("the list box and the rotated widget were left to the reader");
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public sealed class StaleFieldAppearanceTests
         using var doc = PdfDocument.Open(F.Build());
         doc.GetAcroForm()!.FindField(F.Name.Name)!.SetValue(F.Name.NewValue);
         var acroForm = (PdfDictionary)doc.Resolve(doc.Catalog.GetOptional("AcroForm")!)!;
-        acroForm.GetBool("NeedAppearances").Should().BeFalse("the one changed widget has a faithful new appearance");
+        acroForm.GetDirectBool("NeedAppearances").Should().BeFalse("the one changed widget has a faithful new appearance");
     }
 
     /// <summary>
@@ -197,7 +197,7 @@ public sealed class StaleFieldAppearanceTests
             content.Should().Contain($"({value}) Tj");
         else
             content.Should().BeNull("the stale appearance is dropped and the reader redraws it");
-        acroForm.GetBool("NeedAppearances").Should().Be(!redrawn);
+        acroForm.GetDirectBool("NeedAppearances").Should().Be(!redrawn);
         SavedPdfLeakScanner.FindTerm(doc.SaveToBytes(), F.NormalMarker(F.Name)).Should().BeEmpty();
     }
 
@@ -230,7 +230,7 @@ public sealed class StaleFieldAppearanceTests
             .Should().Contain($"({F.SharedA.NewValue}) Tj");
         var bAp = (PdfDictionary)reopened.Resolve(reForm.FindField(F.SharedB.Name)!.WidgetDictionaries[0].GetOptional("AP")!)!;
         var bNormal = (PdfStream)reopened.Resolve(bAp.GetOptional("N")!)!;
-        bNormal.GetNameOrNull("StaleMarker").Should().Be(F.SharedMarker, "the other field's appearance is untouched");
+        bNormal.GetDirectNameOrNull("StaleMarker").Should().Be(F.SharedMarker, "the other field's appearance is untouched");
         bApBefore.Should().BeOfType<PdfReference>("fixture sanity: the /AP is shared by reference");
     }
 
@@ -241,7 +241,7 @@ public sealed class StaleFieldAppearanceTests
         var box = doc.GetAcroForm()!.FindField(F.CheckBoxName)!;
         box.SetValue("Off");
         var widget = box.WidgetDictionaries[0];
-        widget.GetNameOrNull("AS").Should().Be("Off");
+        widget.GetDirectNameOrNull("AS").Should().Be("Off");
         var states = (PdfDictionary)((PdfDictionary)doc.Resolve(widget.GetOptional("AP")!)!).GetOptional("N")!;
         states.Keys.Select(k => k.Value).Should().BeEquivalentTo(["Yes", "Off"],
             "a checkbox's /AP states draw a fixed mark, not value text; /AS selects among them");

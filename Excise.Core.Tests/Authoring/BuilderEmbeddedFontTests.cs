@@ -64,7 +64,7 @@ public class BuilderEmbeddedFontTests
         // Exactly one embedded font object across the document (sizes share it).
         var fontBaseNames = doc.GetPages()
             .SelectMany(p => p.GetFonts())
-            .Select(f => f.Font.GetNameOrNull("BaseFont"))
+            .Select(f => f.Font.GetDirectNameOrNull("BaseFont"))
             .Distinct()
             .ToList();
         fontBaseNames.Should().HaveCount(1);

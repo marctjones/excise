@@ -54,7 +54,7 @@ partial class Program
             // A state sub-dictionary: take the selected state if /AS names one.
             if (resolved is PdfDictionary states)
             {
-                var asName = a.RawDictionary.GetNameOrNull("AS");
+                var asName = a.RawDictionary.GetDirectNameOrNull("AS");
                 if (asName != null && states.GetOptional(asName) is { } sel &&
                     doc.Resolve(sel) is PdfStream ss) return ss.DecodedData.Length;
             }

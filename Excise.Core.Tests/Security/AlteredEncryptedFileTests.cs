@@ -76,7 +76,7 @@ public class AlteredEncryptedFileTests
         using var copy = PdfDocument.Open(Copy(how, open, other));
 
         copy.GetAllObjects().Select(o => o.Object).OfType<PdfStream>()
-            .Where(s => s.GetNameOrNull("Type") == "EmbeddedFile").Should().ContainSingle()
+            .Where(s => s.GetDirectNameOrNull("Type") == "EmbeddedFile").Should().ContainSingle()
             .Which.DecodedDataOrEmpty.Should().Equal(RawPdf.Latin1(AlteredEncryptedFixtures.AttachedText));
     }
 
@@ -89,7 +89,7 @@ public class AlteredEncryptedFileTests
 
         copy.GetPage(1).Text.Should().Contain(AlteredEncryptedFixtures.PageText);
         copy.GetAllObjects().Select(o => o.Object).OfType<PdfStream>()
-            .Single(s => s.GetNameOrNull("Type") == "EmbeddedFile").EncodedData.Should().BeEmpty();
+            .Single(s => s.GetDirectNameOrNull("Type") == "EmbeddedFile").EncodedData.Should().BeEmpty();
     }
 
     private static byte[] Copy(string how, PdfDocument source, PdfDocument other)

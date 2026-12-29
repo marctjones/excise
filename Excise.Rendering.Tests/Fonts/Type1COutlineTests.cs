@@ -42,7 +42,7 @@ public class Type1COutlineTests(ITestOutputHelper output)
             if (AdobeGlyphList.TryGet(name, out var c)) mapping[c] = gid;
         var wrapped = CffToOpenType.Wrap(cff, info.NumGlyphs, new CffToOpenType.PdfFontInfo
         {
-            PsName = descriptor.GetNameOrNull("FontName")!,
+            PsName = descriptor.GetDirectNameOrNull("FontName")!,
             XMin = info.XMin,
             YMin = info.YMin,
             XMax = info.XMax,

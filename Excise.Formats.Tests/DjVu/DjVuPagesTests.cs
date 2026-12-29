@@ -280,7 +280,7 @@ public sealed class DjVuPagesTests : IDisposable
     {
         var images = (PdfDictionary)document.Resolve(document.GetPage(page).Resources!.GetOptional("XObject")!);
         var image = images.Select(entry => document.Resolve(entry.Value)).OfType<PdfStream>()
-            .Single(stream => stream.GetNameOrNull("Subtype") == "Image");
+            .Single(stream => stream.GetDirectNameOrNull("Subtype") == "Image");
         var bits = image.DecodedData;
         var paintsOnes = image.GetOptional("Decode") is PdfArray { Count: 2 } decode && decode.NumberAt(0, document) == 1;
         return (x, y) => ((bits[(y * 75) + (x / 8)] & (0x80 >> (x % 8))) != 0) == paintsOnes;

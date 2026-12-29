@@ -178,7 +178,7 @@ public sealed class XfaReduceFileSizeTests : IDisposable
             new[] { "XfaDatasetsHash", "XfaLayout", "XfaLayoutEngine", "XfaPageOrdinal", "XfaWidgets" });
         kept.Keys.Select(k => k.Value).OrderBy(k => k, StringComparer.Ordinal).Should().Equal(written,
             "every key the layout writes is kept");
-        kept.GetStringOrNull("XfaDatasetsHash").Should().StartWith("sha256:").And.NotContain(Secret);
+        kept.GetDirectStringOrNull("XfaDatasetsHash").Should().StartWith("sha256:").And.NotContain(Secret);
         var keptExcise = (PdfDictionary)reopened.Resolve(((PdfDictionary)reopened.Resolve(reopened.GetPage(1).Dictionary.GetOptional("PieceInfo")!)).GetOptional("Excise")!);
         keptExcise.Keys.Select(k => k.Value).OrderBy(k => k, StringComparer.Ordinal).Should().Equal(new[] { "LastModified", "Private" });
     }

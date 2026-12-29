@@ -45,7 +45,7 @@ internal static class PdfPredictor
     private static Geometry? ReadGeometry(PdfDictionary parms, out string? refusal)
     {
         refusal = null;
-        int predictor = parms.GetInt("Predictor", 1);
+        int predictor = parms.GetDirectInt("Predictor", 1);
         PredictorKind kind;
         if (predictor == 2)
             kind = PredictorKind.Tiff;
@@ -54,11 +54,11 @@ internal static class PdfPredictor
         else
             return null;
 
-        int colors = Math.Max(1, parms.GetInt("Colors", 1));
-        int bitsPerComponent = parms.GetInt("BitsPerComponent", 8);
+        int colors = Math.Max(1, parms.GetDirectInt("Colors", 1));
+        int bitsPerComponent = parms.GetDirectInt("BitsPerComponent", 8);
         if (bitsPerComponent < 1)
             bitsPerComponent = 8;
-        int columns = Math.Max(1, parms.GetInt("Columns", 1));
+        int columns = Math.Max(1, parms.GetDirectInt("Columns", 1));
         if (bitsPerComponent is not (1 or 2 or 4 or 8 or 16))
         {
             refusal = $"/DecodeParms /BitsPerComponent {bitsPerComponent} is not 1, 2, 4, 8 or 16, " +

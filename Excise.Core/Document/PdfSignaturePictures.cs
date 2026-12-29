@@ -66,7 +66,7 @@ internal static class PdfSignaturePictures
     };
 
     internal static bool IsSignaturePicture(PdfAnnotation annotation) =>
-        annotation.Subtype == PdfAnnotationSubtype.Stamp && annotation.RawDictionary.GetStringOrNull("Subj") == Subject;
+        annotation.Subtype == PdfAnnotationSubtype.Stamp && annotation.RawDictionary.GetDirectStringOrNull("Subj") == Subject;
 
     /// <summary>Change only <c>/Rect</c> (and the modification date).</summary>
     internal static void MoveTo(PdfAnnotation annotation, PdfRectangle rect)

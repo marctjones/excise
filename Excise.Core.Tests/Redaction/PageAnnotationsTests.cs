@@ -29,7 +29,7 @@ public class PageAnnotationsTests
         using var document = With("[7 0 R 99 0 R 8 0 R]");
         var page = document.GetPage(1);
 
-        PageAnnotations.Remove(document, page, a => a.GetNameOrNull("Subtype") == "FreeText").Should().ContainSingle();
+        PageAnnotations.Remove(document, page, a => a.GetDirectNameOrNull("Subtype") == "FreeText").Should().ContainSingle();
 
         page.Dictionary["Annots"].Should().BeOfType<PdfArray>().Which.Count.Should().Be(2);
     }

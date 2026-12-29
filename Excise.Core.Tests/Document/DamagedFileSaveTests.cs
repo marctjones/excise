@@ -26,7 +26,7 @@ public class DamagedFileSaveTests
         file.DecodedData.Should().Equal("345"u8.ToArray());
         var values = file.GetOptional("Params").Should().BeOfType<PdfDictionary>().Subject;
         values.GetOptional("CheckSum").Should().BeOfType<PdfString>().Which.Bytes.Should().Equal("\"72AFCDDE\""u8.ToArray());
-        values.GetInt("Size").Should().Be(3);
+        values.GetDirectInt("Size").Should().Be(3);
     }
 
     [Fact]

@@ -361,7 +361,7 @@ public class PdfEmbeddedFileTests
 
         // RawDictionary should contain the file specification dict
         files[0].RawDictionary.Should().NotBeNull();
-        files[0].RawDictionary.GetStringOrNull("F").Should().Be("file.txt");
+        files[0].RawDictionary.GetDirectStringOrNull("F").Should().Be("file.txt");
     }
 
     [Fact]

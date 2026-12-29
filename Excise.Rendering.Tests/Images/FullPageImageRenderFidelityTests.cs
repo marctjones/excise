@@ -514,8 +514,8 @@ public class FullPageImageRenderFidelityTests
 
             // Public API only.
             var image = (Excise.Core.Primitives.PdfStream)page.GetXObject("Im0")!;
-            var nativeWidth = image.GetInt("Width");
-            var nativeHeight = image.GetInt("Height");
+            var nativeWidth = image.GetDirectInt("Width");
+            var nativeHeight = image.GetDirectInt("Height");
             nativeWidth.Should().Be(ImageWidth);
             nativeHeight.Should().Be(ImageHeight);
 

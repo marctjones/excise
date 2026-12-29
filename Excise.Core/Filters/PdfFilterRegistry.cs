@@ -150,8 +150,8 @@ internal sealed class Jbig2FilterDecoder : AliasedFilterDecoder
         if (stream == null)
             return data;
 
-        int width = stream.GetInt("Width", 0);
-        int height = stream.GetInt("Height", 0);
+        int width = stream.GetDirectInt("Width", 0);
+        int height = stream.GetDirectInt("Height", 0);
         if (width <= 0 || height <= 0)
             return data;
 

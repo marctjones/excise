@@ -153,7 +153,7 @@ public class DocumentFontSharingTests
             graphics.DrawString("Alpha", font, PdfBrush.Black, 40, 120);
         var oldReference = (PdfReference)first.Resources!.ResolveDictionary(doc, "Font")!.Single().Value;
         var root = (PdfDictionary)doc.Resolve(oldReference);
-        var cid = (PdfDictionary)doc.Resolve(root.GetArray("DescendantFonts")[0]);
+        var cid = (PdfDictionary)doc.Resolve(root.GetDirectArray("DescendantFonts")[0]);
         var descriptor = (PdfDictionary)doc.Resolve(cid["FontDescriptor"]);
         var programReference = (PdfReference)descriptor["FontFile2"];
         switch (mutation)
@@ -164,7 +164,7 @@ public class DocumentFontSharingTests
             case "program-remove": doc.RemoveObject(programReference.ObjectNum); break;
             case "program-replace": doc.ReplaceIndirectObject(programReference.ObjectNum, new PdfStream([0])); break;
             case "program-bytes": ((PdfStream)doc.Resolve(programReference)).EncodedData[0] ^= 0xff; break;
-            case "widths": cid.GetArray("W").Get<PdfArray>(1)[0] = new PdfInteger(9999); break;
+            case "widths": cid.GetDirectArray("W").Get<PdfArray>(1)[0] = new PdfInteger(9999); break;
             case "unicode": ((PdfStream)doc.Resolve(root["ToUnicode"])).DecodedData[0] ^= 0xff; break;
         }
 
@@ -179,8 +179,8 @@ public class DocumentFontSharingTests
         var newReference = (PdfReference)second.Resources!.ResolveDictionary(doc, "Font")![newName];
         newReference.ObjectNum.Should().NotBe(oldReference.ObjectNum);
         var rebuilt = (PdfDictionary)doc.Resolve(newReference);
-        rebuilt.GetNameOrNull("Encoding").Should().Be("Identity-H");
-        var newCid = (PdfDictionary)doc.Resolve(rebuilt.GetArray("DescendantFonts")[0]);
+        rebuilt.GetDirectNameOrNull("Encoding").Should().Be("Identity-H");
+        var newCid = (PdfDictionary)doc.Resolve(rebuilt.GetDirectArray("DescendantFonts")[0]);
         var newDescriptor = (PdfDictionary)doc.Resolve(newCid["FontDescriptor"]);
         var newProgram = (PdfStream)doc.Resolve(newDescriptor["FontFile2"]);
         newProgram.EncodedData.Should().NotBeEmpty();

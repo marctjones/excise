@@ -54,13 +54,13 @@ public class CffOpenTypeEmbeddingTests
         var page = doc.GetPage(1);
 
         var (_, fontDict) = page.GetFonts().First();
-        fontDict.GetNameOrNull("Subtype").Should().Be("Type0");
-        fontDict.GetNameOrNull("Encoding").Should().Be("Identity-H");
+        fontDict.GetDirectNameOrNull("Subtype").Should().Be("Type0");
+        fontDict.GetDirectNameOrNull("Encoding").Should().Be("Identity-H");
         doc.Resolve(fontDict.GetOptional("ToUnicode")!).Should().BeOfType<PdfStream>();
 
         var descendants = doc.Resolve(fontDict.GetOptional("DescendantFonts")!) as PdfArray;
         var cid = doc.Resolve(descendants![0]) as PdfDictionary;
-        cid!.GetNameOrNull("Subtype").Should().Be("CIDFontType0", "CFF uses CIDFontType0, not CIDFontType2");
+        cid!.GetDirectNameOrNull("Subtype").Should().Be("CIDFontType0", "CFF uses CIDFontType0, not CIDFontType2");
         var fd = doc.Resolve(cid.GetOptional("FontDescriptor")!) as PdfDictionary;
         doc.Resolve(fd!.GetOptional("FontFile3")!).Should().BeOfType<PdfStream>("CFF is embedded in FontFile3");
     }
@@ -80,8 +80,8 @@ public class CffOpenTypeEmbeddingTests
         fd.Should().NotBeNull("CFF font descriptor should be present");
         var ff3Stream = doc.Resolve(fd!.GetOptional("FontFile3")!) as PdfStream;
 
-        // PdfStream is a PdfDictionary, so we can call GetNameOrNull directly on it.
-        ff3Stream!.GetNameOrNull("Subtype").Should().Be("Type1C",
+        // PdfStream is a PdfDictionary, so we can call GetDirectNameOrNull directly on it.
+        ff3Stream!.GetDirectNameOrNull("Subtype").Should().Be("Type1C",
             "the OTTO wrapper is extracted and written as a bare CFF subset");
     }
 
@@ -161,7 +161,7 @@ public class CffOpenTypeEmbeddingTests
             var (_, fontDict) = page.GetFonts().First();
             var descendants = reopened.Resolve(fontDict.GetOptional("DescendantFonts")!) as PdfArray;
             var cid = reopened.Resolve(descendants![0]) as PdfDictionary;
-            cid!.GetNameOrNull("Subtype").Should().Be("CIDFontType0");
+            cid!.GetDirectNameOrNull("Subtype").Should().Be("CIDFontType0");
         }
     }
 }

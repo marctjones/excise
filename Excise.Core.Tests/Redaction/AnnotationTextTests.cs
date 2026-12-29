@@ -34,7 +34,7 @@ public class AnnotationTextTests
 
         HiddenAnnotationRemover.RemoveHiddenAnnotationText(document, keepAttachments: false, []).Scrubbed.Should().Be(1);
         Only(document).GetOptional("Contents").Should().BeNull();
-        Only(document).GetStringOrNull("T").Should().Be("Name");
+        Only(document).GetDirectStringOrNull("T").Should().Be("Name");
     }
 
     private static PdfDocument With(string annotation)

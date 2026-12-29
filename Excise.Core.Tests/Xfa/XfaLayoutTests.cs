@@ -81,7 +81,7 @@ public class XfaLayoutTests
         document.ApplyXfaLayout(cancellationToken: TestContext.Current.CancellationToken)
             .Status.Should().Be(XfaLayoutStatus.LaidOut);
 
-        PdfDate.Parse(document.Pages[0].Dictionary.GetStringOrNull("LastModified"))
+        PdfDate.Parse(document.Pages[0].Dictionary.GetDirectStringOrNull("LastModified"))
             .Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
     }
 

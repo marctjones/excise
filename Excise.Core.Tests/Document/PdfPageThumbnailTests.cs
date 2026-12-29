@@ -30,9 +30,9 @@ public class PdfPageThumbnailTests
 
         var thumb = doc.GetPage(1).ThumbnailStream;
         thumb.Should().NotBeNull();
-        thumb!.GetInt("Width").Should().Be(32);
-        thumb.GetInt("Height").Should().Be(24);
-        thumb.GetNameOrNull("ColorSpace").Should().Be("DeviceGray");
+        thumb!.GetDirectInt("Width").Should().Be(32);
+        thumb.GetDirectInt("Height").Should().Be(24);
+        thumb.GetDirectNameOrNull("ColorSpace").Should().Be("DeviceGray");
         thumb.DecodedData.Should().Equal(Encoding.ASCII.GetBytes(ThumbnailPixelData));
     }
 
@@ -47,8 +47,8 @@ public class PdfPageThumbnailTests
 
         var thumb = reopened.GetPage(1).ThumbnailStream;
         thumb.Should().NotBeNull();
-        thumb!.GetInt("Width").Should().Be(32);
-        thumb.GetInt("Height").Should().Be(24);
+        thumb!.GetDirectInt("Width").Should().Be(32);
+        thumb.GetDirectInt("Height").Should().Be(24);
         thumb.DecodedData.Should().Equal(Encoding.ASCII.GetBytes(ThumbnailPixelData));
     }
 

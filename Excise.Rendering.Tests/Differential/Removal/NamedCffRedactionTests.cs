@@ -91,8 +91,8 @@ public sealed class NamedCffRedactionTests : IDisposable
             foreach (var (_, font) in doc.GetPage(n).GetFonts())
                 if (font.GetOptional("FontDescriptor") is { } d && doc.Resolve(d) is PdfDictionary descriptor
                     && descriptor.GetOptional("FontFile3") is { } f && doc.Resolve(f) is PdfStream program
-                    && program.GetNameOrNull("Subtype") == "Type1C")
-                    streams[descriptor.GetNameOrNull("FontName")!] = program;
+                    && program.GetDirectNameOrNull("Subtype") == "Type1C")
+                    streams[descriptor.GetDirectNameOrNull("FontName")!] = program;
         return streams;
     }
 

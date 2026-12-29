@@ -235,7 +235,7 @@ internal static class XfdfFormat
         if (Numbers(Attribute(element, "start")) is { Length: 2 } start && Numbers(Attribute(element, "end")) is { Length: 2 } end)
             annotation["L"] = Array([.. start, .. end]);
         var (head, tail) = (Attribute(element, "head"), Attribute(element, "tail"));
-        if (annotation.GetNameOrNull("Subtype") == "FreeText")
+        if (annotation.GetDirectNameOrNull("Subtype") == "FreeText")
         {
             if (head != null)
                 annotation["LE"] = PdfName.FromText(head);

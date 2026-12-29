@@ -41,7 +41,7 @@ internal static class SeedExtractor
             try
             {
                 var obj = doc.GetObject(number);
-                if (obj is PdfStream image && image.GetNameOrNull("Subtype") == "Image")
+                if (obj is PdfStream image && image.GetDirectNameOrNull("Subtype") == "Image")
                 {
                     if (Image(doc, image) is var (target, seed)) Write(target, seed, 64 * 1024);
                     return;

@@ -224,7 +224,7 @@ public class PdfPageTests
         page.Rotation = 0;
 
         // See #1981: an explicit zero is necessary when rotation is inherited.
-        page.Dictionary.GetInt("Rotate").Should().Be(0);
+        page.Dictionary.GetDirectInt("Rotate").Should().Be(0);
     }
 
     [Fact]
@@ -936,7 +936,7 @@ public class PdfPageTests
         var font = page.GetFont("F1");
 
         font.Should().NotBeNull();
-        font!.GetName("BaseFont").Should().Be("Helvetica");
+        font!.GetDirectName("BaseFont").Should().Be("Helvetica");
     }
 
     [Fact]
@@ -1073,6 +1073,6 @@ public class PdfPageTests
         var name = page.AddFont(Excise.Core.Graphics.PdfFont.Helvetica(10));
 
         name.Should().NotBe("F1");
-        page.GetFonts().Select(f => f.Item2.GetNameOrNull("BaseFont")).Should().BeEquivalentTo("Own", "Helvetica");
+        page.GetFonts().Select(f => f.Item2.GetDirectNameOrNull("BaseFont")).Should().BeEquivalentTo("Own", "Helvetica");
     }
 }

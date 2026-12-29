@@ -550,7 +550,7 @@ public static class PdfDocumentOptimizer
         if (IsPlumbingOrMetadata(stream) || stream.ContainsKey("F"))
             return false;
 
-        switch (stream.GetNameOrNull("Subtype"))
+        switch (stream.GetDirectNameOrNull("Subtype"))
         {
             case "Image":
                 return true;
@@ -612,7 +612,7 @@ public static class PdfDocumentOptimizer
             // A Flate image, or Flate with a predictor, is already stored the
             // way its producer chose; re-encoding without the predictor can
             // only compete, and decoding every image costs memory for little.
-            if (stream.GetNameOrNull("Subtype") == "Image" || stream.ContainsKey("DecodeParms"))
+            if (stream.GetDirectNameOrNull("Subtype") == "Image" || stream.ContainsKey("DecodeParms"))
                 return false;
         }
 
@@ -642,7 +642,7 @@ public static class PdfDocumentOptimizer
     // ── Shared helpers ──────────────────────────────────────────────────────
 
     private static bool IsPlumbingOrMetadata(PdfStream stream)
-        => stream.GetNameOrNull("Type") is "ObjStm" or "XRef" or "Metadata";
+        => stream.GetDirectNameOrNull("Type") is "ObjStm" or "XRef" or "Metadata";
 
     private static PdfObject? TryGetObject(PdfDocument document, int objectNumber)
     {

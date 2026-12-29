@@ -148,7 +148,7 @@ public class AnnotationAuthoringWorkflowTests : IDisposable
         freeText.Contents.Should().Be("Review this box");
         freeText.HasAppearance.Should().BeTrue(
             "the workflow surface must produce the baked /AP /N appearance (#626)");
-        freeText.RawDictionary.GetStringOrNull("DA").Should().Contain("/Helv 14 Tf");
+        freeText.RawDictionary.GetDirectStringOrNull("DA").Should().Contain("/Helv 14 Tf");
     }
 
     [Fact]

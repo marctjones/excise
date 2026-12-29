@@ -106,7 +106,7 @@ public class LayerSettingsTests
         nested.Count.Should().Be(2);
         Names(result, config.GetOptional("Locked")).Should().Equal("B");
         var rule = (PdfDictionary)result.Resolve(((PdfArray)result.Resolve(config.GetOptional("AS")!))[0]);
-        rule.GetNameOrNull("Event").Should().Be("Print");
+        rule.GetDirectNameOrNull("Event").Should().Be("Print");
         Names(result, rule.GetOptional("OCGs")).Should().Equal("A", "B");
     }
 
@@ -146,14 +146,14 @@ public class LayerSettingsTests
         (PdfDictionary)document.Resolve(document.Catalog.GetOptional("OCProperties")!);
 
     private static IEnumerable<string> Names(PdfDocument document, PdfObject? groups) =>
-        ((PdfArray)document.Resolve(groups!)).Select(group => ((PdfDictionary)document.Resolve(group)).GetStringOrNull("Name")!);
+        ((PdfArray)document.Resolve(groups!)).Select(group => ((PdfDictionary)document.Resolve(group)).GetDirectStringOrNull("Name")!);
 
     private static List<(string, bool)> Visible(PdfDocument document, int page)
     {
         var resources = (PdfDictionary)document.Resolve(document.GetPage(page + 1).Dictionary.GetOptional("Resources")!);
         var properties = (PdfDictionary)document.Resolve(resources.GetOptional("Properties")!);
         return properties.Select(entry => (
-            ((PdfDictionary)document.Resolve(entry.Value)).GetStringOrNull("Name")!,
+            ((PdfDictionary)document.Resolve(entry.Value)).GetDirectStringOrNull("Name")!,
             OptionalContentVisibility.IsVisibleByDefault(document, entry.Value))).ToList();
     }
 }

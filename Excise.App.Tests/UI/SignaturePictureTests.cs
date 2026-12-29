@@ -94,8 +94,8 @@ public sealed class SignaturePictureTests : IDisposable
             ((PdfDictionary)vm.PdfCoreDocument.Resolve(placed.RawDictionary.GetOptional("AP")!)).GetOptional("N")!);
         var bbox = (PdfArray)appearance["BBox"];
         var sideways = rotation is 90 or 270;
-        bbox.GetNumber(2).Should().BeApproximately(sideways ? rect.Height : rect.Width, 0.001);
-        bbox.GetNumber(3).Should().BeApproximately(sideways ? rect.Width : rect.Height, 0.001);
+        bbox.GetDirectNumber(2).Should().BeApproximately(sideways ? rect.Height : rect.Width, 0.001);
+        bbox.GetDirectNumber(3).Should().BeApproximately(sideways ? rect.Width : rect.Height, 0.001);
         _store.Usual(initials: false)!.LastWidth.Should().BeGreaterThan(0);
 
         await vm.UndoCommand.Execute();
@@ -146,23 +146,23 @@ public sealed class SignaturePictureTests : IDisposable
         vm.Placing.Finish();
         var placed = SignatureOn(vm)!;
         var before = placed.Rect.Normalize();
-        var flags = placed.RawDictionary.GetInt("F", 0);
+        var flags = placed.RawDictionary.GetDirectInt("F", 0);
 
         vm.ContextMenuPageNumber = 1;
         vm.ContextMenuAnnotation = placed;
         vm.ContextMenuAnnotationIsSignature.Should().BeTrue();
         await vm.MoveContextSignatureCommand.Execute();
         vm.Placement!.ContentRect!.Value.Left.Should().BeApproximately(before.Left, 0.01);
-        (SignatureOn(vm)!.RawDictionary.GetInt("F", 0) & (int)PdfAnnotationFlags.Hidden).Should().NotBe(0, "the frame shows it");
+        (SignatureOn(vm)!.RawDictionary.GetDirectInt("F", 0) & (int)PdfAnnotationFlags.Hidden).Should().NotBe(0, "the frame shows it");
         vm.Placing.Cancel();
-        SignatureOn(vm)!.RawDictionary.GetInt("F", 0).Should().Be(flags);
+        SignatureOn(vm)!.RawDictionary.GetDirectInt("F", 0).Should().Be(flags);
         SignatureOn(vm)!.Rect.Normalize().Should().Be(before);
 
         await vm.MoveContextSignatureCommand.Execute();
         vm.Placement!.Nudge(25, 0);
         vm.Placing.Finish();
         var moved = SignatureOn(vm)!;
-        moved.RawDictionary.GetInt("F", 0).Should().Be(flags);
+        moved.RawDictionary.GetDirectInt("F", 0).Should().Be(flags);
         moved.Rect.Normalize().Left.Should().BeApproximately(before.Left + 25, 0.01);
 
         await vm.UndoCommand.Execute();
@@ -216,7 +216,7 @@ public sealed class SignaturePictureTests : IDisposable
         using var copy = PdfDocument.Open(output);
         var page = copy.GetPage(1);
         page.GetAnnotations().Should().ContainSingle("the other stamp stays")
-            .Which.RawDictionary.GetStringOrNull("Subj").Should().NotBe(PdfSignaturePictures.Subject);
+            .Which.RawDictionary.GetDirectStringOrNull("Subj").Should().NotBe(PdfSignaturePictures.Subject);
         page.Text.Should().Contain("A page to sign");
 
         using var shown = Draw(vm.PdfCoreDocument);

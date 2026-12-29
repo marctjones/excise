@@ -76,7 +76,7 @@ public class Jbig2GlobalsResolutionTests
     {
         using var reopened = PdfDocument.Open(saved);
         var globals = reopened.GetPage(1).GetXObject("Im1").Should().BeOfType<PdfStream>().Subject
-            .GetDictionary("DecodeParms").GetOptional("JBIG2Globals");
+            .GetDirectDictionary("DecodeParms").GetOptional("JBIG2Globals");
         globals.Should().BeOfType<PdfStream>().Subject.EncodedData.Should().Equal(1, 2, 3, 4, 5, 6, 7, 8);
     }
 

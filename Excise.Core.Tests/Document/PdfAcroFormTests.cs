@@ -259,7 +259,7 @@ public class PdfAcroFormTests
         var nameField = form!.Fields.First(f => f.PartialName == "Name");
 
         nameField.RawDictionary.Should().NotBeNull();
-        nameField.RawDictionary.GetStringOrNull("T").Should().Be("Name");
+        nameField.RawDictionary.GetDirectStringOrNull("T").Should().Be("Name");
     }
 
     // ─── choice fields with options ─────────────────────────────────────────

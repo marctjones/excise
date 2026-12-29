@@ -25,7 +25,7 @@ public sealed class AdversarialRedactionRegressionTests
             var name = op.GetName(0);
             if (!string.IsNullOrEmpty(name)
                 && page.GetXObject(name!) is Excise.Core.Primitives.PdfStream s
-                && s.GetNameOrNull("Subtype") == "Image")
+                && s.GetDirectNameOrNull("Subtype") == "Image")
                 n++;
         }
         return n;
@@ -141,7 +141,7 @@ public sealed class AdversarialRedactionRegressionTests
             .ToArray();
         var hasFlateReplacement = imageNames.Any(name =>
             page.GetXObject(name!) is Excise.Core.Primitives.PdfStream image &&
-            image.GetNameOrNull("Subtype") == "Image" && image.GetNameOrNull("Filter") == "FlateDecode");
+            image.GetDirectNameOrNull("Subtype") == "Image" && image.GetDirectNameOrNull("Filter") == "FlateDecode");
         hasFlateReplacement.Should().BeTrue(
             "the saved page must reference the fresh Flate image, not the original JBIG2 bytes");
     }

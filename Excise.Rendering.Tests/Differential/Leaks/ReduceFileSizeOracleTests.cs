@@ -114,7 +114,7 @@ public sealed class ReduceFileSizeOracleTests : IDisposable
         using (var reopened = PdfDocument.Open(reduced))
         {
             var image = (Excise.Core.Primitives.PdfStream)reopened.GetPage(1).GetXObject("Im1")!;
-            image.GetInt("Width").Should().Be(300);
+            image.GetDirectInt("Width").Should().Be(300);
             image.Filters.Should().Equal("DCTDecode");
         }
 

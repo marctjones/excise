@@ -342,7 +342,7 @@ internal sealed class MarkFitter
     }
 
     private static string BaseFontOf(PdfPage page, Letter letter) =>
-        FontsNamed(page, letter.FontName).Select(f => f.GetNameOrNull("BaseFont")).FirstOrDefault(n => !string.IsNullOrEmpty(n))
+        FontsNamed(page, letter.FontName).Select(f => f.ResolveName(page.Document, "BaseFont")).FirstOrDefault(n => !string.IsNullOrEmpty(n))
         ?? letter.FontName;
 
     /// <summary>The fonts a page calls <paramref name="name"/>: its own, then those of the forms drawn on it.</summary>
@@ -360,7 +360,7 @@ internal sealed class MarkFitter
                 yield return font;
             if (depth == 0 || resources.ResolveDictionary(document, "XObject") is not { } objects) yield break;
             foreach (var entry in objects)
-                if (document.Resolve(entry.Value) is PdfStream form && form.GetNameOrNull("Subtype") == "Form"
+                if (document.Resolve(entry.Value) is PdfStream form && form.ResolveName(document, "Subtype") == "Form"
                     && form.ResolveDictionary(document, "Resources") is { } nested)
                     foreach (var inner in In(nested, depth - 1)) yield return inner;
         }

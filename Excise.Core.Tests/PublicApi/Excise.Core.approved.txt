@@ -600,8 +600,13 @@ namespace Excise.Core.Document
     public static class PdfDictionaryResolveExtensions
     {
         public static Excise.Core.Primitives.PdfArray? ResolveArray(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument doc, string key) { }
+        public static bool ResolveBool(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument? doc, string key, bool defaultValue = false) { }
         public static Excise.Core.Primitives.PdfDictionary? ResolveDictionary(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument doc, string key) { }
+        public static int ResolveInt(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument? doc, string key, int defaultValue) { }
+        public static string? ResolveName(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument? doc, string key) { }
+        public static double ResolveNumber(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument? doc, string key, double defaultValue) { }
         public static Excise.Core.Primitives.PdfStream? ResolveStream(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument doc, string key) { }
+        public static string? ResolveString(this Excise.Core.Primitives.PdfDictionary dict, Excise.Core.Document.PdfDocument? doc, string key) { }
     }
     public class PdfDocument : System.IDisposable
     {
@@ -1444,11 +1449,11 @@ namespace Excise.Core.Primitives
         public void CopyTo(Excise.Core.Primitives.PdfObject[] array, int arrayIndex) { }
         public T Get<T>(int index)
             where T : Excise.Core.Primitives.PdfObject { }
+        public int GetDirectInt(int index) { }
+        public string GetDirectName(int index) { }
+        public double GetDirectNumber(int index) { }
+        public string GetDirectString(int index) { }
         public System.Collections.Generic.IEnumerator<Excise.Core.Primitives.PdfObject> GetEnumerator() { }
-        public int GetInt(int index) { }
-        public string GetName(int index) { }
-        public double GetNumber(int index) { }
-        public string GetString(int index) { }
         public int IndexOf(Excise.Core.Primitives.PdfObject item) { }
         public void Insert(int index, Excise.Core.Primitives.PdfObject item) { }
         public bool Remove(Excise.Core.Primitives.PdfObject item) { }
@@ -1491,23 +1496,23 @@ namespace Excise.Core.Primitives
         public bool ContainsKey(string key) { }
         public T Get<T>(string key)
             where T : Excise.Core.Primitives.PdfObject { }
-        public Excise.Core.Primitives.PdfArray GetArray(string key) { }
-        public bool GetBool(string key, bool defaultValue = false) { }
-        public Excise.Core.Primitives.PdfDictionary GetDictionary(string key) { }
+        public Excise.Core.Primitives.PdfArray GetDirectArray(string key) { }
         public Excise.Core.Primitives.PdfArray? GetDirectArrayOrNull(string key) { }
+        public bool GetDirectBool(string key, bool defaultValue = false) { }
+        public Excise.Core.Primitives.PdfDictionary GetDirectDictionary(string key) { }
         public Excise.Core.Primitives.PdfDictionary? GetDirectDictionaryOrNull(string key) { }
+        public int GetDirectInt(string key) { }
+        public int GetDirectInt(string key, int defaultValue) { }
+        public string GetDirectName(string key) { }
+        public string? GetDirectNameOrNull(string key) { }
+        public double GetDirectNumber(string key) { }
+        public double GetDirectNumber(string key, double defaultValue) { }
+        public string GetDirectString(string key) { }
+        public string? GetDirectStringOrNull(string key) { }
         public System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<Excise.Core.Primitives.PdfName, Excise.Core.Primitives.PdfObject>> GetEnumerator() { }
-        public int GetInt(string key) { }
-        public int GetInt(string key, int defaultValue) { }
-        public string GetName(string key) { }
-        public string? GetNameOrNull(string key) { }
-        public double GetNumber(string key) { }
-        public double GetNumber(string key, double defaultValue) { }
         public Excise.Core.Primitives.PdfObject? GetOptional(string key) { }
         public Excise.Core.Primitives.PdfReference GetReference(string key) { }
         public Excise.Core.Primitives.PdfReference? GetReferenceOrNull(string key) { }
-        public string GetString(string key) { }
-        public string? GetStringOrNull(string key) { }
         public bool Remove(Excise.Core.Primitives.PdfName key) { }
         public bool Remove(string key) { }
         public void Set(string key, Excise.Core.Primitives.PdfObject value) { }
@@ -1519,8 +1524,8 @@ namespace Excise.Core.Primitives
         public override string ToString() { }
         public T? TryGet<T>(string key)
             where T : Excise.Core.Primitives.PdfObject { }
-        public bool TryGetArray(string key, out Excise.Core.Primitives.PdfArray value) { }
-        public bool TryGetString(string key, out string value) { }
+        public bool TryGetDirectArray(string key, out Excise.Core.Primitives.PdfArray value) { }
+        public bool TryGetDirectString(string key, out string value) { }
         public bool TryGetValue(Excise.Core.Primitives.PdfName key, out Excise.Core.Primitives.PdfObject value) { }
         public bool TryGetValue(string key, out Excise.Core.Primitives.PdfObject value) { }
     }

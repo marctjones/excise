@@ -97,7 +97,7 @@ public sealed class PdfDocumentOptimizerTests : IDisposable
 
         result.ImagesDownsampled.Should().Be(0);
         using var reopened = PdfDocument.Open(optimized);
-        ImageNamed(reopened, "Im1").GetInt("Width").Should().Be(600);
+        ImageNamed(reopened, "Im1").GetDirectInt("Width").Should().Be(600);
     }
 
     [Fact]
@@ -159,8 +159,8 @@ public sealed class PdfDocumentOptimizerTests : IDisposable
         result.ImagesSkipped.Should().BeEmpty();
         using var reopened = PdfDocument.Open(optimized);
         var image = ImageNamed(reopened, "Im1");
-        image.GetInt("Width").Should().Be(150);
-        image.GetInt("Height").Should().Be(150);
+        image.GetDirectInt("Width").Should().Be(150);
+        image.GetDirectInt("Height").Should().Be(150);
         image.Filters.Should().Equal("FlateDecode");
         image.ContainsKey("DecodeParms").Should().BeFalse();
         Inflate(image.EncodedData).Length.Should().Be(150 * 150 * 3,
@@ -178,7 +178,7 @@ public sealed class PdfDocumentOptimizerTests : IDisposable
 
         result.ImagesDownsampled.Should().Be(1);
         using var reopened = PdfDocument.Open(optimized);
-        ImageNamed(reopened, "Im1").GetInt("Width").Should().Be(450);
+        ImageNamed(reopened, "Im1").GetDirectInt("Width").Should().Be(450);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public sealed class PdfDocumentOptimizerTests : IDisposable
 
         result.ImagesDownsampled.Should().Be(0);
         using var reopened = PdfDocument.Open(optimized);
-        ImageNamed(reopened, "Im1").GetInt("Width").Should().Be(600);
+        ImageNamed(reopened, "Im1").GetDirectInt("Width").Should().Be(600);
     }
 
     [Fact]
@@ -221,7 +221,7 @@ public sealed class PdfDocumentOptimizerTests : IDisposable
         result.ImagesSkipped.Should().ContainKey("has a transparency mask")
             .WhoseValue.Should().Be(1);
         using var reopened = PdfDocument.Open(optimized);
-        ImageNamed(reopened, "Im1").GetInt("Width").Should().Be(600);
+        ImageNamed(reopened, "Im1").GetDirectInt("Width").Should().Be(600);
     }
 
     [Fact]
@@ -237,7 +237,7 @@ public sealed class PdfDocumentOptimizerTests : IDisposable
         using var reopened = PdfDocument.Open(optimized);
         var image = ImageNamed(reopened, "Im1");
         image.Filters.Should().Equal("DCTDecode");
-        image.GetInt("Width").Should().Be(96);
+        image.GetDirectInt("Width").Should().Be(96);
     }
 
     // ── Save, encryption, signatures ──────────────────────────────────────

@@ -36,7 +36,7 @@ internal sealed class LzwFilterDecoder : AliasedFilterDecoder
         // use LZW at all (PDF/A forbids it), so this is not a corpus-wide win.
         // It matters for older scanned real-world documents, which is exactly
         // the material this tool is pointed at.
-        int earlyChange = context.DecodeParms?.GetInt("EarlyChange", 1) ?? 1;
+        int earlyChange = context.DecodeParms?.GetDirectInt("EarlyChange", 1) ?? 1;
         if (earlyChange is not (0 or 1))
             earlyChange = 1;
 

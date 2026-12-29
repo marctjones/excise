@@ -146,7 +146,7 @@ public class MetadataScrubTests
         doc.ScrubMetadata();
 
         doc.Info.Should().NotBeNull("the dictionary is emptied in place, not dropped, to preserve xref structure");
-        doc.Info!.GetStringOrNull("CaseName").Should().BeNull(
+        doc.Info!.GetDirectStringOrNull("CaseName").Should().BeNull(
             "a custom Info key is document-level metadata and a real carrier (#1583)");
         doc.Info!.Count.Should().Be(0, "every key goes, not just the §14.3.3 Table 349 set");
     }

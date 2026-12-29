@@ -78,20 +78,20 @@ public class PdfDocumentCreateNewRoundTripTests
     {
         var rootRef = document.Trailer.GetReference("Root");
         document.GetObject(rootRef).Should().BeSameAs(document.Catalog);
-        document.Catalog.GetNameOrNull("Type").Should().Be("Catalog");
+        document.Catalog.GetDirectNameOrNull("Type").Should().Be("Catalog");
 
         var pages = document.Resolve(document.Catalog.GetOptional("Pages")!)
             .Should().BeOfType<PdfDictionary>().Subject;
-        pages.GetNameOrNull("Type").Should().Be("Pages");
+        pages.GetDirectNameOrNull("Type").Should().Be("Pages");
         var kids = document.Resolve(pages.GetOptional("Kids")!)
             .Should().BeOfType<PdfArray>().Subject;
         kids.Count.Should().Be(document.PageCount);
-        pages.GetInt("Count", -1).Should().Be(document.PageCount);
+        pages.GetDirectInt("Count", -1).Should().Be(document.PageCount);
 
         var inUse = document.SnapshotInUseObjectNumbers();
         inUse.Should().Contain(rootRef.ObjectNum);
         inUse.Should().Contain(document.Catalog.GetReference("Pages").ObjectNum);
-        document.Trailer.GetInt("Size", -1).Should().Be(inUse.Max() + 1,
+        document.Trailer.GetDirectInt("Size", -1).Should().Be(inUse.Max() + 1,
             "/Size is one more than the highest object number in the file (ISO 32000-2 Table 15)");
     }
 }

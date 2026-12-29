@@ -84,7 +84,7 @@ public class MetadataAndFieldOptionsTests
         // assertion too proves both paths agree, not that the typed one
         // replaced a check that was wrong.
         field.Tooltip.Should().Be("Your full name");
-        field.RawDictionary.GetStringOrNull("TU").Should().Be("Your full name");
+        field.RawDictionary.GetDirectStringOrNull("TU").Should().Be("Your full name");
     }
 
     [Fact]
@@ -137,8 +137,8 @@ public class MetadataAndFieldOptionsTests
         var aa = re.Resolve(d.GetOptional("AA")!) as PdfDictionary;
         aa.Should().NotBeNull();
         var fmt = re.Resolve(aa!.GetOptional("F")!) as PdfDictionary;
-        fmt!.GetStringOrNull("JS").Should().Contain("AFDate_FormatEx");
-        fmt.GetStringOrNull("JS").Should().Contain("yyyy-mm-dd");
+        fmt!.GetDirectStringOrNull("JS").Should().Contain("AFDate_FormatEx");
+        fmt.GetDirectStringOrNull("JS").Should().Contain("yyyy-mm-dd");
     }
 
     [Fact]
@@ -151,8 +151,8 @@ public class MetadataAndFieldOptionsTests
 
         using var re = RoundTrip(doc);
         var form = re.GetAcroForm()!;
-        form.FindField("agree")!.RawDictionary.GetStringOrNull("TU").Should().Be("Accept terms");
-        form.FindField("tier")!.RawDictionary.GetStringOrNull("TU").Should().Be("Pick a tier");
+        form.FindField("agree")!.RawDictionary.GetDirectStringOrNull("TU").Should().Be("Accept terms");
+        form.FindField("tier")!.RawDictionary.GetDirectStringOrNull("TU").Should().Be("Pick a tier");
     }
 
     [Fact]
@@ -162,6 +162,6 @@ public class MetadataAndFieldOptionsTests
         doc.SetTabOrder(1, AcroFormAuthoring.TabOrder.Structure);
 
         using var re = RoundTrip(doc);
-        re.GetPage(1).Dictionary.GetNameOrNull("Tabs").Should().Be("S");
+        re.GetPage(1).Dictionary.GetDirectNameOrNull("Tabs").Should().Be("S");
     }
 }
