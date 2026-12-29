@@ -137,6 +137,9 @@ public sealed record RecoveredFinding
     /// <summary>Ranked, best first. Empty unless Confidence is Candidate.</summary>
     public required IReadOnlyList<string> Candidates { get; init; }
 
+    /// <summary>Those of <see cref="Candidates"/> that the caller's own list named.</summary>
+    internal IReadOnlyList<string> ListedCandidates { get; init; } = [];
+
     /// <summary>
     /// log2 of the admissible set for a candidate finding: how much uncertainty is
     /// LEFT, so 0 bits means one candidate fits. Zero for certain findings, where

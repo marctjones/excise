@@ -248,7 +248,7 @@ public class UnredactCommandTests
         UnredactCommandOutput.Write(outcome, json: false, human, humanError);
         humanError.ToString().Should().BeEmpty();
         human.ToString().Should().Contain(
-            "QUANTIFICATION — 1 finding(s), 1 RECOVERED: 1 text present, 0 width-residue gap(s) leaking 0 bits total.");
+            "QUANTIFICATION — 1 finding(s), 1 RECOVERED: 1 text present, 0 width-residue gap(s) with 0 bits left open.");
         human.ToString().Should().Contain(
             "page 1 (12.3,45.6) [black filled rectangle]: \"SECRET\"");
     }
@@ -399,9 +399,9 @@ public class UnredactCommandTests
 
             var (exit, output) = Run(dst, "--mode", "residue", "--dictionary", dict);
             exit.Should().Be(4, "residue-only recovery -> exit 4; output: {0}", output);
-            output.Should().Contain("RECOVERED \"SECRETWORD\"",
+            output.Should().Contain("only \"SECRETWORD\" fits",
                 "the width gap admits exactly one dictionary word — excise recovers what it redacted");
-            output.Should().Contain("1 RECOVERED", "the quantification headline counts the recovery");
+            output.Should().Contain("0 RECOVERED", "a word that fits a gap is a guess, also when it is the only one");
         }
         finally { File.Delete(src); File.Delete(dst); File.Delete(dict); }
     }
@@ -439,7 +439,7 @@ public class UnredactCommandTests
             // Layout-preserving output leaks the width -> recoverable (exit 4).
             var (layoutExit, layoutOut) = Run(layout, "--mode", "residue", "--dictionary", dict);
             layoutExit.Should().Be(4, "a width-preserving redaction leaves the width; residue recovers it; output: {0}", layoutOut);
-            layoutOut.Should().Contain("RECOVERED \"SECRETWORD\"");
+            layoutOut.Should().Contain("only \"SECRETWORD\" fits");
 
             // Width-closed output leaks nothing -> clean (exit 0).
             var (wcExit, wcOut) = Run(wc, "--mode", "residue", "--dictionary", dict);
@@ -451,7 +451,7 @@ public class UnredactCommandTests
             // for a layout that does not move, stated by the help and docs.
             var (defExit, defOut) = Run(def, "--mode", "residue", "--dictionary", dict);
             defExit.Should().Be(4, "the default keeps the width; residue recovers it; output: {0}", defOut);
-            defOut.Should().Contain("RECOVERED \"SECRETWORD\"");
+            defOut.Should().Contain("only \"SECRETWORD\" fits");
 
             // --fixed-marker keeps one marker's room (2 em), which the residue
             // channel still finds as a gap — but it is the same for every word,

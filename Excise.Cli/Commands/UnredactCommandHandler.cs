@@ -29,10 +29,12 @@ internal static class UnredactCommandHandler
             return UnredactCommandOutcome.Failure(2, "--fail-on must be any, text, constrained, or present");
 
         if (mode is UnredactMode.Residue or UnredactMode.Both &&
-            (input.DictionaryPath == null || !File.Exists(input.DictionaryPath)))
+            (input.DictionaryPath == null || !File.Exists(input.DictionaryPath)) && input.WordFiles is not { Count: > 0 })
         {
-            return UnredactCommandOutcome.Failure(2, "residue mode needs --dictionary <wordlist>");
+            return UnredactCommandOutcome.Failure(2, "residue mode needs --dictionary <wordlist> or --words-from <files>");
         }
+        if (input.WordFiles?.FirstOrDefault(path => !File.Exists(path) && !Directory.Exists(path)) is { } absent)
+            return UnredactCommandOutcome.Failure(2, $"--words-from: not found: {Path.GetFullPath(absent)}");
 
         try
         {
@@ -42,15 +44,16 @@ internal static class UnredactCommandHandler
             // known at the point the channel produces it and are guesswork
             // afterwards.
             var builder = new RecoveryReportBuilder();
+            var (words, notRead) = UnredactWordFiles.Read(input.WordFiles, input.FilePath, cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
             var present = new List<UnredactPresenceFinding>();
             var duplicates = new List<UnredactCertainFinding>();
             var certain = CollectCertain(
-                input, mode, builder, present, duplicates, cancellationToken);
+                input, mode, builder, words, present, duplicates, cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
-            var residue = CollectResidue(input, mode, builder, cancellationToken);
+            var residue = CollectResidue(input, mode, builder, words, cancellationToken);
             DeclareUnrunChannels(input, mode, builder);
 
             var recoveryReport = builder.Build();
@@ -89,7 +92,8 @@ internal static class UnredactCommandHandler
                 present.Count > 0 ? present : null,
                 input.IncludeVisibleCarriers ? duplicates : null,
                 limitations.Count > 0 ? limitations : null,
-                RecoveryFindingClassifier.RedactedTermsInMetadata(recoveryReport));
+                RecoveryFindingClassifier.RedactedTermsInMetadata(recoveryReport),
+                notRead.Count > 0 ? notRead : null);
             // The exit code reads EVERY channel, not just the two lists: a
             // model-only channel (a prior revision, an XFA value) is a recovery
             // and must not exit 0. See ExitCodeFor.
@@ -112,6 +116,7 @@ internal static class UnredactCommandHandler
         UnredactCommandInput input,
         UnredactMode mode,
         RecoveryReportBuilder builder,
+        CandidateWords words,
         List<UnredactPresenceFinding> present,
         List<UnredactCertainFinding> duplicates,
         CancellationToken cancellationToken)
@@ -140,9 +145,7 @@ internal static class UnredactCommandHandler
         // reason, never silently absent.
         RecoveryScanner.ScanInto(
             document, builder, cancellationToken, dictionary, pdfBytes,
-            input.IncludeDeferred
-                ? RecoveryScanOptions.IncludingDeferred
-                : RecoveryScanOptions.Default);
+            new RecoveryScanOptions(input.IncludeDeferred) { Words = words, UseOwnWords = true });
 
         foreach (var hit in HiddenTextDetector.ScanForAudit(document))
         {
@@ -290,6 +293,7 @@ internal static class UnredactCommandHandler
         UnredactCommandInput input,
         UnredactMode mode,
         RecoveryReportBuilder builder,
+        CandidateWords words,
         CancellationToken cancellationToken)
     {
         var findings = new List<UnredactResidueFinding>();
@@ -298,11 +302,8 @@ internal static class UnredactCommandHandler
 
         builder.ChannelRan(RecoveryScanner.Channels.Residue);
 
-        var dictionary = File.ReadAllLines(input.DictionaryPath!)
-            .Select(word => word.Trim())
-            .Where(word => word.Length > 0)
-            .Distinct()
-            .ToList();
+        var listed = LoadDictionary(input.DictionaryPath) ?? [];
+        var dictionary = listed.Concat(words.Words.Select(word => word.Text)).Distinct(StringComparer.Ordinal).ToList();
         var recoveries = ResidueRecoveryEngine.Recover(
             input.FilePath,
             dictionary,
@@ -342,7 +343,8 @@ internal static class UnredactCommandHandler
                     $"width residue ({recovery.Gap.Kind})",
                     recovery.CandidatesFit.Take(20).ToArray(),
                     recovery.ResidualEntropyBits,
-                    new RecoveryLocation(recovery.Gap.Page, gapRect, "residue gap")),
+                    new RecoveryLocation(recovery.Gap.Page, gapRect, "residue gap"))
+                    with { ListedCandidates = recovery.CandidatesFit.Intersect(listed, StringComparer.Ordinal).ToArray() },
                 gapRect);
         }
 
@@ -515,7 +517,6 @@ internal static class UnredactCommandHandler
         UnredactRecoveryModel recovery)
     {
         var leaks = residue.Where(finding => finding.Status != "no-box").ToList();
-        var uniqueRecoveries = leaks.Count(finding => finding.CandidatesFit == 1);
 
         // Channels that report ONLY into the model. The legacy lists already
         // hold hidden-text and carrier findings, so counting those again would
@@ -563,7 +564,8 @@ internal static class UnredactCommandHandler
             gradedCertain.Count + modelCertain,
             leaks.Count,
             residueBitsTotal,
-            gradedCertain.Count + uniqueRecoveries + modelCertain,
+            // A width gives candidates. Even a single word that fits is a guess, so no gap counts as recovered.
+            gradedCertain.Count + modelCertain,
             corroboration);
     }
 

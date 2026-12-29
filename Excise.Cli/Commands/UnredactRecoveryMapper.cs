@@ -32,8 +32,11 @@ internal static class UnredactRecoveryMapper
                         fit.WidthPt, fit.WidthBasis,
                         fit.MinCharacters, fit.MaxCharacters, fit.PatternClasses,
                         fit.Candidates.Take(10).Select(c => c.Text).ToList(),
-                        fit.Candidates.Count, fit.CandidatesConsidered,
-                        fit.BitsLeaked, fit.Confidence, fit.MetricNote)
+                        fit.CandidatesFit, fit.CandidatesConsidered,
+                        fit.BitsLeaked, fit.Confidence, fit.MetricNote,
+                        fit.Candidates.Take(10).Select(c => new UnredactCandidateSource(
+                            c.Text, c.Word?.Sources ?? [], c.Word?.SourceCount ?? 0)).ToList(),
+                        fit.CandidatesNotMeasured, fit.MissingLetters)
                     : null));
             linked.AddRange(summary.Findings.Select(Finding));
         }

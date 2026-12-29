@@ -205,8 +205,8 @@ public static class RecoveryFindingClassifier
         || RedactedTermsInMetadata(report).Count > 0;
 
     /// <summary>
-    /// The words that fit a mark and still stand in the metadata. Empty without a word list: a word guessed from broken
-    /// text often comes from the metadata itself.
+    /// The words of the caller's own list that fit a mark and still stand in the metadata. Empty without a list. Words
+    /// that Excise collected don't count: among thousands of them some fit any mark, and a title is made of such words.
     /// </summary>
     internal static IReadOnlyList<string> RedactedTermsInMetadata(RecoveryReport report)
     {
@@ -217,8 +217,8 @@ public static class RecoveryFindingClassifier
         if (metadata.Count == 0)
             return [];
 
-        return report.Marks.SelectMany(m => m.Fit?.Candidates ?? []).Select(c => c.Text)
-            .Concat(report.AllFindings.Where(f => f.Channel != RecoveryScanner.Channels.BrokenText).SelectMany(f => f.Candidates))
+        return report.Marks.SelectMany(m => m.Fit?.ListedWordsThatFit ?? [])
+            .Concat(report.AllFindings.SelectMany(f => f.ListedCandidates))
             .Distinct(StringComparer.Ordinal)
             .Where(word => metadata.Any(text => TermMatch.Holds(text, [word], MatchRules.Default.AsWholeWord())))
             .ToList();
