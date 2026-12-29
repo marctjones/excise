@@ -108,7 +108,7 @@ internal sealed class RedactionAuditRow
         var guesses = GuessesFor(summary);
         return new RedactionAuditRow
         {
-            Title = RedactionAuditWords.Kind(summary.Mark.Kind),
+            Title = summary.Label is { } label ? $"{RedactionAuditWords.Kind(summary.Mark.Kind)} {Clean(label)}" : RedactionAuditWords.Kind(summary.Mark.Kind),
             PageNumber = summary.Mark.PageNumber,
             Area = PdfPageRect.FromContentPoints(summary.Mark.PageNumber, summary.Mark.Rect),
             Outcome = summary.Outcome,

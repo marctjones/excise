@@ -32,6 +32,7 @@ public sealed class RecoveryReportBuilder
 {
     private readonly List<RedactionMark> _marks = new();
     private readonly List<(RecoveredFinding Finding, PdfRectangle? Hint)> _findings = new();
+    private readonly List<(int PageNumber, PdfRectangle Area, string Text)> _labels = new();
     private readonly List<string> _channelsRun = new();
     private readonly Dictionary<string, RedactionFitAnalyzer.FitReport> _fits =
         new(StringComparer.Ordinal);
@@ -66,6 +67,9 @@ public sealed class RecoveryReportBuilder
         _findings.Add((finding, markHint));
         return this;
     }
+
+    /// <summary>Record a label printed on a redaction, such as "(b)(6)". It is shown with its mark and is no finding (#3011).</summary>
+    internal void AddLabel(int pageNumber, PdfRectangle area, string text) => _labels.Add((pageNumber, area, text));
 
     /// <summary>
     /// #1589 — attach a width-budget analysis to a mark. Only meaningful for a
@@ -136,12 +140,19 @@ public sealed class RecoveryReportBuilder
                 var fit = outcome is MarkRecoveryOutcome.Recovered or MarkRecoveryOutcome.PartiallyRecovered
                     ? null
                     : _fits.GetValueOrDefault(m.Id);
-                return new MarkSummary(m, outcome, findings, fit);
+                return new MarkSummary(m, outcome, findings, fit) { Label = LabelOn(m) };
             })
             .ToList();
 
         return new RecoveryReport(summaries, unlinked, documentLevel,
             _channelsRun, _channelsSkipped);
+    }
+
+    private string? LabelOn(RedactionMark mark)
+    {
+        var texts = _labels.Where(label => label.PageNumber == mark.PageNumber && OverlapFraction(label.Area, mark.Rect) >= LinkOverlapFraction)
+            .Select(label => string.Join(' ', label.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))).Distinct().ToList();
+        return texts.Count == 0 ? null : string.Join(", ", texts);
     }
 
     private void SynthesiseMarksFromHints(List<RedactionMark> marks)

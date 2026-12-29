@@ -257,7 +257,8 @@ public static class RecoveryScanner
     {
         builder.ChannelRan(Channels.HiddenText);
         var hits = new List<HiddenTextRecord>();
-        foreach (var hit in HiddenTextDetector.ScanForAudit(document, beforePage))
+        var labels = new List<HiddenTextRecord>();
+        foreach (var hit in HiddenTextDetector.ScanForAudit(document, beforePage, labels))
         {
             cancellationToken.ThrowIfCancellationRequested();
             hits.Add(hit);
@@ -269,6 +270,7 @@ public static class RecoveryScanner
                 // hint keeps the link exact instead of re-deriving it.
                 hit.ObstructionBox);
         }
+        foreach (var label in labels) builder.AddLabel(label.PageNumber, label.BoundingBox, label.Text);
         return hits;
     }
 
@@ -319,6 +321,11 @@ public static class RecoveryScanner
                      document, marks, reason => builder.ChannelSkipped(Channels.MarkRegion + " (partial)", reason), beforePage))
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (hit.IsLabel)
+            {
+                builder.AddLabel(hit.PageNumber, hit.Rect, hit.Text);
+                continue;
+            }
             builder.AddFinding(RecoveredFinding.Certain(
                 Channels.MarkRegion, hit.Kind, hit.Text,
                 new RecoveryLocation(hit.PageNumber, hit.Rect, "glyph boxes inside the mark")));

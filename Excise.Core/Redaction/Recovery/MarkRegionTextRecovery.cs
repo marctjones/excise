@@ -42,8 +42,9 @@ internal static class MarkRegionTextRecovery
     private const double EdgeTolerancePt = 0.5;
 
     /// <param name="MarkId">The mark this text was found inside.</param>
+    /// <param name="IsLabel">A label on the box, such as "(b)(6)", and no text that was left behind (#3011).</param>
     public readonly record struct MarkRegionText(
-        int PageNumber, string MarkId, string Kind, string Text, PdfRectangle Rect);
+        int PageNumber, string MarkId, string Kind, string Text, PdfRectangle Rect, bool IsLabel);
 
     /// <summary>
     /// Text inside each annotation-derived mark in <paramref name="marks"/>.
@@ -92,7 +93,9 @@ internal static class MarkRegionTextRecovery
                             ordered.Min(l => l.GlyphRectangle.Left),
                             ordered.Min(l => l.GlyphRectangle.Bottom),
                             ordered.Max(l => l.GlyphRectangle.Right),
-                            ordered.Max(l => l.GlyphRectangle.Top))));
+                            ordered.Max(l => l.GlyphRectangle.Top)),
+                        // An unapplied /Redact annotation has nothing printed on it yet, so what is in it is the page's text.
+                        IsLabel: mark.Kind != RedactionMarkKind.RedactAnnotation && RedactionLabel.Is(text)));
                 }
             }
         }

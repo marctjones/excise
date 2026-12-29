@@ -194,6 +194,10 @@ mark by chance. In the JSON output this is the channel `broken-text`.
 box is about as large as the text and nothing was written on it since. White backgrounds, table cells
 and corrected lines aren't reported. `excise audit` uses the same rule.
 
+**Labels.** A label printed on a redaction to say why it is there, such as `(b)(6)`,
+`5 U.S.C. § 552(b)(7)(C)` or `REDACTED`, is shown with its mark and isn't a finding. Other readable
+text on a box still is.
+
 **Bookmarks.** A bookmark often repeats a heading or the start of a paragraph. When it has words
 where the page has a mark, and agrees with the page beside that mark, the report lists those words
 as read, and the status is **3**. Other bookmarks aren't listed. In the JSON output this is the

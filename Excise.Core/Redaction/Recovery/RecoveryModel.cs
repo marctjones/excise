@@ -249,6 +249,8 @@ public sealed record MarkSummary(
     IReadOnlyList<RecoveredFinding> Findings,
     RedactionFitAnalyzer.FitReport? Fit = null)
 {
+    /// <summary>What is printed on the mark to say why it is there, such as "(b)(6)" (#3011). It is no text that was left behind.</summary>
+    public string? Label { get; init; }
 }
 
 /// <summary>

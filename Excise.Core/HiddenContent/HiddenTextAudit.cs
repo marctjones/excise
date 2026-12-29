@@ -1,4 +1,5 @@
 using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 using Excise.Core.Redaction.Recovery;
 
 namespace Excise.Core.HiddenContent;
@@ -79,10 +80,15 @@ internal static class HiddenTextAudit
         return boxes;
     }
 
-    /// <summary>Whether readable text was drawn on the box after it.</summary>
-    private static bool IsWrittenOn(PageShape box, List<PageContentWalk.Glyph> glyphs) =>
-        glyphs.Exists(glyph => glyph.State == PageContentWalk.GlyphState.Visible && glyph.DrawnBeforeOrder > box.Order
-            && !string.IsNullOrWhiteSpace(glyph.Text) && PageContentWalk.IsCovered(glyph.Cell, box));
+    /// <summary>Whether readable text other than a label, such as "(b)(6)", was drawn on the box after it.</summary>
+    private static bool IsWrittenOn(PageShape box, List<PageContentWalk.Glyph> glyphs)
+    {
+        var text = string.Concat(glyphs
+            .Where(glyph => glyph.State == PageContentWalk.GlyphState.Visible && glyph.DrawnBeforeOrder > box.Order
+                && PageContentWalk.IsCovered(glyph.Cell, box))
+            .Select(glyph => glyph.Text));
+        return !string.IsNullOrWhiteSpace(text) && !RedactionLabel.Is(text);
+    }
 
     /// <summary>Readable text on a dark box about its own size: a redaction that only drew the box under the text.</summary>
     private static void CollectFailedRedactions(PageContentWalk walk)
@@ -104,7 +110,9 @@ internal static class HiddenTextAudit
             }
             current.Add(glyph);
         }
-        walk.FailedRedactions.AddRange(runs.Where(run => run.FitsTheBox).Select(run => run.Hit));
+        var byKind = runs.ToLookup(run => RedactionLabel.Is(run.Hit.Text));
+        walk.Labels.AddRange(byKind[true].Select(run => run.Hit));
+        walk.FailedRedactions.AddRange(byKind[false].Where(run => run.FitsTheBox).Select(run => run.Hit));
     }
 
     /// <summary>The dark shape a readable letter stands on, in another colour than its own; null without one.</summary>

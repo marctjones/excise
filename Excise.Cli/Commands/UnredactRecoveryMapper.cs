@@ -38,7 +38,8 @@ internal static class UnredactRecoveryMapper
                             c.Text, c.Word?.Sources ?? [], c.Word?.SourceCount ?? 0)).ToList(),
                         fit.CandidatesNotMeasured, fit.MissingLetters)
                     : null,
-                GuessesOf(summary, Math.Max(guessesShown, 10))));
+                GuessesOf(summary, Math.Max(guessesShown, 10)),
+                summary.Label));
             linked.AddRange(summary.Findings.Where(f => f.MarkId == summary.Mark.Id).Select(Finding));
         }
 

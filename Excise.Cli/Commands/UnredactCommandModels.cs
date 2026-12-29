@@ -158,7 +158,9 @@ internal sealed record UnredactMarkSummary(
     int Findings,
     int CertainFindings,
     UnredactMarkFit? Fit = null,
-    UnredactMarkGuesses? Guesses = null);
+    UnredactMarkGuesses? Guesses = null,
+    /// <summary>What is printed on the mark to say why it is there, such as "(b)(6)" (#3011).</summary>
+    string? Label = null);
 
 /// <summary>Words that could have stood under a mark. None of them was read from the file.</summary>
 /// <param name="Fitting">How many words fit; the list has the first of them.</param>

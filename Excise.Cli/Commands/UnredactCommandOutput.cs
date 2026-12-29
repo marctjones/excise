@@ -404,7 +404,8 @@ internal static class UnredactCommandOutput
                 };
                 output.WriteLine(
                     $"    {symbol} {mark.Id} page {mark.Page} [{mark.Kind}] " +
-                    $"({mark.Rect[0]},{mark.Rect[1]})-({mark.Rect[2]},{mark.Rect[3]}): {mark.Outcome}" +
+                    $"({mark.Rect[0]},{mark.Rect[1]})-({mark.Rect[2]},{mark.Rect[3]})" +
+                    (mark.Label is { } label ? $" labeled \"{label}\"" : "") + $": {mark.Outcome}" +
                     (mark.Findings > 0 ? $" — {mark.Findings} finding(s), {mark.CertainFindings} certain" : ""));
                 writeDetails(mark);
             }
