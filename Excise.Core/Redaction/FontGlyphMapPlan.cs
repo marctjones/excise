@@ -17,7 +17,7 @@ internal static class FontGlyphMapPlan
         Dictionary<FontGlyphInfo, string> refused,
         Dictionary<PdfStream, byte[]> cidToGidEdits,
         Dictionary<PdfDictionary, (HashSet<string> Names, FontGlyphType3Drawings.Cut Drawings)> charProcEdits,
-        Dictionary<FontGlyphInfo, (PdfDictionary Owner, string Key, PdfArray Value)> widthEdits,
+        Dictionary<FontGlyphInfo, FontWidthEdit> widthEdits,
         Dictionary<PdfDictionary, PdfArray> differencesEdits)
     {
         // #2167: a /CIDToGIDMap stream lists the CIDs the font draws.
@@ -44,7 +44,7 @@ internal static class FontGlyphMapPlan
         foreach (var plan in plans.Where(p => !refused.ContainsKey(p)))
         {
             var edit = plan.IsCid ? FontGlyphWidthEditor.EditW(document, plan) : FontGlyphWidthEditor.EditWidths(document, plan);
-            if (edit != null) widthEdits[plan] = edit.Value;
+            if (edit != null) widthEdits[plan] = edit;
         }
 
         // #2167: a Type1 or Type3 font's /Differences names the removed glyphs too.

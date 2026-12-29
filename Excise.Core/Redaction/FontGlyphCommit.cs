@@ -75,7 +75,12 @@ internal static class FontGlyphCommit
             {
                 // An object read from an object stream carries no number and is
                 // never evicted; a numbered one is re-registered.
-                w.Owner.Set(w.Key, w.Value);
+                w.Owner.Set(plan.IsCid ? "W" : "Widths", w.Widths);
+                if (w.FirstChar is { } first)
+                {
+                    w.Owner.SetInt("FirstChar", first);
+                    w.Owner.SetInt("LastChar", first + w.Widths.Count - 1);
+                }
                 if (ReferenceEquals(w.Owner, plan.Font)) document.ReplaceIndirectObject((int)plan.Key, plan.Font);
                 else FontGlyphSupport.Register(document, w.Owner);
                 if (!w.Owner.IsIndirect && plan.CidFont != null && ReferenceEquals(w.Owner, plan.CidFont))

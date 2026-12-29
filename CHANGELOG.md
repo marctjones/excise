@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Fonts after a redaction look as if the removed letters had never been in them**: the lists of widths and characters are written again in one plain form.
+
 ## [3.51.0] - 2026-12-29
 
 ### Added

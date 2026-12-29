@@ -16,7 +16,7 @@ internal sealed class FontGlyphCarrierPlan
     internal required Dictionary<FontGlyphInfo, string> Refused { get; init; }
     internal required Dictionary<PdfStream, byte[]> ProgramEdits { get; init; }
     internal required Dictionary<PdfStream, byte[]> ToUnicodeEdits { get; init; }
-    internal required Dictionary<FontGlyphInfo, (PdfDictionary Owner, string Key, PdfArray Value)> WidthEdits { get; init; }
+    internal required Dictionary<FontGlyphInfo, FontWidthEdit> WidthEdits { get; init; }
     internal required Dictionary<PdfStream, Type1GlyphEditor.Edit> Type1Edits { get; init; }
     internal required Dictionary<PdfStream, List<(PdfStream CidSet, byte[] Data)>> CidSetEdits { get; init; }
     internal required Dictionary<PdfStream, byte[]> CidToGidEdits { get; init; }
@@ -43,7 +43,7 @@ internal sealed class FontGlyphCarrierPlan
 
         var programEdits = new Dictionary<PdfStream, byte[]>(ReferenceEqualityComparer.Instance);
         var toUnicodeEdits = new Dictionary<PdfStream, byte[]>(ReferenceEqualityComparer.Instance);
-        var widthEdits = new Dictionary<FontGlyphInfo, (PdfDictionary Owner, string Key, PdfArray Value)>();
+        var widthEdits = new Dictionary<FontGlyphInfo, FontWidthEdit>();
         var type1Edits = new Dictionary<PdfStream, Type1GlyphEditor.Edit>(ReferenceEqualityComparer.Instance);
         var cidSetEdits = new Dictionary<PdfStream, List<(PdfStream CidSet, byte[] Data)>>(ReferenceEqualityComparer.Instance);
         var cidToGidEdits = new Dictionary<PdfStream, byte[]>(ReferenceEqualityComparer.Instance);
