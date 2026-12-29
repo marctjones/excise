@@ -36,10 +36,8 @@ internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveH
     {
         SearchText = string.Empty;
         // #1562: ClearSearch (not SearchMatches.Clear()) so the per-page match
-        // index is emptied too, and drop the current page's highlight rects —
-        // nothing else clears them when the page index is already 0.
+        // index is emptied too.
         Search.ClearSearch();
-        CurrentPageSearchHighlights.Clear();
         IsSearchVisible = false;
     }
 

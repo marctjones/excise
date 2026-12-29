@@ -76,7 +76,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Excise.Core.Text.WhitespaceMode.Smart;
     private RedactionPreferences _redactionPreferences = new();
     private PdfPageRect? _currentRedactionPageArea;
-    private ObservableCollection<PdfPageRect> _currentPageSearchHighlights = new();
     private string _operationStatus = string.Empty;
     private readonly DocumentViewportSession _viewportSession = new();
     internal ThumbnailSidebarSession _thumbnailSession;
@@ -674,7 +673,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         this.RaisePropertyChanged(nameof(CurrentPage));
         this.RaisePropertyChanged(nameof(CurrentPageFormFields));
         UpdateThumbnailSelection();
-        UpdateSearchHighlights(); // Update highlights when page changes (fixes #310)
         HiddenText.RefreshHiddenTextHighlights();
         TextSelection.Clear();
     }
@@ -1112,14 +1110,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     {
         get => Navigation.ViewportHeight;
         set => Navigation.ViewportHeight = value;
-    }
-
-    // Search highlight rectangles for current page. Stored in PDF content coordinates;
-    // PdfViewerControl converts them to viewer DIPs when drawing overlays.
-    public ObservableCollection<PdfPageRect> CurrentPageSearchHighlights
-    {
-        get => _currentPageSearchHighlights;
-        set => this.RaiseAndSetIfChanged(ref _currentPageSearchHighlights, value);
     }
 
     /// <summary>#2762: the open file holds Factur-X, ZUGFeRD or XRechnung invoice data.</summary>

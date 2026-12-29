@@ -75,13 +75,7 @@ internal sealed class MainWindowPreferences
     {
         _performanceSettings = settings;
         if (_window.Viewer is { } viewer)
-        {
-            viewer.ContinuousTileCacheByteBudget = settings.TileCacheBudgetBytes;
-            if (viewer.SharedTileBudget is { } shared)
-                shared.ByteBudget = settings.TileCacheBudgetBytes;
-            viewer.SinglePageCacheCapacity = settings.SinglePageCachedPages;
-            viewer.ContinuousRenderConcurrency = settings.RenderThreads;
-        }
+            ViewerConnection.ApplyPerformance(viewer, settings);
         CacheTrimPolicyChanged?.Invoke(CacheTrimPolicyFor(settings));
     }
 

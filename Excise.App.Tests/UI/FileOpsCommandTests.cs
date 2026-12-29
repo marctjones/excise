@@ -367,8 +367,6 @@ public class FileOpsCommandTests
         vm.SearchMatches = new System.Collections.ObjectModel.ObservableCollection<Excise.App.Models.SearchMatch>(
             [new Excise.App.Models.SearchMatch { PageIndex = 0, MatchedText = "x", Width = 5, Height = 5 }]);
         vm.MatchesByPageIndexForBenchmark.Should().NotBeEmpty();
-        vm.CurrentPageSearchHighlights.Add(
-            PdfPageRect.FromContentPoints(1, new PdfRectangle(0, 0, 5, 5)));
         vm.OperationStatus = "Indexing for search… 1/2";
         vm.IsFormAuthoringMode = true;
 
@@ -388,7 +386,7 @@ public class FileOpsCommandTests
         vm.SearchMatches.Should().BeEmpty();
         vm.MatchesByPageIndexForBenchmark.Should().BeEmpty(
             "a stale per-page index would re-highlight the old matches on the next document");
-        vm.CurrentPageSearchHighlights.Should().BeEmpty();
+        vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Should().BeEmpty();
         vm.HiddenTextHighlights.Should().BeEmpty();
         vm.OperationStatus.Should().BeEmpty();
         vm.IsFormAuthoringMode.Should().BeFalse();

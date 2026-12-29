@@ -90,22 +90,22 @@ public class SearchViewModelTests : IDisposable
             await Task.Delay(50);
 
         // After NavigateToSearchMatch the VM jumps to the page with the
-        // first match and UpdateSearchHighlights computes screenRects.
-        for (int i = 0; i < 20 && vm.CurrentPageSearchHighlights.Count == 0; i++)
+        // first match, and the viewer takes that page's highlights.
+        for (int i = 0; i < 20 && vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Count == 0; i++)
             await Task.Delay(50); // let the dispatcher post settle
 
         _out.WriteLine(
             $"After search: CurrentPageIndex={vm.CurrentPageIndex}, " +
-            $"highlights={vm.CurrentPageSearchHighlights.Count}");
+            $"highlights={vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Count}");
 
         vm.SearchMatches.Should().HaveCount(PageCount, "'Content' appears once per page");
-        vm.CurrentPageSearchHighlights.Should().NotBeEmpty(
+        vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Should().NotBeEmpty(
             "the current page should contain at least one highlight rectangle " +
             "after the VM auto-navigates to the first match");
 
         // Each highlight rect should be a positive-area box; otherwise the
         // overlay control draws nothing visible.
-        foreach (var r in vm.CurrentPageSearchHighlights)
+        foreach (var r in vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber))
         {
             r.Space.Should().Be(Excise.Core.Document.PdfCoordinateSpace.ContentPoints,
                 "search results should stay in PDF content coordinates until the viewer draws them");
@@ -245,13 +245,13 @@ public class SearchViewModelTests : IDisposable
         var deadline = DateTime.UtcNow.AddSeconds(20);
         while (DateTime.UtcNow < deadline && vm.SearchMatches.Count == 0)
             await Task.Delay(50);
-        for (int i = 0; i < 20 && vm.CurrentPageSearchHighlights.Count == 0; i++)
+        for (int i = 0; i < 20 && vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Count == 0; i++)
             await Task.Delay(50);
 
         var page = vm.PdfCoreDocument!.GetPage(vm.CurrentPageIndex + 1);
-        vm.CurrentPageSearchHighlights.Should().NotBeEmpty(
+        vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Should().NotBeEmpty(
             "'Secret' appears on every page of the document");
-        foreach (var r in vm.CurrentPageSearchHighlights)
+        foreach (var r in vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber))
         {
             r.Space.Should().Be(Excise.Core.Document.PdfCoordinateSpace.ContentPoints);
             r.X.Should().BeInRange(0, page.Width,

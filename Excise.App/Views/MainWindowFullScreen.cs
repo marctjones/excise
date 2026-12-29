@@ -38,11 +38,7 @@ internal sealed class MainWindowFullScreen
         if (e.PropertyName == nameof(MainWindowViewModel.ShownViewRotation))
         {
             // #2324: these are laid out once, where the page was; the viewer turns it in this same turn.
-            Dispatcher.UIThread.Post(() =>
-            {
-                _window.ViewerConnection.UpdateSearchHighlightsCanvas();
-                _window.ViewerConnection.UpdateRedactionOverlays();
-            });
+            Dispatcher.UIThread.Post(() => _window.ViewerConnection.UpdateRedactionOverlays());
         }
         if (e.PropertyName != nameof(MainWindowViewModel.IsFullScreen)
             || sender is not MainWindowViewModel viewModel || viewModel.IsFullScreen == _isFullScreen)

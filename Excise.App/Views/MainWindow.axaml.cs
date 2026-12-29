@@ -252,8 +252,6 @@ internal partial class MainWindow : Window
         toasts.ToastDismissed += OnToastDismissed;
         _sessionBinding.Remember(() => toasts.ToastDismissed -= OnToastDismissed);
 
-        _viewerConnection.Connect(viewModel);
-
         // #1563: Document ▸ Attachments moves keyboard focus into the pane.
         viewModel.AttachmentsPaneFocusRequested += OnAttachmentsPaneFocusRequested;
         _sessionBinding.Remember(() => viewModel.AttachmentsPaneFocusRequested -= OnAttachmentsPaneFocusRequested);
@@ -357,9 +355,6 @@ internal partial class MainWindow : Window
         e.Handled = true;
         (step > 0 ? tabs.SelectNextTabCommand : tabs.SelectPreviousTabCommand).Execute().Subscribe();
     }
-
-    /// <summary>#1650: the page filling the viewport, for "current page" commands.</summary>
-    internal int? MostVisibleViewerPage() => Viewer?.MostVisiblePage;
 
     /// <summary>
     /// #1584: the headless platform has no native-menu exporter, so the window
