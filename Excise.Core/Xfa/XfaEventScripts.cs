@@ -19,6 +19,9 @@ internal sealed record XfaEventRun(
     /// <summary>What a <c>change</c> script let through of the text typed (<see cref="XfaTyping"/>); null when all of it.</summary>
     public string? Left { get; init; }
 
+    /// <summary>What it changed about data that no field shows (#2633).</summary>
+    public IReadOnlyList<XfaRecordChange> Records { get; init; } = [];
+
     /// <summary>The rows it added and removed (#2920), in order.</summary>
     public IReadOnlyList<XfaRowChange> Rows { get; init; } = [];
 
@@ -27,8 +30,11 @@ internal sealed record XfaEventRun(
 
     public static XfaEventRun Failed(string why) => new([], [], why);
 
-    public bool ChangedAnything => Values.Count > 0 || State.Count > 0 || Left != null || Rows.Count > 0;
+    public bool ChangedAnything => Values.Count > 0 || State.Count > 0 || Left != null || Rows.Count > 0 || Records.Count > 0;
 }
+
+/// <summary>A data node a script wrote: its place under the record, its name there, and what it holds now. A null value is left as it is.</summary>
+internal sealed record XfaRecordChange(IReadOnlyList<int> Path, string Name, string? TypeName, string? Value);
 
 /// <summary>A value an event script set, and what the object held before.</summary>
 internal readonly record struct XfaValueChange(string Path, string? Old, string? New);
@@ -42,7 +48,7 @@ internal readonly record struct XfaValueChange(string Path, string? Old, string?
 /// <remarks>
 /// The same interpreters, limits and transaction as a calculation. Two things are stricter, because what these
 /// scripts write is stored as an answer and not worked out again: a root or property excise does not provide
-/// (<c>$host</c>, <c>$record</c>, <c>access</c>...) ends the script instead of reading as blank, and the
+/// (<c>$host</c>, <c>access</c>...) ends the script instead of reading as blank, and the
 /// caller undoes the script when a value it wrote has nowhere to be stored.
 /// </remarks>
 internal static class XfaEventScripts

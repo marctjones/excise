@@ -317,7 +317,7 @@ internal static class XfaWidgetWriter
         if (presence.Count == 0)
             return;
         var pairs = new PdfArray();
-        foreach (var (path, value) in presence.OrderBy(p => p.Key, StringComparer.Ordinal))
+        foreach (var (path, value) in presence.Where(p => XfaScriptState.IsSaved(p.Key)).OrderBy(p => p.Key, StringComparer.Ordinal))
         {
             pairs.Add(path);
             pairs.Add(value);

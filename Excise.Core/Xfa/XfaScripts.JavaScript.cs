@@ -23,10 +23,12 @@ internal static partial class XfaScripts
     /// Run one script. Its result is a value as <see cref="IJsObject"/> describes, null for none. Throws
     /// <see cref="FormCalcRuntimeException"/> when it did not finish; the caller undoes what it wrote.
     /// </summary>
-    private static object? RunJavaScript(ScriptModel model, ScriptNode node, string source, XfaScriptClock scripts)
+    private static object? RunJavaScript(ScriptModel model, ScriptNode node, string source, XfaScriptClock scripts) =>
+        RunJavaScript(model, model.Libraries.Program(source), new JavaScriptHost(model, node), scripts);
+
+    private static object? RunJavaScript(ScriptModel model, JsProgram program, IJsHost host, XfaScriptClock scripts)
     {
-        model.Running = node;
-        var outcome = JsEngine.Run(model.Libraries.Program(source), new JavaScriptHost(model, node), LimitsFor(scripts), scripts.Stop);
+        var outcome = JsEngine.Run(program, host, LimitsFor(scripts), scripts.Stop);
         scripts.Stop.ThrowIfCancellationRequested();
         model.CheckDeadline();
         return outcome.Status switch
@@ -54,7 +56,14 @@ internal static partial class XfaScripts
 
     private sealed class JavaScriptHost(ScriptModel model, ScriptNode context) : IJsHost
     {
-        public object? This => context;
+        public object? This
+        {
+            get
+            {
+                model.Running = context;
+                return context;
+            }
+        }
 
         public bool TryGetGlobal(string name, out object? value) => TryGet(context, name, out value);
 
@@ -109,6 +118,100 @@ internal static partial class XfaScripts
             Recalculated = true;
             return JsUndefined.Value;
         }
+
+        /// <summary>The names the form's scripts keep values under.</summary>
+        public IReadOnlySet<string> OwnNames => Libraries.OwnNames(Merged.Element.AncestorsAndSelf().Last());
+
+        /// <summary>
+        /// Run the scripts another object has for an event (#2633), as <c>execEvent</c> does: inside the script that
+        /// asks, so its limits, and its undo, hold for both. An event without a script does nothing.
+        /// </summary>
+        public object Start(ScriptNode node, string activity, bool fromFormula = false)
+        {
+            var element = node.Form!.Element;
+            var holders = (activity is "calculate" or "validate" ? element.ChildrenNamed(activity)
+                : element.ChildrenNamed("event").Where(e => e.AttrOr("activity", "") == activity && e.AttrOr("ref", "$") is "" or "$")).ToList();
+            if (holders.Exists(h => h.Child("submit") != null || h.Child("execute") != null || h.Child("signData") != null))
+                throw new FormCalcRuntimeException($"it starts {activity} on '{node.Name}', which sends the form or goes online. Excise never does.");
+            holders.RemoveAll(h => string.IsNullOrWhiteSpace(h.Child("script")?.Value));
+            if (holders.Count == 0)
+                return JsUndefined.Value;
+            var what = $"{activity} on '{node.Name}'";
+            if (holders.Count > 1 || ClientSource(holders[0].Child("script")) is not { } source)
+                throw new FormCalcRuntimeException($"it starts {what}, which excise doesn't run.");
+
+            // JavaScript in a formula that JavaScript started would not see what the first left in the form's variables.
+            if (source.JavaScript && _formulaInScript)
+                throw new FormCalcRuntimeException($"it starts {what} from a formula that JavaScript started, which excise doesn't do.");
+            if (++_started > new JsLimits().MaxScriptDepth)
+                throw new FormCalcRuntimeException($"the form's scripts start each other without end, the last one {what}.");
+
+            var (outer, running, inScript) = (_event, Running, _formulaInScript);
+            if (outer != null)
+                _event = new EventObject("", "") { Target = node, IsStarted = true };
+            if (source.JavaScript)
+                return new JsScriptCall(Libraries.Program(source.Text), new JavaScriptHost(this, node), what, Finished, Left);
+            try
+            {
+                _formulaInScript = !fromFormula;
+                CheckDeadline();
+                Finished(EvaluateFormula(source.Text, new Host(this, node, _event), Clock.Stop, CheckDeadline) switch
+                {
+                    double d => FormCalcValue.NumberToText(d),
+                    var text => text,
+                });
+                return JsUndefined.Value;
+            }
+            catch (FormCalcSyntaxException ex)
+            {
+                throw new FormCalcRuntimeException($"{what}: {ex.Message}");
+            }
+            catch (FormCalcRuntimeException ex)
+            {
+                throw new FormCalcRuntimeException($"{what}: {ex.Message}");
+            }
+            finally
+            {
+                Left();
+            }
+
+            void Finished(object? value)
+            {
+                if (activity == "calculate" && value is not (null or JsUndefined) && node.Form.Kind == XfaNodeKind.Field && !node.SetValue(value))
+                    throw new FormCalcRuntimeException($"what {what} works out is not a value the field can hold.");
+            }
+
+            void Left()
+            {
+                (_event, Running, _formulaInScript) = (outer, running, inScript);
+                _started--;
+            }
+        }
+
+        private int _started;
+        private bool _formulaInScript;
+
+        /// <summary><see cref="Start"/> for a formula, which runs any JavaScript on its own.</summary>
+        public void StartFromFormula(ScriptNode node, string activity)
+        {
+            if (Start(node, activity, fromFormula: true) is not JsScriptCall call)
+                return;
+            try
+            {
+                call.Finished!(RunJavaScript(this, call.Program, call.Host, Clock));
+            }
+            catch (FormCalcRuntimeException ex)
+            {
+                throw new FormCalcRuntimeException($"{call.What}: {ex.Message}");
+            }
+            finally
+            {
+                call.Left!();
+            }
+        }
+
+        /// <summary>The time all scripts share, for those that others start.</summary>
+        public required XfaScriptClock Clock { get; init; }
 
         /// <summary>The form's own functions and variables (#2878).</summary>
         public required XfaLibraries Libraries { get; set; }
@@ -271,7 +374,7 @@ internal static partial class XfaScripts
         });
 
         private JsPart? JsEvent => _event == null ? null : field ??= new JsPart("xfa.event",
-            name => name switch
+            name => _event.IsStarted ? (name == "target" ? _event.Target : null) : name switch
             {
                 "newText" or "fullText" => _event.Typing?.NewText ?? _event.ShownText,
                 "prevText" => _event.Typing?.Text ?? _event.PrevText,
@@ -568,7 +671,7 @@ internal static partial class XfaScripts
         public bool WriteUnshown(ScriptNode node, string property, object? value)
         {
             _unshown[(node, property)] = value;
-            _notes.Add("the form's JavaScript changes colors or tooltips that excise doesn't show");
+            _notes.Add("the form's JavaScript changes colors, tooltips or error messages that excise doesn't show");
             return true;
         }
 
@@ -633,8 +736,13 @@ internal static partial class XfaScripts
                 case "length" when IsChoiceList: return (double)Items.Count;
                 case "fontColor": return Color;
                 case "caption" or "value" or "font" or "assist" or "border": return Part(name);
-                default: return _model.ReadUnshown(this, name);
             }
+            // A section without a row, and what no script has set yet: undefined, as in Acrobat.
+            if (_model.HasSection(this, name))
+                return JsUndefined.Value;
+            if (XfaOwnValues.TryGet(Form.OwnValues, name, out var own))
+                return own ?? ScriptModel.JsNull;
+            return XfaOwnValues.IsOwnName(name) && _model.OwnNames.Contains(name) ? JsUndefined.Value : _model.ReadUnshown(this, name);
         }
 
         private bool IsChoiceList => Form is { Kind: XfaNodeKind.Field } && Template!.Child("ui")?.Child("choiceList") != null;
@@ -670,8 +778,9 @@ internal static partial class XfaScripts
                 "mandatory" when Form.Kind is XfaNodeKind.Field or XfaNodeKind.ExclGroup => value is string test
                     && XfaScriptState.IsNullTest(test) && _model.Change(this, Form.NullTestOverride == test, f => f.NullTestOverride = test),
                 "fontColor" when Form.Kind is XfaNodeKind.Field or XfaNodeKind.Draw => SetColor(value),
-                "fillColor" or "borderColor" => _model.WriteUnshown(this, name, value),
-                _ => false,
+                "fillColor" or "borderColor" or "formatMessage" or "validationMessage" or "mandatoryMessage" => _model.WriteUnshown(this, name, value),
+                _ => XfaOwnValues.IsOwnName(name) && XfaOwnValues.With(Form.OwnValues, name, value) is { } own
+                    && _model.Change(this, Form.OwnValues == own, f => f.OwnValues = own),
             };
             return written ? true : throw new FormCalcRuntimeException(
                 $"excise does not let scripts set '{name}' of '{Name}'{(value is string or double ? " to that" : "")}.");
@@ -720,6 +829,8 @@ internal static partial class XfaScripts
                 "boundItem" when IsChoiceList && args is [string shown, ..] =>
                     Items.Where(i => i.Display == shown).Select(i => i.Save).FirstOrDefault(shown),
                 "recalculate" when this == _model.FormRoot => _model.Recalculate(),
+                "execEvent" when Form != null && args is [string activity] => _model.Start(this, activity),
+                "execInitialize" or "execCalculate" when Form != null && args.Count == 0 => _model.Start(this, name[4..].ToLowerInvariant()),
                 _ => _model.ResolveCall(this, name, args),
             };
             if (result == null)
@@ -812,7 +923,7 @@ internal static partial class XfaScripts
         }
     }
 
-    /// <summary>The form's data: JavaScript reads it and never writes it.</summary>
+    /// <summary>The form's data: JavaScript reads it, and writes the values and types that are there (#2633).</summary>
     private sealed partial class RecordNode : IJsObject
     {
         bool IJsObject.TryGet(string name, out object? value)
@@ -822,7 +933,10 @@ internal static partial class XfaScripts
                 ? true : throw NotAvailable($"$record.{name}");
         }
 
-        bool IJsObject.TrySet(string name, object? value) => throw NotAvailable($"writing $record.{name}");
+        bool IJsObject.TrySet(string name, object? value) =>
+            name is "value" or "typeName" && value is null or string or double or bool && Children.All(c => c.Name != name)
+                && TrySetProperty(name, value switch { double d => JsEngine.NumberText(d), bool b => b ? "true" : "false", _ => value ?? "" })
+                ? true : throw NotAvailable($"writing $record.{name}");
 
         bool IJsObject.TryCall(string name, IReadOnlyList<object?> arguments, out object? result) =>
             throw NotAvailable($"$record.{name}()");

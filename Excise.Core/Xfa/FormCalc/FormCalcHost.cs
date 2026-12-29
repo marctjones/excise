@@ -32,6 +32,9 @@ internal interface IFcObject
         answer = null;
         return false;
     }
+
+    /// <summary>Run the object's own script for an event, as <c>execEvent</c> does (#2633). False when it can't have one.</summary>
+    bool TryStart(string activity) => false;
 }
 
 /// <summary>What the interpreter needs from its surroundings for one script.</summary>

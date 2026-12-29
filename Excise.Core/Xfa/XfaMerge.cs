@@ -59,6 +59,9 @@ internal sealed class XfaFormNode
     /// <inheritdoc cref="AccessOverride"/>
     public string? ToolTipOverride { get; set; }
 
+    /// <summary>What the form's JavaScript keeps on this instance under names of its own (<see cref="XfaOwnValues"/>).</summary>
+    public string? OwnValues { get; set; }
+
     /// <summary>
     /// A script that runs when the form opens set this value. It runs again in every layout, so a value a
     /// person gives the field afterwards has to be put back over it (<see cref="XfaScriptState.Filled"/>).

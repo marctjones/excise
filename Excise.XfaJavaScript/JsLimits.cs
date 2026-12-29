@@ -36,6 +36,9 @@ public sealed class JsLimits
     /// <summary>Most calls of the script's functions inside each other.</summary>
     public int MaxCallDepth { get; init; } = 200;
 
+    /// <summary>Most scripts that start each other inside one run (<see cref="JsScriptCall"/>).</summary>
+    public int MaxScriptDepth { get; init; } = 20;
+
     /// <summary>Longest run. Time inside one host call counts but cannot be interrupted.</summary>
     public TimeSpan TimeLimit { get; init; } = TimeSpan.FromSeconds(2);
 

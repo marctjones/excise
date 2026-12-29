@@ -28,7 +28,8 @@ public interface IJsObject
     /// <summary>
     /// Call a method, or the object itself when <paramref name="name"/> is empty. False when there is
     /// nothing to call; the script gets a TypeError. <c>valueOf</c> and <c>toString</c> are also asked for
-    /// when a script uses the object as a number or a string, and may be left out.
+    /// when a script uses the object as a number or a string, and may be left out. The result may be a
+    /// <see cref="JsScriptCall"/>; the script then gets <c>undefined</c>.
     /// </summary>
     bool TryCall(string name, IReadOnlyList<object?> arguments, out object? result);
 
@@ -42,6 +43,15 @@ public interface IJsObject
         return false;
     }
 }
+
+/// <summary>
+/// Another script of the form that a call sets off, given as the call's result: it runs at once, inside the script
+/// that called and within its limits. An error in it ends both.
+/// </summary>
+/// <param name="What">Which script it is, for the reason when it does not finish.</param>
+/// <param name="Finished">Gets the value of its last expression statement.</param>
+/// <param name="Left">Always called, finished or not.</param>
+public sealed record JsScriptCall(JsProgram Program, IJsHost Host, string What, Action<object?>? Finished = null, Action? Left = null);
 
 /// <summary>What the interpreter may ask of its surroundings for one script.</summary>
 public interface IJsHost

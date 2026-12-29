@@ -208,6 +208,8 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
         return host.TryGet(name, out _);
     }
 
+    public required Action<JsScriptCall> RunScript { get; init; }
+
     private const string MethodOwner = "method";
 
     private static JsThrownException NotAFunction(string name) =>
@@ -218,6 +220,11 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
         budget.HostUses++;
         var passed = args.Select(JsConvert.ToHost).ToList();
         if (!host.TryCall(name, passed, out result)) return false;
+        if (result is JsScriptCall script)
+        {
+            RunScript(script);
+            result = JsUndefined.Value;
+        }
         result = convert.FromHost(result);
         return true;
     }

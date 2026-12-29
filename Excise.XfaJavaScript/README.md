@@ -23,6 +23,8 @@ refuse the script before its first line. Inside one they stop it when it gets th
 real forms keep many functions together and use few.
 
 `JsLibrary` holds functions and variables that several scripts share. The host gives it as the value of a name.
+When a call to the host is to run another script of the form, the host answers with a `JsScriptCall`: that script runs in the same
+run, within the same limits, and its error ends both.
 Text and numbers left in its variables stay for the next script; a list or object a script changed does not.
 
 ## What the caller gets

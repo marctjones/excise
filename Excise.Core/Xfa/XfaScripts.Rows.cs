@@ -83,6 +83,9 @@ internal static partial class XfaScripts
                 ?? container.ChildrenNamed("subformSet").Select(set => Subform(set, name)).FirstOrDefault(s => s != null);
         }
 
+        /// <summary>The template has a subform of this name here, which now has no row.</summary>
+        public bool HasSection(ScriptNode scope, string name) => Named(scope, name).Count == 0 && Section(scope, name) != null;
+
         private static List<ScriptNode> Instances(ScriptNode parent, XElement element) =>
             [.. parent.Children.OfType<ScriptNode>().Where(c => ReferenceEquals(c.Form?.Element, element))];
 

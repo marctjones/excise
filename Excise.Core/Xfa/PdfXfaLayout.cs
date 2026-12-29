@@ -353,15 +353,15 @@ public static class PdfXfaLayout
     /// <summary>
     /// #2690: the form as it is now, merged and calculated but not laid out, for the event scripts of a fill
     /// to work on. Throws <see cref="XfaLayoutException"/> when it cannot be read within <paramref name="budget"/>.
-    /// <c>NewRow</c> makes one more instance of a subform of it.
+    /// <c>NewRow</c> makes one more instance of a subform of it, and <c>Data</c> is the record it was merged from.
     /// </summary>
-    internal static (XfaFormNode Form, Func<System.Xml.Linq.XElement, XfaFormNode> NewRow) MergeForEvents(PdfDocument document, XfaFillSession session, XfaBudget budget)
+    internal static (XfaFormNode Form, Func<System.Xml.Linq.XElement, XfaFormNode> NewRow, System.Xml.Linq.XElement? Data) MergeForEvents(PdfDocument document, XfaFillSession session, XfaBudget budget)
     {
         if (!XfaPackets.TryRead(document, out var packets, out var reason))
             throw new XfaLayoutException(reason);
         var (_, merge, form) = MergeAndCalculate(packets!, session.Options, session.Presence, session.Libraries, budget, new XfaReport(),
             new XfaPageCount(session.Copy?.PageCount ?? document.PageCount), lastResults: null);
-        return (form, merge.NewInstance);
+        return (form, merge.NewInstance, packets!.DataRoot);
     }
 
     private static (XfaTemplate Template, XfaMerge Merge, XfaFormNode Form) MergeAndCalculate(

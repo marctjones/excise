@@ -18,8 +18,11 @@ internal sealed class XfaLibraries
     /// <summary>What scripts wrote to the form's other variables (texts and numbers), by place; one that isn't here is as the form was made.</summary>
     private readonly Dictionary<string, string> _variables = new(StringComparer.Ordinal);
 
+    private readonly System.Runtime.CompilerServices.StrongBox<IReadOnlySet<string>?> _ownNames;
+
     public XfaLibraries()
     {
+        _ownNames = new();
         _libraries = new(StringComparer.Ordinal);
         _programs = new(StringComparer.Ordinal);
     }
@@ -30,6 +33,7 @@ internal sealed class XfaLibraries
         foreach (var (key, (source, library)) in other._libraries)
             _libraries.Add(key, (source, fresh ? library.Fresh() : library.Copy()));
         _programs = other._programs;
+        _ownNames = other._ownNames;
         if (!fresh)
             _variables = new(other._variables, StringComparer.Ordinal);
         HasOpened = other.HasOpened;
@@ -55,6 +59,9 @@ internal sealed class XfaLibraries
         else
             _variables[place] = value;
     }
+
+    /// <summary>The names of <see cref="XfaOwnValues.NamesSetIn"/>.</summary>
+    public IReadOnlySet<string> OwnNames(System.Xml.Linq.XElement template) => _ownNames.Value ??= XfaOwnValues.NamesSetIn(template);
 
     public JsProgram Program(string source) => _programs.GetOrAdd(source, static s => JsProgram.Read(s));
 

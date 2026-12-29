@@ -5,7 +5,7 @@ namespace Excise.XfaJavaScript;
 /// <summary>Runs one parsed script.</summary>
 internal sealed class JsInterpreter
 {
-    private readonly IJsHost? _host;
+    private IJsHost? _host;
     private readonly JsBudget _budget;
     private readonly JsConvert _convert;
     private readonly JsGlobals _globals;
@@ -15,6 +15,7 @@ internal sealed class JsInterpreter
     /// <summary>Null in a function that was not called on an object.</summary>
     private object? _this;
     private int _callDepth;
+    private int _scriptDepth;
     private object? _returned;
     private object? _last = JsUndefined.Value;
 
@@ -38,7 +39,7 @@ internal sealed class JsInterpreter
             return dates.Text(time);
         };
         _globals = new JsGlobals(_convert, budget, patterns, dates);
-        _members = new JsMembers(_convert, budget, _globals, patterns, dates) { Open = OpenLibrary };
+        _members = new JsMembers(_convert, budget, _globals, patterns, dates) { Open = OpenLibrary, RunScript = RunScript };
         _libraries = new JsLibraries(budget, _members.Changed);
     }
 
@@ -60,6 +61,37 @@ internal sealed class JsInterpreter
             _budget.CheckTime();
             return JsConvert.ToHost(_last);
         });
+    }
+
+    /// <summary>Run another script of the form inside this one. It has its own variables, and shares the libraries and limits.</summary>
+    private void RunScript(JsScriptCall call)
+    {
+        var host = _host;
+        try
+        {
+            if (call.Program.Script is not { } script) throw new JsRefuseException($"{call.What}: {call.Program.Reason}");
+            if (++_scriptDepth > _budget.Limits.MaxScriptDepth)
+                throw new JsRefuseException($"the form's scripts start each other without end, the last one {call.What}", JsLimit.Rounds);
+            _budget.Step();
+            _host = call.Host;
+            Inside(new JsScope(null), _convert.FromHost(call.Host.This), () =>
+            {
+                _last = JsUndefined.Value;
+                Declare(script);
+                ExecAll(script.Body);
+                call.Finished?.Invoke(JsConvert.ToHost(_last));
+            });
+            _scriptDepth--;
+        }
+        catch (JsThrownException ex)
+        {
+            throw new JsRefuseException($"{call.What}: {ex.Describe()}");
+        }
+        finally
+        {
+            _host = host;
+            call.Left?.Invoke();
+        }
     }
 
     /// <summary>Start a library and do nothing else.</summary>

@@ -7,7 +7,7 @@ namespace Excise.Core.Xfa;
 /// </summary>
 internal static class XfaScriptState
 {
-    private const string Access = "@access", NullTest = "@nullTest", TextColor = "@textColor", IsFilled = "@filled";
+    private const string Access = "@access", NullTest = "@nullTest", TextColor = "@textColor", IsFilled = "@filled", Own = "@own";
 
     /// <summary>
     /// The entry for a value a person or an event script gave a field that a script also sets when the form
@@ -41,6 +41,7 @@ internal static class XfaScriptState
         Add(Access, before.Access, now.AccessOverride);
         Add(NullTest, before.NullTest, now.NullTestOverride);
         Add(TextColor, before.TextColor, now.TextColorOverride);
+        Add(Own, before.OwnValues, now.OwnValues);
         return changes;
 
         void Add(string property, string? old, string? value)
@@ -61,6 +62,7 @@ internal static class XfaScriptState
             node.AccessOverride = state.GetValueOrDefault(path + Access, node.AccessOverride!);
             node.NullTestOverride = state.GetValueOrDefault(path + NullTest, node.NullTestOverride!);
             node.TextColorOverride = state.GetValueOrDefault(path + TextColor, node.TextColorOverride!);
+            node.OwnValues = state.GetValueOrDefault(path + Own, node.OwnValues!);
         }
     }
 
@@ -103,6 +105,9 @@ internal static class XfaScriptState
         return values;
     }
 
+    /// <summary>An entry that goes into the file. What scripts keep under names of their own does not: it can hold what was answered.</summary>
+    public static bool IsSaved(string key) => !key.EndsWith(Own, StringComparison.Ordinal);
+
     /// <summary>An entry read from a file, which may be anyone's: whether its value is one the property can have.</summary>
     public static bool IsValid(string key, string value)
     {
@@ -126,10 +131,10 @@ internal static class XfaScriptState
 
 /// <summary>What a script can change about one object of the form, to put it back when the script fails.</summary>
 internal readonly record struct XfaNodeState(
-    string? Value, System.Xml.Linq.XElement? Rich, string? Presence, string? TextColor, string? Access, string? NullTest, string? ToolTip)
+    string? Value, System.Xml.Linq.XElement? Rich, string? Presence, string? TextColor, string? Access, string? NullTest, string? ToolTip, string? OwnValues)
 {
     public static XfaNodeState Of(XfaFormNode node) => new(node.Value, node.RichValue, node.PresenceOverride,
-        node.TextColorOverride, node.AccessOverride, node.NullTestOverride, node.ToolTipOverride);
+        node.TextColorOverride, node.AccessOverride, node.NullTestOverride, node.ToolTipOverride, node.OwnValues);
 
     public void PutBack(XfaFormNode node)
     {
@@ -139,6 +144,7 @@ internal readonly record struct XfaNodeState(
         node.AccessOverride = Access;
         node.NullTestOverride = NullTest;
         node.ToolTipOverride = ToolTip;
+        node.OwnValues = OwnValues;
     }
 
     public void PutValueBack(XfaFormNode node)

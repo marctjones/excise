@@ -178,7 +178,7 @@ public class XfaEventScriptTests
 
     [Theory]
     [InlineData("B.rawValue = 1\n$host.messageBox(\"x\")")]
-    [InlineData("B.rawValue = $record.A")]
+    [InlineData("$record.missing = 1")]
     [InlineData("B.rawValue = 1\nC.access = \"open\"")]
     [InlineData("B.rawValue = C.mandatory")]
     [InlineData("B.rawValue = 1 / 0")]

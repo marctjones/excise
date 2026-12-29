@@ -385,7 +385,7 @@ internal static class XfaDynamicFill
         var limit = session.Options.TimeLimit < XfaEventScripts.TimeLimit ? session.Options.TimeLimit : XfaEventScripts.TimeLimit;
         var budget = new XfaBudget(limit, cancellationToken, session.Scripts);
         bool changed = false;
-        (XfaFormNode Form, Func<System.Xml.Linq.XElement, XfaFormNode> NewRow)? merged = null;
+        (XfaFormNode Form, Func<System.Xml.Linq.XElement, XfaFormNode> NewRow, System.Xml.Linq.XElement? Data)? merged = null;
         var moves = new List<IReadOnlyDictionary<string, string?>>();
         var typed = info.UiKind is "textEdit" or "numericEdit" or "dateTimeEdit" or "passwordEdit"
             ? (value ?? "").Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n') : null;
@@ -403,7 +403,7 @@ internal static class XfaDynamicFill
             {
                 merged ??= PdfXfaLayout.MergeForEvents(document, session, budget);
                 var run = XfaScripts.RunEvent(merged.Value.Form, session.Libraries, script, data, info.Value, budget, typed,
-                    pages: changed || info.UiKind != "button" ? null : document.PageCount, newRow: merged.Value.NewRow);
+                    pages: changed || info.UiKind != "button" ? null : document.PageCount, newRow: merged.Value.NewRow, data: merged.Value.Data);
                 if (run.Failure != null)
                     session.EventFailed(run.Failure);
                 if (!run.ChangedAnything)
@@ -493,6 +493,8 @@ internal static class XfaDynamicFill
     /// <summary>Store what one script wrote; null when all of it was, else why not (the caller puts the data back).</summary>
     private static string? Store(PdfDocument document, XfaFillSession session, XfaEventRun run, List<string> notes)
     {
+        if (run.Records.Count > 0 && XfaStaticDataSync.WriteRecords(document, run.Records, notes.Add) is { } unwritten)
+            return unwritten;
         foreach (var change in run.Rows)
         {
             if (XfaStaticDataSync.WriteInstances(document, change.Expressions, change.Add, notes.Add, byScript: true) is { } refusal)

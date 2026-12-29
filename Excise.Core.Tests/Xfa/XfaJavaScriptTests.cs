@@ -211,7 +211,7 @@ public class XfaJavaScriptTests
     [InlineData("var c = this.constructor.constructor('return 1')()")]
     [InlineData("eval('1')")]
     [InlineData("SOAP.connect('http://example.com')")]
-    [InlineData("B.madeUp = 1")]
+    [InlineData("B.nodes = 1")]
     [InlineData("var x = B.madeUp")]
     public void AnythingOutsideTheForm_EndsTheScript_WhichIsUndoneAndNamed(string source)
     {
