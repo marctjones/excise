@@ -891,6 +891,9 @@
   <data name="MarkAllForRedaction" xml:space="preserve">
     <value>Tout marquer à caviarder</value>
   </data>
+  <data name="ScanTextBesideItsPicture" xml:space="preserve">
+    <value>À la page {0}, le texte interrogeable ne se trouve pas là où la numérisation le montre. Des parties d'un mot caviardé peuvent rester visibles ; vérifiez la page avant de la partager.</value>
+  </data>
   <data name="MarkedCharactersStillOnPage_One" xml:space="preserve">
     <value>{0} caractère marqué est toujours à la page {1}</value>
   </data>

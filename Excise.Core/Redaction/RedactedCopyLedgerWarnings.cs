@@ -26,6 +26,10 @@ internal static class RedactedCopyLedgerWarnings
         foreach (var note in document.RedactionLedger.WidthNotes)
             work.Warnings.Add($"{RedactionNoteSummary.WidthNotePrefix}{note}.");
 
+        // A word of a scan whose ink could not be told apart from what is around it.
+        foreach (var row in document.RedactionLedger.UncertainScanRows())
+            work.Warnings.Add(row.RefusedReason!);
+
         // #2045: an annotation a redaction removed that the object graph still reaches.
         foreach (var row in document.RedactionLedger.AnnotationCutRefusals)
             work.Warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");

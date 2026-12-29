@@ -891,6 +891,9 @@
   <data name="MarkAllForRedaction" xml:space="preserve">
     <value>Marcar tudo para tarjar</value>
   </data>
+  <data name="ScanTextBesideItsPicture" xml:space="preserve">
+    <value>Na página {0}, o texto pesquisável não está onde a digitalização o mostra. Partes de uma palavra ocultada ainda podem estar visíveis; verifique a página antes de a partilhar.</value>
+  </data>
   <data name="MarkedCharactersStillOnPage_One" xml:space="preserve">
     <value>{0} caractere marcado ainda está na página {1}</value>
   </data>

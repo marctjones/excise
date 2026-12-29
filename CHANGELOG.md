@@ -26,6 +26,7 @@ semantic versioning.
   - **Scripts** that a program using the library keeps go whole.
   - For programs that use the library, `CarrierScrubPolicy.Default` now sets `RemoveWhole` for link addresses, internal names and scripts. `CarrierScrubPolicy.Uniform(CarrierScrubMode.Strip)` gives the old behavior, except for field names. `CarrierScrubResult.RemovedWhole` lists the places.
   - Sentences, such as bookmark titles, image descriptions, tooltips and comments, still lose only the word.
+- **Redacting a word on a scanned page goes by the picture as well as by the searchable text.** When the two don't match well, the report asks you to look at that page.
 - **PNG, BMP and GIF pictures are read by Excise's own code** (#2974) instead of Skia's, and look the same.
 - **Pictures copied to the clipboard are ready faster** (#2974), because Excise writes PNG files itself.
 

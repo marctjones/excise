@@ -52,6 +52,12 @@ internal sealed class PageAreaRedaction(
     /// <summary>#1905: those of the areas that are text selections, whose runs are words.</summary>
     public IReadOnlyList<PdfRectangle> TextRunAreas { get; init; } = [];
 
+    /// <summary>
+    /// The letters behind each image area when the areas are matched words: in a scan, the ink those letters stand
+    /// for goes, not only what lies in their boxes. A dragged area has none and is blanked as it was drawn.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<Letter>> AreaLetters { get; init; } = [];
+
     /// <summary>#1904: how far each area's marker moved with its re-anchored line, by the area's index.</summary>
     public IReadOnlyDictionary<int, (double Dx, double Dy)> MarkerShifts { get; private set; } =
         new Dictionary<int, (double Dx, double Dy)>();
@@ -93,12 +99,15 @@ internal sealed class PageAreaRedaction(
         _working = _content.Operators;
         var letters = page.Letters;
         // #1905: read before the glyph pass removes them.
-        var words = WordsWithDecorations(letters);
+        var runs = TextRunAreas.Count > 0 ? TextRunsIn(letters, GlyphArea.Of(TextRunAreas)) : [];
+        var words = TextRunAreas.Count > 0 ? runs.Select(RedactionBoxes.BoundingBoxOf).ToList()
+            : RemoveWordDecorations ? _imageAreas : [];
+        var pictureAreas = PictureAreas(runs, letters);
         var ledger = RemoveGlyphs(letters);
         var decorations = RemoveWordDecorationsAt(words);
         var drawings = RemoveDrawings();
         MoveDecorations(ledger);
-        var images = RemoveImages();
+        var images = RemoveImages(pictureAreas);
 
         _originals.AddRange(drawings.ReleaseResources(ref _working));
         page.SetContentStream(_content.With(_working));
@@ -213,26 +222,42 @@ internal sealed class PageAreaRedaction(
     }
 
     /// <summary>
-    /// The words whose decorations go too (#1753): the runs a text selection
-    /// covers (#1905), or the full extent of each matched word. None for a
-    /// dragged area, which is not a word.
+    /// #1905: the text each area covers, one run per line: the letters the
+    /// glyph step removes from it, spaces aside, as <c>RedactText</c> takes one
+    /// line of a match. The decorations sized to a run go too (#1753).
     /// </summary>
-    private IReadOnlyList<PdfRectangle> WordsWithDecorations(IReadOnlyList<Letter> letters) =>
-        TextRunAreas.Count > 0 ? TextRunsIn(letters, GlyphArea.Of(TextRunAreas))
-            : RemoveWordDecorations ? _imageAreas : [];
-
-    /// <summary>
-    /// #1905: the extent of the text each area covers, one rectangle per line:
-    /// the letters the glyph step removes from it, spaces aside, as
-    /// <c>RedactText</c> boxes one line of a match.
-    /// </summary>
-    private List<PdfRectangle> TextRunsIn(IReadOnlyList<Letter> letters, IReadOnlyList<GlyphArea> areas)
+    private List<List<Letter>> TextRunsIn(IReadOnlyList<Letter> letters, IReadOnlyList<GlyphArea> areas)
         => areas
             .SelectMany(area => TextSelectionEngine.GroupIntoLines(letters.Where(l =>
                 !string.IsNullOrWhiteSpace(l.Value) && Strategy.Selects(l, area))))
             .Where(line => line.Count > 0)
-            .Select(RedactionBoxes.BoundingBoxOf)
             .ToList();
+
+    /// <summary>
+    /// What the image step blanks: the areas, and for the words of a scan their ink. Read before anything is blanked
+    /// or removed, so one word is not judged by what another left.
+    /// </summary>
+    /// <param name="runs">The text of the areas that are selections.</param>
+    /// <param name="letters">The page's letters.</param>
+    private List<IReadOnlyList<PdfRectangle>> PictureAreas(List<List<Letter>> runs, IReadOnlyList<Letter> letters)
+    {
+        var areas = _imageAreas.Select(a => (IReadOnlyList<PdfRectangle>)[a]).ToList();
+        if (!_working.Any(op => ImageRedactor.ResolveImageStream(op, page) != null)) return areas;
+
+        var scanText = new ScanText(page);
+        for (var i = 0; i < AreaLetters.Count; i++)
+            if (InkOf(AreaLetters[i]) is { } ink) areas[i] = ink;
+        // A selection can be larger than its text, so it goes as well.
+        areas.AddRange(runs.Select(InkOf).OfType<IReadOnlyList<PdfRectangle>>());
+        return areas;
+
+        IReadOnlyList<PdfRectangle>? InkOf(IReadOnlyList<Letter> word)
+        {
+            if (!scanText.Contains(word) || ScanWordInk.Find(page, _working, word, letters) is not { } area) return null;
+            if (!area.IsCertain) page.Document.RedactionLedger.RecordUncertainScanWord(page.PageNumber);
+            return area.Parts;
+        }
+    }
 
     /// <returns>Where the text that stays was moved to, or null when none was.</returns>
     private WidthClosureLedger? RemoveGlyphs(IReadOnlyList<Letter> letters)
@@ -289,18 +314,13 @@ internal sealed class PageAreaRedaction(
     /// Image XObjects (#279, region-level #1195), by the image areas: the
     /// blackout covers a term's visible extent, not its thin centreline.
     /// </summary>
-    private ImageRedactionCounts RemoveImages()
+    private ImageRedactionCounts RemoveImages(List<IReadOnlyList<PdfRectangle>> areas)
     {
-        var counts = default(ImageRedactionCounts);
-        foreach (var area in _imageAreas)
-        {
-            var touched = new List<PdfStream>();
-            _working = ImageRedactor.ProcessOperations(
-                _working, page, area, Strategy, out var removed, out var regionEdited, touched);
-            counts += new ImageRedactionCounts(regionEdited, removed, touched);
-        }
+        var touched = new List<PdfStream>();
+        _working = ImageRedactor.ProcessOperations(
+            _working, page, areas, Strategy, out var removed, out var regionEdited, touched);
         ImageRedactor.PruneUnusedImageXObjects(page, _working);
-        return counts;
+        return new ImageRedactionCounts(regionEdited, removed, touched);
     }
 
     /// <summary>
