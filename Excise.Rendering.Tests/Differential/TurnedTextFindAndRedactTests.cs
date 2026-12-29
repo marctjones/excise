@@ -60,7 +60,7 @@ public class TurnedTextFindAndRedactTests
         {
             AssertReadersRead(input, TurnedLine, degrees);
             var glyphs = TermGlyphBoxes(pdf);
-            using (var before = MutoolReferenceRenderer.RenderPage(input, 1, Dpi))
+            using (var before = PdftocairoReferenceRenderer.RenderPage(input, 1, Dpi))
                 InkIn(before!, glyphs).Should().BeGreaterThan(0.05, "fixture sanity: the term is drawn");
 
             using (var doc = PdfDocument.Open(pdf))
@@ -89,7 +89,7 @@ public class TurnedTextFindAndRedactTests
                 doc.RedactText(Term, PixelOptions);
                 var output = WriteTemp(doc.SaveToBytes());
                 outputs.Add(output);
-                using var after = MutoolReferenceRenderer.RenderPage(output, 1, Dpi);
+                using var after = PdftocairoReferenceRenderer.RenderPage(output, 1, Dpi);
                 InkIn(after!, glyphs).Should().BeLessThan(0.001, "no ink is left inside the term's glyph quads");
             }
         }
@@ -183,7 +183,7 @@ public class TurnedTextFindAndRedactTests
                 doc.RedactText(Term, PixelOptions);
                 var output = WriteTemp(doc.SaveToBytes());
                 outputs.Add(output);
-                using var after = MutoolReferenceRenderer.RenderPage(output, 1, Dpi);
+                using var after = PdftocairoReferenceRenderer.RenderPage(output, 1, Dpi);
                 InkIn(after!, glyphs).Should().BeLessThan(0.001);
             }
         }
@@ -203,7 +203,9 @@ public class TurnedTextFindAndRedactTests
 
     private static void RequireOracles()
     {
-        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed [requires: tool:mutool]");
+        // Poppler draws the pages: one build of mutool 1.27.2 (conda-forge, with FreeType 2.15) draws text
+        // turned about 45 degrees as one huge black shape.
+        OracleTools.Require(PdftocairoReferenceRenderer.IsAvailable, "pdftocairo not installed [requires: tool:pdftocairo]");
         Excise.TestSupport.OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not installed [requires: tool:pdftotext]");
         OracleTools.Require(MutoolStextGeometry.IsAvailable, "mutool not installed [requires: tool:mutool]");
     }
