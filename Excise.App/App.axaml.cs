@@ -23,6 +23,13 @@ internal partial class App : Application
 
     /// <summary>Adds what the app needs from the system it runs on. Set by the program that starts it.</summary>
     internal Action<IServiceCollection>? AddSystemServices { get; init; }
+
+    /// <summary>
+    /// Called while the app starts with windows, before <c>Startup</c> is raised. Null in the app that
+    /// ships; a build for measuring sets it to drive the app (tools/Excise.PerfScenarios).
+    /// </summary>
+    internal Action<StartedApp>? WhenStarted { get; init; }
+
     private MetricsJsonlSink? _metricsSink;
 
     public override void Initialize()
@@ -163,7 +170,8 @@ internal partial class App : Application
         var processArgs = Environment.GetCommandLineArgs().Skip(1).ToArray();
         ConfigureResponsivenessReport(desktop.Args, processArgs, logger);
         OpenStartupDocuments(desktop, vm, processArgs, logger);
-        RunRequestedPerfScenario(desktop, vm, mainWindow, workspace, windowMemory, logger);
+        LaunchCheck.RunIfRequested(desktop, vm, logger);
+        WhenStarted?.Invoke(new StartedApp(desktop, vm, mainWindow, workspace, windowMemory, logger));
         OpenQueuedActivations(desktop, vm, logger);
     }
 
@@ -244,60 +252,6 @@ internal partial class App : Application
 
         logger.LogInformation("Opening {Count} startup PDF(s), first: {Path}", paths.Count, paths[0]);
         desktop.Startup += (_, _) => PostStartupOpen(vm, paths, logger);
-
-        // #846/#695: live visual-stability trace. Gated behind
-        // EXCISE_VISUAL_TRACE_OUT — a no-op in normal use. Runs a
-        // page-mutation in the REAL app (compositor drives the continuous
-        // re-render the headless host cannot) and records the ink-centroid
-        // trajectory so the shell harness can detect the post-mutation bounce.
-        if (!Automation.VisualTraceRunner.IsRequested)
-            return;
-        logger.LogInformation("Visual trace requested; running after document load");
-        desktop.Startup += (_, _) =>
-        {
-#pragma warning disable CA2025 // #2363: automation harness only; it runs for the app's lifetime
-            DispatcherTimer.RunOnce(
-                () => _ = Automation.VisualTraceRunner.RunAsync(desktop.MainWindow!, vm),
-                TimeSpan.FromMilliseconds(1200),
-                DispatcherPriority.Background);
-#pragma warning restore CA2025
-        };
-    }
-
-    /// <summary>
-    /// #1497: the in-app performance-scenario runner. Deliberately independent of
-    /// the startup documents, unlike VisualTraceRunner: a scenario opens (and
-    /// closes, and replaces) its own documents, and the calibration baseline is a
-    /// launch with NO document at all — so gating it on a startup argument would
-    /// make the null scenario and every open-from-scratch measurement impossible.
-    /// A no-op unless EXCISE_PERF_SCENARIO names a scenario file.
-    /// </summary>
-    private static void RunRequestedPerfScenario(
-        IClassicDesktopStyleApplicationLifetime desktop,
-        MainWindowViewModel vm,
-        MainWindow mainWindow,
-        Workspace.DocumentWorkspace workspace,
-        Workspace.WindowMemory windowMemory,
-        ILogger logger)
-    {
-        if (!Automation.PerfScenarioOptions.IsRequested)
-            return;
-
-        logger.LogInformation("Performance scenario requested; running after startup");
-        // The runner drives a trim in process instead of asking a human for
-        // `sudo memory_pressure`, so it needs the first window's live coordinator.
-        var cacheTrim = windowMemory.CacheTrimOf(mainWindow);
-        var (_, trimPolicy) = mainWindow.CacheTrimTarget();
-        desktop.Startup += (_, _) =>
-        {
-#pragma warning disable CA2025 // #2363: automation harness only; it runs for the app's lifetime
-            DispatcherTimer.RunOnce(
-                () => _ = Automation.PerfScenarioHost.RunAsync(
-                    desktop.MainWindow!, vm, cacheTrim, trimPolicy, logger, workspace, windowMemory.CacheTrimOf),
-                TimeSpan.FromMilliseconds(1200),
-                DispatcherPriority.Background);
-#pragma warning restore CA2025
-        };
     }
 
     /// <summary>Open the files the system handed over before the first window existed.</summary>
@@ -578,3 +532,12 @@ internal class BooleanToBrushConverter : global::Avalonia.Data.Converters.IValue
         return AvaloniaProperty.UnsetValue;
     }
 }
+
+/// <summary>The parts of a started app that a measuring build drives.</summary>
+internal sealed record StartedApp(
+    IClassicDesktopStyleApplicationLifetime Desktop,
+    MainWindowViewModel ViewModel,
+    MainWindow MainWindow,
+    Workspace.DocumentWorkspace Workspace,
+    Workspace.WindowMemory WindowMemory,
+    ILogger Logger);

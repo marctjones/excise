@@ -29,7 +29,13 @@ class Program
     }
 
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure(() => new App { AddSystemServices = DesktopServices.Add })
+        => AppBuilder.Configure(() => new App
+            {
+                AddSystemServices = DesktopServices.Add,
+#if PERF_SCENARIOS
+                WhenStarted = Excise.PerfScenarios.PerfScenarioStart.Hook,
+#endif
+            })
             .UsePlatformDetect()
             // Vendored scheduler wiring (Threading/AvaloniaDispatcherScheduler)
             // replaces ReactiveUI.Avalonia's UseReactiveUI(b => b.WithAvalonia())

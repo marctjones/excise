@@ -23,6 +23,16 @@ REPEATS="${REPEATS:-3}"
 SAMPLE_MS="${SAMPLE_MS:-250}"
 
 [ -x "$APP" ] || { echo "FAIL: no app at $APP (publish it on the host first)" >&2; exit 1; }
+# The app that ships has no scenario runner (#2877): it would open, never quit, and measure nothing.
+# The runner's variable names are UTF-16 text in its DLL, or in the program itself when that is Native AOT.
+python3 - "$APP" <<'PYEOF' || exit 1
+import pathlib, sys
+exe = pathlib.Path(sys.argv[1])
+if not any(p.exists() and "EXCISE_PERF_SCENARIO_ID".encode("utf-16-le") in p.read_bytes()
+           for p in (exe.with_name("Excise.PerfScenarios.dll"), exe.with_name("Excise.App.Shared.dll"), exe)):
+    sys.exit(f"{exe} was built without the scenario runner; publish it with -p:PerfScenarios=true")
+PYEOF
+
 SCEN_FILE="$REPO/tests/gui-perf-scenarios.json"
 [ -f "$SCEN_FILE" ] || { echo "FAIL: no scenario file at $SCEN_FILE" >&2; exit 1; }
 python3 -c "
