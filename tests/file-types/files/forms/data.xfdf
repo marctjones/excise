@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xfdf xmlns="http://ns.adobe.com/xfdf/" xml:space="preserve">
+<f href="form.pdf" />
+<ids original="0A478496954E777DEA4CD0C6324BD3BF976FBDB4468577031C63C8029455A911" modified="0A478496954E777DEA4CD0C6324BD3BF976FBDB4468577031C63C8029455A911" />
+<fields>
+<field name="name">
+<value>Ada Sample</value>
+</field>
+</fields>
+</xfdf>

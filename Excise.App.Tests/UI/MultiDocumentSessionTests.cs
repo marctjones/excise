@@ -66,14 +66,14 @@ public sealed class MultiDocumentSessionTests : IDisposable
     {
         private readonly ServiceProvider _provider;
 
-        internal Harness(IFilePicker? picker = null)
+        internal Harness(IFilePicker? picker = null, IUserDialogService? dialogs = null)
         {
             Dialog = new ScriptedDialogService();
             Settings = new InMemorySettingsStore();
             var services = new ServiceCollection();
             services.AddLogging();
             services.AddExciseApplicationServices();
-            services.AddSingleton<IUserDialogService>(Dialog);
+            services.AddSingleton(dialogs ?? Dialog);
             services.AddSingleton<ISettingsStore>(Settings);
             services.AddSingleton<IRecentFilesStore>(new InMemoryRecentFilesStore());
             services.AddSingleton(new ReleasedMemoryReclaimer(collect: static _ => { }));

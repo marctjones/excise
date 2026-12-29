@@ -20,6 +20,9 @@ feature areas) are xunit tests in `Excise.Repository.Tests`. Run them by name:
 lists what is new or larger than recorded, and no finding fails the suite. A long file that
 is still one job is reported, not treated as an automatic split.
 
+Opening every kind of file that File > Open offers is one class, `OpenEveryFileTypeTests` in `Excise.App.Tests`
+(about 45 seconds). Its files and their list are in [`tests/file-types/`](tests/file-types/README.md).
+
 Function, type and module metrics (lines, cyclomatic complexity, nesting depth,
 parameter count, outside types, Halstead measures, maintainability index) come from
 `tools/Excise.Metrics`. Run `dotnet run --project tools/Excise.Metrics`. The command

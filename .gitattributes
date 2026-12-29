@@ -40,6 +40,9 @@
 *.so    binary
 *.dll   binary
 
+# Sample files for opening every file type, FDF, base64 .p7m and capital extensions included.
+tests/file-types/files/** binary
+
 # Shell scripts must keep LF even on Windows checkouts — a CRLF shebang line
 # makes the interpreter fail with a confusing "bad interpreter" error.
 *.sh    text eol=lf

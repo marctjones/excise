@@ -1,0 +1,16 @@
+# See README.md for the columns.
+#file	pages	text	look	more	refused
+xps/testXPSWithDataDescriptor.xps	1	This is my XPS document test.	drawn	-	-
+xps/testPPT.xps	3	Attachment Test	drawn	-	-
+xps/testXLSX.xps	1	abcd	drawn	-	-
+xps/test_text.xps	1	Rainbow	drawn	-	-
+xps/testXPS_various.xps	1	tika_link	drawn	-	-
+signed/testPKCS17Sig.xml.p7m	0	-	-	-	holds an XML file
+signed/testPKCS17Sig-v2.xml.p7m	0	-	-	-	holds an XML file
+signed/testPKCS17Sig-v3.xml.p7m	0	-	-	-	holds an XML file
+signed/testPKCS17Sig-v4.xml.p7m	0	-	-	-	holds an XML file
+djvu/djvu3spec.djvu	71	Lizardtech DjVu Reference	drawn	-	-
+djvu/djvulibre-book-ru.djvu	48	Руководство пользователя	drawn	-	-
+djvu/djvulibre-book-en.djvu	57	-	drawn	-	-
+djvu/lizard2002.djvu	2	July 19, 2002	drawn	-	-
+djvu/lizard2003-navm.djvu	6	-	drawn	-	-
