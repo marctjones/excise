@@ -116,7 +116,6 @@ internal static class KnownOffenders
         ["function:Excise.Core.Filters.Jbig2.Jbig2CapabilityClassifier.Analyze"] = 132,
         ["function:Excise.Core.Filters.Jbig2.Jbig2SymbolDictionaryDecoder.DecodeHuffman"] = 124,
         ["function:Excise.Core.Fonts.CffParser.Parse"] = 191,
-        ["function:Excise.Core.Fonts.Type1GlyphEditor.Parse"] = 144,
         ["function:Excise.Core.Forms.FormScriptCall.FormScriptCall.ctor"] = 169,
         ["function:Excise.Core.HiddenContent.HiddenContentPageContentRemover.HiddenContentPageContentRemover.ctor"] = 151,
         ["function:Excise.Core.HiddenContent.HiddenFields.HiddenFields.ctor"] = 225,
