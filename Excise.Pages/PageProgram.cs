@@ -10,7 +10,7 @@ namespace Excise.Pages;
 /// <summary>
 /// Answers the questions about one PDF. The messages are Rackmac's: docs/PDF.md in github.com/marctjones/rackmac,
 /// version 1. Pages count from 0 there, and places are in points from the top left of the page as it shows.
-/// Open, draw, words, links and outline each have an owner; this type dispatches, holds the open file, and
+/// Each question has an owner; this type dispatches, holds the open file, and
 /// writes the JSON answer and the error.
 /// </summary>
 internal sealed class PageProgram(TextWriter log) : IDisposable
@@ -33,6 +33,11 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
     internal const int MaxLabelLength = 100;
     internal const int MaxMissingFonts = 100;
     internal const int MaxFontNameLength = 200;
+    internal const int MaxMarks = 20_000;
+    internal const int MaxMarkNameLength = 100;
+    internal const int MaxTextLength = 100_000;
+    internal const int MaxChanges = 10_000;
+    internal const int MaxSavedBytes = 1024 * 1024 * 1024;
     internal const double MaxNumber = 1_000_000_000;
 
     /// <summary>Where a list of links or headings stops, to leave room for its last entry.</summary>
@@ -43,7 +48,7 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
 
     // 256 MB of drawings in all, and at most half of that for one page.
     internal DrawnPages Drawn { get; } = new(maxKeptPixels: 64_000_000, maxWholePagePixels: 32_000_000, blockSide: 2048);
-    internal PdfDocument? DocumentOrNull { get; set; }
+    internal OpenedFile? FileOrNull { get; set; }
     internal bool Opened { get; set; }
 
     private readonly HashSet<string> _loggedFonts = [];
@@ -62,6 +67,9 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
                 "words" => PageWords.Answer(this, asked, time.Token),
                 "links" => PageLinks.Answer(this, asked),
                 "outline" => PageOutline.Answer(this),
+                "marks" => PageMarks.Answer(this, asked),
+                "change" => PageChange.Answer(this, asked),
+                "save" => PageSave.Answer(this),
                 _ => Fail("unsupported"),
             };
         }
@@ -81,10 +89,13 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
     public void Dispose()
     {
         Drawn.Dispose();
-        DocumentOrNull?.Dispose();
+        FileOrNull?.Dispose();
     }
 
-    internal PdfDocument Document => DocumentOrNull ?? throw new InvalidDataException("No file is open.");
+    internal OpenedFile File => FileOrNull ?? throw new InvalidDataException("No file is open.");
+
+    /// <summary>The file with the changes that hold now.</summary>
+    internal PdfDocument Document => File.Document;
 
     internal PdfPage Page(PageQuestion asked)
     {

@@ -23,6 +23,29 @@ internal static class PageShown
         return Math.Min(box.Left, box.Top) > -PageProgram.MaxNumber && Math.Max(box.Right, box.Bottom) < PageProgram.MaxNumber ? box : null;
     }
 
+    /// <summary>A place as the caller counts it, in the page's own space: the other way round from <see cref="Shown"/>, without a turn.</summary>
+    internal static PdfRectangle InPage(PdfPage page, Box box)
+    {
+        var shown = PdfPageRect.VisualPoints(page.PageNumber, box.Left / page.UserUnit, box.Top / page.UserUnit,
+            (box.Right - box.Left) / page.UserUnit, (box.Bottom - box.Top) / page.UserUnit);
+        return PdfCoordinateMapper.ToContentPoints(page, shown).ToPdfRectangle();
+    }
+
+    internal static void WriteBoxes(Utf8JsonWriter json, IEnumerable<Box> boxes)
+    {
+        json.WriteStartArray("boxes");
+        foreach (var box in boxes)
+        {
+            json.WriteStartArray();
+            json.WriteNumberValue(box.Left);
+            json.WriteNumberValue(box.Top);
+            json.WriteNumberValue(box.Right);
+            json.WriteNumberValue(box.Bottom);
+            json.WriteEndArray();
+        }
+        json.WriteEndArray();
+    }
+
     /// <summary>A box on the page as the file shows it, moved onto the page after an extra clockwise turn.</summary>
     internal static Box TurnBox(Box box, int turn, double width, double height) => turn switch
     {

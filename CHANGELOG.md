@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **The page program for Rackmac adds highlights and notes.** It lists the marks of a page, changes and removes them, and gives back the changed file. Files with a password or a signature stay read-only there. Nothing about the person or the computer goes into the file except what Rackmac sends.
+
 ## [3.50.0] - 2026-12-29
 
 ### Added
