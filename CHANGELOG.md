@@ -8,7 +8,7 @@ semantic versioning.
 
 ### Added
 
-- **The page program for Rackmac adds highlights and notes.** It lists the marks of a page, changes and removes them, and gives back the changed file. Files with a password or a signature stay read-only there. Nothing about the person or the computer goes into the file except what Rackmac sends.
+- **The page program for Rackmac adds highlights and notes.** It lists the marks of a page, changes and removes them, and gives back the changed file. In a signed file they are added at the end, so the signatures stay valid; where a signature forbids comments, the program says before saving that it will break. Files with a password stay read-only there. Nothing about the person or the computer goes into the file except what Rackmac sends.
 
 ### Fixed
 

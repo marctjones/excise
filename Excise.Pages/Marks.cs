@@ -1,6 +1,7 @@
 using System.Globalization;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
+using Excise.Core.Writing;
 
 namespace Excise.Pages;
 
@@ -16,13 +17,17 @@ internal readonly record struct Mark(string Name, PdfAnnotation Annotation);
 /// page's list itself, has the name of its page and its place there. <c>/NM</c> is not used: it can be missing or repeated.
 /// </summary>
 /// <remarks>Nothing here asks the clock or makes a random name, so the same changes give the same marks.</remarks>
-internal sealed class Marks(PdfDocument document)
+internal sealed class Marks(PdfDocument document) : IDisposable
 {
     private const double CardWidth = 200;
     private const double CardHeight = 100;
 
+    /// <summary>What a mark says, with formatting and without, who wrote it and what about.</summary>
+    private static readonly string[] Words = ["Contents", "RC", "T", "Subj"];
+
     private readonly Dictionary<string, (int Object, int Page)> _new = new(StringComparer.Ordinal);
     private readonly Dictionary<int, string> _newNames = [];
+    private readonly HashSet<PdfDictionary> _newMarks = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
     /// The names of marks without a number on the pages that were changed, from before: their places in the list
@@ -30,7 +35,30 @@ internal sealed class Marks(PdfDocument document)
     /// </summary>
     private readonly Dictionary<int, Dictionary<PdfDictionary, string>> _placesBefore = [];
 
+    private readonly PdfIncrementalUpdate? _update;
+    private readonly bool _isLimited;
+    private readonly bool _isPdfA;
+
+    /// <summary>The marks of a signed file, to be added to its end.</summary>
+    /// <param name="isLimited">A signer allowed comments, and no other change to what the file has.</param>
+    internal Marks(PdfIncrementalUpdate update, bool isLimited) : this(update.Document) =>
+        (_update, _isLimited, _isPdfA, CanAppend) = (update, isLimited, update.Document.TargetsPdfA, true);
+
     internal PdfDocument Document => document;
+
+    /// <summary>Whether the changes so far can be added to the end of the file and leave its signatures valid.</summary>
+    internal bool CanAppend { get; private set; }
+
+    /// <summary>Whether words of the file's own marks were removed or replaced. Adding to its end leaves them in it.</summary>
+    internal bool TookWordsAway { get; private set; }
+
+    internal void Append(Stream output) => _update!.WriteTo(output);
+
+    public void Dispose()
+    {
+        _update?.Dispose();
+        document.Dispose();
+    }
 
     internal bool IsNew(string name) => _new.ContainsKey(name);
 
@@ -86,13 +114,17 @@ internal sealed class Marks(PdfDocument document)
         Hold(page);
 
         var mark = annotation.RawDictionary;
+        IncludeMark(page, mark);
         if (text != null)
         {
+            if (text != annotation.Contents)
+                NoteWordsTakenFrom(mark);
             mark.SetString("Contents", text);
             // The same text with its formatting, and a copy that some programs put in the card.
             mark.Remove("RC");
             if (mark.ResolveDictionary(document, "Popup") is { } card)
             {
+                IncludeMark(page, card);
                 card.Remove("Contents");
                 card.Remove("RC");
             }
@@ -116,7 +148,11 @@ internal sealed class Marks(PdfDocument document)
         if (annotation.IsLocked || annotation.IsReadOnly)
             throw new ChangeRefusedException("read-only");
         Hold(page);
+        var before = Dictionaries(page);
         document.RemoveAnnotationThread(page + 1, annotation);
+        foreach (var gone in before.Except(Dictionaries(page), ReferenceEqualityComparer.Instance).Cast<PdfDictionary>())
+            NoteWordsTakenFrom(gone);
+        IncludeList(page);
         return page;
     }
 
@@ -207,6 +243,10 @@ internal sealed class Marks(PdfDocument document)
                 SetTime(part, "M", made.When);
         }
         SetTime(mark, "CreationDate", made.When);
+        _newMarks.Add(mark);
+        IncludeList(page.PageNumber - 1);
+        if (_isPdfA)
+            IncludeUpkeep();
 
         // A new mark is one of the last in the list, before its card.
         var list = List(page.PageNumber - 1)!;
@@ -217,6 +257,51 @@ internal sealed class Marks(PdfDocument document)
         _new[name] = (reference.ObjectNum, page.PageNumber - 1);
         _newNames[reference.ObjectNum] = name;
     }
+
+    private IEnumerable<PdfDictionary> Dictionaries(int page) =>
+        List(page)?.Select(document.Resolve).OfType<PdfDictionary>().ToList() ?? [];
+
+    /// <summary>An existing mark, or the list it is written in, goes to the end of a signed file. A new one is found from its page.</summary>
+    private void IncludeMark(int page, PdfDictionary mark)
+    {
+        if (_update == null)
+            return;
+        // Not mark.ObjectNumber: one from an object stream has none.
+        if (document.FindObjectNumber(mark) is { } number)
+            _update.Include(number);
+        else
+            IncludeList(page);
+    }
+
+    private void IncludeList(int page)
+    {
+        if (_update == null)
+            return;
+        if (document.GetPage(page + 1).Dictionary.GetOptional("Annots") is PdfReference list)
+            _update.Include(list.ObjectNum);
+        else if (document.GetPageReference(page + 1) is { } itself)
+            _update.Include(itself.ObjectNum);
+        else
+            CanAppend = false; // The page is written inside another object.
+    }
+
+    /// <summary>What a new mark changed to keep a PDF/A file one, or to take back its claim (<c>PdfAUpkeep</c>).</summary>
+    private void IncludeUpkeep()
+    {
+        if (document.Catalog.ResolveStream(document, "Metadata") is { IsPristine: false } metadata)
+            _update!.Include(metadata);
+        if (document.Catalog.IsPristineThroughout)
+            return;
+        // It is neither a comment nor an answer, so it would break the signature of who allowed only those.
+        if (_isLimited)
+            CanAppend = false;
+        else
+            _update!.Include(document.Trailer.Get<PdfReference>("Root").ObjectNum);
+    }
+
+    private void NoteWordsTakenFrom(PdfDictionary mark) =>
+        TookWordsAway |= !_newMarks.Contains(mark) && Words.Any(key => document.Resolve(mark.GetOptional(key) ?? PdfNull.Instance) is
+                PdfString { Bytes.Length: > 0 } or PdfStream);
 
     private static void SetTime(PdfDictionary part, string key, DateTimeOffset? when)
     {

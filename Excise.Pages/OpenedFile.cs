@@ -2,6 +2,7 @@ using System.Text.Json;
 using Excise.Core.Document;
 using Excise.Core.Parsing;
 using Excise.Core.Signatures;
+using Excise.Core.Writing;
 
 namespace Excise.Pages;
 
@@ -12,7 +13,7 @@ namespace Excise.Pages;
 internal sealed class OpenedFile(byte[] original, PdfDocument document) : IDisposable
 {
     // Asked of the document as it was opened, before any change: the first question is PageOpen's.
-    private readonly Lazy<bool> _isSigned = new(() => IsSignedIn(document), LazyThreadSafetyMode.PublicationOnly);
+    private readonly Lazy<SigningRules?> _rules = new(() => RulesOf(document), LazyThreadSafetyMode.PublicationOnly);
     private bool? _canChange;
     private Marks _marks = new(document);
     private List<(string Text, int Page)> _applied = [];
@@ -47,16 +48,20 @@ internal sealed class OpenedFile(byte[] original, PdfDocument document) : IDispo
 
     internal bool HasChanges => _applied.Count > 0 || _isUnsure;
 
-    /// <summary>What becomes of the signatures in the file when it is saved. A signed file takes no changes yet.</summary>
-    internal string Signatures => _isSigned.Value ? "kept" : "none";
+    /// <summary>What becomes of the signatures in the file when it is saved now.</summary>
+    internal string Signatures =>
+        _rules.Value == null ? "none" : !HasChanges || _marks.CanAppend ? "kept" : "broken";
+
+    /// <summary>Whether words that were removed or replaced can still be read in the file when it is saved now.</summary>
+    internal bool LeavesOldWords => HasChanges && _marks.CanAppend && _marks.TookWordsAway;
 
     /// <summary>
-    /// Whether the file takes changes. Not yet with a password, because writing it anew would lose its owner's, and
-    /// not yet with a signature, which that would break. The pages of a dynamic XFA form are laid out by Excise and
-    /// not in the file, and pages found by a scan can't be saved.
+    /// Whether the file takes changes. Not yet with a password, because writing it anew would lose its owner's.
+    /// The pages of a dynamic XFA form are laid out by Excise and not in the file, and pages found by a scan can't
+    /// be saved.
     /// </summary>
     internal bool CanChange => _canChange ??=
-        !document.IsEncrypted && !_isSigned.Value && document.XfaFillSession == null && !document.Pages.RecoveredByScan;
+        !document.IsEncrypted && document.XfaFillSession == null && !document.Pages.RecoveredByScan;
 
     /// <summary>Put <paramref name="changes"/> in the place of the list before.</summary>
     /// <returns>The pages that are no longer as they were, from 0.</returns>
@@ -68,7 +73,8 @@ internal sealed class OpenedFile(byte[] original, PdfDocument document) : IDispo
         while (same < texts.Count && same < _applied.Count && texts[same] == _applied[same].Text)
             same++;
 
-        if (_isUnsure || same < _applied.Count)
+        // A file to add to is opened in another way than one to read, at its first change.
+        if (_isUnsure || same < _applied.Count || (_applied.Count == 0 && _rules.Value is { AllowsComments: true } && !_marks.CanAppend))
         {
             var (marks, applied) = FromTheStart(texts, changes);
             var changed = new SortedSet<int>(_applied.Skip(same).Concat(applied.Skip(same)).Select(change => change.Page));
@@ -92,7 +98,17 @@ internal sealed class OpenedFile(byte[] original, PdfDocument document) : IDispo
         return new SortedSet<int>(added.Select(change => change.Page));
     }
 
-    public void Dispose() => _marks.Document.Dispose();
+    /// <summary>Write the file with the changes that hold: added to its end where that keeps its signatures.</summary>
+    internal void Save(Stream output)
+    {
+        if (_marks.CanAppend)
+            _marks.Append(output);
+        else
+            // Only what the document still uses, so what was removed or replaced is not in it.
+            Document.Save(output);
+    }
+
+    public void Dispose() => _marks.Dispose();
 
     /// <summary>The changes that hold, applied again after some of a longer list went into the document.</summary>
     private void GoBack()
@@ -111,7 +127,7 @@ internal sealed class OpenedFile(byte[] original, PdfDocument document) : IDispo
 
     private void Replace(Marks marks, List<(string Text, int Page)> applied)
     {
-        _marks.Document.Dispose();
+        _marks.Dispose();
         _marks = marks;
         _applied = applied;
         _isUnsure = false;
@@ -119,12 +135,11 @@ internal sealed class OpenedFile(byte[] original, PdfDocument document) : IDispo
 
     private (Marks Marks, List<(string Text, int Page)> Applied) FromTheStart(List<string> texts, IReadOnlyList<JsonElement> changes)
     {
-#pragma warning disable CA2000 // Its marks own it, and Dispose lets it go
-        var document = PdfDocument.Open(original);
+#pragma warning disable CA2000 // Dispose lets them go
+        var marks = MarksOfTheOriginal();
 #pragma warning restore CA2000
         try
         {
-            var marks = new Marks(document);
             var applied = new List<(string, int)>(changes.Count);
             for (var i = 0; i < changes.Count; i++)
                 applied.Add((texts[i], ApplyOne(marks, changes[i], i)));
@@ -132,10 +147,28 @@ internal sealed class OpenedFile(byte[] original, PdfDocument document) : IDispo
         }
         catch
         {
-            document.Dispose();
+            marks.Dispose();
             throw;
         }
     }
+
+#pragma warning disable CA2000 // The marks own them
+    private Marks MarksOfTheOriginal()
+    {
+        if (_rules.Value is { AllowsComments: true } rules)
+        {
+            try
+            {
+                return new Marks(PdfIncrementalUpdate.Open(new MemoryStream(original, writable: false)), rules.IsLimited);
+            }
+            catch (CannotAppendException)
+            {
+                // Such as a damaged file. It can only be written anew, and "signatures" says what that does.
+            }
+        }
+        return new Marks(PdfDocument.Open(original));
+    }
+#pragma warning restore CA2000
 
     private static int ApplyOne(Marks marks, JsonElement change, int number)
     {
@@ -153,8 +186,12 @@ internal sealed class OpenedFile(byte[] original, PdfDocument document) : IDispo
         }
     }
 
-    private static bool IsSignedIn(PdfDocument document) =>
-        document.Catalog.ContainsKey("Perms") || SigningRules.For(document).Signers.Count > 0;
+    /// <summary>What the signatures in the file allow, or null when it has none.</summary>
+    private static SigningRules? RulesOf(PdfDocument document)
+    {
+        var rules = SigningRules.For(document);
+        return rules.Signers.Count > 0 || document.Catalog.ContainsKey("Perms") ? rules : null;
+    }
 }
 
 /// <summary>A change in the list can't be made.</summary>

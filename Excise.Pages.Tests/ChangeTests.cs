@@ -28,19 +28,12 @@ public class ChangeTests
     [Theory]
     [InlineData("password")]
     [InlineData("restrictions")]
-    [InlineData("signature")]
-    [InlineData("certified")]
     public void AFileThatCannotBeChangedYet_IsForReadingOnly(string kind)
     {
         using var program = new Conversation();
 
-        program.Open(kind switch
-        {
-            "password" => Locked("reader"),
-            "restrictions" => Locked(""),
-            "signature" => Signed(certified: false),
-            _ => Signed(certified: true),
-        }, kind == "password" ? "reader" : "").Json.TryGetProperty("changes", out _).Should().BeFalse(program.Log);
+        var password = kind == "password" ? "reader" : "";
+        program.Open(Locked(password), password).Json.TryGetProperty("changes", out _).Should().BeFalse(program.Log);
 
         var refused = program.Change(Highlight);
         refused.Error.Should().Be("failed");
@@ -389,16 +382,6 @@ public class ChangeTests
         pdf.Set(11, "<< /Type /Annot /Subtype /Popup /Rect [320 600 500 700] /Parent 9 0 R /Contents (First words) >>");
         pdf.Set(12, "<< /Type /Annot /Subtype /Square /Rect [72 400 200 420] /C [1 0 0] /Contents (A frame) >>");
         pdf.Set(13, "<< /Type /Annot /Subtype /Text /F 2 /Rect [72 300 90 318] /Contents (Hidden) >>");
-        return pdf.Build();
-    }
-
-    private static byte[] Signed(bool certified)
-    {
-        var pdf = new RawPdf();
-        pdf.Set(1, $"<< /Type /Catalog /Pages 2 0 R /AcroForm << /SigFlags 3 /Fields [8 0 R] >> {(certified ? "/Perms << /DocMDP 9 0 R >>" : "")} >>");
-        pdf.Set(3, RawPdf.Page("/Annots [8 0 R]"));
-        pdf.Set(8, "<< /Type /Annot /Subtype /Widget /FT /Sig /T (Signature) /Rect [0 0 0 0] /V 9 0 R /P 3 0 R >>");
-        pdf.Set(9, "<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached /Name (Ann) /ByteRange [0 10 20 10] /Contents <00> >>");
         return pdf.Build();
     }
 

@@ -38,10 +38,15 @@ version 1 of them. Changing an answer means changing that text first.
 - The file stays as it was opened. A list of changes that goes on from the one before is added to the document; for
   any other the file is opened again. Either way the result has to be the same, so nothing here asks the clock or
   makes a random name.
-- Only files without a password and without a signature take changes so far. Writing one of the others anew would
-  lose its owner's password or break its signature. `open` leaves `changes` out for them.
+- A file without a signature is written anew by `save`, without what was removed. A signed one gets its changes at the
+  end (`PdfIncrementalUpdate`), and every byte it had stays, so its signatures still hold. What was removed or replaced
+  can then still be read in it, which `old-content` says.
+- When a signature forbids comments, or a signed file is too damaged to add to, it is written anew and `signatures` is
+  `broken`. The answer to `change` says so before anything is saved.
+- Files with a password take no changes so far. Writing one anew would lose its owner's password. `open` leaves
+  `changes` out for them.
 - `save` writes the file twice, first only to count its length, so that a large one isn't held in memory as well.
-  A file of 490 MB takes about 1040 MB that way.
+  An unsigned file of 490 MB takes about 1040 MB that way.
 
 ## Build
 

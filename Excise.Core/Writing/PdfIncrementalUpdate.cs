@@ -92,6 +92,13 @@ internal sealed class PdfIncrementalUpdate : IDisposable
             ?? throw new CannotAppendException(CannotAppendReason.Damaged, Messages.TheFileStoresAPartThat));
     }
 
+    /// <summary>Name an existing object that was changed by its number. A new one needs no name.</summary>
+    internal void Include(int number)
+    {
+        if (number < _firstNewObject)
+            _named.Add(number);
+    }
+
     /// <summary>
     /// Write the file, unchanged, then the named objects, the new ones they lead to, a
     /// cross-reference section of the kind the file already ends with, and a trailer.
