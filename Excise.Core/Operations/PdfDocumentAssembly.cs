@@ -108,7 +108,7 @@ public static class PdfDocumentAssembly
                 var password = userPasswordForSource(inputPath);
                 var document = PdfDocumentLifetime.OpenInputForOutput(inputPath, outputPath, password);
                 opened.Add(document);
-                policies.Add(document.GetReEncryptionOptions(password));
+                policies.Add(document.GetReEncryptionOptions(password, keepUnknownOwner: false));
                 requireAssemble(document, $"merging pages from '{Path.GetFileName(inputPath)}'");
                 sources.Add((document, Enumerable.Range(0, document.PageCount).ToArray()));
             }

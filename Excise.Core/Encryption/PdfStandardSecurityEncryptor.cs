@@ -43,7 +43,7 @@ internal sealed class PdfStandardSecurityEncryptor
     /// <summary>The random file encryption key (32 bytes for R=6, 16 bytes for R=4). Never written to the file directly.</summary>
     public byte[] FileKey { get; }
 
-    /// <summary>/U value: 48 bytes for R=6 (hash||validation salt||key salt), 32 bytes for R=4 (Algorithm 5).</summary>
+    /// <summary>/U value: 48 bytes for R=6 (hash||validation salt||key salt), 32 bytes up to R=4 (Algorithms 4 and 5).</summary>
     public byte[] U { get; }
 
     /// <summary>/O value: 48 bytes for R=6 (chains through /U, Algorithm 9), 32 bytes for R=4 (Algorithm 3).</summary>
@@ -58,7 +58,7 @@ internal sealed class PdfStandardSecurityEncryptor
     /// <summary>16-byte /Perms value: encrypted permissions (Algorithm 10). R=6 only; null for R=4 (no /Perms in the V=4 dict).</summary>
     public byte[]? Perms { get; }
 
-    /// <summary>Standard security handler revision this instance was built for (4 or 6) — determines which encrypt method is valid.</summary>
+    /// <summary>Standard security handler revision this instance was built for — determines which encrypt method is valid.</summary>
     public int R { get; }
 
     private PdfStandardSecurityEncryptor(byte[] fileKey, byte[] u, byte[] o, byte[]? ue, byte[]? oe, byte[]? perms, int r)
@@ -133,13 +133,22 @@ internal sealed class PdfStandardSecurityEncryptor
     }
 
     /// <summary>
-    /// An R=6 encryptor that keeps the passwords of the file it came from (#2779): the same file key and
+    /// A V=5 encryptor that keeps the passwords of the file it came from (#2779, #2967): the same file key and
     /// the same entries, with <c>/Perms</c> made anew for the options given.
     /// </summary>
-    public static PdfStandardSecurityEncryptor KeepR6(
-        PdfStandardSecurityHandler.PasswordEntries kept, long permissions, bool encryptMetadata) =>
+    public static PdfStandardSecurityEncryptor Keep(KeptPasswords.Entries kept, long permissions, bool encryptMetadata) =>
         new(kept.FileKey, kept.U, kept.O, kept.UE, kept.OE,
-            ComputePerms(kept.FileKey, permissions, encryptMetadata), r: 6);
+            ComputePerms(kept.FileKey, permissions, encryptMetadata), kept.R);
+
+    /// <summary>
+    /// An encryptor up to R=4 that keeps the passwords of the file it came from (#2967): the same <c>/O</c>, and
+    /// a key and <c>/U</c> made anew for the options and the <c>/ID</c> given.
+    /// </summary>
+    public static PdfStandardSecurityEncryptor Keep(
+        KeptPasswords.OwnerEntry kept, long permissions, bool encryptMetadata, byte[] firstId) =>
+        kept.StaysRc4
+            ? FromOwnerEntry(kept.O, kept.UserPassword, permissions, encryptMetadata, firstId, kept.R, kept.KeyBytes)
+            : FromOwnerEntry(kept.O, kept.UserPassword, permissions, encryptMetadata, firstId, r: 4, keyBytes: 16);
 
     /// <summary>
     /// Build a fresh V=4 R=4 encryptor (AES-128, CFM=AESV2): generates a
@@ -198,11 +207,24 @@ internal sealed class PdfStandardSecurityEncryptor
         }
         var o = oEncrypted; // 32 bytes
 
-        // Algorithm 2: file encryption key from the USER password + the /O
-        // just computed + /P + /ID[0]. Reuses the handler's exact read-side
+        return FromOwnerEntry(o, userPasswordBytes, permissions, encryptMetadata, firstId, r: 4, keyBytes);
+    }
+
+    private static PdfStandardSecurityEncryptor FromOwnerEntry(
+        byte[] o, byte[] userPasswordBytes, long permissions, bool encryptMetadata, byte[] firstId, int r, int keyBytes)
+    {
+        // Algorithm 2: file encryption key from the USER password + /O
+        // + /P + /ID[0]. Reuses the handler's exact read-side
         // implementation (internal, shared for this reason).
         var fileKey = PdfStandardSecurityHandler.DeriveFileKey(
-            userPasswordBytes, o, permissions, firstId, r: 4, keyBytes, encryptMetadata);
+            userPasswordBytes, o, permissions, firstId, r, keyBytes, encryptMetadata);
+
+        // Algorithm 4 (R=2): the padding string under the file key.
+        if (r == 2)
+        {
+            var padding = Rc4.Transform(fileKey, PdfStandardSecurityHandler.PasswordPadding);
+            return new PdfStandardSecurityEncryptor(fileKey, padding, o, ue: null, oe: null, perms: null, r);
+        }
 
         // Algorithm 5 (R>=3): same MD5(padding||ID[0]) + 20-round RC4 chain
         // Algorithm 6 uses to *verify* /U — here we capture the 16-byte
@@ -216,8 +238,16 @@ internal sealed class PdfStandardSecurityEncryptor
         Array.Copy(uHash, u, 16);
         RandomNumberGenerator.Fill(u.AsSpan(16, 16));
 
-        return new PdfStandardSecurityEncryptor(fileKey, u, o, ue: null, oe: null, perms: null, r: 4);
+        return new PdfStandardSecurityEncryptor(fileKey, u, o, ue: null, oe: null, perms: null, r);
     }
+
+    /// <summary>Encrypt the bytes of a string or stream of one object, in the way of this revision.</summary>
+    public byte[] Encrypt(int objNum, int gen, byte[] plaintext) => R switch
+    {
+        >= 5 => EncryptBytes(plaintext),
+        4 => EncryptObjectBytes(objNum, gen, plaintext),
+        _ => Rc4.Transform(PdfStandardSecurityHandler.ComputeObjectKey(FileKey, objNum, gen, usesAes: false), plaintext),
+    };
 
     /// <summary>
     /// Encrypt a stream's or string's plaintext bytes for storage under
@@ -230,25 +260,12 @@ internal sealed class PdfStandardSecurityEncryptor
     /// </summary>
     public byte[] EncryptBytes(byte[] plaintext)
     {
-        if (R != 6)
+        if (R < 5)
             throw new InvalidOperationException(
-                $"EncryptBytes (file-key only, no per-object derivation) is only valid for R=6; " +
+                $"EncryptBytes (file-key only, no per-object derivation) is only valid for R=5 and R=6; " +
                 $"this instance is R={R}. Use EncryptObjectBytes(objNum, gen, plaintext) instead.");
 
-        var iv = RandomNumberGenerator.GetBytes(16);
-        using var aes = Aes.Create();
-        aes.Mode = CipherMode.CBC;
-        aes.Padding = PaddingMode.PKCS7;
-        aes.Key = FileKey;
-        aes.IV = iv;
-
-        using var encryptor = aes.CreateEncryptor();
-        var cipher = encryptor.TransformFinalBlock(plaintext, 0, plaintext.Length);
-
-        var result = new byte[16 + cipher.Length];
-        Array.Copy(iv, 0, result, 0, 16);
-        Array.Copy(cipher, 0, result, 16, cipher.Length);
-        return result;
+        return AesCbcEncrypt(FileKey, plaintext);
     }
 
     /// <summary>
@@ -270,11 +287,17 @@ internal sealed class PdfStandardSecurityEncryptor
 
         var objectKey = PdfStandardSecurityHandler.ComputeObjectKey(FileKey, objNum, gen, usesAes: true);
 
+        return AesCbcEncrypt(objectKey, plaintext);
+    }
+
+    /// <summary>AES-CBC with PKCS#7 padding and a random IV, which goes before the ciphertext.</summary>
+    internal static byte[] AesCbcEncrypt(byte[] key, byte[] plaintext)
+    {
         var iv = RandomNumberGenerator.GetBytes(16);
         using var aes = Aes.Create();
         aes.Mode = CipherMode.CBC;
         aes.Padding = PaddingMode.PKCS7;
-        aes.Key = objectKey;
+        aes.Key = key;
         aes.IV = iv;
 
         using var encryptor = aes.CreateEncryptor();

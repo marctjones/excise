@@ -37,7 +37,7 @@ namespace Excise.Core.Encryption;
 internal sealed class PdfStandardSecurityHandler
 {
     /// <summary>32-byte padding string used by Algorithms 2 and 6.</summary>
-    private static readonly byte[] PasswordPadding =
+    internal static readonly byte[] PasswordPadding =
     {
         0x28, 0xBF, 0x4E, 0x5E, 0x4E, 0x75, 0x8A, 0x41,
         0x64, 0x00, 0x4E, 0x56, 0xFF, 0xFA, 0x01, 0x08,
@@ -85,13 +85,10 @@ internal sealed class PdfStandardSecurityHandler
     internal byte[]? RecoveredUserPassword { get; private init; }
 
     /// <summary>
-    /// An R=6 file's key as both of its passwords lock it (#2779). The user's password cannot be read
-    /// from such a file, so a save keeps these entries instead. Null unless the owner's password opened it.
+    /// What a save needs to keep both passwords when one of them is not known. Null when both are, or when
+    /// keeping them would cost a file that asks for a password its better encryption: see <see cref="OwnerEntryToKeep"/>.
     /// </summary>
-    internal PasswordEntries? KeptPasswordEntries { get; private init; }
-
-    /// <summary>The file key and the <c>/U</c>, <c>/O</c>, <c>/UE</c> and <c>/OE</c> that hold it.</summary>
-    internal sealed record PasswordEntries(byte[] FileKey, byte[] U, byte[] O, byte[] UE, byte[] OE);
+    internal KeptPasswords? KeptPasswords { get; private init; }
 
     private PdfStandardSecurityHandler(int v, int r, int keyLengthBytes, byte[] fileKey, CryptMethods methods,
         bool encryptMetadata)
@@ -205,6 +202,7 @@ internal sealed class PdfStandardSecurityHandler
         {
             OpenedWithOwnerPassword = recoveredUserPassword != null,
             RecoveredUserPassword = recoveredUserPassword,
+            KeptPasswords = recoveredUserPassword == null ? OwnerEntryToKeep(v, r, keyBytes, oBytes, password) : null,
         };
     }
 
@@ -273,6 +271,19 @@ internal sealed class PdfStandardSecurityHandler
     /// </summary>
     public byte[] DecryptString(int objNum, int gen, byte[] cipherBytes)
         => Decrypt(_methods.Strings, objNum, gen, cipherBytes);
+
+    /// <summary>Encrypt a stream's bytes as the file's other streams are, for an object added to the file.</summary>
+    internal byte[] EncryptStream(int objNum, int gen, byte[] plaintext) => Encrypt(_methods.Streams, objNum, gen, plaintext);
+
+    /// <summary>Encrypt a string as the file's other strings are, for an object added to the file.</summary>
+    internal byte[] EncryptString(int objNum, int gen, byte[] plaintext) => Encrypt(_methods.Strings, objNum, gen, plaintext);
+
+    private byte[] Encrypt(CryptMethod method, int objNum, int gen, byte[] plaintext) => method switch
+    {
+        CryptMethod.None => plaintext,
+        CryptMethod.Aes => PdfStandardSecurityEncryptor.AesCbcEncrypt(DeriveObjectKey(objNum, gen, usesAes: true), plaintext),
+        _ => Rc4.Transform(DeriveObjectKey(objNum, gen, usesAes: false), plaintext),
+    };
 
     private byte[] Decrypt(CryptMethod method, int objNum, int gen, byte[] cipherBytes) => method switch
     {
@@ -503,6 +514,21 @@ internal sealed class PdfStandardSecurityHandler
         }
     }
 
+    /// <summary>
+    /// <c>/O</c> of a file that the user's password opened, when it holds a password of the owner's that is not
+    /// known. Null when it is the same password, and null for a file that asks for a password and has a key shorter
+    /// than 128 bits: it gets AES-256 instead, and loses the owner's.
+    /// </summary>
+    private static KeptPasswords.OwnerEntry? OwnerEntryToKeep(int v, int r, int keyBytes, byte[] o, byte[] userPassword)
+    {
+        var padded = PadPassword(userPassword);
+        if (UserPasswordCandidates(userPassword, o, r, keyBytes).Any(candidate => candidate.AsSpan().SequenceEqual(padded)))
+            return null;
+        var entry = new KeptPasswords.OwnerEntry(v, r, keyBytes, o, userPassword);
+        // V=4 has no key that short; such a file is read by filling the key up.
+        return entry.StaysRc4 && (userPassword.Length > 0 || v == 4) ? null : entry;
+    }
+
     /// <summary>The password that <see cref="PadPassword"/> padded.</summary>
     private static byte[] RemovePadding(byte[] padded)
     {
@@ -576,8 +602,9 @@ internal sealed class PdfStandardSecurityHandler
         bool isUser = CryptographicOperations.FixedTimeEquals(userValidation, u.AsSpan(0, 32));
 
         // Algorithm 12: the owner password. /O is laid out like /U, and its hashes take /U in too.
-        if (!isUser && !CryptographicOperations.FixedTimeEquals(
-                ComputeR5R6Hash(password, o[32..40], u, r), o.AsSpan(0, 32)))
+        bool isOwner = CryptographicOperations.FixedTimeEquals(
+            ComputeR5R6Hash(password, o[32..40], u, r), o.AsSpan(0, 32));
+        if (!isUser && !isOwner)
         {
             throw new PdfPasswordException(
                 $"AES-256 (V=5 R={r}) password verification failed for the supplied password.");
@@ -599,7 +626,7 @@ internal sealed class PdfStandardSecurityHandler
         return new PdfStandardSecurityHandler(5, r, 32, fileKey, methods, encryptMetadata)
         {
             OpenedWithOwnerPassword = !isUser,
-            KeptPasswordEntries = !isUser && r == 6 ? new PasswordEntries(fileKey, u, o, ue, oe) : null,
+            KeptPasswords = isUser && isOwner ? null : new KeptPasswords.Entries(r, fileKey, u, o, ue, oe),
         };
     }
 

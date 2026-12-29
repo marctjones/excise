@@ -3,6 +3,7 @@ using Excise.Core.Document;
 using Excise.Core.Encryption;
 using Excise.Core.Parsing;
 using Excise.Core.Writing;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Core.Tests.Security;
@@ -37,16 +38,95 @@ public class OwnerPasswordTests
         }
     }
 
-    /// <summary>R=5 is left out: Excise does not write it, and its user password cannot be recovered.</summary>
     [Theory]
     [InlineData(QpdfR2, "user-2")]
+    [InlineData(QpdfR2Restricted, "")]
     [InlineData(QpdfR3, "user-2")]
+    [InlineData(QpdfR5, "h\u00f4tel")]
     [InlineData(QpdfR6, "h\u00f4tel")]
     public void SavingAfterOpeningAsOwner_KeepsBothPasswords(string base64, string userPassword)
     {
         using var source = Open(Convert.FromBase64String(base64), "owner-1");
 
         BothPasswordsOpen(source.SaveToBytes(source.GetReEncryptionOptions("owner-1")), userPassword, "owner-1");
+    }
+
+    /// <summary>#2967: the owner's password is not known then, and still has to open the copy.</summary>
+    [Theory]
+    [InlineData(QpdfR2Restricted, "", 2)]
+    [InlineData(QpdfR3, "user-2", 4)]
+    [InlineData(QpdfR5, "h\u00f4tel", 5)]
+    [InlineData(QpdfR6, "h\u00f4tel", 6)]
+    public void SavingAfterOpeningAsUser_KeepsBothPasswords(string base64, string userPassword, int revision)
+    {
+        using var source = Open(Convert.FromBase64String(base64), userPassword);
+        var restrictions = source.Permissions;
+
+        var saved = source.SaveToBytes(source.GetReEncryptionOptions(userPassword));
+
+        BothPasswordsOpen(saved, userPassword, "owner-1");
+        using var copy = Open(saved, userPassword);
+        copy.Permissions.Should().Be(restrictions);
+        QpdfSays(saved, userPassword).Should().Contain($"R = {revision}").And.Contain("Supplied password is user password");
+        QpdfSays(saved, "owner-1").Should().Contain("Supplied password is owner password");
+    }
+
+    /// <summary>AES-256 for a file that asks for a password is worth more than an owner's password of 40 bits.</summary>
+    [Fact]
+    public void ShortRc4KeyWithAPassword_GetsAes256AndLosesTheOwners()
+    {
+        using var source = Open(Convert.FromBase64String(QpdfR2), "user-2");
+
+        var saved = source.SaveToBytes(source.GetReEncryptionOptions("user-2"));
+
+        QpdfSays(saved, "user-2").Should().Contain("R = 6");
+        var asOwner = () => Open(saved, "owner-1");
+        asOwner.Should().Throw<PdfPasswordException>();
+    }
+
+    [Fact]
+    public void SamePasswordTwice_StillUpgradesRc4()
+    {
+        using var source = Open(Convert.FromBase64String(QpdfR3), "owner-1");
+        using var same = Open(source.SaveToBytes(new PdfEncryptionOptions
+        {
+            Algorithm = PdfEncryptionAlgorithm.Aes128, UserPassword = "one", OwnerPassword = "one",
+        }), "one");
+
+        same.GetReEncryptionOptions("one")!.KeptPasswords.Should().BeNull("nothing would be lost");
+    }
+
+    /// <summary>What qpdf, which has its own cryptography, says of a file opened with a password.</summary>
+    private static string QpdfSays(byte[] file, string password)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"excise-owner-{Guid.NewGuid():N}.pdf");
+        File.WriteAllBytes(path, file);
+        try
+        {
+            var start = new System.Diagnostics.ProcessStartInfo("qpdf") { RedirectStandardOutput = true, UseShellExecute = false };
+            foreach (var argument in new[] { "--show-encryption", "--check", "--password=" + password, path })
+                start.ArgumentList.Add(argument);
+            System.Diagnostics.Process? process = null;
+            try
+            {
+                process = System.Diagnostics.Process.Start(start);
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                OracleTools.Require(false, "qpdf not on PATH");
+            }
+            using (process)
+            {
+                var said = process!.StandardOutput.ReadToEnd();
+                process.WaitForExit();
+                process.ExitCode.Should().BeOneOf([0, 3], said);
+                return said;
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Theory]
@@ -110,6 +190,19 @@ public class OwnerPasswordTests
             Permissions = Restricted,
         });
     }
+
+    /// <summary>RC4 with 40 bits, opens without a password, printing and comments denied.</summary>
+    private const string QpdfR2Restricted =
+        "JVBERi0xLjQKJb/3ov4KMSAwIG9iago8PCAvUGFnZXMgMyAwIFIgL1R5cGUgL0NhdGFsb2cgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1RpdGxlIDxiMzYxYzk4" +
+        "YzEwZmU+ID4+CmVuZG9iagozIDAgb2JqCjw8IC9Db3VudCAxIC9LaWRzIFsgNCAwIFIgXSAvVHlwZSAvUGFnZXMgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0Nv" +
+        "bnRlbnRzIDUgMCBSIC9NZWRpYUJveCBbIDAgMCA2MTIgNzkyIF0gL1BhcmVudCAzIDAgUiAvUmVzb3VyY2VzIDw8ID4+IC9UeXBlIC9QYWdlID4+CmVuZG9i" +
+        "ago1IDAgb2JqCjw8IC9MZW5ndGggMCAvRmlsdGVyIC9GbGF0ZURlY29kZSA+PgpzdHJlYW0KZW5kc3RyZWFtCmVuZG9iago2IDAgb2JqCjw8IC9GaWx0ZXIg" +
+        "L1N0YW5kYXJkIC9MZW5ndGggNDAgL08gPGVkMjJmYTgwMTRmZDI4NTk1ZGQ1MTk2YzlhOTUwZDA0ZGQ2N2Y2ODNhMTA3NTk3MzgyMTUyNzU1OTdmMzFkOTc+" +
+        "IC9QIC00MCAvUiAyIC9VIDxmMTc3Zjk5ZjgwNmZhYzMzMGZhNjY3MjIxMDMwOWUwNDEyMTZjN2E2YjhlMjI2ZDQ4YmM4NTM5MThmOGZjMDMyPiAvViAxID4+" +
+        "CmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA2NCAwMDAwMCBuIAowMDAwMDAwMTA3IDAw" +
+        "MDAwIG4gCjAwMDAwMDAxNjYgMDAwMDAgbiAKMDAwMDAwMDI3MiAwMDAwMCBuIAowMDAwMDAwMzQxIDAwMDAwIG4gCnRyYWlsZXIgPDwgL0luZm8gMiAwIFIg" +
+        "L1Jvb3QgMSAwIFIgL1NpemUgNyAvSUQgWzwzMTQxNTkyNjUzNTg5NzkzMjM4NDYyNjQzMzgzMjc5NT48MzE0MTU5MjY1MzU4OTc5MzIzODQ2MjY0MzM4MzI3" +
+        "OTU+XSAvRW5jcnlwdCA2IDAgUiA+PgpzdGFydHhyZWYKNTQ4CiUlRU9GCg==";
 
     private const string QpdfR2 =
         "JVBERi0xLjMKJb/3ov4KMSAwIG9iago8PCAvUGFnZXMgMyAwIFIgL1R5cGUgL0NhdGFsb2cgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1RpdGxlICjaY1woODcm" +
