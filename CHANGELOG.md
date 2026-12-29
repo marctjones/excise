@@ -16,13 +16,20 @@ semantic versioning.
 - **Find shows exactly what redaction removes.** Both now search a page the same way. Find marks the letters it found, not the whole words around them. It no longer joins a phrase over two table cells, or from the foot of one column to the head of the next.
 - **Find, redaction, copying and word lists agree on where a word ends** when a page has no space there. The gap is measured against the size of the letters. Before, words set close together in a small font came out as one, so a search for whole words or by regular expression could miss them.
 - **Numbers, names, texts and yes/no values that a PDF keeps as objects of their own are read everywhere** (#2910). PDF allows that for any value, though few programs write such files. Excise took many of them for missing, so a picture, a comment or a form field could look different or stay out. In a test that stored one kind of entry at a time separately, 34 of 492 kinds were read wrongly before and none after. Of 1,122 sample PDFs, two now use the color calibration they ask for and one shows its hatching; the others look and read as before.
+- **Redaction removes a whole value where the rest of it would show the word.** Cutting "your" out of `irs.gov/your-account` left `irs.gov/-account`, which is easy to complete. The redaction report now lists each of these by its place:
+  - **Link addresses** go whole, so such a link stays on the page but no longer opens anything. To cut only the word as before, choose it under Link URLs in Preferences, or use `--carrier-policy uri=strip`. If Preferences still had the old default, Excise changes it once to the new one.
+  - **Names inside the file**, of form fields, their buttons' values, comments and places that links jump to, are replaced by neutral ones or removed. Links inside the document and buttons that reset or hide fields still work.
+  - **Names in the document structure** that a file's author made up, such as a tag called `ClientTable`, get neutral names too, with their IDs, classes and custom properties. Each tag still leads to its standard type, so the structure stays readable to assistive technology. Standard tags such as `Table` stay.
+  - **Kept attachments**: in JSON, XML, HTML and CSV files the whole entry goes when the word is in a key, a tag, an attribute, a code or an address. The file stays valid. In sentences only the word goes.
+  - **Scripts** that a program using the library keeps go whole.
+  - For programs that use the library, `CarrierScrubPolicy.Default` now sets `RemoveWhole` for link addresses, internal names and scripts. `CarrierScrubPolicy.Uniform(CarrierScrubMode.Strip)` gives the old behavior, except for field names. `CarrierScrubResult.RemovedWhole` lists the places.
+  - Sentences, such as bookmark titles, image descriptions, tooltips and comments, still lose only the word.
 
 ### Fixed
 
 - **A script of a dynamic XFA form that fails leaves nothing behind.** Colors, borders and messages it had set, which Excise keeps for scripts but doesn't show, could still be read by the form's next script.
 - **A highlight on a turned page stays on its line** (#2968). On text that runs up or down in the page's own space, as in many landscape scans, its rounded ends were a fifth as long as the line and covered the lines beside it. Highlights, underlines and strikeouts on a turned page whose text can't be read now follow the page as it shows.
 - **Notes stay upright when Rackmac turns a page.** The page program turned their signs with the page.
-- **After a redaction, Excise looks through the whole saved file once more** for the redacted words. The checks before this one know a list of places, such as bookmarks and comments; this one reads every text, name and text stream in the file, and the report says where a word still is, with the page and the object number. It only reports and removes nothing. It skips PDF's own words, fonts, color profiles, certificates and dates, so false alarms are rare: 5 in 744 test redactions. Finding nothing is no proof, because text in pictures or in unusual encodings can't be read this way. `excise redact` prints the same note, and its exit code stays as it was.
 
 ## [3.50.0] - 2026-12-29
 

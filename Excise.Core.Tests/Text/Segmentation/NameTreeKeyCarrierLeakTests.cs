@@ -75,11 +75,11 @@ public class NameTreeKeyCarrierLeakTests
     [MemberData(nameof(Matrix))]
     public void DestinationKey_IsMaskedEverywhereItIsNamed(string shape, RedactionProfile profile, Entry entry)
     {
-        var (key, term, stripped) = Key(shape);
+        var (key, term, _) = Key(shape);
         var pdf = Referenced(key);
         SavedPdfLeakScanner.FindTerm(pdf, term).Should().NotBeEmpty("input-side control");
         var options = RedactionOptions.ForProfile(profile);
-        var expected = profile == RedactionProfile.Maximum ? Redacted : stripped;
+        var expected = Redacted;
 
         using var document = PdfDocument.Open(pdf);
         if (entry == Entry.RedactText)
@@ -115,6 +115,11 @@ public class NameTreeKeyCarrierLeakTests
         }
     }
 
+    /// <summary>Cuts only the term out of a key, for a caller who asks for that; the default gives it a new name.</summary>
+    private static void Cut(PdfDocument document) =>
+        PdfDocumentSanitizer.ScrubTerms(document, new[] { Latin }, caseSensitive: false, RedactionCarriers.All,
+            CarrierScrubPolicy.Uniform(CarrierScrubMode.Strip));
+
     /// <summary>
     /// The masked key leaves its leaf's range: "chapter" (0x63) sorts after
     /// "Zulu" (0x5A). Editing the leaf in place would leave the tree unsorted
@@ -133,7 +138,7 @@ public class NameTreeKeyCarrierLeakTests
         });
         using var document = PdfDocument.Open(pdf);
 
-        PdfDocumentSanitizer.ScrubTerms(document, new[] { Latin });
+        Cut(document);
 
         var saved = document.SaveToBytes();
         SavedPdfLeakScanner.FindTerm(saved, Latin).Should().BeEmpty("neither a key nor a /Limits bound may keep it");
@@ -172,7 +177,7 @@ public class NameTreeKeyCarrierLeakTests
             });
         using var document = PdfDocument.Open(pdf);
 
-        PdfDocumentSanitizer.ScrubTerms(document, new[] { Latin });
+        Cut(document);
 
         var saved = document.SaveToBytes();
         SavedPdfLeakScanner.FindTerm(saved, Latin).Should().BeEmpty();
@@ -219,7 +224,7 @@ public class NameTreeKeyCarrierLeakTests
         SavedPdfLeakScanner.FindTerm(saved, Latin).Should().BeEmpty("a dangling reference still spells the term");
         if (profile == RedactionProfile.Maximum) return;
         using var reopened = PdfDocument.Open(saved);
-        NamedReferences(reopened).Should().BeEquivalentTo(new[] { "chapter 2", "chapter 2" },
+        NamedReferences(reopened).Should().BeEquivalentTo(new[] { Redacted, Redacted },
             "the masked name must not resolve to the existing destination");
         reopened.GetNamedDestinations().Should().ContainSingle().Which.Key.Should().Be("chapter");
     }
@@ -235,7 +240,7 @@ public class NameTreeKeyCarrierLeakTests
             });
         using var document = PdfDocument.Open(pdf);
 
-        PdfDocumentSanitizer.ScrubTerms(document, new[] { Latin });
+        Cut(document);
 
         var saved = document.SaveToBytes();
         SavedPdfLeakScanner.FindTerm(saved, Latin).Should().BeEmpty();
@@ -262,7 +267,7 @@ public class NameTreeKeyCarrierLeakTests
             });
         using var document = PdfDocument.Open(pdf);
 
-        PdfDocumentSanitizer.ScrubTerms(document, new[] { Latin });
+        Cut(document);
 
         var saved = document.SaveToBytes();
         SavedPdfLeakScanner.FindTerm(saved, Latin).Should().BeEmpty();

@@ -27,7 +27,7 @@ public class SettingsMigrationTests
         loaded.Redaction.Width.Should().Be(RedactionOptions.Default.Width);
         loaded.Redaction.WholeWord.Should().BeTrue("only the width is migrated");
         loaded.SettingsVersion.Should().Be(WindowSettings.CurrentSettingsVersion);
-        File.ReadAllText(AppPaths.WindowSettingsPath).Should().Contain("\"SettingsVersion\": 1", "the migration is recorded on disk");
+        File.ReadAllText(AppPaths.WindowSettingsPath).Should().Contain("\"SettingsVersion\": 2", "the migration is recorded on disk");
     }
 
     [Fact]
@@ -80,6 +80,28 @@ public class SettingsMigrationTests
         WindowSettings.Update(s => s.Redaction = s.Redaction with { Width = WidthPolicy.FixedMarker });
 
         WindowSettings.Load().Redaction.Width.Should().Be(WidthPolicy.FixedMarker);
+    }
+
+    [Theory]
+    [InlineData("""{"Redaction":{"LinkUriPolicy":"Strip"}}""")]
+    [InlineData("""{"SettingsVersion":1,"Redaction":{"LinkUriPolicy":"Strip"}}""")]
+    [InlineData("""{"LinkUriCarrierPolicy":"Strip"}""")]
+    public void ASavedCutForLinks_TheOldDefault_BecomesRemoveWholeOnce(string json)
+    {
+        Write(json);
+        WindowSettings.Load().Redaction.LinkUriPolicy.Should().Be(CarrierScrubMode.RemoveWhole);
+
+        WindowSettings.Update(s => s.Redaction = s.Redaction with { LinkUriPolicy = CarrierScrubMode.Strip });
+
+        WindowSettings.Load().Redaction.LinkUriPolicy.Should().Be(CarrierScrubMode.Strip, "chosen after the change");
+    }
+
+    [Fact]
+    public void ASavedReportOnlyForLinks_IsKept()
+    {
+        Write("""{"SettingsVersion":1,"Redaction":{"LinkUriPolicy":"ReportOnly"}}""");
+
+        WindowSettings.Load().Redaction.LinkUriPolicy.Should().Be(CarrierScrubMode.ReportOnly);
     }
 
     [Fact]

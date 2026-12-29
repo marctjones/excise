@@ -626,10 +626,8 @@ public static partial class PdfDocumentRedactionExtensions
                 // out of it. Skipping the whole pass meant Maximum, whose promise is
                 // that no carrier keeps the term, silently kept a 2-character one.
                 // ScrubTerms itself reports the floor per carrier now.
-                var anyRemoveWhole = Excise.Core.Redaction.CarrierScrubPolicy.AllCarriers.Any(
-                    c => (options.Carriers & c) != 0
-                         && options.CarrierPolicy.ModeFor(c) == Excise.Core.Redaction.CarrierScrubMode.RemoveWhole);
-                if (text.Length < minTermLength && !anyRemoveWhole)
+                var actsOnShortTerms = PdfDocumentSanitizer.AnyCarrierActsOnShortTerms(options.Carriers, options.CarrierPolicy);
+                if (text.Length < minTermLength && !actsOnShortTerms)
                 {
                     foreach (var (carrier, _) in DocumentCarriers)
                         _carrierResults.Add(new CarrierResult(carrier, false,
@@ -653,6 +651,7 @@ public static partial class PdfDocumentRedactionExtensions
             var policy = options.CarrierPolicy;
             var outcome = Excise.Core.Redaction.PdfDocumentSanitizer.ScrubTerms(
                 document, new[] { text }, options.Rules, options.Carriers, policy);
+            _profileRemovals.AddRange(WholeValueRows.Of([outcome]));
 
             // #1188/#1169: the report says WHICH POLICY RAN on each carrier,
             // not just "scrubbed". A ReportOnly carrier still holds the term

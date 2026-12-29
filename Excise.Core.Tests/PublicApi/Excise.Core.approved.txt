@@ -1815,6 +1815,7 @@ namespace Excise.Core.Redaction
         public Excise.Core.Redaction.CarrierScrubMode Mode { get; init; }
         public bool Modified { get; init; }
         public string? RefusedReason { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> RemovedWhole { get; init; }
         public bool TermFound { get; init; }
     }
     public static class CarrierTextRecovery

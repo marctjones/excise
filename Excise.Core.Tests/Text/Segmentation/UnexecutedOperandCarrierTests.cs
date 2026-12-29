@@ -166,12 +166,10 @@ public class UnexecutedOperandCarrierTests
         SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), Term).Should().NotBeEmpty();
     }
 
-    // Values this carrier does not rewrite: a marked-content tag (executed; not
-    // a resource, but renaming it changes the structure), a number, and a hex
+    // Values this carrier does not rewrite: a number, and a hex
     // string whose letters are not hex digits (the decoded value is not the
     // term the bytes spell). The backstop reports each; none is reported clean.
     [Theory]
-    [InlineData("/SECRET BMC " + Shown + "EMC", Term)]
     [InlineData(Shown + "123456789 1 0 0 1 0 0 cm", "123456789")]
     [InlineData(Shown + "<SECRET> 1 0 0 1 0 0 cm", Term)]
     public void AValueTheScrubCannotReach_IsReportedNotClean(string content, string term)

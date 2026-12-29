@@ -293,8 +293,9 @@ public sealed record RedactionOptions
 
     /// <summary>
     /// HOW each in-scope carrier is scrubbed (#1188/#1169): cut the term out
-    /// (<see cref="Redaction.CarrierScrubMode.Strip"/>, the default), drop the
-    /// whole value it was found in, or change nothing and report the hit.
+    /// (<see cref="Redaction.CarrierScrubMode.Strip"/>), drop the whole value it
+    /// was found in, or change nothing and report the hit. By default link
+    /// addresses, internal names and scripts go whole and the rest is cut.
     /// Enforced by: Core.
     /// </summary>
     /// <remarks>

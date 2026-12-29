@@ -51,6 +51,23 @@ internal sealed class CarrierScrub
         return true;
     }
 
+    private readonly List<string> _removedWhole = [];
+
+    /// <summary>Where each link address, internal name or script was removed whole.</summary>
+    internal IReadOnlyList<string> RemovedWhole => _removedWhole;
+
+    /// <summary>Record one value removed whole. <paramref name="place"/> must not repeat the value.</summary>
+    internal void RecordWhole(string place) => _removedWhole.Add(place);
+
+    /// <summary>
+    /// Does <paramref name="value"/> hold a term, and may it be changed? For a value that follows a known pattern
+    /// and so goes whole under every mode that changes anything.
+    /// </summary>
+    internal bool MustGoWhole(string? value) => Hits(value) && Mode != CarrierScrubMode.ReportOnly;
+
+    /// <summary><paramref name="name"/>, or another when a term is in it, which it would put back.</summary>
+    internal string NeutralName(string name) => !Matches(name) ? name : Matches("removed") ? "x" : "removed";
+
     /// <summary>
     /// What should replace <paramref name="value"/>? False means write
     /// nothing — either no match, or the mode forbids modifying.

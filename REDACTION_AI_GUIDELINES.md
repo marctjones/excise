@@ -74,6 +74,14 @@ WHOLE, on every entry point, and every removal is in the report.
 | OFF optional-content layers, hidden-annotation `/AP` | invisible to the reviewer, readable by every tool |
 | `/Info`, XMP | §14.3.3 and XMP both admit ARBITRARY keys/schemas, so a targeted scrub must know names a producer is free to invent |
 
+The same reason applies to a value with a fixed syntax: what is left of
+`irs.gov/your-account`, `applicant_name_1` or a JSON key shows which word was
+cut out. By default link addresses, internal names, scripts that are kept, and
+entries in kept data files go whole when they hold the term
+(`CarrierScrubPolicy.Default`, `FormNameScrubber`, `StructureNameScrubber`, `AttachedEntries`), and
+`WholeValueRows` lists them in the report by place, never by value. Sentences,
+such as bookmark titles, tooltips and comments, lose only the term.
+
 Five rules that are load-bearing, each from a measured defect:
 
 1. **Walk the reachable object graph; never enumerate locations.** The old

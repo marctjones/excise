@@ -102,10 +102,14 @@ internal sealed class KeptAttachmentRedactor(
             return Rewritten(file, content, AttachmentDisposition.KeptNotClean,
                 Messages.TheTermWasCutOutBut);
         if (outcome.Doubt != null)
-            return Rewritten(file, content, AttachmentDisposition.KeptNotClean, MessageText.Format(Messages.TextWasCutOutOfIt, outcome.Doubt));
-        return Rewritten(file, content, AttachmentDisposition.KeptTermRemoved, outcome.CutValues
-            ? Messages.TheTermWasCutOutOf
-            : Messages.TheTermWasCutOutOfTheText);
+            return Rewritten(file, content, AttachmentDisposition.KeptNotClean, WithEntries(MessageText.Format(Messages.TextWasCutOutOfIt, outcome.Doubt)));
+        return Rewritten(file, content, AttachmentDisposition.KeptTermRemoved, redacted.Length == 0
+            ? Messages.TheWholeContentWasRemoved
+            : WithEntries(outcome.CutValues ? Messages.TheTermWasCutOutOf : Messages.TheTermWasCutOutOfTheText));
+
+        string WithEntries(string detail) => outcome.WholeEntries == 0
+            ? detail
+            : MessageText.Format(Messages.EntriesRemovedWhole, detail, outcome.WholeEntries);
     }
 
     /// <summary>The file's text without the terms, with the encoding and byte order mark to write it back in.</summary>
@@ -190,10 +194,13 @@ internal sealed class KeptAttachmentRedactor(
         return Path.GetExtension(file.Name).ToLowerInvariant() switch
         {
             ".json" => AttachedText.Syntax.Json,
-            ".xml" or ".html" or ".htm" or ".md" => AttachedText.Syntax.Markup,
+            ".csv" => AttachedText.Syntax.Csv,
+            ".xml" => AttachedText.Syntax.Markup,
+            ".html" or ".htm" or ".md" => AttachedText.Syntax.Html,
+            _ when mime.Contains("csv", StringComparison.OrdinalIgnoreCase) => AttachedText.Syntax.Csv,
             _ when mime.Contains("json", StringComparison.OrdinalIgnoreCase) => AttachedText.Syntax.Json,
+            _ when mime.Contains("html", StringComparison.OrdinalIgnoreCase) => AttachedText.Syntax.Html,
             _ when mime.Contains("xml", StringComparison.OrdinalIgnoreCase)
-                || mime.Contains("html", StringComparison.OrdinalIgnoreCase)
                 || text.AsSpan().TrimStart().StartsWith("<", StringComparison.Ordinal) => AttachedText.Syntax.Markup,
             _ => AttachedText.Syntax.Plain,
         };
