@@ -6978,10 +6978,10 @@ Das Aufteilen ersetzt die Datei.</value>
     <value>Die Datei wurde nicht exportiert</value>
   </data>
   <data name="TheFileYouOpenedHoldsAn" xml:space="preserve">
-    <value>Die geöffnete Datei enthält eine elektronische Signatur oder ein elektronisches Siegel. Excise zeigt Siegel an, kann aber nicht prüfen, ob sie echt sind.</value>
+    <value>Die geöffnete Datei enthält eine elektronische Signatur oder ein elektronisches Siegel. Excise kann die Echtheit nicht prüfen.</value>
   </data>
   <data name="TheFileYouOpenedHoldsElectronic" xml:space="preserve">
-    <value>Die geöffnete Datei enthält {0} elektronische Signaturen oder Siegel. Excise zeigt Siegel an, kann aber nicht prüfen, ob sie echt sind.</value>
+    <value>Die geöffnete Datei enthält {0} elektronische Signaturen oder Siegel. Excise kann die Echtheit nicht prüfen.</value>
   </data>
   <data name="TheFingerprintCouldNotBeCopied" xml:space="preserve">
     <value>Der Fingerabdruck konnte nicht kopiert werden.</value>

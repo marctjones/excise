@@ -23,11 +23,13 @@ public sealed class OpenXpsTests
         $"<Glyphs FontUri=\"{XpsFile.FontPart}\" FontRenderingEmSize=\"20\" OriginX=\"20\" OriginY=\"60\" UnicodeString=\"Lease agreement\" Fill=\"#000000\"/>";
 
     [FixedAvaloniaTheory(Timeout = 60000)]
-    [InlineData(XpsFile.Xps, "document.xps")]
-    [InlineData(XpsFile.Oxps, "document.oxps")]
-    public async Task AnXpsDocument_Opens_IsSearched_AndSavesAsAPdf(string ns, string name)
+    [InlineData(XpsFile.Xps, "document.xps", 1)]
+    [InlineData(XpsFile.Oxps, "document.oxps", 0)]
+    public async Task AnXpsDocument_Opens_IsSearched_SaysItsSignatureWasNotChecked_AndSavesAsAPdf(string ns, string name, int signatures)
     {
         using var file = new XpsFile(ns).WithFont().Page(Text).Page(Text);
+        if (signatures > 0)
+            file.Signed(signatures);
         var original = File.ReadAllBytes(file.Save());
         var vm = MainWindowViewModelTestFactory.Create();
         var window = new MainWindow { DataContext = vm, Width = 1000, Height = 700 };
@@ -39,6 +41,12 @@ public sealed class OpenXpsTests
         vm.DocumentName.Should().Be(name);
         vm.SaveButtonText.Should().Be("Save as PDF");
         vm.HasUnsavedDocumentChanges.Should().BeFalse();
+        vm.IsSignatureNoticeOpen.Should().Be(signatures > 0);
+        if (signatures > 0)
+        {
+            vm.SignatureNoticeTitle.Should().Be("Signatures not checked");
+            vm.SignatureNoticeMessage.Should().Be("The file you opened holds an electronic signature or seal. Excise can't check whether it is genuine.");
+        }
         vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(file.PdfPath);
         await vm.SaveFileCommand.Execute();
         using (var saved = PdfDocument.Open(file.PdfPath))

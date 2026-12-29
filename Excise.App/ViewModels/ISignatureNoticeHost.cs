@@ -11,7 +11,7 @@ internal interface ISignatureNoticeHost
     /// <summary>The <c>.p7m</c> file the open PDF was taken out of; null for none.</summary>
     string? SignedFilePath { get; }
 
-    /// <summary>How many signatures the opened file holds that Excise cannot check, such as the seals of an OFD document.</summary>
+    /// <summary>How many signatures the opened file holds that Excise cannot check, such as those of an XPS or OFD document.</summary>
     int UncheckedSignatures { get; }
 
     /// <summary>The file the user opened or saved, as a PDF, for the name of a signed version.</summary>

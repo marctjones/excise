@@ -6978,10 +6978,10 @@ Al dividir se reemplaza.</value>
     <value>El archivo no se exportó</value>
   </data>
   <data name="TheFileYouOpenedHoldsAn" xml:space="preserve">
-    <value>El archivo que abrió contiene una firma o un sello electrónico. Excise muestra los sellos, pero no puede comprobar si son auténticos.</value>
+    <value>El archivo que abrió contiene una firma o un sello electrónico. Excise no puede comprobar su autenticidad.</value>
   </data>
   <data name="TheFileYouOpenedHoldsElectronic" xml:space="preserve">
-    <value>El archivo que abrió contiene {0} firmas o sellos electrónicos. Excise muestra los sellos, pero no puede comprobar si son auténticos.</value>
+    <value>El archivo que abrió contiene {0} firmas o sellos electrónicos. Excise no puede comprobar su autenticidad.</value>
   </data>
   <data name="TheFingerprintCouldNotBeCopied" xml:space="preserve">
     <value>No se pudo copiar la huella.</value>

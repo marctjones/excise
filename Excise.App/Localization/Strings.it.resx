@@ -6978,10 +6978,10 @@ La divisione lo sostituisce.</value>
     <value>Il file non è stato esportato</value>
   </data>
   <data name="TheFileYouOpenedHoldsAn" xml:space="preserve">
-    <value>Il file che hai aperto contiene una firma o un sigillo elettronico. Excise mostra i sigilli ma non può verificare se sono autentici.</value>
+    <value>Il file che hai aperto contiene una firma o un sigillo elettronico. Excise non può verificarne l'autenticità.</value>
   </data>
   <data name="TheFileYouOpenedHoldsElectronic" xml:space="preserve">
-    <value>Il file che hai aperto contiene {0} firme o sigilli elettronici. Excise mostra i sigilli ma non può verificare se sono autentici.</value>
+    <value>Il file che hai aperto contiene {0} firme o sigilli elettronici. Excise non può verificarne l'autenticità.</value>
   </data>
   <data name="TheFingerprintCouldNotBeCopied" xml:space="preserve">
     <value>Impossibile copiare l'impronta.</value>

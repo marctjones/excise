@@ -25,6 +25,27 @@ public sealed class XpsDocumentTests
     }
 
     [Theory]
+    [InlineData(XpsFile.Xps, 1)]
+    [InlineData(XpsFile.Oxps, 2)]
+    [InlineData(XpsFile.Xps, 0)]
+    public void SignaturesInTheFile_AreCounted(string ns, int signatures)
+    {
+        using var file = new XpsFile(ns).Page("").Signed(signatures);
+        XpsConverter.CountSignatures(file.Save()).Should().Be(signatures);
+    }
+
+    [Fact]
+    public void AFileWithoutSignatures_HasNone_AndADamagedListCountsAsOne()
+    {
+        using var plain = new XpsFile().Page("");
+        XpsConverter.CountSignatures(plain.Save()).Should().Be(0);
+
+        const string List = "/package/services/digital-signature/_rels/origin.psdsor.rels";
+        using var damaged = new XpsFile().Page("").Signed(1).Without(List).Part(List, "<Relationships");
+        XpsConverter.CountSignatures(damaged.Save()).Should().Be(1);
+    }
+
+    [Theory]
     [InlineData(XpsFile.Xps)]
     [InlineData(XpsFile.Oxps)]
     public void BothKindsOfPackage_KeepTextSizeAndProperties(string ns)

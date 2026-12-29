@@ -21,7 +21,7 @@ What excise does, by area. For the short version see the [README](../README.md).
 - **Pictures open like PDFs** — including every page of a TIFF scan or fax; the picture is never changed, and Save as PDF writes a new file
 - **DjVu files open like PDFs** — scanned books with their bookmarks, links and searchable text; the DjVu file is never changed, and Save as PDF writes a new file
 - **OFD documents open like PDFs** — China's own page format, used for invoices and official papers; seals are shown, and a notice says that they were not checked
-- **XPS and OXPS documents open like PDFs** — with their text, fonts, links and bookmarks, so search, copying, notes, redaction and printing work; the original is never changed, and Save as PDF writes a new file
+- **XPS and OXPS documents open like PDFs** — with their text, fonts, links and bookmarks, so search, copying, notes, redaction and printing work; a notice says when the file is signed and that the signature was not checked; the original is never changed, and Save as PDF writes a new file
 - **AcroForm editing** — click text, checkbox, radio, or dropdown widgets and edit inline; save filled forms as interactive copies, or save a flattened copy with form values and signature pictures fixed in place
 - **Print with a preview** — through the system's own print dialog; on Linux, Excise shows the preview first
 - **Print to PDF** — save a new PDF with only what would be on paper: visible text stays searchable; hidden text, links, bookmarks, attachments and marked content are left out
