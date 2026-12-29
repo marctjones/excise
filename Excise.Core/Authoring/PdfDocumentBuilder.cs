@@ -118,7 +118,8 @@ public sealed class PdfDocumentBuilder
         // PDF/A-forbidden construct WHILE authoring (or while redacting before a
         // save) has nothing to read until then.
         _document.DeclarePdfATarget();
-        _document.RegisterPreSaveAction(() => PdfAWriter.Apply(_document, conformance));
+        _document.RegisterPreSaveAction(() => PdfAWriter.Apply(
+            _document, conformance, declarePdfUa: _tagging?.HasContent == true));
         return this;
     }
 
@@ -157,14 +158,14 @@ public sealed class PdfDocumentBuilder
     /// When tagging, add a Form structure element referencing the field's widget
     /// annotation (/OBJR) so the control appears in the accessibility tree (#407).
     /// </summary>
-    private void TagFormField(Document.PdfField field)
+    private void TagFormField(Document.PdfField field, Tagging.StructureTreeBuilder.StructElem? parent = null)
     {
         if (_tagging == null) return;
         // PDF/UA 7.18.3: a page with annotations must declare /Tabs = /S.
         _currentPage!.Dictionary.SetName("Tabs", "S");
         var widgetRef = _document.GetReferenceTo(field.RawDictionary);
         if (widgetRef != null)
-            _tagging.AddObjectElement("Form", _currentPageNumber, widgetRef, field.RawDictionary);
+            _tagging.AddObjectElement("Form", _currentPageNumber, widgetRef, field.RawDictionary, parent);
     }
 
     /// <summary>
@@ -342,13 +343,18 @@ public sealed class PdfDocumentBuilder
         var font = st.ResolveFont();
         var brush = st.ResolveBrush();
         double lineHeight = st.LineHeight;
-        const double indent = 18;
+        var itemList = items.ToList();
+        // Wide markers ("100.", a large style) push the text further in, so that they don't touch it.
+        double widestMarker = itemList.Count == 0
+            ? 0
+            : itemList.Select((_, n) => font.MeasureWidth(marker(n))).Max();
+        double indent = Math.Max(18, widestMarker + 0.2 * st.Size);
 
         EnsurePage();
         var listElem = _tagging?.AddElement("L");
 
         int i = 0;
-        foreach (var item in items)
+        foreach (var item in itemList)
         {
             BeginTag("LI", listElem);          // opens marked content for this item
             EnsureSpace(lineHeight);
@@ -400,13 +406,11 @@ public sealed class PdfDocumentBuilder
         EnsurePage();
         fieldName ??= NextFieldName("text");
 
-        DrawFieldLabel(label, required);
-
         var bodyFont = TextStyle.Body.ResolveFont();
         double rows = multiline ? Math.Max(lines, 2) : 1;
         double boxHeight = rows * bodyFont.LineHeight + 6;
 
-        var rect = ReserveBox(boxHeight);
+        var rect = LabelledBox(label, required, boxHeight);
         DrawBoxBorder(rect);
         // Default the accessible name (/TU) to the visible label so screen
         // readers announce the field even when no explicit tooltip is given.
@@ -440,11 +444,9 @@ public sealed class PdfDocumentBuilder
         EnsurePage();
         fieldName ??= NextFieldName("date");
 
-        DrawFieldLabel(label, required);
-
         var bodyFont = TextStyle.Body.ResolveFont();
         double boxHeight = bodyFont.LineHeight + 6;
-        var rect = ReserveBox(boxHeight);
+        var rect = LabelledBox(label, required, boxHeight);
         DrawBoxBorder(rect);
         TagFormField(_document.AddDateField(_currentPageNumber, rect, fieldName,
             format: format, required: required, tooltip: tooltip ?? $"{label} ({format})",
@@ -469,8 +471,10 @@ public sealed class PdfDocumentBuilder
         // Use the builder's default (embedded) font so the label is embedded too.
         var font = WithDefaultFont(TextStyle.Body).ResolveFont();
         double box = font.Size;                 // square checkbox sized to the text
-        double rowHeight = Math.Max(box, font.LineHeight) + 4;
-        EnsureSpace(rowHeight);
+        double labelLeft = ContentLeft + box + 6;
+        var labelLines = WrapText(label ?? string.Empty, font, ContentLeft + ContentWidth - labelLeft).ToList();
+        double lineHeight = Math.Max(box, font.LineHeight);
+        EnsureSpace(Math.Min(labelLines.Count * lineHeight + 4, ContentHeight));
 
         double top = _cursorY;
         double bottom = top - box;
@@ -480,12 +484,16 @@ public sealed class PdfDocumentBuilder
             defaultChecked: checkedByDefault, tooltip: tooltip ?? label));
 
         // Label baseline aligned to the checkbox; tagged as content (PDF/UA).
-        double baseline = top - font.Ascender;
         BeginTag("P");
-        _graphics!.DrawString(label ?? string.Empty, font, PdfBrush.Black, ContentLeft + box + 6, baseline);
+        for (int i = 0; i < labelLines.Count; i++)
+        {
+            if (i > 0) EnsureSpace(lineHeight);
+            _graphics!.DrawString(labelLines[i], font, PdfBrush.Black, labelLeft, _cursorY - font.Ascender);
+            _cursorY -= lineHeight;
+        }
         EndTag();
 
-        _cursorY -= rowHeight;
+        _cursorY -= 4;
         return this;
     }
 
@@ -504,11 +512,9 @@ public sealed class PdfDocumentBuilder
         EnsurePage();
         fieldName ??= NextFieldName("choice");
 
-        DrawFieldLabel(label, required: false);
-
         var bodyFont = TextStyle.Body.ResolveFont();
         double boxHeight = bodyFont.LineHeight + 6;
-        var rect = ReserveBox(boxHeight);
+        var rect = LabelledBox(label, required: false, boxHeight);
         DrawBoxBorder(rect);
         TagFormField(_document.AddChoiceField(_currentPageNumber, rect, fieldName, options,
             defaultValue: defaultValue, tooltip: tooltip ?? label,
@@ -563,7 +569,7 @@ public sealed class PdfDocumentBuilder
         Row(headerCells, weights, cellPadding: 4, spaceAfter: 0, gridLines: true, rowParent: headerTr, cellStructType: "TH");
 
         foreach (var row in rows)
-            FillableRow(row, weights, tableElem);
+            FillableRow(row, columnHeaders, weights, tableElem);
 
         _cursorY -= TextStyle.Body.SpaceAfter;
         return this;
@@ -573,6 +579,7 @@ public sealed class PdfDocumentBuilder
     /// header followed by an interactive field per data column.</summary>
     private void FillableRow(
         FillableTableRow row,
+        IReadOnlyList<string> columnHeaders,
         double[] weights,
         Tagging.StructureTreeBuilder.StructElem? tableElem)
     {
@@ -583,10 +590,12 @@ public sealed class PdfDocumentBuilder
         for (int c = 0; c < cols; c++) colWidths[c] = weights[c] * ContentWidth;
 
         const double cellPadding = 4;
-        var labelFont = TextStyle.Body.AsBold().ResolveFont();
+        var labelStyle = WithDefaultFont(TextStyle.Body.AsBold());
+        var labelFont = labelStyle.ResolveFont();
+        var labelLines = WrapText(row.Label ?? string.Empty, labelFont, colWidths[0] - 2 * cellPadding).ToList();
         var fieldFont = TextStyle.Body.ResolveFont();
         double fieldHeight = fieldFont.LineHeight + 6;
-        double rowHeight = fieldHeight + 2 * cellPadding;
+        double rowHeight = Math.Max(fieldHeight, labelLines.Count * labelStyle.LineHeight) + 2 * cellPadding;
         EnsureSpace(rowHeight);
 
         double top = _cursorY;
@@ -599,11 +608,15 @@ public sealed class PdfDocumentBuilder
         if (tagCell)
         {
             var th = _tagging!.AddElement("TH", trElem);
+            th.Scope = "Row";
             int mcid = _tagging.AllocateMcid(th, _currentPageNumber);
             _graphics!.BeginMarkedContent("TH", mcid);
         }
-        double baseline = top - cellPadding - labelFont.Ascender;
-        _graphics!.DrawString(row.Label ?? string.Empty, labelFont, PdfBrush.Black, x + cellPadding, baseline);
+        for (int i = 0; i < labelLines.Count; i++)
+        {
+            double baseline = top - cellPadding - labelFont.Ascender - i * labelStyle.LineHeight;
+            _graphics!.DrawString(labelLines[i], labelFont, PdfBrush.Black, x + cellPadding, baseline);
+        }
         if (tagCell) _graphics!.EndMarkedContent();
         DrawCellBorder(x, top, colWidths[0], rowHeight, gridPen);
         x += colWidths[0];
@@ -615,9 +628,19 @@ public sealed class PdfDocumentBuilder
             double cw = colWidths[c + 1];
             DrawCellBorder(x, top, cw, rowHeight, gridPen);
 
+            var td = tagCell ? _tagging!.AddElement("TD", trElem) : null;
+            if (td != null)
+            {
+                // Its own marked content keeps a cell without a field in the table (PDF/UA 7.2).
+                _graphics!.BeginMarkedContent("TD", _tagging!.AllocateMcid(td, _currentPageNumber));
+                _graphics!.EndMarkedContent();
+            }
+
             if (cells != null && c < cells.Count)
             {
                 var cell = cells[c];
+                // Without a tooltip a screen reader still has to say which cell this is.
+                var tooltip = cell.Tooltip ?? $"{row.Label}, {columnHeaders[c]}";
                 double fLeft = x + cellPadding;
                 double fRight = x + cw - cellPadding;
                 double fTop = top - cellPadding;
@@ -629,21 +652,21 @@ public sealed class PdfDocumentBuilder
                         double boxSize = fieldFont.Size;
                         var boxRect = new PdfRectangle(fLeft, fTop - boxSize, fLeft + boxSize, fTop);
                         TagFormField(_document.AddCheckBox(_currentPageNumber, boxRect, cell.FieldName,
-                            defaultChecked: IsCheckboxChecked(cell.Value), tooltip: cell.Tooltip));
+                            defaultChecked: IsCheckboxChecked(cell.Value), tooltip: tooltip), td);
                         break;
 
                     case FillableCellKind.Choice:
                         var choiceRect = new PdfRectangle(fLeft, fBottom, fRight, fTop);
                         TagFormField(_document.AddChoiceField(_currentPageNumber, choiceRect, cell.FieldName,
                             cell.Options ?? Array.Empty<string>(), defaultValue: cell.Value,
-                            tooltip: cell.Tooltip, appearanceFont: _defaultFont));
+                            tooltip: tooltip, appearanceFont: _defaultFont), td);
                         break;
 
                     default:
                         var textRect = new PdfRectangle(fLeft, fBottom, fRight, fTop);
                         TagFormField(_document.AddTextField(_currentPageNumber, textRect, cell.FieldName,
-                            defaultValue: cell.Value, tooltip: cell.Tooltip,
-                            appearanceFont: _defaultFont));
+                            defaultValue: cell.Value, tooltip: tooltip,
+                            appearanceFont: _defaultFont), td);
                         break;
                 }
             }
@@ -722,12 +745,16 @@ public sealed class PdfDocumentBuilder
     }
 
     /// <summary>Ensure at least <paramref name="height"/> remains; else paginate.</summary>
+    /// <remarks>At the top of a page a further page has no more room, so none is added.</remarks>
     private void EnsureSpace(double height)
     {
         EnsurePage();
-        if (_cursorY - height < _margins.Bottom)
+        if (_cursorY - height < _margins.Bottom && _cursorY < _pageSize.Height - _margins.Top)
             NewPage();
     }
+
+    /// <summary>The height between the top and bottom margins.</summary>
+    private double ContentHeight => _pageSize.Height - _margins.Top - _margins.Bottom;
 
     /// <summary>Reserve a full-width box of the given height; returns its rect.</summary>
     private PdfRectangle ReserveBox(double height)
@@ -750,10 +777,23 @@ public sealed class PdfDocumentBuilder
         _graphics!.DrawString(text, font, brush, x, baseline, alignment);
     }
 
-    private void DrawFieldLabel(string label, bool required)
+    /// <summary>
+    /// Draw a field's label and reserve the box under it, both on the same page. A box taller than
+    /// the page is cut to what fits.
+    /// </summary>
+    private PdfRectangle LabelledBox(string label, bool required, double boxHeight)
     {
-        var style = TextStyle.Body.AsBold().WithSpaceAfter(2);
-        Paragraph(required ? $"{label} *" : label, style);
+        var style = WithDefaultFont(TextStyle.Body.AsBold().WithSpaceAfter(2));
+        string text = required ? $"{label} *" : label;
+        double labelHeight = WrapText(text ?? string.Empty, style.ResolveFont(), ContentWidth).Count() * style.LineHeight
+                             + style.SpaceAfter;
+        double room = ContentHeight - labelHeight;
+        if (room > 0)
+            boxHeight = Math.Min(boxHeight, room);
+
+        EnsureSpace(labelHeight + boxHeight);
+        Paragraph(text!, style);
+        return ReserveBox(boxHeight);
     }
 
     private void DrawBoxBorder(PdfRectangle rect)
@@ -799,7 +839,7 @@ public sealed class PdfDocumentBuilder
 
         // Wrap each cell and find the tallest.
         var wrapped = new List<string>[cols];
-        double maxLines = 1;
+        int maxLines = 1;
         for (int c = 0; c < cols; c++)
         {
             var font = styles[c].ResolveFont();
@@ -808,45 +848,68 @@ public sealed class PdfDocumentBuilder
         }
 
         double lineHeight = cols > 0 ? styles[0].LineHeight : TextStyle.Body.LineHeight;
-        double rowHeight = maxLines * lineHeight + 2 * cellPadding;
-        EnsureSpace(rowHeight);
+        double HeightOf(int lines) => lines * lineHeight + 2 * cellPadding;
 
-        double top = _cursorY;
-        double x = ContentLeft;
-        for (int c = 0; c < cols; c++)
+        // Per-cell marked content tied to a TD/TH element (tables only).
+        var cellElems = new Tagging.StructureTreeBuilder.StructElem?[cols];
+        if (_tagging != null && rowParent != null)
         {
-            var style = styles[c];
-            var font = style.ResolveFont();
-            var brush = style.ResolveBrush();
-
-            // Per-cell marked content tied to a TD/TH element (tables only).
-            bool tagCell = _tagging != null && rowParent != null;
-            if (tagCell)
-            {
-                var td = _tagging!.AddElement(cellStructType, rowParent);
-                int mcid = _tagging.AllocateMcid(td, _currentPageNumber);
-                _graphics!.BeginMarkedContent(cellStructType, mcid);
-            }
-
-            double textTop = top - cellPadding;
-            for (int li = 0; li < wrapped[c].Count; li++)
-            {
-                double baseline = textTop - font.Ascender - li * lineHeight;
-                _graphics!.DrawString(wrapped[c][li], font, brush, x + cellPadding, baseline);
-            }
-            if (tagCell) _graphics!.EndMarkedContent();
-
-            if (gridLines)
-            {
-                var rect = new PdfRectangle(x, top - rowHeight, x + colWidths[c], top);
-                var pen = new PdfPen(PdfColor.FromGray(0.7), 0.5);
-                DrawArtifact(() => _graphics!.DrawRectangle(rect.Left, rect.Bottom, rect.Width, rect.Height, fill: null, stroke: pen));
-            }
-
-            x += colWidths[c];
+            for (int c = 0; c < cols; c++)
+                cellElems[c] = _tagging.AddElement(cellStructType, rowParent);
         }
 
-        _cursorY = top - rowHeight - spaceAfter;
+        void DrawLines(int first, int count)
+        {
+            double top = _cursorY;
+            double rowHeight = HeightOf(count);
+            double x = ContentLeft;
+            for (int c = 0; c < cols; c++)
+            {
+                var font = styles[c].ResolveFont();
+                var brush = styles[c].ResolveBrush();
+
+                if (cellElems[c] is { } cellElem)
+                    _graphics!.BeginMarkedContent(cellStructType, _tagging!.AllocateMcid(cellElem, _currentPageNumber));
+
+                double textTop = top - cellPadding;
+                for (int li = first; li < Math.Min(first + count, wrapped[c].Count); li++)
+                {
+                    double baseline = textTop - font.Ascender - (li - first) * lineHeight;
+                    _graphics!.DrawString(wrapped[c][li], font, brush, x + cellPadding, baseline);
+                }
+                if (cellElems[c] != null) _graphics!.EndMarkedContent();
+
+                if (gridLines)
+                {
+                    var rect = new PdfRectangle(x, top - rowHeight, x + colWidths[c], top);
+                    var pen = new PdfPen(PdfColor.FromGray(0.7), 0.5);
+                    DrawArtifact(() => _graphics!.DrawRectangle(rect.Left, rect.Bottom, rect.Width, rect.Height, fill: null, stroke: pen));
+                }
+
+                x += colWidths[c];
+            }
+            _cursorY = top - rowHeight;
+        }
+
+        if (HeightOf(maxLines) <= ContentHeight)
+        {
+            EnsureSpace(HeightOf(maxLines));
+            DrawLines(0, maxLines);
+        }
+        else
+        {
+            // Taller than a page: continue the row on as many pages as it needs.
+            for (int first = 0; first < maxLines;)
+            {
+                EnsureSpace(HeightOf(1));
+                int fits = (int)((_cursorY - _margins.Bottom - 2 * cellPadding) / lineHeight);
+                int count = Math.Clamp(fits, 1, maxLines - first);
+                DrawLines(first, count);
+                first += count;
+            }
+        }
+
+        _cursorY -= spaceAfter;
         return this;
     }
 
@@ -887,14 +950,24 @@ public sealed class PdfDocumentBuilder
         _ => new TextStyle { Size = 11, Bold = true, SpaceAfter = 5 }
     };
 
-    private string NextFieldName(string prefix) => $"{prefix}_{++_autoFieldSeq}";
+    private string NextFieldName(string prefix)
+    {
+        string name;
+        do
+        {
+            name = $"{prefix}_{++_autoFieldSeq}";
+        }
+        while (AcroFormAuthoring.FieldNameExists(_document, name));
+        return name;
+    }
 
     /// <summary>
     /// Greedy word-wrap to <paramref name="maxWidth"/> points using the font's
-    /// own metrics (delegates to the shared <see cref="TextWrapper"/>).
+    /// own metrics (delegates to the shared <see cref="TextWrapper"/>). A tab becomes a space: fonts
+    /// have no glyph for it, so the words around it would touch.
     /// </summary>
     internal static IEnumerable<string> WrapText(string text, PdfFont font, double maxWidth)
-        => TextWrapper.Wrap(text, font, maxWidth);
+        => TextWrapper.Wrap(text?.Replace('\t', ' ') ?? string.Empty, font, maxWidth);
 }
 
 /// <summary>

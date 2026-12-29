@@ -24,9 +24,12 @@ public enum PdfAConformance
 /// </summary>
 internal static class PdfAWriter
 {
-    public static void Apply(PdfDocument document, PdfAConformance conformance)
+    /// <param name="document">The document about to be saved.</param>
+    /// <param name="conformance">The PDF/A level to declare.</param>
+    /// <param name="declarePdfUa">Also declare PDF/UA-1. A file has one XMP packet, so it holds both.</param>
+    public static void Apply(PdfDocument document, PdfAConformance conformance, bool declarePdfUa = false)
     {
-        WriteXmp(document, conformance);
+        WriteXmp(document, conformance, declarePdfUa);
         WriteOutputIntent(document);
         RemoveForbiddenActions(document);
         document.InvalidateDerivedState(
@@ -234,12 +237,41 @@ internal static class PdfAWriter
         return IsForbiddenAction(document, next, depth + 1);
     }
 
-    private static void WriteXmp(PdfDocument document, PdfAConformance conformance)
+    /// <summary>
+    /// The PDF/UA-1 identifier. PDF/A doesn't know its namespace, so PDF/A requires a description
+    /// of it in the same packet (ISO 19005-1 6.7.8, 19005-2 6.6.2.3).
+    /// </summary>
+    private const string PdfUaIdentification = """
+          <rdf:Description rdf:about="" xmlns:pdfuaid="http://www.aiim.org/pdfua/ns/id/">
+           <pdfuaid:part>1</pdfuaid:part>
+          </rdf:Description>
+          <rdf:Description rdf:about="" xmlns:pdfaExtension="http://www.aiim.org/pdfa/ns/extension/" xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#" xmlns:pdfaProperty="http://www.aiim.org/pdfa/ns/property#">
+           <pdfaExtension:schemas><rdf:Bag><rdf:li rdf:parseType="Resource">
+            <pdfaSchema:schema>PDF/UA identification schema</pdfaSchema:schema>
+            <pdfaSchema:namespaceURI>http://www.aiim.org/pdfua/ns/id/</pdfaSchema:namespaceURI>
+            <pdfaSchema:prefix>pdfuaid</pdfaSchema:prefix>
+            <pdfaSchema:property><rdf:Seq><rdf:li rdf:parseType="Resource">
+             <pdfaProperty:name>part</pdfaProperty:name>
+             <pdfaProperty:valueType>Integer</pdfaProperty:valueType>
+             <pdfaProperty:category>internal</pdfaProperty:category>
+             <pdfaProperty:description>Part of the PDF/UA standard that the file conforms to</pdfaProperty:description>
+            </rdf:li></rdf:Seq></pdfaSchema:property>
+           </rdf:li></rdf:Bag></pdfaExtension:schemas>
+          </rdf:Description>
+
+        """;
+
+    private static void WriteXmp(PdfDocument document, PdfAConformance conformance, bool declarePdfUa)
     {
         var part = conformance == PdfAConformance.PdfA1B ? 1 : 2;
         var title = XmlEscape(document.Info?.GetStringOrNull("Title") ?? document.Title ?? string.Empty);
         var producer = XmlEscape(document.Info?.GetStringOrNull("Producer") ?? "excise");
         var creator = XmlEscape(document.Info?.GetStringOrNull("Creator") ?? string.Empty);
+        // ISO 19005-1 6.7.3: what the Info dictionary says, the XMP says too.
+        var author = XmlEscape(document.Info?.GetStringOrNull("Author") ?? string.Empty);
+        var subject = XmlEscape(document.Info?.GetStringOrNull("Subject") ?? string.Empty);
+        var keywords = XmlEscape(document.Info?.GetStringOrNull("Keywords") ?? string.Empty);
+        var language = declarePdfUa ? XmlEscape(document.Language ?? string.Empty) : string.Empty;
 
         var sb = new StringBuilder();
         sb.Append("<?xpacket begin=\"﻿\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n");
@@ -255,15 +287,35 @@ internal static class PdfAWriter
         {
             sb.Append(CultureInfo.InvariantCulture, $"   <dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">{title}</rdf:li></rdf:Alt></dc:title>\n");
         }
+        if (author.Length > 0)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $"   <dc:creator><rdf:Seq><rdf:li>{author}</rdf:li></rdf:Seq></dc:creator>\n");
+        }
+        if (subject.Length > 0)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $"   <dc:description><rdf:Alt><rdf:li xml:lang=\"x-default\">{subject}</rdf:li></rdf:Alt></dc:description>\n");
+        }
+        if (language.Length > 0)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $"   <dc:language><rdf:Bag><rdf:li>{language}</rdf:li></rdf:Bag></dc:language>\n");
+        }
         sb.Append("  </rdf:Description>\n");
         sb.Append("  <rdf:Description rdf:about=\"\" xmlns:pdf=\"http://ns.adobe.com/pdf/1.3/\">\n");
         sb.Append(CultureInfo.InvariantCulture, $"   <pdf:Producer>{producer}</pdf:Producer>\n");
+        if (keywords.Length > 0)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $"   <pdf:Keywords>{keywords}</pdf:Keywords>\n");
+        }
         sb.Append("  </rdf:Description>\n");
         if (creator.Length > 0)
         {
             sb.Append("  <rdf:Description rdf:about=\"\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\">\n");
             sb.Append(CultureInfo.InvariantCulture, $"   <xmp:CreatorTool>{creator}</xmp:CreatorTool>\n");
             sb.Append("  </rdf:Description>\n");
+        }
+        if (declarePdfUa)
+        {
+            sb.Append(PdfUaIdentification);
         }
         sb.Append(" </rdf:RDF>\n</x:xmpmeta>\n<?xpacket end=\"w\"?>");
 

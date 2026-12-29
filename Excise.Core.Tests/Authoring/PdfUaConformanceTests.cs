@@ -1,93 +1,99 @@
-using System;
-using System.Diagnostics;
-using System.IO;
-using AwesomeAssertions;
 using Excise.Core.Authoring;
 using Excise.Core.Graphics;
 using Excise.Core.Tests.Fixtures;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Core.Tests.Authoring;
 
 /// <summary>
-/// PDF/UA-1 conformance gate (#413): validates a representative
-/// <see cref="PdfDocumentBuilder.Tagged"/> document with the veraPDF validator.
-/// The embedding font is bundled as an assembly resource (#603); veraPDF
-/// itself is a separate Java tool this still skips cleanly without (so
-/// local/dev runs without it don't fail — CI installs it, so it runs there).
+/// What <see cref="PdfDocumentBuilder"/> writes conforms to PDF/UA-1 when tagged (#413) and to the
+/// PDF/A level it declares, according to veraPDF.
 /// </summary>
 public class PdfUaConformanceTests
 {
-    private static string? FindVeraPdf()
-    {
-        var home = Environment.GetEnvironmentVariable("HOME") ?? "";
-        var local = Path.Combine(home, "verapdf", "verapdf");
-        if (File.Exists(local)) return local;
-        foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
-        {
-            var p = Path.Combine(dir, "verapdf");
-            if (File.Exists(p)) return p;
-        }
-        return null;
-    }
+    private static readonly string TallText = string.Join("\n", Enumerable.Range(1, 120));
+
+    private static PdfDocumentBuilder Accessible() => PdfDocumentBuilder.Create()
+        .Tagged()
+        .DefaultFont(PdfFont.FromTrueType(TestFontFixtures.LoadDejaVuSansBytes(), 11))
+        .Language("en-US").Title("Accessible <Sample> & more");
 
     [Fact]
     public async Task TaggedBuilderOutput_IsPdfUa1Compliant()
     {
-        var verapdf = FindVeraPdf();
-        Assert.SkipWhen(verapdf is null, "veraPDF not installed (~/verapdf/verapdf or PATH)");
-
         // A representative accessible document exercising every tagged block.
-        var font = PdfFont.FromTrueType(TestFontFixtures.LoadDejaVuSansBytes(), 11);
-        var pdf = PdfDocumentBuilder.Create()
-            .Tagged().DefaultFont(font).Language("en-US").Title("Accessible Sample")
+        var pdf = Accessible()
             .Heading("Application Form", 1)
             .Paragraph("Please complete all required fields. Café résumé.")
             .Heading("Details", 2)
-            .BulletList(new[] { "First point", "Second point" })
-            .NumberedList(new[] { "Step one", "Step two" })
+            .BulletList(["First point", "Second point"])
+            .NumberedList(["Step one", "Step two"])
             .KeyValue("Name", "Ada Lovelace")
-            .Table(new[] { new[] { "Item", "Qty" }, new[] { "Widget", "3" } }, headerRow: true)
+            .HorizontalRule()
+            .Table([["Item", "Qty"], ["Widget", "3"]], headerRow: true)
             .TextField("Full name", "fullname", required: true)
+            .DateField("Date", "date")
             .CheckBox("I agree to the terms", "agree")
-            .Dropdown("Tier", new[] { "Basic", "Pro" }, "tier")
+            .Dropdown("Tier", ["Basic", "Pro"], "tier")
             .SaveToBytes();
 
-        var path = Path.Combine(Path.GetTempPath(), $"pdfua_{Guid.NewGuid():N}.pdf");
-        File.WriteAllBytes(path, pdf);
-        try
-        {
-            var psi = new ProcessStartInfo(verapdf!)
-            {
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-            };
-            psi.ArgumentList.Add("--format");
-            psi.ArgumentList.Add("xml");
-            psi.ArgumentList.Add("-f");
-            psi.ArgumentList.Add("ua1");
-            psi.ArgumentList.Add(path);
+        await VeraPdfOracle.ShouldAccept(pdf, "ua1");
+    }
 
-            using var proc = Process.Start(psi)!;
-            // #925: drain both pipes concurrently — see PdfATests for the
-            // failure this prevents.
-            var stdoutTask = proc.StandardOutput.ReadToEndAsync();
-            var stderrTask = proc.StandardError.ReadToEndAsync();
-            if (!proc.WaitForExit(120_000))
-            {
-                try { proc.Kill(entireProcessTree: true); } catch { /* gone */ }
-            }
-            string report = await stdoutTask;
-            _ = await stderrTask;
+    [Fact]
+    public async Task FillableTable_WithEmptyCellsAndNoTooltips_IsPdfUa1Compliant()
+    {
+        var pdf = Accessible()
+            .Heading("Contacts")
+            .FillableTable(["Phone", "Kind"],
+            [
+                new FillableTableRow("Имя", [new FillableTableCell("phone")]),
+                new FillableTableRow("Second",
+                [
+                    new FillableTableCell("ok", FillableCellKind.CheckBox, "yes"),
+                    new FillableTableCell("kind", FillableCellKind.Choice, "Home", ["Home", "Work"]),
+                ]),
+            ])
+            .SaveToBytes();
 
-            report.Should().Contain("isCompliant=\"true\"",
-                "the builder's Tagged() output must be PDF/UA-1 conformant. Report:\n" +
-                report.Substring(0, Math.Min(report.Length, 4000)));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        await VeraPdfOracle.ShouldAccept(pdf, "ua1");
+    }
+
+    [Fact]
+    public async Task ContentOverSeveralPages_IsPdfUa1Compliant()
+    {
+        var pdf = Accessible()
+            .Heading("Long")
+            .NumberedList(Enumerable.Range(1, 120).Select(i => $"item {i}"))
+            .Table([["h", "i"], ["a", TallText]], headerRow: true)
+            .KeyValue("Key", TallText)
+            .SaveToBytes();
+
+        await VeraPdfOracle.ShouldAccept(pdf, "ua1");
+    }
+
+    [Fact]
+    public async Task ContentAddedAfterASave_IsPdfUa1Compliant()
+    {
+        var builder = Accessible().Heading("First").Paragraph("one");
+        builder.SaveToBytes();
+
+        await VeraPdfOracle.ShouldAccept(builder.Paragraph("two").TextField("Name", "name").SaveToBytes(), "ua1");
+    }
+
+    [Theory]
+    [InlineData(PdfAConformance.PdfA1B, "1b")]
+    [InlineData(PdfAConformance.PdfA2B, "2b")]
+    public async Task TaggedPdfA_WithFullMetadata_ConformsToBothStandards(PdfAConformance level, string flavour)
+    {
+        var pdf = Accessible()
+            .PdfA(level)
+            .Author("Ada & Co").Subject("A <subject>").Keywords("one, two")
+            .Heading("Title").Paragraph("Text").TextField("Name", "name")
+            .SaveToBytes();
+
+        await VeraPdfOracle.ShouldAccept(pdf, flavour);
+        await VeraPdfOracle.ShouldAccept(pdf, "ua1");
     }
 }

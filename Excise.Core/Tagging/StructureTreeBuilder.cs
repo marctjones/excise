@@ -21,7 +21,8 @@ internal sealed class StructureTreeBuilder
     private readonly PdfDocument _doc;
     private readonly List<StructElem> _elements = new();
     private readonly Dictionary<int, int> _nextMcid = new();   // pageNumber -> next MCID
-    private bool _finalized;
+    private int _writtenItems = -1;
+    private string? _writtenXmp;
 
     public StructureTreeBuilder(PdfDocument doc) => _doc = doc;
 
@@ -29,6 +30,8 @@ internal sealed class StructureTreeBuilder
     internal sealed class StructElem
     {
         public string Type = "P";
+        /// <summary>What a TH cell is the header of: Column or Row.</summary>
+        public string Scope = "Column";
         public readonly List<StructElem> Children = new();                             // nested elems
         public readonly List<(int Page, int Mcid)> Content = new();                    // /MCR runs
         public readonly List<(int Page, PdfReference Obj, PdfDictionary Dict)> Objects = new(); // /OBJR widgets
@@ -59,11 +62,10 @@ internal sealed class StructureTreeBuilder
     /// Register a structure element that references a widget annotation (e.g. a
     /// form field) via /OBJR. The widget gets a /StructParent at <see cref="Write"/>.
     /// </summary>
-    public void AddObjectElement(string structType, int pageNumber, PdfReference widgetRef, PdfDictionary widgetDict)
+    public void AddObjectElement(string structType, int pageNumber, PdfReference widgetRef, PdfDictionary widgetDict,
+        StructElem? parent = null)
     {
-        var e = new StructElem { Type = structType };
-        e.Objects.Add((pageNumber, widgetRef, widgetDict));
-        _elements.Add(e);
+        AddElement(structType, parent).Objects.Add((pageNumber, widgetRef, widgetDict));
     }
 
     private static bool ElemHasContent(StructElem e) =>
@@ -79,12 +81,12 @@ internal sealed class StructureTreeBuilder
         se.SetName("S", e.Type);
         se["P"] = parentRef;
         // PDF/UA 7.5: header cells need a Scope so cell associations are
-        // determinable. Header-row cells are column headers.
+        // determinable.
         if (e.Type == "TH")
         {
             var attr = new PdfDictionary();
             attr.SetName("O", "Table");
-            attr.SetName("Scope", "Column");
+            attr.SetName("Scope", e.Scope);
             se["A"] = attr;
         }
         var seRef = _doc.AddIndirectObject(se);
@@ -121,11 +123,22 @@ internal sealed class StructureTreeBuilder
     private readonly Dictionary<int, Dictionary<int, PdfReference>> _perPage = new();
     private readonly List<(PdfDictionary Dict, PdfReference Elem)> _objectOwners = new();
 
-    /// <summary>Serialize the structure tree into the document. Idempotent.</summary>
+    private static int CountItems(IEnumerable<StructElem> elements) =>
+        elements.Sum(e => 1 + e.Content.Count + e.Objects.Count + CountItems(e.Children));
+
+    /// <summary>
+    /// Serialize the structure tree into the document. Runs before every save: it writes the tree
+    /// again when content was added since the last one, and otherwise leaves it alone.
+    /// </summary>
     public void Write()
     {
-        if (_finalized || !HasContent) return;
-        _finalized = true;
+        if (!HasContent) return;
+        WriteXmpMetadata();
+        int items = CountItems(_elements);
+        if (items == _writtenItems) return;
+        _writtenItems = items;
+        _perPage.Clear();
+        _objectOwners.Clear();
 
         var root = new PdfDictionary();
         root.SetName("Type", "StructTreeRoot");
@@ -193,10 +206,7 @@ internal sealed class StructureTreeBuilder
             _doc.Catalog["ViewerPreferences"] = vp;
         }
 
-        WriteXmpMetadata();
-        _doc.InvalidateDerivedState(
-            PdfDocumentDerivedStateScope.StructureAndTagging |
-            PdfDocumentDerivedStateScope.Metadata);
+        _doc.InvalidateDerivedState(PdfDocumentDerivedStateScope.StructureAndTagging);
     }
 
     /// <summary>
@@ -205,7 +215,7 @@ internal sealed class StructureTreeBuilder
     /// </summary>
     private void WriteXmpMetadata()
     {
-        if (_doc.Catalog.ContainsKey("Metadata")) return;
+        if (_writtenXmp == null && _doc.Catalog.ContainsKey("Metadata")) return;
         string title = XmlEscape(_doc.Title ?? string.Empty);
         string lang = XmlEscape(_doc.Language ?? "en-US");
         string xmp =
@@ -221,12 +231,16 @@ internal sealed class StructureTreeBuilder
             "   <pdfuaid:part>1</pdfuaid:part>\n" +
             "  </rdf:Description>\n </rdf:RDF>\n</x:xmpmeta>\n<?xpacket end=\"w\"?>";
 
+        if (xmp == _writtenXmp) return;
+        _writtenXmp = xmp;
+
         var bytes = System.Text.Encoding.UTF8.GetBytes(xmp);
         var dict = new PdfDictionary();
         dict.SetName("Type", "Metadata");
         dict.SetName("Subtype", "XML");
         dict.SetInt("Length", bytes.Length);   // unfiltered plaintext, per spec
         _doc.Catalog["Metadata"] = _doc.AddIndirectObject(new PdfStream(dict, bytes));
+        _doc.InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
     }
 
     private static string XmlEscape(string s) =>
