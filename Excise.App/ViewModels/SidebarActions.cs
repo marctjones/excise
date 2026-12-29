@@ -206,12 +206,19 @@ internal sealed class SidebarActions : ViewModelBase
         var requested = _document.Pdf?.Catalog.GetNameOrNull("PageMode") switch
         {
             "UseOutlines" => SidebarPane.Outline,
-            "UseAttachments" => SidebarPane.Attachments,
             "UseThumbs" => SidebarPane.Thumbnails,
             _ => (SidebarPane?)null,
         };
         if (requested is { } pane && IsSidebarPaneAvailable(pane))
             SetSidebarPaneShown(pane, true);
+    }
+
+    /// <summary>The same for a document that asks for its attachments, once they are listed.</summary>
+    internal void ShowAttachmentsIfRequested()
+    {
+        if (_document.Pdf?.Catalog.GetNameOrNull("PageMode") == "UseAttachments"
+            && IsSidebarPaneAvailable(SidebarPane.Attachments))
+            SetSidebarPaneShown(SidebarPane.Attachments, true);
     }
 
     private bool IsSidebarShowing(SidebarPane pane) => _isSidebarOpen && ActiveSidebarPane == pane;

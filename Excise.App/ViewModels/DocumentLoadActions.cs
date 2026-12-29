@@ -27,6 +27,7 @@ internal sealed class DocumentLoadActions : ViewModelBase
     private readonly DocumentThumbnails _thumbnails;
     private readonly DocumentTextIndexSession _textIndex;
     private readonly AnnotationInventory _annotations;
+    private readonly DocumentAttachmentsViewModel _attachments;
     private readonly PageNavigationViewModel _navigation;
     private readonly ViewRotationActions _viewTurn;
     private readonly ReadingPlaceActions _readingPlace;
@@ -47,6 +48,7 @@ internal sealed class DocumentLoadActions : ViewModelBase
         DocumentThumbnails thumbnails,
         DocumentTextIndexSession textIndex,
         AnnotationInventory annotations,
+        DocumentAttachmentsViewModel attachments,
         PageNavigationViewModel navigation,
         ViewRotationActions viewTurn,
         ReadingPlaceActions readingPlace,
@@ -65,6 +67,7 @@ internal sealed class DocumentLoadActions : ViewModelBase
         _thumbnails = thumbnails;
         _textIndex = textIndex;
         _annotations = annotations;
+        _attachments = attachments;
         _navigation = navigation;
         _viewTurn = viewTurn;
         _readingPlace = readingPlace;
@@ -253,9 +256,11 @@ internal sealed class DocumentLoadActions : ViewModelBase
             _recentFiles.Add(filePath);
 
         _lifecycle.RaiseOpened();
+        var attachmentsTask = _attachments.ListOnOpenAsync();
 
         _readingPlace.Restore(filePath);
         await redactCountTask;
+        await attachmentsTask;
 
         if (_host.OperationStatus == "Opening PDF…")
             _host.OperationStatus = string.Empty;

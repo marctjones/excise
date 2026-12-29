@@ -124,6 +124,41 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
     /// </summary>
     internal Func<string, Task<string?>>? PickAttachmentSavePathOverride { get; set; }
 
+    /// <summary>The attachments of a document just opened are listed. Not raised when it closed first.</summary>
+    internal event EventHandler? ListedOnOpen;
+
+    /// <summary>
+    /// List the attachments of a document just opened, and say so when there are any.
+    /// They are read off the UI thread, because that looks at every page (#2886).
+    /// </summary>
+    internal async Task ListOnOpenAsync()
+    {
+        if (_documentService.GetCurrentDocument() is not { } document)
+            return;
+
+        await Task.Run(() => ReadEmbeddedFiles(document));
+        if (!ReferenceEquals(document, _documentService.GetCurrentDocument()))
+            return;
+
+        RefreshAttachments(); // the document keeps what was just read
+        ListedOnOpen?.Invoke(this, EventArgs.Empty);
+        ShowAttachmentsNoticeOnOpen();
+    }
+
+    private IReadOnlyList<PdfEmbeddedFile> ReadEmbeddedFiles(PdfDocument document)
+    {
+        try
+        {
+            return document.GetEmbeddedFiles();
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            // A malformed name tree must not stop the document opening.
+            _logger.LogError(ex, "Failed to read embedded files");
+            return [];
+        }
+    }
+
     /// <summary>
     /// Re-read the document's embedded files into <see cref="Attachments"/>.
     /// With no document loaded this empties the list.
@@ -133,19 +168,10 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         Attachments.Clear();
         SelectedAttachment = null;
 
-        var document = _documentService.GetCurrentDocument();
-        if (document != null)
+        if (_documentService.GetCurrentDocument() is { } document)
         {
-            try
-            {
-                foreach (var file in document.GetEmbeddedFiles())
-                    Attachments.Add(ToEntry(file));
-            }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-            {
-                // A malformed name tree must not stop the document opening.
-                _logger.LogError(ex, "Failed to read embedded files");
-            }
+            foreach (var file in ReadEmbeddedFiles(document))
+                Attachments.Add(ToEntry(file));
         }
 
         RaiseAttachmentsChanged();
@@ -515,7 +541,7 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
     /// dismisses it or the document changes, exactly like the XFA notice.</item>
     /// </list>
     /// </remarks>
-    internal void ShowAttachmentsNoticeOnOpen()
+    private void ShowAttachmentsNoticeOnOpen()
     {
         if (!HasAttachments)
             return;
