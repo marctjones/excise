@@ -100,12 +100,10 @@ internal sealed class ViewerSelectionPointer
 
 
 
-    /// <summary>Whether the pointer is on the highlight of the selected text, in either view.</summary>
+    /// <summary>Whether the pointer is on the highlight of the selected text.</summary>
     internal bool IsPointerOverSelection(PointerEventArgs e) =>
-        _viewer.ViewMode == PdfViewMode.Continuous
-            ? _mapping.TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY) &&
-              _viewer.ContinuousPart.IsOverSelection(pageNumber, pdfX, pdfY)
-            : _viewer.SinglePagePart.IsOverSelection(e);
+        _mapping.TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY) &&
+        _viewer.ContinuousPart.IsOverSelection(pageNumber, pdfX, pdfY);
 
 
 

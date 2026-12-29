@@ -35,10 +35,8 @@ public class TextSelectedEventArgs : EventArgs
     public string Text { get; }
     /// <summary>
     /// Bounding box of the selection, bound to its page and coordinate space —
-    /// single-page viewer DIPs or continuous page-local DIPs, each with its own
-    /// scale. Null when the selection spans pages or is empty. A bare Rect could
-    /// not be converted: it means different points in the two view modes, and a
-    /// listener that guessed placed markup off the text (#1796).
+    /// page-local DIPs, with their scale. Null when the selection spans pages or is empty. A bare Rect
+    /// could not be converted: a listener that guessed placed markup off the text (#1796).
     /// </summary>
     public PdfPageRect? PageArea { get; }
 
@@ -390,22 +388,19 @@ public class PageChangedEventArgs : EventArgs
 }
 
 /// <summary>
-/// How the viewer lays out pages. <see cref="SinglePage"/> shows one page with
-/// full editing; <see cref="Continuous"/> is a render-virtualized scrolling
-/// reading view of all pages with no editing.
+/// How the viewer lays out pages. Every tool works in both.
 /// </summary>
 public enum PdfViewMode
 {
-    /// <summary>One page at a time, with all editing interactions (the default).</summary>
+    /// <summary>One page at a time (the default). The page stays on screen until the next one is drawn.</summary>
     SinglePage,
 
-    /// <summary>Scrollable all-pages reading view, render-virtualized, no editing.</summary>
+    /// <summary>All pages below each other, to scroll through.</summary>
     Continuous,
 }
 
 /// <summary>
-/// How the continuous view arranges pages across (#2313). The single-page view always
-/// shows one page.
+/// How the continuous view arranges pages across (#2313). Single page always shows one.
 /// </summary>
 public enum PdfPageSpread
 {
@@ -532,8 +527,7 @@ public enum PdfViewerCacheTrimLevel
     /// <summary>
     /// The app is in the background or idle. Drops the continuous view's
     /// render-ahead tiles (#1564) and scroll-back tiles (every tile outside the
-    /// current bands) and every single-page bitmap except the one on screen,
-    /// render-ahead pages included. Render-ahead is not restarted until the
+    /// current bands). Render-ahead is not restarted until the
     /// reader moves. What is visible stays
     /// cached, so returning to the window costs nothing; scrolling back to a
     /// dropped band re-renders it.
@@ -600,7 +594,7 @@ public readonly struct PdfViewerViewportDiagnostics
 }
 
 /// <summary>
-/// Immutable diagnostic snapshot of the two interactive render caches owned by
+/// Immutable diagnostic snapshot of the render cache owned by
 /// <see cref="PdfViewerControl"/>. Thumbnail and image-export lifetimes are
 /// intentionally absent because they belong to their App workflows.
 /// </summary>
@@ -609,12 +603,6 @@ public readonly struct PdfViewerRenderDiagnostics
     /// <summary>Create a render-cache diagnostic snapshot.</summary>
     public PdfViewerRenderDiagnostics(
         PdfViewMode viewMode,
-        int singlePageEntryCount,
-        int singlePageCapacity,
-        long singlePageHits,
-        long singlePageMisses,
-        long singlePageCacheResidentBytes,
-        long singlePageByteBudget,
         int continuousEntryCount,
         long continuousResidentBytes,
         long continuousByteBudget,
@@ -622,12 +610,6 @@ public readonly struct PdfViewerRenderDiagnostics
         int continuousInFlightCount)
     {
         ViewMode = viewMode;
-        SinglePageEntryCount = singlePageEntryCount;
-        SinglePageCapacity = singlePageCapacity;
-        SinglePageHits = singlePageHits;
-        SinglePageMisses = singlePageMisses;
-        SinglePageCacheResidentBytes = singlePageCacheResidentBytes;
-        SinglePageByteBudget = singlePageByteBudget;
         ContinuousEntryCount = continuousEntryCount;
         ContinuousResidentBytes = continuousResidentBytes;
         ContinuousByteBudget = continuousByteBudget;
@@ -635,38 +617,16 @@ public readonly struct PdfViewerRenderDiagnostics
         ContinuousInFlightCount = continuousInFlightCount;
     }
 
-    /// <summary>View mode active when the caches were sampled.</summary>
+    /// <summary>View mode active when the cache was sampled.</summary>
     public PdfViewMode ViewMode { get; }
 
-    /// <summary>Single-page bitmaps currently retained by its LRU.</summary>
-    public int SinglePageEntryCount { get; }
-
-    /// <summary>Maximum number of bitmaps in the single-page LRU.</summary>
-    public int SinglePageCapacity { get; }
-
-    /// <summary>Single-page LRU hits since this viewer was constructed.</summary>
-    public long SinglePageHits { get; }
-
-    /// <summary>Single-page LRU misses since this viewer was constructed.</summary>
-    public long SinglePageMisses { get; }
-
-    /// <summary>
-    /// Estimated resident bytes retained by the single-page LRU (#1925). Added because a
-    /// reader that only tracked <see cref="ContinuousResidentBytes"/> materially undercounted
-    /// memory in single-page view, where this cache is the dominant live holder.
-    /// </summary>
-    public long SinglePageCacheResidentBytes { get; }
-
-    /// <summary>Single-page LRU byte budget (#1614), the bound next to <see cref="SinglePageCapacity"/>.</summary>
-    public long SinglePageByteBudget { get; }
-
-    /// <summary>Continuous-view tiles currently retained by its LRU.</summary>
+    /// <summary>Page tiles the cache holds, whichever way the pages are laid out.</summary>
     public int ContinuousEntryCount { get; }
 
-    /// <summary>Estimated resident bytes retained by continuous-view tiles.</summary>
+    /// <summary>Estimated resident bytes held by the page tiles.</summary>
     public long ContinuousResidentBytes { get; }
 
-    /// <summary>Continuous-view tile-cache byte budget.</summary>
+    /// <summary>Byte budget of the tile cache.</summary>
     public long ContinuousByteBudget { get; }
 
     /// <summary>Continuous tile-cache hits since this viewer was constructed.</summary>

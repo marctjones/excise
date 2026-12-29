@@ -62,11 +62,6 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
         if (next != ActiveTool.TextSelection)
             AnnotationTools.DropMarkupArming();
 
-        if (PageTool.IsEditing(next))
-            ViewMode = PdfViewMode.SinglePage;
-        else if (PageTool.IsEditing(previous))
-            PageLayout.RestoreViewModeFromPreference();
-
         if (previous == ActiveTool.Typewriter)
             TypewriterStyle.ClearActiveTypewriterOperation(); // #781: hide the style inspector on exit
 

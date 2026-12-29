@@ -6,7 +6,7 @@ namespace Excise.Avalonia.Controls;
 /// <summary>
 /// Where a <see cref="TypewriterEditorBox"/> reports what the user did to it
 /// (#1842).
-/// The viewer implements it: it owns the page geometry, the focus registry
+/// <see cref="ViewerTypewriterBoxes"/> implements it: it owns the page geometry, the focus registry
 /// (#1648) and the events the host listens to.
 /// </summary>
 internal interface ITypewriterEditSink
@@ -21,7 +21,7 @@ internal interface ITypewriterEditSink
     void BoundsChanged(PdfTypewriterTextOperation operation, Rect dipRect);
 
     /// <summary>Clamp a box being moved or resized onto the page.</summary>
-    Rect NormalizeDipRect(Rect dipRect);
+    Rect NormalizeDipRect(PdfTypewriterTextOperation operation, Rect dipRect);
 
     /// <summary>The box's editor took the keyboard focus.</summary>
     void FocusEntered(PdfTypewriterTextOperation operation);

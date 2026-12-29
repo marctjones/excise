@@ -104,8 +104,8 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
         await RotateAsync(vm, 1);
         var turned = await OracleAsync(vm, (s.FinalRotation + 90) % 360);
         await AssertSearchHighlightsAsync(window, viewer, turned, searchTerm, "after a further UI turn");
-        AssertSelectionClearedOrOn(viewer.SinglePagePart.TextSelectionLayer!.Children.OfType<Rectangle>().ToList(),
-            viewer.SinglePagePart.PdfImage!, turned, selectTerm, "after a further UI turn");
+        AssertSelectionClearedOrOn(viewer.SelectionRectangles().ToList(),
+            viewer.PageCanvas(), turned, selectTerm, "after a further UI turn");
 
         // Undo restores the earlier geometry, and the highlights return with it.
         await vm.UndoCommand.Execute();
@@ -252,16 +252,16 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
     }
 
     /// <summary>Wait until the single-page Image shows the oracle's aspect (the rotated render landed).</summary>
-    private static async Task<Image> SinglePageImageAsync(Window window, PdfViewerControl viewer,
+    private static async Task<Canvas> SinglePageImageAsync(Window window, PdfViewerControl viewer,
         MutoolStextGeometry.StextPage oracle, VisualRegion? inkAt = null)
     {
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
-        var img = viewer.SinglePagePart.PdfImage!;
+        await ViewerPages.WaitForPageShownAsync(window, viewer);
+        var img = viewer.PageCanvas();
         double want = oracle.Width / oracle.Height;
         bool Settled() =>
-            !viewer.IsLoading && img.Bounds.Height > 1 &&
+            !viewer.IsLoading && (img = viewer.PageCanvas()).Bounds.Height > 1 &&
             Math.Abs(img.Bounds.Width / img.Bounds.Height - want) < 0.01 &&
-            (inkAt is not { } r || InkFraction(img, r, oracle) > 0.05);
+            (inkAt is not { } r || InkFraction(viewer, r, oracle) > 0.05);
         try
         {
             await WaitAsync(() => { window.UpdateLayout(); return Settled(); },
@@ -272,15 +272,15 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
         (img.Bounds.Width / img.Bounds.Height).Should().BeApproximately(want, 0.01,
             $"the rendered page ({img.Bounds}) must have MuPDF's displayed aspect {oracle.Width}x{oracle.Height}");
         if (inkAt is { } region)
-            InkFraction(img, region, oracle).Should().BeGreaterThan(0.05,
+            InkFraction(viewer, region, oracle).Should().BeGreaterThan(0.05,
                 $"the displayed page bitmap must have ink where MuPDF draws the target {region}");
         return img;
     }
 
     /// <summary>Dark-pixel fraction of the DISPLAYED bitmap inside a region given in displayed points.</summary>
-    private static double InkFraction(Image img, VisualRegion region, MutoolStextGeometry.StextPage oracle)
+    private static double InkFraction(PdfViewerControl viewer, VisualRegion region, MutoolStextGeometry.StextPage oracle)
     {
-        if (img.Source is not global::Avalonia.Media.Imaging.WriteableBitmap bmp) return 0;
+        if (viewer.PagePicture() is not { } bmp) return 0;
         using var fb = bmp.Lock();
         double sx = fb.Size.Width / oracle.Width, sy = fb.Size.Height / oracle.Height;
         int x0 = Math.Max(0, (int)(region.Left * sx)), x1 = Math.Min(fb.Size.Width, (int)Math.Ceiling(region.Right * sx));
@@ -328,7 +328,7 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
         var expected = oracle.Find(term);
         expected.Should().NotBeEmpty($"MuPDF must find '{term}'");
         var img = await SinglePageImageAsync(window, viewer, oracle);
-        var layer = viewer.SinglePagePart.SearchHighlightsLayer!;
+        var layer = viewer.SearchLayer();
         try
         {
             await WaitAsync(() =>
@@ -359,19 +359,17 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
     /// <summary>A drawn Rectangle in displayed page points, measured through the real visual tree.</summary>
     private static VisualRegion ToVisual(Rectangle r, Visual page, MutoolStextGeometry.StextPage oracle)
     {
-        var tl = r.TranslatePoint(new Point(0, 0), page)
-                 ?? throw new InvalidOperationException("highlight is not in the page's visual tree");
+        var at = ViewerPages.Place(r, new Rect(r.Bounds.Size), page);
         double sx = oracle.Width / page.Bounds.Width, sy = oracle.Height / page.Bounds.Height;
-        return new VisualRegion(tl.X * sx, tl.Y * sy, (tl.X + r.Bounds.Width) * sx, (tl.Y + r.Bounds.Height) * sy);
+        return new VisualRegion(at.X * sx, at.Y * sy, at.Right * sx, at.Bottom * sy);
     }
 
     /// <summary>A drawn search highlight (#2516: one layer draws them all) in displayed page points.</summary>
     private static VisualRegion ToVisual(Visual layer, PdfSearchHighlight h, Visual page, MutoolStextGeometry.StextPage oracle)
     {
-        var tl = layer.TranslatePoint(new Point(h.X, h.Y), page)
-                 ?? throw new InvalidOperationException("the highlight layer is not in the page's visual tree");
+        var at = ViewerPages.Place(layer, new Rect(h.X, h.Y, h.Width, h.Height), page);
         double sx = oracle.Width / page.Bounds.Width, sy = oracle.Height / page.Bounds.Height;
-        return new VisualRegion(tl.X * sx, tl.Y * sy, (tl.X + h.Width) * sx, (tl.Y + h.Height) * sy);
+        return new VisualRegion(at.X * sx, at.Y * sy, at.Right * sx, at.Bottom * sy);
     }
 
     private async Task SinglePageSelectAsync(Window window, PdfViewerControl viewer, MainWindowViewModel vm,
@@ -382,7 +380,7 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
         chars.Should().NotBeEmpty($"MuPDF must find '{term}'");
         vm.IsTextSelectionMode = true;
         window.UpdateLayout();
-        var overlay = viewer.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer.PageCanvas();
         var origin = overlay.TranslatePoint(new Point(0, 0), img)!.Value;
         origin.X.Should().BeApproximately(0, 1.5, "the overlay and the page image share an origin");
         origin.Y.Should().BeApproximately(0, 1.5, "the overlay and the page image share an origin");
@@ -396,7 +394,7 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
         RaiseSelectionDrag(overlay, start, end);
         await WaitAsync(() => vm.SelectedText.Length > 0, "selected text");
         window.UpdateLayout();
-        var rects = viewer.SinglePagePart.TextSelectionLayer!.Children.OfType<Rectangle>().ToList();
+        var rects = viewer.SelectionRectangles().ToList();
         _out.WriteLine($"drag {start} -> {end} in image {img.Bounds.Size} (mode {viewer.InteractionMode}); " +
                        $"selected '{vm.SelectedText}'; rects {string.Join(" ", rects.Select(r => ToVisual(r, img, oracle)))}; " +
                        $"MuPDF chars {string.Join(" ", chars[0])}");

@@ -11,22 +11,7 @@ internal sealed class ViewerZoom
 
     internal void OnZoomLevelChanged()
     {
-        _viewer.SinglePagePart.OnZoomLevelChanged();
-        if (_viewer.ViewMode == PdfViewMode.Continuous)
-        {
-            _viewer.ContinuousPart.ApplyContinuousZoom();
-        }
-        else
-        {
-            // Single-page: the ScaleTransform above gives instant visual zoom;
-            // re-render at the new zoom's device resolution so text re-crisps
-            // instead of upscaling the previous raster (#683). RenderCurrentPageAsync
-            // cancels any in-flight render, so a fast zoom coalesces to the last
-            // level; a cache hit at an already-seen zoom is instant. A pinch renders
-            // once, when it ends (#2390).
-            if (!_viewer.GestureZoom.PinchActive)
-                _ = _viewer.RenderCurrentPageAsync();
-        }
+        _viewer.ContinuousPart.ApplyContinuousZoom();
         _viewer.UpdateViewerAutomationProperties();
     }
 

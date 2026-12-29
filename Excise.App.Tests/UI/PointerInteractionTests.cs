@@ -149,9 +149,9 @@ public class PointerInteractionTests : IDisposable
             vm.ToggleFormAuthoringModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.InteractionMode.Should().Be(InteractionMode.FormAuthoring);
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
 
-            var overlay = viewer.SinglePagePart.OverlayCanvas!;
+            var overlay = viewer.PageCanvas();
             var page = vm.PdfCoreDocument!.GetPage(1);
             // Drag a field box over PDF content rect [120,500]-[360,560].
             var contentRect = new PdfRectangle(120, 500, 360, 560);
@@ -214,9 +214,9 @@ public class PointerInteractionTests : IDisposable
             vm.ToggleFreehandModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.InteractionMode.Should().Be(InteractionMode.PathAnnotation);
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
 
-            var overlay = viewer.SinglePagePart.OverlayCanvas!;
+            var overlay = viewer.PageCanvas();
             var page = vm.PdfCoreDocument!.GetPage(1);
 
             var drawn = new (double X, double Y)[] { (150, 600), (150, 500), (250, 500) };
@@ -284,9 +284,9 @@ public class PointerInteractionTests : IDisposable
             vm.CurrentPageIndex = 0;
             vm.ToggleFreehandModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
 
-            var overlay = viewer.SinglePagePart.OverlayCanvas!;
+            var overlay = viewer.PageCanvas();
             var page = vm.PdfCoreDocument!.GetPage(1);
             var click = ToWindowPoint(200, 550, page, overlay, window);
 
@@ -334,9 +334,9 @@ public class PointerInteractionTests : IDisposable
             viewer.InteractionMode.Should().Be(InteractionMode.PathAnnotation);
             viewer.PathCaptureKind.Should().Be(PathCaptureKind.Segment,
                 "a line is a two-point gesture, not a freehand stroke");
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
 
-            var overlay = viewer.SinglePagePart.OverlayCanvas!;
+            var overlay = viewer.PageCanvas();
             var page = vm.PdfCoreDocument!.GetPage(1);
 
             var startContent = (X: 120.0, Y: 600.0);
@@ -475,9 +475,9 @@ public class PointerInteractionTests : IDisposable
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.PathCaptureKind.Should().Be(PathCaptureKind.Vertices,
                 "a polygon is planted click by click, not dragged");
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
 
-            var overlay = viewer.SinglePagePart.OverlayCanvas!;
+            var overlay = viewer.PageCanvas();
             var page = vm.PdfCoreDocument!.GetPage(1);
             var drawn = new (double X, double Y)[] { (120, 600), (220, 660), (260, 600), (190, 570) };
 
@@ -533,9 +533,9 @@ public class PointerInteractionTests : IDisposable
             vm.CurrentPageIndex = 0;
             vm.TogglePolygonModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
 
-            var overlay = viewer.SinglePagePart.OverlayCanvas!;
+            var overlay = viewer.PageCanvas();
             var page = vm.PdfCoreDocument!.GetPage(1);
 
             AnnotationPathDrawnEventArgs? got = null;
@@ -593,9 +593,9 @@ public class PointerInteractionTests : IDisposable
             vm.CurrentPageIndex = 0;
             vm.TogglePolygonModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
 
-            var overlay = viewer.SinglePagePart.OverlayCanvas!;
+            var overlay = viewer.PageCanvas();
             var page = vm.PdfCoreDocument!.GetPage(1);
 
             AnnotationPathDrawnEventArgs? got = null;
@@ -666,14 +666,13 @@ public class PointerInteractionTests : IDisposable
             await vm.LoadDocumentAsync(path);
 
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            var formLayer = viewer.SinglePagePart.FormFieldsLayer!;
-            for (int i = 0; i < 40 && formLayer.Children.OfType<CheckBox>().FirstOrDefault() == null; i++)
+            for (int i = 0; i < 40 && viewer.FormInputs().OfType<CheckBox>().FirstOrDefault() == null; i++)
             {
                 await Task.Delay(50);
                 window.UpdateLayout();
             }
 
-            var checkBox = formLayer.Children.OfType<CheckBox>().Single();
+            var checkBox = viewer.FormInputs().OfType<CheckBox>().Single();
             checkBox.IsChecked.Should().BeFalse("fixture field value is Off");
             for (int i = 0; i < 40 && checkBox.Bounds == default(Rect); i++)
             {
@@ -928,7 +927,7 @@ public class PointerInteractionTests : IDisposable
     private async Task<PdfViewerControl> SettleSinglePage(Window window, MainWindowViewModel vm)
     {
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-        var scroll = viewer.SinglePagePart.PdfScrollViewer!;
+        var scroll = viewer!.Scroller();
         var deadline = DateTime.UtcNow.AddSeconds(10);
         while (DateTime.UtcNow < deadline && (!scroll.IsVisible || scroll.Bounds == default(Rect)))
         {
@@ -943,7 +942,7 @@ public class PointerInteractionTests : IDisposable
     private async Task ClickContentRect(Window window, PdfViewerControl viewer,
         MainWindowViewModel vm, PdfRectangle contentRect)
     {
-        var overlay = viewer.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer.PageCanvas();
         var page = vm.PdfCoreDocument!.GetPage(1);
         var cx = (contentRect.Left + contentRect.Right) * 0.5;
         var cy = (contentRect.Bottom + contentRect.Top) * 0.5;

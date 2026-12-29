@@ -6,7 +6,7 @@ using Avalonia.Media.Immutable;
 
 namespace Excise.Avalonia.Controls;
 
-/// <summary>Draws one page's redaction marks in one pass: the dashed red outline the single-page view draws.</summary>
+/// <summary>Draws one page's redaction marks in one pass: a dashed red outline.</summary>
 internal sealed class RedactionMarkLayer : Control
 {
     /// <summary>The marks drawn, in layer-local DIPs; never null.</summary>

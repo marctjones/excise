@@ -13,6 +13,7 @@ using AwesomeAssertions;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
+using Excise.Core.Editing;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.TestSupport;
@@ -136,7 +137,7 @@ public sealed class FormFieldPageColourTests
         public void FocusEntered(Excise.Core.Editing.PdfTypewriterTextOperation operation) { }
         public void FocusLeft(Excise.Core.Editing.PdfTypewriterTextOperation operation) { }
         public void ReleaseEditorFocus() { }
-        public Rect NormalizeDipRect(Rect dipRect) => dipRect;
+        public Rect NormalizeDipRect(PdfTypewriterTextOperation operation, Rect dipRect) => dipRect;
     }
 
     [FixedAvaloniaTheory]

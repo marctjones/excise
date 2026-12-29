@@ -50,9 +50,6 @@ public class PdfViewerA11yBoundsTests
         var window = new Window { Width = 700, Height = 500, Content = viewer };
         window.Show();
         viewer.Document = PdfDocument.Open(PdfViewerLinkCommentA11yTests.LinksAndCommentsPdf());
-        // Stand-in for the rendered page (612 x 792 pt at the render DPI), as the zoom tests do.
-        viewer.SinglePagePart.ContentGrid.Width = 612 * CanvasUnitsPerPoint;
-        viewer.SinglePagePart.ContentGrid.Height = PageHeightPt * CanvasUnitsPerPoint;
         Settle(window);
         var peer = (PdfViewerAutomationPeer)ControlAutomationPeer.CreatePeerForElement(viewer);
         return (window, viewer, peer);
@@ -65,7 +62,7 @@ public class PdfViewerA11yBoundsTests
     private static Rect Expected(PdfViewerControl viewer, Window window,
         double left, double bottom, double right, double top)
     {
-        var canvas = viewer.SinglePagePart.OverlayCanvas;
+        var canvas = viewer.ContinuousPart.OverlayOn(1)!;
         var topLeft = canvas.TranslatePoint(
             new Point(left * CanvasUnitsPerPoint, (PageHeightPt - top) * CanvasUnitsPerPoint), window)!.Value;
         var bottomRight = canvas.TranslatePoint(
@@ -124,7 +121,7 @@ public class PdfViewerA11yBoundsTests
 
             viewer.ZoomAt(2.0, new Point(0, 0));
             Settle(window);
-            viewer.SinglePagePart.PdfScrollViewer.Offset = new Vector(40, 60);
+            viewer.ContinuousPart.ContinuousScrollViewer.Offset = new Vector(40, 60);
             Settle(window);
 
             var zoomed = link.GetBoundingRectangle();
@@ -195,7 +192,7 @@ public class PdfViewerA11yBoundsTests
             viewer.ZoomAt(2.0, new Point(0, 0));
             Settle(window);
             // The top lines are at y ~ 140 DIPs at zoom 2; scroll the page well past them.
-            viewer.SinglePagePart.PdfScrollViewer.Offset = new Vector(0, 1200);
+            viewer.ContinuousPart.ContinuousScrollViewer.Offset = new Vector(0, 1200);
             Settle(window);
 
             var link = OfClass(peer, "PdfLink").First(l => l.GetName() == "Visit example site");

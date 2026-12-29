@@ -67,14 +67,6 @@ internal sealed class PageTool
         Changed?.Invoke(this, previous);
     }
 
-    /// <summary>
-    /// The draw and edit tools: each works on one page at a time, so each forces single-page view
-    /// on entry. Text selection is excluded (#815): it works in the continuous reading view.
-    /// </summary>
-    public static bool IsEditing(ActiveTool tool) => tool is not (ActiveTool.None or ActiveTool.TextSelection);
-
-    public bool IsEditing() => IsEditing(Active);
-
     /// <summary>The gesture the viewer captures for the active tool.</summary>
     public InteractionMode InteractionMode => Active switch
     {

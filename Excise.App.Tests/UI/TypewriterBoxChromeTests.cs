@@ -278,9 +278,7 @@ public sealed class TypewriterBoxChromeTests
     private static Control[] TypewriterEditors(Window window)
     {
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-        var layer = viewer.GetVisualDescendants().OfType<Canvas>()
-            .Single(c => c.Name == "TypewriterLayer");
-        return layer.Children.OfType<Control>().ToArray();
+        return viewer.PageLayerCanvas(PageLayer.Typewriter).Children.OfType<Control>().ToArray();
     }
 
     private static async Task<(MainWindowViewModel Vm, MainWindow Window, string Pdf)> OpenAsync()

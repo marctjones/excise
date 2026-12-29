@@ -184,11 +184,16 @@ public class ModeSwitchVisualTests
             const double InkThreshold = 0.0007;
             await CaptureWhenInkedAsync(window, viewer, inkThreshold: InkThreshold); // continuous view settled
 
-            // Scroll into the middle of the document.
+            // Opening goes to the document's page once its pages are laid out; scroll after that.
+            await global::Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, global::Avalonia.Threading.DispatcherPriority.Background);
+
+            // Scroll to page 2, whose text is at its top. The tool's panel makes the fitted pages smaller,
+            // so from further down page 3 would become the most visible page.
             var continuous = viewer.ContinuousPart.ContinuousScrollViewer!;
-            continuous.Offset = new Vector(continuous.Offset.X, continuous.Extent.Height * 0.4);
+            continuous.Offset = new Vector(continuous.Offset.X, viewer.ContinuousPart.ContinuousSlots![1].TopDip);
             await PumpUntilAsync(window, () => vm.CurrentPage > 1);
             var pageBefore = vm.CurrentPage;
+            var placeBefore = continuous.Offset.Y / continuous.Extent.Height;
 
             ModeCommand(vm, "redact").Execute().Subscribe();
             await PumpUntilAsync(window, () => ModeViewReady(vm, viewer, "redact"));
@@ -197,6 +202,7 @@ public class ModeSwitchVisualTests
 
             vm.CurrentPage.Should().Be(pageBefore,
                 "entering a mode must keep the page the user was reading");
+            (continuous.Offset.Y / continuous.Extent.Height).Should().BeApproximately(placeBefore, 0.005, "the view stays at its place");
             InkFraction(after).Should().BeGreaterThan(0.0005,
                 "the kept page's text must actually be inked on screen after the switch");
         }
@@ -319,20 +325,18 @@ public class ModeSwitchVisualTests
             _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),
         };
 
-    /// <summary>
-    /// The view a mode click must land in has laid out its page. Select-text keeps
-    /// the continuous reading view (#815), which never renders the hidden
-    /// single-page Image (#1473), so it waits for that view and lets
-    /// CaptureWhenInkedAsync wait for its ink. Every other mode must reach
-    /// single-page with a rendered page: accepting "still continuous" there
-    /// would let the capture check the view the test exists to leave.
-    /// </summary>
+    /// <summary>A mode click keeps the reading view (#2873) and turns the mode on.</summary>
     private static bool ModeViewReady(MainWindowViewModel vm, PdfViewerControl viewer, string mode) =>
-        mode == "select-text"
-            ? vm.ViewMode == PdfViewMode.Continuous
-            : vm.ViewMode == PdfViewMode.SinglePage
-              && viewer.SinglePagePart.PdfImage?.Source != null
-              && !viewer.IsLoading;
+        vm.ViewMode == PdfViewMode.Continuous
+        && !viewer.IsLoading
+        && mode switch
+        {
+            "redact" => vm.IsRedactionMode,
+            "select-text" => vm.IsTextSelectionMode,
+            "typewriter" => vm.IsTypewriterMode,
+            "form-authoring" => vm.IsFormAuthoringMode,
+            _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),
+        };
 
     private static async Task PumpUntilAsync(Window window, Func<bool> condition, int timeoutMs = 20000)
     {

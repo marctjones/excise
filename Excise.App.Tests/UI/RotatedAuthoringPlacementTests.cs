@@ -135,16 +135,16 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
             case "Square": if (!vm.IsShapeAnnotationMode) await vm.ToggleSquareModeCommand.Execute(); break;
             default: if (!vm.IsStickyNoteToolActive) await vm.ToggleStickyNoteToolCommand.Execute(); break;
         }
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
-        var img = viewer.SinglePagePart.PdfImage!;
+        await ViewerPages.WaitForPageShownAsync(window, viewer);
         await WaitAsync(() =>
         {
             window.UpdateLayout();
+            var img = viewer.PageCanvas();
             return !viewer.IsLoading && Math.Abs(img.Bounds.Width / img.Bounds.Height - stext.Width / stext.Height) < 0.01;
         }, "the page to render at MuPDF's displayed aspect");
-        var overlay = viewer.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer.PageCanvas();
         Point W(double x, double y) => overlay.TranslatePoint(
-            new Point(x / stext.Width * img.Bounds.Width, y / stext.Height * img.Bounds.Height), window)!.Value;
+            new Point(x / stext.Width * overlay.Bounds.Width, y / stext.Height * overlay.Bounds.Height), window)!.Value;
 
         int ops = vm.TypewriterTextOperations.Count;
         int annots = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Count;

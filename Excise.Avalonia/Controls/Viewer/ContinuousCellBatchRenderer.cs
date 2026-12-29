@@ -98,6 +98,7 @@ internal sealed class ContinuousCellBatchRenderer
         var photos = new List<DrawnPicture>();
         var renderGate = _schedule.Gate;
         var documentWork = _view.Viewer.BeginDocumentWork(doc);
+        Exception? failure = null;
         try
         {
             await renderGate.WaitAsync(token);
@@ -124,13 +125,14 @@ internal sealed class ContinuousCellBatchRenderer
             else _schedule.CancellationCount += claimed.Count;
         }
 #pragma warning disable CA1031 // UI boundary: a fire-and-forget band render must not end the process
-        catch
+        catch (Exception ex)
         {
+            failure = ex;
         }
 #pragma warning restore CA1031
         finally
         {
-            FinishBand(doc, pageNumber, lookAhead, claimed, imageSamples, token, documentToken, renderRestAfter, documentWork);
+            FinishBand(doc, pageNumber, lookAhead, claimed, imageSamples, token, documentToken, renderRestAfter, documentWork, failure);
         }
     }
 
@@ -206,7 +208,7 @@ internal sealed class ContinuousCellBatchRenderer
                       $"band={band.BandXDip:F0},{band.BandYDip:F0} bmpPx={skBitmap?.Width}x{skBitmap?.Height} " +
                       $"dpi={band.Dpi} zoom={band.Zoom:F3} ms={renderWatch.ElapsedMilliseconds}" +
                       (lookAhead != null ? " lookAhead=1" : ""));
-                if (lookAhead == null || _view.IsSlotRealized(slot))
+                if (lookAhead == null || _view.IsSlotRealized(slot) || ReferenceEquals(slot, _view.Turn.Awaited))
                     _view.RecomposeSlot(slot);
             }
         }
@@ -220,7 +222,7 @@ internal sealed class ContinuousCellBatchRenderer
     {
         if (lookAhead != null)
         {
-            ViewerMetrics.RecordLookAheadRender(renderWatch.Elapsed, dpi, ViewerMetrics.LookAheadContinuous);
+            ViewerMetrics.RecordLookAheadRender(renderWatch.Elapsed, dpi);
             _lookAhead.CompletedCount++;
         }
         else
@@ -240,7 +242,8 @@ internal sealed class ContinuousCellBatchRenderer
         System.Threading.CancellationToken token,
         System.Threading.CancellationToken documentToken,
         bool renderRestAfter,
-        IDisposable? documentWork)
+        IDisposable? documentWork,
+        Exception? failure)
     {
         bool current = !token.IsCancellationRequested && !_view.Detached;
         if (current)
@@ -255,6 +258,9 @@ internal sealed class ContinuousCellBatchRenderer
         bool live = !documentToken.IsCancellationRequested && !_view.Detached;
 #pragma warning disable CA1031 // UI boundary: inside the render's finally; teardown may have disposed the document
         try { _lookAhead.OnBandRenderFinished(lookAhead, live, claimed); } catch { /* render-ahead is an optimisation; teardown may have disposed the document */ }
+#pragma warning restore CA1031
+#pragma warning disable CA1031 // UI boundary: as above
+        try { if (live) _view.Turn.OnDrawingEnded(pageNumber, claimed, failure); } catch { /* the next pass draws what is missing */ }
 #pragma warning restore CA1031
         if (renderRestAfter && live)
             _view.RenderVisibleContinuousTiles();

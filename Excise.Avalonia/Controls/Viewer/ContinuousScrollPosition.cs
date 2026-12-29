@@ -92,8 +92,7 @@ internal sealed class ContinuousScrollPosition
     {
         get
         {
-            if (_state.ViewMode != PdfViewMode.Continuous || _scroller == null
-                || _layout.Slots is not { Count: > 0 } slots)
+            if (_layout.Only != null || _scroller == null || _layout.Slots is not { Count: > 0 } slots)
                 return _state.CurrentPage;
 
             // ⚠️ A navigation still in flight must NOT be overridden. Setting
@@ -117,9 +116,9 @@ internal sealed class ContinuousScrollPosition
         }
     }
 
-    /// <summary>The reader's page by the offset now. Null while a page gone to is not reached, or without pages.</summary>
+    /// <summary>The reader's page by the offset now. Null while a page gone to is not reached, without pages, or with one page shown at a time.</summary>
     internal int? ReadingPage =>
-        _pendingPage is null && _scroller != null && _layout.Slots is { } slots ? PageRead(slots) : null;
+        _pendingPage is null && _layout.Only == null && _scroller != null && _layout.Slots is { } slots ? PageRead(slots) : null;
 
     /// <summary>
     /// Fraction of the current page above the viewport top in continuous view. Negative when
@@ -239,9 +238,12 @@ internal sealed class ContinuousScrollPosition
         {
             var oldBoxes = _layout.Boxes();
             var offset = ViewportOffsetOnceAnchored(_scroller, oldBoxes);
-            anchor = ContinuousReadingAnchor.Capture(oldBoxes, offset.Y + focusY, PageGapDip);
+            // A page shown alone is the anchor, also where the line is above or below it.
+            anchor = _layout.Only is { } only
+                ? new ReadingAnchor(only.PageNumber, (offset.Y + focusY - only.TopDip) / only.DisplayHeight)
+                : ContinuousReadingAnchor.Capture(oldBoxes, offset.Y + focusY, PageGapDip);
             if (anchor.IsValid)
-                oldAnchorHeight = oldBoxes[anchor.Page - 1].Height;
+                oldAnchorHeight = _layout.Only?.DisplayHeight ?? oldBoxes[anchor.Page - 1].Height;
             if (focus is { } f)
                 focusFromCentreX = offset.X + f.X - (_layout.ContentWidth(_scroller.Viewport.Width) / 2);
         }
@@ -335,8 +337,7 @@ internal sealed class ContinuousScrollPosition
     /// </summary>
     internal bool KeepHeldLeft()
     {
-        if (_heldLeft is not { } left || _state.ViewMode != PdfViewMode.Continuous ||
-            _layout.Slots == null || _scroller is not { } scroller)
+        if (_heldLeft is not { } left || _layout.Slots == null || _scroller is not { } scroller)
             return false;
         var offset = scroller.Offset;
         var width = Math.Max(scroller.Extent.Width, scroller.Viewport.Width);
@@ -371,7 +372,8 @@ internal sealed class ContinuousScrollPosition
 
     internal void KeepReadingOnNextRebuild()
     {
-        if (_state.ViewMode != PdfViewMode.Continuous || _scroller == null || _layout.Slots == null)
+        // A page shown alone keeps the scroll position by itself.
+        if (_layout.Only != null || _scroller == null || _layout.Slots == null)
             return;
         // Snapshot the fraction of the reader's page (CurrentPage) NOW, while slots
         // and CurrentPage still describe the pre-mutation world. RebuildContinuous
@@ -470,17 +472,13 @@ internal sealed class ContinuousScrollPosition
     {
         if (_scroller == null || _layout.Slots == null || _layout.Slots.Count == 0)
             return true;
-        var last = _layout.Slots[^1];
-        return Math.Abs(_scroller.Extent.Height - (last.TopDip + last.RowHeightDip + PageGapDip)) < 2.0;
+        return Math.Abs(_scroller.Extent.Height - _layout.ContentHeight()) < 2.0;
     }
 
     // ---- Going to a page --------------------------------------------------
 
     // Intra-page position carried across a view-mode switch (#693): the
-    // fraction of the current page sitting at the viewport top. Continuous
-    // uses it inside the pending-scroll retry; single-page has its own
-    // bounded retry because a ScrollViewer clamps Offset to a zero extent
-    // before layout.
+    // fraction of the current page sitting at the viewport top.
     private double _pendingFraction;
 
     private int _pendingAttempts;

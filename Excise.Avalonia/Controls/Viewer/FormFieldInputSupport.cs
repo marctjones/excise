@@ -72,8 +72,7 @@ internal static class FormFieldInputSupport
     // scaling stays for single-line fields, unaffected by this fix.
     // The point size is converted to the overlay's own units (w/h are layer
     // dips, zoom- and DPI-scaled), read off the field's /Rect: a raw point
-    // value rendered at 60% of its size in single-page view and did not
-    // follow zoom in continuous view.
+    // value did not follow the zoom.
     private const double DefaultMultilineFontSizePt = 10;
 
     private static double LayerUnitsPerPoint(PdfRectangle? rect, double layerHeight) =>

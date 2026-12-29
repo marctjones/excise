@@ -5,26 +5,20 @@ namespace Excise.App.ViewModels;
 
 /// <summary>
 /// How the pages are laid out: one at a time or scrolling, and in the scrolling view one or two across
-/// (#2313, View > Page Layout). The single-page view, which every editing tool uses, always shows one.
+/// (#2313, View > Page Layout). The single-page view always shows one.
 /// </summary>
 internal sealed class PageLayoutActions : ViewModelBase
 {
     private readonly DocumentViewportSession _viewport;
-    private readonly PageTool _tool;
-    private readonly AnnotationToolModes _annotationTools;
     private readonly PageNavigationViewModel _navigation;
     private bool _isTwoPageView;
     private bool _showCoverPageAlone;
 
     internal PageLayoutActions(
         DocumentViewportSession viewport,
-        PageTool tool,
-        AnnotationToolModes annotationTools,
         PageNavigationViewModel navigation)
     {
         _viewport = viewport;
-        _tool = tool;
-        _annotationTools = annotationTools;
         _navigation = navigation;
     }
 
@@ -37,15 +31,6 @@ internal sealed class PageLayoutActions : ViewModelBase
                 return;
 
             this.RaisePropertyChanged(nameof(ViewMode));
-            if (value == PdfViewMode.Continuous)
-            {
-                // Text selection survives the switch to continuous (#815): it now
-                // works in the reading view. The draw/edit tools, and an armed
-                // markup, still do not.
-                if (_tool.IsEditing()) _tool.Activate(ActiveTool.None);
-                if (_annotationTools.IsMarkupAnnotationMode) _annotationTools.IsMarkupAnnotationMode = false;
-            }
-
             this.RaisePropertyChanged(nameof(IsContinuousView));
             // #2313: leaving or entering the continuous view changes how many pages a fit must hold.
             if (_isTwoPageView)
@@ -55,7 +40,7 @@ internal sealed class PageLayoutActions : ViewModelBase
 
     public bool IsContinuousView => ViewMode == PdfViewMode.Continuous;
 
-    /// <summary>The view the user chose, which an editing tool leaves for the single-page view.</summary>
+    /// <summary>The view the user chose, kept between sessions.</summary>
     public bool ContinuousScrollPreference => _viewport.ContinuousScrollPreference;
 
     internal void ApplyContinuousScrollPreference(bool enabled)
@@ -67,22 +52,6 @@ internal sealed class PageLayoutActions : ViewModelBase
     }
 
     internal void ToggleContinuousView() => ApplyContinuousScrollPreference(!IsContinuousView);
-
-    /// <summary>
-    /// Re-applies the saved continuous-scroll preference once the last editing mode
-    /// turns off. Without this the preference is a one-way valve: entering redaction
-    /// (or select-text / forms / typewriter) forces single-page, and leaving it would
-    /// strand the session in single-page for the rest of its life even though the
-    /// user's saved preference — and the state we persist on close — still says
-    /// continuous. Every editing-mode setter calls this on exit.
-    /// </summary>
-    internal void RestoreViewModeFromPreference()
-    {
-        // Text selection is not an editing mode here (#815): it works in the continuous
-        // reading view, so it neither forces single-page nor blocks restoring continuous.
-        if (ContinuousScrollPreference && !_tool.IsEditing())
-            ViewMode = PdfViewMode.Continuous;
-    }
 
     /// <summary>Two pages side by side in the continuous view.</summary>
     public bool IsTwoPageView => _isTwoPageView;

@@ -421,11 +421,10 @@ public class RenderAheadTests
         }
         else
         {
-            Image image;
-            (window, viewer, image) = ShowSinglePageViewer(MultiPagePdf(4));
+            (window, viewer) = ShowSinglePageViewer(MultiPagePdf(4));
             viewer.CurrentPage = 2;
-            await WaitUntilAsync(window, () => !viewer.IsLoading && image.Source is WriteableBitmap, "page 2 rendered");
-            await WaitSinglePageLookAheadIdleAsync(window, viewer, expectedStarts: 2);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
+            await WaitLookAheadIdleAsync(window, viewer);
         }
 
         try
@@ -462,50 +461,35 @@ public class RenderAheadTests
     // ---- Single-page view -------------------------------------------------
 
     [FixedAvaloniaFact]
-    public async Task SinglePage_RendersNeighboursIntoTheLru_AndTheTurnIsAPixelIdenticalCacheHit()
+    public async Task SinglePage_DrawsTheNextPageAhead_SoTheTurnIsImmediate_AndPixelIdentical()
     {
         var bytes = MultiPagePdf(4);
-        var (window, viewer, image) = ShowSinglePageViewer(bytes);
-        var (coldWindow, coldViewer, coldImage) = ShowSinglePageViewer(bytes, renderAhead: false);
+        var (window, viewer) = ShowSinglePageViewer(bytes);
+        var (coldWindow, coldViewer) = ShowSinglePageViewer(bytes, renderAhead: false);
         try
         {
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
+            await WaitLookAheadIdleAsync(window, viewer);
             viewer.CurrentPage = 2;
-            await WaitUntilAsync(window, () => !viewer.IsLoading && image.Source is WriteableBitmap, "page 2 rendered");
-            await WaitSinglePageLookAheadIdleAsync(window, viewer, expectedStarts: 2);
-            viewer.SinglePagePart.SinglePageCacheContainsForTests(3).Should().BeTrue("the next page is rendered ahead");
-            viewer.SinglePagePart.SinglePageCacheContainsForTests(1).Should().BeTrue("then the previous one");
-            viewer.SinglePagePart.SinglePageCacheContainsForTests(4).Should().BeFalse("only N±1");
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
+            await WaitLookAheadIdleAsync(window, viewer);
+            viewer.ContinuousPart.ContinuousCacheEntriesForTests().Select(e => e.Key.Page).Should()
+                .Contain(3, "the next page is drawn ahead").And.Contain(1, "the page before stays cached").And.NotContain(4);
 
-            var diag = viewer.GetRenderDiagnostics();
             viewer.CurrentPage = 3;
-            Dispatcher.UIThread.RunJobs();
-            viewer.GetRenderDiagnostics().SinglePageHits.Should().Be(diag.SinglePageHits + 1, "the turn is a cache hit");
-            viewer.GetRenderDiagnostics().SinglePageMisses.Should().Be(diag.SinglePageMisses);
-            var warm = (WriteableBitmap)image.Source!;
+            viewer.ContinuousPart.ShownAlone!.PageNumber.Should().Be(3, "nothing of page 3 is missing, so the turn waits for nothing");
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
+            viewer.PageSlot()!.Bitmap.Should().NotBeNull();
 
             coldViewer.CurrentPage = 3;
-            await WaitUntilAsync(coldWindow, () => !coldViewer.IsLoading && coldImage.Source is WriteableBitmap, "cold page 3 rendered");
-            coldViewer.SinglePagePart.SinglePageLookAheadStartCount.Should().Be(0, "fixture: render-ahead is off on the cold viewer");
-            var a = PixelCopy.Of(warm);
-            var b = PixelCopy.Of((WriteableBitmap)coldImage.Source!);
+            await ViewerPages.WaitForPageShownAsync(coldWindow, coldViewer);
+            await WaitLookAheadIdleAsync(coldWindow, coldViewer);
+            var a = PixelCopy.Of(viewer.PagePicture()!);
+            var b = PixelCopy.Of(coldViewer.PagePicture()!);
             b.InkFraction().Should().BeGreaterThan(0.0005, "fixture: page 3 must show content");
             a.Width.Should().Be(b.Width);
             a.Height.Should().Be(b.Height);
-            image.Width.Should().Be(coldImage.Width, "same layout size");
-            image.Height.Should().Be(coldImage.Height);
-            a.MismatchFraction(b, channelTolerance: 0).Should().Be(0, "render-ahead never changes a page's pixels");
-
-            // From page 3, page 4 is rendered ahead; page 2 is still cached.
-            await WaitSinglePageLookAheadIdleAsync(window, viewer, expectedStarts: 3);
-            viewer.SinglePagePart.SinglePageCacheContainsForTests(4).Should().BeTrue();
-
-            // A trim drops the neighbours and does not render them again.
-            viewer.TrimCaches(PdfViewerCacheTrimLevel.Background);
-            viewer.SinglePagePart.SinglePageCacheContainsForTests(2).Should().BeFalse();
-            viewer.SinglePagePart.SinglePageCacheContainsForTests(4).Should().BeFalse();
-            viewer.SinglePagePart.SinglePageCacheContainsForTests(3).Should().BeTrue("the page on screen stays");
-            await PumpAsync(window, TimeSpan.FromMilliseconds(500));
-            viewer.SinglePagePart.SinglePageLookAheadStartCount.Should().Be(3, "a trim must not re-render what it released (#1478)");
+            a.MismatchFraction(b, channelTolerance: 0).Should().Be(0, "drawing ahead never changes a page's pixels");
         }
         finally
         {
@@ -514,126 +498,39 @@ public class RenderAheadTests
         }
     }
 
-    /// <summary>
-    /// #1614: when the single-page byte budget holds only two and a half pages (zoom 2 or
-    /// more on a dpr-2 display), reading forward still finds the next page rendered ahead.
-    /// The next page may displace the previous one; the previous one is then not rendered
-    /// back over it, so nothing renders in a loop and the cache stays inside its budget.
-    /// </summary>
     [FixedAvaloniaFact]
-    public async Task SinglePage_UnderATightByteBudget_TheNextPageStillRendersAhead_AndDisplacesThePrevious()
+    public async Task SinglePage_ATurnOntoThePageBeingDrawnAhead_ShowsItOnceItIsDrawn()
     {
-        var (window, viewer, image) = ShowSinglePageViewer(MultiPagePdf(6));
-        try
-        {
-            await WaitUntilAsync(window, () => !viewer.IsLoading && image.Source is WriteableBitmap, "page 1 rendered");
-            await WaitSinglePageLookAheadIdleAsync(window, viewer, expectedStarts: 1);
-            var shown = (WriteableBitmap)image.Source!;
-            long pageBytes = (long)shown.PixelSize.Width * shown.PixelSize.Height * 4;
-            long budget = pageBytes * 5 / 2;
-            viewer.SinglePageCacheByteBudget = budget;
-
-            for (int page = 2; page <= 4; page++)
-            {
-                viewer.CurrentPage = page;
-                await WaitUntilAsync(window, () => !viewer.IsLoading && image.Source is WriteableBitmap, $"page {page} shown");
-                await WaitSinglePageLookAheadIdleAsync(window, viewer, expectedStarts: page);
-
-                viewer.SinglePagePart.SinglePageCacheContainsForTests(page + 1).Should().BeTrue(
-                    $"on page {page} the next page is rendered ahead");
-                viewer.SinglePagePart.SinglePageCacheContainsForTests(page).Should().BeTrue("the page on screen stays");
-                viewer.SinglePagePart.SinglePageCacheContainsForTests(page - 1).Should().BeFalse(
-                    "the next page displaced the previous one, which is not rendered back");
-                viewer.GetRenderDiagnostics().SinglePageCacheResidentBytes.Should().BeLessThanOrEqualTo(budget);
-            }
-        }
-        finally
-        {
-            Close(window, viewer);
-        }
-    }
-
-    [FixedAvaloniaFact]
-    public async Task SinglePage_NavigatingElsewhereCancels_NavigatingOntoItJoins_AndCloseCancels()
-    {
-        var (window, viewer, image) = ShowSinglePageViewer(MultiPagePdf(5));
+        var (window, viewer) = ShowSinglePageViewer(MultiPagePdf(3));
+        var view = viewer.ContinuousPart;
         using var holds = new RenderHolds();
         var hold2 = holds.Hold(2);
-        var hold5 = holds.Hold(5);
-        var hold3 = holds.Hold(3);
-        viewer.SinglePagePart.SinglePageLookAheadStartingForTests = holds.Wait;
+        view.ContinuousBandRenderStartingForTests = holds.Wait;
         try
         {
-            // Page 1 renders, then page 2 is rendered ahead and held.
-            await WaitUntilAsync(window, () => viewer.SinglePagePart.SinglePageLookAheadInFlight, "page 2 to be rendered ahead");
-            viewer.CurrentPage = 4;
-            hold2.Set();
-            await WaitUntilAsync(window, () => viewer.SinglePagePart.SinglePageLookAheadCancellationCount == 1,
-                "the jump to page 4 to cancel page 2's render-ahead");
-            viewer.SinglePagePart.SinglePageCacheContainsForTests(2).Should().BeFalse("the cancelled render cached nothing");
-
-            // From page 4, page 5 is rendered ahead (held); turn onto it.
-            await WaitUntilAsync(window, () => !viewer.IsLoading && viewer.SinglePagePart.SinglePageLookAheadInFlight,
-                "page 4 shown and page 5 rendering ahead");
-            var misses = viewer.GetRenderDiagnostics().SinglePageMisses;
-            viewer.CurrentPage = 5;
-            viewer.IsLoading.Should().BeTrue("the turn waits for the render already under way");
-            hold5.Set();
-            await WaitUntilAsync(window, () => !viewer.IsLoading && viewer.SinglePagePart.SinglePageCacheContainsForTests(5)
-                && image.Source is WriteableBitmap, "page 5 shown");
-            viewer.SinglePagePart.SinglePageLookAheadJoinCount.Should().Be(1);
-            viewer.SinglePagePart.SinglePageLookAheadCancellationCount.Should().Be(1, "joining is not cancelling");
-            viewer.GetRenderDiagnostics().SinglePageMisses.Should().Be(misses, "page 5 was served from the cache");
-
-            // Page 2 (not cached) renders, page 3 is rendered ahead (held); close.
+            await WaitUntilAsync(window, () => view.ContinuousLookAheadInFlight, "page 2 to be drawn ahead");
             viewer.CurrentPage = 2;
-            await WaitUntilAsync(window, () => !viewer.IsLoading && viewer.SinglePagePart.SinglePageLookAheadInFlight,
-                "page 2 shown and page 3 rendering ahead");
-            window.Close();
-            hold3.Set();
-            await WaitUntilAsync(window, () => !viewer.SinglePagePart.SinglePageLookAheadInFlight, "the render-ahead to finish");
-            viewer.SinglePagePart.SinglePageLookAheadCancellationCount.Should().Be(2, "closing the window cancels render-ahead");
-            viewer.SinglePagePart.SinglePageCacheContainsForTests(3).Should().BeFalse();
+            await PumpAsync(window, TimeSpan.FromMilliseconds(100));
+            view.ShownAlone!.PageNumber.Should().Be(1, "page 1 stays until page 2 is drawn");
+            viewer.IsLoading.Should().BeTrue();
+
+            hold2.Set();
+            await WaitUntilAsync(window, () => !viewer.IsLoading, "page 2 shown");
+            view.ShownAlone!.PageNumber.Should().Be(2);
+            view.ShownAlone.Bitmap.Should().NotBeNull();
         }
         finally
         {
             holds.ReleaseAll();
-            viewer.SinglePagePart.SinglePageLookAheadStartingForTests = null;
+            view.ContinuousBandRenderStartingForTests = null;
             Close(window, viewer);
         }
     }
 
     // ---- Turning render-ahead off (#1842 step 8) ------------------------------
     //
-    // The switch forwards to both views, and each cancels its own look-ahead when
-    // it is turned off. Without the cancel, a render-ahead already under way keeps
+    // Without the cancel, a render-ahead already under way keeps
     // running (and caching) after the viewer was told to stop.
-
-    [FixedAvaloniaFact]
-    public async Task SinglePage_TurningRenderAheadOff_CancelsTheLookAheadInFlight()
-    {
-        var (window, viewer, _) = ShowSinglePageViewer(MultiPagePdf(3));
-        using var holds = new RenderHolds();
-        var hold2 = holds.Hold(2);
-        viewer.SinglePagePart.SinglePageLookAheadStartingForTests = holds.Wait;
-        try
-        {
-            await WaitUntilAsync(window, () => viewer.SinglePagePart.SinglePageLookAheadInFlight, "page 2 to be rendered ahead");
-
-            viewer.RenderAheadEnabled = false;
-            hold2.Set();
-            await WaitUntilAsync(window, () => !viewer.SinglePagePart.SinglePageLookAheadInFlight, "the render-ahead to finish");
-
-            viewer.SinglePagePart.SinglePageLookAheadCancellationCount.Should().Be(1, "turning render-ahead off cancels it");
-            viewer.SinglePagePart.SinglePageCacheContainsForTests(2).Should().BeFalse("the cancelled render cached nothing");
-        }
-        finally
-        {
-            holds.ReleaseAll();
-            viewer.SinglePagePart.SinglePageLookAheadStartingForTests = null;
-            Close(window, viewer);
-        }
-    }
 
     [FixedAvaloniaFact]
     public async Task Continuous_TurningRenderAheadOff_CancelsTheLookAheadInFlight()
@@ -666,43 +563,7 @@ public class RenderAheadTests
 
     // ---- Detach (#1842 step 0 (e)) ------------------------------------------
     //
-    // The look-ahead halves of "detach cancels" are pinned above (closing the
-    // window in each view). These pin the VISIBLE renders: the split gives each
-    // view its own Detach(), and forgetting one lets a closed viewer publish into
-    // controls that are no longer attached, or cache tiles for a document nobody
-    // shows.
-
-    [FixedAvaloniaFact]
-    public async Task Detach_CancelsTheInFlightSinglePageRender_SoItNeverPublishes()
-    {
-        var (window, viewer, image) = ShowSinglePageViewer(MultiPagePdf(3), renderAhead: false);
-        try
-        {
-            await WaitUntilAsync(window, () => !viewer.IsLoading && image.Source is WriteableBitmap, "page 1 rendered");
-            var published = viewer.SinglePagePart.SinglePagePublishCount;
-            var shown = image.Source;
-            int turnsFinished = 0;
-            viewer.PageChanged += (_, _) => turnsFinished++;
-
-            // Same UI-thread turn, no await between: the page-3 render is on the
-            // thread pool when the window closes (render-ahead is off, so nothing
-            // can make the turn complete synchronously from the cache).
-            viewer.CurrentPage = 3;
-            viewer.IsLoading.Should().BeTrue("fixture: the page-3 render is in flight");
-            window.Close();
-            viewer.IsLoading.Should().BeFalse("detach clears the loading state");
-
-            await WaitUntilAsync(window, () => turnsFinished > 0, "the page-3 turn to finish");
-            await PumpAsync(window, TimeSpan.FromMilliseconds(200));
-            viewer.SinglePagePart.SinglePagePublishCount.Should().Be(published, "a render cancelled by detach publishes nothing");
-            image.Source.Should().BeSameAs(shown, "the detached Image keeps what it showed");
-            viewer.IsLoading.Should().BeFalse();
-        }
-        finally
-        {
-            Close(window, viewer);
-        }
-    }
+    // A closed viewer must not cache tiles for a document nobody shows.
 
     [FixedAvaloniaFact]
     public async Task Detach_CancelsTheInFlightContinuousBandRender_SoItCachesNothing()
@@ -795,13 +656,13 @@ public class RenderAheadTests
         return bytes;
     }
 
-    private static (Window, PdfViewerControl, Image) ShowSinglePageViewer(byte[] bytes, bool renderAhead = true)
+    private static (Window, PdfViewerControl) ShowSinglePageViewer(byte[] bytes, bool renderAhead = true)
     {
         var viewer = new PdfViewerControl { RenderAheadEnabled = renderAhead };
         var window = new Window { Content = viewer, Width = 900, Height = 700 };
         window.Show();
         viewer.Document = PdfCoreDocument.Open(bytes);
-        return (window, viewer, viewer.SinglePagePart.PdfImage!);
+        return (window, viewer);
     }
 
     /// <summary>Per-page gates a render-thread hook waits on, so a test can hold one render in flight.</summary>
@@ -854,16 +715,6 @@ public class RenderAheadTests
                 throw new TimeoutException("render-ahead did not go idle. " + viewer.ContinuousPart.ContinuousDiagnostics());
             await Task.Delay(25);
         }
-    }
-
-    private static async Task WaitSinglePageLookAheadIdleAsync(Window window, PdfViewerControl viewer, int expectedStarts)
-    {
-        await WaitUntilAsync(window, () => viewer.SinglePagePart.SinglePageLookAheadStartCount >= expectedStarts
-            && !viewer.SinglePagePart.SinglePageLookAheadInFlight && !viewer.IsLoading,
-            $"{expectedStarts} single-page render-aheads (started {viewer.SinglePagePart.SinglePageLookAheadStartCount})");
-        await PumpAsync(window, TimeSpan.FromMilliseconds(200));
-        viewer.SinglePagePart.SinglePageLookAheadStartCount.Should().Be(expectedStarts);
-        viewer.SinglePagePart.SinglePageLookAheadInFlight.Should().BeFalse();
     }
 
     private static async Task PumpAsync(Window window, TimeSpan duration)

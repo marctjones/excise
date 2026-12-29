@@ -20,6 +20,9 @@ internal sealed class ViewerToolDrag
 
     private bool _running;
 
+    /// <summary>The page the drag began on. It stays on that page wherever the pointer goes.</summary>
+    private int _page;
+
     /// <summary>Where the drag began, in the page's DIPs before the zoom.</summary>
     private Point _start;
 
@@ -56,7 +59,22 @@ internal sealed class ViewerToolDrag
 
     internal void Press(PointerPressedEventArgs e)
     {
-        var point = _viewer.GetPressPoint(e);
+        if (SelectsText)
+        {
+            PressText(e);
+            return;
+        }
+
+        var page = Surface.ToolPageAt(e);
+        if (page == 0)
+            return;
+        // A path being clicked out on another page ends there.
+        if (_paths.PageAwaitingClick is var waiting and not 0 && waiting != page)
+            OnPageTurned();
+        // The tools of the app work on the current page.
+        _viewer.NamePage(page);
+        _page = page;
+        var point = Surface.ToolPointOn(e, page);
         _start = point;
         _running = true;
 
@@ -66,24 +84,26 @@ internal sealed class ViewerToolDrag
             {
                 // A vertex gesture spans clicks, so it is NOT a drag.
                 _running = false;
-                _paths.PressVertex(point, e.ClickCount);
+                _paths.PressVertex(point, page, e.ClickCount);
             }
             else
             {
-                _paths.Press(point);
+                _paths.Press(point, page);
             }
-        }
-        else if (SelectsText)
-        {
-            _textPress = e.GetPosition(_viewer);
-            if (_viewer.ViewMode == PdfViewMode.Continuous)
-                _viewer.ContinuousPart.BeginContinuousTextSelection(e);
-            else
-                _viewer.SinglePagePart.BeginLetterSelection(point);
         }
 
         e.Handled = true;
     }
+
+    private void PressText(PointerPressedEventArgs e)
+    {
+        _running = true;
+        _textPress = e.GetPosition(_viewer);
+        _viewer.ContinuousPart.BeginContinuousTextSelection(e);
+        e.Handled = true;
+    }
+
+    private ContinuousPageView Surface => _viewer.ContinuousPart;
 
     internal void Move(PointerEventArgs e)
     {
@@ -93,33 +113,28 @@ internal sealed class ViewerToolDrag
         if (!_running || (_viewer.InteractionMode == InteractionMode.None && !_selectsWithNoTool))
             return;
 
-        var currentPoint = _viewer.GetPressPoint(e);
-
-        if (_viewer.InteractionMode == InteractionMode.Redaction ||
-            _viewer.InteractionMode == InteractionMode.FormAuthoring ||
-            _viewer.InteractionMode == InteractionMode.ShapeAnnotation)
-        {
-            _drawing.DrawTemporaryRedactionRectangle(_start, currentPoint);
-        }
-        else if (_viewer.InteractionMode == InteractionMode.Crop)
-        {
-            _drawing.DrawTemporaryCropRectangle(_start, currentPoint);
-        }
-        else if (_viewer.InteractionMode == InteractionMode.Typewriter)
-        {
-            _drawing.DrawTemporaryTypewriterRectangle(_start, currentPoint);
-        }
-        else if (_viewer.InteractionMode == InteractionMode.PathAnnotation)
-        {
-            _paths.Drag(currentPoint);
-        }
-        else if (SelectsText && _viewer.ViewMode == PdfViewMode.Continuous)
+        if (SelectsText)
         {
             _viewer.ContinuousPart.UpdateContinuousTextSelection(e);
+            e.Handled = true;
+            return;
         }
-        else if (SelectsText)
+
+        var currentPoint = Surface.ToolPointOn(e, _page);
+        switch (_viewer.InteractionMode)
         {
-            if (!_viewer.SinglePagePart.ExtendLetterSelection(currentPoint)) return;
+            case InteractionMode.Redaction or InteractionMode.FormAuthoring or InteractionMode.ShapeAnnotation:
+                _drawing.DrawTemporaryRedactionRectangle(_page, _start, currentPoint);
+                break;
+            case InteractionMode.Crop:
+                _drawing.DrawTemporaryCropRectangle(_page, _start, currentPoint);
+                break;
+            case InteractionMode.Typewriter:
+                _drawing.DrawTemporaryTypewriterRectangle(_page, _start, currentPoint);
+                break;
+            case InteractionMode.PathAnnotation:
+                _paths.Drag(currentPoint);
+                break;
         }
 
         e.Handled = true;
@@ -177,11 +192,9 @@ internal sealed class ViewerToolDrag
     {
         if (_viewer.InteractionMode == InteractionMode.Redaction)
         {
-            var endPoint = _viewer.GetPressPoint(e);
-            var rect = ViewerPointerMapping.CreateRect(_start, endPoint);
-            // GetPressPoint returns coordinates in the rendered page's
-            // pre-zoom DIP/pixel space. Do not divide by ZoomLevel here.
-            _viewer.RaiseRedactionDrawn(new RedactionDrawnEventArgs(_viewer.ViewerDipsRect(rect, _viewer.CurrentPage)));
+            var rect = ViewerPointerMapping.CreateRect(_start, Surface.ToolPointOn(e, _page));
+            if (_viewer.Document != null)
+                _viewer.RaiseRedactionDrawn(new RedactionDrawnEventArgs(_viewer.ToolRect(rect, _page)));
             _drawing.ClearTemporaryDrawings();
         }
         else if (_viewer.InteractionMode is InteractionMode.FormAuthoring or InteractionMode.ShapeAnnotation or InteractionMode.Crop)
@@ -190,25 +203,21 @@ internal sealed class ViewerToolDrag
         }
         else if (_viewer.InteractionMode == InteractionMode.PathAnnotation)
         {
-            _paths.Release(_viewer.GetPressPoint(e));
+            _paths.Release(Surface.ToolPointOn(e, _page));
         }
         else if (_viewer.InteractionMode == InteractionMode.Typewriter)
         {
-            var endPoint = _viewer.GetPressPoint(e);
+            var endPoint = Surface.ToolPointOn(e, _page);
             _drawing.ClearTemporaryDrawings();
-            _viewer.SinglePagePart.CreateTypewriterTextFromPointer(_start, endPoint);
+            _viewer.TypewriterBoxes.Create(_start, endPoint, _page);
         }
         else if (selectingText && ViewerSelectionPointer.IsWithinClick(e.GetPosition(_viewer) - _textPress))
         {
             _selection.ClearTextSelectionAfterClick();
         }
-        else if (selectingText && _viewer.ViewMode == PdfViewMode.Continuous)
+        else if (selectingText)
         {
             _viewer.ContinuousPart.EndContinuousTextSelection();
-        }
-        else if (selectingText && _viewer.SinglePagePart.HasLetterSelection)
-        {
-            _viewer.SinglePagePart.FinishLetterSelection();
         }
         else
         {
@@ -218,20 +227,20 @@ internal sealed class ViewerToolDrag
 
     private void FinishRectDrag(PointerReleasedEventArgs e)
     {
-        var dipRect = ViewerPointerMapping.CreateRect(_start, _viewer.GetPressPoint(e));
+        var dipRect = ViewerPointerMapping.CreateRect(_start, Surface.ToolPointOn(e, _page));
         _drawing.ClearTemporaryDrawings();
         if (_viewer.Document == null || dipRect.Width <= 4 || dipRect.Height <= 4)
             return;
-        var page = _viewer.ShownPage(_viewer.Document, _viewer.CurrentPage);
+        var page = _viewer.ShownPage(_viewer.Document, _page);
         var pdfRect = PdfCoordinateMapper
-            .ToContentPoints(page, _viewer.ViewerDipsRect(dipRect, _viewer.CurrentPage))
+            .ToContentPoints(page, _viewer.ToolRect(dipRect, _page))
             .ToPdfRectangle()
             .Normalize();
         if (_viewer.InteractionMode == InteractionMode.FormAuthoring)
-            _viewer.RaiseFormFieldRectDrawn(new FormFieldRectDrawnEventArgs(pdfRect, _viewer.CurrentPage));
+            _viewer.RaiseFormFieldRectDrawn(new FormFieldRectDrawnEventArgs(pdfRect, _page));
         else if (_viewer.InteractionMode == InteractionMode.ShapeAnnotation)
-            _viewer.RaiseShapeAnnotationRectDrawn(new ShapeAnnotationRectDrawnEventArgs(pdfRect, _viewer.CurrentPage));
+            _viewer.RaiseShapeAnnotationRectDrawn(new ShapeAnnotationRectDrawnEventArgs(pdfRect, _page));
         else
-            _viewer.RaiseCropRectDrawn(new CropRectDrawnEventArgs(pdfRect, _viewer.CurrentPage));
+            _viewer.RaiseCropRectDrawn(new CropRectDrawnEventArgs(pdfRect, _page));
     }
 }

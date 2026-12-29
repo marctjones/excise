@@ -354,7 +354,7 @@ public class AnnotationToolPlacementSweepTests
         await AnnotationPlacementAccuracyTests.WaitForIdleLayout(window);
         if (viewer.ViewMode == PdfViewMode.SinglePage)
         {
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
             await AnnotationPlacementAccuracyTests.WaitForFinalSinglePageRender(window, viewer);
         }
         else

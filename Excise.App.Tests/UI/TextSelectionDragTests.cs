@@ -82,12 +82,12 @@ public class TextSelectionDragTests : IDisposable
 
         vm.ViewMode = PdfViewMode.SinglePage;
         vm.IsTextSelectionMode = true;
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(
+        await ViewerPages.WaitForPageShownAsync(
             window, window.FindControl<PdfViewerControl>("PdfViewerControl")!);
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         viewer.InteractionMode.Should().Be(InteractionMode.TextSelection);
-        var overlay = viewer.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer.PageCanvas();
         var start = ToWindowPoint(ordered[0], page, overlay, window);
         var end = ToWindowPoint(ordered[^1], page, overlay, window);
         var historyBefore = _clipboard.SetCount;
@@ -143,7 +143,7 @@ public class TextSelectionDragTests : IDisposable
             .Should().BeLessThan(2.0, "anchor and focus must share a line");
 
         vm.IsTextSelectionMode = true;
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(
+        await ViewerPages.WaitForPageShownAsync(
             window, window.FindControl<PdfViewerControl>("PdfViewerControl")!);
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
@@ -151,7 +151,7 @@ public class TextSelectionDragTests : IDisposable
         viewer!.InteractionMode.Should().Be(InteractionMode.TextSelection,
             "the viewer's mode binding must be wired to vm.IsTextSelectionMode");
 
-        var overlay = viewer.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer.PageCanvas();
         var anchorWindow = ToWindowPoint(anchor, page, overlay, window);
         var focusWindow = ToWindowPoint(focus, page, overlay, window);
         _out.WriteLine($"anchor='{anchor.Value}' window={anchorWindow}, focus='{focus.Value}' window={focusWindow}");
@@ -197,13 +197,13 @@ public class TextSelectionDragTests : IDisposable
         var expected = string.Concat(ordered.Take(5).Select(l => l.Value));
 
         vm.IsTextSelectionMode = true;
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(
+        await ViewerPages.WaitForPageShownAsync(
             window, window.FindControl<PdfViewerControl>("PdfViewerControl")!);
 
         var initialHistoryCount = _clipboard.SetCount;
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-        var overlay = viewer!.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer!.PageCanvas();
         var startWindow = ToWindowPoint(anchor, page, overlay, window);
         var endWindow = ToWindowPoint(focus, page, overlay, window);
 
@@ -257,11 +257,11 @@ public class TextSelectionDragTests : IDisposable
             $"'LEFT THREE' must contribute the contiguous letters '{targetPhrase}'");
 
         vm.IsTextSelectionMode = true;
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(
+        await ViewerPages.WaitForPageShownAsync(
             window, window.FindControl<PdfViewerControl>("PdfViewerControl")!);
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-        var overlay = viewer!.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer!.PageCanvas();
         var startWindow = ToWindowPoint(ordered[startIdx], page, overlay, window);
         var endWindow = ToWindowPoint(ordered[startIdx + targetPhrase.Length - 1], page, overlay, window);
 
@@ -320,12 +320,12 @@ public class TextSelectionDragTests : IDisposable
         vm.ViewMode = mode;
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         if (mode == PdfViewMode.SinglePage)
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
         var r1 = ordered[0].GlyphRectangle;
         Point At(int letter)
         {
             if (mode == PdfViewMode.SinglePage)
-                return ToWindowPoint(ordered[letter], page, viewer.SinglePagePart.OverlayCanvas!, window);
+                return ToWindowPoint(ordered[letter], page, viewer.PageCanvas(), window);
             var box = viewer.GetViewerPositionForPageRect(1, ordered[letter].GlyphRectangle);
             return box is { } b && viewer.TranslatePoint(b.Center, window) is { } p ? p : default;
         }

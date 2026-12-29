@@ -209,7 +209,7 @@ public class RedactionMouseDragBroadeningTests
     /// <summary>
     /// #1161: "zoomed / scrolled viewport" -- the zoom half is covered by
     /// <see cref="DragAtNonDefaultZoom_RemovesTargetUnderTheBox"/>; this covers the
-    /// other half, a drag while the single-page <c>ScrollViewer</c> is scrolled
+    /// other half, a drag while the <c>ScrollViewer</c> is scrolled
     /// away from its origin (not just zoomed). The overlay's pointer mapping goes
     /// through the live visual transform (<c>TranslatePoint</c> in this harness,
     /// <c>GetPosition</c> in production), so a stale cached offset would show up
@@ -230,7 +230,7 @@ public class RedactionMouseDragBroadeningTests
             vm.SetManualZoom(2.5);
             await WaitForIdleLayout(window);
 
-            var scrollViewer = viewer.SinglePagePart.PdfScrollViewer!;
+            var scrollViewer = viewer.Scroller();
             scrollViewer.Offset = new Vector(scrollViewer.Offset.X, scrollViewer.Extent.Height - scrollViewer.Viewport.Height);
             await WaitForIdleLayout(window);
             scrollViewer.Offset.Y.Should().BeGreaterThan(0,
@@ -255,11 +255,8 @@ public class RedactionMouseDragBroadeningTests
 
     /// <summary>
     /// #1161: continuous scroll is the app's DEFAULT view mode (not single-page),
-    /// and entering redaction mode forces a switch back to single-page
-    /// (<c>MainWindowViewModel.IsRedactionMode</c>). This drives that transition
-    /// from a page the user scrolled to in the reading view -- not page 1 -- and
-    /// checks the drag lands on the SAME page's glyphs, not page 1's or a stale
-    /// pre-switch layout.
+    /// and redaction works in it (#2873). This enters the mode on a page the user
+    /// scrolled to -- not page 1 -- and checks the drag lands on the SAME page's glyphs.
     /// </summary>
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task DragAfterEnteringRedactionModeFromScrolledContinuousView_RemovesTargetOnThatPage()
@@ -285,12 +282,12 @@ public class RedactionMouseDragBroadeningTests
 
             vm.IsRedactionMode = true;
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
-            vm.IsContinuousView.Should().BeFalse("entering redaction mode must switch out of the continuous view");
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
+            vm.IsContinuousView.Should().BeTrue("redaction works in the view the reader is in (#2873)");
             vm.CurrentPage.Should().Be(2,
                 "the single page redaction lands on must be the page the user was reading, not page 1");
 
-            var overlay = viewer.SinglePagePart.OverlayCanvas!;
+            var overlay = viewer.PageCanvas();
             var page = vm.PdfCoreDocument!.GetPage(2);
 
             await DoDrag(window, ContentRectOf(page, "CONTINUOUSSECRET"), page, overlay);
@@ -457,15 +454,16 @@ public class RedactionMouseDragBroadeningTests
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.RenderScalingOverride = 2.858;
             vm.SetManualZoom(0.5);
+            vm.ViewMode = PdfViewMode.SinglePage;
             vm.IsRedactionMode = true;
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
             await WaitForIdleLayout(window);
             await WaitForFinalSinglePageRender(window, viewer);
             viewer.ZoomLevel.Should().BeApproximately(0.5, 1e-9, "the drift depends on zoom × dpr being 1.429");
 
             var page = vm.PdfCoreDocument!.GetPage(1);
-            var image = viewer.SinglePagePart.PdfImage!;
-            var bitmap = (WriteableBitmap)image.Source!;
+            var image = viewer.PageCanvas();
+            var bitmap = viewer.PagePicture()!;
 
             // Fixture guard: the survivor must sit between pad and pad + drift, or
             // this test is green on both sides of the fix and proves nothing.
@@ -528,7 +526,7 @@ public class RedactionMouseDragBroadeningTests
     private static async Task WaitForFinalSinglePageRender(Window window, PdfViewerControl viewer)
     {
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(60);
-        while (viewer.SinglePagePart.SinglePagePublishCount == 0 || viewer.IsLoading || viewer.SinglePagePart.SinglePagePlaceholderForTests != null)
+        while (viewer.IsLoading || viewer.DrawnPart() == null)
         {
             if (DateTime.UtcNow > deadline)
                 throw new TimeoutException("the single-page render never published");
@@ -591,9 +589,9 @@ public class RedactionMouseDragBroadeningTests
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         vm.ZoomActualSizeCommand.Execute().Subscribe();
         vm.IsRedactionMode = true;
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+        await ViewerPages.WaitForPageShownAsync(window, viewer);
 
-        var overlay = viewer.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer.PageCanvas();
         var page = vm.PdfCoreDocument!.GetPage(1);
         return (window, vm, viewer, overlay, page);
     }

@@ -66,7 +66,7 @@ public class ShapeAnnotationModeWorkflowTests
         vm.IsRedactionMode.Should().BeFalse();
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer!);
+        await ViewerPages.WaitForPageShownAsync(window, viewer!);
 
         var (start, end) = DragPoints(window, viewer!, vm);
         await Dispatcher.UIThread.InvokeAsync(() => window.MouseDown(start, MouseButton.Left));
@@ -101,7 +101,7 @@ public class ShapeAnnotationModeWorkflowTests
     private static (Point Start, Point End) DragPoints(
         Window window, PdfViewerControl viewer, MainWindowViewModel vm)
     {
-        var overlay = viewer.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer.PageCanvas();
         var page = vm.PdfCoreDocument!.GetPage(1);
         var scale = 120.0 / 72.0;
         var startLocal = new Point(page.VisualWidth * scale * 0.25, page.VisualHeight * scale * 0.25);

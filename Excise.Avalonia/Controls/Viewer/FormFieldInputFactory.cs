@@ -9,9 +9,7 @@ using Excise.Core.Text;
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// The one place a field becomes an input control, shared by the single-page
-/// overlay and the continuous view's per-slot overlay (#1807) so the two can
-/// never fill a field differently. An input reports its edits to the
+/// The one place a field becomes an input control. An input reports its edits to the
 /// <see cref="IFormFieldEditSink"/> it was built with (#1842).
 /// The factory only chooses the field kind. Text, choice and button inputs,
 /// placement, focus, chrome and accessibility each live on their own type.

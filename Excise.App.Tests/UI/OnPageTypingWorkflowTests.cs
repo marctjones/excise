@@ -73,7 +73,7 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
         }
         else
         {
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
         }
         viewer.ViewMode.Should().Be(continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage, "fixture sanity");
         return (vm, window, viewer);

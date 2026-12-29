@@ -31,6 +31,7 @@ internal sealed class ContinuousVisibleTilePass
         _view.LookAhead.OnRequiredKeysChanged(required, offset, viewport, dpi);
         ReleaseUnrealized(realized);
         ScheduleAndRecompose(perSlot, offset, viewport, dpi);
+        _view.Turn.ReportLoading();
     }
 
     private (List<(PdfPageSlot Slot, List<(GridCell Cell, ContinuousTileKey Key)> Cells)> PerSlot,
@@ -38,22 +39,26 @@ internal sealed class ContinuousVisibleTilePass
         HashSet<PdfPageSlot> Realized) CollectRequired(
         Excise.Core.Document.PdfDocument doc, Vector offset, Size viewport, int dpi)
     {
-        // Pass 1: compute the required grid cells for every realized page and the
+        // Pass 1: compute the required grid cells for every realized page, and for one being turned to, and the
         // union of their keys, so a queued cell render can tell whether it is
         // still needed after it clears the concurrency gate.
         var perSlot = new List<(PdfPageSlot Slot, List<(GridCell Cell, ContinuousTileKey Key)> Cells)>();
         var required = new HashSet<ContinuousTileKey>();
         var realized = new HashSet<PdfPageSlot>(ReferenceEqualityComparer.Instance);
 
-        foreach (var slot in _view.RealizedSlots())
+        IEnumerable<PdfPageSlot> slots = _view.RealizedSlots();
+        if (_view.Turn.Awaited is { } awaited)
+            slots = slots.Append(awaited);
+        foreach (var slot in slots)
         {
             realized.Add(slot);
-            if (slot.PageNumber < 1 || slot.PageNumber > doc.PageCount) continue;
+            if (slot.PageNumber < 1 || slot.PageNumber > doc.PageCount || !_view.Pipeline.IsOfThisList(slot)) continue;
             _view.SyncRealizedSlotOverlays(slot);
 
             var cells = RequiredTileCells(
                 slot.DisplayWidth, slot.DisplayHeight, slot.TopDip,
-                offset, viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip, _view.SlotLeftInItems(slot));
+                ReferenceEquals(slot, _view.Turn.Awaited) ? _view.Turn.OffsetOnAwaited() : offset,
+                viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip, _view.SlotLeftInItems(slot));
 
             var keyed = new List<(GridCell, ContinuousTileKey)>(cells.Count);
             foreach (var cell in cells)

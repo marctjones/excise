@@ -40,18 +40,7 @@ internal sealed class ViewerFormFieldNavigation
                 if (page is { } number) pages.Add(number);
             }
         }
-        if (_viewer.ViewMode == PdfViewMode.Continuous)
-        {
-            _viewer.SinglePagePart.CancelRender();
-            _viewer.SinglePagePart.InvalidateCache(pages);
-            _viewer.ClearDisplay();
-            _viewer.ContinuousPart.RedrawFieldPages(pages);
-        }
-        else
-        {
-            _viewer.ContinuousPart.InvalidateContinuousCache();
-            _viewer.SinglePagePart.RedrawFieldPages(pages);
-        }
+        _viewer.ContinuousPart.RedrawFieldPages(pages);
     }
 
     internal bool TabToAnotherPage(object? source, bool backward) =>
@@ -62,8 +51,7 @@ internal sealed class ViewerFormFieldNavigation
 
     internal void ShowFocusedFormField(double minimumZoom = 0)
     {
-        if (_viewer.ViewMode != PdfViewMode.Continuous
-            || FormFieldInputFactory.InputOf(TopLevel.GetTopLevel(_viewer)?.FocusManager?.GetFocusedElement()) is not { Tag: PdfField field } input
+        if (FormFieldInputFactory.InputOf(TopLevel.GetTopLevel(_viewer)?.FocusManager?.GetFocusedElement()) is not { Tag: PdfField field } input
             || !_viewer.IsVisualAncestorOf(input))
             return;
         var page = _viewer.ContinuousPart.PageOfInput(input);
@@ -90,14 +78,8 @@ internal sealed class ViewerFormFieldNavigation
         if (_viewer.Document is not { } doc || _viewer.PageFormFieldsProvider is not { } provider
             || FormFieldInputFactory.InputOf(source) is not { } input || input is ComboBox { IsDropDownOpen: true })
             return false;
-        var continuous = _viewer.ViewMode == PdfViewMode.Continuous;
-        if (!continuous && _viewer.TabbedToField?.Page == _viewer.CurrentPage)
-            return true;
-        var page = continuous ? _viewer.ContinuousPart.PageOfInput(input) : _viewer.CurrentPage;
-        IEnumerable<Control> beside = continuous
-            ? _viewer.ContinuousPart.InputsOnPage(page)
-            : _viewer.SinglePagePart.FormFieldsLayer?.Children.OfType<Control>() ?? [];
-        var stops = beside.Where(c => c.IsEffectivelyEnabled && c.Focusable).OrderBy(c => c.TabIndex).ToList();
+        var page = _viewer.ContinuousPart.PageOfInput(input);
+        var stops = _viewer.ContinuousPart.InputsOnPage(page).Where(c => c.IsEffectivelyEnabled && c.Focusable).OrderBy(c => c.TabIndex).ToList();
         var at = stops.IndexOf(input);
         if (at < 0)
             return false;
@@ -112,16 +94,14 @@ internal sealed class ViewerFormFieldNavigation
             catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { continue; }
             if (target is not { } field)
                 continue;
-            if (continuous)
+            if (_viewer.ViewMode == PdfViewMode.SinglePage)
             {
-                if (HoldFocus())
-                    _viewer.UpdateLayout();
-                return _viewer.ContinuousPart.FocusFieldOnPage(next, field);
+                FormFieldInputFactory.CommitTyping(input);
+                _viewer.CurrentPage = next;
             }
-            FormFieldInputFactory.CommitTyping(input);
-            _viewer.TabbedToField = (next, field);
-            _viewer.CurrentPage = next;
-            return true;
+            if (HoldFocus())
+                _viewer.UpdateLayout();
+            return _viewer.ContinuousPart.FocusFieldOnPage(next, field);
         }
         return false;
     }
@@ -153,8 +133,7 @@ internal sealed class ViewerFormFieldNavigation
         if (focused == null)
             return;
         _viewer.PendingFormFieldFocus = focused;
-        if (_viewer.ViewMode == PdfViewMode.Continuous)
-            _viewer.ContinuousPart.KeepFieldInView(focused.Value);
+        _viewer.ContinuousPart.KeepFieldInView(focused.Value);
         global::Avalonia.Threading.Dispatcher.UIThread.Post(() => _viewer.PendingFormFieldFocus = null, global::Avalonia.Threading.DispatcherPriority.ApplicationIdle);
     }
 }

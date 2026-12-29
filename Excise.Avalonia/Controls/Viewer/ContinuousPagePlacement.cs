@@ -21,7 +21,7 @@ internal sealed class ContinuousPagePlacement(ContinuousPageView view, Continuou
     /// scroll before the last pages, and a higher one would let it go past them.
     /// </summary>
     internal void SizeList() =>
-        view.ContinuousItems.Height = layout.Slots is { Count: > 0 } ? layout.ContentHeight() : double.NaN;
+        view.ContinuousItems.Height = layout is { Only: null, Slots.Count: > 0 } ? layout.ContentHeight() : double.NaN;
 
     /// <summary>
     /// After a layout pass and before the frame is drawn: if the rows in view don't stand where their slots say,
@@ -30,7 +30,7 @@ internal sealed class ContinuousPagePlacement(ContinuousPageView view, Continuou
     /// </summary>
     internal void PlaceRowsInView()
     {
-        if (_placing || view.ContinuousItems is not { IsEffectivelyVisible: true, ItemsSource: IReadOnlyList<object> rows } items
+        if (_placing || layout.Only != null || view.ContinuousItems is not { IsEffectivelyVisible: true, ItemsSource: IReadOnlyList<object> rows } items
             || layout.Slots is not { Count: > 0 } slots || InPlace())
             return;
 

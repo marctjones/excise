@@ -22,34 +22,47 @@ internal sealed class ViewerModeDrawing
 
 
 
+    /// <summary>Show a shape on a page, in the layer the view on screen has for that page's tools.</summary>
+    private bool ShowOn(int page, Control shape)
+    {
+        if (_viewer.ContinuousPart.LayerOn(page, PageLayer.Tool) is not { } layer)
+            return false;
+        if (!ReferenceEquals(shape.Parent, layer))
+        {
+            (shape.Parent as Canvas)?.Children.Remove(shape);
+            layer.Children.Add(shape);
+        }
+        shape.IsVisible = true;
+        return true;
+    }
+
+
+
+    private void ShowRectangle(int page, Rectangle shape, Point start, Point end)
+    {
+        if (!ShowOn(page, shape))
+            return;
+        var rect = ViewerPointerMapping.CreateRect(start, end);
+        Canvas.SetLeft(shape, rect.X);
+        Canvas.SetTop(shape, rect.Y);
+        shape.Width = rect.Width;
+        shape.Height = rect.Height;
+    }
+
+
+
     private Rectangle? _tempRedactionRect;
 
 
 
-    internal void DrawTemporaryRedactionRectangle(Point start, Point end)
-    {
-        if (_viewer.SinglePagePart.InteractionLayer == null) return;
-
-        var rect = ViewerPointerMapping.CreateRect(start, end);
-
-        if (_tempRedactionRect == null)
+    internal void DrawTemporaryRedactionRectangle(int page, Point start, Point end) =>
+        ShowRectangle(page, _tempRedactionRect ??= new Rectangle
         {
-            _tempRedactionRect = new Rectangle
-            {
-                Fill = new SolidColorBrush(Color.FromArgb(0x40, 0x00, 0x00, 0x00)), // Semi-transparent black
-                Stroke = Brushes.Red,
-                StrokeThickness = 2,
-                StrokeDashArray = new AvaloniaList<double> { 5, 5 }
-            };
-            _viewer.SinglePagePart.InteractionLayer.Children.Add(_tempRedactionRect);
-        }
-
-        Canvas.SetLeft(_tempRedactionRect, rect.X);
-        Canvas.SetTop(_tempRedactionRect, rect.Y);
-        _tempRedactionRect.Width = rect.Width;
-        _tempRedactionRect.Height = rect.Height;
-        _tempRedactionRect.IsVisible = true;
-    }
+            Fill = new SolidColorBrush(Color.FromArgb(0x40, 0x00, 0x00, 0x00)), // Semi-transparent black
+            Stroke = Brushes.Red,
+            StrokeThickness = 2,
+            StrokeDashArray = new AvaloniaList<double> { 5, 5 },
+        }, start, end);
 
 
 
@@ -57,31 +70,14 @@ internal sealed class ViewerModeDrawing
 
 
 
-    internal void DrawTemporaryTypewriterRectangle(Point start, Point end)
-    {
-        if (_viewer.SinglePagePart.InteractionLayer == null)
-            return;
-
-        var rect = ViewerPointerMapping.CreateRect(start, end);
-
-        if (_tempTypewriterRect == null)
+    internal void DrawTemporaryTypewriterRectangle(int page, Point start, Point end) =>
+        ShowRectangle(page, _tempTypewriterRect ??= new Rectangle
         {
-            _tempTypewriterRect = new Rectangle
-            {
-                Fill = new SolidColorBrush(Color.FromArgb(0x24, 0x00, 0x7A, 0xCC)),
-                Stroke = new SolidColorBrush(Color.FromArgb(0xEE, 0x00, 0x7A, 0xCC)),
-                StrokeThickness = 1.5,
-                StrokeDashArray = new global::Avalonia.Collections.AvaloniaList<double> { 4, 3 },
-            };
-            _viewer.SinglePagePart.InteractionLayer.Children.Add(_tempTypewriterRect);
-        }
-
-        Canvas.SetLeft(_tempTypewriterRect, rect.X);
-        Canvas.SetTop(_tempTypewriterRect, rect.Y);
-        _tempTypewriterRect.Width = rect.Width;
-        _tempTypewriterRect.Height = rect.Height;
-        _tempTypewriterRect.IsVisible = true;
-    }
+            Fill = new SolidColorBrush(Color.FromArgb(0x24, 0x00, 0x7A, 0xCC)),
+            Stroke = new SolidColorBrush(Color.FromArgb(0xEE, 0x00, 0x7A, 0xCC)),
+            StrokeThickness = 1.5,
+            StrokeDashArray = new AvaloniaList<double> { 4, 3 },
+        }, start, end);
 
 
 
@@ -90,34 +86,29 @@ internal sealed class ViewerModeDrawing
 
 
     /// <summary>The page outside the crop is dimmed, so what stays reads as what stays (#2375).</summary>
-    internal void DrawTemporaryCropRectangle(Point start, Point end)
+    internal void DrawTemporaryCropRectangle(int page, Point start, Point end)
     {
-        if (_viewer.SinglePagePart.InteractionLayer is not { } layer)
+        _tempCropShade ??= new global::Avalonia.Controls.Shapes.Path
+        {
+            Fill = new SolidColorBrush(Color.FromArgb(0x80, 0x00, 0x00, 0x00)),
+            Stroke = new SolidColorBrush(Color.FromArgb(0xEE, 0x00, 0x7A, 0xCC)),
+            StrokeThickness = 1.5,
+        };
+        if (_viewer.Document is not { } document || !ShowOn(page, _tempCropShade))
             return;
 
-        if (_tempCropShade == null)
-        {
-            _tempCropShade = new global::Avalonia.Controls.Shapes.Path
-            {
-                Fill = new SolidColorBrush(Color.FromArgb(0x80, 0x00, 0x00, 0x00)),
-                Stroke = new SolidColorBrush(Color.FromArgb(0xEE, 0x00, 0x7A, 0xCC)),
-                StrokeThickness = 1.5,
-            };
-            layer.Children.Add(_tempCropShade);
-        }
-
-        // The layer is an unsized Canvas inside the overlay, which has the page's size.
-        var page = new Rect(_viewer.SinglePagePart.OverlayCanvas.Bounds.Size);
+        var shown = _viewer.ShownPage(document, page);
+        var whole = new Rect(PdfViewerControl.SinglePageLayoutSize(
+            shown.VisualWidth, shown.VisualHeight, PdfViewerControl.EffectiveSinglePageRenderDpi(shown)));
         _tempCropShade.Data = new GeometryGroup
         {
             FillRule = FillRule.EvenOdd,
             Children =
             {
-                new RectangleGeometry(page),
-                new RectangleGeometry(ViewerPointerMapping.CreateRect(start, end).Intersect(page)),
+                new RectangleGeometry(whole),
+                new RectangleGeometry(ViewerPointerMapping.CreateRect(start, end).Intersect(whole)),
             },
         };
-        _tempCropShade.IsVisible = true;
     }
 
 
@@ -126,7 +117,7 @@ internal sealed class ViewerModeDrawing
 
 
 
-    internal void DrawFreehandPath(IReadOnlyList<Point> points) => DrawPath(ref _tempFreehandPath, points);
+    internal void DrawFreehandPath(int page, IReadOnlyList<Point> points) => DrawPath(page, ref _tempFreehandPath, points);
 
 
 
@@ -134,59 +125,31 @@ internal sealed class ViewerModeDrawing
 
 
 
-    internal void DrawVertexPath(IReadOnlyList<Point> points) => DrawPath(ref _tempVertexPath, points);
+    internal void DrawVertexPath(int page, IReadOnlyList<Point> points) => DrawPath(page, ref _tempVertexPath, points);
 
 
 
-    private void DrawPath(ref Polyline? path, IReadOnlyList<Point> points)
+    private void DrawPath(int page, ref Polyline? path, IReadOnlyList<Point> points)
     {
-        if (_viewer.SinglePagePart.InteractionLayer == null) return;
-
-        if (path == null)
+        path ??= new Polyline
         {
-            path = new Polyline
-            {
-                Stroke = Brushes.Red,
-                StrokeThickness = 2,
-                StrokeJoin = PenLineJoin.Round,
-                StrokeLineCap = PenLineCap.Round,
-                IsHitTestVisible = false,
-            };
-            _viewer.SinglePagePart.InteractionLayer.Children.Add(path);
-        }
-
-        path.Points = new Points(points);
-        path.IsVisible = true;
+            Stroke = Brushes.Red,
+            StrokeThickness = 2,
+            StrokeJoin = PenLineJoin.Round,
+            StrokeLineCap = PenLineCap.Round,
+        };
+        if (ShowOn(page, path))
+            path.Points = new Points(points);
     }
 
 
 
     internal void ClearTemporaryDrawings()
     {
-        if (_tempCropShade != null)
+        foreach (var shape in new Control?[] { _tempCropShade, _tempRedactionRect, _tempTypewriterRect, _tempFreehandPath, _tempVertexPath })
         {
-            _tempCropShade.IsVisible = false;
-        }
-
-        if (_tempRedactionRect != null)
-        {
-            _tempRedactionRect.IsVisible = false;
-        }
-
-
-        if (_tempTypewriterRect != null)
-        {
-            _tempTypewriterRect.IsVisible = false;
-        }
-
-        if (_tempFreehandPath != null)
-        {
-            _tempFreehandPath.IsVisible = false;
-        }
-
-        if (_tempVertexPath != null)
-        {
-            _tempVertexPath.IsVisible = false;
+            if (shape != null)
+                shape.IsVisible = false;
         }
     }
 }

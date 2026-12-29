@@ -160,24 +160,23 @@ public class PointerAnchoredZoomTests
             var viewer = new PdfViewerControl();
             var window = new Window { Width = 700, Height = 500, Content = viewer };
             window.Show();
-            // Stand-in for a rendered page: the content the wrapper scales.
-            viewer.SinglePagePart.ContentGrid.Width = 816;
-            viewer.SinglePagePart.ContentGrid.Height = 1056;
+            using var doc = BlankDocument(4);
+            viewer.Document = doc;
             Settle(window);
             viewer.ZoomAt(1.5, new Point(0, 0));
             Settle(window);
-            var scroller = viewer.SinglePagePart.PdfScrollViewer;
+            var scroller = viewer.ContinuousPart.ContinuousScrollViewer;
             scroller.Offset = new Vector(120, 300);
             Settle(window);
 
             var pointer = new Point(250, 180);
-            var before = viewer.TranslatePoint(pointer, viewer.SinglePagePart.ContentGrid)!.Value;
+            var before = viewer.TranslatePoint(pointer, viewer.ContinuousPart.OverlayOn(1)!)!.Value;
 
             viewer.ZoomAt(2.4, pointer);
             Settle(window);
 
-            var after = viewer.TranslatePoint(pointer, viewer.SinglePagePart.ContentGrid)!.Value;
-            var scale = viewer.SinglePagePart.ZoomHost.Bounds.Width / 816;
+            var after = viewer.TranslatePoint(pointer, viewer.ContinuousPart.OverlayOn(1)!)!.Value;
+            var scale = viewer.ContinuousPart.OverlayOn(1)!.Scale;
             ((after.X - before.X) * scale).Should().BeInRange(-AnchorTolerancePx, AnchorTolerancePx);
             ((after.Y - before.Y) * scale).Should().BeInRange(-AnchorTolerancePx, AnchorTolerancePx);
 

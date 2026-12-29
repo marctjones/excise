@@ -544,9 +544,7 @@ internal sealed class PageNavigationViewModel : ViewModelBase
 
     /// <summary>
     /// Page dimensions in DISPLAYED dips at zoom 1.0. Since the #693 fix,
-    /// both view modes show a page at pt × 96/72 × zoom on screen — the
-    /// continuous slots lay out at 96-dpi dips, and the single-page
-    /// ZoomHost applies a 96/renderDpi correction to its 120-dpi layout.
+    /// every view mode shows a page at pt × 96/72 × zoom on screen.
     /// Fit-width/fit-page therefore compute zoom against 96-dpi dips;
     /// using the 120-dpi internal size here made continuous fit-width
     /// silently underfill the viewport by 20%. Reads page size from the

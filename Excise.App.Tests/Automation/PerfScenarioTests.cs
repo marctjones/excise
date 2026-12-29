@@ -325,7 +325,7 @@ public class PerfScenarioTests
 
             var record = Record("open") with
             {
-                Sample = PerfSample.FromRuntime() with { SinglePageCacheResidentBytes = 123456 },
+                Sample = PerfSample.FromRuntime() with { ContinuousResidentBytes = 123456 },
             };
             var acknowledged = await journal.RecordAsync(record, CancellationToken.None);
 
@@ -339,7 +339,7 @@ public class PerfScenarioTests
             parsed.GetProperty("seq").GetInt32().Should().Be(1);
             parsed.GetProperty("step").GetString().Should().Be("open");
             parsed.GetProperty("liveHeapBytes").GetInt64().Should().BeGreaterThan(0);
-            parsed.GetProperty("singlePageCacheResidentBytes").GetInt64().Should().Be(123456);
+            parsed.GetProperty("continuousResidentBytes").GetInt64().Should().Be(123456);
         }
         finally
         {

@@ -3,10 +3,8 @@ using Excise.Core.Document;
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// Where a form-field input built for either view reports an edit (#1842). The viewer
-/// implements it; the shared input factory calls it, so the single-page layer
-/// and the continuous slots cannot store or report a field value differently
-/// (#1807).
+/// Where a form-field input reports an edit (#1842). The viewer
+/// implements it; the input factory calls it.
 /// </summary>
 internal interface IFormFieldEditSink
 {

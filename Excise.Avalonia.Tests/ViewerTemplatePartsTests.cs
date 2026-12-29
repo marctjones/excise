@@ -32,34 +32,15 @@ public class ViewerTemplatePartsTests
         await OnUiThread(() =>
         {
             // The host has no theme for the views: the viewer must bring its own.
-            Application.Current!.TryFindResource(typeof(SinglePageView), out _).Should().BeFalse();
             Application.Current!.TryFindResource(typeof(ContinuousPageView), out _).Should().BeFalse();
 
             var viewer = new PdfViewerControl();
 
-            viewer.TryFindResource(typeof(SinglePageView), out var singleTheme).Should().BeTrue();
-            singleTheme.Should().BeOfType<ControlTheme>();
             viewer.TryFindResource(typeof(ContinuousPageView), out var continuousTheme).Should().BeTrue();
             continuousTheme.Should().BeOfType<ControlTheme>();
 
-            var single = viewer.SinglePagePart;
             var continuous = viewer.ContinuousPart;
             TopLevel.GetTopLevel(viewer).Should().BeNull("the viewer is not in a window");
-
-            Control[] singleParts =
-            [
-                single.PdfScrollViewer, single.ZoomHost, single.ContentGrid, single.PdfImage,
-                single.OverlayCanvas, single.SearchHighlightsLayer,
-                single.AppliedRedactionsLayer, single.PendingRedactionsLayer, single.TextSelectionLayer,
-                single.HiddenTextRevealLayer, single.FormFieldsLayer, single.InteractionLayer,
-                single.TypewriterLayer, single.LoadingProgressBar, single.LoadingOverlay,
-                single.ErrorOverlay, single.ErrorMessageText,
-            ];
-            foreach (var part in singleParts)
-            {
-                part.Should().NotBeNull();
-                part.TemplatedParent.Should().BeSameAs(single, $"{part.Name} is a part of the single-page view's template");
-            }
 
             continuous.ContinuousScrollViewer.Should().NotBeNull();
             continuous.ContinuousScrollViewer.TemplatedParent.Should().BeSameAs(continuous);
@@ -67,8 +48,7 @@ public class ViewerTemplatePartsTests
             continuous.ContinuousItems.TemplatedParent.Should().BeSameAs(continuous);
 
             // The template's own values arrived with it.
-            continuous.ContinuousScrollViewer.IsVisible.Should().BeFalse("the continuous view starts hidden");
-            single.LoadingProgressBar.IsVisible.Should().BeFalse();
+            viewer.LoadingProgressBar.IsVisible.Should().BeFalse();
             return true;
         });
     }
@@ -79,8 +59,6 @@ public class ViewerTemplatePartsTests
         await OnUiThread(() =>
         {
             var viewer = new PdfViewerControl();
-            var single = viewer.SinglePagePart.PdfScrollViewer;
-            var image = viewer.SinglePagePart.PdfImage;
             var items = viewer.ContinuousPart.ContinuousItems;
             var continuous = viewer.ContinuousPart.ContinuousScrollViewer;
 
@@ -100,8 +78,8 @@ public class ViewerTemplatePartsTests
 
             // The viewport the viewer reports comes from the scroller it subscribed to
             // at construction: a re-templated scroller would leave it reporting nothing.
-            viewer.GetVisibleViewportSize().Width.Should().BeApproximately(single.Viewport.Width, 0.5);
-            single.Viewport.Width.Should().BeGreaterThan(0);
+            viewer.GetVisibleViewportSize().Width.Should().BeApproximately(continuous.Viewport.Width, 0.5);
+            continuous.Viewport.Width.Should().BeGreaterThan(0);
 
             first.Close();
             second.Close();
@@ -109,12 +87,8 @@ public class ViewerTemplatePartsTests
 
             void AssertShownIn(Window window)
             {
-                viewer.SinglePagePart.PdfScrollViewer.Should().BeSameAs(single);
-                viewer.SinglePagePart.PdfImage.Should().BeSameAs(image);
                 viewer.ContinuousPart.ContinuousItems.Should().BeSameAs(items);
                 viewer.ContinuousPart.ContinuousScrollViewer.Should().BeSameAs(continuous);
-                TopLevel.GetTopLevel(single).Should().BeSameAs(window);
-                TopLevel.GetTopLevel(image).Should().BeSameAs(window);
                 TopLevel.GetTopLevel(continuous).Should().BeSameAs(window);
             }
         });

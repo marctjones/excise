@@ -70,9 +70,9 @@ public class RedactionCopyRecoveryTests
             vm.ViewMode = PdfViewMode.SinglePage;
             vm.IsTextSelectionMode = true;
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
 
-            var overlay = viewer.SinglePagePart.OverlayCanvas!;
+            var overlay = viewer.PageCanvas();
             var page = vm.PdfCoreDocument!.GetPage(1);
 
             var (anchorWindow, focusWindow) = SecretDragPoints(page, overlay, window);
@@ -100,7 +100,7 @@ public class RedactionCopyRecoveryTests
             vm.ZoomActualSizeCommand.Execute().Subscribe();
             vm.ViewMode = PdfViewMode.SinglePage;
             vm.IsTextSelectionMode = true;
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
 
             var copiesBefore = _clipboard.SetCount;
             vm.SelectedText = string.Empty;

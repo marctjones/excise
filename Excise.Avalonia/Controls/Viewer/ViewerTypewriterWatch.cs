@@ -30,7 +30,7 @@ internal sealed class ViewerTypewriterWatch
             notify.CollectionChanged += OnCollectionChanged;
         }
 
-        _viewer.RedrawTypewriterLayer();
+        _viewer.TypewriterBoxes.Redraw();
     }
 
     private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -48,7 +48,7 @@ internal sealed class ViewerTypewriterWatch
                 _viewer.DiscardEmptyPendingTypewriterText(except: added.Id);
             }
 
-            _viewer.RedrawTypewriterLayer();
+            _viewer.TypewriterBoxes.Redraw();
         }
     }
 }

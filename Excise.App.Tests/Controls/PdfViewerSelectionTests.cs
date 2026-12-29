@@ -63,7 +63,6 @@ public class PdfViewerSelectionTests
 
         // Wait until the page image has rendered (real Bounds) and the page's
         // letters are available.
-        Image? pdfImage = null;
         var deadline = DateTime.UtcNow.AddSeconds(15);
         while (DateTime.UtcNow < deadline)
         {
@@ -71,9 +70,8 @@ public class PdfViewerSelectionTests
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 window.UpdateLayout();
-                pdfImage = control.SinglePagePart.PdfImage;
-                ready = pdfImage is { } img
-                        && img.IsAttachedToVisualTree()
+                var img = control.PageCanvas();
+                ready = img.IsAttachedToVisualTree()
                         && img.Bounds.Width > 1
                         && doc.GetPage(1).Letters.Count > 0;
             });
@@ -89,7 +87,7 @@ public class PdfViewerSelectionTests
             window.UpdateLayout();
             control.InteractionMode = InteractionMode.TextSelection;
 
-            var overlay = control.SinglePagePart.OverlayCanvas!;
+            var overlay = control.PageCanvas();
             overlay.IsAttachedToVisualTree().Should().BeTrue();
 
             // Press at the visually leftmost glyph, drag to the rightmost. Pointer
@@ -99,18 +97,18 @@ public class PdfViewerSelectionTests
             // hit-test sees.
             var leftmost = letters.OrderBy(l => l.GlyphRectangle.Left).First();
             var rightmost = letters.OrderByDescending(l => l.GlyphRectangle.Right).First();
-            var anchorDip = control.SinglePagePart.GlyphRectToViewerDipsForTest(leftmost.GlyphRectangle);
-            var focusDip = control.SinglePagePart.GlyphRectToViewerDipsForTest(rightmost.GlyphRectangle);
+            var anchorDip = control.OnPageCanvas(leftmost.GlyphRectangle);
+            var focusDip = control.OnPageCanvas(rightmost.GlyphRectangle);
             RaiseSelectionDrag(overlay, anchorDip.Center, focusDip.Center);
         });
 
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            var layer = control.SinglePagePart.TextSelectionLayer!;
-            var overlay = control.SinglePagePart.OverlayCanvas!;
-            var img = control.SinglePagePart.PdfImage!;
-
-            var rects = layer.Children.OfType<Rectangle>().ToList();
+            var overlay = control.PageCanvas();
+            var page1 = (Control)overlay.GetVisualAncestors().OfType<Border>().First();
+            var img = overlay;
+            window.UpdateLayout();
+            var rects = control.SelectionRectangles();
 
             // 1) A real, multi-glyph selection was drawn.
             rects.Should().NotBeEmpty("dragging across the line must draw a highlight");
@@ -121,7 +119,7 @@ public class PdfViewerSelectionTests
             //    origin. The "highlight far to the left" regression breaks exactly
             //    this (overlay anchored at the widened grid's left edge while the
             //    image centers), and PdfRectangleToDips cannot see it.
-            var sharedOrigin = overlay.TranslatePoint(new Point(0, 0), img);
+            var sharedOrigin = overlay.TranslatePoint(new Point(0, 0), page1);
             sharedOrigin.Should().NotBeNull();
             sharedOrigin!.Value.X.Should().BeApproximately(0, 1.5,
                 "the selection overlay and the page image must share a horizontal origin");
@@ -163,9 +161,7 @@ public class PdfViewerSelectionTests
 
             foreach (var r in rects)
             {
-                var tl = r.TranslatePoint(new Point(0, 0), img);
-                tl.Should().NotBeNull("each highlight rect must be resolvable into page-image space");
-                var drawn = new Rect(tl!.Value.X, tl.Value.Y, r.Bounds.Width, r.Bounds.Height);
+                var drawn = control.OnPageCanvas(r);
 
                 // On-page.
                 drawn.X.Should().BeGreaterThanOrEqualTo(-pad, "highlight must not spill off the left of the page");
@@ -184,11 +180,11 @@ public class PdfViewerSelectionTests
             // left-to-right drag, not a single-glyph blip).
             bool vertical = rotation is 90 or 270;
             var drawnStart = rects.Min(r => vertical
-                ? r.TranslatePoint(new Point(0, 0), img)!.Value.Y
-                : r.TranslatePoint(new Point(0, 0), img)!.Value.X);
+                ? control.OnPageCanvas(r).Y
+                : control.OnPageCanvas(r).X);
             var drawnEnd = rects.Max(r => vertical
-                ? r.TranslatePoint(new Point(0, 0), img)!.Value.Y + r.Bounds.Height
-                : r.TranslatePoint(new Point(0, 0), img)!.Value.X + r.Bounds.Width);
+                ? control.OnPageCanvas(r).Bottom
+                : control.OnPageCanvas(r).Right);
             (drawnEnd - drawnStart).Should().BeGreaterThan((vertical ? imgH : imgW) * 0.05,
                 "dragging across the line must select more than a single glyph at every rotation");
         });
@@ -224,8 +220,7 @@ public class PdfViewerSelectionTests
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 window.UpdateLayout();
-                var img = control.SinglePagePart.PdfImage;
-                ready = img is { } i && i.Bounds.Width > 1 && doc.GetPage(1).Letters.Count > 0;
+                ready = control.PageCanvas().Bounds.Width > 1 && doc.GetPage(1).Letters.Count > 0;
             });
             if (ready) break;
             await Task.Delay(100);
@@ -235,18 +230,20 @@ public class PdfViewerSelectionTests
         {
             window.UpdateLayout();
             control.InteractionMode = InteractionMode.TextSelection;
-            var overlay = control.SinglePagePart.OverlayCanvas!;
+            var overlay = control.PageCanvas();
             var letters = doc.GetPage(1).Letters;
-            var a = control.SinglePagePart.GlyphRectToViewerDipsForTest(letters[0].GlyphRectangle);
-            var f = control.SinglePagePart.GlyphRectToViewerDipsForTest(letters[^1].GlyphRectangle);
+            var a = control.OnPageCanvas(letters[0].GlyphRectangle);
+            var f = control.OnPageCanvas(letters[^1].GlyphRectangle);
             RaiseSelectionDrag(overlay, a.Center, f.Center);
 
-            control.SinglePagePart.TextSelectionLayer!.Children.OfType<Rectangle>()
+            window.UpdateLayout();
+            control.SelectionRectangles()
                 .Should().NotBeEmpty("a drag drew a highlight");
 
             control.ClearSelectionHighlight();
 
-            control.SinglePagePart.TextSelectionLayer!.Children
+            window.UpdateLayout();
+            control.SelectionRectangles()
                 .Should().BeEmpty("ClearSelectionHighlight removes every highlight rect");
         });
 

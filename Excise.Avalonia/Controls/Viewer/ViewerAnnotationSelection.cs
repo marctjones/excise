@@ -310,7 +310,7 @@ internal sealed class ViewerAnnotationSelection
         // A locked one shows that it stays.
         if (_annotationDrag is { Started: true } drag && !selected.Annotation.IsLocked)
             box = ViewerNoteDrag.Translate(box, drag.Moved.X, drag.Moved.Y);
-        if (_viewer.ViewerPositionOf(selected.PageNumber, box, exact: true) is not { } place)
+        if (_viewer.GetViewerPositionForPageRect(selected.PageNumber, box) is not { } place)
         {
             _viewer.AnnotationOutline.IsVisible = false;
             return;

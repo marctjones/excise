@@ -22,31 +22,27 @@ internal enum PerformancePreset
 /// guards against OOM (letter cache, thumbnail render gate, pixel and decode
 /// limits, DPI caps, GC configuration): those are not preferences.
 /// </summary>
-/// <param name="TileCacheBudgetMb">Continuous-view tile cache budget, MiB.</param>
-/// <param name="SinglePageCachedPages">Single-page LRU capacity, bitmaps.</param>
+/// <param name="TileCacheBudgetMb">Budget of the cache of drawn page tiles, MiB.</param>
 /// <param name="ThumbnailPrewarm">Render every thumbnail in the background once the
 /// document has been idle for <paramref name="IdleTrimSeconds"/> (#1565). OFF in
 /// <see cref="Balanced"/> — see the remarks on <see cref="Balanced"/>.</param>
 /// <param name="ThumbnailKeepMargin">Thumbnails kept in memory either side of the visible ones.</param>
 /// <param name="SoftCacheTrims">Trim on deactivate/minimize/idle (#1478).</param>
 /// <param name="IdleTrimSeconds">Idle delay before a soft trim.</param>
-/// <param name="RenderThreads">Concurrent continuous-view band renders.</param>
+/// <param name="RenderThreads">Page bands drawn at once.</param>
 internal sealed record PerformanceSettings(
     int TileCacheBudgetMb,
-    int SinglePageCachedPages,
     bool ThumbnailPrewarm,
     int ThumbnailKeepMargin,
     bool SoftCacheTrims,
     int IdleTrimSeconds,
     int RenderThreads)
 {
-    /// <summary>The continuous-view tile cache budget in bytes, as the viewer takes it.</summary>
+    /// <summary>The tile cache budget in bytes, as the viewer takes it.</summary>
     public long TileCacheBudgetBytes => TileCacheBudgetMb * 1024L * 1024L;
 
     public const int MinTileCacheBudgetMb = 32;
     public const int MaxTileCacheBudgetMb = 1024;
-    public const int MinSinglePageCachedPages = 1;
-    public const int MaxSinglePageCachedPages = 24;
     public const int MinIdleTrimSeconds = 10;
     public const int MaxIdleTrimSeconds = 600;
     public const int MinRenderThreads = 1;
@@ -82,7 +78,6 @@ internal sealed record PerformanceSettings(
     /// </remarks>
     public static PerformanceSettings Balanced => new(
         TileCacheBudgetMb: 200,
-        SinglePageCachedPages: 6,
         ThumbnailPrewarm: false,
         ThumbnailKeepMargin: 48,
         SoftCacheTrims: true,
@@ -91,7 +86,6 @@ internal sealed record PerformanceSettings(
 
     public static PerformanceSettings Lean => new(
         TileCacheBudgetMb: 64,
-        SinglePageCachedPages: 2,
         ThumbnailPrewarm: false,
         ThumbnailKeepMargin: 16,
         SoftCacheTrims: true,
@@ -100,7 +94,6 @@ internal sealed record PerformanceSettings(
 
     public static PerformanceSettings Responsive => new(
         TileCacheBudgetMb: 400,
-        SinglePageCachedPages: 12,
         ThumbnailPrewarm: true,
         ThumbnailKeepMargin: 48,
         SoftCacheTrims: false,
@@ -119,7 +112,6 @@ internal sealed record PerformanceSettings(
     /// <summary>Every value forced into its documented range.</summary>
     public PerformanceSettings Clamped() => new(
         Math.Clamp(TileCacheBudgetMb, MinTileCacheBudgetMb, MaxTileCacheBudgetMb),
-        Math.Clamp(SinglePageCachedPages, MinSinglePageCachedPages, MaxSinglePageCachedPages),
         ThumbnailPrewarm,
         Math.Clamp(ThumbnailKeepMargin, MinThumbnailKeepMargin, MaxThumbnailKeepMargin),
         SoftCacheTrims,
@@ -163,7 +155,6 @@ internal sealed record PerformanceSettings(
     {
         static double Span(int a, int b, int min, int max) => Math.Abs(a - b) / (double)(max - min);
         return Span(TileCacheBudgetMb, other.TileCacheBudgetMb, MinTileCacheBudgetMb, MaxTileCacheBudgetMb)
-            + Span(SinglePageCachedPages, other.SinglePageCachedPages, MinSinglePageCachedPages, MaxSinglePageCachedPages)
             + Span(ThumbnailKeepMargin, other.ThumbnailKeepMargin, MinThumbnailKeepMargin, MaxThumbnailKeepMargin)
             + Span(RenderThreads, other.RenderThreads, MinRenderThreads, Math.Max(MinRenderThreads + 1, MaxRenderThreads))
             + (ThumbnailPrewarm == other.ThumbnailPrewarm ? 0 : 0.5)
@@ -172,7 +163,6 @@ internal sealed record PerformanceSettings(
 
     private bool EquivalentTo(PerformanceSettings other) =>
         TileCacheBudgetMb == other.TileCacheBudgetMb
-        && SinglePageCachedPages == other.SinglePageCachedPages
         && ThumbnailPrewarm == other.ThumbnailPrewarm
         && ThumbnailKeepMargin == other.ThumbnailKeepMargin
         && SoftCacheTrims == other.SoftCacheTrims
@@ -192,7 +182,6 @@ internal sealed record PerformanceSettings(
         ArgumentNullException.ThrowIfNull(settings);
         var stored = new PerformanceSettings(
             settings.TileCacheBudgetMb,
-            settings.SinglePageCachedPages,
             settings.ThumbnailPrewarm,
             settings.ThumbnailKeepMargin,
             settings.CacheTrimSoftTriggers,
@@ -226,7 +215,6 @@ internal sealed record PerformanceSettings(
         var preset = DetectPreset();
         settings.PerformancePreset = preset == PerformancePreset.Custom ? ManualPresetName : preset.ToString();
         settings.TileCacheBudgetMb = TileCacheBudgetMb;
-        settings.SinglePageCachedPages = SinglePageCachedPages;
         settings.ThumbnailPrewarm = ThumbnailPrewarm;
         settings.ThumbnailKeepMargin = ThumbnailKeepMargin;
         settings.CacheTrimSoftTriggers = SoftCacheTrims;

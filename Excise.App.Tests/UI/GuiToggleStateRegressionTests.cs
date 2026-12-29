@@ -336,13 +336,12 @@ public class GuiToggleStateRegressionTests
         modeStatus.Text.Should().Be("Redaction Mode");
         AutomationProperties.GetItemStatus(modeStatus).Should().Be("Redaction Mode");
         modeStatus.Classes.Should().Contain("redactionActive");
-        continuous.IsChecked.Should().BeFalse();
-        vm.ContinuousScrollPreference.Should().BeTrue("editing modes should not overwrite the saved continuous-scroll preference");
+        continuous.IsChecked.Should().BeTrue("a tool works in the view the reader is in (#2873)");
 
         vm.IsRedactionMode = false;
         await PumpAsync(window);
 
-        vm.IsContinuousView.Should().BeTrue("leaving redaction mode must restore the saved preference");
+        vm.IsContinuousView.Should().BeTrue("and leaves it as it was");
         continuous.IsChecked.Should().BeTrue();
     }
 

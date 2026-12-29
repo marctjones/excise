@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Avalonia;
 using Avalonia.Controls;
@@ -16,7 +17,7 @@ using static Excise.Avalonia.Controls.PdfViewerControl;
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// The continuous (reading) view (#1842): slots, tile cache, render pass, band render, composites, scroll ↔ anchor page,
+/// The pages (#1842), one below the other or one at a time (<see cref="SinglePageTurn"/>): slots, tile cache, render pass, band render, composites, scroll ↔ anchor page,
 /// zoom anchor, render-ahead, per-slot text selection and form fields, and the continuous
 /// half of the cache budget, trims and gauges.
 /// </summary>
@@ -39,7 +40,7 @@ namespace Excise.Avalonia.Controls;
 /// </remarks>
 [TemplatePart(nameof(ContinuousScrollViewer), typeof(ScrollViewer), IsRequired = true)]
 [TemplatePart(nameof(ContinuousItems), typeof(ItemsControl), IsRequired = true)]
-internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IReadingPositionSource, IPagePreviewSource, IDisposable
+internal sealed class ContinuousPageView : TemplatedControl, IDisposable
 {
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
         Justification = "Back-reference to the owning viewer, which disposes this view.")]
@@ -62,7 +63,7 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
     internal readonly ContinuousScrollPosition Position;
     internal readonly ContinuousViewPipeline Pipeline;
     internal readonly ContinuousBandCompose BandCompose;
-    internal readonly ContinuousCompositeCopy CompositeCopy;
+    internal readonly SinglePageTurn Turn;
 
     internal const string ContinuousFormFieldClass = "continuous-form-field";
 
@@ -82,7 +83,7 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
         Position.KeptReadingRestored += ShowKeptField;
         Pipeline = new ContinuousViewPipeline(this, _layout, Position);
         BandCompose = new ContinuousBandCompose(this);
-        CompositeCopy = new ContinuousCompositeCopy(this);
+        Turn = new SinglePageTurn(this, _layout);
     }
 
     /// <summary>The owning viewer, for the pipeline owners that read its public cache budget and photos.</summary>
@@ -93,6 +94,8 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
     internal bool RenderAheadEnabled => _renderAheadEnabled;
     internal bool Detached => Pipeline.Detached;
     internal List<PdfPageSlot>? Slots => _layout.Slots;
+    /// <summary>The page on screen where one page shows at a time; null where the pages follow each other.</summary>
+    internal PdfPageSlot? ShownAlone => _layout.Only;
     internal int? PendingContinuousPage => Position.PendingPage;
     internal int PendingZoomAnchorPage => Position.PendingZoomAnchorPage;
     internal bool SlotLayoutAwaitingMeasure => _layout.AwaitsMeasure;
@@ -101,7 +104,8 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
     internal ContinuousLookAheadScheduler LookAhead => _lookAhead;
     internal ContinuousCellBatchRenderer Cells => _cells;
     internal bool ContinuousImageSamplesEmpty => Pipeline.ContinuousImageSamplesEmpty;
-    internal Func<int, IReadOnlyList<PdfField>>? PageFormFieldsProvider => _state.PageFormFieldsProvider;
+    internal Func<int, IReadOnlyList<PdfField>>? PageFormFieldsProvider =>
+        _state.PageFormFieldsProvider ?? (_state.FormFields is { Count: > 0 } fields ? _ => fields : null);
     internal ReadingOrderStrategy ReadingOrderStrategy => _state.ReadingOrderStrategy;
     internal WhitespaceMode WhitespaceMode => _state.WhitespaceMode;
 
@@ -227,33 +231,16 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
         Pipeline.SubscribeContinuous();
     }
 
-    // ── IReadingPositionSource (#693) ────────────────────────────────────────
-
-    public double CaptureIntraPageFraction() => ContinuousIntraPageFraction();
-
-    public void ShowAt(double intraPageFraction)
-    {
-        RebuildContinuous();
-
-        // Defer the scroll-to until the items panel has measured the slots —
-        // but read CurrentPage when the callback RUNS, not when it is posted.
-        //
-        // Capturing it here (`int target = CurrentPage;`) captured a STALE page:
-        // a navigation issued between the post and the callback would be
-        // overwritten by this deferred scroll dragging the user back to
-        // wherever they were when the view mode flipped. Switching to
-        // continuous and immediately jumping to a page did exactly that.
-        Dispatcher.UIThread.Post(() => ScrollToPageContinuous(CurrentPage, intraPageFraction), DispatcherPriority.Background);
-    }
-
-    // ── IPageHitSurface (#1842 step 5) ──────────────────────────────────────
+    // ── where the pointer is ─────────────────────────────────────────────────
 
     /// <summary>
     /// True when the pointer event came from a continuous-view field input. The root
     /// handlers listen with handledEventsToo, so without this a press in a field would
     /// also start a text-selection drag and the field would never take focus.
     /// </summary>
-    public bool IsOwnOverlayEvent(PointerEventArgs e)
+    public bool IsOwnOverlayEvent(PointerEventArgs e) => IsFormInputEvent(e) || PageOverlay.IsTypewriterEvent(e);
+
+    private bool IsFormInputEvent(PointerEventArgs e)
     {
         if (InteractionMode is not (InteractionMode.None or InteractionMode.TextSelection))
             return false;
@@ -266,7 +253,7 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
         return false;
     }
 
-    /// <summary>The slot under the pointer, at <c>PointsToDip × zoom</c>.</summary>
+    /// <summary>The page under the pointer and where on it, at <c>PointsToDip × zoom</c>; false when it is on none.</summary>
     public bool TryMapPointToPage(PointerEventArgs e, out int pageNumber, out PdfPageRect point) =>
         TryMapItemsPointToPage(ContinuousItems is { } items ? e.GetPosition(items) : null, out pageNumber, out point);
 
@@ -284,13 +271,64 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
         var zoom = ZoomLevel;
         if (zoom <= 0) return false;
 
-        if (!TryMapContinuousPointToPage(slots, items.Bounds.Width, itemsPoint, out pageNumber, out var pagePointDip))
+        Point pagePointDip;
+        if (ShownAlone is { } only)
+        {
+            // Beside the page is still that page, beyond its edges.
+            pageNumber = only.PageNumber;
+            pagePointDip = itemsPoint - new Point(SlotLeftInItems(only), only.TopDip);
+        }
+        else if (!TryMapContinuousPointToPage(slots, items.Bounds.Width, itemsPoint, out pageNumber, out pagePointDip))
             return false;
         if (pageNumber < 1 || pageNumber > doc.PageCount) return false;
 
         point = new PdfPageRect(pageNumber, pagePointDip.X, pagePointDip.Y, 0, 0,
             PdfCoordinateSpace.ContinuousDips, PointsToDip * zoom);
         return true;
+    }
+
+    /// <summary>
+    /// The page a tool pressed here works on: the page under the pointer or, beside the pages, the nearest.
+    /// 0 when no page is shown.
+    /// </summary>
+    public int ToolPageAt(PointerEventArgs e)
+    {
+        if (ContinuousItems is not { } items || Slots is not { } slots)
+            return 0;
+        var at = e.GetPosition(items);
+        double FarFrom(PdfPageSlot slot)
+        {
+            var page = new Rect(SlotLeftInItems(slot), slot.TopDip, slot.DisplayWidth, slot.DisplayHeight);
+            var beside = Math.Max(0, Math.Max(page.X - at.X, at.X - page.Right));
+            var above = Math.Max(0, Math.Max(page.Y - at.Y, at.Y - page.Bottom));
+            return (beside * beside) + (above * above);
+        }
+        return RealizedSlots().MinBy(FarFrom)?.PageNumber ?? 0;
+    }
+
+    /// <summary>
+    /// Where the pointer is on a page, in the page's viewer DIPs, which don't change with the zoom. It may
+    /// lie beyond the page's edges.
+    /// </summary>
+    public Point ToolPointOn(PointerEventArgs e, int pageNumber)
+    {
+        if (OverlayOn(pageNumber) is not { } overlay)
+            return default;
+        var slot = Slots![pageNumber - 1];
+        var at = e.GetPosition(ContinuousItems) - new Point(SlotLeftInItems(slot), slot.TopDip);
+        return new Point(at.X / overlay.Scale, at.Y / overlay.Scale);
+    }
+
+    /// <summary>Where a page's overlays are drawn, in the same DIPs.</summary>
+    public Canvas? LayerOn(int pageNumber, PageLayer layer) => OverlayOn(pageNumber)?.Layer(layer);
+
+    /// <summary>The page's overlay, made on first use.</summary>
+    internal PageOverlay? OverlayOn(int pageNumber)
+    {
+        if (Document is not { } doc || Slots is not { } slots || pageNumber < 1 || pageNumber > Math.Min(doc.PageCount, slots.Count))
+            return null;
+        var slot = slots[pageNumber - 1];
+        return slot.Overlay ??= new PageOverlay(_state.ShownPage(doc, pageNumber), ZoomLevel);
     }
 
     /// <summary>
@@ -308,12 +346,12 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
         if (zoom <= 0) return null;
 
         var slot = slots[pageNumber - 1];
-        if (slot.PageNumber != pageNumber) return null;
+        if (slot.PageNumber != pageNumber || (ShownAlone is { } only && pageNumber != only.PageNumber && pageNumber != CurrentPage))
+            return null;
 
         var dips = PdfCoordinateMapper.ToContinuousDips(
             _state.ShownPage(doc, pageNumber), PdfPageRect.FromContentPoints(pageNumber, rect), PointsToDip * zoom);
-        var xOffset = Math.Max(0, (items.Bounds.Width - slot.RowWidthDip) / 2) + slot.RowOffsetDip;
-        var itemsPoint = new Point(dips.X + xOffset, dips.Y + slot.TopDip);
+        var itemsPoint = new Point(dips.X + SlotLeftInItems(slot), dips.Y + slot.TopDip);
         var inViewer = items.TranslatePoint(itemsPoint, _viewer);
         return inViewer is { } origin ? new Rect(origin, new Size(dips.Width, dips.Height)) : null;
     }
@@ -368,11 +406,18 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
     internal void SetSearchHighlights(Func<int, IReadOnlyList<PdfPageRect>>? pageHighlights, IReadOnlyList<PdfPageRect> current) =>
         _searchHighlights.SetSearchHighlights(pageHighlights, current);
 
+    internal void SetAddedSearchHighlights(IEnumerable<PdfPageRect> areas, IEnumerable<PdfPageRect> current) =>
+        _searchHighlights.SetAdded(areas, current);
+
+    internal void AddSearchHighlight(PdfPageRect area, bool isCurrent) => _searchHighlights.Add(area, isCurrent);
+
     internal void SyncContinuousSlotSearchHighlights(PdfPageSlot slot) =>
         _searchHighlights.SyncContinuousSlotSearchHighlights(slot);
 
     internal void RevealAreaContinuous(PdfPageRect area, double coveredTop = 0) =>
         _searchHighlights.RevealAreaContinuous(area, coveredTop);
+
+    internal List<Letter> ReadingLetters(int pageNumber) => _selection.ReadingLetters(pageNumber);
 
     // ── text selection (#815): the job lives on ContinuousTextSelection ───────
 
@@ -416,12 +461,23 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
     internal void ClearContinuousSelectionHighlight() =>
         _selection.ClearContinuousSelectionHighlight();
 
+    /// <summary>Forget the selected text and take its highlight away.</summary>
+    internal void DropSelection()
+    {
+        ClearContinuousSelectionHighlight();
+        _selection.ForgetSelection();
+    }
+
     internal void DrawContinuousSelectionSpan() =>
         _selection.DrawContinuousSelectionSpan();
 
     /// <summary>Form fields, search highlights and redaction marks for one realized slot.</summary>
     internal void SetRedactionMarks(Func<int, IReadOnlyList<PdfPageRect>>? pageMarks) =>
         _redactionMarks.SetRedactionMarks(pageMarks);
+
+    internal void AddRedactionMark(PdfPageRect area) => _redactionMarks.Add(area);
+
+    internal void ClearAddedRedactionMarks() => _redactionMarks.ClearAdded();
 
     internal void SyncContinuousSlotRedactionMarks(PdfPageSlot slot) =>
         _redactionMarks.SyncContinuousSlotRedactionMarks(slot);
@@ -492,7 +548,7 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
     /// <summary>Tiles in the LRU now.</summary>
     internal int ContinuousCacheCount => _tiles.Count;
 
-    /// <summary>The page slots, for the single-page placeholder's composite copy (#1473).</summary>
+    /// <summary>The page slots, for tests.</summary>
     internal List<PdfPageSlot>? ContinuousSlots => Slots;
 
     /// <summary>
@@ -665,7 +721,7 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
     internal void RebuildContinuous() => Pipeline.RebuildContinuous();
     internal void ClearContinuous() => Pipeline.ClearContinuous();
     internal void CancelContinuousCellRenders() => Pipeline.CancelContinuousCellRenders();
-    internal void InvalidateContinuousCache(bool keepComposites = false) => Pipeline.InvalidateContinuousCache(keepComposites);
+    internal void InvalidateContinuousCache(bool? keepComposites = null) => Pipeline.InvalidateContinuousCache(keepComposites);
     internal void RecordContinuousImageSamples(Excise.Core.Document.PdfDocument renderedDocument, int pageNumber, IReadOnlyCollection<Excise.Core.Primitives.PdfStream> streams) =>
         Pipeline.RecordContinuousImageSamples(renderedDocument, pageNumber, streams);
     internal void ReleaseImageSamplesOfUnrealizedPages(IReadOnlySet<int>? realizedPages = null) =>
@@ -687,8 +743,26 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
     internal IEnumerable<PdfPageSlot> RealizedSlots() => Pipeline.RealizedSlots();
     internal bool IsSlotRealized(PdfPageSlot slot) => Pipeline.IsSlotRealized(slot);
     internal double SlotLeftInItems(PdfPageSlot slot) => Pipeline.SlotLeftInItems(slot);
-    internal void ScrollToPageContinuous(int pageNumber) => Position.GoTo(pageNumber);
-    internal void ScrollToPageContinuous(int pageNumber, double intraPageFraction) => Position.GoTo(pageNumber, intraPageFraction);
+
+    internal void OnViewModeChanged() => Pipeline.OnViewModeChanged();
+
+    /// <summary>Go to a page: to its top, or where one page shows at a time to the place the last one was at.</summary>
+    internal void ScrollToPageContinuous(int pageNumber)
+    {
+        if (ShownAlone != null)
+            Turn.To(pageNumber, null);
+        else
+            Position.GoTo(pageNumber);
+    }
+
+    internal void ScrollToPageContinuous(int pageNumber, double intraPageFraction)
+    {
+        if (ShownAlone != null)
+            Turn.To(pageNumber, intraPageFraction);
+        else
+            Position.GoTo(pageNumber, intraPageFraction);
+    }
+
     internal void RenderVisibleContinuousTiles() => Pipeline.RenderVisibleContinuousTiles();
     internal int MostVisiblePage => Position.MostVisiblePage;
     internal void RecomposeSlot(PdfPageSlot slot) => Pipeline.RecomposeSlot(slot);
@@ -710,11 +784,4 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
         BandCompose.GatherBand(slot, cells, dpi, pxPerDip, mayBeMissing);
     internal static WriteableBitmap? ComposeBand(ContinuousBandCompose.BandParts band) => ContinuousBandCompose.ComposeBand(band);
     internal WriteableBitmap? TakePreComposedBand(ContinuousBandCompose.BandParts band) => BandCompose.TakePreComposedBand(band);
-
-    public WriteableBitmap? TryCopyCompositeForPage(int pageNumber, double widthPt, double heightPt) =>
-        CompositeCopy.TryCopyCompositeForPage(pageNumber, widthPt, heightPt);
-    public PixelSize? CompositeCopySize(int pageNumber, double widthPt, double heightPt) =>
-        CompositeCopy.CompositeCopySize(pageNumber, widthPt, heightPt);
-    public bool TryCopyCompositeInto(int pageNumber, double widthPt, double heightPt, IntPtr destination, int rowBytes, PixelSize destinationSize) =>
-        CompositeCopy.TryCopyCompositeInto(pageNumber, widthPt, heightPt, destination, rowBytes, destinationSize);
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Excise.Core.Document;
 
@@ -12,12 +13,32 @@ internal sealed class ContinuousRedactionMarks
     private Func<int, IReadOnlyList<PdfPageRect>>? _redactionMarks;
     private int _redactionMarksVersion;
 
+    // What the host added by itself, beside the marks it is asked for.
+    private readonly List<PdfPageRect> _added = [];
+
+    internal void Add(PdfPageRect area)
+    {
+        _added.Add(area);
+        Changed();
+    }
+
+    internal void ClearAdded()
+    {
+        _added.Clear();
+        Changed();
+    }
+
     internal ContinuousRedactionMarks(ContinuousPageView view) => _view = view;
 
     /// <summary>Replace the marks: <paramref name="pageMarks"/> gives one page's (1-based page number), null for none.</summary>
     internal void SetRedactionMarks(Func<int, IReadOnlyList<PdfPageRect>>? pageMarks)
     {
         _redactionMarks = pageMarks;
+        Changed();
+    }
+
+    private void Changed()
+    {
         _redactionMarksVersion++;
         if (_view.Slots == null)
             return;
@@ -37,16 +58,16 @@ internal sealed class ContinuousRedactionMarks
 
     private IReadOnlyList<Rect> RedactionMarksOn(PdfPageSlot slot)
     {
-        if (_redactionMarks is not { } provider || _view.Document is not { } doc || _view.ZoomLevel <= 0 ||
+        if ((_redactionMarks == null && _added.Count == 0) || _view.Document is not { } doc || _view.ZoomLevel <= 0 ||
             slot.PageNumber < 1 || slot.PageNumber > doc.PageCount)
             return [];
         try
         {
-            var areas = provider(slot.PageNumber);
-            if (areas.Count == 0)
+            PdfPageRect[] areas = [.. (_redactionMarks?.Invoke(slot.PageNumber) ?? []).Union(_added.Where(a => a.PageNumber == slot.PageNumber))];
+            if (areas.Length == 0)
                 return [];
             var page = _view.ShownPage(doc, slot.PageNumber);
-            var rects = new Rect[areas.Count];
+            var rects = new Rect[areas.Length];
             for (var i = 0; i < rects.Length; i++)
                 rects[i] = _view.PageRectToSlot(page, areas[i]);
             return rects;

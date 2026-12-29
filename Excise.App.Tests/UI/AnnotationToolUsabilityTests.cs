@@ -496,16 +496,15 @@ public sealed class AnnotationToolUsabilityTests : IDisposable
     {
         _window.MouseMove(new Point(2, 2));
         await PageShownAsync();
-        await AnnotationPlacementAccuracyTests.WaitForFinalSinglePageRender(_window, _viewer);
         return AnnotationPlacementAccuracyTests.Capture(_window, _viewer);
     }
 
-    /// <summary>Wait for the view the tool uses to be laid out: drawing tools show one page, the others may scroll.</summary>
+    /// <summary>Wait for the current page to be drawn, whichever view shows it.</summary>
     private async Task PageShownAsync()
     {
         await FlushAsync();
         if (_viewer.ViewMode == PdfViewMode.SinglePage)
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(_window, _viewer);
+            await ViewerPages.WaitForPageShownAsync(_window, _viewer);
         else
             await AnnotationPlacementAccuracyTests.WaitForContinuousPageRendered(_window, _viewer, _viewer.CurrentPage);
         await FlushAsync();

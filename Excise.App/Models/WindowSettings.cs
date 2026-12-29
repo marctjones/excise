@@ -210,11 +210,8 @@ internal class WindowSettings
     /// </summary>
     public string? PerformancePreset { get; set; }
 
-    /// <summary>Continuous-view tile cache budget, MiB.</summary>
+    /// <summary>Budget of the cache of drawn page tiles, MiB.</summary>
     public int TileCacheBudgetMb { get; set; } = 200;
-
-    /// <summary>Single-page view LRU capacity, in rendered pages.</summary>
-    public int SinglePageCachedPages { get; set; } = 6;
 
     /// <summary>Background thumbnail pre-render after a document opens.</summary>
     // #1565: off by default — see PerformanceSettings.Balanced for the measurement.

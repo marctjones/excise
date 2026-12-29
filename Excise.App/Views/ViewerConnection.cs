@@ -21,8 +21,6 @@ internal sealed class ViewerConnection
     private readonly MainWindowViewModel _viewModel;
     private readonly Func<PdfPageRect?> _markedPlace;
     private PdfPageRect? _shownMarkedPlace;
-    private bool _pageMarksPending;
-    private bool _connected = true;
 
     /// <param name="markedPlace">The place to mark on its page while there are no search matches, such as the chosen comment's.</param>
     /// <param name="remember">Takes what to do when the session is no longer shown in this viewer.</param>
@@ -32,7 +30,6 @@ internal sealed class ViewerConnection
         _viewer = viewer;
         _viewModel = viewModel;
         _markedPlace = markedPlace;
-        remember(() => _connected = false);
 
         viewer.DocumentWorkTracker = viewModel.DocumentWork;
         viewer.FormFieldRefusal = viewModel.RefusalToFill;
@@ -138,10 +135,6 @@ internal sealed class ViewerConnection
                 if (_markedPlace() != _shownMarkedPlace)
                     UpdateMarks();
                 break;
-            // The single-page view's marks are laid out once, for the page shown and the way it is turned (#2324).
-            case nameof(MainWindowViewModel.DisplayPageNumber) or nameof(MainWindowViewModel.ShownViewRotation):
-                UpdatePageMarksSoon();
-                break;
         }
     }
 
@@ -154,23 +147,6 @@ internal sealed class ViewerConnection
         _shownMarkedPlace = _markedPlace();
         var (marksOn, current) = Marks();
         _viewer.SetSearchHighlights(marksOn, current);
-        _viewer.SetCurrentPageSearchHighlights(marksOn?.Invoke(_viewModel.DisplayPageNumber) ?? [], current);
-    }
-
-    /// <summary>After this turn, in which the viewer goes to the page or turns it.</summary>
-    private void UpdatePageMarksSoon()
-    {
-        if (_pageMarksPending)
-            return;
-        _pageMarksPending = true;
-        Dispatcher.UIThread.Post(() =>
-        {
-            _pageMarksPending = false;
-            if (!_connected)
-                return;
-            var (marksOn, current) = Marks();
-            _viewer.SetCurrentPageSearchHighlights(marksOn?.Invoke(_viewModel.DisplayPageNumber) ?? [], current);
-        });
     }
 
     private (Func<int, IReadOnlyList<PdfPageRect>>? On, IReadOnlyList<PdfPageRect> Current) Marks()
@@ -184,13 +160,12 @@ internal sealed class ViewerConnection
         return (null, []);
     }
 
-    /// <summary>Preferences → Performance: tile budget, single-page cache and render concurrency.</summary>
+    /// <summary>Preferences → Performance: tile budget and render concurrency.</summary>
     internal static void ApplyPerformance(PdfViewerControl viewer, PerformanceSettings settings)
     {
         viewer.ContinuousTileCacheByteBudget = settings.TileCacheBudgetBytes;
         if (viewer.SharedTileBudget is { } shared)
             shared.ByteBudget = settings.TileCacheBudgetBytes;
-        viewer.SinglePageCacheCapacity = settings.SinglePageCachedPages;
         viewer.ContinuousRenderConcurrency = settings.RenderThreads;
     }
 }

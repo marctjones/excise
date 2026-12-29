@@ -122,7 +122,7 @@ internal sealed class ContinuousLookAheadScheduler
 
     private void RunStep()
     {
-        if (!_view.RenderAheadEnabled || _view.Detached || _view.ViewMode != PdfViewMode.Continuous
+        if (!_view.RenderAheadEnabled || _view.Detached
             || _view.ContinuousItems == null || _view.ContinuousScrollViewer == null || _view.Slots == null)
             return;
         var doc = _view.Document;
@@ -130,7 +130,7 @@ internal sealed class ContinuousLookAheadScheduler
             return;
         // A programmatic jump or zoom anchor has not landed: the offset is not
         // the one the reader will see. The pass that lands reschedules.
-        if (_view.PendingContinuousPage != null || _view.PendingZoomAnchorPage > 0)
+        if (_view.Turn.Awaited != null || _view.PendingContinuousPage != null || _view.PendingZoomAnchorPage > 0)
             return;
         if (_batch != null || !ContinuousVisibleBandSettled())
             return;
@@ -197,8 +197,8 @@ internal sealed class ContinuousLookAheadScheduler
         IReadOnlyList<PdfPageSlot> slots, int targetPage, Vector offset, Size viewport,
         double extentHeight, int dpi, int pageCount)
     {
-        var predicted = PredictedContinuousOffset(slots, targetPage, offset, viewport, extentHeight);
-        foreach (var slot in SlotsIntersecting(slots, predicted.Y, viewport.Height))
+        var predicted = OffsetAfterTurn(slots, targetPage, offset, viewport, extentHeight);
+        foreach (var slot in _view.ShownAlone != null ? [slots[targetPage - 1]] : SlotsIntersecting(slots, predicted.Y, viewport.Height))
         {
             if (slot.PageNumber < 1 || slot.PageNumber > pageCount) continue;
             var cells = RequiredTileCells(slot.DisplayWidth, slot.DisplayHeight, slot.TopDip,
@@ -218,6 +218,13 @@ internal sealed class ContinuousLookAheadScheduler
         }
         return null;
     }
+
+    /// <summary>Where the scroller stands after a turn to <paramref name="targetPage"/>, in either layout.</summary>
+    internal Vector OffsetAfterTurn(
+        IReadOnlyList<PdfPageSlot> slots, int targetPage, Vector offset, Size viewport, double extentHeight) =>
+        _view.ShownAlone != null
+            ? _view.Turn.OffsetOn(slots[targetPage - 1])
+            : PredictedContinuousOffset(slots, targetPage, offset, viewport, extentHeight);
 
     /// <summary>
     /// The offset <see cref="ScrollToPageContinuous(int)"/> lands on for
@@ -296,7 +303,10 @@ internal sealed class ContinuousLookAheadScheduler
     {
         if (_view.Slots == null || viewport.Width <= 0 || viewport.Height <= 0)
             return false;
-        foreach (var slot in SlotsIntersecting(_view.Slots, offset.Y, viewport.Height))
+        IEnumerable<PdfPageSlot> shown = _view.ShownAlone is not { } alone
+            ? SlotsIntersecting(_view.Slots, offset.Y, viewport.Height)
+            : _view.Turn.Awaited is { } awaited ? [alone, awaited] : [alone];
+        foreach (var slot in shown)
         {
             foreach (var cell in RequiredTileCells(slot.DisplayWidth, slot.DisplayHeight, slot.TopDip,
                 offset, viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip, _view.SlotLeftInItems(slot)))

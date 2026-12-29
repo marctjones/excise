@@ -22,15 +22,18 @@ public class ContinuousDpiTests
     // --- standard display (dpr 1.0): 96 DPI = one render pixel per DIP ---
     [InlineData(1.0, 1.0, 96)]
     [InlineData(1.5, 1.0, 144)]   // scales with zoom -> crisper
-    [InlineData(2.5, 1.0, 240)]   // reaches the cap
-    [InlineData(4.0, 1.0, 240)]   // deep zoom is clamped to the cap (bounds memory)
+    [InlineData(2.5, 1.0, 240)]
+    [InlineData(4.0, 1.0, 384)]   // was held at 240, so a page was soft above 250 %
+    [InlineData(5.0, 1.0, 480)]   // reaches the cap
+    [InlineData(8.0, 1.0, 480)]   // deep zoom is clamped to the cap
     [InlineData(0.5, 1.0, 48)]    // zoomed out: no floor above device resolution (#1472)
     [InlineData(0.25, 1.0, 24)]   // the app's minimum zoom
     // --- HiDPI / Retina (dpr 2.0): render scales with the device pixel ratio (#682/#683) ---
     [InlineData(1.0, 2.0, 192)]   // 100% on a 2x display -> the display's 192 DPI, not 240 (#1480)
     [InlineData(1.5, 2.0, 288)]
     [InlineData(2.5, 2.0, 480)]   // the cap scales with dpr, so the same *visual* zoom stays crisp
-    [InlineData(4.0, 2.0, 480)]   // clamped to the dpr-scaled cap
+    [InlineData(4.0, 2.0, 768)]
+    [InlineData(8.0, 2.0, 960)]   // clamped to the dpr-scaled cap
     [InlineData(0.5, 2.0, 96)]
     [InlineData(0.25, 2.0, 48)]   // #1472: was 240, i.e. 10 render px per DIP on a 2 px/DIP display
     public void EffectiveContinuousDpi_ScalesWithZoomAndDpr_AndClamps(double zoom, double dpr, int expected)
@@ -51,7 +54,7 @@ public class ContinuousDpiTests
     [InlineData(3.0)]
     public void RenderPixelsPerDip_MatchTheDisplay_AtEveryZoomBelowTheCap(double dpr)
     {
-        for (double zoom = 0.25; zoom <= 2.5; zoom += 0.01)
+        for (double zoom = 0.25; zoom <= 5; zoom += 0.01)
         {
             int dpi = Dpi(zoom, dpr);
             double renderPxPerDip = dpi / (96.0 * zoom);

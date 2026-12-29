@@ -52,7 +52,7 @@ internal static class FormTextFieldInput
         };
 
         // #1959: initial text, typing and rollback use the same paragraph policy
-        // as note editing. This factory serves both single and continuous views.
+        // as note editing.
         UpdateTextDirection();
         box.PropertyChanged += (_, e) =>
         {
@@ -69,7 +69,8 @@ internal static class FormTextFieldInput
         // Without that, Undo (which rebuilds the page and so blurs the old box)
         // re-applied the box's stale text and undid the undo (#1660).
         var committedText = box.Text ?? string.Empty;
-        box.KeyDown += (_, e) =>
+        // Before the box itself sees the key: it takes Ctrl+Enter in a multi-line field as a new line.
+        box.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
             if (e.Key == Key.Enter && !field.IsMultiline)
             {
@@ -87,7 +88,7 @@ internal static class FormTextFieldInput
                 committedText = box.Text ?? string.Empty;
                 e.Handled = true;
             }
-        };
+        }, global::Avalonia.Interactivity.RoutingStrategies.Tunnel);
         // A field with a format (#2369), or one of a dynamic XFA form (#2033), shows its value formatted
         // ("$1,234.50") until it has the focus, then its stored value ("1234.5"), which a fill takes back.
         // Text restored into the box before the focus arrives (a rebuild after a Tab, RestoreFocus) is the

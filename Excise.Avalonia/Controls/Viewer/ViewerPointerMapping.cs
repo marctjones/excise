@@ -22,36 +22,17 @@ internal sealed class ViewerPointerMapping
 
 
 
-    // ── routing: each view is its own hit surface (#1842) ────────────────────
-
-    /// <summary>The single-page view is its own surface (#1842 step 7).</summary>
-    internal IPageHitSurface SinglePageSurface => _viewer.SinglePagePart;
-
-
-
-    /// <summary>The continuous view is its own surface (#1842 step 6).</summary>
-    internal IPageHitSurface ContinuousSurface => _viewer.ContinuousPart;
-
-
-
-    /// <summary>The surface of the view on screen.</summary>
-    internal IPageHitSurface ActiveHitSurface =>
-        _viewer.ViewMode == PdfViewMode.Continuous ? ContinuousSurface : SinglePageSurface;
-
-
-
     /// <summary>
-    /// Whether the event belongs to either view's own overlay. Both are asked, as
-    /// the root handlers always did; only the visible view's overlays can raise one.
+    /// Whether the event belongs to something of its own over the pages: the root handlers leave it alone.
     /// </summary>
     internal bool IsOwnOverlayEvent(PointerEventArgs e) =>
-        SinglePageSurface.IsOwnOverlayEvent(e) || ContinuousSurface.IsOwnOverlayEvent(e) || _viewer.IsLockBadgeEvent(e) ||
+        _viewer.ContinuousPart.IsOwnOverlayEvent(e) || _viewer.IsLockBadgeEvent(e) ||
         _viewer.IsSelectionHandleEvent(e);
 
 
 
     /// <summary>
-    /// Pointer position -> (page, PDF content point), for BOTH view modes.
+    /// Pointer position -> (page, PDF content point).
     ///
     /// <para>This is the one place the coordinate math lives. Link hover
     /// (#625/#667) and annotation hover (#1074) both call it, so adding a
@@ -61,23 +42,12 @@ internal sealed class ViewerPointerMapping
     /// already here, moved, not changed.</para>
     /// </summary>
     internal bool TryMapPointerToContent(
-        PointerEventArgs e, out int pageNumber, out double pdfX, out double pdfY) =>
-        TryMapPointerToContent(ActiveHitSurface, e, out pageNumber, out pdfX, out pdfY);
-
-
-
-    /// <summary>
-    /// The funnel for one view's surface (#1842): the surface says which page is under
-    /// the pointer and where, tagged with its own DIP space and scale, and this performs
-    /// the one conversion to content points.
-    /// </summary>
-    internal bool TryMapPointerToContent(
-        IPageHitSurface surface, PointerEventArgs e, out int pageNumber, out double pdfX, out double pdfY)
+        PointerEventArgs e, out int pageNumber, out double pdfX, out double pdfY)
     {
         pageNumber = 0; pdfX = 0; pdfY = 0;
         var doc = _viewer.Document;
         if (doc == null) return false;
-        if (!surface.TryMapPointToPage(e, out pageNumber, out var pagePoint)) return false;
+        if (!_viewer.ContinuousPart.TryMapPointToPage(e, out pageNumber, out var pagePoint)) return false;
 
         var point = PdfCoordinateMapper.ToContentPoints(_viewer.ShownPage(doc, pageNumber), pagePoint);
         pdfX = point.X; pdfY = point.Y;
@@ -89,41 +59,15 @@ internal sealed class ViewerPointerMapping
     /// <summary>
     /// Where a page-space rect currently lands in this control's own
     /// coordinate space (#1788) — for a host positioning its own overlay UI
-    /// (the sticky-note popup, a text box being typed) over a page rect, in either view. Public because the
+    /// (the sticky-note popup, a text box being typed) over a page rect. Public because the
     /// coordinate conversion belongs to the ONE boundary crossing
     /// (<c>PdfCoordinateMapper</c>), per CLAUDE.md's "convert once at the
     /// boundary" rule — a host re-deriving this from render DPI and zoom
     /// itself is exactly the drift that rule exists to prevent. Null when
-    /// there is no document or the page is out of range.
+    /// there is no document, the page is out of range, or one page shows at a time and it is another.
     /// </summary>
     public Rect? GetViewerPositionForPageRect(int pageNumber, PdfRectangle rect) =>
-        ViewerPositionOf(pageNumber, rect, exact: false);
-
-
-
-    /// <param name="exact">False gives a thin rect the smallest size a text box has, in single-page view.</param>
-    internal Rect? ViewerPositionOf(int pageNumber, PdfRectangle rect, bool exact)
-    {
-        if (_viewer.Document == null || pageNumber < 1 || pageNumber > _viewer.Document.PageCount)
-            return null;
-        // #2455: in Continuous view the page sits in its scrolled slot, not where the
-        // single-page part would draw it.
-        if (_viewer.ViewMode == PdfViewMode.Continuous)
-            return _viewer.ContinuousPart.PdfRectToViewerDips(rect, pageNumber);
-
-        // The single-page part maps into its typewriter layer, which sits inside the zoom
-        // transform: carry both corners out through it, or the rect is off by the zoom
-        // (#2455; the note card was mis-sized at any zoom but 100 %).
-        var layer = _viewer.SinglePagePart.TypewriterLayer;
-        var local = exact
-            ? _viewer.SinglePagePart.PdfRectToExactViewerDips(rect, pageNumber)
-            : _viewer.SinglePagePart.PdfRectToViewerDips(rect, pageNumber);
-        if (layer == null)
-            return local;
-        var topLeft = layer.TranslatePoint(local.TopLeft, _viewer);
-        var bottomRight = layer.TranslatePoint(local.BottomRight, _viewer);
-        return topLeft is { } a && bottomRight is { } b ? new Rect(a, b) : null;
-    }
+        _viewer.ContinuousPart.PdfRectToViewerDips(rect, pageNumber);
 
 
 
@@ -138,7 +82,7 @@ internal sealed class ViewerPointerMapping
         pdfX = 0;
         pdfY = 0;
         pageNumber = 0;
-        if (_viewer.Document is not { } document || !ActiveHitSurface.TryMapPointToPage(point, out pageNumber, out var pagePoint))
+        if (_viewer.Document is not { } document || !_viewer.ContinuousPart.TryMapPointToPage(point, out pageNumber, out var pagePoint))
             return false;
         var content = PdfCoordinateMapper.ToContentPoints(_viewer.ShownPage(document, pageNumber), pagePoint);
         pdfX = content.X;

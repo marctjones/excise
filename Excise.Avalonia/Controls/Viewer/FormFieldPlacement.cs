@@ -8,7 +8,7 @@ namespace Excise.Avalonia.Controls;
 
 /// <summary>
 /// Where each field input goes on a page, and the Tab order a person reads
-/// the form in. Shared by the single-page overlay and the continuous slots.
+/// the form in.
 /// Nested types stay on <see cref="FormFieldInputFactory"/> so existing callers
 /// keep the same names.
 /// </summary>

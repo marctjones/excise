@@ -86,13 +86,13 @@ public class AnnotationPlacementAccuracyTests
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
             vm.IsShapeAnnotationMode.Should().BeTrue("a real click on the annotation toolbar's Square button arms the tool");
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
             await WaitForIdleLayout(window);
             await WaitForFinalSinglePageRender(window, viewer);
             viewer.CurrentPage.Should().Be(pageNumber, "arming a tool must keep the page the reader was on");
 
-            var image = viewer.SinglePagePart.PdfImage!;
-            var bitmap = (Bitmap)image.Source!;
+            var image = viewer.PageCanvas();
+            var bitmap = viewer.PagePicture()!;
             var ink = InkBoundsPx(bitmap);
             ink.Width.Should().BeGreaterThan(0,
                 $"the target square must be visible on the displayed page {viewer.CurrentPage}");
@@ -259,7 +259,7 @@ public class AnnotationPlacementAccuracyTests
     internal static async Task WaitForFinalSinglePageRender(Window window, PdfViewerControl viewer)
     {
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(60);
-        while (viewer.SinglePagePart.SinglePagePublishCount == 0 || viewer.IsLoading || viewer.SinglePagePart.SinglePagePlaceholderForTests != null)
+        while (viewer.IsLoading || viewer.DrawnPart() == null)
         {
             if (DateTime.UtcNow > deadline)
                 throw new TimeoutException("the single-page render never published");

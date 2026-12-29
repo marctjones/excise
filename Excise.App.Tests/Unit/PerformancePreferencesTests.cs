@@ -24,16 +24,16 @@ public class PerformancePreferencesTests
         int cpu = Environment.ProcessorCount;
 
         PerformanceSettings.Lean.Should().Be(new PerformanceSettings(
-            TileCacheBudgetMb: 64, SinglePageCachedPages: 2, ThumbnailPrewarm: false, ThumbnailKeepMargin: 16,
+            TileCacheBudgetMb: 64, ThumbnailPrewarm: false, ThumbnailKeepMargin: 16,
             SoftCacheTrims: true, IdleTrimSeconds: 15, RenderThreads: 2));
         // #1565: ThumbnailPrewarm went false in Balanced (Marc, 2026-09-17) —
         // ~110 MB peak, ~80 MB permanent and 5 s of CPU for a disk cache that
         // mainly helps re-opens. Fast keeps it: that preset IS that trade.
         PerformanceSettings.Balanced.Should().Be(new PerformanceSettings(
-            TileCacheBudgetMb: 200, SinglePageCachedPages: 6, ThumbnailPrewarm: false, ThumbnailKeepMargin: 48,
+            TileCacheBudgetMb: 200, ThumbnailPrewarm: false, ThumbnailKeepMargin: 48,
             SoftCacheTrims: true, IdleTrimSeconds: 30, RenderThreads: Math.Clamp(cpu - 1, 2, 6)));
         PerformanceSettings.Responsive.Should().Be(new PerformanceSettings(
-            TileCacheBudgetMb: 400, SinglePageCachedPages: 12, ThumbnailPrewarm: true, ThumbnailKeepMargin: 48,
+            TileCacheBudgetMb: 400, ThumbnailPrewarm: true, ThumbnailKeepMargin: 48,
             SoftCacheTrims: false, IdleTrimSeconds: 30, RenderThreads: Math.Max(1, Math.Min(cpu - 1, 8))));
     }
 
@@ -74,6 +74,15 @@ public class PerformancePreferencesTests
     }
 
     [Fact]
+    public void ASettingFromAnOlderVersion_IsIgnored()
+    {
+        File.WriteAllText(AppPaths.WindowSettingsPath,
+            """{ "PerformancePreset": "Lean", "SinglePageCachedPages": 12, "ThumbnailKeepMargin": 16 }""");
+
+        PerformanceSettings.FromWindowSettings(WindowSettings.Load()).Should().Be(PerformanceSettings.Lean);
+    }
+
+    [Fact]
     public void ANamedPreset_IsRederivedForThisMachine_NotReadFromStaleValues()
     {
         var file = new WindowSettings { PerformancePreset = "Fast", RenderThreads = 999, TileCacheBudgetMb = 1 };
@@ -88,7 +97,6 @@ public class PerformancePreferencesTests
         {
             PerformancePreset = PerformanceSettings.ManualPresetName,
             TileCacheBudgetMb = 5,
-            SinglePageCachedPages = 0,
             ThumbnailKeepMargin = 0,
             CacheTrimIdleSeconds = 1,
             RenderThreads = 0,
@@ -97,7 +105,6 @@ public class PerformancePreferencesTests
         {
             PerformancePreset = PerformanceSettings.ManualPresetName,
             TileCacheBudgetMb = 99_999,
-            SinglePageCachedPages = 100,
             ThumbnailKeepMargin = 99_999,
             CacheTrimIdleSeconds = 99_999,
             RenderThreads = 99_999,
@@ -105,14 +112,12 @@ public class PerformancePreferencesTests
 
         var l = PerformanceSettings.FromWindowSettings(low);
         l.TileCacheBudgetMb.Should().Be(32);
-        l.SinglePageCachedPages.Should().Be(1);
         l.ThumbnailKeepMargin.Should().Be(12);
         l.IdleTrimSeconds.Should().Be(10);
         l.RenderThreads.Should().Be(1);
 
         var h = PerformanceSettings.FromWindowSettings(high);
         h.TileCacheBudgetMb.Should().Be(1024);
-        h.SinglePageCachedPages.Should().Be(24);
         h.ThumbnailKeepMargin.Should().Be(500);
         h.IdleTrimSeconds.Should().Be(600);
         h.RenderThreads.Should().Be(Math.Max(2, Environment.ProcessorCount));
@@ -125,7 +130,7 @@ public class PerformancePreferencesTests
         PerformanceSettings.Balanced.DetectPreset().Should().Be(PerformancePreset.Balanced);
         PerformanceSettings.Responsive.DetectPreset().Should().Be(PerformancePreset.Responsive);
 
-        (PerformanceSettings.Balanced with { SinglePageCachedPages = 7 }).DetectPreset().Should().Be(PerformancePreset.Custom);
+        (PerformanceSettings.Balanced with { ThumbnailKeepMargin = 49 }).DetectPreset().Should().Be(PerformancePreset.Custom);
         (PerformanceSettings.Lean with { ThumbnailPrewarm = true }).DetectPreset().Should().Be(PerformancePreset.Custom);
         (PerformanceSettings.Balanced with { IdleTrimSeconds = 31 }).DetectPreset().Should().Be(PerformancePreset.Custom,
             "with soft trims on the idle delay is a real difference");
@@ -193,7 +198,7 @@ public class PerformancePreferencesTests
     public void Load_OldCustomValues_MigrateToTheNearestPreset_ManualValuesAreKept()
     {
         var nearLean = new WindowSettings();
-        (PerformanceSettings.Lean with { TileCacheBudgetMb = 80, SinglePageCachedPages = 3 }).WriteTo(nearLean);
+        (PerformanceSettings.Lean with { TileCacheBudgetMb = 80 }).WriteTo(nearLean);
         nearLean.PerformancePreset = "Custom";
         PerformanceSettings.FromWindowSettings(nearLean).Should().Be(PerformanceSettings.Lean);
 
@@ -241,7 +246,6 @@ public class PerformancePreferencesTests
         var onDisk = WindowSettings.Load();
         onDisk.PerformancePreset.Should().Be("Lean");
         onDisk.TileCacheBudgetMb.Should().Be(64);
-        onDisk.SinglePageCachedPages.Should().Be(2);
         onDisk.ThumbnailPrewarm.Should().BeFalse();
         onDisk.ThumbnailKeepMargin.Should().Be(16);
         onDisk.CacheTrimSoftTriggers.Should().BeTrue();

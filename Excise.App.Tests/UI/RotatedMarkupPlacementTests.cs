@@ -275,17 +275,17 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
 
         vm.MarkupAnnotationKind = kind;
         vm.IsMarkupAnnotationMode = true;
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
-        var img = viewer.SinglePagePart.PdfImage!;
+        await ViewerPages.WaitForPageShownAsync(window, viewer);
         await WaitAsync(() =>
         {
             window.UpdateLayout();
+            var img = viewer.PageCanvas();
             return !viewer.IsLoading &&
                    Math.Abs(img.Bounds.Width / img.Bounds.Height - stext.Width / stext.Height) < 0.01;
         }, "the page to render at MuPDF's displayed aspect");
-        var overlay = viewer.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer.PageCanvas();
         Point ToOverlay(VisualRegion c) => new(
-            c.CenterX / stext.Width * img.Bounds.Width, c.CenterY / stext.Height * img.Bounds.Height);
+            c.CenterX / stext.Width * overlay.Bounds.Width, c.CenterY / stext.Height * overlay.Bounds.Height);
 
         int before = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Count;
         var endChars = stext.FindChars(endWord);

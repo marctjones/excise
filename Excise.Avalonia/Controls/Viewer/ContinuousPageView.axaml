@@ -2,18 +2,15 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:controls="clr-namespace:Excise.Avalonia.Controls">
 
-    <!-- The continuous (reading) view's template (#1842): the scroller and the page list
+    <!-- The page view's template (#1842): the scroller and the page list
          with its PdfPageSlot DataTemplate, moved verbatim from the viewer's own XAML.
          PdfViewerControl.axaml merges this dictionary into the viewer's own resources, so
-         no host (the app, either test app) has to load a theme for it. The ScrollViewer
-         stays hidden until the viewer switches to the continuous view; the viewer flips
-         it, not this control. The named elements are the view's template parts
+         no host (the app, either test app) has to load a theme for it. The named elements are the view's template parts
          (ContinuousPageView.cs). -->
     <ControlTheme x:Key="{x:Type controls:ContinuousPageView}" TargetType="controls:ContinuousPageView">
         <Setter Property="Template">
             <ControlTemplate>
                 <ScrollViewer x:Name="ContinuousScrollViewer"
-                              IsVisible="False"
                               HorizontalScrollBarVisibility="Auto"
                               VerticalScrollBarVisibility="Auto"
                               HorizontalContentAlignment="Center">
@@ -45,7 +42,7 @@
                                  the Tiles ItemsControl paints the content-addressed
                                  grid of rendered cells (#848), each Image positioned
                                  at its own page-local DIP rect. -->
-                            <controls:PageShadow Margin="0,0,0,12"
+                            <controls:PageShadow Margin="{Binding Surroundings}"
                                                  HorizontalAlignment="Center"
                                                  VerticalAlignment="Top">
                                 <Border Width="{Binding DisplayWidth}"
@@ -71,8 +68,7 @@
                                                    Canvas.Top="{Binding TileDisplayY}" />
                                         </Canvas>
                                         <!-- Search-match highlights (#2523), drawn in one pass
-                                             (#2516): yellow with an orange edge like the single-page
-                                             view's, the current match stronger; hit-test-transparent. -->
+                                             (#2516): yellow with an orange edge, the current match stronger; hit-test-transparent. -->
                                         <controls:SearchHighlightLayer Highlights="{Binding SearchRects}"
                                                                        Width="{Binding DisplayWidth}"
                                                                        Height="{Binding DisplayHeight}" />
@@ -86,6 +82,8 @@
                                              panel. Hit-test-transparent so it never eats
                                              the selection/link pointer gestures. -->
                                         <ItemsControl ItemsSource="{Binding SelectionRects}"
+                                                      Width="{Binding DisplayWidth}"
+                                                      Height="{Binding DisplayHeight}"
                                                       IsHitTestVisible="False">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
@@ -131,15 +129,23 @@
                                              real controls, so each is its own container and
                                              carries its Canvas.Left/Top. Empty except on realized
                                              pages of a form. -->
-                                        <ItemsControl ItemsSource="{Binding FormFieldControls}">
+                                        <ItemsControl ItemsSource="{Binding FormFieldControls}"
+                                                      Width="{Binding DisplayWidth}"
+                                                      Height="{Binding DisplayHeight}">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
                                                     <Canvas />
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
                                         </ItemsControl>
+                                        <!-- What the tools draw. -->
+                                        <controls:PageOverlayHost Overlay="{Binding Overlay}"
+                                                      Width="{Binding DisplayWidth}"
+                                                      Height="{Binding DisplayHeight}" />
                                         <!-- Last: it inverts everything on the page (#2316). -->
-                                        <controls:PageInversionLayer PhotoAreas="{Binding PhotoAreas}" />
+                                        <controls:PageInversionLayer PhotoAreas="{Binding PhotoAreas}"
+                                                      Width="{Binding DisplayWidth}"
+                                                      Height="{Binding DisplayHeight}" />
                                     </Panel>
                                 </Border>
                             </controls:PageShadow>

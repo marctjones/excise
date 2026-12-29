@@ -245,16 +245,13 @@ counters are read when a listener asks):
 | Meter | Instrument | Unit | Kind | Source |
 | --- | --- | --- | --- | --- |
 | `Excise.Viewer` | `excise.viewer.continuous.band.render.duration` | ms | histogram, tag `dpi` | each completed continuous band render the reader waited for (render-ahead excluded) |
-| `Excise.Viewer` | `excise.viewer.lookahead.render.duration` | ms | histogram, tags `dpi`, `view` (`continuous`, `single_page`) | each completed render-ahead of a neighbouring page (#1564) |
+| `Excise.Viewer` | `excise.viewer.lookahead.render.duration` | ms | histogram, tag `dpi` | each completed render-ahead of a neighbouring page (#1564) |
 | `Excise.Viewer` | `excise.viewer.continuous.composite.size` | By | histogram, tag `dpi` | each published page composite |
-| `Excise.Viewer` | `excise.viewer.single_page.render.duration` | ms | histogram, tag `dpi` | each single-page render that reached the screen (cache hits excluded) |
 | `Excise.Viewer` | `excise.viewer.continuous.cache.resident_bytes` | By | gauge, tag `viewer` | continuous tile LRU |
 | `Excise.Viewer` | `excise.viewer.continuous.composite.resident_bytes` | By | gauge, tag `viewer` | published composites |
 | `Excise.Viewer` | `excise.viewer.continuous.cache.entries` | {tile} | gauge, tag `viewer` | continuous tile LRU |
 | `Excise.Viewer` | `excise.viewer.continuous.renders.in_flight` | {tile} | gauge, tag `viewer` | continuous renders in flight |
 | `Excise.Viewer` | `excise.viewer.continuous.cache.hits` | {hit} | observable counter, tag `viewer` | continuous tile LRU |
-| `Excise.Viewer` | `excise.viewer.single_page.cache.entries` | {bitmap} | gauge, tag `viewer` | single-page LRU |
-| `Excise.Viewer` | `excise.viewer.single_page.cache.hits` / `.misses` | {hit} / {miss} | observable counter, tag `viewer` | single-page LRU |
 | `Excise.App` | `excise.app.document_open.phase.duration` | ms | histogram, tag `phase` | each document open; phases match `EXCISE_RESPONSIVENESS_REPORT` workflow names |
 | `Excise.App` | `excise.app.text_index.pages_indexed` / `.pages_total` | {page} | gauge | the most recently started search index |
 | `Excise.App` | `excise.app.thumbnail.renders` | {render} | observable counter | thumbnail renderer invocations (disk-cache hits excluded) |

@@ -5,18 +5,14 @@ using Excise.Core.Document;
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// The per-page annotation and link lists hover and click hit-testing read, for
-/// both views (#1842). Hit-testing runs on every pointer move, and re-parsing
+/// The per-page annotation and link lists hover and click hit-testing read
+/// (#1842). Hit-testing runs on every pointer move, and re-parsing
 /// <c>/Annots</c> per move is off the table, so each page's lists are parsed
 /// once and kept until the viewer clears them. Link lists are tiny (a few
 /// rects), so an unbounded per-document dictionary is fine where bitmaps were
 /// not (#667).
 /// </summary>
-/// <remarks>
-/// One owner for what used to be three caches: the single-page link cache (one
-/// page), the continuous link cache (every page) and the annotation cache
-/// (#1074). A page that fails to parse caches an empty list, as each of them did.
-/// </remarks>
+/// <remarks>A page that fails to parse caches an empty list.</remarks>
 internal sealed class ViewerPageCaches
 {
     private readonly Func<PdfDocument?> _document;

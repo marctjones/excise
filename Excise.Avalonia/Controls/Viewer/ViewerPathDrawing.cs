@@ -52,17 +52,22 @@ internal sealed class ViewerPathDrawing
 
 
 
+    /// <summary>A path is waiting for its next click, on this page; 0 when none is.</summary>
+    internal int PageAwaitingClick => _segmentAwaitsEnd || _vertexDips.Count > 0 ? _pathPage : 0;
+
+
+
     /// <summary>How far apart, in DIPs on the screen, two clicks still count as one spot.</summary>
     internal const double SameSpotDistance = 5.0;
 
 
 
     /// <summary>A drag of the draw tool begins, or the second click of a line drawn by two clicks.</summary>
-    internal void Press(Point point)
+    internal void Press(Point point, int page)
     {
         // The second click of a line drawn by two clicks ends it on release.
         if (_segmentAwaitsEnd) ExtendFreehandStroke(point);
-        else BeginFreehandStroke(point);
+        else BeginFreehandStroke(point, page);
     }
 
 
@@ -91,17 +96,17 @@ internal sealed class ViewerPathDrawing
 
 
     /// <summary>One click of a polygon or polyline.</summary>
-    internal void PressVertex(Point point, int clickCount)
+    internal void PressVertex(Point point, int page, int clickCount)
     {
         if (clickCount >= 2 || (_vertexDips.Count >= 2 && IsSameSpot(point, _vertexDips[^1])))
             FinishVertexPath();
         else if (_vertexDips.Count >= 3 && IsSameSpot(point, _vertexDips[0]))
         {
-            AppendVertex(_vertexDips[0]);
+            AppendVertex(_vertexDips[0], page);
             FinishVertexPath();
         }
         else
-            AppendVertex(point);
+            AppendVertex(point, page);
     }
 
 
@@ -118,17 +123,21 @@ internal sealed class ViewerPathDrawing
             _viewer.PathCaptureKind == PathCaptureKind.Vertices &&
             _vertexDips.Count > 0)
         {
-            DrawTemporaryVertexPath(_viewer.GetPressPoint(e));
+            DrawTemporaryVertexPath(PointOn(e));
             return true;
         }
 
         if (_segmentAwaitsEnd && !dragging)
         {
-            ExtendFreehandStroke(_viewer.GetPressPoint(e));
+            ExtendFreehandStroke(PointOn(e));
             return true;
         }
         return false;
     }
+
+
+
+    private Point PointOn(PointerEventArgs e) => _viewer.ContinuousPart.ToolPointOn(e, _pathPage);
 
 
 
@@ -142,12 +151,12 @@ internal sealed class ViewerPathDrawing
 
 
 
-    private void BeginFreehandStroke(Point start)
+    private void BeginFreehandStroke(Point start, int page)
     {
         _freehandDips.Clear();
-        _pathPage = _viewer.CurrentPage;
+        _pathPage = page;
         _freehandDips.Add(start);
-        _drawing.DrawFreehandPath(_freehandDips);
+        _drawing.DrawFreehandPath(_pathPage, _freehandDips);
     }
 
 
@@ -167,7 +176,7 @@ internal sealed class ViewerPathDrawing
         {
             if (_freehandDips.Count == 1) _freehandDips.Add(point);
             else _freehandDips[1] = point;
-            _drawing.DrawFreehandPath(_freehandDips);
+            _drawing.DrawFreehandPath(_pathPage, _freehandDips);
             return;
         }
 
@@ -178,7 +187,7 @@ internal sealed class ViewerPathDrawing
             return;
 
         _freehandDips.Add(point);
-        _drawing.DrawFreehandPath(_freehandDips);
+        _drawing.DrawFreehandPath(_pathPage, _freehandDips);
     }
 
 
@@ -220,7 +229,7 @@ internal sealed class ViewerPathDrawing
     internal (double X, double Y) ToContentPoint(PdfPage page, Point dip, int pageNumber)
     {
         var r = PdfCoordinateMapper
-            .ToContentPoints(page, _viewer.ViewerDipsRect(new Rect(dip.X, dip.Y, 0, 0), pageNumber))
+            .ToContentPoints(page, _viewer.ToolRect(new Rect(dip.X, dip.Y, 0, 0), pageNumber))
             .ToPdfRectangle();
         return (r.Left, r.Bottom);
     }
@@ -229,9 +238,9 @@ internal sealed class ViewerPathDrawing
 
 
 
-    private void AppendVertex(Point point)
+    private void AppendVertex(Point point, int page)
     {
-        if (_vertexDips.Count == 0) _pathPage = _viewer.CurrentPage;
+        if (_vertexDips.Count == 0) _pathPage = page;
         _vertexDips.Add(point);
         DrawTemporaryVertexPath(point);
     }
@@ -311,7 +320,7 @@ internal sealed class ViewerPathDrawing
     /// The planted vertices plus a rubber band to <paramref name="cursor"/>, so
     /// the user can see the edge they are about to commit before clicking.
     /// </summary>
-    private void DrawTemporaryVertexPath(Point cursor) => _drawing.DrawVertexPath([.. _vertexDips, cursor]);
+    private void DrawTemporaryVertexPath(Point cursor) => _drawing.DrawVertexPath(_pathPage, [.. _vertexDips, cursor]);
 
 
 
