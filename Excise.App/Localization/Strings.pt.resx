@@ -5198,6 +5198,9 @@ A divisão o substitui.</value>
   <data name="RedactionAudit_DarkBox" xml:space="preserve">
     <value>Caixa escura</value>
   </data>
+  <data name="RedactionAudit_DarkBoxInAScan" xml:space="preserve">
+    <value>Caixa escura na imagem digitalizada</value>
+  </data>
   <data name="RedactionAudit_DarkShapeAddedAsAComment" xml:space="preserve">
     <value>Forma escura adicionada como comentário</value>
   </data>
@@ -5383,6 +5386,9 @@ A divisão o substitui.</value>
   </data>
   <data name="RedactionAudit_TextForCopyingAndScreenReaders" xml:space="preserve">
     <value>texto para cópia e leitores de tela</value>
+  </data>
+  <data name="RedactionAudit_TextOfAScan" xml:space="preserve">
+    <value>texto pesquisável da digitalização</value>
   </data>
   <data name="RedactionAudit_TextInNearlyTheColorBehind" xml:space="preserve">
     <value>texto quase da cor do que está atrás</value>

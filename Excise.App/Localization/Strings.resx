@@ -5198,6 +5198,9 @@ Splitting replaces it.</value>
   <data name="RedactionAudit_DarkBox" xml:space="preserve">
     <value>Dark box</value>
   </data>
+  <data name="RedactionAudit_DarkBoxInAScan" xml:space="preserve">
+    <value>Dark box in the scanned picture</value>
+  </data>
   <data name="RedactionAudit_DarkShapeAddedAsAComment" xml:space="preserve">
     <value>Dark shape added as a comment</value>
   </data>
@@ -5383,6 +5386,9 @@ Splitting replaces it.</value>
   </data>
   <data name="RedactionAudit_TextForCopyingAndScreenReaders" xml:space="preserve">
     <value>text for copying and screen readers</value>
+  </data>
+  <data name="RedactionAudit_TextOfAScan" xml:space="preserve">
+    <value>searchable text of the scan</value>
   </data>
   <data name="RedactionAudit_TextInNearlyTheColorBehind" xml:space="preserve">
     <value>text in nearly the color behind it</value>

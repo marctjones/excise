@@ -5198,6 +5198,9 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="RedactionAudit_DarkBox" xml:space="preserve">
     <value>Dunkler Balken</value>
   </data>
+  <data name="RedactionAudit_DarkBoxInAScan" xml:space="preserve">
+    <value>Dunkler Balken im gescannten Bild</value>
+  </data>
   <data name="RedactionAudit_DarkShapeAddedAsAComment" xml:space="preserve">
     <value>Dunkle Form, als Kommentar hinzugefügt</value>
   </data>
@@ -5383,6 +5386,9 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="RedactionAudit_TextForCopyingAndScreenReaders" xml:space="preserve">
     <value>Text zum Kopieren und für Bildschirmleser</value>
+  </data>
+  <data name="RedactionAudit_TextOfAScan" xml:space="preserve">
+    <value>durchsuchbarer Text des Scans</value>
   </data>
   <data name="RedactionAudit_TextInNearlyTheColorBehind" xml:space="preserve">
     <value>Text fast in der Farbe des Hintergrunds</value>
