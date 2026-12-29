@@ -21,7 +21,7 @@ internal static class FormMutationHandler
 
         var input = RequireInput(request.InputPath);
         var outputPath = Path.GetFullPath(request.OutputPath);
-        using var document = PdfDocumentLifetime.OpenInputForOutput(input.FullName, outputPath);
+        using var document = PdfDocumentLifetime.OpenInputForOutput(input.FullName, outputPath, request.Password);
         DocumentPermissionGuard.Require(
             document,
             DocumentAction.FillForms,
@@ -94,7 +94,7 @@ internal static class FormMutationHandler
             document.FlattenAcroForm();
         }
         cancellationToken.ThrowIfCancellationRequested();
-        SavePreservingEncryption(document, outputPath);
+        SavePreservingEncryption(document, outputPath, request.Password);
         // #2013: fields whose static-XFA datasets value could not be updated.
         // #2024 (decision 12): what the filled save removed of the form's certification.
         // #2029: what filling a dynamic XFA form reported (form packet reset, layout omissions).
@@ -122,12 +122,13 @@ internal static class FormMutationHandler
         ValidatePaths(request.InputPath, request.OutputPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.Type);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.Name);
+        RefuseUnusedFieldInput(request);
         var rectangle = ParseRectangle(request.Rectangle);
         cancellationToken.ThrowIfCancellationRequested();
 
         var input = RequireInput(request.InputPath);
         var outputPath = Path.GetFullPath(request.OutputPath);
-        using var document = PdfDocumentLifetime.OpenInputForOutput(input.FullName, outputPath);
+        using var document = PdfDocumentLifetime.OpenInputForOutput(input.FullName, outputPath, request.Password);
         DocumentPermissionGuard.Require(
             document,
             DocumentAction.CreateFormField,
@@ -147,7 +148,7 @@ internal static class FormMutationHandler
                     request.PageNumber,
                     rectangle,
                     request.Name,
-                    defaultChecked: string.Equals(request.Value, "Yes", StringComparison.OrdinalIgnoreCase));
+                    defaultChecked: IsChecked(request.Value));
                 break;
             case "choice":
             case "combo":
@@ -179,7 +180,7 @@ internal static class FormMutationHandler
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        SavePreservingEncryption(document, outputPath);
+        SavePreservingEncryption(document, outputPath, request.Password);
         return new AddFieldResult(
             input.FullName,
             outputPath,
@@ -247,8 +248,26 @@ internal static class FormMutationHandler
         return new PdfRectangle(numbers[0], numbers[1], numbers[2], numbers[3]);
     }
 
-    private static void SavePreservingEncryption(PdfDocument document, string outputPath)
-        => document.Save(outputPath, document.GetReEncryptionOptions(userPassword: null));
+    private static void SavePreservingEncryption(PdfDocument document, string outputPath, string? password = null)
+        => document.Save(outputPath, document.GetReEncryptionOptions(password));
+
+    /// <summary>
+    /// Refuse a value or options that the field type doesn't use, and a checkbox value that is neither on nor
+    /// off, before the document is opened.
+    /// </summary>
+    private static void RefuseUnusedFieldInput(AddFieldRequest request)
+    {
+        var type = request.Type.ToLowerInvariant();
+        if (request.Options.Count > 0 && type is not ("choice" or "combo" or "dropdown"))
+            throw new ArgumentException($"--option is only for --type Choice, not {request.Type}.");
+        if (type is "signature" or "sig" && request.Value != null)
+            throw new ArgumentException("--value is not for --type Signature: a signature field starts empty.");
+        if (type is "checkbox" or "btn" or "button" && request.Value != null && !IsChecked(request.Value)
+            && !string.Equals(request.Value, "Off", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException($"--value for a checkbox is Yes or Off, not '{request.Value}'.");
+    }
+
+    private static bool IsChecked(string? value) => string.Equals(value, "Yes", StringComparison.OrdinalIgnoreCase);
 
     private static void ValidatePaths(string inputPath, string outputPath)
     {
@@ -272,7 +291,8 @@ internal readonly record struct FillFormRequest(
     bool Flatten,
     bool IgnorePermissions,
     IReadOnlyList<string>? AddInstances = null,
-    IReadOnlyList<string>? RemoveInstances = null);
+    IReadOnlyList<string>? RemoveInstances = null,
+    string? Password = null);
 
 internal sealed record FillFormResult(
     string InputPath,
@@ -290,7 +310,8 @@ internal readonly record struct AddFieldRequest(
     string Rectangle,
     string? Value,
     IReadOnlyList<string> Options,
-    bool IgnorePermissions);
+    bool IgnorePermissions,
+    string? Password = null);
 
 internal sealed record AddFieldResult(
     string InputPath,

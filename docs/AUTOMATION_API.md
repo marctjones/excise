@@ -86,6 +86,24 @@ CLI aliases such as `info`, `text`, `render`, `fill-form`, `add-field`,
 `redact`, and `audit` are also accepted in workflow files, but semantic IDs are
 preferred for long-lived automation.
 
+A name that Excise doesn't know, or that the step's command doesn't use, such as
+`dpi` on `text.extract`, is refused before any step runs: exit code 2 and error
+code `INVALID_WORKFLOW`, with the name and the step in the message. Names that
+start with `$`, such as `$schema`, are left alone. Besides `id`, `command` and
+`input`, each command uses:
+
+| Command ID | Settings |
+| --- | --- |
+| `document.info` | `password` |
+| `text.extract` | `password`, `page`, `ignorePermissions`, `forAccessibility` |
+| `render.page` | `output`, `password`, `page`, `dpi`, `ignorePermissions` |
+| `form.fillForm` | `output`, `password`, `field`, `fields`, `flatten`, `ignorePermissions` |
+| `form.addField` | `output`, `password`, `type`, `name`, `page`, `rect`, `value`, `option`, `ignorePermissions` |
+| `redaction.apply` | `output`, `password`, `text`, `caseSensitive`, `confirmDestructive`, `allowDecrypt`, `keepAttachments`, `profile` |
+| `audit.hiddenText` | `password`, `allowFindings` |
+
+For a checkbox, `value` is `Yes` or `Off`. `option` is only for a choice field.
+
 ## Batch Report
 
 `excise batch --json` prints the final report to stdout. `--output report.json`
