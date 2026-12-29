@@ -16,8 +16,7 @@ internal static class UnexecutedOperandTermScrubber
         if (unreadable > 0)
             scrub.Unexamined = $"{unreadable} content stream(s) could not be read, so the strings in them " +
                                "that no operator draws were not examined and may still hold the term";
-        else if (Excise.Core.Redaction.UnexecutedOperandScrubber.CountStreamsHolding(document,
-                     scrub.Matches, ignoreDrawnText: document.RedactionLedger.Kept != null) is > 0 and var residual)
+        else if (CountStreamsStillHolding(document, scrub) is > 0 and var residual)
         {
             // #2257 backstop: the term is still in the bytes somewhere this
             // scrub does not reach. Never report that clean. ReportOnly keeps
@@ -29,4 +28,9 @@ internal static class UnexecutedOperandTermScrubber
         }
         return changed;
     }
+
+    private static int CountStreamsStillHolding(PdfDocument document, CarrierScrub scrub) =>
+        document.RedactionLedger.Kept != null
+            ? UnexecutedOperandScrubber.CountStreamsHoldingOutsideDrawnText(document, scrub.Matches)
+            : UnexecutedOperandScrubber.CountStreamsHolding(document, scrub.Matches);
 }

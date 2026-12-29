@@ -163,27 +163,31 @@ internal static class UnexecutedOperandScrubber
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="holds">Whether a text holds the term.</param>
-    /// <param name="ignoreDrawnText">#2567: the reviewer kept matches, so the drawn strings hold the term on
-    /// purpose; count a stream only when something else in it does.</param>
-    internal static int CountStreamsHolding(
-        PdfDocument document, System.Func<string, bool> holds, bool ignoreDrawnText = false)
+    internal static int CountStreamsHolding(PdfDocument document, System.Func<string, bool> holds)
     {
         var count = 0;
-        if (ignoreDrawnText)
-        {
-            MarkedContentCarrierScrubber.RewriteEveryContentStream(document, bytes => TextHolds(bytes, holds), content =>
-            {
-                if (TextHolds(new ContentStreamWriter().Write(WithoutDrawnText(content)), holds)) count++;
-                return null;
-            }, out var unreadable);
-            return count + unreadable;
-        }
         MarkedContentCarrierScrubber.RewriteEveryContentStream(document, bytes =>
         {
             if (TextHolds(bytes, holds)) count++;
             return false;
         }, _ => null, out _);
         return count;
+    }
+
+    /// <summary>
+    /// <see cref="CountStreamsHolding"/> when the reviewer kept matches (#2567): the drawn strings then hold
+    /// the term on purpose, so a stream counts only when something else in it does. That takes parsing the
+    /// stream, and one that cannot be read counts too.
+    /// </summary>
+    internal static int CountStreamsHoldingOutsideDrawnText(PdfDocument document, System.Func<string, bool> holds)
+    {
+        var count = 0;
+        MarkedContentCarrierScrubber.RewriteEveryContentStream(document, bytes => TextHolds(bytes, holds), content =>
+        {
+            if (TextHolds(new ContentStreamWriter().Write(WithoutDrawnText(content)), holds)) count++;
+            return null;
+        }, out var unreadable);
+        return count + unreadable;
     }
 
     /// <summary><paramref name="content"/> with every string a show draws emptied.</summary>
