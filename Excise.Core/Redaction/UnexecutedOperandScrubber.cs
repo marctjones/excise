@@ -158,7 +158,7 @@ internal static class UnexecutedOperandScrubber
     /// <summary>
     /// The backstop: how many content streams still hold the term in their
     /// bytes, read as Latin-1 and UTF-8, after the scrub. A shape this scrubber
-    /// does not reach (a resource name, a marked-content tag, a malformed hex
+    /// does not reach (a resource name, a malformed hex
     /// string, a number) is then reported, never reported clean.
     /// </summary>
     /// <param name="document">The document.</param>

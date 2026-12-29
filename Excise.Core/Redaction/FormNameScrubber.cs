@@ -13,9 +13,12 @@ internal static class FormNameScrubber
     private static readonly string[] Appearances = ["N", "D", "R"];
     private static readonly string[] ChosenStates = ["AS", "V", "DV"];
 
+    /// <summary>The state every button has (Table 229).</summary>
+    private static bool IsOff(string state) => state == "Off";
+
     internal static bool Scrub(PdfDocument document, IReadOnlyList<PdfDictionary> fields, CarrierScrub scrub)
     {
-        var names = new Names(scrub, fields.Select(f => CarrierStringReader.ResolveStringOrNull(document, f, "T")));
+        var names = new NewNames(scrub, fields.Select(f => CarrierStringReader.ResolveStringOrNull(document, f, "T")));
         var changed = false;
         foreach (var field in fields)
         {
@@ -42,7 +45,7 @@ internal static class FormNameScrubber
     /// Actions and signature locks name fields by their full name: <c>/Fields</c> of a reset or a lock, and the
     /// <c>/T</c> of an action that hides fields.
     /// </summary>
-    private static bool RenameReferences(PdfDocument document, Names names)
+    private static bool RenameReferences(PdfDocument document, NewNames names)
     {
         var changed = false;
         foreach (var dictionary in RedactionFeatureStripper.ReachableDictionaries(document))
@@ -75,7 +78,7 @@ internal static class FormNameScrubber
             .SelectMany(ap => Appearances.Select(key => ap.ResolveDictionary(document, key)))
             .Where(states => states is not null and not PdfStream).Cast<PdfDictionary>()
             .Distinct(ReferenceEqualityComparer.Instance).Cast<PdfDictionary>().ToList();
-        var names = new Names(scrub, appearances.SelectMany(states => states.Keys.Select(key => key.Value)));
+        var names = new NewNames(scrub, appearances.SelectMany(states => states.Keys.Select(key => key.Value)), IsOff);
 
         var changed = false;
         foreach (var states in appearances)
@@ -97,31 +100,5 @@ internal static class FormNameScrubber
                 changed = true;
             }
         return changed;
-    }
-
-    /// <summary>New names that hold no term. The same old name always gets the same new one, and two never meet.</summary>
-    private sealed class Names(CarrierScrub scrub, IEnumerable<string?> taken)
-    {
-        private readonly HashSet<string> _taken = taken.OfType<string>().ToHashSet(StringComparer.Ordinal);
-        private readonly Dictionary<string, string> _renamed = new(StringComparer.Ordinal);
-
-        internal string? For(string? name)
-        {
-            if (name is null or "Off") return null; // the state every button has (Table 229)
-            if (_renamed.TryGetValue(name, out var done)) return done;
-            if (!scrub.MustGoWhole(name)) return null;
-            var stem = scrub.NeutralName("redacted");
-            var unique = stem;
-            for (var n = 2; !_taken.Add(unique); n++) unique = $"{stem} {n}";
-            return _renamed[name] = unique;
-        }
-
-        /// <summary>The parts of a full name are joined by points, and each belongs to one field.</summary>
-        internal string? ForFullName(string name)
-        {
-            var renamed = string.Join('.', name.Split('.').Select(part => For(part) ?? part));
-            if (scrub.Matches(renamed)) return For(name);
-            return renamed == name ? null : renamed;
-        }
     }
 }

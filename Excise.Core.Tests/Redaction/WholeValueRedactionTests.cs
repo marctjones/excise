@@ -17,6 +17,10 @@ public class WholeValueRedactionTests
 {
     private const string Term = "Kestrel";
 
+    /// <summary>The scanner compares bytes, and a redaction ignores case, so the lower-case spelling is looked for too.</summary>
+    private static List<string> Find(byte[] saved, string text) =>
+        [.. SavedPdfLeakScanner.FindTerm(saved, text), .. SavedPdfLeakScanner.FindTerm(saved, text.ToLowerInvariant())];
+
     public static TheoryData<string, string, string[]> Links => new()
     {
         { "", "/Annots [6 0 R]", ["<< /Type /Annot /Subtype /Link /Rect [72 600 372 620] /A << /S /URI /URI (https://example.org/kestrel-account) >> >>"] },
@@ -34,7 +38,7 @@ public class WholeValueRedactionTests
 
         var report = document.RedactText(Term, RedactionOptions.Default);
 
-        SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), "example.org").Should().BeEmpty();
+        Find(document.SaveToBytes(), "example.org").Should().BeEmpty();
         report.Removals.Should().ContainSingle(r => r.Feature.Contains("link address")).Which.Count.Should().Be(1);
         report.ToString().Should().NotContain("example.org", "the report must not repeat what was removed");
     }
@@ -53,9 +57,9 @@ public class WholeValueRedactionTests
             CarrierPolicy = CarrierScrubPolicy.Default.With(RedactionCarriers.ActionUris, CarrierScrubMode.RemoveWhole),
         });
 
-        SavedPdfLeakScanner.FindTerm(usual.SaveToBytes(), "company.org").Should().NotBeEmpty();
+        Find(usual.SaveToBytes(), "company.org").Should().NotBeEmpty();
         report.Carriers.Should().Contain(c => c.Carrier == "link /A /URI" && c.RefusedReason != null, "it says the link was not looked at");
-        SavedPdfLeakScanner.FindTerm(asked.SaveToBytes(), "company.org").Should().BeEmpty();
+        Find(asked.SaveToBytes(), "company.org").Should().BeEmpty();
     }
 
     [Fact]
@@ -96,7 +100,7 @@ public class WholeValueRedactionTests
 
         var bytes = document.SaveToBytes();
         foreach (var gone in new[] { Term, "applicant_", "_first", "_last", "export_" })
-            SavedPdfLeakScanner.FindTerm(bytes, gone).Should().BeEmpty($"'{gone}' would show the word");
+            Find(bytes, gone).Should().BeEmpty($"'{gone}' would show the word");
         using var saved = PdfDocument.Open(bytes);
         PdfDictionary At(int number) => (PdfDictionary)saved.GetObject(number);
         string Name(int number) => ((PdfString)saved.Resolve(At(number)["T"])).Value;
@@ -117,9 +121,9 @@ public class WholeValueRedactionTests
         var report = document.RedactText(Term, RedactionOptions.Default);
 
         var bytes = document.SaveToBytes();
-        SavedPdfLeakScanner.FindTerm(bytes, Term).Should().BeEmpty();
-        SavedPdfLeakScanner.FindTerm(bytes, "note-").Should().BeEmpty();
-        SavedPdfLeakScanner.FindTerm(bytes, "Ask the").Should().NotBeEmpty();
+        Find(bytes, Term).Should().BeEmpty();
+        Find(bytes, "note-").Should().BeEmpty();
+        Find(bytes, "Ask the").Should().NotBeEmpty();
         report.Removals.Should().ContainSingle(r => r.Feature.Contains("internal name"));
     }
 
@@ -157,7 +161,7 @@ public class WholeValueRedactionTests
 
         var report = document.RedactText(Term, RedactionOptions.Default with { RemoveScripts = false });
 
-        SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), "Total").Should().BeEmpty();
+        Find(document.SaveToBytes(), "Total").Should().BeEmpty();
         report.Removals.Should().ContainSingle(r => r.Feature.Contains("script")).Which.Count.Should().Be(2);
     }
 
@@ -169,7 +173,7 @@ public class WholeValueRedactionTests
 
         var report = RedactedCopySafetyPolicy.Evaluate(document, RedactedCopySafetyRequest.ForTerms([Term], RedactionOptions.Default));
 
-        SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), "example.org").Should().BeEmpty();
+        Find(document.SaveToBytes(), "example.org").Should().BeEmpty();
         report.Removals.Should().ContainSingle(r => r.Feature.Contains("link address")).Which.Detail.Should().Contain("page 1");
     }
 }

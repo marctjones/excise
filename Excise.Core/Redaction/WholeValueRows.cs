@@ -11,6 +11,7 @@ internal static class WholeValueRows
         (RedactionCarriers.NameTreeKeys, "destination or other internal name(s) replaced"),
         (RedactionCarriers.FormFields, "form field name(s) or button value(s) replaced"),
         (RedactionCarriers.Annotations, "internal name(s) of comments removed"),
+        (RedactionCarriers.StructTree, "tag name(s) or other internal name(s) of the document structure replaced or removed"),
         (RedactionCarriers.JavaScript, "script(s) removed whole"),
     ];
 

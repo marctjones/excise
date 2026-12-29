@@ -24,7 +24,7 @@ internal static class UnexecutedOperandTermScrubber
             // it on purpose: there the row says it holds the term.
             if (scrub.Mode == CarrierScrubMode.ReportOnly) scrub.MarkTermFound();
             else scrub.Unexamined = $"{residual} content stream(s) still hold the term in their bytes, outside any " +
-                               "text or value this redaction removes (a resource name, a marked-content tag, " +
+                               "text or value this redaction removes (a resource name, " +
                                "a malformed string or a number); a tool reading the file may find it";
         }
         return changed;

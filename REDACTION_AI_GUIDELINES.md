@@ -78,7 +78,7 @@ The same reason applies to a value with a fixed syntax: what is left of
 `irs.gov/your-account`, `applicant_name_1` or a JSON key shows which word was
 cut out. By default link addresses, internal names, scripts that are kept, and
 entries in kept data files go whole when they hold the term
-(`CarrierScrubPolicy.Default`, `FormNameScrubber`, `AttachedEntries`), and
+(`CarrierScrubPolicy.Default`, `FormNameScrubber`, `StructureNameScrubber`, `AttachedEntries`), and
 `WholeValueRows` lists them in the report by place, never by value. Sentences,
 such as bookmark titles, tooltips and comments, lose only the term.
 

@@ -41,6 +41,6 @@ internal static class StructTreeCarrierScrubber
             if (kids is PdfArray arr) foreach (var k in arr) stack.Push(k);
             else if (kids is PdfDictionary d) stack.Push(d);
         }
-        return changed;
+        return StructureNameScrubber.Scrub(document, visited, scrub) | changed;
     }
 }
