@@ -477,7 +477,7 @@ internal partial class RenderContext : IDisposable
     private int _hiddenOptionalContentDepth;
     // Depth of _optionalContentVisibilityStack at the start of the content stream now
     // executing. ISO 32000-2 §14.6 confines a marked-content sequence to one content
-    // stream, so a form XObject's stray EMC must not close its invoker's span (#1899).
+    // stream, so a nested stream's stray EMC must not close its invoker's span (#1899).
     private int _markedContentFloor;
     // The other reading of the same operators (#2088): ONE stack across every Do, with no
     // floor, as MuPDF and Ghostscript paint. Kept in step always; it decides paint only
@@ -491,11 +491,6 @@ internal partial class RenderContext : IDisposable
     // other per-stream caches.
     private readonly Dictionary<Excise.Core.Primitives.PdfStream, float?> _type3CharProcWx =
         new(ReferenceEqualityComparer.Instance);
-    // True while executing an UNCOLORED (d1) Type 3 glyph CharProc. Colour
-    // operators in the CharProc are suppressed and the glyph paints in the
-    // text object's fill colour (ISO 32000-1 §9.6.5). Reset per glyph in
-    // RenderType3Glyph; set by the d1 operator.
-    private bool _type3GlyphColorLocked;
     // Device-space accumulator for the painted coverage of the Type 3 glyph
     // currently executing under a clipping text render mode (Tr 4-7, #514).
     // Type 3 glyphs have no outline to hand the text-clip machinery, so the
@@ -765,7 +760,7 @@ internal partial class RenderContext : IDisposable
     /// <see cref="ContentStreamWalker.EnterType3Glyph"/>,
     /// <see cref="ContentStreamWalker.EnterTilingPatternCell"/>), the operators run with the
     /// walker alongside, and the walker's frame is restored whatever happens.
-    /// The caller still saves and restores the renderer's own state, as it did.
+    /// The renderer's own state is the caller's to bracket, with <see cref="NestedContentScope"/>.
     /// </summary>
     /// <param name="beforeExit">Reads the nested stream's state while its frame is still entered.</param>
     private void ExecuteWalkedNested(
@@ -1028,8 +1023,8 @@ internal partial class RenderContext : IDisposable
     }
 
     /// <summary>
-    /// Closes every span the stream just finished left open, so an unclosed hidden BDC in a
-    /// form XObject ends with the form instead of hiding its invoker's later content (#1899).
+    /// Closes every span the stream just finished left open, so an unclosed hidden BDC in
+    /// nested content ends with it instead of hiding its invoker's later content (#1899).
     /// </summary>
     private void UnwindMarkedContentTo(int floor)
     {

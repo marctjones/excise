@@ -48,7 +48,7 @@ internal partial class RenderContext
         if (_type3ClipOnlyPass && route.Kind == ContentOperatorKind.PaintShading)
             return;
 
-        if (_type3GlyphColorLocked && route.IsColorSetting)
+        if (route.IsColorSetting && RequireWalker().ColorOperatorsIgnored)
             return;
 
         switch (route.Family)
@@ -324,7 +324,6 @@ internal partial class RenderContext
                 if (_type3GlyphStack.Count == 0)
                     break;
 
-                _type3GlyphColorLocked = true;
                 ApplyType3GlyphBBoxClip(op);
                 break;
         }

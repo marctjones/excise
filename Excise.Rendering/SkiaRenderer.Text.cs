@@ -1044,7 +1044,7 @@ internal partial class RenderContext
         var ownClipCollector = collectClip ? new SKPath() : null;
         try
         {
-            using (new NestedContentScope(this, fontResources, confinesMarkedContent: false))
+            using (new NestedContentScope(this, fontResources))
             {
                 if (ownClipCollector != null)
                 {
@@ -1053,8 +1053,6 @@ internal partial class RenderContext
                 }
 
                 _inTextBlock = false;
-                // Each glyph starts colored; its own d1 operator (if present) re-locks.
-                _type3GlyphColorLocked = false;
 
                 var (riseX, riseY) = PenOriginWithRise();
                 var textMatrix = new SKMatrix(

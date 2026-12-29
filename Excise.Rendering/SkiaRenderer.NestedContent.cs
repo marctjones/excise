@@ -24,37 +24,32 @@ internal partial class RenderContext
         private readonly int _savedStates;
         private readonly int _savedStatesFloor;
         private readonly int _markedContentFloor;
-        private readonly bool _confinesMarkedContent;
         private readonly bool _inTextBlock;
         private readonly SKPath? _currentPath;
         private readonly bool? _pendingClipEvenOdd;
         private readonly SKPath? _pendingTextClipPath;
-        private readonly bool _type3GlyphColorLocked;
         private readonly SKPath? _type3ClipCollector;
         private readonly bool _type3ClipOnlyPass;
 
         /// <param name="context">The context that draws the stream.</param>
         /// <param name="resources">The stream's own <c>/Resources</c>, searched before the invoker's.</param>
-        /// <param name="confinesMarkedContent">Marked content ends with the stream (§14.6, #1899).</param>
-        public NestedContentScope(RenderContext context, PdfDictionary? resources, bool confinesMarkedContent)
+        public NestedContentScope(RenderContext context, PdfDictionary? resources)
         {
             _context = context;
             _canvasSaves = context._canvas.SaveCount;
             _savedStates = context._savedStates;
             _savedStatesFloor = context._savedStatesFloor;
             _markedContentFloor = context._markedContentFloor;
-            _confinesMarkedContent = confinesMarkedContent;
             _inTextBlock = context._inTextBlock;
             _currentPath = context._currentPath;
             _pendingClipEvenOdd = context._pendingClipEvenOdd;
             _pendingTextClipPath = context._pendingTextClipPath;
-            _type3GlyphColorLocked = context._type3GlyphColorLocked;
             _type3ClipCollector = context._type3ClipCollector;
             _type3ClipOnlyPass = context._type3ClipOnlyPass;
 
             context._savedStatesFloor = context._savedStates;
-            if (confinesMarkedContent)
-                context._markedContentFloor = context._optionalContentVisibilityStack.Count;
+            // §14.6: marked content ends with its stream (#1899).
+            context._markedContentFloor = context._optionalContentVisibilityStack.Count;
             context._currentPath = null;
             context._pendingClipEvenOdd = null;
             context._pendingTextClipPath = null;
@@ -64,8 +59,7 @@ internal partial class RenderContext
 
         public void Dispose()
         {
-            if (_confinesMarkedContent)
-                _context.UnwindMarkedContentTo(_context._markedContentFloor);
+            _context.UnwindMarkedContentTo(_context._markedContentFloor);
             _context._markedContentFloor = _markedContentFloor;
             _context._currentPath?.Dispose();
             _context._pendingTextClipPath?.Dispose();
@@ -75,7 +69,6 @@ internal partial class RenderContext
             _context._currentPath = _currentPath;
             _context._pendingClipEvenOdd = _pendingClipEvenOdd;
             _context._pendingTextClipPath = _pendingTextClipPath;
-            _context._type3GlyphColorLocked = _type3GlyphColorLocked;
             _context._type3ClipCollector = _type3ClipCollector;
             _context._type3ClipOnlyPass = _type3ClipOnlyPass;
             _context._resourcesStack.Pop();

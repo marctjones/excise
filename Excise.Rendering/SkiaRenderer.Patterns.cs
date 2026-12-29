@@ -424,7 +424,9 @@ internal partial class RenderContext
     /// </summary>
     private void RenderTilingPatternContentInstance(TilingCell cell, float tx, float ty)
     {
-        using var scope = new NestedContentScope(this, cell.Resources, confinesMarkedContent: false);
+        using var scope = new NestedContentScope(this, cell.Resources);
+        // A glyph painted with the pattern has been collected for the clip already.
+        _type3ClipCollector = null;
         _canvas.Translate(tx, ty);
         // Keep BBox clipping hard for the same reason as the repeat-cell clip above.
         _canvas.ClipRect(cell.BBox, SKClipOperation.Intersect, antialias: false);

@@ -757,7 +757,7 @@ internal partial class RenderContext
         var formResources = formStream.GetOptional("Resources") is { } resObj
             ? _page.Document.Resolve(resObj) as Excise.Core.Primitives.PdfDictionary
             : null;
-        using var scope = new NestedContentScope(this, formResources, confinesMarkedContent: true);
+        using var scope = new NestedContentScope(this, formResources);
 
         // Apply the form's transformation matrix if present
         var matrixArray = ResolveArray(formStream, "Matrix");
