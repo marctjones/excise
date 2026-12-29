@@ -24,9 +24,8 @@ public class PdfDocumentWriter
     private readonly Dictionary<int, (int ObjectStreamNumber, int Index)> _compressedObjectEntries = new();
 
     private PdfDocumentSaveSession? _saveSession;
-    private PdfStandardSecurityEncryptor? _encryptor;
+    private SaveEncryption? _encryption;
     private int _encryptObjNum;
-    private PdfDictionary? _encryptDict;
     private PdfArray? _idArray;
 
     public PdfDocumentWriter(PdfDocument document, PdfEncryptionOptions? encryptionOptions = null)
@@ -183,56 +182,13 @@ public class PdfDocumentWriter
     /// </summary>
     private void PrepareEncryption()
     {
-        var options = _encryptionOptions!;
-        var userPasswordBytes = EncodeEncryptionPassword(options.UserPassword, options.Algorithm);
-        var ownerPasswordBytes = EncodeEncryptionPassword(options.OwnerPassword, options.Algorithm);
-
-        _encryptor = options.Algorithm switch
-        {
-            PdfEncryptionAlgorithm.Aes256 when options.KeptPasswordEntries is { } kept =>
-                PdfStandardSecurityEncryptor.KeepR6(kept, options.Permissions, options.EncryptMetadata),
-
-            PdfEncryptionAlgorithm.Aes256 => PdfStandardSecurityEncryptor.CreateR6(
-                userPasswordBytes, ownerPasswordBytes, options.Permissions, options.EncryptMetadata),
-
-            PdfEncryptionAlgorithm.Aes128 => PdfStandardSecurityEncryptor.CreateR4(
-                userPasswordBytes, ownerPasswordBytes, options.Permissions, options.EncryptMetadata,
-                GetFirstIdBytes()),
-
-            _ => throw new NotSupportedException(
-                $"Encryption algorithm {options.Algorithm} is not supported.")
-        };
+        _encryption = new SaveEncryption(_encryptionOptions!, GetFirstIdBytes);
 
         // Reserve an object number that isn't part of the document graph —
         // the /Encrypt dict is referenced only from the trailer, never from
         // the catalog, so it must never go through AddIndirectObject (which
         // would make it "real" and reachable-adjacent in the document).
         _encryptObjNum = SaveSession.NextFreeObjectNumber;
-        _encryptDict = BuildEncryptDictionary(_encryptor, options);
-    }
-
-    /// <summary>
-    /// Password bytes for the Standard Security Handler, encoding-matched
-    /// to what <see cref="PdfStandardSecurityHandler"/>'s decrypt path tries
-    /// first for the same revision (<c>EncodePasswordCandidates</c>):
-    /// R=6 (V=5) prefers UTF-8; R&lt;=4 prefers PDFDocEncoding, falling back
-    /// to UTF-8 only when the password can't be represented in it. A file
-    /// excise writes must be openable by excise's own decrypt path (and by
-    /// qpdf/mutool/Ghostscript, which follow the same spec precedence).
-    /// </summary>
-    private static byte[] EncodeEncryptionPassword(string? password, PdfEncryptionAlgorithm algorithm)
-    {
-        var text = password ?? string.Empty;
-        if (text.Length == 0) return Array.Empty<byte>();
-
-        if (algorithm == PdfEncryptionAlgorithm.Aes128)
-        {
-            if (PdfString.TryEncodePdfDocEncoding(text, out var pdfDocBytes))
-                return pdfDocBytes;
-            return Encoding.UTF8.GetBytes(text);
-        }
-
-        return Encoding.UTF8.GetBytes(text);
     }
 
     /// <summary>
@@ -271,95 +227,6 @@ public class PdfDocumentWriter
             _idArray = new PdfArray(id, id);
         }
         return _idArray;
-    }
-
-    private static PdfDictionary BuildEncryptDictionary(PdfStandardSecurityEncryptor enc, PdfEncryptionOptions options)
-    {
-        return options.Algorithm switch
-        {
-            PdfEncryptionAlgorithm.Aes256 => BuildR6EncryptDictionary(enc, options),
-            PdfEncryptionAlgorithm.Aes128 => BuildR4EncryptDictionary(enc, options),
-            _ => throw new NotSupportedException(
-                $"Encryption algorithm {options.Algorithm} is not supported.")
-        };
-    }
-
-    private static PdfDictionary BuildR6EncryptDictionary(PdfStandardSecurityEncryptor enc, PdfEncryptionOptions options)
-    {
-        var stdCf = new PdfDictionary
-        {
-            ["CFM"] = new PdfName("AESV3"),
-            ["AuthEvent"] = new PdfName("DocOpen"),
-            ["Length"] = new PdfInteger(32),
-        };
-        var cf = new PdfDictionary { ["StdCF"] = stdCf };
-
-        return new PdfDictionary
-        {
-            ["Filter"] = new PdfName("Standard"),
-            ["V"] = new PdfInteger(5),
-            ["R"] = new PdfInteger(6),
-            ["Length"] = new PdfInteger(256),
-            ["CF"] = cf,
-            ["StmF"] = new PdfName("StdCF"),
-            ["StrF"] = new PdfName("StdCF"),
-            ["O"] = new PdfString(enc.O, isHex: true),
-            ["U"] = new PdfString(enc.U, isHex: true),
-            ["OE"] = new PdfString(enc.OE!, isHex: true),
-            ["UE"] = new PdfString(enc.UE!, isHex: true),
-            ["P"] = new PdfInteger(options.Permissions),
-            ["Perms"] = new PdfString(enc.Perms!, isHex: true),
-            ["EncryptMetadata"] = PdfBoolean.Get(options.EncryptMetadata),
-        };
-    }
-
-    /// <summary>
-    /// V=4 R=4 (CFM=AESV2) /Encrypt dict shape — deliberately narrower than
-    /// R=6's: no /OE, /UE, or /Perms (those fields don't exist before V=5),
-    /// and /CF's crypt filter /Length is in BYTES (16) unlike the outer
-    /// /Length which stays in BITS (128), matching qpdf's own R=4 output.
-    /// </summary>
-    private static PdfDictionary BuildR4EncryptDictionary(PdfStandardSecurityEncryptor enc, PdfEncryptionOptions options)
-    {
-        var stdCf = new PdfDictionary
-        {
-            ["CFM"] = new PdfName("AESV2"),
-            ["AuthEvent"] = new PdfName("DocOpen"),
-            ["Length"] = new PdfInteger(16),
-        };
-        var cf = new PdfDictionary { ["StdCF"] = stdCf };
-
-        return new PdfDictionary
-        {
-            ["Filter"] = new PdfName("Standard"),
-            ["V"] = new PdfInteger(4),
-            ["R"] = new PdfInteger(4),
-            ["Length"] = new PdfInteger(128),
-            ["CF"] = cf,
-            ["StmF"] = new PdfName("StdCF"),
-            ["StrF"] = new PdfName("StdCF"),
-            ["O"] = new PdfString(enc.O, isHex: true),
-            ["U"] = new PdfString(enc.U, isHex: true),
-            ["P"] = new PdfInteger(options.Permissions),
-            ["EncryptMetadata"] = PdfBoolean.Get(options.EncryptMetadata),
-        };
-    }
-
-    /// <summary>
-    /// Encrypt one object's plaintext bytes, dispatching on the active
-    /// algorithm: R=6 uses the file key directly (no per-object
-    /// derivation); R=4 derives a fresh key per object (Algorithm 1) from
-    /// <paramref name="objNum"/>/<paramref name="gen"/> — see
-    /// <see cref="PdfStandardSecurityEncryptor"/>'s class remarks. Callers
-    /// must always route through this method rather than calling
-    /// <c>_encryptor.EncryptBytes</c> directly, or R=4 output would be
-    /// encrypted under the wrong (file-level) key for every object.
-    /// </summary>
-    private byte[] EncryptForObject(int objNum, int gen, byte[] plaintext)
-    {
-        return _encryptionOptions!.Algorithm == PdfEncryptionAlgorithm.Aes128
-            ? _encryptor!.EncryptObjectBytes(objNum, gen, plaintext)
-            : _encryptor!.EncryptBytes(plaintext);
     }
 
     private void WriteHeader(BinaryWriter writer)
@@ -401,7 +268,7 @@ public class PdfDocumentWriter
         if (_encryptionOptions != null)
         {
             _objectOffsets[_encryptObjNum] = writer.BaseStream.Position;
-            WriteIndirectObject(writer, _encryptObjNum, 0, _encryptDict!, isEncryptDict: true);
+            WriteIndirectObject(writer, _encryptObjNum, 0, _encryption!.Dictionary, isEncryptDict: true);
         }
     }
 
@@ -439,7 +306,7 @@ public class PdfDocumentWriter
         if (_encryptionOptions != null)
         {
             _objectOffsets[_encryptObjNum] = writer.BaseStream.Position;
-            WriteIndirectObject(writer, _encryptObjNum, 0, _encryptDict!, isEncryptDict: true);
+            WriteIndirectObject(writer, _encryptObjNum, 0, _encryption!.Dictionary, isEncryptDict: true);
         }
 
         var maxExisting = allObjects.Count == 0 ? 0 : allObjects.Max(o => o.ObjectNumber);
@@ -653,8 +520,8 @@ public class PdfDocumentWriter
             // The /Encrypt dictionary's own strings (O/U/[OE/UE/Perms]) are
             // already ciphertext — never route it through the encrypting
             // serializer, or it would be double-encrypted and unreadable.
-            Func<byte[], byte[]>? encryptFn = (_encryptionOptions != null && !isEncryptDict)
-                ? (plaintext) => EncryptForObject(objNum, gen, plaintext)
+            Func<byte[], byte[]>? encryptFn = _encryption is { } encryption && !isEncryptDict
+                ? plaintext => encryption.Encrypt(objNum, gen, plaintext)
                 : null;
             var content = PdfObjectWriter.Serialize(obj, encryptFn);
             writer.Write(Encoding.Latin1.GetBytes(content));
@@ -669,20 +536,9 @@ public class PdfDocumentWriter
         // Get stream data (use encoded if available, otherwise decoded)
         var data = stream.EncodedData;
 
-        bool encrypting = _encryptionOptions != null && !isEncryptDict;
-        if (encrypting)
-        {
-            // Honor /EncryptMetadata: when false, the XMP metadata stream
-            // itself must stay plaintext even though every other stream is
-            // encrypted (ISO 32000-2 §7.6.1) — readers key off /EncryptMetadata
-            // to know not to attempt decrypting it. This applies identically
-            // under R=4 and R=6; the only difference is which key/algorithm
-            // EncryptForObject dispatches to for the streams that ARE encrypted.
-            bool isMetadataStream = stream.GetNameOrNull("Type") == "Metadata";
-            bool skipThisStream = isMetadataStream && !_encryptionOptions!.EncryptMetadata;
-            if (!skipThisStream)
-                data = EncryptForObject(objNum, gen, data);
-        }
+        var encryption = isEncryptDict ? null : _encryption;
+        if (encryption != null && !encryption.LeavesPlain(stream))
+            data = encryption.Encrypt(objNum, gen, data);
 
         // Ensure Length is correct (post-encryption size, if encrypted)
         // The bytes stay as they were, so this is not an edit.
@@ -694,7 +550,7 @@ public class PdfDocumentWriter
         // Write dictionary part using the specialized serializer. Strings
         // inside a stream's own dictionary (e.g. an image's /Name) are
         // encrypted the same way as any other object's strings.
-        Func<byte[], byte[]>? encryptFn = encrypting ? (plaintext) => EncryptForObject(objNum, gen, plaintext) : null;
+        Func<byte[], byte[]>? encryptFn = encryption != null ? plaintext => encryption.Encrypt(objNum, gen, plaintext) : null;
         var sb = new StringBuilder();
         PdfObjectWriter.SerializeStreamDictionary(stream, sb, encryptFn);
         writer.Write(Encoding.Latin1.GetBytes(sb.ToString()));

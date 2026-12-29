@@ -10,6 +10,9 @@ internal static class KnownOffenders
     /// <summary>
     /// Long, and still one job unless a later check finds mixed ownership (#2813, #2818, #2823, #2839).
     /// Reported when they cross a threshold. Not treated as an automatic split.
+    /// CarrierTextRecovery (#2857) is one reader for each place text can be left in, all reporting into one
+    /// collector, and an earlier revision is read by the same readers again. One part has a second owner:
+    /// where the earlier revisions end is worked out here from /Prev and in PriorRevisionRecovery from %%EOF.
     /// </summary>
     public static readonly string[] OneJob =
     [
@@ -21,6 +24,7 @@ internal static class KnownOffenders
         "DctImageDecoder",
         "SkiaRenderer",
         "RenderContext",
+        "CarrierTextRecovery",
     ];
 
     /// <summary>What each finding measured on 2026-12-28, after the 3.37.0 work and the UI split.</summary>
@@ -52,7 +56,6 @@ internal static class KnownOffenders
         ["file:Excise.Core/Redaction/PdfPageRedactionExtensions.cs"] = 892,
         ["file:Excise.Core/Redaction/WidthClosureLedger.cs"] = 959,
         ["file:Excise.Core/Writing/PdfDocumentOptimizer.cs"] = 814,
-        ["file:Excise.Core/Writing/PdfDocumentWriter.cs"] = 930,
         ["file:Excise.Core/Xfa/PdfXfaLayout.cs"] = 939,
         ["file:Excise.Core/Xfa/XfaDynamicFill.cs"] = 1008,
         ["file:Excise.Core/Xfa/XfaPdfWriter.cs"] = 846,
@@ -90,7 +93,6 @@ internal static class KnownOffenders
         ["type:Excise.Core.Redaction.PdfDocumentRedactionExtensions"] = 2675,
         ["type:Excise.Core.Redaction.WidthClosureLedger"] = 910,
         ["type:Excise.Core.Text.CopiedFormatting"] = 2247,
-        ["type:Excise.Core.Writing.PdfDocumentWriter"] = 917,
         ["type:Excise.Core.Xfa.FormCalc.FormCalcBuiltins"] = 819,
         ["type:Excise.Core.Xfa.PdfXfaLayout"] = 817,
         ["type:Excise.Core.Xfa.XfaDynamicFill"] = 835,
@@ -171,7 +173,6 @@ internal static class KnownOffenders
         ["mixed:Excise.Avalonia.Controls.PdfViewerControl"] = 9,
         ["mixed:Excise.Core.Document.PdfDocument"] = 6,
         ["mixed:Excise.Core.Redaction.CarrierTextRecovery"] = 5,
-        ["mixed:Excise.Core.Writing.PdfDocumentWriter"] = 5,
         ["mixed:Excise.Rendering.RenderContext"] = 5,
     };
 }
