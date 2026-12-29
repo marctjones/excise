@@ -113,6 +113,25 @@ public class WholeValueRedactionTests
     }
 
     [Fact]
+    public void AnActionWhoseKindIsAnObjectOfItsOwn_NamesTheFieldByItsNewName()
+    {
+        using var document = PdfDocument.Open(CarrierTrapFixtures.WithCatalog(
+            "/AcroForm << /Fields [6 0 R 7 0 R] >>", "/Annots [6 0 R 7 0 R]",
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (kestrel_first) /Rect [72 600 372 620] >>",
+            "<< /Type /Annot /Subtype /Widget /FT /Btn /Ff 65536 /T (clear) /Rect [72 400 172 420] /A << /S 8 0 R /T (kestrel_first) >> >>",
+            "/Hide"));
+
+        document.RedactText(Term, RedactionOptions.Default);
+
+        var bytes = document.SaveToBytes();
+        Find(bytes, Term).Should().BeEmpty();
+        using var saved = PdfDocument.Open(bytes);
+        PdfDictionary At(int number) => (PdfDictionary)saved.GetObject(number);
+        var action = (PdfDictionary)saved.Resolve(At(7)["A"]);
+        ((PdfString)action["T"]).Value.Should().Be(((PdfString)At(6)["T"]).Value);
+    }
+
+    [Fact]
     public void ACommentsInternalName_GoesWhole_WhileItsTextLosesOnlyTheWord()
     {
         using var document = PdfDocument.Open(CarrierTrapFixtures.WithCatalog("", "/Annots [6 0 R]",
