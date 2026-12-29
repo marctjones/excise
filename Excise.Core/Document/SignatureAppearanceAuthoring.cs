@@ -133,11 +133,7 @@ public static class SignatureAppearanceAuthoring
 
         // Self-contained resources, matching PdfAnnotationAuthoring's
         // baked-appearance streams: the /Helv the Tf refers to.
-        var helv = new PdfDictionary();
-        helv.SetName("Type", "Font");
-        helv.SetName("Subtype", "Type1");
-        helv.SetName("BaseFont", "Helvetica");
-        helv.SetName("Encoding", "WinAnsiEncoding");
+        var helv = PdfFont.Helvetica(1).CreateFontDictionary();
 
         var fonts = new PdfDictionary();
         fonts["Helv"] = document.AddIndirectObject(helv);

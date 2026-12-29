@@ -168,15 +168,10 @@ internal sealed class XRefParser : IDisposable
         // bounded tail window so those files can still open without turning
         // this into an unbounded full-file scan.
         const int searchSize = 64 * 1024;
-        long fileSize = _stream.Length;
-        long searchStart = Math.Max(0, fileSize - searchSize);
-
-        _stream.Position = searchStart;
-        var buffer = new byte[searchSize];
-        int bytesRead = _stream.Read(buffer, 0, (int)(fileSize - searchStart));
+        long searchStart = Math.Max(0, _stream.Length - searchSize);
 
         // Search for "startxref" backwards
-        string content = Encoding.ASCII.GetString(buffer, 0, bytesRead);
+        string content = Encoding.ASCII.GetString(ReadFrom(searchStart, searchSize));
         int idx = content.LastIndexOf("startxref", StringComparison.Ordinal);
 
         if (idx < 0)
@@ -313,22 +308,8 @@ internal sealed class XRefParser : IDisposable
     /// </summary>
     private bool HasIndirectObjectHeaderAfter(long position)
     {
-        if (position < 0 || position >= _stream.Length)
-            return false;
-
-        var length = checked((int)Math.Min(_stream.Length - position, XRefRepairTailSearchSize));
-        var buffer = new byte[length];
-        _stream.Position = position;
-        var read = 0;
-        while (read < length)
-        {
-            var n = _stream.Read(buffer, read, length - read);
-            if (n == 0)
-                break;
-            read += n;
-        }
-
-        return FindIndirectObjectHeaders(Encoding.Latin1.GetString(buffer, 0, read), firstOnly: true).Count > 0;
+        var buffer = ReadFrom(position, XRefRepairTailSearchSize);
+        return FindIndirectObjectHeaders(Encoding.Latin1.GetString(buffer), firstOnly: true).Count > 0;
     }
 
     /// <summary>
@@ -338,22 +319,8 @@ internal sealed class XRefParser : IDisposable
     /// </summary>
     private bool HasCrossReferenceKeywordAfter(long position)
     {
-        if (position < 0 || position >= _stream.Length)
-            return false;
-
-        var length = checked((int)Math.Min(_stream.Length - position, XRefRepairTailSearchSize));
-        var buffer = new byte[length];
-        _stream.Position = position;
-        var read = 0;
-        while (read < length)
-        {
-            var n = _stream.Read(buffer, read, length - read);
-            if (n == 0)
-                break;
-            read += n;
-        }
-
-        for (var i = 0; i < read; i++)
+        var buffer = ReadFrom(position, XRefRepairTailSearchSize);
+        for (var i = 0; i < buffer.Length; i++)
         {
             if (MatchesKeyword(buffer, i, "startxref"u8)
                 && IsPdfTokenBoundary(buffer, i - 1) && IsPdfTokenBoundary(buffer, i + 9))
@@ -365,6 +332,21 @@ internal sealed class XRefParser : IDisposable
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// The bytes from <paramref name="position"/> on, <paramref name="most"/> at the most. Empty when
+    /// it is outside the file.
+    /// </summary>
+    private byte[] ReadFrom(long position, int most)
+    {
+        if (position < 0 || position >= _stream.Length)
+            return [];
+
+        var buffer = new byte[Math.Min(_stream.Length - position, most)];
+        _stream.Position = position;
+        var read = _stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
+        return read == buffer.Length ? buffer : buffer[..read];
     }
 
     /// <summary>

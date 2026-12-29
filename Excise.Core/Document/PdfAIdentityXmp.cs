@@ -98,27 +98,9 @@ internal readonly record struct PdfAIdentity(string Part, string? Conformance, s
 /// </remarks>
 internal static class PdfAIdentityXmp
 {
-    // One regex per property, covering the two serialisations XMP permits: an
-    // element (<pdfaid:part>2</pdfaid:part>) and an attribute
-    // (pdfaid:part="2"). The captures are length-bounded and contain no nested
-    // quantifier, so these stay linear on hostile input.
-    //
-    // The element alternative tolerates attributes on the start tag
-    // (<pdfaid:part rdf:datatype="...">2</pdfaid:part>) — a strict superset of
-    // #1507's pattern, added with #1524 because the same "one exact spelling"
-    // assumption that hid the attribute form hides this one too. The optional
-    // group requires whitespace before any attribute, so <pdfaid:parts> does
-    // not match "part".
-    private static readonly Regex PartPattern = PropertyPattern("part");
-    private static readonly Regex ConformancePattern = PropertyPattern("conformance");
-    private static readonly Regex RevPattern = PropertyPattern("rev");
-
-    private static Regex PropertyPattern(string name) => new(
-        $"<pdfaid:{name}(?:\\s[^>]{{0,256}})?>\\s*(?<v>[^<]{{1,16}}?)\\s*</pdfaid:{name}>"
-        + $"|\\bpdfaid:{name}\\s*=\\s*\"(?<v>[^\"]{{1,16}})\""
-        + $"|\\bpdfaid:{name}\\s*=\\s*'(?<v>[^']{{1,16}})'",
-        RegexOptions.CultureInvariant,
-        System.TimeSpan.FromSeconds(2));
+    private static readonly Regex PartPattern = XmpProperty.Pattern("pdfaid:part");
+    private static readonly Regex ConformancePattern = XmpProperty.Pattern("pdfaid:conformance");
+    private static readonly Regex RevPattern = XmpProperty.Pattern("pdfaid:rev");
 
     /// <summary>
     /// Whether <paramref name="xmp"/> declares a PDF/A identification at all,
@@ -137,7 +119,7 @@ internal static class PdfAIdentityXmp
     /// so a value from here must never be written back into a document.
     /// </summary>
     internal static string? ReadDeclaredPart(string? xmp)
-        => xmp is null ? null : Read(xmp, PartPattern);
+        => xmp is null ? null : XmpProperty.Read(xmp, PartPattern);
 
     /// <summary>
     /// The <c>pdfaid:conformance</c> token exactly as <paramref name="xmp"/>
@@ -145,7 +127,7 @@ internal static class PdfAIdentityXmp
     /// none. UNVALIDATED — see <see cref="ReadDeclaredPart"/>.
     /// </summary>
     internal static string? ReadDeclaredConformance(string? xmp)
-        => xmp is null ? null : Read(xmp, ConformancePattern);
+        => xmp is null ? null : XmpProperty.Read(xmp, ConformancePattern);
 
     /// <summary>
     /// The PDF/A identification in <paramref name="document"/>'s catalog XMP
@@ -195,35 +177,25 @@ internal static class PdfAIdentityXmp
         if (string.IsNullOrEmpty(xmp)) return null;
 
         var text = xmp;
-        var part = Read(text, PartPattern);
+        var part = XmpProperty.Read(text, PartPattern);
         // Part is the identification; without it there is nothing to preserve.
         // 1-4 are the parts of ISO 19005 that exist (veraPDF: part == 1|2|3|4).
         if (part is null || part is not ("1" or "2" or "3" or "4")) return null;
 
-        var conformance = Read(text, ConformancePattern);
+        var conformance = XmpProperty.Read(text, ConformancePattern);
         // A/B/U for parts 1-3, E/F for PDF/A-4e and -4f. PDF/A-4 itself requires
         // conformance to be ABSENT (veraPDF PDFA-4: conformance == null), which is
         // why the value is copied exactly as found and never invented.
         if (conformance != null && conformance is not ("A" or "B" or "U" or "E" or "F"))
             return null;
 
-        var rev = Read(text, RevPattern);
+        var rev = XmpProperty.Read(text, RevPattern);
         // PDF/A-4 requires pdfaid:rev == "2020". Accept any four-digit revision so
         // a future edition round-trips, but nothing else.
         if (rev != null && (rev.Length != 4 || !rev.All(char.IsAsciiDigit)))
             return null;
 
         return new PdfAIdentity(part, conformance, rev);
-    }
-
-    private static string? Read(string xmp, Regex pattern)
-    {
-        Match match;
-        try { match = pattern.Match(xmp); }
-        catch (RegexMatchTimeoutException) { return null; }
-        if (!match.Success) return null;
-        var value = match.Groups["v"].Value.Trim();
-        return value.Length == 0 ? null : value;
     }
 
     /// <summary>

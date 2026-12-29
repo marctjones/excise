@@ -50,11 +50,7 @@ internal static class XpsNote
     /// <summary>The name of a standard Helvetica on <paramref name="canvas"/>.</summary>
     public static string HelveticaName(XpsCanvas canvas, PdfDocument document)
     {
-        var font = new PdfDictionary();
-        font.SetName("Type", "Font");
-        font.SetName("Subtype", "Type1");
-        font.SetName("BaseFont", "Helvetica");
-        font.SetName("Encoding", "WinAnsiEncoding");
+        var font = PdfFont.Helvetica(1).CreateFontDictionary();
         return canvas.Name("Font", document.AddIndirectObject(font));
     }
 

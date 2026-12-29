@@ -32,6 +32,23 @@ internal sealed class AnnotationGeometry
     /// <summary>Where a note's card is: the <c>/Rect</c> of its <c>/Popup</c>. Null without one.</summary>
     internal PdfRectangle? Card { get; }
 
+    /// <summary>
+    /// <paramref name="rect"/> moved onto <paramref name="page"/>'s /MediaBox, for a note placed near an
+    /// edge or dragged past one (#1794). It is never resized: one larger than the page sticks out at the
+    /// right and the top.
+    /// </summary>
+    internal static PdfRectangle KeepOnPage(PdfRectangle rect, PdfPage page)
+    {
+        var box = page.MediaBox.Normalize();
+        var width = rect.Right - rect.Left;
+        var height = rect.Top - rect.Bottom;
+
+        var left = Math.Clamp(rect.Left, box.Left, Math.Max(box.Left, box.Right - width));
+        var bottom = Math.Clamp(rect.Bottom, box.Bottom, Math.Max(box.Bottom, box.Top - height));
+
+        return new PdfRectangle(left, bottom, left + width, bottom + height);
+    }
+
     /// <summary>Read from the annotation as it is now, not as it was when parsed.</summary>
     internal static AnnotationGeometry Read(PdfDocument document, PdfAnnotation annotation)
     {

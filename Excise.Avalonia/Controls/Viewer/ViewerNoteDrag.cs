@@ -128,35 +128,16 @@ internal sealed class ViewerNoteDrag
         var page = _viewer.Document.GetPage(candidate.PageNumber);
         var dx = releasePdfX - candidate.PressPdfX;
         var dy = releasePdfY - candidate.PressPdfY;
-        var newIconRect = ClampRectToPage(Translate(candidate.IconRect, dx, dy), page);
+        var newIconRect = AnnotationGeometry.KeepOnPage(Translate(candidate.IconRect, dx, dy), page);
         dx = newIconRect.Left - candidate.IconRect.Left;
         dy = newIconRect.Bottom - candidate.IconRect.Bottom;
-        var newCardRect = ClampRectToPage(Translate(candidate.CardRect, dx, dy), page);
+        var newCardRect = AnnotationGeometry.KeepOnPage(Translate(candidate.CardRect, dx, dy), page);
 
         _viewer.RaiseStickyNoteMoved(new StickyNoteMovedEventArgs(candidate.PageNumber, candidate.IconRect, newIconRect, newCardRect));
     }
 
     internal static PdfRectangle Translate(PdfRectangle rect, double dx, double dy) =>
         new(rect.Left + dx, rect.Bottom + dy, rect.Right + dx, rect.Top + dy);
-
-    /// <summary>
-    /// Keep a moved note's rect inside its page's /MediaBox by translating it
-    /// (never resizing) — the drag counterpart of
-    /// <c>MainWindowViewModel.ClampRectToPage</c>, which does the same for a
-    /// freshly-placed note. Not shared code: the two live on opposite sides of
-    /// the ViewModel/Control boundary and each is a few lines.
-    /// </summary>
-    private static PdfRectangle ClampRectToPage(PdfRectangle rect, PdfPage page)
-    {
-        var box = page.MediaBox.Normalize();
-        var width = rect.Right - rect.Left;
-        var height = rect.Top - rect.Bottom;
-
-        var left = Math.Clamp(rect.Left, box.Left, Math.Max(box.Left, box.Right - width));
-        var bottom = Math.Clamp(rect.Bottom, box.Bottom, Math.Max(box.Bottom, box.Top - height));
-
-        return new PdfRectangle(left, bottom, left + width, bottom + height);
-    }
 
     /// <summary>
     /// A note's icon drawn over a form field belongs to the note (#2524): the field's input is a

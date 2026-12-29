@@ -81,32 +81,8 @@ internal static class StencilMask
         if (width <= 0 || height <= 0)
             return null;
 
-        var pixels = new byte[width * height * 4];
-        var fill = target.FillColor;
-        var fillAlpha = (byte)Math.Clamp(target.FillAlpha * 255, 0, 255);
-        var paintBits = ResolveImageMaskPaintBits(stream);
-        var rowBytes = (width + 7) / 8;
-        var dst = 0;
-
-        for (int y = 0; y < height; y++)
-        {
-            var rowOffset = y * rowBytes;
-            for (int x = 0; x < width; x++)
-            {
-                var byteIndex = rowOffset + (x >> 3);
-                var bit = byteIndex < data.Length
-                    ? (data[byteIndex] >> (7 - (x & 7))) & 1
-                    : 0;
-                var paint = paintBits.Paints(bit);
-
-                pixels[dst++] = paint ? fill.Red : (byte)0;
-                pixels[dst++] = paint ? fill.Green : (byte)0;
-                pixels[dst++] = paint ? fill.Blue : (byte)0;
-                pixels[dst++] = paint ? fillAlpha : (byte)0;
-            }
-        }
-
-        return SkiaBitmapPixelBuffer.CreateFromRgbaBytes(width, height, pixels);
+        return PaintedPixels(data, width, height, stream,
+            target.FillColor.WithAlpha((byte)Math.Clamp(target.FillAlpha * 255, 0, 255)), new SKColor(0, 0, 0, 0));
     }
 
     internal static SKBitmap? CreateImageMaskStencilBitmap(
@@ -118,6 +94,13 @@ internal static class StencilMask
         if (width <= 0 || height <= 0 || IsMostlyMissingStencil(data, width, height))
             return null;
 
+        return PaintedPixels(data, width, height, stream, SKColors.White, SKColors.White.WithAlpha(0));
+    }
+
+    /// <summary>A pixel per sample: <paramref name="painted"/> where the stencil paints, else <paramref name="unpainted"/>.</summary>
+    private static SKBitmap? PaintedPixels(
+        byte[] data, int width, int height, PdfStream stream, SKColor painted, SKColor unpainted)
+    {
         var pixels = new byte[width * height * 4];
         var paintBits = ResolveImageMaskPaintBits(stream);
         var rowBytes = (width + 7) / 8;
@@ -132,13 +115,12 @@ internal static class StencilMask
                 var bit = byteIndex < data.Length
                     ? (data[byteIndex] >> (7 - (x & 7))) & 1
                     : 0;
-                var paint = paintBits.Paints(bit);
-                var alpha = paint ? (byte)255 : (byte)0;
+                var color = paintBits.Paints(bit) ? painted : unpainted;
 
-                pixels[dst++] = 255;
-                pixels[dst++] = 255;
-                pixels[dst++] = 255;
-                pixels[dst++] = alpha;
+                pixels[dst++] = color.Red;
+                pixels[dst++] = color.Green;
+                pixels[dst++] = color.Blue;
+                pixels[dst++] = color.Alpha;
             }
         }
 

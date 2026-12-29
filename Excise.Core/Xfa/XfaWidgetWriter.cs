@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Xfa;
@@ -822,11 +823,7 @@ internal static class XfaWidgetWriter
         var fonts = document.Resolve(dr.GetOptional("Font") ?? PdfNull.Instance) as PdfDictionary ?? new PdfDictionary();
         if (!fonts.ContainsKey("Helv"))
         {
-            var helv = new PdfDictionary();
-            helv.SetName("Type", "Font");
-            helv.SetName("Subtype", "Type1");
-            helv.SetName("BaseFont", "Helvetica");
-            helv.SetName("Encoding", "WinAnsiEncoding");
+            var helv = PdfFont.Helvetica(1).CreateFontDictionary();
             fonts["Helv"] = document.AddIndirectObject(helv);
         }
         if (dr.GetOptional("Font") is not PdfReference)

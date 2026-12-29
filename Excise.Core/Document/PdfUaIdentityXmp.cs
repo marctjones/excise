@@ -62,19 +62,8 @@ internal static class PdfUaIdentityXmp
     /// </summary>
     internal const string PlaceholderTitle = "Redacted document";
 
-    private static readonly Regex PartPattern = PropertyPattern("part");
-    private static readonly Regex RevPattern = PropertyPattern("rev");
-
-    // Same two serialisations XMP permits as PdfAIdentityXmp: an element
-    // (<pdfuaid:part>1</pdfuaid:part>) and an attribute (pdfuaid:part="1").
-    // Length-bounded captures with no nested quantifier — linear on hostile
-    // input.
-    private static Regex PropertyPattern(string name) => new(
-        $"<pdfuaid:{name}(?:\\s[^>]{{0,256}})?>\\s*(?<v>[^<]{{1,16}}?)\\s*</pdfuaid:{name}>"
-        + $"|\\bpdfuaid:{name}\\s*=\\s*\"(?<v>[^\"]{{1,16}})\""
-        + $"|\\bpdfuaid:{name}\\s*=\\s*'(?<v>[^']{{1,16}})'",
-        RegexOptions.CultureInvariant,
-        TimeSpan.FromSeconds(2));
+    private static readonly Regex PartPattern = XmpProperty.Pattern("pdfuaid:part");
+    private static readonly Regex RevPattern = XmpProperty.Pattern("pdfuaid:rev");
 
     /// <summary>
     /// The validated PDF/UA identification in <paramref name="document"/>'s
@@ -103,26 +92,16 @@ internal static class PdfUaIdentityXmp
     {
         if (string.IsNullOrEmpty(xmp)) return null;
 
-        var part = Read(xmp, PartPattern);
+        var part = XmpProperty.Read(xmp, PartPattern);
         // 1 and 2 are the parts of ISO 14289 that exist.
         if (part is not ("1" or "2")) return null;
 
-        var rev = Read(xmp, RevPattern);
+        var rev = XmpProperty.Read(xmp, RevPattern);
         // PDF/UA-2 carries pdfuaid:rev. Accept any four-digit revision so a
         // future edition round-trips, and nothing else.
         if (rev != null && (rev.Length != 4 || !rev.All(char.IsAsciiDigit)))
             return null;
 
         return new PdfUaIdentity(part, rev);
-    }
-
-    private static string? Read(string xmp, Regex pattern)
-    {
-        Match match;
-        try { match = pattern.Match(xmp); }
-        catch (RegexMatchTimeoutException) { return null; }
-        if (!match.Success) return null;
-        var value = match.Groups["v"].Value.Trim();
-        return value.Length == 0 ? null : value;
     }
 }

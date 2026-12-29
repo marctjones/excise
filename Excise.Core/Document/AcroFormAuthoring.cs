@@ -1,3 +1,4 @@
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Document;
@@ -832,11 +833,7 @@ public static class AcroFormAuthoring
         var fonts = EnsureDrFonts(document, EnsureAcroForm(document));
         if (fonts.ContainsKey("Helv")) return;
 
-        var helv = new PdfDictionary();
-        helv.SetName("Type", "Font");
-        helv.SetName("Subtype", "Type1");
-        helv.SetName("BaseFont", "Helvetica");
-        helv.SetName("Encoding", "WinAnsiEncoding");
+        var helv = PdfFont.Helvetica(1).CreateFontDictionary();
         PdfAUpkeep.FontAdded(document, helv);
         fonts["Helv"] = helv;
     }

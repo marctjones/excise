@@ -617,7 +617,7 @@ public sealed class PdfColorSpace
             wp[1] * y,
             wp[2] * y,
             wp);
-        return XyzToRgb(adaptedX, adaptedY, adaptedZ);
+        return PdfColorConverter.XyzD65ToSrgb(adaptedX, adaptedY, adaptedZ);
     }
 
     private (double R, double G, double B) CalRgbToRgb(double a, double b, double c)
@@ -639,7 +639,7 @@ public sealed class PdfColorSpace
             y,
             z,
             wp);
-        return XyzToRgb(adaptedX, adaptedY, adaptedZ);
+        return PdfColorConverter.XyzD65ToSrgb(adaptedX, adaptedY, adaptedZ);
     }
 
     internal static (double R, double G, double B) ConvertDeviceCmykToRgb(double c, double m, double y, double k)
@@ -647,14 +647,6 @@ public sealed class PdfColorSpace
 
     private static (double R, double G, double B) CmykToRgb(double c, double m, double y, double k)
         => PdfColorConverter.DeviceCmykToRgb(c, m, y, k);
-
-    private static (double R, double G, double B) XyzToRgb(double x, double y, double z)
-    {
-        double r = 3.2406 * x - 1.5372 * y - 0.4986 * z;
-        double g = -0.9689 * x + 1.8758 * y + 0.0415 * z;
-        double b = 0.0557 * x - 0.2040 * y + 1.0570 * z;
-        return (EncodeSrgb(r), EncodeSrgb(g), EncodeSrgb(b));
-    }
 
     private static (double X, double Y, double Z) AdaptXyzToD65(double x, double y, double z, double[] sourceWhite)
     {
@@ -696,14 +688,6 @@ public sealed class PdfColorSpace
 
     private static bool NearlyEqual(double a, double b) => Math.Abs(a - b) < 1e-5;
 
-    private static double EncodeSrgb(double value)
-    {
-        value = Math.Clamp(value, 0, 1);
-        return value <= 0.0031308
-            ? 12.92 * value
-            : 1.055 * Math.Pow(value, 1.0 / 2.4) - 0.055;
-    }
-
     private (double, double, double) LabToRgb(double L, double a, double b)
     {
         double fy = (L + 16) / 116.0;
@@ -714,7 +698,7 @@ public sealed class PdfColorSpace
         double y = whitePoint[1] * Fcube(fy);
         double z = whitePoint[2] * Fcube(fz);
         var (adaptedX, adaptedY, adaptedZ) = AdaptXyzToD65(x, y, z, whitePoint);
-        return XyzToRgb(adaptedX, adaptedY, adaptedZ);
+        return PdfColorConverter.XyzD65ToSrgb(adaptedX, adaptedY, adaptedZ);
     }
 
     private static double Fcube(double t) => t > 0.206897 ? t * t * t : (t - 16.0 / 116) / 7.787;
