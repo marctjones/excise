@@ -137,9 +137,10 @@ internal static class SubstituteTypefaces
         foreach (var family in SymbolFamilies)
         {
             var face = lookup(family, style);
-            // A system without the family may answer with a text face, or with none. A Symbol by name is
-            // taken as it is: its characters can sit in private use.
-            if (face != null && (face.FamilyName.Contains("Symbol", StringComparison.Ordinal) || HasGlyphCoverage(face, SymbolSample)))
+            // A system without the family may answer with a text face, or with none. Symbol itself is taken
+            // as it is: its characters can sit in private use. Others must have the characters: "Standard
+            // Symbols PS", which many Linux systems give for Symbol, can hold them in the places of Latin letters.
+            if (face != null && (face.FamilyName == "Symbol" || HasGlyphCoverage(face, SymbolSample)))
                 return face;
         }
 
