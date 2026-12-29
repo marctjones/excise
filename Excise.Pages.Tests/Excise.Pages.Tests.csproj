@@ -6,6 +6,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Fixtures/*.pdf" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Excise.Pages\Excise.Pages.csproj" />
     <ProjectReference Include="..\Excise.TestSupport\Excise.TestSupport.csproj" />
   </ItemGroup>

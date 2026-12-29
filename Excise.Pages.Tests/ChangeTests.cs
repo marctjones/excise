@@ -25,15 +25,15 @@ public class ChangeTests
         program.Open(Pdf())["changes"].GetRawText().Should().Be("""["highlight","note"]""");
     }
 
-    [Theory]
-    [InlineData("password")]
-    [InlineData("restrictions")]
-    public void AFileThatCannotBeChangedYet_IsForReadingOnly(string kind)
+    [Fact]
+    public void AFileThatAsksForAPassword_IsForReadingOnly()
     {
         using var program = new Conversation();
 
-        var password = kind == "password" ? "reader" : "";
-        program.Open(Locked(password), password).Json.TryGetProperty("changes", out _).Should().BeFalse(program.Log);
+        var opened = program.Open(Locked("reader"), "reader");
+        opened.Json.TryGetProperty("changes", out _).Should().BeFalse(program.Log);
+        opened.Json.TryGetProperty("unrestrict", out _).Should().BeFalse();
+        program.Ask("""{"ask":"save","unrestrict":true}""").Error.Should().Be("unsupported");
 
         var refused = program.Change(Highlight);
         refused.Error.Should().Be("failed");

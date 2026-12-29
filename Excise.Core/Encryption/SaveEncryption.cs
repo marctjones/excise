@@ -9,30 +9,41 @@ namespace Excise.Core.Encryption;
 /// </summary>
 internal sealed class SaveEncryption
 {
-    private readonly PdfEncryptionOptions _options;
+    private readonly bool _encryptsMetadata;
     private readonly PdfStandardSecurityEncryptor _encryptor;
 
     /// <param name="options">The algorithm, the passwords and the permissions.</param>
-    /// <param name="firstId">The first half of the trailer's <c>/ID</c>. Asked for only when the key depends on it (R=4),
+    /// <param name="firstId">The first half of the trailer's <c>/ID</c>. Asked for only when the key depends on it (up to R=4),
     /// and then the trailer must hold the same bytes.</param>
     internal SaveEncryption(PdfEncryptionOptions options, Func<byte[]> firstId)
     {
-        _options = options;
-        var userPassword = EncodePassword(options.UserPassword, options.Algorithm);
-        var ownerPassword = EncodePassword(options.OwnerPassword, options.Algorithm);
-
-        switch (options.Algorithm)
+        _encryptsMetadata = options.EncryptMetadata;
+        switch (options.KeptPasswords, options.Algorithm)
         {
-            case PdfEncryptionAlgorithm.Aes256:
-                _encryptor = options.KeptPasswordEntries is { } kept
-                    ? PdfStandardSecurityEncryptor.KeepR6(kept, options.Permissions, options.EncryptMetadata)
-                    : PdfStandardSecurityEncryptor.CreateR6(
-                        userPassword, ownerPassword, options.Permissions, options.EncryptMetadata);
-                Dictionary = R6Dictionary(_encryptor, options);
+            case (KeptPasswords.Entries kept, _):
+                _encryptor = PdfStandardSecurityEncryptor.Keep(kept, options.Permissions, options.EncryptMetadata);
+                Dictionary = V5Dictionary(_encryptor, options);
                 break;
-            case PdfEncryptionAlgorithm.Aes128:
+            case (KeptPasswords.OwnerEntry { StaysRc4: true } kept, _):
+                // Before V=4 there is no choice about the metadata.
+                _encryptsMetadata = true;
+                _encryptor = PdfStandardSecurityEncryptor.Keep(kept, options.Permissions, encryptMetadata: true, firstId());
+                Dictionary = Rc4Dictionary(_encryptor, kept, options);
+                break;
+            case (KeptPasswords.OwnerEntry kept, _):
+                _encryptor = PdfStandardSecurityEncryptor.Keep(kept, options.Permissions, options.EncryptMetadata, firstId());
+                Dictionary = R4Dictionary(_encryptor, options);
+                break;
+            case (_, PdfEncryptionAlgorithm.Aes256):
+                _encryptor = PdfStandardSecurityEncryptor.CreateR6(
+                    EncodePassword(options.UserPassword, options.Algorithm), EncodePassword(options.OwnerPassword, options.Algorithm),
+                    options.Permissions, options.EncryptMetadata);
+                Dictionary = V5Dictionary(_encryptor, options);
+                break;
+            case (_, PdfEncryptionAlgorithm.Aes128):
                 _encryptor = PdfStandardSecurityEncryptor.CreateR4(
-                    userPassword, ownerPassword, options.Permissions, options.EncryptMetadata, firstId());
+                    EncodePassword(options.UserPassword, options.Algorithm), EncodePassword(options.OwnerPassword, options.Algorithm),
+                    options.Permissions, options.EncryptMetadata, firstId());
                 Dictionary = R4Dictionary(_encryptor, options);
                 break;
             default:
@@ -44,20 +55,18 @@ internal sealed class SaveEncryption
     internal PdfDictionary Dictionary { get; }
 
     /// <summary>
-    /// Encrypt the bytes of a string or stream of one object. R=6 uses the file's key for every object;
-    /// R=4 derives a key for each (Algorithm 1).
+    /// Encrypt the bytes of a string or stream of one object. V=5 uses the file's key for every object;
+    /// the versions before derive a key for each (Algorithm 1).
     /// </summary>
     internal byte[] Encrypt(int objectNumber, int generation, byte[] plaintext)
-        => _options.Algorithm == PdfEncryptionAlgorithm.Aes128
-            ? _encryptor.EncryptObjectBytes(objectNumber, generation, plaintext)
-            : _encryptor.EncryptBytes(plaintext);
+        => _encryptor.Encrypt(objectNumber, generation, plaintext);
 
     /// <summary>
     /// With <c>/EncryptMetadata</c> false, the XMP metadata stream stays readable though every other stream is
     /// encrypted (ISO 32000-2 §7.6.1). Readers rely on it.
     /// </summary>
     internal bool LeavesPlain(PdfStream stream)
-        => !_options.EncryptMetadata && stream.GetDirectNameOrNull("Type") == "Metadata";
+        => !_encryptsMetadata && stream.GetDirectNameOrNull("Type") == "Metadata";
 
     /// <summary>
     /// Password bytes for the Standard Security Handler, encoding-matched
@@ -83,7 +92,7 @@ internal sealed class SaveEncryption
         return Encoding.UTF8.GetBytes(text);
     }
 
-    private static PdfDictionary R6Dictionary(PdfStandardSecurityEncryptor enc, PdfEncryptionOptions options)
+    private static PdfDictionary V5Dictionary(PdfStandardSecurityEncryptor enc, PdfEncryptionOptions options)
     {
         var stdCf = new PdfDictionary
         {
@@ -97,7 +106,7 @@ internal sealed class SaveEncryption
         {
             ["Filter"] = new PdfName("Standard"),
             ["V"] = new PdfInteger(5),
-            ["R"] = new PdfInteger(6),
+            ["R"] = new PdfInteger(enc.R),
             ["Length"] = new PdfInteger(256),
             ["CF"] = cf,
             ["StmF"] = new PdfName("StdCF"),
@@ -143,4 +152,17 @@ internal sealed class SaveEncryption
             ["EncryptMetadata"] = PdfBoolean.Get(options.EncryptMetadata),
         };
     }
+
+    /// <summary>The dictionary of a file that keeps RC4, whose key length is in bits.</summary>
+    private static PdfDictionary Rc4Dictionary(
+        PdfStandardSecurityEncryptor enc, KeptPasswords.OwnerEntry kept, PdfEncryptionOptions options) => new()
+    {
+        ["Filter"] = new PdfName("Standard"),
+        ["V"] = new PdfInteger(kept.V),
+        ["R"] = new PdfInteger(kept.R),
+        ["Length"] = new PdfInteger(kept.KeyBytes * 8),
+        ["O"] = new PdfString(enc.O, isHex: true),
+        ["U"] = new PdfString(enc.U, isHex: true),
+        ["P"] = new PdfInteger(options.Permissions),
+    };
 }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Excise.Core.Document;
+using Excise.Core.Encryption;
 using Excise.Core.Parsing;
 using Excise.Core.Signatures;
 using Excise.Core.Writing;
@@ -10,10 +11,11 @@ namespace Excise.Pages;
 /// The file that was opened, and the list of changes that holds now. The bytes never change: a list is applied to
 /// the file as it was opened, and the document with it takes the place of the one before only when all of it worked.
 /// </summary>
-internal sealed class OpenedFile(byte[] original, PdfDocument document) : IDisposable
+internal sealed class OpenedFile(byte[] original, PdfDocument document, string? password) : IDisposable
 {
     // Asked of the document as it was opened, before any change: the first question is PageOpen's.
     private readonly Lazy<SigningRules?> _rules = new(() => RulesOf(document), LazyThreadSafetyMode.PublicationOnly);
+    private readonly PdfPermissions _permissions = document.Permissions;
     private bool? _canChange;
     private Marks _marks = new(document);
     private List<(string Text, int Page)> _applied = [];
@@ -27,7 +29,7 @@ internal sealed class OpenedFile(byte[] original, PdfDocument document) : IDispo
 #pragma warning restore CA2000
         try
         {
-            return new OpenedFile(original, document);
+            return new OpenedFile(original, document, password);
         }
         catch
         {
@@ -56,12 +58,22 @@ internal sealed class OpenedFile(byte[] original, PdfDocument document) : IDispo
     internal bool LeavesOldWords => HasChanges && _marks.CanAppend && _marks.TookWordsAway;
 
     /// <summary>
-    /// Whether the file takes changes. Not yet with a password, because writing it anew would lose its owner's.
+    /// Whether the file takes changes. Not yet when it asks for a password; one that is only restricted does.
     /// The pages of a dynamic XFA form are laid out by Excise and not in the file, and pages found by a scan can't
     /// be saved.
     /// </summary>
     internal bool CanChange => _canChange ??=
-        !document.IsEncrypted && document.XfaFillSession == null && !document.Pages.RecoveredByScan;
+        OpensWithoutPassword() && document.XfaFillSession == null && !document.Pages.RecoveredByScan;
+
+    /// <summary>
+    /// Whether a copy without the restrictions can be saved: the file has some, also when the owner's password lifted
+    /// them here.
+    /// </summary>
+    internal bool CanUnrestrict => document.IsEncrypted && CanChange
+        && Enum.GetValues<DocumentAction>().Any(action => !_permissions.Allows(action));
+
+    /// <summary>What becomes of the signatures in a copy without restrictions, which is always written anew.</summary>
+    internal string SignaturesUnrestricted => _rules.Value == null ? "none" : "broken";
 
     /// <summary>Put <paramref name="changes"/> in the place of the list before.</summary>
     /// <returns>The pages that are no longer as they were, from 0.</returns>
@@ -105,10 +117,33 @@ internal sealed class OpenedFile(byte[] original, PdfDocument document) : IDispo
             _marks.Append(output);
         else
             // Only what the document still uses, so what was removed or replaced is not in it.
-            Document.Save(output);
+            Document.Save(output, Document.GetReEncryptionOptions(Document.OpenedWithOwnerPassword ? password : null));
     }
 
+    /// <summary>Write a copy with the changes that hold, without encryption and so without restrictions.</summary>
+    internal void SaveUnrestricted(Stream output) => Document.Save(output);
+
     public void Dispose() => _marks.Dispose();
+
+    private bool OpensWithoutPassword()
+    {
+        if (!document.IsEncrypted)
+            return true;
+        // Only its attachments are encrypted, and they stay locked.
+        if (document.SecurityHandler == null)
+            return false;
+        if (string.IsNullOrEmpty(password))
+            return true;
+        try
+        {
+            using var withoutPassword = PdfDocument.Open(original);
+            return true;
+        }
+        catch (PdfPasswordException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>The changes that hold, applied again after some of a longer list went into the document.</summary>
     private void GoBack()
@@ -159,7 +194,7 @@ internal sealed class OpenedFile(byte[] original, PdfDocument document) : IDispo
         {
             try
             {
-                return new Marks(PdfIncrementalUpdate.Open(new MemoryStream(original, writable: false)), rules.IsLimited);
+                return new Marks(PdfIncrementalUpdate.Open(new MemoryStream(original, writable: false), allowRestricted: true), rules.IsLimited);
             }
             catch (CannotAppendException)
             {

@@ -32,7 +32,7 @@ version 1 of them. Changing an answer means changing that text first.
   is an error in that answer, with the reason on standard error.
 - An answer that takes 25 seconds is given up, because Rackmac ends the program after 30. Reading one very large
   stream can't be interrupted.
-- The engine doesn't enforce a file's restrictions on copying and printing. `open` says what they are, and the
+- The engine doesn't enforce a file's restrictions. `open` says what they are, and the
   caller decides.
 
 - The file stays as it was opened. A list of changes that goes on from the one before is added to the document; for
@@ -43,8 +43,10 @@ version 1 of them. Changing an answer means changing that text first.
   can then still be read in it, which `old-content` says.
 - When a signature forbids comments, or a signed file is too damaged to add to, it is written anew and `signatures` is
   `broken`. The answer to `change` says so before anything is saved.
-- Files with a password take no changes so far. Writing one anew would lose its owner's password. `open` leaves
-  `changes` out for them.
+- A file that opens without a password but restricts its readers takes changes like any other, and keeps its
+  encryption, its restrictions and its owner's password. Only `save` with `unrestrict` leaves them out: that copy is
+  written anew without encryption, so its signatures are `broken`.
+- Files that ask for a password take no changes so far. `open` leaves `changes` and `unrestrict` out for them.
 - `save` writes the file twice, first only to count its length, so that a large one isn't held in memory as well.
   An unsigned file of 490 MB takes about 1040 MB that way.
 

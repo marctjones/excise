@@ -58,24 +58,32 @@ public partial class PdfDocument
     /// <see cref="PdfEncryptionAlgorithm.Aes256"/>; V=4 R=4 AESV2 sources as
     /// <see cref="PdfEncryptionAlgorithm.Aes128"/>. RC4 variants and an
     /// unparseable /Encrypt dictionary upgrade to AES-256 rather than
-    /// downgrading protection.
+    /// downgrading protection, unless that would lose a password.
     ///
-    /// The source owner password cannot be recovered from a user-password
-    /// open, so the returned options then reuse <paramref name="userPassword"/>
-    /// as the owner password. After an owner-password open both passwords stay
-    /// as they were (#2779). The exception is R=5, which excise does not write and
-    /// whose user password cannot be recovered: the copy opens with
-    /// <paramref name="userPassword"/> alone.
+    /// Both passwords stay as they were, also the one that is not known (#2779,
+    /// #2967). For that, RC4 with 128 bits becomes AES-128, whose owner entry is
+    /// the same, and R=5 stays R=5. RC4 with a shorter key has no such successor:
+    /// a file that opens without a password keeps it, as its encryption hides
+    /// nothing, and one that asks for a password gets AES-256 and
+    /// <paramref name="userPassword"/> as its owner's password.
     /// </remarks>
     /// <param name="userPassword">The password the document was opened with, the user's or the owner's.</param>
     public PdfEncryptionOptions? GetReEncryptionOptions(string? userPassword)
+        => GetReEncryptionOptions(userPassword, keepUnknownOwner: true);
+
+    /// <param name="userPassword">The password the document was opened with, the user's or the owner's.</param>
+    /// <param name="keepUnknownOwner">False for a file made of several, which have an owner each: its owner's
+    /// password is then <paramref name="userPassword"/> unless the document was opened with the owner's.</param>
+    internal PdfEncryptionOptions? GetReEncryptionOptions(string? userPassword, bool keepUnknownOwner)
     {
         if (!IsEncrypted)
             return null;
 
-        var securityHandler = SaveLifecycle.SecurityHandler;
+        var securityHandler = SecurityHandler;
+        var kept = keepUnknownOwner || OpenedWithOwnerPassword ? securityHandler?.KeptPasswords : null;
         var algorithm = securityHandler switch
         {
+            _ when kept is KeptPasswords.OwnerEntry { StaysRc4: false } => PdfEncryptionAlgorithm.Aes128,
             { V: 5, R: 6 } => PdfEncryptionAlgorithm.Aes256,
             { V: 4, R: 4, UsesAes: true } => PdfEncryptionAlgorithm.Aes128,
             _ => PdfEncryptionAlgorithm.Aes256,
@@ -88,7 +96,7 @@ public partial class PdfDocument
             Permissions = Permissions.RawValue,
             EncryptMetadata = EncryptMetadata,
             Algorithm = algorithm,
-            KeptPasswordEntries = securityHandler?.KeptPasswordEntries,
+            KeptPasswords = kept,
         };
     }
 
@@ -114,7 +122,10 @@ public partial class PdfDocument
     /// that changes only the passwords carries it, as it carries <see cref="Permissions"/>
     /// (#2085).
     /// </summary>
-    internal bool EncryptMetadata => SaveLifecycle.SecurityHandler?.EncryptMetadata ?? true;
+    internal bool EncryptMetadata => SecurityHandler?.EncryptMetadata ?? true;
+
+    /// <summary>What decrypts the document, or null when it is not encrypted or could not be unlocked.</summary>
+    internal PdfStandardSecurityHandler? SecurityHandler => SaveLifecycle.SecurityHandler;
 
     /// <summary>
     /// Save the document to a stream. Writes an unencrypted file — even when

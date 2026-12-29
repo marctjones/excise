@@ -85,8 +85,8 @@ public sealed class PdfEncryptionOptions
     public PdfEncryptionAlgorithm Algorithm { get; init; } = PdfEncryptionAlgorithm.Aes256;
 
     /// <summary>
-    /// The passwords of an AES-256 file that its owner's password opened, kept as the file holds them
-    /// because the user's is not known (#2779). They are used instead of the two password properties.
+    /// The passwords of the source as it holds them, when one of the two is not known (#2779, #2967). They are
+    /// used instead of the two password properties, and decide the algorithm.
     /// </summary>
-    internal PdfStandardSecurityHandler.PasswordEntries? KeptPasswordEntries { get; init; }
+    internal KeptPasswords? KeptPasswords { get; init; }
 }

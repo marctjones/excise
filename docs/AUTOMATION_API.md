@@ -188,8 +188,8 @@ Rules enforced by the batch contract:
 - Mutating commands refuse to overwrite their input file.
 - `redaction.apply` requires `confirmDestructive: true`.
 - `redaction.apply` on an encrypted source re-encrypts the output by default
-  (#643): same algorithm and permissions (RC4 sources are upgraded to
-  AES-256), protected by the step's `password` (or the empty password).
+  (#643): same algorithm, permissions and passwords (RC4 sources are
+  upgraded to AES where that keeps the owner's password, #2967).
   `allowDecrypt: true` is the explicit opt-out that writes an unprotected
   copy instead. (Before #643 this step failed closed with
   `DECRYPT_CONFIRMATION_REQUIRED` unless `allowDecrypt: true` was supplied,
