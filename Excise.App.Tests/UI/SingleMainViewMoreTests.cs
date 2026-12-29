@@ -138,6 +138,20 @@ public sealed class SingleMainViewMoreTests : IDisposable
         Shows($"License: {package.LicenseName}").Should().BeTrue();
     }
 
+    /// <summary>#2933</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task CommentsAndFormData_HaveAPanel_WhoseRowsStartTheCommands()
+    {
+        await StartAsync(Text("lease"));
+        await OpenMoreAsync();
+        await TapAsync("Comments and Form Data");
+
+        await TapButtonAsync("Export Comments");
+
+        await UiWait.UntilAsync(() => Shows("This PDF has no comments to export."), _window);
+        Shows("This PDF has no comments to export.").Should().BeTrue();
+    }
+
     // ── Share ───────────────────────────────────────────────────────────────
 
     [FixedAvaloniaFact(Timeout = 60000)]

@@ -1,13 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.SingleView;
+using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
+using Excise.App.ViewModels;
+using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
@@ -112,6 +117,74 @@ public sealed class SingleViewFilePickerTests : IDisposable
         saved.Should().NotBeNull();
         File.Exists(saved).Should().BeFalse("the save itself writes the copy");
         Path.GetFileName(saved).Should().EndWith(".pdf");
+    }
+
+    /// <summary>#2933: exported data goes where the user wants it, in the form its name asks for, and is no document to open.</summary>
+    [FixedAvaloniaTheory(Timeout = 60000)]
+    [InlineData("data.fdf", "%FDF")]
+    [InlineData("data.xfdf", "<xfdf")]
+    public async Task ExportedFormData_ReachesThePlaceTheUserPicked(string name, string holds)
+    {
+        var address = "content://files/" + name;
+        _documents.Contents[address] = [];
+        ArmSave(StorageFile(localPath: null, address));
+        var viewModel = await OpenFormAsync();
+
+        await viewModel.ExportFormDataCommand.Execute();
+
+        System.Text.Encoding.Latin1.GetString(_documents.Contents[address]).Should().Contain(holds).And.Contain("Ada");
+        _toastMessages.Should().BeEmpty();
+        Directory.GetFiles(Path.Combine(AppPaths.DataDir, "opened"), "*", SearchOption.AllDirectories)
+            .Should().OnlyContain(file => !file.Contains("fdf"), "no copy is kept");
+        _documents.Forgotten.Should().Equal(address);
+    }
+
+    [FixedAvaloniaTheory(Timeout = 60000)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnExportThatFails_SaysSo_AndIsNotTriedAgainAtTheNextStart(bool cutShort)
+    {
+        const string address = "content://files/data.fdf";
+        _documents.Contents[address] = [];
+        _documents.FailAfterOpening = cutShort;
+        _documents.FailToOpen = !cutShort;
+        ArmSave(StorageFile(localPath: null, address));
+        var viewModel = await OpenFormAsync();
+        var errors = new List<string>();
+        viewModel.ToastService.ToastRequested += (_, e) => errors.Add(e.Message);
+
+        await viewModel.ExportFormDataCommand.Execute();
+
+        errors.Should().Equal("The file was not exported");
+        OpenedCopies.FindUnfinished().Should().BeEmpty();
+        _documents.Contents.ContainsKey(address).Should().Be(cutShort, "an empty file made for the export goes");
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task AnExport_DoesNotReplaceTheOpenDocument()
+    {
+        var viewModel = await OpenFormAsync();
+        var before = _documents.Contents[Address];
+        _copies.InUse = () => [viewModel.DocumentPath];
+        ArmSave(StorageFile(localPath: null, address: Address));
+
+        await viewModel.ExportFormDataCommand.Execute();
+
+        _documents.Contents[Address].Should().BeSameAs(before);
+        _toastMessages.Should().Equal("That is a document you have open");
+    }
+
+    private async Task<MainWindowViewModel> OpenFormAsync()
+    {
+        using var form = PdfDocument.CreateNew();
+        form.Pages.AddBlank();
+        form.AddTextField(1, new PdfRectangle(100, 600, 300, 620), "name");
+        form.GetAcroForm()!.FindField("name")!.SetValue("Ada");
+        _documents.Contents[Address] = form.SaveToBytes();
+        var viewModel = MainWindowViewModelTestFactory.Create(filePicker: _picker);
+        viewModel.Copies = _copies;
+        await viewModel.LoadDocumentAsync(await _copies.CopyInAsync(Address));
+        return viewModel;
     }
 
     [Fact]

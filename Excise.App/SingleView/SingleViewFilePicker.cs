@@ -11,8 +11,8 @@ namespace Excise.App.SingleView;
 
 /// <summary>
 /// The file picker where files may have no path (#2678). The path it returns is then that of a copy
-/// in <see cref="OpenedCopies"/>. Only Save As writes such a copy back to where it belongs (#2679),
-/// so any other save says it is not available, rather than seem to work.
+/// in <see cref="OpenedCopies"/>. Only Save As writes such a copy back to where it belongs (#2679), and a
+/// caller that delivers its file (#2933), so any other save says it is not available, rather than seem to work.
 /// </summary>
 internal sealed class SingleViewFilePicker(
     IWindowHost host, OpenedCopies copies, ToastService toasts, ILogger<SingleViewFilePicker> logger) : IFilePicker
@@ -50,7 +50,7 @@ internal sealed class SingleViewFilePicker(
     public async Task<string?> SaveFileAsync(SaveFileRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (!request.IsSaveAs)
+        if (!request.IsSaveAs && !request.IsDelivered)
             return await NotAvailable();
         if (host.StorageProvider is not { } storage)
             return null;
@@ -68,7 +68,15 @@ internal sealed class SingleViewFilePicker(
 
         try
         {
-            return file.TryGetLocalPath() ?? await copies.NewForAsync(file.Path.OriginalString);
+            if (file.TryGetLocalPath() is { } path)
+                return path;
+            var address = file.Path.OriginalString;
+            if (request.IsDelivered && copies.IsInUse(address))
+            {
+                toasts.ShowError("That is a document you have open", "Choose another name or folder.");
+                return null;
+            }
+            return await copies.NewForAsync(address);
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
@@ -80,6 +88,12 @@ internal sealed class SingleViewFilePicker(
 
     /// <inheritdoc />
     public Task<string?> PickFolderAsync(string title) => NotAvailable();
+
+    /// <inheritdoc />
+    public Task DeliverAsync(string path) => OpenedCopies.Owns(path) ? copies.DeliverAsync(path) : Task.CompletedTask;
+
+    /// <inheritdoc />
+    public Task AbandonAsync(string path) => OpenedCopies.Owns(path) ? copies.AbandonAsync(path) : Task.CompletedTask;
 
     private Task<string?> NotAvailable()
     {

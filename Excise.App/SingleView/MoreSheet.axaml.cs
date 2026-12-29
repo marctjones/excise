@@ -16,6 +16,7 @@ internal enum MoreChoice
     GoToPage,
     RotateView,
     Bookmark,
+    FormsData,
     Properties,
     Settings,
     Help,

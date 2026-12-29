@@ -763,6 +763,9 @@ internal partial class SingleMainView : UserControl
             case MoreChoice.GoToPage:
                 GoToPage();
                 break;
+            case MoreChoice.FormsData:
+                ShowFormsData(viewModel);
+                break;
             case MoreChoice.Settings:
                 ShowSettings();
                 break;
@@ -783,6 +786,25 @@ internal partial class SingleMainView : UserControl
                 command.Execute(null);
                 break;
         }
+    }
+
+    private void ShowFormsData(MainWindowViewModel viewModel)
+    {
+        Action close = () => { };
+        var sheet = Panels.CreateSheet("Comments and Form Data", new FormsDataSheet(choice =>
+        {
+            close();
+            ICommand command = choice switch
+            {
+                FormsDataChoice.Import => viewModel.ImportFormsDataCommand,
+                FormsDataChoice.ExportComments => viewModel.ExportCommentsCommand,
+                FormsDataChoice.ExportFormData => viewModel.ExportFormDataCommand,
+                _ => throw new ArgumentOutOfRangeException(nameof(choice)),
+            };
+            command.Execute(null);
+        }));
+        close = () => sheet.Close();
+        _ = sheet.ShowAsync<object?>();
     }
 
     internal void ShowSettings()

@@ -99,15 +99,55 @@ internal sealed class OpenedCopies(IContentDocuments documents, ILogger<OpenedCo
     {
         if (ReadSource(path) is not { } source || File.Exists(path))
             return;
+        DeleteIfEmpty(source.Address);
+        Delete(source);
+    });
+
+    private void DeleteIfEmpty(string address)
+    {
         try
         {
-            documents.DeleteIfEmpty(source.Address);
+            documents.DeleteIfEmpty(address);
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogWarning(ex, "Could not delete the empty document made for a save");
         }
-        Delete(source);
+    }
+
+    /// <summary>Whether a document that is open now came from <paramref name="address"/>.</summary>
+    internal bool IsInUse(string address)
+    {
+        var inUse = InUse();
+        return Sources().Any(source => source.Address == address && inUse.Contains(source.Path));
+    }
+
+    /// <summary>
+    /// Put the file at <paramref name="path"/>, which <see cref="NewForAsync"/> gave, where the user wants it, and keep
+    /// no copy: it is not a document to open. When that fails, no later start tries again.
+    /// </summary>
+    internal Task DeliverAsync(string path) => Task.Run(() =>
+    {
+        lock (_writing)
+        {
+            var source = ReadSource(path) ?? throw new IOException("Nothing says where this file belongs.");
+            var opened = false;
+            try
+            {
+                using var content = File.OpenRead(path);
+                documents.Write(source.Address, content, () => opened = true);
+            }
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            {
+                if (!opened)
+                    DeleteIfEmpty(source.Address);
+                throw new IOException(ex.Message, ex);
+            }
+            finally
+            {
+                Delete(source);
+            }
+        }
     });
 
     /// <summary>
