@@ -891,6 +891,9 @@
   <data name="MarkAllForRedaction" xml:space="preserve">
     <value>Alle zum Schwärzen markieren</value>
   </data>
+  <data name="ScanTextBesideItsPicture" xml:space="preserve">
+    <value>Auf Seite {0} liegt der durchsuchbare Text nicht dort, wo der Scan ihn zeigt. Teile eines geschwärzten Worts können noch sichtbar sein. Sehen Sie sich die Seite an, bevor Sie sie weitergeben.</value>
+  </data>
   <data name="MarkedCharactersStillOnPage_One" xml:space="preserve">
     <value>{0} markiertes Zeichen steht noch auf Seite {1}</value>
   </data>

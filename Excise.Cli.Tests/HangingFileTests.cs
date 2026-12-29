@@ -40,7 +40,7 @@ public sealed class HangingFileTests : IDisposable
             exit.Should().NotBeNull($"{command} must end within {TimeLimit.TotalSeconds} seconds");
             exit.Should().BeInRange(0, 9, $"{command} must not crash: {output}");
             if (exit != 0)
-                output.Should().Contain("rror", $"{command} must say why it failed");
+                output.Should().ContainAny(["rror", "This redaction was NOT clean"], $"{command} must say why it didn't succeed");
         }
         if (textIsReadable)
             runs[1].Output.Should().Contain(HangingFileFixtures.PageText, "the page itself is an ordinary one");

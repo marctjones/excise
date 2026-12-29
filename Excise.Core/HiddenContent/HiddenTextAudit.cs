@@ -30,14 +30,16 @@ internal static class HiddenTextAudit
 
     private static void CollectHiddenText(PageContentWalk walk, List<PageShape> darkBoxes)
     {
+        var whiteBoxes = WhiteBoxesOverText(walk);
         var blocks = new List<AuditBlock>();
         AuditBlock? current = null;
         foreach (var glyph in walk.Glyphs)
         {
-            // Nearly white fills are paper-coloured, not a covering redaction (#2819 keeps this detector rule),
-            // unless the text is in a dark box or frame.
+            // Nearly white fills are paper-coloured and mostly backgrounds (#2819), unless the text is in a dark
+            // box or frame, or the fill is a box of the text's own size (#3010).
             if (glyph.State == PageContentWalk.GlyphState.Visible
                 || (glyph.State == PageContentWalk.GlyphState.Covered && glyph.Cover?.Color?.IsNearlyWhite == true
+                    && !whiteBoxes.Contains(glyph.Cover)
                     && !darkBoxes.Exists(box => PageContentWalk.IsCovered(glyph.Cell, box))))
             {
                 current = null;
@@ -55,6 +57,32 @@ internal static class HiddenTextAudit
         }
         walk.AuditHits.AddRange(blocks.Select(block => block.Hit));
     }
+
+    /// <summary>
+    /// The white fills that look like a redaction in the paper's color: about the size of the text below, with nothing
+    /// written on them since. A page that replaces a line, or draws a white band before its text, does write on them.
+    /// </summary>
+    private static HashSet<PageShape> WhiteBoxesOverText(PageContentWalk walk)
+    {
+        var boxes = new HashSet<PageShape>(ReferenceEqualityComparer.Instance);
+        var covered = walk.Glyphs.Where(glyph => glyph.State == PageContentWalk.GlyphState.Covered
+            && glyph.Cover?.Color?.IsNearlyWhite == true && !glyph.Fill.IsNearlyWhite && !string.IsNullOrWhiteSpace(glyph.Text));
+        foreach (var under in covered.GroupBy(glyph => glyph.Cover!))
+        {
+            var bounds = under.Key.Path.Bounds.Normalize();
+            var text = under.Select(glyph => glyph.Cell).Aggregate(PlaceList.Union).Normalize();
+            if (RecoveryGeometry.IsMarkSized(bounds.Width, bounds.Height)
+                && bounds.Width * bounds.Height <= RedactionBoxAreaRatio * text.Width * text.Height
+                && !IsWrittenOn(under.Key, walk.Glyphs))
+                boxes.Add(under.Key);
+        }
+        return boxes;
+    }
+
+    /// <summary>Whether readable text was drawn on the box after it.</summary>
+    private static bool IsWrittenOn(PageShape box, List<PageContentWalk.Glyph> glyphs) =>
+        glyphs.Exists(glyph => glyph.State == PageContentWalk.GlyphState.Visible && glyph.DrawnBeforeOrder > box.Order
+            && !string.IsNullOrWhiteSpace(glyph.Text) && PageContentWalk.IsCovered(glyph.Cell, box));
 
     /// <summary>Readable text on a dark box about its own size: a redaction that only drew the box under the text.</summary>
     private static void CollectFailedRedactions(PageContentWalk walk)

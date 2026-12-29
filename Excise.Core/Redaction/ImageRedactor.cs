@@ -85,6 +85,21 @@ internal static class ImageRedactor
         out int removedCount,
         out int regionEditedCount,
         List<PdfStream>? touchedImages)
+        => ProcessOperations(operations, page, [[redactionArea]], strategy,
+            out removedCount, out regionEditedCount, touchedImages);
+
+    /// <summary>
+    /// As above for all the areas of a page at once, so an image is read and written once however many words on
+    /// it go. An area is one rectangle, or several that lie along turned text; it counts as one region.
+    /// </summary>
+    public static List<ContentOperator> ProcessOperations(
+        IReadOnlyList<ContentOperator> operations,
+        PdfPage page,
+        IReadOnlyList<IReadOnlyList<PdfRectangle>> redactionAreas,
+        GlyphRemovalStrategy strategy,
+        out int removedCount,
+        out int regionEditedCount,
+        List<PdfStream>? touchedImages)
     {
         removedCount = 0;
         regionEditedCount = 0;
@@ -96,8 +111,11 @@ internal static class ImageRedactor
             {
                 case "Do":
                     var image = ResolveImageStream(op, page);
-                    if (image == null
-                        || (op.GraphicsTransform is { } ctm && !strategy.Selects(ctm.UnitSquareBounds(), redactionArea)))
+                    var bounds = op.GraphicsTransform?.UnitSquareBounds();
+                    var hits = redactionAreas
+                        .Select(area => area.Where(part => bounds is not { } b || strategy.Selects(b, part)).ToList())
+                        .Where(parts => parts.Count > 0).ToList();
+                    if (image == null || hits.Count == 0)
                     {
                         output.Add(op);
                         continue;
@@ -113,23 +131,22 @@ internal static class ImageRedactor
                     // of dropping the whole image. Fail-secure: any decline
                     // falls through to whole-Do removal below.
                     if (op.GraphicsTransform is { } placed
-                        && !redactionArea.Contains(placed.UnitSquareBounds())
+                        && !hits.Exists(parts => parts.Exists(part => part.Contains(placed.UnitSquareBounds())))
                         && ImageRegionRedactor.TryRegionRedact(
-                               page, image, placed.A, placed.B, placed.C, placed.D, placed.E, placed.F,
-                               redactionArea, out var newName))
+                               page, image, placed, hits.SelectMany(parts => parts).ToList(), out var newName))
                     {
                         output.Add(new ContentOperator("Do", new PdfObject[] { new PdfName(newName) })
                         {
                             GraphicsTransform = placed,
                         });
-                        regionEditedCount++;
+                        regionEditedCount += hits.Count;
                         continue;
                     }
 
                     removedCount++;
                     continue; // drop it
                 case "BI":
-                    if (op.BoundingBox is not { } quad || strategy.Selects(quad, redactionArea))
+                    if (op.BoundingBox is not { } quad || redactionAreas.Any(area => area.Any(part => strategy.Selects(quad, part))))
                     {
                         removedCount++;
                         continue; // drop it — embedded pixel data goes with it
@@ -220,9 +237,9 @@ internal static class ImageRedactor
             string.Equals(op.GetName(0), name, StringComparison.Ordinal));
 
     /// <summary>The image XObject a <c>Do</c> targets, or null if it is not an image.</summary>
-    private static PdfStream? ResolveImageStream(ContentOperator op, PdfPage page)
+    internal static PdfStream? ResolveImageStream(ContentOperator op, PdfPage page)
     {
-        if (op.Operands.Count == 0) return null;
+        if (op.Name != "Do" || op.Operands.Count == 0) return null;
         var name = op.GetName(0);
         if (string.IsNullOrEmpty(name)) return null;
         if (page.GetXObject(name) is not PdfStream stream) return null;

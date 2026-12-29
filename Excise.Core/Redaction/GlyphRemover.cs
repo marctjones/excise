@@ -9,6 +9,21 @@ using Excise.Core.Text;
 
 namespace Excise.Core.Redaction;
 
+/// <summary>What stands for the removed text of one area under <see cref="WidthPolicy.FixedMarker"/>.</summary>
+internal enum AreaMarker
+{
+    /// <summary>One box of a fixed size (<see cref="RedactionBoxes.FixedMarkerBoxFor"/>), which the caller draws and
+    /// moves by <see cref="GlyphRemover.MarkerShifts"/>, so its line is re-anchored as if closed (#1904): one line of a match.</summary>
+    Fixed,
+
+    /// <summary>The same box for every line the area removes text from, in <see cref="GlyphRemover.LineMarkers"/>: a
+    /// text selection, whose own size would state how long the text was.</summary>
+    FixedPerLine,
+
+    /// <summary>The area itself, which stays where the caller drew it (#1725): a dragged rectangle.</summary>
+    Area,
+}
+
 /// <summary>
 /// Glyph-level redaction of a content stream's operator list, in three steps that each have a
 /// type of their own: <see cref="GlyphSelection"/> chooses the glyphs that go,
@@ -87,22 +102,13 @@ internal class GlyphRemover
     internal bool EvenOutLetterShifts { get; set; }
 
     /// <summary>
-    /// #1725 — under <see cref="WidthPolicy.FixedMarker"/>, the page-space x at
-    /// which the marker drawn for one redaction area ends, given that area and
-    /// the glyphs removed in it. The line keeps exactly that much room so the
-    /// marker covers nothing that follows. Null: the RedactText marker,
-    /// <see cref="RedactionBoxes.FixedMarkerBoxFor"/>.
+    /// Under <see cref="WidthPolicy.FixedMarker"/>, what marks each redaction area (#1725). The line keeps exactly
+    /// the marker's room, so that it covers nothing that follows. Null: <see cref="AreaMarker.Fixed"/> for every one.
     /// </summary>
-    internal Func<PdfRectangle, IReadOnlyList<Letter>, double>? MarkerRight { get; set; }
+    internal Func<PdfRectangle, AreaMarker>? MarkerOf { get; set; }
 
-    /// <summary>
-    /// #1904 — under <see cref="WidthPolicy.FixedMarker"/>, true when the caller
-    /// moves each marker by <see cref="MarkerShifts"/> after the pass (RedactText's
-    /// fixed-size marker), so a centred, right-aligned or justified line is
-    /// re-anchored like under <see cref="WidthPolicy.CloseGap"/>. False for an area
-    /// redaction, whose marker is the caller's rectangle and stays where it was drawn.
-    /// </summary>
-    internal bool MarkerFollowsText { get; set; } = true;
+    /// <summary>The markers of the <see cref="AreaMarker.FixedPerLine"/> areas, by the area's index, where the pass put them.</summary>
+    internal ILookup<int, PdfRectangle> LineMarkers { get; private set; } = Array.Empty<(int, PdfRectangle)>().ToLookup(m => m.Item1, m => m.Item2);
 
     /// <summary>
     /// #1904 — after <see cref="ProcessOperations(IReadOnlyList{ContentOperator}, IReadOnlyList{Letter}, IReadOnlyList{GlyphArea}, GlyphRemovalStrategy)"/>
@@ -181,6 +187,7 @@ internal class GlyphRemover
         {
             WidthNotes.AddRange(ledger.Notes);
             MarkerShifts = ledger.MarkerShifts();
+            if (Width == WidthPolicy.FixedMarker) LineMarkers = ledger.LineMarkers();
             Ledger = ledger;
         }
 
@@ -210,10 +217,11 @@ internal class GlyphRemover
     private WidthClosureLedger PlanWidthClosure(
         IReadOnlyList<ContentOperator> operations, IReadOnlyList<Letter> letters, GlyphSelection selection)
     {
-        var markerRight = MarkerRight ?? FixedMarkerRight;
+        var markerOf = MarkerOf ?? (static _ => AreaMarker.Fixed);
         Func<PdfRectangle, IReadOnlyList<Letter>, double, double, double>? keep = Width switch
         {
-            WidthPolicy.FixedMarker => (area, removed, startX, _) => markerRight(area, removed) - startX,
+            WidthPolicy.FixedMarker => (area, removed, startX, _) =>
+                (markerOf(area) == AreaMarker.Area ? area.Normalize().Right : FixedMarkerRight(removed)) - startX,
             WidthPolicy.QuantizeGap => (_, removed, _, width) => QuantizedGap(removed, width),
             _ => null,
         };
@@ -221,9 +229,9 @@ internal class GlyphRemover
         // ems, or an area's own extent along the line) or the bucket.
         Func<PdfRectangle, IReadOnlyList<Letter>, double, double>? keepTurned = Width switch
         {
-            WidthPolicy.FixedMarker => (area, removed, _) => MarkerRight == null
-                ? RedactionBoxes.FixedMarkerLength(removed)
-                : RedactionBoxes.ExtentAlongLine(area, removed),
+            WidthPolicy.FixedMarker => (area, removed, _) => markerOf(area) == AreaMarker.Area
+                ? RedactionBoxes.ExtentAlongLine(area, removed)
+                : RedactionBoxes.FixedMarkerLength(removed),
             WidthPolicy.QuantizeGap => (_, removed, width) => QuantizedGap(removed, width),
             _ => null,
         };
@@ -231,7 +239,7 @@ internal class GlyphRemover
             operations, letters, selection.Removals, selection.Areas, selection.Strategy,
             keep, Width, PageBox,
             op => selection.MatchesOf(op).Select(m => m.Letter),
-            MarkerFollowsText, keepTurned);
+            markerOf, keepTurned);
     }
 
     /// <summary>
@@ -254,7 +262,7 @@ internal class GlyphRemover
         return Math.Ceiling(width / em - 1e-9) * em;
     }
 
-    private static double FixedMarkerRight(PdfRectangle area, IReadOnlyList<Letter> removed) =>
+    private static double FixedMarkerRight(IReadOnlyList<Letter> removed) =>
         RedactionBoxes.FixedMarkerBoxFor(
             BoundsOf(removed), removed).Normalize().Right;
 

@@ -151,6 +151,7 @@ public static partial class PdfDocumentRedactionExtensions
         private List<PdfStream> _xfaPackets = [];
         private int _annotationCutBefore;
         private int _annotationRefusalsBefore;
+        private int _uncertainScansBefore;
 
         private List<(Excise.Core.Document.PdfAttachmentGraph.Found File, Excise.Core.Document.AttachmentRedactionResult Result)>? _keptAttachments;
         private IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> _removedAttachments =
@@ -245,6 +246,7 @@ public static partial class PdfDocumentRedactionExtensions
             // #2045/#1753: what the page loop's annotation removal cut from the structure tree.
             _annotationCutBefore = document.RedactionLedger.AnnotationStructureItemsCut;
             _annotationRefusalsBefore = document.RedactionLedger.AnnotationCutRefusals.Count;
+            _uncertainScansBefore = document.RedactionLedger.UncertainScanPages.Count;
         }
 
         private void RemoveSignatures()
@@ -384,6 +386,8 @@ public static partial class PdfDocumentRedactionExtensions
             // Content — else region blackout zeroes a 1-sample strip
             // and the term stays readable in a scanned image.
             public List<PdfRectangle> Images { get; } = new();
+            /// <summary>The letters of each of <see cref="Images"/>.</summary>
+            public List<IReadOnlyList<Letter>> Lines { get; } = new();
             public List<PdfRectangle> Markers { get; } = new();
             // #1904: which content area each marker belongs to, so it
             // can follow its line when the glyph pass re-anchors it.
@@ -483,6 +487,7 @@ public static partial class PdfDocumentRedactionExtensions
                 {
                     areas.Content.Add(RedactionBoxes.GlyphAreaOf(line, lineBox, options.Strategy));
                     areas.Images.Add(lineBox); // full height for the image pass (#1195)
+                    areas.Lines.Add(line);
                 }
                 // #1189: under the overshoot policy the covering box is
                 // widened out toward the surviving neighbours, so its
@@ -521,6 +526,7 @@ public static partial class PdfDocumentRedactionExtensions
                 Width = options.Width,
                 EvenOutLetterShifts = options.EvenOutLetterShifts,
                 RemoveWordDecorations = true,
+                AreaLetters = areas.Lines,
             };
             _imageCounts += redaction.Run();
             // #1904: a centred, right-aligned or justified line was
@@ -712,6 +718,7 @@ public static partial class PdfDocumentRedactionExtensions
 
         private void ReportTextLeftInPlace()
         {
+            _carrierResults.AddRange(document.RedactionLedger.UncertainScanRows(_uncertainScansBefore));
             // #1493: an image region-redacted (or dropped) on one page is replaced on
             // THAT page only. Every page that still references the same image
             // object keeps the original pixels, including the redacted area's, and
@@ -748,6 +755,9 @@ public static partial class PdfDocumentRedactionExtensions
             // #1753: an underline, box or highlight sized to a removed word went with it.
             if (_imageCounts.DecorationsRemoved > 0)
                 _profileRemovals.Add(DecorationRemovalRow(_imageCounts.DecorationsRemoved));
+            if (_imageCounts.DrawingsRemoved > 0)
+                _profileRemovals.Add(PdfPageRedactionExtensions.DrawingRemovalRow(_imageCounts.DrawingsRemoved));
+            _carrierResults.AddRange((_imageCounts.DrawingRefusals ?? []).Distinct());
 
             // #2045: an annotation the page loop removed is out of the file only once
             // the structure tree stops naming it; one the graph still reaches is refused.

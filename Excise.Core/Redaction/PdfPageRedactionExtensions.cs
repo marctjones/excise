@@ -30,18 +30,24 @@ namespace Excise.Core.Redaction;
 /// </param>
 /// <param name="DecorationsRemoved">#1753: underlines, boxes and highlights
 /// (drawn or annotated) removed because they were sized to a redacted word.</param>
+/// <param name="DrawingsRemoved">Lines, shapes and shadings removed from an area or cut at its edge.</param>
+/// <param name="DrawingRefusals">Those under an area that could not be cut (<see cref="AreaDrawingRemover"/>).</param>
 internal readonly record struct ImageRedactionCounts(
     int RegionEdited,
     int RemovedWhole,
     IReadOnlyList<Excise.Core.Primitives.PdfStream>? TouchedOriginals = null,
     IReadOnlyList<string>? UnscrubbedSharedMarkedContentCarriers = null,
-    int DecorationsRemoved = 0)
+    int DecorationsRemoved = 0,
+    int DrawingsRemoved = 0,
+    IReadOnlyList<CarrierResult>? DrawingRefusals = null)
 {
     public static ImageRedactionCounts operator +(ImageRedactionCounts a, ImageRedactionCounts b)
         => new(a.RegionEdited + b.RegionEdited, a.RemovedWhole + b.RemovedWhole,
             Concat(a.TouchedOriginals, b.TouchedOriginals),
             ConcatNames(a.UnscrubbedSharedMarkedContentCarriers, b.UnscrubbedSharedMarkedContentCarriers),
-            a.DecorationsRemoved + b.DecorationsRemoved);
+            a.DecorationsRemoved + b.DecorationsRemoved,
+            a.DrawingsRemoved + b.DrawingsRemoved,
+            [.. a.DrawingRefusals ?? [], .. b.DrawingRefusals ?? []]);
 
     private static IReadOnlyList<Excise.Core.Primitives.PdfStream>? Concat(
         IReadOnlyList<Excise.Core.Primitives.PdfStream>? a,
@@ -232,8 +238,10 @@ public static class PdfPageRedactionExtensions
     /// The selected run on each line is a word span, so the underline, box,
     /// strike-through or highlight sized to it goes, exactly as
     /// <c>RedactText</c> removes one sized to a matched term (#1753). Only that
-    /// run: other occurrences of the same text are not touched. Everything else,
-    /// the covering box and the width policy included, is the area redaction.
+    /// run: other occurrences of the same text are not touched. Under
+    /// <see cref="WidthPolicy.FixedMarker"/> each line gets <c>RedactText</c>'s
+    /// fixed-size marker, because the selection's own box is as wide as the
+    /// text was. Everything else is the area redaction.
     /// </summary>
     internal static RedactionReport RedactTextRunsWithReport(
         this PdfPage page,
@@ -275,9 +283,10 @@ public static class PdfPageRedactionExtensions
         // draws BEFORE the area is removed: removing a Type3 glyph stops the
         // page drawing its procedure while the font, and the text the
         // procedure draws, stay in the saved file.
-        _ = page.Letters;
+        var letters = page.Letters;
         var nestedTextCarriers = page.NestedTextCarriers;
         var lettersLeftBefore = page.Document.RedactionLedger.MarkedLettersLeft.Count;
+        var uncertainScansBefore = page.Document.RedactionLedger.UncertainScanPages.Count;
         var redaction = new PageAreaRedaction(page, GlyphArea.Of(list), list)
         {
             Strategy = options.Strategy,
@@ -292,6 +301,7 @@ public static class PdfPageRedactionExtensions
         var carriers = new System.Collections.Generic.List<CarrierResult>();
         carriers.AddRange(page.Document.RedactionLedger.MarkedLettersLeft.Skip(lettersLeftBefore)
             .Select(left => new CarrierResult("marked text", false, left)));
+        carriers.AddRange(page.Document.RedactionLedger.UncertainScanRows(uncertainScansBefore));
         // #2037: what this call's XFA pass did (decision 17's flatten, decision 5's removal), as
         // RedactText reports it; a library caller has no other way to learn of it.
         foreach (var xfaRow in page.Document.RedactionLedger.XfaRemovals.Skip(xfaRowsBefore))
@@ -306,10 +316,16 @@ public static class PdfPageRedactionExtensions
         // line into the area, so only FixedMarker still draws there.
         // With several areas on a line, a box follows the room kept for it.
         if (options.DrawBox && (options.FixedMarker || !options.CloseWidth))
-            RedactionMarkOverlay.AppendBlackRectangles(page,
-                list.Select((area, i) => redaction.MarkerShifts.TryGetValue(i, out var shift)
-                    ? RedactionBoxes.Shifted(area, shift.Dx, shift.Dy) : area).ToList(),
-                options.BoxColor);
+            RedactionMarkOverlay.AppendBlackRectangles(page, list.SelectMany((area, i) => BoxesFor(i, area)).ToList(), options.BoxColor);
+
+        IReadOnlyList<PdfRectangle> BoxesFor(int index, PdfRectangle area)
+        {
+            // A selection is exactly as wide as its text, which FixedMarker promises not to show.
+            if (options.FixedMarker && redaction.TextRunAreas.Contains(area)
+                && redaction.FixedMarkersOf(index, letters) is { Count: > 0 } markers)
+                return markers;
+            return [redaction.MarkerShifts.TryGetValue(index, out var shift) ? RedactionBoxes.Shifted(area, shift.Dx, shift.Dy) : area];
+        }
         // #1863, from the walk before the profile pass: not a form that pass freed (#1868).
         var reachable = page.UndecodableForms.Count == 0 ? null : page.Document.ComputeReachableObjects();
         carriers.AddRange(PdfDocumentRedactionExtensions.UndecodableFormResults(page.UndecodableForms
@@ -349,6 +365,9 @@ public static class PdfPageRedactionExtensions
         // #1905: a text selection's word-sized decorations (RedactTextRunsWithReport).
         if (imageCounts.DecorationsRemoved > 0)
             ledger.RecordDecorationsRemoved(imageCounts.DecorationsRemoved);
+        if (imageCounts.DrawingsRemoved > 0)
+            ledger.RecordDrawingsRemoved(imageCounts.DrawingsRemoved);
+        ledger.RecordDrawingRefusals(imageCounts.DrawingRefusals ?? []);
         // #2142: an image dropped whole is destruction beyond the area.
         if (imageCounts.RemovedWhole > 0)
             ledger.RecordImagesDroppedWhole(imageCounts.RemovedWhole);
@@ -403,6 +422,11 @@ public static class PdfPageRedactionExtensions
         return refused;
     }
 
+    /// <summary>The report row for the drawings an area redaction took out.</summary>
+    internal static RedactedFeatureRemoval DrawingRemovalRow(int count) => new(
+        "line, shape or shading under a redaction", count,
+        "removed, or cut at the edge of the area where it reached beyond it");
+
     /// <summary>
     /// The report an area redaction returns: no term, no per-page match
     /// counts, and the profile removals plus whatever the XFA/attachment
@@ -429,6 +453,9 @@ public static class PdfPageRedactionExtensions
                 $"{alternateText.Refused} alternate-text element(s) have no content link, so they could "
                 + "not be checked against the redacted content — review them by hand, or "
                 + "use the maximum profile to drop them"));
+        if (imageCounts.DrawingsRemoved > 0)
+            removals.Add(DrawingRemovalRow(imageCounts.DrawingsRemoved));
+        carriers.AddRange(imageCounts.DrawingRefusals ?? []);
 
         // #2656: after the profile pass, which frees what nothing draws any more.
         carriers.AddRange(RetainedOriginals.Report(document, imageCounts.TouchedOriginals));

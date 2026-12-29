@@ -891,6 +891,9 @@
   <data name="MarkAllForRedaction" xml:space="preserve">
     <value>Mark All for Redaction</value>
   </data>
+  <data name="ScanTextBesideItsPicture" xml:space="preserve">
+    <value>On page {0}, the searchable text doesn't lie where the scan shows it. Parts of a redacted word may still be visible, so look at the page before you share it.</value>
+  </data>
   <data name="MarkedCharactersStillOnPage_One" xml:space="preserve">
     <value>{0} marked character is still on page {1}</value>
   </data>

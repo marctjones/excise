@@ -891,6 +891,9 @@
   <data name="MarkAllForRedaction" xml:space="preserve">
     <value>Contrassegna tutto da oscurare</value>
   </data>
+  <data name="ScanTextBesideItsPicture" xml:space="preserve">
+    <value>A pagina {0} il testo ricercabile non si trova dove lo mostra la scansione. Parti di una parola oscurata potrebbero essere ancora visibili: controllare la pagina prima di condividerla.</value>
+  </data>
   <data name="MarkedCharactersStillOnPage_One" xml:space="preserve">
     <value>{0} carattere contrassegnato è ancora a pagina {1}</value>
   </data>

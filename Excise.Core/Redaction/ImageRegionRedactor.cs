@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Excise.Core.Document;
 using Excise.Core.Filters;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Redaction;
@@ -22,9 +25,10 @@ namespace Excise.Core.Redaction;
 /// or <c>/Mask</c> (a glyph-shaped alpha channel would show the term through a
 /// blacked base), an unknown colour space, a decode throw — also falls back.
 /// The caller drops the whole image whenever this returns false, so a wrong
-/// answer here can only OVER-redact, never leak.</para>
-/// <para>The blackout writes a uniform zero over the sample bytes (rounded
-/// OUTWARD to byte boundaries — fail secure). A uniform overwrite carries no
+/// answer here can only OVER-redact, never leak. The gate is
+/// <see cref="PictureSamples.Read"/>.</para>
+/// <para>The blackout writes a uniform zero over the samples (rounded
+/// OUTWARD to whole pixels — fail secure). A uniform overwrite carries no
 /// information regardless of colour space, so it is security-sufficient; the
 /// rendered colour of the patch is the drawn redaction box's job.</para>
 /// <para>The redacted image is written as a NEW XObject under a fresh name and
@@ -36,8 +40,8 @@ namespace Excise.Core.Redaction;
 internal static class ImageRegionRedactor
 {
     /// <summary>
-    /// Attempt to redact only the region of <paramref name="image"/> covered by
-    /// <paramref name="area"/>. On success adds a redacted clone to the page's
+    /// Attempt to redact only the regions of <paramref name="image"/> covered by
+    /// <paramref name="areas"/>. On success adds a redacted clone to the page's
     /// <c>/XObject</c> resources and returns its name in
     /// <paramref name="newName"/>. Returns false (caller must drop the whole
     /// <c>Do</c>) on any condition it does not fully handle.
@@ -45,118 +49,42 @@ internal static class ImageRegionRedactor
     public static bool TryRegionRedact(
         PdfPage page,
         PdfStream image,
-        double a, double b, double c, double d, double e, double f,
-        PdfRectangle area,
+        ContentTransform placed,
+        IReadOnlyList<PdfRectangle> areas,
         out string newName)
     {
         newName = string.Empty;
-
-        // Leak-vector guard: a mask/soft-mask can carry glyph shapes that would
-        // show the term through the blacked base. Region-editing the mask too is
-        // a follow-up; for now such an image drops wholesale.
-        if (image.GetOptional("SMask") != null || image.GetOptional("Mask") != null)
-            return false;
 
         // Degenerate-area backstop: a near-zero-height (or -width) area would
         // zero only a 1-sample strip, leaving the term readable — a LEAK dressed
         // as a fix. RedactText now passes the full glyph bbox for the image pass
         // (not the thin glyph-match centreline, #1195), so this should not fire
         // on that path; it protects any other caller that hands over a thin rect.
-        var guardArea = area.Normalize();
-        if (guardArea.Top - guardArea.Bottom < 1.0 || guardArea.Right - guardArea.Left < 1.0)
+        if (areas.Any(area => area.Normalize() is var a && (a.Height < 1.0 || a.Width < 1.0)))
             return false;
 
-        // Region-edit only filters whose decode→Flate re-encode is
-        // pixel-faithful. JBIG2's decoder normalizes its output to PDF 1-bit
-        // samples, so it uses the same lossless Flate re-embed path as CCITT.
-        // DCT/JPX do not Core-decode to samples at all (they fail the length
-        // gate below, but deny explicitly so the boundary is a decision, not
-        // an accident).
-        var filters = image.Filters;
-        if (filters.Count > 0
-            && filters[filters.Count - 1] is "DCTDecode" or "JPXDecode")
+        if (PictureSamples.Read(page, image) is not { } samples || !placed.TryInvert(out var toUnit))
             return false;
 
-        int width = image.ResolveInt(page.Document, "Width", 0);
-        int height = image.ResolveInt(page.Document, "Height", 0);
-        if (width <= 0 || height <= 0)
-            return false;
+        // #1493: READ the original's samples, never edit them. The zeroes go
+        // into a copy that only this page's new XObject owns. Zeroing the
+        // original in place (the behaviour before #1493) made every other
+        // page drawing the same image look redacted in the viewer while the
+        // saved file kept that page's unchanged encoded bytes, and leaked one
+        // page's blackout into another page's later redacted copy. Left
+        // pristine, the original stays ordinary decoder output: the viewer and
+        // the saved file agree on every page, and a #1492 release can drop and
+        // re-decode it safely. The pages still drawing it are reported by
+        // RedactText, not silently redacted (surface, don't guess).
+        var pixels = samples.CopyData();
+        var blanked = false;
+        foreach (var area in areas)
+            blanked |= Blank(pixels, samples, toUnit.TransformBounds(area.Normalize()));
+        if (!blanked)
+            return false; // no coverage: the caller drops the image
 
-        bool imageMask = image.ResolveBool(page.Document, "ImageMask");
-        int bpc = imageMask ? 1 : image.ResolveInt(page.Document, "BitsPerComponent", 0);
-        int components = imageMask ? 1 : ComponentCount(page, image);
-        if (bpc <= 0 || components <= 0)
-            return false;
-
-        long bytesPerRow = ((long)width * components * bpc + 7) / 8;
-        long expected = bytesPerRow * height;
-
-        byte[] pixels;
-        try
-        {
-            // #1493: READ the original's samples, never edit them. The zeroes go
-            // into a copy that only this page's new XObject owns. Zeroing the
-            // original in place (the behaviour before #1493) made every other
-            // page drawing the same image look redacted in the viewer while the
-            // saved file kept that page's unchanged encoded bytes, and leaked one
-            // page's blackout into another page's later redacted copy. Left
-            // pristine, the original stays ordinary decoder output: the viewer and
-            // the saved file agree on every page, and a #1492 release can drop and
-            // re-decode it safely. The pages still drawing it are reported by
-            // RedactText, not silently redacted (surface, don't guess).
-            var source = image.DecodedData;
-            // THE gate: a length match means DecodedData is pixels, not a codestream.
-            if (source.LongLength != expected)
-                return false;
-            pixels = (byte[])source.Clone();
-        }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-        {
-            return false; // undecodable → caller drops the whole Do
-        }
-
-        // Map the redaction rectangle into image sample space via the inverse of
-        // the unit-square→page CTM, rounding OUTWARD (fail secure).
-        double det = a * d - b * c;
-        if (Math.Abs(det) < 1e-9)
-            return false;
-
-        var an = area.Normalize();
-        double uMin = double.PositiveInfinity, uMax = double.NegativeInfinity;
-        double vMin = double.PositiveInfinity, vMax = double.NegativeInfinity;
-        foreach (var (px, py) in new[]
-                 {
-                     (an.Left, an.Bottom), (an.Right, an.Bottom),
-                     (an.Left, an.Top), (an.Right, an.Top),
-                 })
-        {
-            double u = (d * (px - e) - c * (py - f)) / det;
-            double v = (-b * (px - e) + a * (py - f)) / det;
-            uMin = Math.Min(uMin, u); uMax = Math.Max(uMax, u);
-            vMin = Math.Min(vMin, v); vMax = Math.Max(vMax, v);
-        }
-
-        // unit (u,v): u is left→right, v is bottom→top. Image row 0 is the TOP.
-        int x0 = (int)Math.Floor(Clamp01(uMin) * width);
-        int x1 = (int)Math.Ceiling(Clamp01(uMax) * width);
-        int y0 = (int)Math.Floor((1.0 - Clamp01(vMax)) * height);
-        int y1 = (int)Math.Ceiling((1.0 - Clamp01(vMin)) * height);
-        x0 = Math.Clamp(x0, 0, width); x1 = Math.Clamp(x1, 0, width);
-        y0 = Math.Clamp(y0, 0, height); y1 = Math.Clamp(y1, 0, height);
-        if (x0 >= x1 || y0 >= y1)
-            return false; // no coverage — nothing to do here (caller keeps image)
-
-        // Zero whole bytes spanning the column range (outward = fail secure).
-        long byteStart = (long)x0 * components * bpc / 8;
-        long byteEnd = ((long)x1 * components * bpc + 7) / 8;
-        byteEnd = Math.Min(byteEnd, bytesPerRow);
-        for (int y = y0; y < y1; y++)
-        {
-            long rowOffset = (long)y * bytesPerRow;
-            for (long i = rowOffset + byteStart; i < rowOffset + byteEnd; i++)
-                pixels[i] = 0;
-        }
-
+        int width = samples.Width, height = samples.Height, bpc = samples.BitsPerComponent;
+        var imageMask = image.ResolveBool(page.Document, "ImageMask");
         // Re-encode the edited samples as Flate and register a fresh XObject.
         var flate = BasicStreamFilters.EncodeFlate(pixels);
         var dict = new PdfDictionary();
@@ -192,28 +120,34 @@ internal static class ImageRegionRedactor
         return true;
     }
 
-    private static int ComponentCount(PdfPage page, PdfStream image)
+    /// <summary>
+    /// Zero the samples a box of the unit square covers, rounded outward to whole pixels (fail secure). Only the
+    /// covered pixels: at one bit each, a whole byte is up to seven more, enough to cut into the next word.
+    /// </summary>
+    private static bool Blank(byte[] pixels, PictureSamples samples, PdfRectangle unit)
     {
-        var csRef = image.GetOptional("ColorSpace");
-        if (csRef == null) return -1;
-        var cs = page.Document.Resolve(csRef);
-        var name = cs switch
+        // unit (u,v): u is left→right, v is bottom→top. Image row 0 is the TOP.
+        int x0 = (int)Math.Floor(Math.Clamp(unit.Left, 0, 1) * samples.Width);
+        int x1 = (int)Math.Ceiling(Math.Clamp(unit.Right, 0, 1) * samples.Width);
+        int y0 = (int)Math.Floor((1.0 - Math.Clamp(unit.Top, 0, 1)) * samples.Height);
+        int y1 = (int)Math.Ceiling((1.0 - Math.Clamp(unit.Bottom, 0, 1)) * samples.Height);
+        if (x0 >= x1 || y0 >= y1)
+            return false;
+
+        var bitsPerPixel = (long)samples.Components * samples.BitsPerComponent;
+        long bitStart = x0 * bitsPerPixel, bitEnd = x1 * bitsPerPixel;
+        long firstByte = bitStart >> 3, lastByte = (bitEnd - 1) >> 3;
+        var keepBefore = (byte)~(0xFF >> (int)(bitStart & 7));
+        var keepAfter = (byte)(0xFF >> (int)(((bitEnd - 1) & 7) + 1));
+        for (long y = y0; y < y1; y++)
         {
-            PdfName n => n.Value,
-            PdfArray arr when arr.Count > 0 && arr[0] is PdfName n => n.Value,
-            _ => null,
-        };
-        return name switch
-        {
-            "DeviceGray" or "CalGray" or "G" => 1,
-            "DeviceRGB" or "CalRGB" or "RGB" or "Lab" => 3,
-            "DeviceCMYK" or "CMYK" => 4,
-            "Indexed" or "I" => 1,
-            // ICCBased / Separation / DeviceN / Pattern and anything unknown:
-            // do not guess. A wrong count fails the length gate anyway, but
-            // returning -1 is the explicit fail-secure answer.
-            _ => -1,
-        };
+            var row = y * samples.BytesPerRow;
+            byte first = pixels[row + firstByte], last = pixels[row + lastByte];
+            Array.Clear(pixels, checked((int)(row + firstByte)), (int)(lastByte - firstByte + 1));
+            pixels[row + firstByte] |= (byte)(first & keepBefore);
+            pixels[row + lastByte] |= (byte)(last & keepAfter);
+        }
+        return true;
     }
 
     private static void CopyIfPresent(PdfStream src, PdfDictionary dst, string key)
@@ -231,6 +165,4 @@ internal static class ImageRegionRedactor
                 return candidate;
         }
     }
-
-    private static double Clamp01(double v) => v < 0 ? 0 : v > 1 ? 1 : v;
 }

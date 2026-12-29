@@ -26,12 +26,20 @@ internal static class RedactedCopyLedgerWarnings
         foreach (var note in document.RedactionLedger.WidthNotes)
             work.Warnings.Add($"{RedactionNoteSummary.WidthNotePrefix}{note}.");
 
+        // A word of a scan whose ink could not be told apart from what is around it.
+        foreach (var row in document.RedactionLedger.UncertainScanRows())
+            work.Warnings.Add(row.RefusedReason!);
+
         // #2045: an annotation a redaction removed that the object graph still reaches.
         foreach (var row in document.RedactionLedger.AnnotationCutRefusals)
             work.Warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");
 
         // #2066: a font the area redaction could not take the removed characters out of.
         foreach (var row in document.RedactionLedger.FontScrubRefusals)
+            work.Warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");
+
+        // A pattern, mesh or mask under a marked area that also paints outside it.
+        foreach (var row in document.RedactionLedger.DrawingRefusals)
             work.Warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");
 
         // #2656: the original of a redacted picture, form or XFA packet that something else still uses.

@@ -891,6 +891,9 @@
   <data name="MarkAllForRedaction" xml:space="preserve">
     <value>Marcar todo para censurar</value>
   </data>
+  <data name="ScanTextBesideItsPicture" xml:space="preserve">
+    <value>En la página {0}, el texto que se puede buscar no está donde lo muestra el escaneo. Puede que aún se vean partes de una palabra censurada; revise la página antes de compartirla.</value>
+  </data>
   <data name="MarkedCharactersStillOnPage_One" xml:space="preserve">
     <value>{0} carácter marcado sigue en la página {1}</value>
   </data>

@@ -173,6 +173,10 @@ the run can tell that it was redacted: name the words to look for with `--dictio
 one that fits a mark and stands in the metadata sets **3**. So does a link under a mark.
 Read the list, or `report.certain` in the JSON output, when metadata matters to you.
 
+**White boxes.** Text under a white or nearly white box is found like text under a black one, when the
+box is about as large as the text and nothing was written on it since. White backgrounds, table cells
+and corrected lines aren't reported. `excise audit` uses the same rule.
+
 A **3** doesn't prove a failed redaction. Text that the page doesn't show, such as the
 description of a picture, sets it as well, also in files that nobody redacted (#1669).
 

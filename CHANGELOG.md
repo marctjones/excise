@@ -53,11 +53,15 @@ semantic versioning.
   - **Scripts** that a program using the library keeps go whole.
   - For programs that use the library, `CarrierScrubPolicy.Default` now sets `RemoveWhole` for link addresses, internal names and scripts. `CarrierScrubPolicy.Uniform(CarrierScrubMode.Strip)` gives the old behavior, except for field names. `CarrierScrubResult.RemovedWhole` lists the places.
   - Sentences, such as bookmark titles, image descriptions, tooltips and comments, still lose only the word.
+- **Redacting a word on a scanned page goes by the picture as well as by the searchable text.** When the two don't match well, the report asks you to look at that page.
 - **PNG, BMP and GIF pictures are read by Excise's own code** (#2974) instead of Skia's, and look the same.
 - **Pictures copied to the clipboard are ready faster** (#2974), because Excise writes PNG files itself.
 
 ### Fixed
 
+- **Text under a white box is found.** `excise unredact` and `excise audit` took every white box for a background. A white box of about the text's size, with nothing written on it since, now counts like a black one (#3010).
+- **Area redaction also removes drawings**: lines, shapes, letters drawn as shapes, and shadings. What reaches beyond the area is cut at its edge, and backgrounds and frames around it stay. Redacting a word does the same with letters drawn as shapes in its place. The report counts them, and names patterns and masks that can't be cut.
+- **The Maximum profile marks a selected word like one found by search**: with a box of a fixed size, one on each line of a longer selection. An area you draw keeps its own box.
 - **A script of a dynamic XFA form that fails leaves nothing behind** (#2973). Colors, borders and messages it had set, which Excise keeps for scripts but doesn't show, could still be read by the form's next script.
 - **A highlight on a turned page stays on its line** (#2968). On text that runs up or down in the page's own space, as in many landscape scans, its rounded ends were a fifth as long as the line and covered the lines beside it. Highlights, underlines and strikeouts on a turned page whose text can't be read now follow the page as it shows.
 - **Notes stay upright when Rackmac turns a page.** The page program turned their signs with the page.
