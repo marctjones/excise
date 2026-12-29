@@ -83,7 +83,7 @@ public class PdfAnnotationAuthoringTests
         using (var doc = PdfDocument.CreateNew())
         {
             doc.Pages.AddBlank();
-            doc.AddTextAnnotation(1, new PdfRectangle(72, 700, 108, 736), "note", withPopup: withPopup);
+            doc.AddTextAnnotation(1, new PdfRectangle(72, 700, 108, 736), "note", popupRect: withPopup ? new PdfRectangle(72, 700, 108, 736) : null);
             saved = doc.SaveToBytes();
         }
 
@@ -1194,7 +1194,7 @@ public class PdfAnnotationAuthoringTests
 
         var note = doc.AddTextAnnotation(
             1, new PdfRectangle(72, 700, 89, 717), "Needs review",
-            open: true, withPopup: true);
+            open: true, popupRect: new PdfRectangle(72, 700, 89, 717));
 
         // The popup is a SEPARATE /Annots entry, not folded into the note.
         var annots = doc.GetPage(1).GetAnnotations();
@@ -1237,7 +1237,7 @@ public class PdfAnnotationAuthoringTests
         doc.Pages.AddBlank();
         var note = doc.AddTextAnnotation(
             1, new PdfRectangle(72, 700, 89, 717), "first draft",
-            open: false, withPopup: true);
+            open: false, popupRect: new PdfRectangle(72, 700, 89, 717));
 
         var updated = doc.UpdateTextAnnotation(1, note, "second draft", open: true);
 
@@ -1256,7 +1256,7 @@ public class PdfAnnotationAuthoringTests
         doc.Pages.AddBlank();
         var note = doc.AddTextAnnotation(
             1, new PdfRectangle(72, 700, 89, 717), "first draft",
-            open: true, withPopup: true);
+            open: true, popupRect: new PdfRectangle(72, 700, 89, 717));
 
         var updated = doc.UpdateTextAnnotation(1, note, "second draft");
 
@@ -1269,7 +1269,7 @@ public class PdfAnnotationAuthoringTests
     {
         using var doc = PdfDocument.CreateNew();
         doc.Pages.AddBlank();
-        var note = doc.AddTextAnnotation(1, new PdfRectangle(0, 0, 17, 17), "x", withPopup: true);
+        var note = doc.AddTextAnnotation(1, new PdfRectangle(0, 0, 17, 17), "x", popupRect: new PdfRectangle(0, 0, 17, 17));
         var highlight = doc.AddHighlightAnnotation(1, new PdfRectangle(20, 20, 60, 40), "hl");
 
         var blank = () => doc.UpdateTextAnnotation(1, note, "   ");
@@ -1289,7 +1289,7 @@ public class PdfAnnotationAuthoringTests
         doc.Pages.AddBlank();
         var note = doc.AddTextAnnotation(
             1, new PdfRectangle(72, 600, 272, 750), "moved note",
-            open: true, withPopup: true);
+            open: true, popupRect: new PdfRectangle(72, 600, 272, 750));
         var popupRectBefore = doc.GetPage(1).GetAnnotations()
             .Single(a => a.Subtype == PdfAnnotationSubtype.Popup).Rect;
 
@@ -1310,7 +1310,7 @@ public class PdfAnnotationAuthoringTests
     {
         using var doc = PdfDocument.CreateNew();
         doc.Pages.AddBlank();
-        var note = doc.AddTextAnnotation(1, new PdfRectangle(0, 0, 17, 17), "x", withPopup: true);
+        var note = doc.AddTextAnnotation(1, new PdfRectangle(0, 0, 17, 17), "x", popupRect: new PdfRectangle(0, 0, 17, 17));
         var highlight = doc.AddHighlightAnnotation(1, new PdfRectangle(20, 20, 60, 40), "hl");
 
         var degenerate = () => doc.MoveTextAnnotation(1, note, new PdfRectangle(10, 10, 10, 10));
@@ -1323,7 +1323,7 @@ public class PdfAnnotationAuthoringTests
     [Fact]
     public void StickyNote_PlaceMoveThenEdit_SurvivesSaveAndReload()
     {
-        // The round trip drag-to-move depends on: place (withPopup), move it
+        // The round trip drag-to-move depends on: place (with a popup), move it
         // (#1794), edit the text once more, then persist. A reader that only
         // looked at the FILE must see the final /Rect, text and /Open state.
         byte[] saved;
@@ -1332,7 +1332,7 @@ public class PdfAnnotationAuthoringTests
             doc.Pages.AddBlank();
             var note = doc.AddTextAnnotation(
                 1, new PdfRectangle(200, 500, 400, 650), "Review note",
-                open: true, withPopup: true);
+                open: true, popupRect: new PdfRectangle(200, 500, 400, 650));
 
             var moved = doc.MoveTextAnnotation(1, note, new PdfRectangle(250, 450, 450, 600));
             doc.UpdateTextAnnotation(1, moved, "Please check the totals on page 3", open: true);
@@ -1351,7 +1351,7 @@ public class PdfAnnotationAuthoringTests
     [Fact]
     public void StickyNote_PlaceThenEdit_SurvivesSaveAndReload()
     {
-        // The round trip the interactive popup depends on: place (withPopup,
+        // The round trip the interactive popup depends on: place (with a popup,
         // Open initially true while the popup is showing), edit the text once
         // more, then persist. A reader that only looked at the FILE — no
         // knowledge of how excise got there — must see the final text and
@@ -1362,7 +1362,7 @@ public class PdfAnnotationAuthoringTests
             doc.Pages.AddBlank();
             var note = doc.AddTextAnnotation(
                 1, new PdfRectangle(200, 500, 217, 517), "Review note",
-                open: true, withPopup: true);
+                open: true, popupRect: new PdfRectangle(200, 500, 217, 517));
 
             doc.UpdateTextAnnotation(1, note, "Please check the totals on page 3", open: true);
             saved = doc.SaveToBytes();
@@ -1392,7 +1392,7 @@ public class PdfAnnotationAuthoringTests
         doc.Pages.AddBlank();
         var keep = doc.AddTextAnnotation(1, new PdfRectangle(0, 0, 17, 17), "keep");
         var remove = doc.AddTextAnnotation(
-            1, new PdfRectangle(30, 30, 47, 47), "remove", withPopup: true);
+            1, new PdfRectangle(30, 30, 47, 47), "remove", popupRect: new PdfRectangle(30, 30, 47, 47));
 
         doc.GetPage(1).GetAnnotations().Should().HaveCount(3);
 

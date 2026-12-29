@@ -36,23 +36,12 @@ public static class PdfAnnotationAuthoring
     /// <summary>
     /// Add a sticky-note Text annotation to a page.
     /// </summary>
-    /// <param name="withPopup">
-    /// Also author a linked <c>/Popup</c> annotation (§12.5.6.14) — the actual
-    /// pop-up comment WINDOW a note's icon opens in every interactive viewer,
-    /// as opposed to the icon itself. Defaults to false so every existing
-    /// caller (including <c>Excise.Core/Redaction/Recovery/RestoredCopyBuilder</c>,
-    /// which must not gain a second unexpected <c>/Annots</c> entry) is
-    /// byte-for-byte unaffected; the interactive sticky-note workflow in
-    /// <c>Excise.App</c> is the one caller that opts in. Without it, a note
-    /// authored here is UI-only in every OTHER reader — Acrobat, Preview and
-    /// the rest all render a /Text annotation's icon fine, but its "comment"
-    /// is only readable as a real pop-up when /Popup exists (#TODO issue).
-    /// </param>
     /// <param name="popupRect">
-    /// The linked <c>/Popup</c>'s own <c>/Rect</c> (§12.5.6.14, ignored unless
-    /// <paramref name="withPopup"/> is true) — independent of <paramref name="rect"/>
-    /// by spec design (#1797). Defaults to <paramref name="rect"/> itself, i.e.
-    /// the popup starts exactly where the note's anchor is.
+    /// Also author a linked <c>/Popup</c> annotation (§12.5.6.14) with this
+    /// <c>/Rect</c>: the comment WINDOW a note's icon opens in every interactive
+    /// viewer. It is independent of <paramref name="rect"/> by spec design
+    /// (#1797). Null authors the note alone, whose comment other readers may
+    /// then show only as an icon.
     /// </param>
     public static PdfAnnotation AddTextAnnotation(
         this PdfDocument document,
@@ -62,13 +51,12 @@ public static class PdfAnnotationAuthoring
         string? author = null,
         bool open = false,
         string iconName = "Note",
-        bool withPopup = false,
         PdfRectangle? popupRect = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ValidateRect(rect);
-        if (withPopup && popupRect is { } explicitPopupRect)
-            ValidateRect(explicitPopupRect);
+        if (popupRect is { } givenPopupRect)
+            ValidateRect(givenPopupRect);
 
         if (string.IsNullOrWhiteSpace(contents))
             throw new ArgumentException("Annotation contents must not be empty.", nameof(contents));
@@ -95,9 +83,8 @@ public static class PdfAnnotationAuthoring
         ap["N"] = document.AddIndirectObject(PdfAnnotationAppearances.BuildTextIconAppearanceStream(normalized));
         annot["AP"] = ap;
 
-        return withPopup
-            ? AttachTextAnnotationWithPopup(
-                document, pageNumber, annot, open, (popupRect ?? rect).Normalize())
+        return popupRect is { } card
+            ? AttachTextAnnotationWithPopup(document, pageNumber, annot, open, card.Normalize())
             : AttachAnnotation(document, pageNumber, annot);
     }
 
@@ -230,40 +217,24 @@ public static class PdfAnnotationAuthoring
 
     /// <summary>
     /// Give a note's card the rectangle <paramref name="popupRect"/>, creating its <c>/Popup</c>
-    /// (§12.5.6.14) when another program saved the note without one (#1647). Null takes the
-    /// <c>/Popup</c> away again, which undoes creating it.
+    /// (§12.5.6.14) when another program saved the note without one (#1647).
+    /// <see cref="RemoveTextAnnotationPopup"/> undoes creating it.
     /// </summary>
-    internal static void SetTextAnnotationPopupRect(
+    internal static void PlaceTextAnnotationPopup(
         this PdfDocument document,
         int pageNumber,
         PdfAnnotation existing,
-        PdfRectangle? popupRect)
+        PdfRectangle popupRect)
     {
         var raw = existing.RawDictionary;
-        var linked = raw.ResolveDictionary(document, "Popup") is not null;
-        if (popupRect is { } rect && linked)
+        if (raw.ResolveDictionary(document, "Popup") is not null)
         {
-            document.MoveTextAnnotationPopup(existing, rect);
+            document.MoveTextAnnotationPopup(existing, popupRect);
             return;
         }
 
         var annots = GetOrCreateAnnotsArray(document, document.GetPage(pageNumber).Dictionary);
-        if (popupRect is not { } newRect)
-        {
-            if (linked)
-            {
-                var popup = document.Resolve(raw.GetOptional("Popup")!);
-                for (var i = annots.Count - 1; i >= 0; i--)
-                {
-                    if (ReferenceEquals(document.Resolve(annots[i]), popup))
-                        annots.RemoveAt(i);
-                }
-                raw.Remove("Popup");
-            }
-            return;
-        }
-
-        var normalized = newRect.Normalize();
+        var normalized = popupRect.Normalize();
         ValidateRect(normalized);
         for (var i = 0; i < annots.Count; i++)
         {
@@ -275,6 +246,22 @@ public static class PdfAnnotationAuthoring
             annots.Add(AddPopup(document, raw, annots[i], normalized, open: false, document.GetPageReference(pageNumber)));
             return;
         }
+    }
+
+    /// <summary>Take a note's <c>/Popup</c> away, when it has one. The note itself stays.</summary>
+    internal static void RemoveTextAnnotationPopup(this PdfDocument document, int pageNumber, PdfAnnotation existing)
+    {
+        var raw = existing.RawDictionary;
+        if (raw.ResolveDictionary(document, "Popup") is not { } popup)
+            return;
+
+        var annots = GetOrCreateAnnotsArray(document, document.GetPage(pageNumber).Dictionary);
+        for (var i = annots.Count - 1; i >= 0; i--)
+        {
+            if (ReferenceEquals(document.Resolve(annots[i]), popup))
+                annots.RemoveAt(i);
+        }
+        raw.Remove("Popup");
     }
 
     /// <summary>
@@ -1384,7 +1371,7 @@ public static class PdfAnnotationAuthoring
             return false;
 
         // A /Text annotation's linked /Popup (§12.5.6.14, AddTextAnnotation's
-        // withPopup:true) is a SEPARATE /Annots entry. Removing only the note
+        // popupRect) is a SEPARATE /Annots entry. Removing only the note
         // would leave an orphaned Popup with a dangling /Parent — collect both
         // dictionaries up front so undoing a placed sticky note removes it
         // whole, not half of it.

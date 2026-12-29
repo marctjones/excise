@@ -129,7 +129,7 @@ public class FormsDataTests
         document.Pages.AddBlank();
         document.Pages.AddBlank();
         var note = document.AddTextAnnotation(1, new(50, 700, 70, 720), "First\rSecond — “line”", "Ada",
-            withPopup: true, popupRect: new(300, 600, 480, 700));
+            popupRect: new(300, 600, 480, 700));
         document.AddReply(1, note, "Agreed", "Bo");
         document.SetReviewState(1, note, PdfReviewState.Accepted, "Bo");
         document.AddHighlightAnnotation(1, [new(50, 500, 200, 512), new(50, 480, 120, 492)], "both lines");

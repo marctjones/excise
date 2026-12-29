@@ -519,8 +519,10 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
     {
         if (text is { } edit)
             _annotationWorkflow.UpdateTextNote(pageNumber, rect, edit.Contents, edit.Open);
-        if (resized)
-            _annotationWorkflow.SetTextNoteCard(pageNumber, rect, card);
+        if (resized && card is { } size)
+            _annotationWorkflow.SetTextNoteCard(pageNumber, rect, size);
+        else if (resized)
+            _annotationWorkflow.RemoveTextNoteCard(pageNumber, rect);
         _host.AdjustAnnotationBookkeeping(dirtyDelta);
         await _host.RefreshAfterDocumentMutationAsync();
     }

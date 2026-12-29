@@ -99,7 +99,7 @@ public class ContinuousSearchAndNoteOverFieldTests
             doc.Pages.AddBlank();
             doc.AddTextField(1, new PdfRectangle(72, 600, 300, 624), "line1");
             // After the widget in /Annots, so it is drawn over the field.
-            doc.AddTextAnnotation(1, noteRect, "Read me", withPopup: true);
+            doc.AddTextAnnotation(1, noteRect, "Read me", popupRect: noteRect);
             doc.Save(path);
         }
 

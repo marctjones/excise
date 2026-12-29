@@ -77,7 +77,7 @@ public class AnnotationGalleryTests
 
         Label(p1, "Sticky note (Text + linked Popup)", Row(4));
         doc.AddTextAnnotation(1, new PdfRectangle(72 + Width(Sentence) + 12, Row(4) - 2, 72 + Width(Sentence) + 32, Row(4) + 16),
-            "A sticky note with its popup", "gallery", open: true, withPopup: true);
+            "A sticky note with its popup", "gallery", open: true, popupRect: new PdfRectangle(72 + Width(Sentence) + 12, Row(4) - 2, 72 + Width(Sentence) + 32, Row(4) + 16));
         kinds.Add("Text");
 
         Label(p1, "Free text", Row(5));
