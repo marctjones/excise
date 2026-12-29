@@ -62,8 +62,11 @@ public interface IPdfJpegCodec
 /// </summary>
 public sealed record PdfOptimizationOptions
 {
-    /// <summary>The preset these options were derived from.</summary>
-    public PdfOptimizationPreset Preset { get; init; } = PdfOptimizationPreset.Lossless;
+    /// <summary>
+    /// The preset these options started from. Only <see cref="ForPreset"/> sets it, because the name alone
+    /// would change nothing.
+    /// </summary>
+    public PdfOptimizationPreset Preset { get; private init; } = PdfOptimizationPreset.Lossless;
 
     /// <summary>
     /// Re-encode uncompressed and weakly encoded streams (ASCIIHex, ASCII85,
@@ -91,9 +94,15 @@ public sealed record PdfOptimizationOptions
 
     /// <summary>
     /// Resolution images are downsampled to, in pixels per inch at their
-    /// largest placed size. Null disables the image pass.
+    /// largest placed size, at least 1. Null disables the image pass.
     /// </summary>
-    public int? TargetImageDpi { get; init; }
+    public int? TargetImageDpi
+    {
+        get;
+        init => field = value is < 1
+            ? throw new ArgumentOutOfRangeException(nameof(value), value, "The target is at least 1 pixel per inch; null leaves images alone.")
+            : value;
+    }
 
     /// <summary>
     /// Only images above this effective resolution are downsampled (1.25× the
@@ -103,7 +112,13 @@ public sealed record PdfOptimizationOptions
     public int ImageDpiThreshold { get; init; }
 
     /// <summary>JPEG quality (1–100) for images the image pass re-encodes.</summary>
-    public int JpegQuality { get; init; } = 75;
+    public int JpegQuality
+    {
+        get;
+        init => field = value is < 1 or > 100
+            ? throw new ArgumentOutOfRangeException(nameof(value), value, "JPEG quality is 1 to 100.")
+            : value;
+    } = 75;
 
     /// <summary>
     /// The JPEG codec. Without one the image pass still downsamples

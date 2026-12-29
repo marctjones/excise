@@ -2514,7 +2514,7 @@ namespace Excise.Core.Writing
         public int ImageDpiThreshold { get; init; }
         public Excise.Core.Writing.IPdfJpegCodec? JpegCodec { get; init; }
         public int JpegQuality { get; init; }
-        public Excise.Core.Writing.PdfOptimizationPreset Preset { get; init; }
+        public Excise.Core.Writing.PdfOptimizationPreset Preset { get; }
         public bool RecompressStreams { get; init; }
         public bool RemovePrivateApplicationData { get; init; }
         public bool RemoveThumbnails { get; init; }

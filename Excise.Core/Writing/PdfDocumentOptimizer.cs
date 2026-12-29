@@ -118,7 +118,7 @@ public static class PdfDocumentOptimizer
         }
 
         var skipped = new Dictionary<string, int>(StringComparer.Ordinal);
-        var downsampled = options.TargetImageDpi is { } targetDpi and > 0
+        var downsampled = options.TargetImageDpi is { } targetDpi
             ? DownsampleImages(document, graph, options, targetDpi, skipped, cancellationToken)
             : 0;
 
@@ -431,12 +431,11 @@ public static class PdfDocumentOptimizer
             return "image data could not be decoded";
 
         var resized = ImageResampler.AreaAverage(samples, width, height, components, newWidth, newHeight);
-        var quality = Math.Clamp(options.JpegQuality, 1, 100);
 
         byte[] encoded;
         byte[] decoded;
         string filter;
-        var jpeg = options.JpegCodec?.Encode(resized, newWidth, newHeight, components, quality);
+        var jpeg = options.JpegCodec?.Encode(resized, newWidth, newHeight, components, options.JpegQuality);
         if (isJpeg && jpeg == null)
             return "JPEG encoding failed";
 
