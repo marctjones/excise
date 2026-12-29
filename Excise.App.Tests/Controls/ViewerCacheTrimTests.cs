@@ -339,6 +339,9 @@ public class ViewerCacheTrimTests
             // this very band, and recomposing the same band changes nothing.
             // The renders that rebuild the tiles may also have started before
             // the scroll-back, so they are counted from the trim.
+            // By way of page 3: a picture that reaches one row further down than the straddling band would stay.
+            scroll.Offset = new Vector(0, slots[2].TopDip);
+            await ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(window, viewer, items, pageNumber: 3);
             scroll.Offset = new Vector(0, straddle);
             var rebuilt = await ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(
                 window, viewer, items, pageNumber: 2);

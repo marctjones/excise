@@ -862,6 +862,11 @@ internal sealed class ContinuousViewPipeline
             && slot.CompositeMissingCells == missing)
             return;
 
+        // A tool's bar takes a strip of the view and gives it back: the picture shown still holds all of the
+        // band, and at most a row and a column more.
+        if (SlotCompositeIsCurrent(slot, dpi) && !slot.CompositeIsPartial && CompositeHolds(slot, bandX, bandY, bandW, bandH))
+            return;
+
         // #2517: render-ahead may already have composed this band while idle.
         var composite = _view.TakePreComposedBand(band) ?? ContinuousBandCompose.ComposeBand(band);
         if (composite == null) return;
@@ -902,6 +907,11 @@ internal sealed class ContinuousViewPipeline
         }
     }
 
+    private static bool CompositeHolds(PdfPageSlot slot, double x, double y, double width, double height) =>
+        slot.TileDisplayX < x + 0.5 && slot.TileDisplayX + slot.TileDisplayWidth > x + width - 0.5
+        && slot.TileDisplayY < y + 0.5 && slot.TileDisplayY + slot.TileDisplayHeight > y + height - 0.5
+        && slot.TileDisplayWidth < width + ContinuousTileQuantumDip + 0.5
+        && slot.TileDisplayHeight < height + ContinuousTileQuantumDip + 0.5;
 
     /// <summary>
     /// Whether <paramref name="slot"/> shows a composite rendered at

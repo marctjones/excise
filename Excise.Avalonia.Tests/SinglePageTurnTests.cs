@@ -216,6 +216,25 @@ public class SinglePageTurnTests
         viewer.ContinuousPart.ShownAlone!.PageNumber.Should().Be(2);
     });
 
+    [Fact]
+    public Task ABarThatTakesAStripOfTheView_KeepsThePicture() => OnShownPage((window, viewer) =>
+    {
+        var page = viewer.ContinuousPart.ShownAlone!;
+        var picture = page.Bitmap;
+        var height = page.TileDisplayHeight;
+
+        window.Height = 500;
+        Pump(window, 5);
+        page.Bitmap.Should().BeSameAs(picture, "it holds all that shows");
+        window.Height = 600;
+        Pump(window, 5);
+        page.Bitmap.Should().BeSameAs(picture);
+
+        window.Height = 200;
+        Pump(window, 5);
+        page.TileDisplayHeight.Should().BeLessThan(height, "a picture far larger than the view isn't kept");
+    });
+
     private static Task OnShownPage(Action<Window, PdfViewerControl> test) =>
         HeadlessSessionGuard.Session().Dispatch(() =>
         {

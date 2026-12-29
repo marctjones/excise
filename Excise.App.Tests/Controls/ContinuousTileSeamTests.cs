@@ -43,7 +43,7 @@ public class ContinuousTileSeamTests
             await ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(window, viewer, items, 1);
             var slot = items.ItemsSource!.Cast<PdfPageSlot>().Single();
             var apart = every / 72 * 96;
-            var pixelsApart = apart * Math.Min(zoom, 2.5);
+            var pixelsApart = apart * zoom;
             for (var top = 0; top <= height / 72 * 96 * zoom; top += 150)
             {
                 viewer.ContinuousPart.ContinuousScrollViewer!.Offset = new Vector(0, top);
