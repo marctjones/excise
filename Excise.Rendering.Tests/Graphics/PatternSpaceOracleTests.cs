@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Excise.ReferenceTools;
+using Excise.Rendering.Tests.Differential;
 using SkiaSharp;
 using Xunit;
 using static Excise.Rendering.Tests.Graphics.PatternSpaceFixtures;
@@ -7,8 +7,8 @@ using static Excise.Rendering.Tests.Graphics.PatternSpaceFixtures;
 namespace Excise.Rendering.Tests.Graphics;
 
 /// <summary>
-/// #2247 — <see cref="PatternSpaceFixtures"/> against MuPDF and Ghostscript,
-/// which must agree with each other before their answer is the target.
+/// #2247 — <see cref="PatternSpaceFixtures"/> against MuPDF, Ghostscript and Poppler,
+/// two of which must agree with each other before their answer is the target.
 /// Before the fix every fixture but <c>page-under-cm</c> drew the extended end
 /// colour across the page (or the tiling cells 10x too large).
 /// </summary>
@@ -27,36 +27,24 @@ public sealed class PatternSpaceOracleTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Fixtures))]
-    public void MatchesMuPdfAndGhostscript(string fixture)
+    public void MatchesTheReferenceRenderers(string fixture)
     {
-        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
-
         var bytes = Build(fixture);
         var path = Path.Combine(Path.GetTempPath(), $"excise-2247-{Guid.NewGuid():N}.pdf");
         File.WriteAllBytes(path, bytes);
         _temp.Add(path);
 
-        using var mutool = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
-        using var gs = GhostscriptReferenceRenderer.RenderPage(path, 1, Dpi);
+        using var references = AgreeingRenderers.Render(path, Dpi);
         using var excise = RenderWithExcise(bytes);
-        mutool.Should().NotBeNull();
-        gs.Should().NotBeNull();
 
         foreach (var at in Points(fixture))
         {
-            var m = mutool!.GetPixel(at.X, at.Y);
-            var g = gs!.GetPixel(at.X, at.Y);
-            Distance(m, g).Should().BeLessThanOrEqualTo(Tolerance,
-                $"{fixture} at {at}: MuPDF {m} and Ghostscript {g} must agree before they are the target");
+            var (target, readings) = references.ColourAt(at.X, at.Y, Tolerance);
             var e = excise.GetPixel(at.X, at.Y);
-            Distance(e, m).Should().BeLessThanOrEqualTo(Tolerance,
-                $"{fixture} at {at}: excise {e}, MuPDF {m}, Ghostscript {g} (#2247)");
+            AgreeingRenderers.Distance(e, target).Should().BeLessThanOrEqualTo(Tolerance,
+                $"{fixture} at {at}: excise {e}, {readings} (#2247)");
         }
     }
-
-    private static int Distance(SKColor a, SKColor b)
-        => Math.Max(Math.Abs(a.Red - b.Red), Math.Max(Math.Abs(a.Green - b.Green), Math.Abs(a.Blue - b.Blue)));
 
     public void Dispose()
     {
