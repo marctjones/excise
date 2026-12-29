@@ -86,16 +86,17 @@ internal sealed class ActionCheck(
     private void Bookmarks(PdfDictionary? outlines)
     {
         var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-        var pending = new Stack<PdfObject>();
+        var pending = new Stack<(PdfDictionary From, string Key)>();
         PushNext(outlines, "First");
-        while (pending.TryPop(out var entry))
+        while (pending.TryPop(out var link))
         {
-            if (document.Resolve(entry) is not PdfDictionary bookmark)
+            var (from, key) = link;
+            if (document.Resolve(from.GetOptional(key) ?? PdfNull.Instance) is not PdfDictionary bookmark)
                 continue;
             // A bookmark has one place, so coming back to one is a circle.
             if (!seen.Add(bookmark))
             {
-                findings.Add(SafetyFindingKind.BookmarkLoop);
+                findings.Add(SafetyFindingKind.BookmarkLoop, remove: () => from.Remove(key));
                 continue;
             }
             Follow(bookmark.GetOptional("A"), byItself: false, page: null);
@@ -105,18 +106,22 @@ internal sealed class ActionCheck(
 
         void PushNext(PdfDictionary? from, string key)
         {
-            if (from?.GetOptional(key) is { } next)
-                pending.Push(next);
+            if (from?.GetOptional(key) != null)
+                pending.Push((from, key));
         }
     }
 
-    private void Follow(PdfObject? entry, bool byItself, int? page)
+    /// <param name="entry">The action.</param>
+    /// <param name="byItself">It runs without a click.</param>
+    /// <param name="page">The page it is on.</param>
+    /// <param name="before">The action that starts this one; null for the first.</param>
+    private void Follow(PdfObject? entry, bool byItself, int? page, PdfDictionary? before = null)
     {
         if (document.Resolve(entry ?? PdfNull.Instance) is not PdfDictionary action)
             return;
         if (_chain.Contains(action))
         {
-            findings.Add(SafetyFindingKind.ActionLoop, page: page);
+            findings.Add(SafetyFindingKind.ActionLoop, page: page, remove: () => before?.Remove("Next"));
             return;
         }
         if (_chain.Count >= MaxChain || !_checked.Add((action, byItself)))
@@ -128,10 +133,22 @@ internal sealed class ActionCheck(
         _chain.Add(action);
         if (document.Resolve(next) is PdfArray several)
             foreach (var one in several)
-                Follow(one, byItself, page);
+                Follow(one, byItself, page, action);
         else
-            Follow(next, byItself, page);
+            Follow(next, byItself, page, action);
         _chain.Remove(action);
+    }
+
+    /// <summary>
+    /// Makes <paramref name="action"/> do nothing. It stays where it is, because several places can share one and
+    /// others can follow it: switching no layers is an action every reader knows (12.6.4.13).
+    /// </summary>
+    private static void Disarm(PdfDictionary action)
+    {
+        foreach (var key in action.Keys.Select(k => k.Value).Where(k => k is not ("Type" or "Next")).ToList())
+            action.Remove(key);
+        action.SetName("S", "SetOCGState");
+        action["State"] = new PdfArray();
     }
 
     private void Check(PdfDictionary action, bool byItself, int? page)
@@ -142,23 +159,23 @@ internal sealed class ActionCheck(
                 Launch(action, byItself, page);
                 break;
             case "URI":
-                Outside(action.ResolveString(document, "URI"), byItself, page, isAddress: true);
+                Outside(action, action.ResolveString(document, "URI"), byItself, page, isAddress: true);
                 break;
             case "SubmitForm":
-                Outside(OutsideName.OfFile(document, action.GetOptional("F")), byItself, page, isAddress: true);
+                Outside(action, OutsideName.OfFile(document, action.GetOptional("F")), byItself, page, isAddress: true);
                 break;
             case "ImportData" or "GoToR" or "GoToE" or "Thread":
-                Outside(OutsideName.OfFile(document, action.GetOptional("F")), byItself, page, isAddress: false);
+                Outside(action, OutsideName.OfFile(document, action.GetOptional("F")), byItself, page, isAddress: false);
                 break;
             case "Rendition":
                 var clip = action.ResolveDictionary(document, "R")?.ResolveDictionary(document, "C");
                 if (OutsideName.OfFile(document, clip?.GetOptional("D")) is { } media && (OutsideName.IsAddress(media) || OutsideName.IsNetworkFile(media)))
-                    Outside(media, byItself, page, isAddress: true);
+                    Outside(action, media, byItself, page, isAddress: true);
                 break;
         }
         // A rendition can carry a script too.
         if (action.GetOptional("JS") is { } script)
-            Script(script, byItself, page);
+            Script(action, script, byItself, page);
     }
 
     private void Launch(PdfDictionary action, bool byItself, int? page)
@@ -169,17 +186,17 @@ internal sealed class ActionCheck(
             return;
         var parameters = windows?.ResolveString(document, "P");
         if (OutsideName.IsAddress(name))
-            Outside(name, byItself, page, isAddress: true);
+            Outside(action, name, byItself, page, isAddress: true);
         else if (byItself)
-            findings.Add(SafetyFindingKind.ProgramStartsByItself, $"{name} {parameters}", page);
+            findings.Add(SafetyFindingKind.ProgramStartsByItself, $"{name} {parameters}", page, remove: () => Disarm(action));
         else if (OutsideName.IsProgram(name) || !string.IsNullOrWhiteSpace(parameters))
-            findings.Add(SafetyFindingKind.LinkStartsProgram, $"{name} {parameters}", page);
+            findings.Add(SafetyFindingKind.LinkStartsProgram, $"{name} {parameters}", page, remove: () => Disarm(action));
         else
             findings.Add(SafetyFindingKind.LinksToFiles, page: page);
     }
 
     /// <summary>Something outside the document. Ordinary behind a click, also on an office's own network.</summary>
-    private void Outside(string? name, bool byItself, int? page, bool isAddress)
+    private void Outside(PdfDictionary action, string? name, bool byItself, int? page, bool isAddress)
     {
         if (string.IsNullOrWhiteSpace(name))
             return;
@@ -187,12 +204,12 @@ internal sealed class ActionCheck(
             findings.Add(
                 OutsideName.IsNetworkFile(name) ? SafetyFindingKind.NetworkFileByItself
                 : isAddress || OutsideName.IsAddress(name) ? SafetyFindingKind.AddressContactedByItself
-                : SafetyFindingKind.FileOpensByItself, name, page);
+                : SafetyFindingKind.FileOpensByItself, name, page, remove: () => Disarm(action));
         else if (!OutsideName.IsAddress(name))
             findings.Add(SafetyFindingKind.LinksToFiles, page: page);
     }
 
-    private void Script(PdfObject source, bool byItself, int? page)
+    private void Script(PdfDictionary action, PdfObject source, bool byItself, int? page)
     {
         Scripts++;
         var text = document.ResolveUndecoded(source) switch
@@ -205,8 +222,8 @@ internal sealed class ActionCheck(
             return;
         _scriptBytes += text.Length;
         if (ScriptCheck.FindAttack(text) is { } attack)
-            findings.Add(SafetyFindingKind.AttackScript, attack, page);
+            findings.Add(SafetyFindingKind.AttackScript, attack, page, remove: () => Disarm(action));
         else if (byItself && ScriptCheck.FindActOutside(text) is { } act)
-            findings.Add(SafetyFindingKind.ScriptActsByItself, act, page);
+            findings.Add(SafetyFindingKind.ScriptActsByItself, act, page, remove: () => Disarm(action));
     }
 }

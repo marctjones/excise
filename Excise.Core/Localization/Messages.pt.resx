@@ -969,6 +969,9 @@
   <data name="MarkAllForRedaction" xml:space="preserve">
     <value>Marcar tudo para tarjar</value>
   </data>
+  <data name="NoPageToMakeACopyFrom" xml:space="preserve">
+    <value>Nenhuma das suas páginas pode ser lida, então não há nada de que fazer uma cópia.</value>
+  </data>
   <data name="PartOfItsContentIsElsewhere" xml:space="preserve">
     <value>Parte do conteúdo é carregada de outro lugar: {0}</value>
   </data>

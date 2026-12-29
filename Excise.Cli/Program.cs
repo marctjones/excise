@@ -45,6 +45,7 @@ partial class Program
             AuditCommand.Create(),
             UnredactCommand.Create(),
             ScanCommand.Create(),
+            CleanCommand.Create(),
             EncryptCommand.Create(),
             DecryptCommand.Create(),
             OptimizeCommand.Create(),

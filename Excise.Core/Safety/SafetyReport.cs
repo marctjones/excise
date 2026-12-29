@@ -125,7 +125,11 @@ internal sealed record SafetyReport(IReadOnlyList<SafetyFinding> Findings, strin
 }
 
 /// <summary>Collects findings, each kind and detail once.</summary>
-internal sealed class SafetyFindings
+/// <param name="removals">
+/// Gets how to take each thing out of the document, for <see cref="SafetyCleaner"/>: what removes a finding is said
+/// where it is found, so the two cannot drift apart. Null for a scan alone.
+/// </param>
+internal sealed class SafetyFindings(List<Action>? removals = null)
 {
     /// <summary>A hostile file can hold any number of them, and a person needs a few.</summary>
     private const int MaxPerKind = 10;
@@ -134,8 +138,18 @@ internal sealed class SafetyFindings
     private readonly Dictionary<(SafetyFindingKind, string), SafetyFinding> _found = [];
     private readonly Dictionary<SafetyFindingKind, int> _perKind = [];
 
-    public void Add(SafetyFindingKind kind, string? detail = "", int? page = null, long count = 1)
+    /// <summary>The findings are for a cleaning, which needs all of them and not just the first.</summary>
+    public bool ForCleaning => removals != null;
+
+    /// <param name="kind">What it is.</param>
+    /// <param name="detail">The name, address or function it is about.</param>
+    /// <param name="page">The page it is on.</param>
+    /// <param name="count">How many.</param>
+    /// <param name="remove">Takes it out of the document. It runs once all checks are done.</param>
+    public void Add(SafetyFindingKind kind, string? detail = "", int? page = null, long count = 1, Action? remove = null)
     {
+        if (remove != null)
+            removals?.Add(remove);
         detail = Shown(detail);
         if (_found.TryGetValue((kind, detail), out var known))
         {

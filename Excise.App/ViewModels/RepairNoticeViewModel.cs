@@ -32,16 +32,19 @@ internal sealed class RepairNoticeViewModel : ViewModelBase, IDisposable
     private readonly ILogger _logger;
     private readonly OpenDocument _document;
     private readonly PdfDocumentService _documentService;
+    private readonly SafetyCopyActions _cleaning;
+    private IReadOnlyList<SafetyFinding> _findings = [];
     private bool _isOpen;
     private string _title = string.Empty;
     private string _message = string.Empty;
     private CancellationTokenSource? _scanCancellation;
 
-    public RepairNoticeViewModel(ILogger logger, OpenDocument document, PdfDocumentService documentService)
+    public RepairNoticeViewModel(ILogger logger, OpenDocument document, PdfDocumentService documentService, SafetyCopyActions cleaning)
     {
         _logger = logger;
         _document = document;
         _documentService = documentService;
+        _cleaning = cleaning;
     }
 
     public string Title
@@ -102,6 +105,7 @@ internal sealed class RepairNoticeViewModel : ViewModelBase, IDisposable
                 return;
             _logger.LogWarning("The file has signs of an attack: {Kinds}",
                 string.Join(", ", report.Findings.Where(f => f.Level == SafetyLevel.Suspicious).Select(f => f.Kind)));
+            _findings = report.Findings;
             Show(Strings.ThisFileMayBeHarmful, Describe(report.Findings) + (repairs == null ? "" : "\n" + repairs));
         }
         catch (OperationCanceledException)
@@ -119,6 +123,9 @@ internal sealed class RepairNoticeViewModel : ViewModelBase, IDisposable
             cancellation.Dispose();
         }
     }
+
+    /// <summary>The banner's button: a copy without what it is about.</summary>
+    internal Task SaveCleanedCopyAsync() => _cleaning.SaveAsync(_findings, _document.Pdf is { LoadWarnings.Count: > 0 });
 
     private static string Describe(IReadOnlyList<SafetyFinding> findings)
     {
@@ -146,6 +153,7 @@ internal sealed class RepairNoticeViewModel : ViewModelBase, IDisposable
         _scanCancellation?.Dispose();
         _scanCancellation = null;
         IsOpen = false;
+        _findings = [];
         Title = string.Empty;
         Message = string.Empty;
     }

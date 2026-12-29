@@ -3,6 +3,7 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
+using Excise.App.Tests.Utilities.Fakes;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
@@ -168,5 +169,61 @@ public sealed class RepairNoticeTests : IDisposable
         await scan;
 
         vm.RepairNotice.IsOpen.Should().BeFalse();
+    }
+
+    private sealed class RecordingDialogs(bool agrees) : IUserDialogService
+    {
+        public List<string> Questions { get; } = [];
+        public List<string> Messages { get; } = [];
+
+        public Task ShowMessageAsync(string title, string message)
+        {
+            Messages.Add(message);
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> ShowConfirmAsync(string title, string message)
+        {
+            Questions.Add(message);
+            return Task.FromResult(agrees);
+        }
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task SaveCleanedCopy_SaysWhatIsLost_AndWritesACopyWithoutTheHarmfulPart()
+    {
+        var picker = new RecordingFilePicker();
+        var dialogs = new RecordingDialogs(agrees: true);
+        var output = Path.Combine(_tempDir, "out.pdf");
+        picker.WillSave(output);
+        var vm = MainWindowViewModelTestFactory.Create(filePicker: picker, dialogService: dialogs);
+        var path = SuspiciousPdf(isDamaged: true);
+        var original = await File.ReadAllBytesAsync(path);
+        await vm.LoadDocumentAsync(path);
+        await vm.RepairNotice.Scan;
+
+        await vm.RepairNotice.SaveCleanedCopyAsync();
+
+        dialogs.Questions.Should().ContainSingle().Which.Should().Contain("Any scripts are removed")
+            .And.Contain("may still be harmful").And.NotContain("signatures").And.NotContain("attachments");
+        dialogs.Messages.Should().ContainSingle().Which.Should().Contain("Removed:").And.Contain(UnsafeFeatureFixtures.MissingProgram)
+            .And.Contain("could read of the damaged file").And.Contain("may still be harmful").And.NotContain("Still in the copy");
+        picker.LastSaveRequest!.SuggestedFileName.Should().Be("suspicious_cleaned.pdf");
+        Encoding.Latin1.GetString(await File.ReadAllBytesAsync(output)).Should().NotContain(UnsafeFeatureFixtures.MissingProgram);
+        (await File.ReadAllBytesAsync(path)).Should().Equal(original);
+        vm.FilePath.Should().Be(path);
+    }
+
+    [FixedAvaloniaFact(Timeout = 30000)]
+    public async Task SaveCleanedCopy_WritesNothing_WhenTheUserDeclines()
+    {
+        var picker = new RecordingFilePicker();
+        var vm = MainWindowViewModelTestFactory.Create(filePicker: picker, dialogService: new RecordingDialogs(agrees: false));
+        await vm.LoadDocumentAsync(SuspiciousPdf());
+        await vm.RepairNotice.Scan;
+
+        await vm.RepairNotice.SaveCleanedCopyAsync();
+
+        picker.LastSaveRequest.Should().BeNull();
     }
 }

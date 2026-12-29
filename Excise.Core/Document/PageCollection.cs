@@ -799,6 +799,22 @@ public class PageCollection : IReadOnlyList<PdfPage>
     }
 
     /// <summary>
+    /// Makes a damaged page list say what it holds: a list that contains itself, or counts pages the file doesn't
+    /// have, is written anew with the pages that can be read. Other lists stay as they are.
+    /// </summary>
+    internal void LeaveOutMissingPages()
+    {
+        if (!_malformedPageTree && Count == _pages.Count)
+            return;
+        if (_recoveredByScan || _walkStopped || _pages.Count == 0 || _pages.Any(p => ReferenceEquals(p.Dictionary, _pagesDict)))
+            return;
+
+        EnsureFlatKids();
+        _pagesDict.SetInt("Count", _pages.Count);
+        ReloadAfterStructureMutation();
+    }
+
+    /// <summary>
     /// A tree is flat only when every root kid is itself a leaf. The count
     /// comparison alone is not enough: two intermediates holding 2+0 pages
     /// also give kids.Count == pages.Count while kids[1] is not page 1.

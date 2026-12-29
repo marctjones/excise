@@ -969,6 +969,9 @@
   <data name="MarkAllForRedaction" xml:space="preserve">
     <value>Contrassegna tutto da oscurare</value>
   </data>
+  <data name="NoPageToMakeACopyFrom" xml:space="preserve">
+    <value>Nessuna delle sue pagine è leggibile, quindi non c’è nulla da cui creare una copia.</value>
+  </data>
   <data name="PartOfItsContentIsElsewhere" xml:space="preserve">
     <value>Parte del suo contenuto viene caricata da un’altra posizione: {0}</value>
   </data>

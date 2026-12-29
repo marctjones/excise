@@ -6,7 +6,7 @@ namespace Excise.Cli.Commands;
 
 internal static class ScanCommand
 {
-    private const string ScopeNote =
+    internal const string ScopeNote =
         "This is not a virus scan. It looks for known signs of attack and damage, so a file with nothing found can still be harmful.";
 
     internal const int DamagedExitCode = 3;
@@ -101,14 +101,20 @@ internal static class ScanCommand
         _ => "nothing found",
     };
 
+    /// <summary>The finding's sentence and its page.</summary>
+    internal static string Line(SafetyFinding finding) =>
+        finding.Text + (finding.PageNumber is { } number ? $" (page {number})" : "");
+
+    internal static ScanFindingJson JsonOf(SafetyFinding f) =>
+        new(f.Level.ToString().ToLowerInvariant(), f.Kind.ToString(), f.Text, f.Detail.Length == 0 ? null : f.Detail, f.Count, f.PageNumber);
+
     private static void WriteHuman(string file, SafetyReport report)
     {
         Console.WriteLine($"{UnicodeTextSafety.EscapeForDisplay(file)}: {Label(report)}");
         foreach (var finding in report.Findings)
         {
             var mark = finding.Level switch { SafetyLevel.Suspicious => "!", SafetyLevel.Damaged => "~", _ => "-" };
-            var page = finding.PageNumber is { } number ? $" (page {number})" : "";
-            Console.WriteLine($"  {mark} {finding.Text}{page}");
+            Console.WriteLine($"  {mark} {Line(finding)}");
         }
         if (report.NotCheckedReason is { } reason)
             Console.WriteLine($"  ~ {UnicodeTextSafety.EscapeForDisplay(reason)}");
@@ -138,8 +144,7 @@ internal static class ScanCommand
             },
             r.Report.NotCheckedReason,
             r.Report.NeedsPassword,
-            [.. r.Report.Findings.Select(f => new ScanFindingJson(
-                f.Level.ToString().ToLowerInvariant(), f.Kind.ToString(), f.Text, f.Detail.Length == 0 ? null : f.Detail, f.Count, f.PageNumber))]))]);
+            [.. r.Report.Findings.Select(JsonOf)]))]);
         Console.WriteLine(CliJson.Serialize(json, CliJsonContext.Default.ScanJsonReport));
     }
 
