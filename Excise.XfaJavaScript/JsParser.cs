@@ -577,9 +577,7 @@ internal sealed class JsParser
             }
             if (_current.Kind == LeftParen)
             {
-                var pattern = expr is JsMember { Name: "match" or "search" } ? LeftOut("pattern") : null;
-                var arguments = ParseArguments();
-                expr = pattern ?? (JsExpr)new JsCall(expr, arguments);
+                expr = new JsCall(expr, ParseArguments());
                 continue;
             }
             break;
@@ -637,10 +635,9 @@ internal sealed class JsParser
                 return new JsFunctionExpr(ParseFunction(expression: true));
             case Slash:
             case OperatorAssign when _current.Text == "/=":
-                var pattern = LeftOut("pattern");
-                _lexer.SkipPattern(_current.Position);
+                var pattern = _lexer.ReadPattern(_current.Position);
                 Advance();
-                return pattern;
+                return new JsPatternExpr(pattern);
             case Lt when _lexer.IsXml(_current.Position):
                 var xml = LeftOut("XML in a script");
                 _lexer.SkipXml(_current.Position);
@@ -782,7 +779,6 @@ internal sealed class JsParser
     private static string? LeftOutName(string name) => name switch
     {
         "Date" => "date",
-        "RegExp" => "pattern",
         "eval" or "Function" => "function from text",
         "arguments" => "arguments",
         _ => null,

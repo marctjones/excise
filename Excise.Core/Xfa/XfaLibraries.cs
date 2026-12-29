@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Excise.XfaJavaScript;
 
 namespace Excise.Core.Xfa;
@@ -11,13 +12,21 @@ internal sealed class XfaLibraries
 {
     private readonly Dictionary<string, (string Source, JsLibrary Library)> _libraries;
 
-    public XfaLibraries() => _libraries = new(StringComparer.Ordinal);
+    /// <summary>The form's other scripts by their text: a repeated row has the same ones each time. Shared by all copies.</summary>
+    private readonly ConcurrentDictionary<string, JsProgram> _programs;
+
+    public XfaLibraries()
+    {
+        _libraries = new(StringComparer.Ordinal);
+        _programs = new(StringComparer.Ordinal);
+    }
 
     private XfaLibraries(XfaLibraries other, bool fresh)
     {
         _libraries = new(StringComparer.Ordinal);
         foreach (var (key, (source, library)) in other._libraries)
             _libraries.Add(key, (source, fresh ? library.Fresh() : library.Copy()));
+        _programs = other._programs;
         HasOpened = other.HasOpened;
     }
 
@@ -29,6 +38,8 @@ internal sealed class XfaLibraries
 
     /// <summary>The same as they were before any script ran. Each layout runs the opening scripts again, and those must not see what came later.</summary>
     public XfaLibraries Fresh() => new(this, fresh: true);
+
+    public JsProgram Program(string source) => _programs.GetOrAdd(source, static s => JsProgram.Read(s));
 
     public JsLibrary Get(string place, string name, string source)
     {

@@ -55,11 +55,17 @@ internal sealed class JsBudget(JsLimits limits, CancellationToken cancellation)
     /// <summary>Say how long a string will be before it is built, so an oversized one never is.</summary>
     public void ReserveString(long length)
     {
-        if (length > limits.MaxStringLength)
-            throw new JsRefuseException($"string length over {limits.MaxStringLength}", JsLimit.Memory);
+        CheckLength(length);
         _stringChars += length;
         if (_stringChars > limits.MaxTotalStringChars)
             throw new JsRefuseException($"string total over {limits.MaxTotalStringChars} characters", JsLimit.Memory);
+    }
+
+    /// <summary>A text of this length may be made at all.</summary>
+    public void CheckLength(long length)
+    {
+        if (length > limits.MaxStringLength)
+            throw new JsRefuseException($"string length over {limits.MaxStringLength}", JsLimit.Memory);
     }
 
     /// <summary>Say how many objects or array elements will be made before they are.</summary>

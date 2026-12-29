@@ -20,6 +20,8 @@ internal sealed record JsArray(IReadOnlyList<JsExpr?> Elements) : JsExpr;
 internal sealed record JsObject(IReadOnlyList<(string Key, JsExpr Value)> Properties) : JsExpr;
 internal sealed record JsSequence(JsExpr Left, JsExpr Right) : JsExpr;
 internal sealed record JsFunctionExpr(JsFunctionCode Code) : JsExpr;
+/// <summary><c>/x/g</c>: a new object each time it is reached.</summary>
+internal sealed record JsPatternExpr(JsPattern Pattern) : JsExpr;
 /// <summary>Something the library leaves out, inside a function: it stops the script only when it is reached.</summary>
 internal sealed record JsLeftOut(string Construct) : JsExpr;
 

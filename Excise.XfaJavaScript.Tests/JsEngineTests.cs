@@ -78,10 +78,8 @@ public class JsEngineTests
     [Theory]
     [InlineData("for (var k of [1]) {}", "for of")]
     [InlineData("var f = () => 1;", "function")]
-    [InlineData("var r = /abc/;", "pattern")]
     [InlineData("new Date()", "date")]
     [InlineData("Date.now()", "date")]
-    [InlineData("'a'.match('a')", "pattern")]
     public void UnsupportedConstructs_AreRefusedAndNamed(string source, string name)
     {
         var outcome = Run(source);

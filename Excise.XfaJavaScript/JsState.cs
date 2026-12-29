@@ -65,7 +65,12 @@ internal sealed class JsState
             if (numbers.TryGetValue(value!, out var number)) return tell(new Item(Kind.Again, null, number));
             numbers.Add(value!, numbers.Count);
             waiting.Enqueue(value!);
-            return tell(new Item(Kind.Object, value is JsClosure closure ? closure.Code : value!.GetType(), 0));
+            return tell(new Item(Kind.Object, value switch
+            {
+                JsClosure closure => closure.Code,
+                JsRegExp regExp => regExp.Pattern,
+                _ => value!.GetType(),
+            }, 0));
         }
 
         bool TellContents(object container)
@@ -78,6 +83,8 @@ internal sealed class JsState
                     return Tell(closure.Scope);
                 case JsBoxedValue boxed:
                     return Tell(boxed.Value);
+                case JsRegExp regExp:
+                    return Tell(regExp.LastIndex);
                 case JsPlainObject plain:
                     return TellNamed(plain);
                 case JsArrayValue array:
@@ -104,7 +111,7 @@ internal sealed class JsState
 internal static class JsReach
 {
     public static bool IsContainer(object? value) =>
-        value is JsScope or JsClosure or JsBoxedValue or JsPlainObject or JsArrayValue;
+        value is JsScope or JsClosure or JsBoxedValue or JsPlainObject or JsArrayValue or JsRegExp;
 
     /// <summary>Every object <paramref name="start"/> leads to, itself included, without going into <paramref name="border"/>.</summary>
     public static HashSet<object> From(object? start, JsScope border)

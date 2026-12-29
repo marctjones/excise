@@ -74,6 +74,19 @@ internal sealed class JsBoxedValue(object value)
 /// </summary>
 internal sealed record JsFunctionValue(string Owner, string Name);
 
+/// <summary>A pattern as a script holds it, with the place where the next search with the flag g starts.</summary>
+internal sealed class JsRegExp(JsPattern pattern)
+{
+    public JsPattern Pattern { get; } = pattern;
+
+    public double LastIndex { get; set; }
+
+    /// <summary><see cref="LastIndex"/> when the running script began, in a library; null when the script made it.</summary>
+    public double? KeptIndex { get; set; }
+
+    public string Flags => (Pattern.Global ? "g" : "") + (Pattern.IgnoreCase ? "i" : "") + (Pattern.Multiline ? "m" : "");
+}
+
 /// <summary>The <c>Math</c> object.</summary>
 internal sealed class JsMathObject
 {

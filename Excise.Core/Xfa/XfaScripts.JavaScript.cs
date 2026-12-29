@@ -25,7 +25,7 @@ internal static partial class XfaScripts
     /// </summary>
     private static object? RunJavaScript(ScriptModel model, ScriptNode node, string source, XfaScriptClock scripts)
     {
-        var outcome = JsEngine.Run(source, new JavaScriptHost(model, node), LimitsFor(scripts), scripts.Stop);
+        var outcome = JsEngine.Run(model.Libraries.Program(source), new JavaScriptHost(model, node), LimitsFor(scripts), scripts.Stop);
         scripts.Stop.ThrowIfCancellationRequested();
         model.CheckDeadline();
         return outcome.Status switch
@@ -87,6 +87,8 @@ internal static partial class XfaScripts
         private readonly Dictionary<(ScriptNode, string), string> _places = new();
         private readonly Dictionary<JsLibrary, ScriptNode> _owners = new();
         private readonly Dictionary<JsLibrary, object?> _libraryUndo = new();
+        /// <summary>What <see cref="Named"/> found. No script changes a name or adds an object.</summary>
+        private readonly Dictionary<(ScriptNode, string), IReadOnlyList<ScriptNode>> _named = new();
         private int _recordWrites;
         private int _visits;
 
@@ -199,12 +201,14 @@ internal static partial class XfaScripts
         /// The objects named <paramref name="name"/> that belong to <paramref name="scope"/>. A nameless subform
         /// and its like are looked through (XFA 3.3 p95).
         /// </summary>
-        private List<ScriptNode> Named(ScriptNode scope, string name)
+        private IReadOnlyList<ScriptNode> Named(ScriptNode scope, string name)
         {
+            if (_named.TryGetValue((scope, name), out var known))
+                return known;
             var found = new List<ScriptNode>();
             var transparent = new List<ScriptNode>();
             Look(scope, 0);
-            return found.Count > 0 ? found : transparent;
+            return _named[(scope, name)] = found.Count > 0 ? found : transparent;
 
             void Look(ScriptNode parent, int depth)
             {
@@ -232,7 +236,7 @@ internal static partial class XfaScripts
             {
                 var matches = Named(scope, name);
                 if (matches.Count > 0)
-                    return matches.Find(m => IsWithin(context, m)) ?? matches[0];
+                    return matches.FirstOrDefault(m => IsWithin(context, m)) ?? matches[0];
                 if (Member(scope, name) is { } member)
                     return member;
             }

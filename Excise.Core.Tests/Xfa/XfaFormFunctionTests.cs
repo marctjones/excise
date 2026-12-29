@@ -77,6 +77,7 @@ public class XfaFormFunctionTests
     [InlineData("for (var i = 0; ; i++) { }", "too many rounds")]
     [InlineData("function f() { f(); }  f();", "too many rounds")]
     [InlineData("var s = 'x'; for (;;) s += s;", "too much memory")]
+    [InlineData("/^(a+)+$/.test('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab');", "taking too long")]
     [InlineData("for (;;) for (var i = 0; i < 90000; i++) B.rawValue = i;", "taking too long")]
     public void AScriptThatNeverEnds_IsUndone_AndThePersonIsToldWhy(string source, string why)
     {

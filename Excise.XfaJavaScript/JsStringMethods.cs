@@ -2,11 +2,11 @@ using System.Text;
 
 namespace Excise.XfaJavaScript;
 
-/// <summary>The methods of a JavaScript string that need no pattern.</summary>
-internal sealed class JsStringMethods(JsConvert convert, JsBudget budget)
+/// <summary>The methods of a JavaScript string.</summary>
+internal sealed class JsStringMethods(JsConvert convert, JsBudget budget, JsPatternMethods patterns)
 {
     public static bool Has(string name) => name is "charAt" or "charCodeAt" or "concat" or "indexOf" or "lastIndexOf"
-        or "replace" or "slice" or "split" or "substr" or "substring" or "toLowerCase" or "toUpperCase" or "trim"
+        or "match" or "replace" or "search" or "slice" or "split" or "substr" or "substring" or "toLowerCase" or "toUpperCase" or "trim"
         or "toString" or "valueOf";
 
     public object? Call(string s, string name, IReadOnlyList<object?> args)
@@ -80,7 +80,11 @@ internal sealed class JsStringMethods(JsConvert convert, JsBudget budget)
             case "split":
                 return Split(s, Arg(0), Arg(1));
             case "replace":
-                return Replace(s, convert.ToText(Arg(0)), convert.ToText(Arg(1)));
+                return patterns.Replace(s, Arg(0), Arg(1));
+            case "match":
+                return patterns.Match(s, Arg(0));
+            case "search":
+                return patterns.Search(s, Arg(0));
             default:
                 throw new JsRefuseException($"String method '{name}'");
         }
@@ -95,6 +99,7 @@ internal sealed class JsStringMethods(JsConvert convert, JsBudget budget)
     private JsArrayValue Split(string s, object? separator, object? limit)
     {
         var most = limit is JsUndefined ? uint.MaxValue : (uint)convert.ToInt32(limit);
+        if (separator is JsRegExp pattern) return patterns.Split(s, pattern, most);
         if (separator is JsUndefined)
         {
             budget.ReserveObjects(2);
@@ -125,41 +130,6 @@ internal sealed class JsStringMethods(JsConvert convert, JsBudget budget)
             budget.ReserveObjects(1);
             parts.Add(part);
         }
-    }
-
-    /// <summary>
-    /// Replaces the first match only. <c>$$</c>, <c>$&amp;</c>, <c>$`</c> and <c>$'</c> in the new text stand
-    /// for a dollar sign, the match, and what is before and after it (ECMAScript 5.1, table 22).
-    /// </summary>
-    private string Replace(string s, string find, string with)
-    {
-        var at = s.IndexOf(find, StringComparison.Ordinal);
-        if (at < 0) return s;
-
-        var after = at + find.Length;
-        var text = new StringBuilder();
-        for (var i = 0; i < with.Length; i++)
-        {
-            ReadOnlySpan<char> piece = with[i] == '$' && i + 1 < with.Length
-                ? with[i + 1] switch
-                {
-                    '$' => "$",
-                    '&' => find,
-                    '`' => s.AsSpan(0, at),
-                    '\'' => s.AsSpan(after),
-                    _ => default,
-                }
-                : default;
-            if (with[i] == '$' && i + 1 < with.Length && with[i + 1] is '$' or '&' or '`' or '\'')
-            {
-                budget.ReserveString(piece.Length);
-                text.Append(piece);
-                i++;
-            }
-            else text.Append(with[i]);
-        }
-        budget.ReserveString((long)s.Length - find.Length + text.Length);
-        return string.Concat(s.AsSpan(0, at), text.ToString(), s.AsSpan(after));
     }
 
     /// <summary>

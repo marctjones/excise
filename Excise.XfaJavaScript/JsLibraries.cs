@@ -48,6 +48,8 @@ internal sealed class JsLibraries(JsBudget budget, HashSet<object> changed)
     /// <summary>The script finished: keep what it left.</summary>
     public void Commit()
     {
+        // A search through a whole text ends where it began.
+        changed.RemoveWhere(c => c is JsRegExp regExp && regExp.LastIndex == regExp.KeptIndex);
         foreach (var (library, (scope, atStart)) in _open)
         {
             var written = scope.Variables.Where(v => !atStart.TryGetValue(v.Key, out var was) || !IsSame(was, v.Value)).ToList();
@@ -99,6 +101,7 @@ internal sealed class JsLibraries(JsBudget budget, HashSet<object> changed)
             case JsScope scope: scope.Kept = true; break;
             case JsArrayValue array: array.Kept = true; break;
             case JsPlainObject plain: plain.Kept = true; break;
+            case JsRegExp regExp: regExp.KeptIndex = regExp.LastIndex; break;
         }
     }
 

@@ -1,11 +1,11 @@
 namespace Excise.XfaJavaScript;
 
 /// <summary>The global names JavaScript itself defines: <c>Math</c>, <c>parseInt</c>, <c>String</c> and so on.</summary>
-internal sealed class JsGlobals(JsConvert convert, JsBudget budget)
+internal sealed class JsGlobals(JsConvert convert, JsBudget budget, JsPatternMethods patterns)
 {
     /// <summary>
-    /// Global names of ECMAScript 5.1 that stage 1 leaves out. They are refused while reading the script, so
-    /// that a <c>try</c> cannot hide that one is missing. Dates, patterns and functions have their own names.
+    /// Global names of ECMAScript 5.1 that the library leaves out. They are refused while reading the script, so
+    /// that a <c>try</c> cannot hide that one is missing. Dates and functions from text have their own names.
     /// </summary>
     public static bool IsLeftOut(string name) => name is "JSON" or "escape" or "unescape" or "encodeURI"
         or "encodeURIComponent" or "decodeURI" or "decodeURIComponent" or "EvalError" or "SyntaxError" or "URIError";
@@ -19,7 +19,7 @@ internal sealed class JsGlobals(JsConvert convert, JsBudget budget)
             "Infinity" => double.PositiveInfinity,
             "Math" => JsMathObject.Value,
             "String" or "Number" or "Boolean" or "Array" or "Object" or "Error" or "TypeError" or "RangeError"
-                or "ReferenceError" or "parseInt" or "parseFloat" or "isNaN" or "isFinite" => new JsFunctionValue("", name),
+                or "ReferenceError" or "RegExp" or "parseInt" or "parseFloat" or "isNaN" or "isFinite" => new JsFunctionValue("", name),
             _ => null,
         };
         return value != null;
@@ -70,6 +70,8 @@ internal sealed class JsGlobals(JsConvert convert, JsBudget budget)
                 return JsConvert.ToBoolean(Arg(0));
             case ("", "Array" or "Object" or "Error" or "TypeError" or "RangeError" or "ReferenceError"):
                 return Construct(function, args);
+            case ("", "RegExp"):
+                return Arg(0) is JsRegExp same && Arg(1) is JsUndefined ? same : patterns.Make(Arg(0), Arg(1));
             case ("", "parseInt"):
                 {
                     var text = convert.ToText(Arg(0));
@@ -111,6 +113,8 @@ internal sealed class JsGlobals(JsConvert convert, JsBudget budget)
                 return new JsBoxedValue(JsConvert.ToBoolean(first));
             case "Error" or "TypeError" or "RangeError" or "ReferenceError":
                 return new JsErrorValue(function.Name, first is JsUndefined ? "" : convert.ToText(first));
+            case "RegExp":
+                return patterns.Make(first, args.Count > 1 ? args[1] : JsUndefined.Value);
             case "Object":
                 return JsConvert.IsNullish(first) ? new JsPlainObject()
                     : first is string or double or bool ? new JsBoxedValue(first)

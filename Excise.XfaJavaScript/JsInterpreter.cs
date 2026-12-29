@@ -23,8 +23,16 @@ internal sealed class JsInterpreter
         _host = host;
         _budget = budget;
         _convert = new JsConvert(budget);
-        _globals = new JsGlobals(_convert, budget);
-        _members = new JsMembers(_convert, budget, _globals) { Open = OpenLibrary };
+        var patterns = new JsPatternMethods(_convert, budget)
+        {
+            Invoke = (function, args) => Invoke(function, null, args),
+            Changing = regExp =>
+            {
+                if (regExp.KeptIndex != null) _members!.Changed.Add(regExp);
+            },
+        };
+        _globals = new JsGlobals(_convert, budget, patterns);
+        _members = new JsMembers(_convert, budget, _globals, patterns) { Open = OpenLibrary };
         _libraries = new JsLibraries(budget, _members.Changed);
     }
 
@@ -297,6 +305,9 @@ internal sealed class JsInterpreter
             case JsLiteral l: return l.Value;
             case JsThis: return _this ?? throw new JsRefuseException("'this' in a function that was not called on an object");
             case JsFunctionExpr f: return Close(f.Code);
+            case JsPatternExpr p:
+                _budget.ReserveObjects(1);
+                return new JsRegExp(p.Pattern);
             case JsLeftOut l: throw new JsRefuseException(l.Construct);
             case JsName or JsMember or JsIndex: return Read(Resolve(expr));
             case JsUnary u: return EvalUnary(u);

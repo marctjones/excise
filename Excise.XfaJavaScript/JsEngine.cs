@@ -1,8 +1,8 @@
 namespace Excise.XfaJavaScript;
 
 /// <summary>
-/// JavaScript for XFA forms (#2754): expressions, conditions, loops and functions. A script that uses a pattern,
-/// a date or another part left out is refused and named, and is not run; inside a function, it is stopped
+/// JavaScript for XFA forms (#2754): expressions, conditions, loops and functions. A script that uses a date
+/// or another part left out is refused and named, and is not run; inside a function, it is stopped
 /// when it gets there. Nothing in this library opens a file, uses the network or talks to the computer.
 /// </summary>
 public static class JsEngine
@@ -21,11 +21,14 @@ public static class JsEngine
         CancellationToken cancellation = default)
     {
         limits ??= new JsLimits();
-        if (TryParse(source, limits, null, out var script) is { } reason)
-            return JsOutcome.Refused(reason);
-
-        return Finish(host, limits, cancellation, interpreter => interpreter.Run(script!));
+        return Run(JsProgram.Read(source, limits), host, limits, cancellation);
     }
+
+    /// <summary>Run a script that was read before; a form can have the same one in a thousand fields.</summary>
+    public static JsOutcome Run(JsProgram program, IJsHost? host = null, JsLimits? limits = null, CancellationToken cancellation = default) =>
+        program.Script is { } script
+            ? Finish(host, limits ?? new JsLimits(), cancellation, interpreter => interpreter.Run(script))
+            : JsOutcome.Refused(program.Reason!);
 
     /// <summary>
     /// Run a library's own statements, so that its variables start with what the host answers now and not when a
@@ -82,5 +85,22 @@ public static class JsEngine
         {
             return "nesting too deep";
         }
+    }
+}
+
+/// <summary>A script read once, to run any number of times, also at the same time.</summary>
+public sealed class JsProgram
+{
+    private JsProgram(JsScript? script, string? reason) => (Script, Reason) = (script, reason);
+
+    internal JsScript? Script { get; }
+
+    /// <summary>Why it is refused, or null.</summary>
+    public string? Reason { get; }
+
+    public static JsProgram Read(string source, JsLimits? limits = null)
+    {
+        var reason = JsEngine.TryParse(source, limits ?? new JsLimits(), null, out var script);
+        return new JsProgram(reason == null ? script : null, reason);
     }
 }

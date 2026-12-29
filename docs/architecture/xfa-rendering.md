@@ -249,6 +249,10 @@ named below), not to this page.
       also ends. Then nothing the scripts changed is kept, the entry is, and the form shows the results from before,
       with a notice that they may be out of date. The next entry runs them again. Calculations that set each other off stop as soon
       as their values repeat.
+    - *Text patterns.* `JsPattern` reads a regular expression into steps and `JsPatternMatcher` follows them, with a list of ways to go
+      back to in place of calls inside each other. Each step counts toward the script's limits, and at most a million ways are kept, so
+      `/^(a+)+$/` on 40 letters ends as "too long". .NET's `Regex` is not used: only a clock stops it, it can't be
+      charged for memory, and its loops, groups and letter cases differ from JavaScript's.
     - *Endless loops.* Each loop counts its rounds and each function its calls (`JsLimits`). After 1,000 rounds a loop is
       also compared with an earlier round, saved again each time the count doubles (Brent's method). When all it can reach is the same,
       the form included, it can never end and is stopped. The whole state is compared, not a hash, so a loop that would end is

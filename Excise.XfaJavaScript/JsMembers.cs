@@ -1,9 +1,9 @@
 namespace Excise.XfaJavaScript;
 
 /// <summary>Reads, writes and calls the members of any value.</summary>
-internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals globals)
+internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals globals, JsPatternMethods patterns)
 {
-    private readonly JsStringMethods _strings = new(convert, budget);
+    private readonly JsStringMethods _strings = new(convert, budget, patterns);
     private readonly JsArrayMethods _arrays = new(convert, budget);
 
     /// <summary>The objects this script changed that a library had before it.</summary>
@@ -39,6 +39,16 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
                 return stored;
             case JsBoxedValue boxed:
                 return Get(boxed.Value, name);
+            case JsRegExp regExp when !IsInherited(name) && !JsPatternMethods.Has(name):
+                return name switch
+                {
+                    "source" => regExp.Pattern.Written(),
+                    "global" => regExp.Pattern.Global,
+                    "ignoreCase" => regExp.Pattern.IgnoreCase,
+                    "multiline" => regExp.Pattern.Multiline,
+                    "lastIndex" => regExp.LastIndex,
+                    _ => throw new JsRefuseException($"'{name}' of a pattern"),
+                };
             case JsMathObject when !IsInherited(name):
                 return JsGlobals.MathMember(name);
             case JsFunctionValue function:
@@ -80,6 +90,9 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
                 Change(plain);
                 if (!plain.ContainsKey(name)) budget.ReserveObjects(1);
                 plain[name] = value;
+                return;
+            case JsRegExp regExp when name == "lastIndex" && value is double at:
+                patterns.SetLastIndex(regExp, at);
                 return;
             case string or double or bool:
                 return; // JavaScript ignores this.
@@ -161,6 +174,7 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
             string s => _strings.Call(s, name, args),
             JsArrayValue array => CallArray(array, name, args),
             double d => CallNumber(d, name, args),
+            JsRegExp regExp => patterns.Call(regExp, name, args.Count > 0 ? args[0] : JsUndefined.Value),
             JsErrorValue error when name == "toString" => convert.ErrorText(error),
             _ when name == "valueOf" => target,
             _ => convert.ToText(target),
@@ -209,7 +223,7 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
     {
         var (type, has, leftOut) = target switch
         {
-            string => ("String", JsStringMethods.Has(name), name is "localeCompare" or "match" or "search"
+            string => ("String", JsStringMethods.Has(name), name is "localeCompare"
                 or "toLocaleLowerCase" or "toLocaleUpperCase" or "anchor" or "link" or "bold" or "italics" or "fontcolor"
                 or "at" or "codePointAt" or "endsWith" or "includes" or "matchAll" or "normalize" or "padEnd" or "padStart"
                 or "repeat" or "replaceAll" or "startsWith" or "trimEnd" or "trimLeft" or "trimRight" or "trimStart"),
@@ -218,6 +232,7 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
                 or "findLast" or "findLastIndex" or "flat" or "flatMap" or "includes" or "keys" or "toReversed" or "toSorted"
                 or "toSpliced" or "values" or "with"),
             double => ("Number", name is "toFixed" or "toString" or "valueOf", name is "toExponential" or "toPrecision"),
+            JsRegExp => ("RegExp", JsPatternMethods.Has(name), name is "compile"),
             _ => ("Object", name is "toString" or "valueOf", false),
         };
         if (has || name == "hasOwnProperty") return new JsFunctionValue(MethodOwner, name);

@@ -50,6 +50,10 @@ internal sealed class JsConvert(JsBudget budget)
                 if (plain.ContainsKey("toString") || plain.ContainsKey("valueOf"))
                     throw new JsRefuseException("object with its own toString or valueOf");
                 return "[object Object]";
+            case JsRegExp regExp:
+                var written = regExp.Pattern.Written();
+                budget.ReserveString(written.Length + 5L);
+                return $"/{written}/{regExp.Flags}";
             case JsMathObject:
                 return "[object Math]";
             case JsFunctionValue or JsClosure or JsLibrary:
@@ -164,6 +168,7 @@ internal sealed class JsConvert(JsBudget budget)
     {
         JsBoxedValue boxed => boxed.Value,
         JsFunctionValue or JsMathObject or JsClosure or JsLibrary => throw new JsRefuseException("function as a value"),
+        JsRegExp => throw new JsRefuseException("pattern as a value"),
         _ => value,
     };
 

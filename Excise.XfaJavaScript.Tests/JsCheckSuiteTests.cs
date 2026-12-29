@@ -7,7 +7,7 @@ namespace Excise.XfaJavaScript.Tests;
 
 /// <summary>
 /// Check suite for #2754: the parts left out stay unimplemented.
-/// A script that starts running a pattern, a date, or a reach outside the process fails here.
+/// A script that starts running a date or a reach outside the process fails here.
 /// </summary>
 public class JsCheckSuiteTests
 {
@@ -83,7 +83,7 @@ public class JsCheckSuiteTests
     public void TheCheckSuite_CoversTheUnwantedParts()
     {
         JsSuite.NotImplemented.Should().NotBeEmpty();
-        JsSuite.NotImplemented.Select(r => r.Name).Should().Contain(["function", "pattern", "date"]);
+        JsSuite.NotImplemented.Select(r => r.Name).Should().Contain(["function", "date"]);
         JsSuite.OutsideReach.Should().NotBeEmpty();
         JsSuite.NotImplemented.Select(r => r.Source).Should().OnlyHaveUniqueItems();
     }
@@ -129,7 +129,7 @@ public class JsCheckSuiteTests
     public void ThePublicSurface_IsOnlyTheEntry()
     {
         typeof(JsEngine).Assembly.GetExportedTypes().Select(t => t.Name).Should().BeEquivalentTo(
-            "JsEngine", "JsLibrary", "JsLimit", "JsOutcome", "JsStatus", "JsLimits", "JsUndefined", "IJsHost", "IJsObject");
+            "JsEngine", "JsProgram", "JsLibrary", "JsLimit", "JsOutcome", "JsStatus", "JsLimits", "JsUndefined", "IJsHost", "IJsObject");
     }
 
     private sealed class Box : Dictionary<string, object?>, IJsObject

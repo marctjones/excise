@@ -11,11 +11,12 @@ The language is ECMAScript 5.1 without the parts below:
 
 - `for`, `for in`, `while`, `do`, functions, closures and recursion.
 - `var`, `if`/`else`, `switch`, `try`/`catch`/`finally`, `throw`, and every operator except `instanceof` and `delete`.
-- The string, array and number methods that take no pattern and no function.
+- Regular expressions, with `test`, `exec`, `match`, `search`, `replace` and `split`. In `replace` a function can give the new text.
+- The other string, array and number methods that take no function.
 - `Math` without the functions whose last digit differs between operating systems, and without `random`.
 - Host objects, their methods, and `new` of a host constructor.
 
-Left out, and named when a script uses them: patterns, dates, labels, `arguments`, `new` with a function of the script,
+Left out, and named when a script uses them: dates, patterns that look behind or name a group, labels, `arguments`, `new` with a function of the script,
 functions inside a block, methods that take a function, and everything newer than ES 5.1. Outside a function they
 refuse the script before its first line. Inside one they stop it when it gets there, because
 real forms keep many functions together and use few.
@@ -34,11 +35,11 @@ Text and numbers left in its variables stay for the next script; a list or objec
 A limit or a missing method cannot be caught by the script's own `try`. Otherwise the script
 would go on with a wrong answer. `JsLimits` bounds time, steps, text, objects, nesting,
 rounds of each loop, and calls of each function. `JsLoopWatch` stops a loop that is back in a state it was in before. `JsOutcome.Limit` says
-which bound it was.
+which bound it was. `JsPatternMatcher` counts each step of a match, so a pattern can't get around them.
 
 `IJsHost` and `IJsObject` say which values cross to the host and back.
 
 ## Tests
 
 `Excise.XfaJavaScript.Tests` checks the value of each script in its table against Node, runs the scripts of the
-collected XFA forms when they are in `test-pdfs/`, and fails if a pattern, a date, or a reach outside the process starts running.
+collected XFA forms when they are in `test-pdfs/`, and fails if a date, or a reach outside the process starts running.
