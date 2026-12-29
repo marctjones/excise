@@ -247,7 +247,7 @@ internal sealed record XfaFieldInfo
         get
         {
             var text = OneLine(Node.Element.Child("caption") is { } caption && caption.AttrOr("presence", "visible") == "visible"
-                ? Node.CaptionOverride ?? caption.Child("value")?.Value : null) ?? OneLine(Node.ToolTipOverride ?? Node.Element.Child("assist")?.Child("toolTip")?.Value);
+                ? Node.Scripted[XfaScriptProperty.Caption] ?? caption.Child("value")?.Value : null) ?? OneLine(XfaScriptProperty.ToolTip.Of(Node));
             return text is { Length: > 80 } ? text[..79].TrimEnd() + "…" : text;
 
             static string? OneLine(string? raw)
@@ -432,7 +432,7 @@ internal static class XfaFieldMap
                 HasCalculate = calculate != null,
                 CalculateOverride = overrideValue,
                 Items = items,
-                ItemsFromData = ui is "choiceList" or "checkButton" && node.BoundItems != null && node.ItemsOverride == null,
+                ItemsFromData = ui is "choiceList" or "checkButton" && node.BoundItems != null && node.Scripted[XfaScriptProperty.Items] == null,
                 OnValue = isCheck ? XfaValues.OnValue(node) : null,
                 OffValue = isCheck ? XfaValues.OffValue(node) : null,
                 // p759: the third value is the neutral one, ignored for a radio button.
@@ -477,7 +477,7 @@ internal static class XfaFieldMap
     internal static bool IsBound(XElement element) => BindingOf(element) != XfaBindingKind.None;
 
     /// <summary>The object's own access: what a script set, else the template's.</summary>
-    public static XfaAccess AccessOf(XfaFormNode node) => AccessOf(node.AccessOverride ?? node.Element.Attr("access"));
+    public static XfaAccess AccessOf(XfaFormNode node) => AccessOf(XfaScriptProperty.Access.Of(node));
 
     public static XfaAccess AccessOf(string? access) => access?.Trim() switch
     {

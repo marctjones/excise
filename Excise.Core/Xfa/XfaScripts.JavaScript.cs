@@ -96,10 +96,11 @@ internal static partial class XfaScripts
     {
         private readonly Dictionary<(ScriptNode, string), string> _places = new();
         private readonly Dictionary<JsLibrary, ScriptNode> _owners = new();
-        private readonly Dictionary<JsLibrary, object?> _libraryUndo = new();
         /// <summary>What <see cref="Named"/> found. Emptied when a script adds or removes a row.</summary>
         private readonly Dictionary<(ScriptNode, string), IReadOnlyList<ScriptNode>> _named = new();
-        private int _recordWrites;
+
+        /// <summary>Changes to rows, data and variables, which a <see cref="Moment"/> counts and does not compare.</summary>
+        private int _countedWrites;
         private int _visits;
 
         /// <summary>The pages the form takes as it is shown; null when that is not known.</summary>
@@ -218,15 +219,15 @@ internal static partial class XfaScripts
 
         /// <summary>All that the running script can have changed, at one moment.</summary>
         public sealed record Moment(Dictionary<ScriptNode, XfaNodeState> Written, Dictionary<(ScriptNode, string), object?> Unshown,
-            int RecordWrites, int OtherWrites, int Messages, int Notes, (string?, int?, int?) Key);
+            int CountedWrites, int Messages, int Notes, (string?, int?, int?) Key);
 
         public Moment CaptureState() => new(
-            _undo.ToDictionary(u => u.Node, u => XfaNodeState.Of(u.Node.Form!)), new(_unshown), _recordWrites, _rowUndo.Count + _variableWrites, _messages.Count, _notes.Count, KeyNow);
+            _written.Keys.ToDictionary(n => n, n => XfaNodeState.Of(n.Form!)), new(_unshown), _countedWrites, _messages.Count, _notes.Count, KeyNow);
 
         private (string?, int?, int?) KeyNow => (_event?.Typing?.Change, _event?.Typing?.Start, _event?.Typing?.End);
 
-        public bool IsInState(Moment then) => then.RecordWrites == _recordWrites && then.OtherWrites == _rowUndo.Count + _variableWrites && then.Messages == _messages.Count
-            && then.Notes == _notes.Count && then.Key == KeyNow && then.Written.Count == _undo.Count && then.Unshown.Count == _unshown.Count
+        public bool IsInState(Moment then) => then.CountedWrites == _countedWrites && then.Messages == _messages.Count
+            && then.Notes == _notes.Count && then.Key == KeyNow && then.Written.Count == _written.Count && then.Unshown.Count == _unshown.Count
             && then.Written.All(w => XfaNodeState.Of(w.Key.Form!) == w.Value)
             && then.Unshown.All(u => _unshown.TryGetValue(u.Key, out var now) && Equals(now, u.Value));
 
@@ -240,7 +241,8 @@ internal static partial class XfaScripts
             var place = Place(owner, name);
             var library = Libraries.Get(place, name, script.Value);
             _owners[library] = owner;
-            _libraryUndo.TryAdd(library, library.Remembered);
+            var remembered = library.Remembered;
+            Undoable(library, () => library.Restore(remembered));
             return library;
         }
 
@@ -541,17 +543,14 @@ internal static partial class XfaScripts
             var before = Libraries.Variable(place);
             if (value != before)
             {
-                if (_variableUndo.TryAdd(place, before))
-                    CheckDeadline();
+                CheckDeadline();
+                Undoable(place, () => Libraries.SetVariable(place, before));
                 Libraries.SetVariable(place, value);
-                _variableWrites++;
+                _countedWrites++;
             }
             ChangedAnything = true;
             return true;
         }
-
-        private readonly Dictionary<string, string?> _variableUndo = new(StringComparer.Ordinal);
-        private int _variableWrites;
 
         private string Place(ScriptNode owner, string name) =>
             _places.TryGetValue((owner, name), out var place) ? place : _places[(owner, name)] = PlaceOf(owner) + "#" + name;
@@ -673,10 +672,17 @@ internal static partial class XfaScripts
             return 1d;   // OK
         }
 
-        /// <summary>A color or border the page does not show: remembered for the script and reported once.</summary>
+        /// <summary>A color or border the page does not show: remembered for this script and those after it, and reported once.</summary>
         public bool WriteUnshown(ScriptNode node, string property, object? value)
         {
-            _unshown[(node, property)] = value;
+            var key = (node, property);
+            var had = _unshown.TryGetValue(key, out var before);
+            Undoable(key, () =>
+            {
+                if (had) _unshown[key] = before;
+                else _unshown.Remove(key);
+            });
+            _unshown[key] = value;
             _notes.Add("the form's JavaScript changes colors, tooltips or error messages that excise doesn't show");
             return true;
         }
@@ -726,13 +732,7 @@ internal static partial class XfaScripts
                     return Form.Value is { Length: > 0 } ? XfaFieldPictures.Display(Form.Element, Form.Value) : ScriptModel.JsNull;
                 case "isNull" when Form.Kind is XfaNodeKind.Field or XfaNodeKind.ExclGroup:
                     return Value() == null;
-                case "presence":
-                    _model.CheckKnown(this);
-                    return Form.Presence;
                 case "somExpression": return _model.ExpressionOf(this);
-                case "access": return Form.AccessOverride ?? Template.AttrOr("access", "open");
-                case "mandatory" when Form.Kind is XfaNodeKind.Field or XfaNodeKind.ExclGroup:
-                    return Form.NullTestOverride ?? Template!.Child("validate").AttrOr("nullTest", "disabled");
                 case "index" or "instanceIndex":
                     return (double)Math.Max(0, _model.SameName(this).TakeWhile(n => n != this).Count());
                 case "instanceManager" when Form.Kind == XfaNodeKind.Subform:
@@ -740,13 +740,13 @@ internal static partial class XfaScripts
                 case "selectedIndex" when IsChoiceList:
                     return (double)Items.FindIndex(i => i.Save == Form.Value);
                 case "length" when IsChoiceList: return (double)Items.Count;
-                case "fontColor": return Color;
-                case "caption" or "value" or "font" or "assist" or "border": return Part(name);
             }
+            if (Read(name) is { } known)
+                return known;
             // A section without a row, and what no script has set yet: undefined, as in Acrobat.
             if (_model.HasSection(this, name))
                 return JsUndefined.Value;
-            if (XfaOwnValues.TryGet(Form.OwnValues, name, out var own))
+            if (XfaOwnValues.TryGet(Form.Scripted[XfaScriptProperty.OwnValues], name, out var own))
                 return own ?? ScriptModel.JsNull;
             return XfaOwnValues.IsOwnName(name) && _model.OwnNames.Contains(name) ? JsUndefined.Value : _model.ReadUnshown(this, name);
         }
@@ -775,7 +775,7 @@ internal static partial class XfaScripts
         public object SetItems(List<XfaItem> items)
         {
             var text = XfaListItems.Write(items) ?? throw new FormCalcRuntimeException($"it gives '{Name}' too many items.");
-            _model.Change(this, Form!.ItemsOverride == text, f => f.ItemsOverride = text);
+            _model.Set(this, XfaScriptProperty.Items, text);
             return JsUndefined.Value;
         }
 
@@ -823,19 +823,9 @@ internal static partial class XfaScripts
         bool IJsObject.TrySet(string name, object? value)
         {
             _model.CheckThere(this);
-            var written = Form != null && _model.Member(this, name) == null && name switch
-            {
-                "rawValue" => SetValue(value),
-                "presence" => _model.WritePresence(this, value as string ?? ""),
-                "access" => value is string access && XfaScriptState.IsAccess(access)
-                    && _model.Change(this, Form.AccessOverride == access, f => f.AccessOverride = access),
-                "mandatory" when Form.Kind is XfaNodeKind.Field or XfaNodeKind.ExclGroup => value is string test
-                    && XfaScriptState.IsNullTest(test) && _model.Change(this, Form.NullTestOverride == test, f => f.NullTestOverride = test),
-                "fontColor" when Form.Kind is XfaNodeKind.Field or XfaNodeKind.Draw => SetColor(value),
-                "fillColor" or "borderColor" or "formatMessage" or "validationMessage" or "mandatoryMessage" => _model.WriteUnshown(this, name, value),
-                _ => XfaOwnValues.IsOwnName(name) && XfaOwnValues.With(Form.OwnValues, name, value) is { } own
-                    && _model.Change(this, Form.OwnValues == own, f => f.OwnValues = own),
-            };
+            var written = Form != null && _model.Member(this, name) == null && (name == "rawValue" ? SetValue(value) : Write(name, value)
+                || (XfaOwnValues.IsOwnName(name) && XfaOwnValues.With(Form.Scripted[XfaScriptProperty.OwnValues], name, value) is { } own
+                    && _model.Set(this, XfaScriptProperty.OwnValues, own)));
             return written ? true : throw new FormCalcRuntimeException(
                 $"excise does not let scripts set '{name}' of '{Name}'{(value is string or double ? " to that" : "")}.");
         }
@@ -911,17 +901,22 @@ internal static partial class XfaScripts
             return part;
         }
 
+        /// <summary>A property the table has, a step on the way to one, or null.</summary>
+        private object? Read(string path)
+        {
+            if (XfaScriptProperty.ToRead(path, Form!.Kind) is { } property)
+            {
+                if (property.SetByRowScripts)
+                    _model.CheckKnown(this);
+                return property.Of(Form);
+            }
+            return XfaScriptProperty.IsStep(path) ? Part(path) : null;
+        }
+
         private object? Step(string path) => path switch
         {
-            "caption.value" or "caption.value.text" or "caption.font" or "caption.font.fill" or "caption.font.fill.color"
-                or "border.fill" or "border.fill.color" or "border.edge" or "border.edge.color" or "value.text" or "font.fill" or "font.fill.color" or "assist.toolTip" => Part(path),
-            "caption.value.text.value" => Form!.CaptionOverride ?? Template!.Child("caption")?.Child("value")?.Child("text")?.Value ?? "",
             "value.text.value" => Form!.Value ?? "",
-            "font.fill.color.value" => Color,
-            "caption.font.fill.color.value" or "border.fill.color.value" or "border.edge.color.value" or "border.presence"
-                or "border.fill.presence" or "border.edge.presence" or "border.edge.thickness" => _model.ReadUnshown(this, path),
-            "assist.toolTip.value" => Form!.ToolTipOverride ?? Template!.Child("assist")?.Child("toolTip")?.Value ?? "",
-            _ => null,
+            _ => Read(path) ?? (XfaScriptProperty.IsNotShown(path) ? _model.ReadUnshown(this, path) : null),
         };
 
         private string CaptionFont(string attribute, string missing) => Template!.Child("caption")?.Child("font")?.Attr(attribute)
@@ -929,19 +924,20 @@ internal static partial class XfaScripts
 
         private bool SetStep(string path, object? value) => path switch
         {
-            "font.fill.color.value" => SetColor(value),
-            "caption.font.fill.color.value" or "border.fill.color.value" or "border.edge.color.value" or "border.presence"
-                or "border.fill.presence" or "border.edge.presence" or "border.edge.thickness" => _model.WriteUnshown(this, path, value),
-            "caption.value.text" or "caption.value.text.value" when Form!.Kind == XfaNodeKind.Field && Template!.Child("caption") != null =>
-                value is string caption && XfaScriptState.IsCaption(caption)
-                    && _model.Change(this, Form.CaptionOverride == caption, f => f.CaptionOverride = caption),
             // The caption's own font again. Another one would need its letters too, which the page may not have.
             "caption.font.typeface" => value is string face && face == CaptionFont("typeface", "Courier"),
             "caption.font.size" => value is string size && size == CaptionFont("size", "10pt"),
-            "assist.toolTip.value" when _model.ForEvents => _model.WriteUnshown(this, path, value),
-            "assist.toolTip.value" => value is string text && _model.Change(this, Form!.ToolTipOverride == text, f => f.ToolTipOverride = text),
-            _ => false,
+            _ => Write(path, value),
         };
+
+        /// <summary>Set a property the table has; false when there is none that can be set to that here.</summary>
+        private bool Write(string path, object? value)
+        {
+            var property = XfaScriptProperty.ToSet(path, Form!.Kind);
+            if (property is { NotShownInEvents: true } && _model.ForEvents || XfaScriptProperty.IsNotShown(path))
+                return _model.WriteUnshown(this, path, value);
+            return property != null && value is string text && Set(property, text);
+        }
     }
 
     /// <summary>An object a script passes through: what it has, what it lets a script set and what it can do. Anything else ends the script.</summary>

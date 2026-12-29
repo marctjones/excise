@@ -20,7 +20,6 @@ internal static partial class XfaScripts
     private sealed partial class ScriptModel
     {
         private readonly List<XfaRowChange> _rows = new();
-        private readonly List<Action> _rowUndo = new();
         private readonly HashSet<ScriptNode> _addedRows = new();
         private readonly HashSet<ScriptNode> _removedRows = new();
         private int _rowsAdded;
@@ -34,7 +33,7 @@ internal static partial class XfaScripts
         /// <summary>What the running script did to rows, in order.</summary>
         public IReadOnlyList<XfaRowChange> Rows => _rows;
 
-        private XfaFormNode Merged => FormRoot.Children.OfType<ScriptNode>().First().Form!;
+        public XfaFormNode Merged => FormRoot.Children.OfType<ScriptNode>().First().Form!;
 
         /// <summary><c>_Name</c> or <c>instanceManager</c>: the rows made from <paramref name="element"/> in <paramref name="parent"/>.</summary>
         public JsPart Manager(ScriptNode parent, XElement element) => new("instanceManager",
@@ -108,7 +107,7 @@ internal static partial class XfaScripts
             var at = rows.Count > 0 ? parentForm.Children.IndexOf(rows[^1].Form!) + 1
                 : parentForm.Children.FindIndex(c => c.Element.AncestorsAndSelf().Last() == element.AncestorsAndSelf().Last() && element.IsBefore(c.Element));
             Insert(parent, at < 0 ? parentForm.Children.Count : at, row);
-            _rowUndo.Add(() => TakeOut(parent, row));
+            Undoable(new object(), () => TakeOut(parent, row));
             _addedRows.Add(row);
             RowsChanged();
             return row;
@@ -130,7 +129,7 @@ internal static partial class XfaScripts
             var row = rows[(int)index];
             Record(add: false, paths => paths.GetValueOrDefault(row.Form!), name);
             var at = TakeOut(parent, row);
-            _rowUndo.Add(() => Insert(parent, at, row));
+            Undoable(new object(), () => Insert(parent, at, row));
             _removedRows.Add(row);
             RowsChanged();
             return JsUndefined.Value;
@@ -152,17 +151,19 @@ internal static partial class XfaScripts
             return JsUndefined.Value;
         }
 
-        private static void Insert(ScriptNode parent, int at, ScriptNode row)
+        private void Insert(ScriptNode parent, int at, ScriptNode row)
         {
             parent.Form!.Children.Insert(at, row.Form!);
             parent.InsertChild(at, row);
+            ForgetPlaces();
         }
 
-        private static int TakeOut(ScriptNode parent, ScriptNode row)
+        private int TakeOut(ScriptNode parent, ScriptNode row)
         {
             var at = parent.Form!.Children.IndexOf(row.Form!);
             parent.Form.Children.RemoveAt(at);
             parent.RemoveChildAt(at);
+            ForgetPlaces();
             return at;
         }
 
@@ -182,9 +183,14 @@ internal static partial class XfaScripts
 
         private void RowsChanged()
         {
+            _countedWrites++;
+            HasChanged = ChangedAnything = true;
+        }
+
+        private void ForgetPlaces()
+        {
             _named.Clear();
             _paths = null;
-            _changed = ChangedAnything = true;
         }
 
         /// <summary>End a script that goes on with a row it has removed.</summary>
@@ -200,8 +206,8 @@ internal static partial class XfaScripts
         /// </summary>
         public void CheckKnown(ScriptNode node)
         {
-            if (_addedRows.Count > 0 && IsIn(_addedRows, node) is { } row && !_remembered.Contains(node)
-                && !node.Children.OfType<ScriptNode>().Any(_remembered.Contains)
+            if (_addedRows.Count > 0 && IsIn(_addedRows, node) is { } row && !_written.ContainsKey(node)
+                && !node.Children.OfType<ScriptNode>().Any(_written.ContainsKey)
                 && row.Form!.Element.DescendantsAndSelf().Any(e => (e.Name.LocalName == "calculate"
                     || (e.Name.LocalName == "event" && e.AttrOr("activity", "") is "initialize" or "ready")) && Source(e.Child("script")) != null))
                 throw new FormCalcRuntimeException($"it reads '{node.Name}' in a row it has just added, before the row's own scripts have run.");
@@ -220,24 +226,12 @@ internal static partial class XfaScripts
             return null;
         }
 
-        private void BeginRows()
+        private void ForgetRows()
         {
             _rows.Clear();
-            _rowUndo.Clear();
             _addedRows.Clear();
             _removedRows.Clear();
             _rowsAdded = 0;
-        }
-
-        private void UndoRows()
-        {
-            if (_rowUndo.Count == 0)
-                return;
-            for (var i = _rowUndo.Count - 1; i >= 0; i--)
-                _rowUndo[i]();
-            BeginRows();
-            _named.Clear();
-            _paths = null;
         }
     }
 }
