@@ -100,6 +100,7 @@ public class TextInPiecesTests
             "BT /F1 12 Tf 50 700 Td (Dear) Tj ET q 300 500 40 14 re W n BT 0.3 Tw 301 502 Td (J) Tj 6 0 Td (ohn) Tj ET Q BT 50 600 Td (Next) Tj ET",
             WidthPolicy.CollapsePreserveLayout);
         written.Should().NotContain("301").And.NotContain("300 500").And.NotContain("0.3 Tw");
+        string.Concat(SavedPdfLeakScanner.StreamBodies(after.SaveToBytes())).Should().NotContain("301").And.NotContain("300 500").And.Contain("Dear");
         after.GetPage(1).Text.Should().Contain("Dear").And.Contain("Next");
         after.Dispose();
     }
