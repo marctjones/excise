@@ -28,6 +28,8 @@ internal sealed class ContinuousVisibleTilePass
 
         var (perSlot, required, realized) = CollectRequired(doc, offset, viewport, dpi);
         _view.Schedule.SetRequired(required);
+        if (_view.ShownAlone is { } alone)
+            _view.Schedule.CancelRendersOfOtherPages(alone.PageNumber, _view.Turn.Awaited?.PageNumber);
         _view.LookAhead.OnRequiredKeysChanged(required, offset, viewport, dpi);
         ReleaseUnrealized(realized);
         ScheduleAndRecompose(perSlot, offset, viewport, dpi);

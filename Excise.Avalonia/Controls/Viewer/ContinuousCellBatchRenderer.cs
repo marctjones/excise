@@ -93,7 +93,8 @@ internal sealed class ContinuousCellBatchRenderer
             return;
 
         var documentToken = _schedule.DocumentToken;
-        var token = lookAhead?.Token ?? documentToken;
+        var ownSource = lookAhead == null ? _schedule.BeginRender(pageNumber) : null;
+        var token = lookAhead?.Token ?? ownSource!.Token;
         var imageSamples = new List<Excise.Core.Primitives.PdfStream>();
         var photos = new List<DrawnPicture>();
         var renderGate = _schedule.Gate;
@@ -133,6 +134,8 @@ internal sealed class ContinuousCellBatchRenderer
         finally
         {
             FinishBand(doc, pageNumber, lookAhead, claimed, imageSamples, token, documentToken, renderRestAfter, documentWork, failure);
+            if (ownSource != null)
+                _schedule.EndRender(ownSource);
         }
     }
 
@@ -246,8 +249,9 @@ internal sealed class ContinuousCellBatchRenderer
         Exception? failure)
     {
         bool current = !token.IsCancellationRequested && !_view.Detached;
-        if (current)
-            _view.RecordContinuousImageSamples(doc, pageNumber, imageSamples);
+        // A render that was told to stop may have read the page's content; its images are recorded by the next one.
+        if (!_view.Detached)
+            _view.RecordContinuousImageSamples(doc, pageNumber, current ? imageSamples : []);
         _schedule.EndClaims(documentToken, claimed);
         if (current)
         {
@@ -255,14 +259,17 @@ internal sealed class ContinuousCellBatchRenderer
             try { _view.ReleaseImageSamplesOfUnrealizedPages(); } catch { /* memory trim only; the next pass retries */ }
 #pragma warning restore CA1031
         }
+        bool passed = lookAhead == null && !current;
         bool live = !documentToken.IsCancellationRequested && !_view.Detached;
 #pragma warning disable CA1031 // UI boundary: inside the render's finally; teardown may have disposed the document
         try { _lookAhead.OnBandRenderFinished(lookAhead, live, claimed); } catch { /* render-ahead is an optimisation; teardown may have disposed the document */ }
 #pragma warning restore CA1031
 #pragma warning disable CA1031 // UI boundary: as above
-        try { if (live) _view.Turn.OnDrawingEnded(pageNumber, claimed, failure); } catch { /* the next pass draws what is missing */ }
+        try { if (live && !passed) _view.Turn.OnDrawingEnded(pageNumber, claimed, failure); } catch { /* the next pass draws what is missing */ }
 #pragma warning restore CA1031
-        if (renderRestAfter && live)
+        // Turned back to a page while its drawing was stopping: that turn waits for these cells.
+        bool wantedAgain = passed && claimed.Exists(c => _schedule.RequiredKeys.Contains(c.Key));
+        if (live && (wantedAgain || (renderRestAfter && !passed)))
             _view.RenderVisibleContinuousTiles();
         documentWork?.Dispose();
     }

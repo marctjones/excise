@@ -50,9 +50,11 @@ internal sealed class ContinuousViewPipeline
     // #1492: the image and mask streams each page's band renders read, and the
     // document they belong to. A page's decoded samples stay pinned while it is
     // realized or has a render in flight, and are released once it is neither.
-    internal bool ContinuousImageSamplesEmpty => _continuousImageSamples.IsEmpty;
+    internal bool ContinuousImageSamplesEmpty => _continuousImageSamples.IsEmpty && _drawnPages.Count == 0;
     private readonly DecodedImageSampleRetention _continuousImageSamples = new();
     private Excise.Core.Document.PdfDocument? _continuousImageSamplesDocument;
+    // The pages whose decoded content streams a render may have left behind; of the document above.
+    private readonly HashSet<int> _drawnPages = new();
 
     /// <summary>
     /// Test hook: replace <see cref="ContinuousCacheByteBudget"/> so a test can
@@ -414,27 +416,30 @@ internal sealed class ContinuousViewPipeline
         if (!ReferenceEquals(_continuousImageSamplesDocument, _view.Document))
         {
             _continuousImageSamples.Clear();
+            _drawnPages.Clear();
             _continuousImageSamplesDocument = _view.Document;
         }
     }
 
     /// <summary>
     /// Merge the image and mask streams one band render of <paramref name="pageNumber"/>
-    /// read into its record (#1492). Dropped when the render belonged to a
-    /// document the viewer no longer shows.
+    /// read into its record (#1492), and that it read the page's content. Dropped when the render
+    /// belonged to a document the viewer no longer shows.
     /// </summary>
     internal void RecordContinuousImageSamples(
         Excise.Core.Document.PdfDocument renderedDocument,
         int pageNumber,
         IReadOnlyCollection<Excise.Core.Primitives.PdfStream> streams)
     {
-        if (streams.Count == 0 || !ReferenceEquals(renderedDocument, _view.Document))
+        if (!ReferenceEquals(renderedDocument, _view.Document))
             return;
         if (!ReferenceEquals(_continuousImageSamplesDocument, renderedDocument))
         {
             _continuousImageSamples.Clear();
+            _drawnPages.Clear();
             _continuousImageSamplesDocument = renderedDocument;
         }
+        _drawnPages.Add(pageNumber);
         _continuousImageSamples.Record(pageNumber, streams);
     }
 
@@ -446,7 +451,7 @@ internal sealed class ContinuousViewPipeline
     /// </summary>
     internal void ReleaseImageSamplesOfUnrealizedPages(IReadOnlySet<int>? realizedPages = null)
     {
-        if (_continuousImageSamples.IsEmpty || _continuousDetached)
+        if (ContinuousImageSamplesEmpty || _continuousDetached)
             return;
 
         if (realizedPages == null)
@@ -460,6 +465,7 @@ internal sealed class ContinuousViewPipeline
             realizedPages = pages;
         }
 
+        ReleaseDecodedContent(realizedPages);
         if (_view._lookAhead.SamplePages.Count > 0)
         {
             // #1564: the neighbours rendered ahead from here keep theirs too.
@@ -468,6 +474,39 @@ internal sealed class ContinuousViewPipeline
             realizedPages = keep;
         }
         ReleaseContinuousImageSamples(realizedPages, ViewerMetrics.DecodedSampleReleaseUnrealized);
+    }
+
+    /// <summary>
+    /// Release the decoded content streams of the drawn pages outside <paramref name="keepPages"/> that have no
+    /// render in flight: every page read kept megabytes of them until the document closed. A page rendered
+    /// ahead gives them back too; decoding them again is a small part of drawing it. Off the UI thread, because
+    /// a release waits for a decode in progress and takes a checksum.
+    /// </summary>
+    internal void ReleaseDecodedContent(IReadOnlySet<int> keepPages)
+    {
+        if (_drawnPages.Count == 0 || _view.Document is not { } document || !ReferenceEquals(document, _continuousImageSamplesDocument))
+            return;
+        var keep = ContinuousImageSampleKeepPages(keepPages, _view._schedule.InFlight);
+        var release = _drawnPages.Where(page => !keep.Contains(page) && page <= document.PageCount).ToList();
+        _drawnPages.IntersectWith(keep);
+        if (release.Count == 0)
+            return;
+        var work = _view.Viewer.BeginDocumentWork(document);
+        _ = Task.Run(() =>
+        {
+#pragma warning disable CA1031 // memory trim only; the document may have closed
+            try
+            {
+                foreach (var page in release)
+                    document.GetPage(page).ReleaseDecodedContentStreams();
+            }
+            catch { /* reason above */ }
+#pragma warning restore CA1031
+            finally
+            {
+                work?.Dispose();
+            }
+        });
     }
 
     /// <summary>

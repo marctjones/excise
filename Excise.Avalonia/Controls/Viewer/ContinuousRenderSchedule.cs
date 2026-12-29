@@ -36,6 +36,9 @@ internal sealed class ContinuousRenderSchedule : IDisposable
     private int _concurrency = DefaultContinuousRenderConcurrency;
     private bool _disposed;
 
+    // The renders of what shows, each with its own token (look-ahead keeps its own).
+    private readonly List<(int Page, CancellationTokenSource Source)> _running = new();
+
     internal CancellationToken DocumentToken => _documentCts.Token;
 
     internal bool DocumentCancelled => _documentCts.IsCancellationRequested;
@@ -88,6 +91,34 @@ internal sealed class ContinuousRenderSchedule : IDisposable
         _documentCts = new CancellationTokenSource();
         _inFlight.Clear();
         _requiredKeys = new HashSet<ContinuousTileKey>();
+    }
+
+    /// <summary>The token source of one render of a page that shows, until <see cref="EndRender"/>.</summary>
+    internal CancellationTokenSource BeginRender(int pageNumber)
+    {
+        var source = CancellationTokenSource.CreateLinkedTokenSource(DocumentToken);
+        _running.Add((pageNumber, source));
+        return source;
+    }
+
+    internal void EndRender(CancellationTokenSource source)
+    {
+        _running.RemoveAll(render => ReferenceEquals(render.Source, source));
+        source.Dispose();
+    }
+
+    /// <summary>
+    /// Stop drawing every page but these. Turning pages faster than they can be drawn otherwise draws several
+    /// at once that nobody will see, each with its content in memory.
+    /// </summary>
+    internal void CancelRendersOfOtherPages(int shown, int? awaited)
+    {
+        // A copy: stopping one can end it, and so remove it, at once.
+        foreach (var (page, source) in _running.ToArray())
+        {
+            if (page != shown && page != awaited)
+                source.Cancel();
+        }
     }
 
     /// <summary>

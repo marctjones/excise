@@ -92,6 +92,8 @@ internal sealed class ViewerCacheGovernance
         var (sampleStreams, sampleBytes) = _viewer.ContinuousPart.ReleaseContinuousImageSamples(
             bandPages, ViewerMetrics.DecodedSampleReleaseTrim);
 
+        _viewer.ContinuousPart.Pipeline.ReleaseDecodedContent(bandPages);
+
         _viewer.ContinuousPart.RefreshContinuousByteMirrors();
 
         var result = new PdfViewerControl.CacheTrimResult(level, tiles, tileBytes, composites, compositeBytes,

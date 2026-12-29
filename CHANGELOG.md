@@ -54,6 +54,7 @@ semantic versioning.
   - A fillable table uses the default font for its row labels, so they can hold any script the font has, and passes PDF/UA with cells left empty or without a tooltip.
   - A tagged PDF/A file says that it is PDF/UA too. PDF/A-1b files with an author, subject or keywords conform. Content added after a first save is in the structure of the next one.
 - **A first letter that a PDF draws on its own is copied with its word** (#2928). In a tagged table turned on its side, "Expand" was pasted as "xpand", with the E on a line below the table. Rows of unreadable signs that stand for dots between the cells are left out too.
+- **Paging through a document no longer adds the drawing instructions of every page to memory** (#2919). The scrolling view kept them until the document closed, up to 8 MB a page in one contract. Single page also keeps the finished pictures of four pages at most, and stops drawing a page you have already turned past.
 - **Deleting a page from some damaged tagged PDFs no longer hangs when the file is saved** (#2881). A part of the document structure that names itself as its own child made the save go round forever.
 - **Opening a long PDF no longer freezes the window while Excise looks for attached files** (#2886). It looked at every page first: about 3 seconds in a test file with 5,000 pages and 50,000 links.
 - **Ctrl+Enter stores what you typed in a form field with several lines.** It added a line instead.
