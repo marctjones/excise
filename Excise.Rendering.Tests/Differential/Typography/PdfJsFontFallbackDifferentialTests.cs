@@ -36,9 +36,13 @@ public sealed class PdfJsFontFallbackDifferentialTests
         using var aligned = DifferentialMetrics.ResizeMatch(excise, mutool!.Width, mutool.Height);
         var report = DifferentialMetrics.Compare(aligned, mutool);
 
-        report.DifferingPixelFraction.Should().BeLessThan(0.005,
+        // macOS draws these faces from its own glyph masks, which lie closest to mutool's; elsewhere the
+        // outlines are filled, which differs at the edges (0.0154). The substitute face gives 0.032.
+        report.DifferingPixelFraction.Should().BeLessThan(OperatingSystem.IsMacOS() ? 0.005 : 0.02,
             "URW Nimbus Roman raw Type 1 /FontFile programs should load through the embedded-font path");
-        report.MeanAbsoluteError.Should().BeLessThan(6.0);
+        report.MeanAbsoluteError.Should().BeLessThan(OperatingSystem.IsMacOS() ? 6.0 : 7.5);
+        (Ink(aligned) / Ink(mutool)).Should().BeInRange(0.95, 1.05,
+            "the text is as dark as mutool's; FreeType's glyph masks drew it 15 to 30% too light");
     }
 
     [Fact]
@@ -68,7 +72,12 @@ public sealed class PdfJsFontFallbackDifferentialTests
         report.DifferingPixelFraction.Should().BeLessThan(0.02,
             "raw Type 1 /FontFile text should render from embedded outlines rather than metric-compatible fallback");
         report.MeanAbsoluteError.Should().BeLessThan(9.5);
+        (Ink(aligned) / Ink(mutool)).Should().BeInRange(0.95, 1.05, "the text is as dark as mutool's");
     }
+
+    /// <summary>How much black a page holds, in whole black pixels.</summary>
+    private static double Ink(SkiaSharp.SKBitmap page) =>
+        page.Pixels.Sum(p => 255 - (p.Red + p.Green + p.Blue) / 3.0) / 255;
 
     // #1706 — TestRepoLayout, not a hand-rolled walk to .git/excise.sln. The
     // old walk stopped at a worktree's .git FILE, short of the MAIN checkout

@@ -29,6 +29,7 @@ internal static class SimpleTextRunPaint
     {
         bool drawWithPdfWidths =
             !currentFont.HasEmbeddedProgram &&
+            currentFont.ByteToGlyph == null &&
             currentFont.Widths != null &&
             sourceBytes != null &&
             text.Length == sourceBytes.Length;

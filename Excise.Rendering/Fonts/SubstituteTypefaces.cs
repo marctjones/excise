@@ -35,7 +35,7 @@ internal static class SubstituteTypefaces
         if (Starts(bareName, "Symbol"))
             return SymbolFace(style, InstalledFace);
         if (IsDingbatFamilyName(bareName))
-            return DingbatFace(style);
+            return bareName.Contains("Dingbat") ? ZapfDingbatsFace(style) : DingbatFace(style);
 
         // 3. The family itself, when a text font names one that is installed.
         var textTraits = traits is { Symbolic: false } ? traits : null;
@@ -162,19 +162,52 @@ internal static class SubstituteTypefaces
         "Noto Sans Math",
     ];
 
+    /// <summary>
+    /// ZapfDingbats itself or URW's copy of it, else a symbol font that has its characters. Some have only
+    /// the card suits and check marks (OpenSymbol), and drew the stars and quotation marks as empty boxes.
+    /// </summary>
+    private static SKTypeface ZapfDingbatsFace(SKFontStyle style)
+    {
+        foreach (var family in new[] { "Zapf Dingbats", "ZapfDingbats", UrwDingbats })
+        {
+            if (InstalledFace(family, style) is { } face
+                && (HasGlyphCoverage(face, ZapfDingbatsSample) || HasDingbatsAtTheirCodes(face)))
+                return face;
+        }
+
+        return GetTypefaceWithGlyphCoverage(style, ZapfDingbatsSample, SymbolFontFamilies);
+    }
+
+    private const string UrwDingbats = "D050000L";
+
+    /// <summary>
+    /// The OpenType file of URW's font gives its glyphs no characters. They sit at the codes of the
+    /// ZapfDingbats encoding, in the places of Latin letters.
+    /// </summary>
+    internal static bool HasDingbatsAtTheirCodes(SKTypeface face)
+        => face.FamilyName == UrwDingbats && !HasGlyphCoverage(face, ['✔']) && HasGlyphCoverage(face, ['4']);
+
+    // Characters from every part of the ZapfDingbats encoding.
+    private static readonly char[] ZapfDingbatsSample =
+        ['✔', '✘', '♠', '♥', '♦', '♣', '✁', '✎', '★', '✩', '✳', '❄', '●', '■', '▲', '❜', '❞', '❤', '①', '❿', '➔', '➾'];
+
+    /// <summary>For Wingdings, whose characters no other font has at the same codes.</summary>
     private static SKTypeface DingbatFace(SKFontStyle style)
         => GetTypefaceWithGlyphCoverage(
             style,
             ['✔', '✘', '♠', '♥', '♦', '♣'],
-            "Zapf Dingbats",
-            "ZapfDingbats",
-            "Apple Symbols",
-            "Noto Sans Symbols2",
-            "Noto Sans Symbols",
-            "Segoe UI Symbol",
-            "OpenSymbol",
-            "Symbola",
-            "DejaVu Sans");
+            ["Zapf Dingbats", "ZapfDingbats", .. SymbolFontFamilies]);
+
+    private static readonly string[] SymbolFontFamilies =
+    [
+        "Apple Symbols",
+        "Noto Sans Symbols2",
+        "Noto Sans Symbols",
+        "Segoe UI Symbol",
+        "OpenSymbol",
+        "Symbola",
+        "DejaVu Sans",
+    ];
 
     private static SKTypeface CondensedFace(SKFontStyle style)
         => GetTypefaceWithGlyphCoverage(
@@ -392,39 +425,42 @@ internal static class SubstituteTypefaces
             ?? SKTypeface.Default;
     }
 
+    /// <summary>
+    /// The first of the families that has every wanted character, or the one with the most of them.
+    /// </summary>
     private static SKTypeface GetTypefaceWithGlyphCoverage(
         SKFontStyle style,
-        char[] requiredGlyphs,
+        char[] wantedGlyphs,
         params string[] familyNames)
     {
         lock (FontManagerLock.Instance)
         {
+            SKTypeface? best = null;
+            var most = 0;
             foreach (var familyName in familyNames)
             {
                 var typeface = SKTypeface.FromFamilyName(familyName, style);
                 if (typeface == null)
                     continue;
 
-                if (HasGlyphCoverage(typeface, requiredGlyphs))
+                var covered = CoveredCount(typeface, wantedGlyphs);
+                if (covered == wantedGlyphs.Length)
                     return typeface;
-
-                typeface.Dispose();
+                if (covered > most)
+                    (best, most) = (typeface, covered);
             }
 
-            return SKTypeface.FromFamilyName("Sans-Serif", style) ?? AnyFace(style);
+            return best ?? SKTypeface.FromFamilyName("Sans-Serif", style) ?? AnyFace(style);
         }
     }
 
     private static bool HasGlyphCoverage(SKTypeface typeface, IReadOnlyList<char> chars)
+        => CoveredCount(typeface, chars) == chars.Count;
+
+    private static int CoveredCount(SKTypeface typeface, IReadOnlyList<char> chars)
     {
         using var font = new SKFont(typeface, 12f);
-        foreach (var c in chars)
-        {
-            if (font.GetGlyph(c) == 0)
-                return false;
-        }
-
-        return true;
+        return chars.Count(c => font.GetGlyph(c) != 0);
     }
 
     internal static string StripSubsetPrefix(string baseFont)
