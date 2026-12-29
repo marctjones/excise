@@ -131,7 +131,7 @@ internal class LetterFinder
         // which reading of right-to-left text is the right one. Typst draws the word لا
         // as alef, lam, which read as it stands is the article found all over the page,
         // so glyphs of another word were taken for it: they went and the word stayed.
-        if (preferredBounds is { } place && BidiReorderer.ContainsStrongRtl(operationText)
+        if (preferredBounds is { } place && RightToLeftLetters.AreIn(operationText)
             && FindRightToLeft(operationText, page, place) is { } placed)
             return placed;
 
@@ -142,7 +142,7 @@ internal class LetterFinder
         // logically-reordered form and pair each operation character with the
         // letter it moved to under the same permutation.
         int[]? rtlPermutation = null;
-        if (foundIndices.Count == 0 && BidiReorderer.ContainsStrongRtl(operationText))
+        if (foundIndices.Count == 0 && RightToLeftLetters.AreIn(operationText))
         {
             var permutation = BidiReorderer.BuildRtlRunPermutation(operationText);
             var logicalText = BidiReorderer.ReverseRtlRunsInString(operationText);
@@ -174,7 +174,7 @@ internal class LetterFinder
         // Turning the operator's text round one character at a time swaps those too, so
         // no operator with such a glyph was found and its text stayed in the file. Turn
         // the page's letters round instead, where the glyph is one letter.
-        if (foundIndices.Count == 0 && BidiReorderer.ContainsStrongRtl(operationText))
+        if (foundIndices.Count == 0 && RightToLeftLetters.AreIn(operationText))
         {
             page = page.InVisualOrder;
             (allLetters, characterToLetter, fullPageText) = (page.Letters, page.CharacterToLetter, page.Text);
@@ -355,7 +355,7 @@ internal class LetterFinder
         var visual = near.OrderBy(l => l.StartX).ThenBy(l => l.GlyphRectangle.Bottom).ToList();
         if (Walk(operationText, visual) is { } visualMatches) return visualMatches;
 
-        if (BidiReorderer.ContainsStrongRtl(operationText))
+        if (RightToLeftLetters.AreIn(operationText))
         {
             var logical = near; // page.Letters is already reading order
             var reversed = BidiReorderer.ReverseRtlRunsInString(operationText);

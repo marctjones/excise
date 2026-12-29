@@ -1,4 +1,5 @@
 using System.Globalization;
+using Excise.Core.Text;
 using SkiaSharp;
 using SkiaSharp.HarfBuzz;
 using HbBuffer = HarfBuzzSharp.Buffer;
@@ -209,19 +210,8 @@ internal static class AnnotationTypesetter
         if (!letter)
             return CharClass.Neutral;
 
-        return IsRightToLeftBlock(cp) ? CharClass.StrongRtl : CharClass.StrongLtr;
+        return RightToLeftLetters.Is(cp) ? CharClass.StrongRtl : CharClass.StrongLtr;
     }
-
-    /// <summary>
-    /// Hebrew, Arabic, Syriac, Thaana, N'Ko and the Arabic extended blocks, the
-    /// Hebrew/Arabic presentation forms, and the supplementary-plane RTL blocks.
-    /// </summary>
-    private static bool IsRightToLeftBlock(int cp) =>
-        cp is (>= 0x0590 and <= 0x08FF)
-            or (>= 0xFB1D and <= 0xFDFF)
-            or (>= 0xFE70 and <= 0xFEFF)
-            or (>= 0x10800 and <= 0x10FFF)
-            or (>= 0x1E800 and <= 0x1EFFF);
 
     private static int CodePointAt(string text, int index, out int units)
     {

@@ -80,7 +80,7 @@ internal sealed class ActualTextReading
         foreach (var (span, list) in members.ToList())
             if (list.Count != span.LetterCount || string.Concat(list.Select(l => l.Value)) == span.Text)
                 members.Remove(span);
-        if (members.Count == 0 && !letters.Any(l => TextSelectionEngine.ContainsStrongRtl(l.Value))) return null;
+        if (members.Count == 0 && !letters.Any(l => RightToLeftLetters.AreIn(l.Value))) return null;
 
         var reading = new ActualTextReading();
         var done = new HashSet<ActualTextSpan>();
@@ -113,9 +113,9 @@ internal sealed class ActualTextReading
         {
             for (end = start + 1; end < _letters.Count && OnLineOf(_letters[end - 1], _letters[end]);) end++;
             var line = _letters.GetRange(start, end - start);
-            if (!line.Exists(l => TextSelectionEngine.ContainsStrongRtl(l.Value))
+            if (!line.Exists(l => RightToLeftLetters.AreIn(l.Value))
                 || line.Exists(l => !BidiReorderer.IsCombiningMark(l)
-                    && l.Value.Any(char.IsLetter) && !TextSelectionEngine.ContainsStrongRtl(l.Value)))
+                    && l.Value.Any(char.IsLetter) && !RightToLeftLetters.AreIn(l.Value)))
                 continue;
 
             moved |= PlaceLateRuns(start, end);
@@ -135,7 +135,7 @@ internal sealed class ActualTextReading
             // A bullet drawn before the line stays first.
             var head = start;
             while (head < end - 1 && !IsClosing(_letters[head].Value)
-                   && !TextSelectionEngine.ContainsStrongRtl(_letters[head].Value) && Box(head).Left > Box(end - 1).Right) head++;
+                   && !RightToLeftLetters.AreIn(_letters[head].Value) && Box(head).Left > Box(end - 1).Right) head++;
             var closing = ClosingMarks(head, end);
             if (closing > 0)
             {
@@ -202,8 +202,8 @@ internal sealed class ActualTextReading
         {
             var (last, next, em) = (Box(i - 1), Box(i), Size(i));
             if (next.Right <= last.Right + 0.1 * em) return last.Left - next.Right < em;
-            return !TextSelectionEngine.ContainsStrongRtl(_letters[i].Value) && !string.IsNullOrWhiteSpace(_letters[i].Value)
-                && !TextSelectionEngine.ContainsStrongRtl(_letters[i - 1].Value) && !string.IsNullOrWhiteSpace(_letters[i - 1].Value)
+            return !RightToLeftLetters.AreIn(_letters[i].Value) && !string.IsNullOrWhiteSpace(_letters[i].Value)
+                && !RightToLeftLetters.AreIn(_letters[i - 1].Value) && !string.IsNullOrWhiteSpace(_letters[i - 1].Value)
                 && Math.Abs(next.Left - last.Right) < 0.1 * em;
         }
     }
@@ -247,7 +247,7 @@ internal sealed class ActualTextReading
         var last = Box(end - 1);
         var gap = last.Left - Box(start + count - 1).Right;
         return end - start > count && Math.Abs(gap) < 0.1 * Size(end - 1)
-            && TextSelectionEngine.ContainsStrongRtl(_letters[end - 1].Value) ? count : 0;
+            && RightToLeftLetters.AreIn(_letters[end - 1].Value) ? count : 0;
     }
 
     private static bool IsClosing(string value) => value is "." or "," or ";" or ":" or "!" or "?" or "\u060C" or "\u061B" or "\u061F" or "\u06D4";

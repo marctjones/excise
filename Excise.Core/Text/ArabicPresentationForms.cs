@@ -1,6 +1,3 @@
-using System;
-using System.Text;
-
 namespace Excise.Core.Text;
 
 /// <summary>
@@ -36,17 +33,6 @@ namespace Excise.Core.Text;
 /// </remarks>
 internal static class ArabicPresentationForms
 {
-    private const int BlockAStart = 0xFB50;
-    private const int BlockALength = 0xFDFF - 0xFB50 + 1;
-    private const int BlockBStart = 0xFE70;
-    private const int BlockBLength = 0xFEFF - 0xFE70 + 1;
-
-    /// <summary>
-    /// Per-character fold cache for the two presentation blocks. Index 0
-    /// corresponds to U+FB50; the Forms-B block follows the Forms-A block.
-    /// </summary>
-    private static readonly string?[] FoldCache = new string?[BlockALength + BlockBLength];
-
     /// <summary>
     /// True when <paramref name="c"/> is in an Arabic presentation-form block
     /// (U+FB50–U+FDFF or U+FE70–U+FEFF).
@@ -74,56 +60,11 @@ internal static class ArabicPresentationForms
     /// input contains no presentation forms the original string instance is
     /// returned.
     /// </summary>
-    public static string Fold(string text)
+    public static string Fold(string text) => string.IsNullOrEmpty(text) ? text : LetterFold.Apply<Forms>(text);
+
+    private readonly struct Forms : ILetterFold
     {
-        if (string.IsNullOrEmpty(text)) return text;
-
-        int first = -1;
-        for (int i = 0; i < text.Length; i++)
-        {
-            if (IsPresentationForm(text[i])) { first = i; break; }
-        }
-
-        if (first < 0) return text;
-
-        var sb = new StringBuilder(text.Length + 8);
-        sb.Append(text, 0, first);
-        for (int i = first; i < text.Length; i++)
-        {
-            var c = text[i];
-            if (IsPresentationForm(c)) sb.Append(FoldChar(c));
-            else sb.Append(c);
-        }
-
-        return sb.ToString();
-    }
-
-    internal static string FoldChar(char c)
-    {
-        int index = c <= (char)0xFDFF
-            ? c - BlockAStart
-            : BlockALength + (c - BlockBStart);
-
-        var cached = FoldCache[index];
-        if (cached != null) return cached;
-
-        string folded;
-        try
-        {
-            // NFKC rather than NFKD so decompositions recompose canonically —
-            // U+FE81 (alef-with-madda isolated) folds to U+0622, the character
-            // a user types, not to U+0627 U+0653.
-            folded = c.ToString().Normalize(NormalizationForm.FormKC);
-        }
-        catch (ArgumentException)
-        {
-            // Noncharacters (U+FDD0–U+FDEF) and unassigned code points inside
-            // the blocks have no decomposition and can make Normalize throw;
-            // they fold to themselves.
-            folded = c.ToString();
-        }
-
-        FoldCache[index] = folded;
-        return folded;
+        public static bool Folds(char c) => IsPresentationForm(c);
+        public static string Of(char c) => LetterFold.CompatibilityForm(c);
     }
 }

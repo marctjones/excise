@@ -84,6 +84,8 @@ semantic versioning.
 - **JPEG pictures with stray bytes between their parts work everywhere** (#2906). Pages drew them, but dynamic XFA forms left them out, and hidden camera data in them could not be removed.
 - **The Mac, Windows and Linux offer Excise for DjVu, XPS, FDF and XFDF files** (#2923, #2931), so a double-click can open them. Excise does not take over as the default for them.
 - **Switching between one and two pages side by side keeps the page you are on** (#2936), also when the window or tablet becomes too narrow for two pages.
+- **Text in newer right-to-left scripts, such as Adlam, is treated as right to left everywhere.** Copying, reading order and typed comments each had their own list of these letters, and some lists left those scripts out. (#2914)
+- **Text in some embedded fonts is no longer drawn too large and overlapping.** Some fonts measure their letters on a finer grid than usual, and Excise ignored that. (#2717)
 
 ## [3.39.0] - 2026-12-28
 

@@ -180,7 +180,7 @@ internal static partial class CopiedFormatting
             }
             else
             {
-                paragraph = paragraph with { RightToLeft = paragraph.Runs.Any(r => TextSelectionEngine.ContainsStrongRtl(r.Text.ToString())) };
+                paragraph = paragraph with { RightToLeft = paragraph.Runs.Any(r => RightToLeftLetters.AreIn(r.Text.ToString())) };
                 _blocks.Add(paragraph);
             }
             // The text goes on after a header or footer, and after the notes at the foot of the page.

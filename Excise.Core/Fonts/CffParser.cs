@@ -241,12 +241,7 @@ internal static class CffParser
                 GlyphNames = glyphNames,
                 IsCidKeyed = isCidKeyed,
                 CidToGlyph = cidToGlyph,
-                // CFF FontMatrix is stored as reals, which CffDict reads as
-                // 0; rather than mis-read it, assume the standard 1000-unit em
-                // ([0.001 0 0 0.001 0 0]), true for effectively every embedded
-                // /FontFile3. A non-standard FontMatrix would scale the advance —
-                // an accepted limitation, mirrored by the FontBBox 1000 default.
-                UnitsPerEm = 1000,
+                UnitsPerEm = ReadUnitsPerEm(cff, topDict),
                 AdvanceWidths = advanceWidths,
                 BuiltInEncodingNames = isCidKeyed || glyphNames == null
                     ? null
@@ -257,6 +252,29 @@ internal static class CffParser
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// How many font units make the em: 1 divided by the first number of FontMatrix (operator 12 7), 1000 where
+    /// it is left out. A CID-keyed font may give it for the whole font, for each of its fonts (FDArray,
+    /// operator 12 36), or for both, which multiply. The first of its fonts stands for all.
+    /// </summary>
+    private static int ReadUnitsPerEm(byte[] cff, Dictionary<int, IReadOnlyList<double>> topDict)
+    {
+        var scale = Scale(topDict);
+        if (topDict.TryGetValue(1236, out var fonts) && fonts.Count > 0)
+        {
+            var reader = new CffReader(cff);
+            reader.Seek((int)fonts[0]);
+            if (reader.ReadIndex() is [var first, ..] && Scale(CffDict.Read(first)) is { } own)
+                scale = own * (scale ?? 1);
+        }
+
+        // The limits are the ones OpenType sets for a font's em.
+        return scale is { } perUnit && Math.Round(1 / perUnit) is >= 16 and <= 16384 and var units ? (int)units : 1000;
+
+        static double? Scale(Dictionary<int, IReadOnlyList<double>> dict) =>
+            dict.TryGetValue(1207, out var matrix) && matrix.Count >= 6 && matrix[0] > 0 ? matrix[0] : null;
     }
 
     /// <summary>

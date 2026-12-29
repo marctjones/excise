@@ -1,6 +1,3 @@
-using System;
-using System.Text;
-
 namespace Excise.Core.Text;
 
 /// <summary>
@@ -44,12 +41,6 @@ internal static class LatinLigatures
     private const int BlockEnd = 0xFB06;
 
     /// <summary>
-    /// Per-character fold cache for the ligature range. Index 0 corresponds
-    /// to U+FB00.
-    /// </summary>
-    private static readonly string?[] FoldCache = new string?[BlockEnd - BlockStart + 1];
-
-    /// <summary>
     /// True when <paramref name="c"/> is a Latin ligature code point
     /// (U+FB00–U+FB06).
     /// </summary>
@@ -74,40 +65,11 @@ internal static class LatinLigatures
     /// characters are returned unchanged; when the input contains no
     /// ligatures the original string instance is returned.
     /// </summary>
-    public static string Fold(string text)
+    public static string Fold(string text) => string.IsNullOrEmpty(text) ? text : LetterFold.Apply<Ligatures>(text);
+
+    private readonly struct Ligatures : ILetterFold
     {
-        if (string.IsNullOrEmpty(text)) return text;
-
-        int first = -1;
-        for (int i = 0; i < text.Length; i++)
-        {
-            if (IsLigature(text[i])) { first = i; break; }
-        }
-
-        if (first < 0) return text;
-
-        var sb = new StringBuilder(text.Length + 8);
-        sb.Append(text, 0, first);
-        for (int i = first; i < text.Length; i++)
-        {
-            var c = text[i];
-            if (IsLigature(c)) sb.Append(FoldChar(c));
-            else sb.Append(c);
-        }
-
-        return sb.ToString();
-    }
-
-    /// <summary>
-    /// The NFKC decomposition of a single ligature in U+FB00–U+FB06. All
-    /// seven code points are assigned and decompose to ASCII letters, so
-    /// unlike the Arabic blocks no unassigned-code-point guard is needed —
-    /// the ground truth stays the deterministic Unicode decomposition.
-    /// </summary>
-    internal static string FoldChar(char c)
-    {
-        int index = c - BlockStart;
-        return FoldCache[index] ??=
-            c.ToString().Normalize(NormalizationForm.FormKC);
+        public static bool Folds(char c) => IsLigature(c);
+        public static string Of(char c) => LetterFold.CompatibilityForm(c);
     }
 }

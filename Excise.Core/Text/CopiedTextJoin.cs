@@ -307,7 +307,7 @@ internal static class CopiedTextJoin
         }
 
         var spaceBefore = CopiedWordSpaces.Compute(letters);
-        var isLeftToRight = !letters.Any(l => LetterGeometry.ContainsStrongRtl(l.Value));
+        var isLeftToRight = !letters.Any(l => RightToLeftLetters.AreIn(l.Value));
         for (int i = 0; i < letters.Count; i++)
         {
             var cur = LetterGeometry.Frame(letters[i]);

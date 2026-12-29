@@ -93,20 +93,20 @@ internal static class LetterGeometry
     internal static double? RightToLeftGap(IReadOnlyList<Letter> letters, int k)
     {
         var (prev, cur) = (letters[k - 1], letters[k]);
-        var (prevRtl, curRtl) = (ContainsStrongRtl(prev.Value), ContainsStrongRtl(cur.Value));
+        var (prevRtl, curRtl) = (RightToLeftLetters.AreIn(prev.Value), RightToLeftLetters.AreIn(cur.Value));
         if (!prevRtl && !curRtl || !OneLine(k)) return null;
 
         var (a, b) = (Frame(prev).Normalize(), Frame(cur).Normalize());
         var (left, right) = (a.Left, b.Right);
         if (!prevRtl)
-            for (var i = k - 2; i >= 0 && OneLine(i + 1) && !ContainsStrongRtl(letters[i].Value); i--)
+            for (var i = k - 2; i >= 0 && OneLine(i + 1) && !RightToLeftLetters.AreIn(letters[i].Value); i--)
                 left = Math.Min(left, Frame(letters[i]).Normalize().Left);
         else
             // A vowel point sits inside the letter before it, whose own edge counts.
             for (var i = k - 1; i > 0 && OneLine(i) && IsNonSpacingMark(letters[i].Value); i--)
                 left = Math.Min(left, Frame(letters[i - 1]).Normalize().Left);
         if (!curRtl)
-            for (var i = k + 1; i < letters.Count && OneLine(i) && !ContainsStrongRtl(letters[i].Value); i++)
+            for (var i = k + 1; i < letters.Count && OneLine(i) && !RightToLeftLetters.AreIn(letters[i].Value); i++)
                 right = Math.Max(right, Frame(letters[i]).Normalize().Right);
 
         var leftward = curRtl ? b.Left < left : right < a.Right;
@@ -336,29 +336,5 @@ internal static class LetterGeometry
         double effective = advance > 0 ? Math.Min(advance, fontSize) : Math.Max(fontSize * 0.5, width);
         double right = g.Right >= g.Left ? g.Left + effective : g.Left - effective;
         return new PdfRectangle(g.Left, g.Bottom, right, g.Top);
-    }
-
-    /// <summary>
-    /// True when <paramref name="value"/> contains a strong right-to-left
-    /// scalar (Hebrew/Arabic/Syriac blocks and their presentation forms,
-    /// excluding the Arabic-Indic digit ranges which are bidi-weak). This is a
-    /// codepoint-range test, not a bidi implementation — it only gates whether
-    /// the logical re-order in <see cref="ToLogicalOrder"/> needs to run. Ranges
-    /// mirror Excise.Core's reorderer (#632/#373).
-    /// </summary>
-    internal static bool ContainsStrongRtl(string? value)
-    {
-        if (string.IsNullOrEmpty(value)) return false;
-        foreach (var c in value)
-        {
-            if (c >= '\u0660' && c <= '\u0669') continue; // Arabic-Indic digits (weak)
-            if (c >= '\u06F0' && c <= '\u06F9') continue; // Extended Arabic-Indic digits (weak)
-            if ((c >= '\u0590' && c <= '\u08FF') ||       // Hebrew … Arabic Extended
-                (c >= '\uFB1D' && c <= '\uFB4F') ||       // Hebrew presentation forms
-                (c >= '\uFB50' && c <= '\uFDFF') ||       // Arabic presentation forms A
-                (c >= '\uFE70' && c <= '\uFEFF'))         // Arabic presentation forms B
-                return true;
-        }
-        return false;
     }
 }

@@ -34,7 +34,7 @@ internal static partial class MarginNotes
     /// <param name="sortText">Puts the letters without the notes in order.</param>
     public static List<Letter>? TrySort(IReadOnlyList<Letter> letters, Func<List<Letter>, List<Letter>> sortText)
     {
-        if (letters.Any(l => TextSelectionEngine.ContainsStrongRtl(l.Value))) return null;
+        if (letters.Any(l => RightToLeftLetters.AreIn(l.Value))) return null;
         var ink = letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToList();
         if (ink.Count == 0) return null;
         var size = Median(ink.Select(Size));

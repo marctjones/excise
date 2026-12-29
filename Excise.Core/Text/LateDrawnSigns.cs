@@ -21,7 +21,7 @@ internal static class LateDrawnSigns
             return ordered;
         foreach (var letter in ordered)
         {
-            if (letter.IsVerticalWriting || LetterGeometry.ContainsStrongRtl(letter.Value))
+            if (letter.IsVerticalWriting || RightToLeftLetters.AreIn(letter.Value))
                 return ordered;
         }
 

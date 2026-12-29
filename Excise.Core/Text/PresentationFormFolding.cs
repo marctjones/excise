@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Excise.Core.Text;
 
 /// <summary>
@@ -46,28 +44,11 @@ internal static class PresentationFormFolding
     /// unchanged; when nothing is foldable the original string instance is
     /// returned.
     /// </summary>
-    public static string Fold(string text)
+    public static string Fold(string text) => string.IsNullOrEmpty(text) ? text : LetterFold.Apply<LigaturesAndForms>(text);
+
+    private readonly struct LigaturesAndForms : ILetterFold
     {
-        if (string.IsNullOrEmpty(text)) return text;
-
-        int first = -1;
-        for (int i = 0; i < text.Length; i++)
-        {
-            if (IsFoldable(text[i])) { first = i; break; }
-        }
-
-        if (first < 0) return text;
-
-        var sb = new StringBuilder(text.Length + 8);
-        sb.Append(text, 0, first);
-        for (int i = first; i < text.Length; i++)
-        {
-            var c = text[i];
-            if (LatinLigatures.IsLigature(c)) sb.Append(LatinLigatures.FoldChar(c));
-            else if (ArabicPresentationForms.IsPresentationForm(c)) sb.Append(ArabicPresentationForms.FoldChar(c));
-            else sb.Append(c);
-        }
-
-        return sb.ToString();
+        public static bool Folds(char c) => IsFoldable(c);
+        public static string Of(char c) => LetterFold.CompatibilityForm(c);
     }
 }

@@ -223,7 +223,7 @@ internal static partial class CopiedFormatting
         var isCut = false;
         for (var i = 1; i < characters.Count; i++)
             isCut |= owners[characters[i - 1]] is { } a && owners[characters[i]] is { } b && b.StartX < a.StartX && Math.Abs(a.StartY - b.StartY) < 0.1;
-        if (!isCut || characters.Exists(c => TextSelectionEngine.ContainsStrongRtl(owners[c]?.Value))) return characters;
+        if (!isCut || characters.Exists(c => RightToLeftLetters.AreIn(owners[c]?.Value))) return characters;
         return characters.OrderByDescending(c => Math.Round(owners[c]?.StartY ?? 0, 1)).ThenBy(c => owners[c]?.StartX ?? 0).ToList();
     }
 
