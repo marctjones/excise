@@ -110,16 +110,14 @@ public class SignatureTrustEvaluatorTests
     [Fact]
     public void Evaluate_MissingIssuerWithADownloadAddress_MakesNoConnection()
     {
-        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
-        listener.Start();
-        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        using var web = new WatchedAddress();
 
         using var issuerKey = RSA.Create(2048);
         using var signerKey = RSA.Create(2048);
         var request = new CertificateRequest(
             "CN=Signer without issuer", signerKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         request.CertificateExtensions.Add(new X509AuthorityInformationAccessExtension(
-            ocspUris: null, caIssuersUris: [$"http://127.0.0.1:{port}/issuer.cer"]));
+            ocspUris: null, caIssuersUris: [$"{web.Url}/issuer.cer"]));
         using var signer = request.Create(
             new X500DistinguishedName("CN=Missing issuer"),
             X509SignatureGenerator.CreateForRSA(issuerKey, RSASignaturePadding.Pkcs1),
@@ -128,7 +126,7 @@ public class SignatureTrustEvaluatorTests
         var result = new SignatureTrustEvaluator().Evaluate(signer.RawData, Array.Empty<byte[]>());
 
         result.Status.Should().Be(SignatureTrustStatus.Untrusted);
-        listener.Pending().Should().BeFalse("checking a signature never uses the network");
+        web.TakeVisits().Should().BeEmpty("checking a signature never uses the network");
     }
 
     [Fact]
