@@ -140,7 +140,7 @@ internal sealed class SignedVersionComparer
             if (before == Answer(_later, now))
                 continue;
 
-            var boxes = BoxesOf(field).ToList();
+            var boxes = FieldTree.Boxes(_earlier.Resolve, field);
             foreach (var part in boxes.Prepend(field))
                 _answered.TryAdd(part, type);
             var isEmpty = type == "Btn" ? before is "" or "Off" : before.Length == 0 && !boxes.Exists(ShowsSomething);
@@ -160,12 +160,6 @@ internal sealed class SignedVersionComparer
         PdfStream text => System.Text.Encoding.Latin1.GetString(text.DecodedData),
         _ => value.ToString() ?? "",
     };
-
-    /// <summary>A field's boxes: itself, or the kids that are no fields of their own (§12.7.4.1).</summary>
-    private IEnumerable<PdfDictionary> BoxesOf(PdfDictionary field) =>
-        _earlier.Resolve(Value(field, "Kids")) is PdfArray kids
-            ? kids.Select(_earlier.Resolve).OfType<PdfDictionary>().Where(kid => !kid.ContainsKey("T"))
-            : [field];
 
     /// <summary>
     /// Whether an empty field's box has something in it anyway. Whoever signed saw that, so another

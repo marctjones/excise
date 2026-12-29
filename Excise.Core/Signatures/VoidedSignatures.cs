@@ -34,7 +34,7 @@ internal static class VoidedSignatures
         foreach (var field in signed)
         {
             field.Remove("V");
-            boxes.UnionWith(CertificationStripper.Widgets(document, field));
+            boxes.UnionWith(FieldTree.Boxes(document.Resolve, field));
         }
         foreach (var box in boxes)
             box.Remove("AP");

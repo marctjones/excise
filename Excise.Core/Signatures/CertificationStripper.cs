@@ -202,7 +202,7 @@ internal static class CertificationStripper
             }
 
             field.Remove("V");
-            var widgets = Widgets(document, field);
+            var widgets = FieldTree.Boxes(document.Resolve, field);
             foreach (var widget in widgets)
                 widget.Remove("AP");
 
@@ -230,23 +230,6 @@ internal static class CertificationStripper
             return false;
         }
         return field.ContainsKey("FT") || field.ContainsKey("Parent");
-    }
-
-    /// <summary>The field's widgets: itself when merged (§12.5.6.19), else its kids without <c>/T</c>.</summary>
-    internal static List<PdfDictionary> Widgets(PdfDocument document, PdfDictionary field)
-    {
-        var widgets = new List<PdfDictionary>();
-        if (field.GetNameOrNull("Subtype") == "Widget")
-            widgets.Add(field);
-        if (document.Resolve(field.GetOptional("Kids") ?? PdfNull.Instance) is PdfArray kids)
-        {
-            foreach (var kid in kids)
-            {
-                if (document.Resolve(kid) is PdfDictionary widget && !widget.ContainsKey("T"))
-                    widgets.Add(widget);
-            }
-        }
-        return widgets;
     }
 
     /// <summary>

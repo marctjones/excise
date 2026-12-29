@@ -373,8 +373,8 @@ public sealed class PdfField
 
     /// <summary>
     /// The Widget annotation dictionaries associated with this field. May be empty.
-    /// Includes the field's own dictionary if it is itself a /Subtype /Widget,
-    /// otherwise the dictionaries from its /Kids that are /Subtype /Widget.
+    /// The /Subtype /Widget dictionaries among <see cref="FieldTree.Boxes"/>: the field's
+    /// own, its /Kids without a name, or both.
     /// </summary>
     internal IReadOnlyList<PdfDictionary> WidgetDictionaries { get; }
 

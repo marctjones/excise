@@ -90,9 +90,7 @@ internal static class PdfAcroFormParser
                 // If all kids are pure Widget annotations (no /T name), treat current node as a leaf.
                 // Widget kids WITH /T are sub-fields that happen to also be widgets — recurse into them.
                 bool allPureWidgets = kidsArray.All(k =>
-                    reads.Resolve(k) is PdfDictionary d &&
-                    d.GetNameOrNull("Subtype") == "Widget" &&
-                    d.GetStringOrNull("T") == null);
+                    reads.Resolve(k) is PdfDictionary d && FieldTree.IsBox(d) && FieldTree.PartialName(reads.Resolve, d) == null);
 
                 if (allPureWidgets)
                 {
@@ -163,33 +161,21 @@ internal static class PdfAcroFormParser
         var widgetDicts = new List<PdfDictionary>();
         var widgets = new List<PdfFieldWidget>();
 
-        // Check if the field itself is a widget annotation
-        var subtype = fieldDict.GetNameOrNull("Subtype");
-        if (subtype == "Widget")
+        foreach (var widget in FieldTree.Boxes(reads.Resolve, fieldDict).Where(FieldTree.IsBox))
         {
-            widgetDicts.Add(fieldDict);
-            (rect, pageNumber) = ExtractWidgetInfo(reads, fieldDict, widgetToPage, consultP);
-            if (rect != null)
-                widgets.Add(new PdfFieldWidget(rect.Value, pageNumber, ExtractWidgetExportValue(reads, fieldDict)) { Dictionary = fieldDict });
+            var (widgetRect, widgetPageNumber) = ExtractWidgetInfo(reads, widget, widgetToPage, consultP);
+            if (widgetDicts.Count == 0)
+                pageNumber = widgetPageNumber;
+            widgetDicts.Add(widget);
+            if (widgetRect != null)
+                widgets.Add(new PdfFieldWidget(widgetRect.Value, widgetPageNumber, ExtractWidgetExportValue(reads, widget)) { Dictionary = widget });
         }
-        else
-        {
-            // Otherwise, look for widget kids
-            var widgetKids = FindWidgetKids(reads, fieldDict);
-            widgetDicts.AddRange(widgetKids);
-            foreach (var widget in widgetKids)
-            {
-                var (widgetRect, widgetPageNumber) = ExtractWidgetInfo(reads, widget, widgetToPage, consultP);
-                if (widgetRect != null)
-                    widgets.Add(new PdfFieldWidget(widgetRect.Value, widgetPageNumber, ExtractWidgetExportValue(reads, widget)) { Dictionary = widget });
-            }
 
-            if (widgets.Count > 0)
-            {
-                // Use the first Widget annotation
-                rect = widgets[0].Rect;
-                pageNumber = widgets[0].PageNumber;
-            }
+        if (widgets.Count > 0)
+        {
+            // Use the first Widget annotation
+            rect = widgets[0].Rect;
+            pageNumber = widgets[0].PageNumber;
         }
 
         return new PdfField(
@@ -223,30 +209,6 @@ internal static class PdfAcroFormParser
         if (widgetToPage.TryGetValue(widget, out var page))
             return page;
         return consultP && reads.TryGetPageNumber(widget.GetOptional("P"), out var pn) ? pn : null;
-    }
-
-    /// <summary>
-    /// Find Widget annotation dictionaries associated with a field.
-    /// A field's /Kids array may contain Widget annotations (/Subtype /Widget).
-    /// </summary>
-    private static List<PdfDictionary> FindWidgetKids(FormReads reads, PdfDictionary fieldDict)
-    {
-        var widgets = new List<PdfDictionary>();
-        var kidsObj = fieldDict.GetOptional("Kids");
-        if (kidsObj == null || reads.Resolve(kidsObj) is not PdfArray kidsArray)
-            return widgets;
-
-        foreach (var kidRef in kidsArray)
-        {
-            if (reads.Resolve(kidRef) is PdfDictionary kidDict)
-            {
-                var subtype = kidDict.GetNameOrNull("Subtype");
-                if (subtype == "Widget")
-                    widgets.Add(kidDict);
-            }
-        }
-
-        return widgets;
     }
 
     /// <summary>

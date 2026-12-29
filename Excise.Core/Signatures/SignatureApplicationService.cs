@@ -303,7 +303,7 @@ public class SignatureApplicationService
         // stream itself; it mirrors PdfAnnotationAuthoring's baked-appearance
         // pattern (#626) and does not touch the CMS/ByteRange machinery below.
         var existing = document.GetAcroForm()?.FindField(options.FieldName);
-        foreach (var widget in WidgetsOf(document, field))
+        foreach (var widget in FieldTree.Boxes(document.Resolve, field))
         {
             var index = existing?.WidgetDictionaries.ToList().IndexOf(widget) ?? -1;
             var pageNumber = (index >= 0 ? existing!.WidgetPageNumbers[index] : null) ?? options.Place?.PageNumber ?? 1;
@@ -425,14 +425,6 @@ public class SignatureApplicationService
             owner[key] = new PdfArray(item);
         }
         changed(owner);
-    }
-
-    /// <summary>The boxes of a field: itself, or its kids (§12.7.4.1).</summary>
-    private static IEnumerable<PdfDictionary> WidgetsOf(PdfDocument document, PdfDictionary field)
-    {
-        if (document.Resolve(field.GetOptional("Kids") ?? PdfNull.Instance) is not PdfArray { Count: > 0 } kids)
-            return [field];
-        return kids.Select(document.Resolve).OfType<PdfDictionary>().ToList();
     }
 
     private static PdfDictionary? AcroForm(PdfDocument document) =>
