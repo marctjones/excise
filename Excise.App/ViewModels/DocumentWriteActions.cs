@@ -65,79 +65,134 @@ internal sealed class DocumentWriteActions
         _status = status;
     }
 
-    /// <summary>
-    /// Save and Save As after their window decisions (#2381): write through
-    /// <see cref="DocumentSaver"/>, then show the result. <paramref name="filePath"/> null
-    /// writes over the open file.
-    /// </summary>
+    /// <summary>Save after its window decisions (#2381): write over the open file, then show the result.</summary>
     /// <returns>True when the file was written.</returns>
-    internal async Task<bool> WriteAsync(string? filePath, FormAnswers? answers)
+    internal Task<bool> SaveAsync(FormAnswers? answers)
     {
-        var target = filePath ?? _document.WorkingPath;
-        try
+        var target = _document.WorkingPath;
+        return ReportingFailureAsync(target, async () =>
         {
-            await _documentService.WaitForAllPagesAsync();
-            // Form answers are added to the end of the file, which keeps every byte it had.
-            if (answers == null
-                && _documentService.GetCurrentDocument()?.DescribeUnreadableObjects() is { } lost
-                && !await _dialogService.ShowConfirmAsync(
-                    Strings.SaveWithoutTheDamagedParts, UiText.Format(Strings.ToKeepThemCancelAndLeave, lost)))
+            if (await WriteFileAsync(null, target, answers) is not { } outcome)
+                return false;
+            if (!outcome.Succeeded)
             {
-                _logger.LogInformation("Save cancelled: parts of the file cannot be read");
+                await RedrawAfterFailureAsync(outcome);
                 return false;
             }
 
-            var outcome = await _document.WhileBusyAsync(
-                Strings.Saving, _status, () => _saver.SaveAsync(filePath, answers, _editRevision));
+            _undoPastSave.Keep(outcome.Previous!);
+            _editingState.MarkSavedKeepingMarks();
+            _editingState.ClearSaveFailure();
+            ShowSaved(target, outcome);
+            if (_writeBack.Copies == null)
+                _toastService.ShowSuccess(Strings.DocumentSaved);
+            ReportXfaLosses();
+            return await _writeBack.WriteBackAsync(target);
+        });
+    }
+
+    /// <summary>
+    /// Save As after its window decisions (#2381): write <paramref name="filePath"/>, which becomes
+    /// the open file, then show the result.
+    /// </summary>
+    /// <returns>True when the file was written.</returns>
+    internal Task<bool> SaveAsAsync(string filePath, FormAnswers? answers) =>
+        ReportingFailureAsync(filePath, async () =>
+        {
+            if (await WriteFileAsync(filePath, filePath, answers) is not { } outcome)
+                return false;
             if (!outcome.Succeeded)
             {
-                // #1803: a failed save was silent. #1989: say why and what to do next.
-                _editingState.RecordSaveFailure(target, outcome.Failure!);
-                if (filePath != null)
-                    await _writeBack.AbandonSaveAsAsync(filePath);
-                if (outcome.NeedsRerender)
-                    await _reload.RefreshAfterDocumentMutationAsync();
+                await _writeBack.AbandonSaveAsAsync(filePath);
+                await RedrawAfterFailureAsync(outcome);
                 return false;
             }
 
             var sourcePath = _document.FileState.OriginalFilePath;
             var previousPath = _document.WorkingPath;
             var signedFile = _document.Image is { IsSignedFile: true } signed ? signed.ImagePath : null;
-            if (filePath != null)
-            {
-                _document.WorkingPath = filePath;
-                _document.FileState.UpdateCurrentPath(filePath);
-                _document.ReleaseImage(_document.Image); // #2380: it is a PDF of its own now
-            }
+            _document.WorkingPath = filePath;
+            _document.FileState.UpdateCurrentPath(filePath);
+            _document.ReleaseImage(_document.Image); // #2380: it is a PDF of its own now
+
             _undoPastSave.Keep(outcome.Previous!);
             _editingState.MarkSavedKeepingMarks();
             // #1989: say which file is the output and that the original was left alone.
-            if (filePath != null && !EditingStateText.SamePath(filePath, sourcePath))
-                _editingState.RecordSavedOutput(filePath, sourcePath, isRedactedCopy: false);
-            else
+            if (EditingStateText.SamePath(filePath, sourcePath))
                 _editingState.ClearSaveFailure();
-            _document.RaisePropertyChanged(nameof(OpenDocument.Name));
-            _document.RaiseEditsChanged();
-            _reload.ShowSavedDocument(keepPagesOnScreen: !outcome.ChangedBeforeWrite);
-            _bookmarks.DocumentSaved(target, _documentService.GetCurrentDocument()!);
-            _logger.LogInformation("Document saved to: {FilePath}", target);
-            if (filePath == null && _writeBack.Copies == null)
-                _toastService.ShowSuccess(Strings.DocumentSaved);
-            if (filePath != null && signedFile != null)
+            else
+                _editingState.RecordSavedOutput(filePath, sourcePath, isRedactedCopy: false);
+            ShowSaved(filePath, outcome);
+            if (signedFile != null)
                 _toastService.ShowInfo(
                     Strings.SavedWithoutTheSignatureAroundIt,
                     UiText.Format(Strings.TheSignatureStaysInWhichWas, Path.GetFileName(signedFile)));
-            _xfaNotice.ReportCertificationRemovals(_documentService.LastSaveCertificationRemovals);
-            _xfaNotice.ReportStaleAnswers(_documentService.LastSaveStaleXfaAnswers);
-            if (!await _writeBack.WriteBackAsync(target))
+            ReportXfaLosses();
+            if (!await _writeBack.WriteBackAsync(filePath))
                 return false;
-            if (filePath != null && _writeBack.Copies != null)
+            if (_writeBack.Copies != null)
             {
                 OpenedCopies.ForgetUnfinished(previousPath);
                 if (OpenedCopies.IsKept(filePath))
                     _recentFiles.Add(filePath);
             }
             return true;
+        });
+
+    /// <summary>
+    /// Ask about parts of the file that would be lost, then write through <see cref="DocumentSaver"/>, which
+    /// takes <paramref name="newPath"/> null for the open file. A failure is recorded for
+    /// <paramref name="target"/>.
+    /// </summary>
+    /// <returns>What the write did; null when the user cancelled and nothing was written.</returns>
+    private async Task<SaveOutcome?> WriteFileAsync(string? newPath, string target, FormAnswers? answers)
+    {
+        await _documentService.WaitForAllPagesAsync();
+        // Form answers are added to the end of the file, which keeps every byte it had.
+        if (answers == null
+            && _documentService.GetCurrentDocument()?.DescribeUnreadableObjects() is { } lost
+            && !await _dialogService.ShowConfirmAsync(
+                Strings.SaveWithoutTheDamagedParts, UiText.Format(Strings.ToKeepThemCancelAndLeave, lost)))
+        {
+            _logger.LogInformation("Save cancelled: parts of the file cannot be read");
+            return null;
+        }
+
+        var outcome = await _document.WhileBusyAsync(
+            Strings.Saving, _status, () => _saver.SaveAsync(newPath, answers, _editRevision));
+        // #1803: a failed save was silent. #1989: say why and what to do next.
+        if (!outcome.Succeeded)
+            _editingState.RecordSaveFailure(target, outcome.Failure!);
+        return outcome;
+    }
+
+    private async Task RedrawAfterFailureAsync(SaveOutcome outcome)
+    {
+        if (outcome.NeedsRerender)
+            await _reload.RefreshAfterDocumentMutationAsync();
+    }
+
+    /// <summary>The window shows the file as written.</summary>
+    private void ShowSaved(string target, SaveOutcome outcome)
+    {
+        _document.RaisePropertyChanged(nameof(OpenDocument.Name));
+        _document.RaiseEditsChanged();
+        _reload.ShowSavedDocument(keepPagesOnScreen: !outcome.ChangedBeforeWrite);
+        _bookmarks.DocumentSaved(target, _documentService.GetCurrentDocument()!);
+        _logger.LogInformation("Document saved to: {FilePath}", target);
+    }
+
+    private void ReportXfaLosses()
+    {
+        _xfaNotice.ReportCertificationRemovals(_documentService.LastSaveCertificationRemovals);
+        _xfaNotice.ReportStaleAnswers(_documentService.LastSaveStaleXfaAnswers);
+    }
+
+    private async Task<bool> ReportingFailureAsync(string target, Func<Task<bool>> save)
+    {
+        try
+        {
+            return await save();
         }
         catch (OperationCanceledException)
         {
