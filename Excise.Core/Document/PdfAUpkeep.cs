@@ -30,14 +30,8 @@ internal static class PdfAUpkeep
         var colors = Colors(document);
         var valid = !IsPart1(document)
             || (IsOne(document, annotation.GetOptional("CA")) && colors == 3); // Part 1 forbids transparency.
-        if (document.Resolve(annotation.GetOptional("AP") ?? PdfNull.Instance) is PdfDictionary appearances)
-        {
-            foreach (var state in appearances.Values.Select(document.Resolve).ToList())
-            {
-                foreach (var form in state is PdfStream ? [state] : state is PdfDictionary states ? states.Values.Select(document.Resolve).ToList() : [])
-                    valid &= form is not PdfStream stream || SettleForm(document, stream, colors, 0);
-            }
-        }
+        foreach (var appearance in AnnotationAppearances.All(document, annotation))
+            valid &= SettleForm(document, appearance.Stream, colors, 0);
         if (!valid)
             DropClaim(document);
     }

@@ -44,7 +44,7 @@ internal static class PdfSignaturePictures
     /// </summary>
     internal static void KeepUpright(PdfDocument document, PdfAnnotation annotation, int pageRotation)
     {
-        if (NormalAppearance(document, annotation) is { } appearance)
+        if (AnnotationAppearances.Shown(document, annotation.RawDictionary) is { } appearance)
             KeepUpright(appearance, pageRotation);
     }
 
@@ -103,7 +103,7 @@ internal static class PdfSignaturePictures
     /// <summary>The picture as this class writes it; null when another program has changed its form.</summary>
     internal static Picture? ReadPicture(PdfDocument document, PdfAnnotation annotation)
     {
-        if (NormalAppearance(document, annotation) is not { } appearance
+        if (AnnotationAppearances.Shown(document, annotation.RawDictionary) is not { } appearance
             || Resolve<PdfDictionary>(document, appearance, "Resources") is not { } resources
             || Resolve<PdfDictionary>(document, resources, "XObject") is not { } xobjects
             || xobjects.Count != 1
@@ -133,11 +133,6 @@ internal static class PdfSignaturePictures
         && image.DecodedDataOrEmpty is { } data
         && data.LongLength == (long)width * height * components
             ? data
-            : null;
-
-    private static PdfStream? NormalAppearance(PdfDocument document, PdfAnnotation annotation) =>
-        Resolve<PdfDictionary>(document, annotation.RawDictionary, "AP") is { } appearances
-            ? Resolve<PdfStream>(document, appearances, "N")
             : null;
 
     private static T? Resolve<T>(PdfDocument document, PdfDictionary dictionary, string key) where T : PdfObject =>

@@ -30,7 +30,7 @@ internal static class HiddenAnnotationWalk
                 || (annotation.Flags & (PdfAnnotationFlags.Hidden | PdfAnnotationFlags.NoView)) != 0
                 || annotation.IsThreadedReply
                 || walk.Layers.Find(annotation.RawDictionary.GetOptional("OC")) != null
-                || NormalAppearance(walk, annotation.RawDictionary) is not { } appearance
+                || AnnotationAppearances.Shown(walk.Document, annotation.RawDictionary) is not { } appearance
                 || !AppearanceMapping.TryFormToPage(walk.Document, appearance, annotation.Rect, out var toPage))
                 continue;
 
@@ -44,16 +44,5 @@ internal static class HiddenAnnotationWalk
                 walk.Annotation = null;
             }
         }
-    }
-
-    private static PdfStream? NormalAppearance(PageContentWalk walk, PdfDictionary annotation)
-    {
-        if (walk.Document.Resolve(annotation.GetOptional("AP") ?? PdfNull.Instance) is not PdfDictionary appearances)
-            return null;
-        var normal = walk.Document.Resolve(appearances.GetOptional("N") ?? PdfNull.Instance);
-        if (normal is PdfDictionary states and not PdfStream)
-            normal = annotation.GetNameOrNull("AS") is { } state && states.GetOptional(state) is { } chosen
-                ? walk.Document.Resolve(chosen) : null;
-        return normal as PdfStream;
     }
 }

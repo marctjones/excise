@@ -611,29 +611,13 @@ public static partial class CarrierTextRecovery
         PdfDocument doc, PdfPage page, PdfDictionary annot, PdfDictionary? defaultResources,
         Collector c, int pageNumber, int annotObj, string owner, string? subtype)
     {
-        if (doc.Resolve(annot.GetOptional("AP") ?? PdfNull.Instance) is not PdfDictionary ap) return;
         var area = RectOf(doc, annot);
-        foreach (var mode in new[] { "N", "R", "D" })
-        {
-            var entry = Deref(doc, ap.GetOptional(mode), out var streamObj);
-            if (entry is PdfStream single)
-            {
-                ReportAppearanceStream(doc, page, single, defaultResources, c, pageNumber, streamObj != 0 ? streamObj : annotObj,
-                    $"{owner} /AP /{mode}", subtype is null ? null : $"/{subtype}", area,
-                    mode == "N" ? AppearanceScope(doc, annot) : null);
-            }
-            else if (entry is PdfDictionary states)
-            {
-                // Buttons: /N is a dictionary of state name → stream.
-                foreach (var (stateName, stateValue) in states)
-                {
-                    if (Deref(doc, stateValue, out var stateObj) is PdfStream stateStream)
-                        ReportAppearanceStream(doc, page, stateStream, defaultResources, c, pageNumber,
-                            stateObj != 0 ? stateObj : annotObj, $"{owner} /AP /{mode}", $"state /{stateName.Value}", area,
-                            mode == "N" && annot.GetNameOrNull("AS") == stateName.Value ? AppearanceScope(doc, annot) : null);
-                }
-            }
-        }
+        var shown = AnnotationAppearances.Shown(doc, annot);
+        foreach (var (stream, mode, state, streamObj) in AnnotationAppearances.All(doc, annot))
+            ReportAppearanceStream(doc, page, stream, defaultResources, c, pageNumber, streamObj != 0 ? streamObj : annotObj,
+                $"{owner} /AP /{mode}",
+                state is not null ? $"state /{state}" : subtype is null ? null : $"/{subtype}", area,
+                mode == "N" && ReferenceEquals(stream, shown) ? AppearanceScope(doc, annot) : null);
     }
 
     private static void ReportAppearanceStream(

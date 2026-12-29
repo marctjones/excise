@@ -177,23 +177,8 @@ internal sealed class FontGlyphUsage
 
     private void WalkAnnotation(PdfDictionary annot, PdfDictionary? defaultResources)
     {
-        if (_document.Resolve(annot.GetOptional("AP") ?? PdfNull.Instance) is PdfDictionary ap)
-        {
-            foreach (var state in new[] { "N", "R", "D" })
-            {
-                switch (_document.Resolve(ap.GetOptional(state) ?? PdfNull.Instance))
-                {
-                    case PdfStream stream:
-                        WalkAppearance(stream, defaultResources);
-                        break;
-                    case PdfDictionary states:
-                        foreach (var value in states.Values)
-                            if (_document.Resolve(value) is PdfStream s)
-                                WalkAppearance(s, defaultResources);
-                        break;
-                }
-            }
-        }
+        foreach (var appearance in AnnotationAppearances.All(_document, annot))
+            WalkAppearance(appearance.Stream, defaultResources);
 
         // A FreeText annotation's /Contents is regenerated with its /DA font.
         if (annot.GetNameOrNull("Subtype") == "FreeText")

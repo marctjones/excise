@@ -110,14 +110,10 @@ internal static class MarkedContentTextRecovery
             }
         }
 
-        // Each appearance (/N, /R, /D) is a stream, or a dictionary of state streams.
-        foreach (var annot in page?.ResolveArray(document, "Annots") ?? new PdfArray())
-            foreach (var (_, state) in (document.Resolve(annot) as PdfDictionary)?.ResolveDictionary(document, "AP") ?? new PdfDictionary())
-                foreach (var ap in document.Resolve(state) is PdfStream one
-                             ? [one]
-                             : ((document.Resolve(state) as PdfDictionary) ?? new PdfDictionary())
-                                 .Select(kv => document.Resolve(kv.Value)).OfType<PdfStream>())
-                    yield return (ap, ap.ResolveDictionary(document, "Resources"));
+        foreach (var item in page?.ResolveArray(document, "Annots") ?? new PdfArray())
+            if (document.Resolve(item) is PdfDictionary annot)
+                foreach (var (stream, _, _, _) in AnnotationAppearances.All(document, annot))
+                    yield return (stream, stream.ResolveDictionary(document, "Resources"));
     }
 
     /// <returns>False when the page's content could not be read.</returns>
