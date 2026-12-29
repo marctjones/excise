@@ -5,7 +5,7 @@ can't hide one in its readers. Run by hand, and only to add or change a file; se
 Needs Pillow, Ghostscript, qpdf, mutool, pdftocairo, DjVuLibre, libtiff's and libjpeg-turbo's tools, OpenSSL,
 LibreOffice, Chromium, Maven and Java, and the Liberation Sans font.
 """
-import os, shutil, subprocess, sys, tempfile, zipfile
+import os, shutil, struct, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 from PIL import Image, ImageOps
 
@@ -42,6 +42,20 @@ def quarters(colors=(RED, GREEN, BLUE, YELLOW), mode="RGB", size=(W, H)):
 COLOR = quarters()
 GRAY = quarters((0, 90, 170, 255), "L")
 BILEVEL = quarters((0, 255, 255, 0), "L").convert("1")
+
+
+def gray_tiff(path, bits):
+    """The gray quarters with 2, 4 or 8 bits a dot. Pillow writes no 2 or 4."""
+    full = (1 << bits) - 1
+    top, bottom = (0, full // 3), (full * 2 // 3, full)
+
+    def row(pair):
+        dots = "".join(f"{value:0{bits}b}" * (W // 2) for value in pair)
+        return int(dots, 2).to_bytes(len(dots) // 8, "big")
+    data = row(top) * (H // 2) + row(bottom) * (H // 2)
+    tags = [(256, W), (257, H), (258, bits), (259, 1), (262, 1), (273, 8), (277, 1), (278, H), (279, len(data))]
+    entries = b"".join(struct.pack("<HHII", tag, 4, 1, value) for tag, value in tags)
+    path.write_bytes(b"II*\0" + struct.pack("<I", 8 + len(data)) + data + struct.pack("<H", len(tags)) + entries + bytes(4))
 
 
 def pictures():
@@ -94,6 +108,9 @@ def pictures():
     for name, flags, source in [("bigtiff", ["-8", "-c", "lzw"], "rgb"), ("zstd", ["-c", "zstd"], "rgb"), ("webp", ["-c", "webp"], "rgb"),
                                 ("lzma", ["-c", "lzma"], "rgb"), ("fax4", ["-c", "g4"], "bilevel"), ("tiles", ["-t", "-w", 32, "-l", 32, "-c", "zip"], "rgb")]:
         run("tiffcp", *flags, tmp / f"{source}.tif", out(f"tiff/{name}.tif"))
+    for bits, codec in (2, "none"), (4, "none"), (8, "lzw"):
+        gray_tiff(tmp / "gray.tif", bits)
+        run("tiffcp", "-f", "lsb2msb", "-c", codec, tmp / "gray.tif", out(f"tiff/reversed-bits-{bits}.tif"))
     shutil.copy(out("tiff/fax4.tif"), out("tiff/CAPITALS.TIFF"))
 
 

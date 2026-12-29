@@ -95,12 +95,15 @@ jpeg/turned-5.jpg	1	-	color	-	-
 jpeg/turned-6.jpg	1	-	color	-	-
 jpeg/turned-7.jpg	1	-	color	-	-
 jpeg/turned-8.jpg	1	-	color	-	-
-tiff/bigtiff.tif	0	-	-	-	is not an image Excise can read
+tiff/bigtiff.tif	0	-	-	-	This is a BigTIFF file
 tiff/zstd.tif	0	-	-	-	compression 50000
 tiff/webp.tif	0	-	-	-	compression 50001
 tiff/lzma.tif	0	-	-	-	compression 34925
 tiff/tiles.tif	1	-	color	-	-
 tiff/fax4.tif	1	-	bilevel	-	-
+tiff/reversed-bits-2.tif	1	-	gray	-	-
+tiff/reversed-bits-4.tif	1	-	gray	-	-
+tiff/reversed-bits-8.tif	1	-	gray	-	-
 tiff/CAPITALS.TIFF	1	-	bilevel	-	-
 djvu/bundled.djvu	2	Excise sample document|The second page	color	-	-
 djvu/one-page.djv	1	Excise sample document	color	-	-

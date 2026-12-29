@@ -63,6 +63,7 @@ semantic versioning.
 
 - **Redaction removes text that a damaged command shows** (#2943). Some damaged files show text with a command whose spacing values are missing or are not numbers. Excise found a word there, left it in the file and said so. It now removes the word and keeps the text beside it. If such a command ever can't be taken apart, all of its text goes.
 - **Detailed map pages get ready for printing in about 40% less time** (#2941). A map page that took 12 seconds takes 7, and needs a third less memory. Only the parts that have to go in as pictures are drawn as pictures, and large CMYK areas are drawn on all processors, on screen too.
+- **TIFF pictures that store their bits in reverse order show the right shades** (#2964). Only black and white ones did, such as faxes. A BigTIFF file still doesn't open, but the message now says that this is why.
 - **A no-break space no longer turns into a euro sign** (#2891) in text that Excise writes: comments, bookmarks, document titles, form fields, attachment names, and what redaction leaves of them.
 - **`PdfDocumentBuilder` in `Excise.Core` writes every part of a document where it belongs** (#2945).
   - Long labels of checkboxes and of rows in a fillable table wrap; they ran off the page. Table rows and answers taller than a page continue on the next one; the rest of the text was lost below the page. The label of a form field stays on the page of its box.
