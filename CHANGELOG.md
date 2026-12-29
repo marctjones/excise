@@ -34,7 +34,7 @@ semantic versioning.
 
 ### Changed
 
-- **`excise unredact` ends with code 3 only for text that a redaction left behind** (#1704). Ordinary metadata, such as a title, an author or a link's address, is still listed, but it no longer sets the code, so most clean files now end with 0. A script that relied on 3 for a name in the metadata should read the list, or name the words with `--dictionary`: one that fits a redaction mark and stands in the metadata still gives 3. The JSON output is unchanged, and a searchable scan still ends with 3.
+- **`excise unredact` ends with code 3 only for text that a redaction left behind** (#1704). Ordinary metadata, such as a title, an author or a link's address, is still listed, but it no longer sets the code. Other text that the page doesn't show still does, such as the description of a picture, so many files that nobody redacted still end with 3. A script that relied on 3 for a name in the metadata should read the list, or name the words with `--dictionary`: one that fits a redaction mark and stands in the metadata still gives 3. The JSON output is unchanged, and a searchable scan still ends with 3.
 - **Redaction, form fields, crop, shapes, lines, notes and text boxes work in the scrolling view** (#2873). Picking one of these tools switched to single page, which drew the page again. It now stays in the view you chose and works on the page you press. Text boxes, revealed hidden text and the black boxes of an applied redaction show there too.
 - **Pages stay sharp above 250 % zoom in the scrolling view,** up to 500 %.
 - **Single page and continuous are now one page view** (#2873), which only lays the pages out differently. Single page still keeps the page you leave on screen until the next one is drawn.
