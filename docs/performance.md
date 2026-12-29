@@ -86,7 +86,8 @@ display scale. "Map" is a USGS fact sheet of 4 pages, "book" is 200 pages of tex
   This was measured before the last commit of #2873.
 - Page turns in single page are about 10 ms slower at 2x. Part of that is getting the page after next ready while idle,
   which this measurement counts and a reader does not wait for. How large that part is was not measured.
-- Single page keeps up to 200 MB of page parts, as the scrolling view does. Before, it kept six pages, up to 160 MB.
+- Single page kept up to 200 MB of page parts, as the scrolling view does. Before, it kept six pages, up to 160 MB. Since
+  #2919 it keeps four pages.
 - The scrolling view is sharper above 250% and uses more memory there. The map at 2x peaks at 865 MB instead of 701 at
   300%, and at 1074 MB instead of 835 at 500%.
 
@@ -107,10 +108,29 @@ The app as in the first table, 3.42.0 (`b75344c2`) and 3.43.0 so far (`8cd5cb23`
 | Three zoom steps, scrolling view | budget with charts | 0.84 s | 0.85 s | 302 MB | 316 MB |
 
 - Turning pages through large scans in single page takes about a third more processor time and almost twice the memory.
-  10 seconds later the memory was still in use. The .NET heap held 520 MB instead of 144 MB, more than the 200 MB of page
-  parts explain. What else it holds is not known.
+  10 seconds later the memory was still in use: the .NET heap held 520 MB instead of 144 MB. #2919 corrects this, see below.
 - Zooming in single page takes a quarter of the processor time.
 - Launch, scrolling and zoom in the scrolling view differ by no more than runs of one version do.
+
+### Less memory in single page (3.48.0)
+
+3.42.0, 3.43.0 before #2919, and 3.43.0 with it, in the published app. #2919 is first released in 3.48.0. Medians of 3 runs,
+unless a row says otherwise. These runs turn more pages than the table above, so compare only within this table.
+
+| What | Document | 3.42.0 | Before #2919 | With #2919 |
+|---|---|---|---|---|
+| Peak memory, 18 pages on and 10 back | signed contract | 612 MB | 1050 MB | 599 MB |
+| .NET heap after the 18 pages | signed contract | 62 MB | 468 MB | 58 MB |
+| Processor time for the 18 pages | signed contract | 3.3 s | 5.1 s | 3.7 s |
+| Peak memory, 30 pages | book | 340 MB | 418 MB | 312 MB |
+| Memory held after scrolling to the end | signed contract | 1029 MB | 1015 MB | 835 MB |
+| Peak memory while scrolling | signed contract | 1090 MB | 1183 MB | 1183 MB |
+| Page turn, one run | signed contract | 51 ms | 52 ms | 51 ms |
+| Back and forth between two pages 5 apart | signed contract | 50 ms | 48 ms | about 290 ms |
+| | book | 50 ms | 56 ms | 76 ms |
+
+Going back and forth between pages far apart is slower, because only four pages are kept and the page is drawn again. The old
+page stays on screen until then.
 
 ### Copying tables without tags (3.45.0)
 
