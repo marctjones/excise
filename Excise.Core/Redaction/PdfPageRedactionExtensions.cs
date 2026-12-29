@@ -392,7 +392,7 @@ public static class PdfPageRedactionExtensions
 
     /// <summary>The report row for the drawings an area redaction took out.</summary>
     internal static RedactedFeatureRemoval DrawingRemovalRow(int count) => new(
-        "line, shape or shading under a marked area", count,
+        "line, shape or shading under a redaction", count,
         "removed, or cut at the edge of the area where it reached beyond it");
 
     /// <summary>

@@ -39,6 +39,7 @@ internal sealed class AreaPath
     }
 
     private readonly List<Subpath> _subpaths = [];
+    private readonly HashSet<Subpath> _letters = [];
     private Subpath? _open;
     private (double X, double Y)? _current;
     private ContentTransform? _matrix;
@@ -176,6 +177,55 @@ internal sealed class AreaPath
         return true;
     });
 
+    /// <summary>
+    /// Whether all that the path has in the area of a word is straight lines and bars that pass it on both sides, such as
+    /// the underline or the highlight of a whole sentence. An outline of letters is neither.
+    /// </summary>
+    public bool OnlyPassesAlong(PdfRectangle word) => _subpaths.TrueForAll(subpath =>
+    {
+        var bounds = BoundsOf(subpath);
+        if (!(bounds.Left < word.Right && bounds.Right > word.Left && bounds.Bottom < word.Top && bounds.Top > word.Bottom)) return true;
+        var passes = word.Width >= word.Height
+            ? bounds.Left < word.Left && bounds.Right > word.Right
+            : bounds.Bottom < word.Bottom && bounds.Top > word.Top;
+        return passes && (subpath.Segments.Count == 1 || subpath.Segments.TrueForAll(IsLevelOrUpright));
+
+        static bool IsLevelOrUpright(Segment s) =>
+            s.IsLine && (s.Matrix.TransformPoint(s.Start.X, s.Start.Y), s.Matrix.TransformPoint(s.End.X, s.End.Y)) is var (a, b)
+            && (Math.Abs(a.X - b.X) < Touch || Math.Abs(a.Y - b.Y) < Touch);
+    });
+
+    /// <summary>
+    /// Take the outlined letters of a word out whole. The word's box comes from the text on the page, which need not
+    /// fit the drawing exactly, and the tail of a g below it would still tell the letter.
+    /// </summary>
+    public void DropLettersOf(PdfRectangle word)
+    {
+        var level = word.Width >= word.Height;
+        var size = Math.Min(word.Width, word.Height);
+        var letters = _subpaths.Where(s => !s.IsRectangle).Select(BoundsOf).Where(b => level
+            ? IsLetter(b.Left, b.Right, b.Bottom, b.Top, word.Left, word.Right, word.Bottom, word.Top)
+            : IsLetter(b.Bottom, b.Top, b.Left, b.Right, word.Bottom, word.Top, word.Left, word.Right)).ToList();
+        // Its middle within the word, and a quarter of its height at least in the line.
+        bool IsLetter(double from, double to, double low, double high, double start, double end, double bottom, double top) =>
+            (from + to) / 2 > start && (from + to) / 2 < end && to - from <= 1.5 * size && high - low <= 1.5 * size
+            && Math.Min(high, top) - Math.Max(low, bottom) > (high - low) / 4;
+
+        // With the holes in them, which would be filled without the outline around them.
+        foreach (var subpath in _subpaths)
+        {
+            var bounds = BoundsOf(subpath);
+            if (letters.Exists(letter => letter.Contains(bounds))) _letters.Add(subpath);
+        }
+    }
+
+    private static PdfRectangle BoundsOf(Subpath subpath)
+    {
+        var points = subpath.Segments.SelectMany(s => s.Points).Append(subpath.Start)
+            .Select(p => subpath.Matrix.TransformPoint(p.X, p.Y)).ToList();
+        return new PdfRectangle(points.Min(p => p.X), points.Min(p => p.Y), points.Max(p => p.X), points.Max(p => p.Y));
+    }
+
     /// <param name="cut">Writes what is left of a subpath, and says whether that differs from the subpath.</param>
     private List<ContentOperator>? Cut(PdfRectangle area, Func<Subpath, List<ContentOperator>, bool> cut)
     {
@@ -183,6 +233,11 @@ internal sealed class AreaPath
         var changed = false;
         foreach (var subpath in _subpaths)
         {
+            if (_letters.Contains(subpath))
+            {
+                changed = true;
+                continue;
+            }
             var left = new List<ContentOperator>();
             if (cut(subpath, left))
             {

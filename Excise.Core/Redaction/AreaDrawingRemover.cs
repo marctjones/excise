@@ -31,7 +31,7 @@ internal sealed class AreaDrawingRemover(PdfPage page)
     /// <summary>What stayed under an area although it may show something of what was there.</summary>
     public IReadOnlyList<CarrierResult> Refusals => _kept
         .Select(what => new CarrierResult($"{what} on page {page.PageNumber}", false,
-            "it also paints outside the marked area, so it was not cut, and what it draws under the mark is still in the file"))
+            "it also paints outside the redacted area, so it was not cut, and what it draws there is still in the file"))
         .ToList();
 
     /// <summary>The state a <c>q</c> saves, as far as it matters here.</summary>
@@ -40,12 +40,12 @@ internal sealed class AreaDrawingRemover(PdfPage page)
 
     /// <param name="operations">The page's operators, as the parser stamped them.</param>
     /// <param name="area">On the page.</param>
-    /// <param name="keepWhatSpans">
-    /// Leave a drawing that passes the area on both sides, such as the underline of a whole sentence: the text around
-    /// a selected word closes up, and the line follows it.
+    /// <param name="isWord">
+    /// The area is a word of the text, not a mark drawn by hand. The underline of a whole sentence then stays, because
+    /// the text around the word may close up, and letters drawn as shapes go whole.
     /// </param>
     public IReadOnlyList<ContentOperator> Remove(
-        IReadOnlyList<ContentOperator> operations, PdfRectangle area, bool keepWhatSpans = false)
+        IReadOnlyList<ContentOperator> operations, PdfRectangle area, bool isWord = false)
     {
         area = area.Normalize();
         var output = new List<ContentOperator>(operations.Count);
@@ -61,7 +61,7 @@ internal sealed class AreaDrawingRemover(PdfPage page)
             }
             if (op.Category == OperatorCategory.PathPainting && op.Name != "sh")
             {
-                Finish(pending, op, area, keepWhatSpans, state, output);
+                Finish(pending, op, area, isWord, state, output);
                 if (pending.ClipRule != null && !pending.Path.IsEmpty)
                     state = state with { Clip = Common(state.Clip, pending.Path.Bounds) };
                 pending = new PendingPath();
@@ -97,7 +97,7 @@ internal sealed class AreaDrawingRemover(PdfPage page)
             if (pending.IsStarted) pending.Add(op);
             else output.Add(op);
         }
-        if (pending.IsStarted) Finish(pending, null, area, keepWhatSpans, state, output);
+        if (pending.IsStarted) Finish(pending, null, area, isWord, state, output);
         return output;
     }
 
@@ -121,7 +121,7 @@ internal sealed class AreaDrawingRemover(PdfPage page)
 
     /// <summary>Write a path that is complete: as it was, or without what lies in the area.</summary>
     /// <param name="paint">Null for a path that the content ends without painting.</param>
-    private void Finish(PendingPath pending, ContentOperator? paint, PdfRectangle area, bool keepWhatSpans, State state,
+    private void Finish(PendingPath pending, ContentOperator? paint, PdfRectangle area, bool isWord, State state,
         List<ContentOperator> output)
     {
         var path = pending.Path;
@@ -129,9 +129,9 @@ internal sealed class AreaDrawingRemover(PdfPage page)
         var fillRule = paint?.Name switch { "f" or "F" or "B" or "b" => "f", "f*" or "B*" or "b*" => "f*", _ => null };
         var strokes = paint?.Name is "S" or "s" or "B" or "B*" or "b" or "b*";
         var bounds = path.Bounds;
-        var reaches = !path.IsEmpty && Overlaps(bounds, area)
-            && !(keepWhatSpans && (bounds.Left < area.Left && bounds.Right > area.Right
-                                   || bounds.Bottom < area.Bottom && bounds.Top > area.Top));
+        var overlaps = !path.IsEmpty && Overlaps(bounds, area);
+        var reaches = overlaps && !(isWord && path.OnlyPassesAlong(area));
+        if (reaches && isWord) path.DropLettersOf(area);
 
         // An outline nothing paints is still in the file.
         var filled = reaches && (fillRule != null || !strokes && pending.ClipRule == null) ? path.Filled(area) : null;
@@ -141,7 +141,7 @@ internal sealed class AreaDrawingRemover(PdfPage page)
         {
             output.AddRange(pending.All);
             if (paint != null) output.Add(paint);
-            if (reaches && paint != null) CheckPatterns(state, fillRule != null, strokes, bounds, area);
+            if (overlaps && paint != null) CheckPatterns(state, fillRule != null, strokes, bounds, area);
             return;
         }
 
