@@ -65,16 +65,16 @@ public class HiddenTextDetectorTests
     }
 
     [Fact]
-    public void Scan_WhiteOverlay_IsNotFlagged()
+    public void Scan_WhiteOverlay_IsDetected()
     {
-        // White-on-white fills are decorative boilerplate (page
-        // backgrounds, etc.) — not redaction-by-overlay.
+        // #3010: a white box of the text's own size, painted after it, hides it as a black one does.
+        // White backgrounds are in OrdinaryPagesTests.
         var pdf = BuildPdfWithTextAndOverlay(
             "VISIBLE", textX: 100, textY: 700,
             overlayKind: OverlayKind.WhiteFilledRectangle);
 
         using var doc = PdfDocument.Open(pdf);
-        HiddenTextDetector.Scan(doc).Should().BeEmpty();
+        HiddenTextDetector.Scan(doc).Should().ContainSingle().Which.Text.Should().Be("VISIBLE");
     }
 
     [Fact]
@@ -111,9 +111,9 @@ public class HiddenTextDetectorTests
     }
 
     [Fact]
-    public void ScanPage_LightGrayFill_IsNotObstructive()
+    public void ScanPage_LightGrayFill_IsObstructive()
     {
-        // Light gray (0.96) is above 0.95 threshold, so non-obstructive
+        // 0.96, nearly white: as white (#3010).
         var pdf = BuildPdfWithTextAndOverlay(
             "LIGHT", textX: 100, textY: 700,
             overlayKind: OverlayKind.LightGrayRectangle);
@@ -121,7 +121,7 @@ public class HiddenTextDetectorTests
         using var doc = PdfDocument.Open(pdf);
         var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
-        hits.Should().BeEmpty();
+        hits.Should().ContainSingle().Which.Text.Should().Be("LIGHT");
     }
 
     [Fact]
@@ -621,20 +621,6 @@ public class HiddenTextDetectorTests
         var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         hits.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void ScanPage_LightGray95Boundary_IsNotObstructive()
-    {
-        // Test the exact boundary at 0.95
-        var pdf = BuildPdfWithTextAndOverlay(
-            "LIGHT", textX: 100, textY: 700,
-            overlayKind: OverlayKind.LightGrayRectangle);
-
-        using var doc = PdfDocument.Open(pdf);
-        var hits = HiddenTextDetector.ScanPage(doc.GetPage(1));
-
-        hits.Should().BeEmpty("gray at 0.95 boundary should not be obstructive");
     }
 
     #endregion

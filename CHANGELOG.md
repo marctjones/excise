@@ -42,6 +42,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Text under a white box is found.** `excise unredact` and `excise audit` took every white box for a background. A white box of about the text's size, with nothing written on it since, now counts like a black one (#3010).
 - **`excise unredact` counts every box of a passage over several lines** (#2982), and lists the passage once. Before, only its first box counted as read, and the others said that nothing was found.
 - **The bits that a gap gives away were counted the wrong way round** in `excise unredact`: a gap that fits every word scored highest. `bitsLeaked` is now how far the gap narrows the list. The number of words that fit is no longer cut off at 50.
 - **Form steps in `excise batch` use the step's `password`,** so they can fill in and extend a file that needs one to open. The copy stays encrypted.
