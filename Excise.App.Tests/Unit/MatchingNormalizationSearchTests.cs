@@ -82,7 +82,7 @@ public class MatchingNormalizationSearchTests
         page.Text.Should().Contain("office", "#2242: extraction spells the ffi ligature out");
         page.Text.Should().NotContain("\uFB03", "the ligature code point must not survive extraction");
 
-        var matches = NewService().SearchInPage(page, "office", MatchRules.Default, pageIndex: 0);
+        var matches = NewService().SearchInPage(page, "office", MatchRules.Default);
 
         matches.Should().NotBeEmpty("a plain needle must find the spelled-out word");
         matches[0].Width.Should().BeGreaterThan(0, "the match must map back to word bounds");
@@ -100,7 +100,7 @@ public class MatchingNormalizationSearchTests
         // Anti-vacuity: the page really carries the folded spelling, not the typed one.
         page.Text.Should().NotContain(typedNeedle, $"{family}: fixture must not already store the plain needle");
 
-        var matches = NewService().SearchInPage(page, typedNeedle, MatchRules.Default, pageIndex: 0);
+        var matches = NewService().SearchInPage(page, typedNeedle, MatchRules.Default);
 
         matches.Should().NotBeEmpty($"{family}: a plain needle must find the folded word");
         matches[0].Width.Should().BeGreaterThan(0, $"{family}: the match must map back to word bounds");
@@ -164,7 +164,7 @@ public class MatchingNormalizationSearchTests
         using var doc = PdfDocument.Open(ToUnicodePdfFixture.Build(storedScalars));
         var page = doc.GetPage(1);
 
-        var matches = NewService().SearchInPage(page, foldedNeedle, MatchRules.Default, pageIndex: 0);
+        var matches = NewService().SearchInPage(page, foldedNeedle, MatchRules.Default);
 
         matches.Should().NotBeEmpty($"{family}: both sides fold, so the folded spelling matches too");
     }
@@ -208,7 +208,7 @@ public class MatchingNormalizationSearchTests
 
         page.Text.Should().Contain(" ");
 
-        var matches = NewService().SearchInPage(page, "top secret", MatchRules.Default, pageIndex: 0);
+        var matches = NewService().SearchInPage(page, "top secret", MatchRules.Default);
 
         matches.Should().NotBeEmpty(
             "a needle typed with a plain space must find text stored with U+00A0");
@@ -225,7 +225,7 @@ public class MatchingNormalizationSearchTests
             ToUnicodePdfFixture.Build(new[] { 'c', 'a', 'f', 0x00E9 }));
         var page = doc.GetPage(1);
 
-        var matches = NewService().SearchInPage(page, "cafe", MatchRules.Default, pageIndex: 0);
+        var matches = NewService().SearchInPage(page, "cafe", MatchRules.Default);
 
         matches.Should().ContainSingle(
             "accent-insensitive matching is on by default: 'cafe' finds 'café'");
@@ -239,7 +239,7 @@ public class MatchingNormalizationSearchTests
             ToUnicodePdfFixture.Build(new[] { 'c', 'a', 'f', 0x00E9 }));
         var page = doc.GetPage(1);
 
-        var matches = NewService().SearchInPage(page, "cafe", new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Default with { IgnoreAccents = false }), pageIndex: 0);
+        var matches = NewService().SearchInPage(page, "cafe", new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Default with { IgnoreAccents = false }));
 
         matches.Should().BeEmpty("with exact accents 'cafe' does not find 'café'");
     }
@@ -251,7 +251,7 @@ public class MatchingNormalizationSearchTests
         using var doc = PdfDocument.Open(ToUnicodePdfFixture.Build(new[] { 0x00B2 }));
         var page = doc.GetPage(1);
 
-        var matches = NewService().SearchInPage(page, "2", MatchRules.Default, pageIndex: 0);
+        var matches = NewService().SearchInPage(page, "2", MatchRules.Default);
 
         matches.Should().BeEmpty(
             "the width fold is scoped to U+FF00-U+FFEF; other compatibility characters keep their identity");
@@ -266,7 +266,7 @@ public class MatchingNormalizationSearchTests
             ToUnicodePdfFixture.Build(new[] { 'c', 'a', 'f', 0x00E9 }));
         var page = doc.GetPage(1);
 
-        var matches = NewService().SearchInPage(page, "cafe", new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Default with { IgnoreAccents = false }), pageIndex: 0);
+        var matches = NewService().SearchInPage(page, "cafe", new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Default with { IgnoreAccents = false }));
 
         matches.Should().BeEmpty(
             "with exact accents, Latin combining accents are canonically meaningful and are not stripped");
@@ -280,7 +280,7 @@ public class MatchingNormalizationSearchTests
             ToUnicodePdfFixture.Build(new[] { 's', 'e', (int)'-', 'c', 'r', 'e', 't' }));
         var page = doc.GetPage(1);
 
-        var matches = NewService().SearchInPage(page, "secret", MatchRules.Default, pageIndex: 0);
+        var matches = NewService().SearchInPage(page, "secret", MatchRules.Default);
 
         matches.Should().BeEmpty(
             "only the soft hyphen is an optional separator; U+002D keeps its identity");

@@ -110,7 +110,7 @@ public sealed class KernedWordGapSearchTests : IDisposable
 
         using var doc = PdfDocument.Open(fixture!);
         new PdfSearchService(NullLogger<PdfSearchService>.Instance)
-            .SearchInPage(doc.GetPage(6), "DEX are doing", MatchRules.Default with { CaseSensitive = true }, pageIndex: 5)
+            .SearchInPage(doc.GetPage(6), "DEX are doing", MatchRules.Default with { CaseSensitive = true })
             .Should().ContainSingle();
     }
 

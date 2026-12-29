@@ -63,7 +63,7 @@ public class MultiColumnSearchTests
         var page = doc.GetPage(117);
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
 
-        var matches = service.SearchInPage(page, phrase, MatchRules.Default, pageIndex: 116);
+        var matches = service.SearchInPage(page, phrase, MatchRules.Default);
 
         matches.Should().NotBeEmpty(
             $"'{phrase}' is visible on page 117 and present in the page's words, so the " +
@@ -92,7 +92,7 @@ public class MultiColumnSearchTests
         // Whole-words mode matches a single token, so use the first word of the
         // phrase — the point here is the mode, not the phrase.
         var firstWord = phrase.Split(' ')[0];
-        service.SearchInPage(page, firstWord, new MatchRules(CaseSensitive: false, WholeWord: true, SeparatorMatching.Default), pageIndex: 116)
+        service.SearchInPage(page, firstWord, new MatchRules(CaseSensitive: false, WholeWord: true, SeparatorMatching.Default))
             .Should().NotBeEmpty(
                 "whole-words mode reads GetWords() and was the one mode that worked; " +
                 "the fix must not regress it");
@@ -113,7 +113,7 @@ public class MultiColumnSearchTests
         var page = doc.GetPage(117);
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
 
-        var match = service.SearchInPage(page, "net premium tax credit", MatchRules.Default, pageIndex: 116)
+        var match = service.SearchInPage(page, "net premium tax credit", MatchRules.Default)
             .FirstOrDefault();
 
         match.Should().NotBeNull();

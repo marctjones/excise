@@ -175,7 +175,7 @@ internal class PdfSearchService
                 {
                     var page = document.GetPage(i + 1);
                     var pageMatches = SearchInPage(
-                        page, searchTerm, rules, useRegex, i, coverage);
+                        page, searchTerm, rules, useRegex, coverage);
 
                     matches.AddRange(pageMatches);
                 }
@@ -218,16 +218,16 @@ internal class PdfSearchService
     }
 
     /// <summary>
-    /// Search for text in a specific page
+    /// Search for text in a specific page. The matches carry its 0-based index.
     /// </summary>
     public List<SearchMatch> SearchInPage(
         PdfPage page,
         string searchTerm,
         MatchRules rules,
         bool useRegex = false,
-        int pageIndex = 0,
         SearchCoverage? coverage = null)
     {
+        var pageIndex = page.PageNumber - 1;
         var matches = new List<SearchMatch>();
 
         try
