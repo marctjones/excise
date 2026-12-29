@@ -5,7 +5,7 @@ namespace Excise.Rendering;
 
 /// <summary>
 /// Paint of one CID text run after <see cref="CidRunLayout"/> has placed the
-/// glyphs. Setup of the canvas and the pen advance stay on
+/// glyphs. Setup of the canvas stays on
 /// <see cref="TextRunPaint"/>.
 /// </summary>
 internal static class CidTextRunPaint

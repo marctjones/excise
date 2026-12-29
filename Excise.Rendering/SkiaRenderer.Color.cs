@@ -32,14 +32,14 @@ internal partial class RenderContext
 
     private DerivedColor? WalkedStroke => _walker is { } w ? Derive(w.StrokeColor) : null;
 
-    private DerivedColor CurrentFill => WalkedFill ?? _appearanceColors?.Fill ?? InitialColor;
-    private DerivedColor CurrentStroke => WalkedStroke ?? _appearanceColors?.Stroke ?? InitialColor;
+    private DerivedColor CurrentFill => WalkedFill ?? _appearance?.Fill ?? InitialColor;
+    private DerivedColor CurrentStroke => WalkedStroke ?? _appearance?.Stroke ?? InitialColor;
 
-    /// <summary>The colours a <c>/DA</c> string set, for drawing a synthesized appearance in them.</summary>
-    private sealed record AppearanceColors(DerivedColor Fill, DerivedColor Stroke);
+    /// <summary>The state a <c>/DA</c> string set, for drawing a synthesized appearance in it.</summary>
+    private sealed record AppearanceState(DerivedColor Fill, DerivedColor Stroke, ContentStreamWalker.TextParameterValues Text);
 
     // Set while excise draws a synthesized field value, which is not content and has no walker.
-    private AppearanceColors? _appearanceColors;
+    private AppearanceState? _appearance;
     private SKColor CurrentFillColor => CurrentFill.Color;
     private SKColor CurrentStrokeColor => CurrentStroke.Color;
     private DeviceCmykColor? CurrentFillDeviceCmyk => CurrentFill.Cmyk;

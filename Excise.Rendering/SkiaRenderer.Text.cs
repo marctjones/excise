@@ -42,7 +42,7 @@ internal partial class RenderContext
         if (fontName.StartsWith('/'))
             fontName = fontName.Substring(1);
 
-        _textState.FontName = fontName;
+        _fontName = fontName;
 
         // Try to get the font from the active resources (innermost Form
         // XObject's /Resources, falling back to the page) to determine the
@@ -193,8 +193,8 @@ internal partial class RenderContext
     // rotated 180°, and the pen marches leftward. Callers must be explicit
     // about which frame they are in (#970):
     //
-    //   * TEXT-MATRIX frame (pen advances, TJ adjustments) — use this value
-    //     SIGNED. The leftward march is the effect the spec describes.
+    //   * TEXT-MATRIX frame (glyph pens) — SIGNED. The leftward march is the
+    //     effect the spec describes; the walker lays text out in this frame.
     //   * GLYPH frame (SKFont size, cursor offsets inside the concat'd text
     //     rendering matrix) — use Math.Abs, because
     //     CreateTextRenderingMatrix already carries the sign as a basis flip.
@@ -227,24 +227,6 @@ internal partial class RenderContext
         var d = DrawingTextMatrixD;
         var yScale = (float)Math.Sqrt(c * c + d * d);
         return yScale < 1e-6f ? 1f : yScale;
-    }
-
-    // Horizontal-to-vertical aspect ratio of the text matrix. Most PDFs use a
-    // uniform Tm (X-scale == Y-scale) so this is 1. When they don't — e.g. a
-    // condensed heading like SCOTUS's `14.2001 0 0 15 ... Tm` for SUPREME COURT
-    // — glyphs must render horizontally squeezed by this ratio and advance
-    // must scale by this ratio too, otherwise accumulated per-glyph error
-    // shows up as mid-word gaps.
-    internal float GetTextMatrixXYRatio()
-    {
-        var a = DrawingTextMatrixA;
-        var b = DrawingTextMatrixB;
-        var c = DrawingTextMatrixC;
-        var d = DrawingTextMatrixD;
-        var xScale = (float)Math.Sqrt(a * a + b * b);
-        var yScale = (float)Math.Sqrt(c * c + d * d);
-        if (xScale < 1e-6f || yScale < 1e-6f) return 1f;
-        return xScale / yScale;
     }
 
     internal SKMatrix CreateTextRenderingMatrix(float x, float y, float horizontalScale, float ySign)
@@ -296,68 +278,8 @@ internal partial class RenderContext
     /// 10× Tm by 4 pt where mutool, poppler and the walker raise it 40 (#2125).
     /// </summary>
     internal (float X, float Y) PenOriginWithRise() => (
-        DrawingTextMatrixE + DrawingTextRise * DrawingTextMatrixC,
-        DrawingTextMatrixF + DrawingTextRise * DrawingTextMatrixD);
-
-    internal void AdvanceTextMatrixX(float distance)
-    {
-        // The walker already laid this string out. Drawing used those pens; the
-        // renderer does not step a second text machine (#2813).
-        if (_walkedGlyphOffsets != null)
-            return;
-        var a = DrawingTextMatrixA;
-        var b = DrawingTextMatrixB;
-        var xScale = (float)Math.Sqrt(a * a + b * b);
-        if (xScale < 1e-6f)
-        {
-            _textState.TextMatrixE += distance;
-            return;
-        }
-
-        _textState.TextMatrixE += distance * (a / xScale);
-        _textState.TextMatrixF += distance * (b / xScale);
-    }
-
-    // Vertical-writing counterpart of AdvanceTextMatrixX: moves the pen along
-    // the text matrix's normalized Y basis (c, d). Distances are already
-    // scaled by effectiveSize (which carries the Tm Y scale), matching how
-    // AdvanceTextMatrixX receives X-basis distances. #515
-    internal void AdvanceTextMatrixY(float distance)
-    {
-        if (_walkedGlyphOffsets != null)
-            return;
-        var c = DrawingTextMatrixC;
-        var d = DrawingTextMatrixD;
-        var yScale = (float)Math.Sqrt(c * c + d * d);
-        if (yScale < 1e-6f)
-        {
-            _textState.TextMatrixF += distance;
-            return;
-        }
-
-        _textState.TextMatrixE += distance * (c / yScale);
-        _textState.TextMatrixF += distance * (d / yScale);
-    }
-
-    /// <summary>
-    /// Fallback pen for <c>'</c> and <c>"</c> when the walker laid out no run.
-    /// A matched run replaces this origin in <see cref="TakeWalkedRun"/>.
-    /// </summary>
-    private void TextMove(double tx, double ty)
-    {
-        var a = DrawingTextMatrixA;
-        var b = DrawingTextMatrixB;
-        var c = DrawingTextMatrixC;
-        var d = DrawingTextMatrixD;
-        var dx = a * tx + c * ty;
-        var dy = b * tx + d * ty;
-        _textState.TextMatrixE = _textState.LineMatrixE + (float)dx;
-        _textState.TextMatrixF = _textState.LineMatrixF + (float)dy;
-        _textState.LineMatrixE = DrawingTextMatrixE;
-        _textState.LineMatrixF = DrawingTextMatrixF;
-    }
-
-    private void TextNewLine() => TextMove(0, -DrawingTextLeading);
+        _pen.X + DrawingTextRise * DrawingTextMatrixC,
+        _pen.Y + DrawingTextRise * DrawingTextMatrixD);
 
     private void ShowText(PdfString? text)
     {
@@ -405,40 +327,13 @@ internal partial class RenderContext
 
     private void ShowTextArray(PdfArray? array)
     {
-        // TJ operator: array of strings and position adjustments.
+        // TJ operator: array of strings and position adjustments. The walker has
+        // applied the adjustments; each string starts where it put it.
         if (array == null)
             return;
 
         foreach (var operand in array)
-        {
-            if (operand is PdfString text)
-            {
-                ShowText(text);
-            }
-            else if (operand.TryGetNumber(out var adjustment))
-            {
-                var effectiveSize = GetEffectiveFontSize();
-                if (_currentFont?.IsType0 == true && _currentFont.CidIsVertical)
-                {
-                    // Vertical writing: the TJ number is subtracted from the
-                    // VERTICAL coordinate (§9.4.3), with no Th. effectiveSize
-                    // already carries the Tm Y scale AdvanceTextMatrixY expects.
-                    var yOffset = (float)(-adjustment * effectiveSize / 1000.0);
-                    AdvanceTextMatrixY(yOffset);
-                }
-                else
-                {
-                    // TJ position adjustment is in thousandths of text-space units,
-                    // which map to device-space X via the text matrix's X-scale
-                    // (not Y-scale). For non-uniform Tm (e.g. SCOTUS "SUPREME COURT"
-                    // with 14.2001/15 ratio), using yScale instead of xScale
-                    // compounds a ~6% per-glyph error into visible mid-word gaps.
-                    var xyRatio = GetTextMatrixXYRatio();
-                    var xOffset = (float)(-adjustment * effectiveSize / 1000.0) * xyRatio;
-                    AdvanceTextMatrixX(xOffset * DrawingHorizontalScale / 100.0f);
-                }
-            }
-        }
+            ShowText(operand as PdfString);
     }
 
     private void RenderText(string text, byte[]? sourceBytes = null)
@@ -871,32 +766,6 @@ internal partial class RenderContext
         }
     }
 
-    /// <summary>
-    /// Total advance for <paramref name="bytes"/> in the current simple
-    /// font, expressed as a fraction of the font's em (multiply by font
-    /// size to get points). Indexes <c>_currentFont.Widths</c> by
-    /// (byte − FirstChar); falls back to /MissingWidth or 0 for codes
-    /// outside the table.
-    /// </summary>
-    internal float SumPdfWidths(byte[] bytes)
-    {
-        var widths = _currentFont?.Widths;
-        if (widths == null || widths.Length == 0) return 0f;
-        float total = 0f;
-        int firstChar = _currentFont!.FirstChar;
-        float missingWidth = _currentFont.MissingWidth;
-        for (int i = 0; i < bytes.Length; i++)
-        {
-            int idx = bytes[i] - firstChar;
-            float w = idx >= 0 && idx < widths.Length
-                ? widths[idx]
-                : missingWidth;
-            // PDF /Widths are in 1/1000 of em.
-            total += w / 1000f;
-        }
-        return total;
-    }
-
     // Map PDF byte codes through the format-0 cmap into glyph IDs.
     // Used for simple fonts whose embedded typeface has only a
     // format-0 cmap; the byte→glyph map was parsed once at
@@ -992,10 +861,6 @@ internal partial class RenderContext
                 ? glyphUnits + spacingUnits / DrawingFontSize
                 : glyphUnits;
         }
-
-        var width = (glyphUnits * DrawingFontSize + spacingUnits)
-            * ComputeTextMatrixYScale() * GetTextMatrixXYRatio() * th;
-        AdvanceTextMatrixX(width);
     }
 
     private bool TryResolveType3CharProc(
@@ -1147,7 +1012,6 @@ internal partial class RenderContext
         var savedStateStack = SnapshotGraphicsStateStack();
         var savedStackFloor = EnterNestedStateStackFloor();
         var savedState = _state.Clone();
-        var savedTextState = _textState.Clone();
         var savedFont = _currentFont;
         var savedInTextBlock = _inTextBlock;
         var savedCurrentPath = _currentPath;
@@ -1208,7 +1072,6 @@ internal partial class RenderContext
             RestoreGraphicsStateStack(savedStateStack);
             _stateStackFloor = savedStackFloor;
             _state = savedState;
-            _textState = savedTextState;
             _currentFont = savedFont;
             _inTextBlock = savedInTextBlock;
             _currentPath = savedCurrentPath;
@@ -1253,8 +1116,8 @@ internal partial class RenderContext
             [
                 new PdfReal(a), new PdfReal(b),
                 new PdfReal(DrawingTextMatrixC), new PdfReal(DrawingTextMatrixD),
-                new PdfReal(DrawingTextMatrixE + penTextX * a),
-                new PdfReal(DrawingTextMatrixF + penTextX * b),
+                new PdfReal(_pen.X + penTextX * a),
+                new PdfReal(_pen.Y + penTextX * b),
             ]), ref sink);
             ExecuteWalkedNested(charProc, w => w.EnterType3Glyph());
         }

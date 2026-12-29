@@ -249,20 +249,20 @@ internal partial class RenderContext : IAnnotationText
         try
         {
             _canvas.ClipRect(rect, SKClipOperation.Intersect, _options.AntiAlias);
-            var savedTextState = _textState.Clone();
             var savedFont = _currentFont;
             try
             {
-                _textState = new TextState();
                 // The options are drawn in the /DA colour, as mutool, Poppler and Ghostscript do.
-                var textColor = ExecuteDefaultAppearanceString(da, AcroFormDefaults.Resources).Fill.Color;
+                var appearance = ExecuteDefaultAppearanceString(da, AcroFormDefaults.Resources);
+                var textColor = appearance.Fill.Color;
                 if (_currentFont?.Typeface == null)
                     _currentFont = ResolveRenderFont("Helvetica", null);
                 var typeface = _currentFont?.Typeface;
                 if (typeface == null)
                     return;
 
-                float fontSize = Math.Abs(DrawingFontSize) > 0.001f ? Math.Abs(DrawingFontSize) : 12f;
+                float statedSize = Math.Abs((float)appearance.Text.FontSize);
+                float fontSize = statedSize > 0.001f ? statedSize : 12f;
                 float lineHeight = fontSize * 1.2f;
                 using var font = new SKFont(typeface, fontSize) { Subpixel = true };
                 using var paint = new SKPaint { IsAntialias = _options.AntiAlias };
@@ -294,7 +294,6 @@ internal partial class RenderContext : IAnnotationText
             }
             finally
             {
-                _textState = savedTextState;
                 _currentFont = savedFont;
             }
         }
@@ -353,21 +352,19 @@ internal partial class RenderContext : IAnnotationText
         var da = annot.RawDictionary.GetStringOrNull("DA") ?? "";
         _resourcesStack.Push(AcroFormDefaults.Resources);
         _canvas.Save();
-        var savedTextState = _textState.Clone();
         var savedFont = _currentFont;
         try
         {
             _canvas.ClipRect(rect, SKClipOperation.Intersect, _options.AntiAlias);
 
-            _textState = new TextState();
-            var daColors = ExecuteDefaultAppearanceString(da, AcroFormDefaults.Resources);
+            var appearance = ExecuteDefaultAppearanceString(da, AcroFormDefaults.Resources);
             if (_currentFont?.Typeface == null)
                 _currentFont = ResolveRenderFont("Helvetica", null);
             var primary = _currentFont?.Typeface;
             if (primary == null)
                 return;
 
-            float statedSize = DrawingFontSize;
+            float statedSize = (float)appearance.Text.FontSize;
             if (statedSize < 0f)
             {
                 AddDiagnostic("FreeText /Contents not drawn: a negative /DA font size is not " +
@@ -376,7 +373,7 @@ internal partial class RenderContext : IAnnotationText
             }
 
             float fontSize = statedSize > 0.001f ? statedSize : ComplexScriptAutoSize;
-            var mode = DrawingRenderMode;
+            var mode = appearance.Text.RenderMode;
             bool fill = TextRenderModeFills(mode);
             bool stroke = TextRenderModeStrokes(mode);
             if (!fill && !stroke)
@@ -412,8 +409,8 @@ internal partial class RenderContext : IAnnotationText
                 return;
             }
 
-            using var fillPaint = fill ? CreateTextPaint(SKPaintStyle.Fill, daColors.Fill.Color, 1f) : null;
-            using var strokePaint = stroke ? CreateTextPaint(SKPaintStyle.Stroke, daColors.Stroke.Color, 1f) : null;
+            using var fillPaint = fill ? CreateTextPaint(SKPaintStyle.Fill, appearance.Fill.Color, 1f) : null;
+            using var strokePaint = stroke ? CreateTextPaint(SKPaintStyle.Stroke, appearance.Stroke.Color, 1f) : null;
 
             int q = annot.RawDictionary.GetInt("Q", 0);
             float baseline = BaselineForTopAlignedLineBox(rect, primary, fontSize, pad);
@@ -450,7 +447,6 @@ internal partial class RenderContext : IAnnotationText
         }
         finally
         {
-            _textState = savedTextState;
             _currentFont = savedFont;
             _canvas.Restore();
             _resourcesStack.Pop();
@@ -521,15 +517,15 @@ internal partial class RenderContext : IAnnotationText
     /// nested frame of the annotation walker, with <paramref name="resources"/> (the form's
     /// /DR) in scope for its <c>Tf</c> and colour space names.
     /// </summary>
-    /// <returns>The colours the string set, read before its frame exits.</returns>
-    private AppearanceColors ExecuteDefaultAppearanceString(string da, PdfDictionary? resources)
+    /// <returns>The state the string set, read before its frame exits.</returns>
+    private AppearanceState ExecuteDefaultAppearanceString(string da, PdfDictionary? resources)
     {
-        var colors = new AppearanceColors(InitialColor, InitialColor);
+        AppearanceState? state = null;
         WithAnnotationWalker(() => ExecuteWalkedNested(
             Encoding.Latin1.GetBytes(da),
             walker => walker.EnterNested(resources, matrix: null, fromIdentityCtm: false),
-            beforeExit: () => colors = new AppearanceColors(CurrentFill, CurrentStroke)));
-        return colors;
+            beforeExit: () => state = new AppearanceState(CurrentFill, CurrentStroke, DrawnText)));
+        return state!;
     }
 
     /// <summary>
@@ -560,19 +556,13 @@ internal partial class RenderContext : IAnnotationText
     /// </summary>
     private SKColor? DefaultAppearanceColor(string da)
     {
-        var savedTextState = _textState.Clone();
         try
         {
-            _textState = new TextState();
             return ExecuteDefaultAppearanceString(da, resources: null).Fill.Color;
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return null;   // Malformed /DA: fall back to black, never throw.
-        }
-        finally
-        {
-            _textState = savedTextState;
         }
     }
 
@@ -648,19 +638,13 @@ internal partial class RenderContext : IAnnotationText
             // below would paint a mirrored string clean across the page, which
             // is the one output nobody produces.
             _canvas.ClipRect(rect, SKClipOperation.Intersect, _options.AntiAlias);
-            // Save and reset the text state so /DA's Tf / g / rg etc.
-            // don't leak back into the page-level text state we've been
-            // accumulating.
-            var savedTextState = _textState.Clone();
-            var savedAppearanceColors = _appearanceColors;
+            var savedAppearance = _appearance;
             var savedFont = _currentFont;
             try
             {
-                _textState = new TextState();
-
-                // Run /DA — sets _textState.FontName/FontSize, fill colour, etc.
-                // The value is drawn in the /DA colours; it is not content, so it has no walker.
-                _appearanceColors = ExecuteDefaultAppearanceString(da!, acroFormDefaults.Resources);
+                // Run /DA, which sets the font, its size, the fill colour, etc. The value is
+                // drawn in that state; it is not content, so it has no walker.
+                _appearance = ExecuteDefaultAppearanceString(da!, acroFormDefaults.Resources);
 
                 // ZERO means auto-size (§12.7.4.3). NEGATIVE does not — it is a
                 // real size that mirrors the glyphs through the text-space
@@ -742,13 +726,8 @@ internal partial class RenderContext : IAnnotationText
 
                 // Drive RenderText through the standard text-block path.
                 _inTextBlock = true;
-                _textState.TextMatrixA = 1; _textState.TextMatrixB = 0;
-                _textState.TextMatrixC = 0; _textState.TextMatrixD = 1;
-                _textState.TextMatrixE = textX;
-                _textState.TextMatrixF = textY;
-                _textState.LineMatrixE = textX;
-                _textState.LineMatrixF = textY;
-                _textState.FontSize = fontSize;
+                _pen = (textX, textY);
+                _appearance = _appearance with { Text = _appearance.Text with { FontSize = fontSize } };
 
                 // Latin-1 round-trip into bytes — same shape as a Tj operand.
                 // RenderText then handles cmap / encoding for the resolved
@@ -781,8 +760,7 @@ internal partial class RenderContext : IAnnotationText
             }
             finally
             {
-                _textState = savedTextState;
-                _appearanceColors = savedAppearanceColors;
+                _appearance = savedAppearance;
                 _currentFont = savedFont;
             }
         }

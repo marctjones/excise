@@ -760,7 +760,6 @@ internal partial class RenderContext
         var savedStateStack = SnapshotGraphicsStateStack();
         var savedStackFloor = EnterNestedStateStackFloor();
         var savedState = _state.Clone();
-        var savedTextState = _textState.Clone();
         // §8.10.1: a form XObject's execution is bracketed by an implicit
         // q/Q, so the font it selects must not survive the `Do` — and the
         // RESOLVED font is the font, not the name (#986). This site saved the
@@ -853,7 +852,6 @@ internal partial class RenderContext
             RestoreGraphicsStateStack(savedStateStack);
             _stateStackFloor = savedStackFloor;
             _state = savedState;
-            _textState = savedTextState;
             _currentFont = savedFont;
             _inTextBlock = savedInTextBlock;
             _currentPath = savedCurrentPath;

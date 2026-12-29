@@ -513,9 +513,8 @@ internal sealed partial class ContentStreamWalker
     /// ExtGState /Font), Tc, Tw, Tz, TL, Ts and Tr. The renderer draws with these (#2386 step 6),
     /// so q/Q, gs and nested frames restore them for drawing as they do for extraction.
     /// </summary>
-    internal (double FontSize, double CharSpacing, double WordSpacing, double HorizontalScaling,
-        double Leading, double Rise, int RenderMode) TextParameters =>
-        (_fontSize, _charSpacing, _wordSpacing, _horizontalScaling, _textLeading, _textRise, _textRenderMode);
+    internal TextParameterValues TextParameters =>
+        new(_fontSize, _charSpacing, _wordSpacing, _horizontalScaling, _textLeading, _textRise, _textRenderMode);
 
     /// <summary>
     /// The §9.4.4 text rendering matrix at the pen:

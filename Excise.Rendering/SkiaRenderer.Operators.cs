@@ -255,9 +255,9 @@ internal partial class RenderContext
             OpenImplicitTextObject();
 
         // Position, spacing, leading, rise and render mode are the walker's
-        // (#2813). ExecuteWalked copies that state onto _textState before the
-        // renderer draws. This handler keeps only the drawing side: the text
-        // object that clips, the font the canvas uses, and the shown string.
+        // (#2813), which has executed the operator already. This handler keeps
+        // only the drawing side: the text object that clips, the font the
+        // canvas uses, and the shown string.
         switch (kind)
         {
             case ContentOperatorKind.BeginText:
@@ -271,27 +271,14 @@ internal partial class RenderContext
                     SetFont(Name(operands, 0));
                 break;
             case ContentOperatorKind.ShowText:
+            case ContentOperatorKind.MoveToNextLineAndShowText:
+            case ContentOperatorKind.SetSpacingMoveAndShowText:
+                // The string is the last operand: `"` has aw and ac before it.
                 if (operands.Count >= 1)
-                    ShowText(operands[0] as PdfString);
+                    ShowText(operands[operands.Count - 1] as PdfString);
                 break;
             case ContentOperatorKind.ShowTextArray:
                 ShowTextArray(operands.Count > 0 ? operands[0] as PdfArray : null);
-                break;
-            case ContentOperatorKind.MoveToNextLineAndShowText:
-                // The walker has already moved the line. TakeWalkedRun places a
-                // matched string; this move is the pen when no run was laid out.
-                TextNewLine();
-                if (operands.Count >= 1)
-                    ShowText(operands[0] as PdfString);
-                break;
-            case ContentOperatorKind.SetSpacingMoveAndShowText:
-                if (operands.Count >= 1)
-                {
-                    // aw ac string; the walker already applied spacing and the
-                    // line move. Drawing reads that state (#2813).
-                    TextNewLine();
-                    ShowText(operands[operands.Count - 1] as PdfString);
-                }
                 break;
         }
     }

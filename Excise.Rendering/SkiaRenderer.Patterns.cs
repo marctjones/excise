@@ -185,7 +185,6 @@ internal partial class RenderContext
         _canvas.Save();
         _resourcesStack.Push(patternResources);
         var savedState = _state.Clone();
-        var savedTextState = _textState.Clone();
         var savedFont = _currentFont;
         try
         {
@@ -198,8 +197,6 @@ internal partial class RenderContext
             var inv = inverseCtm.Value;
             _canvas.Concat(in inv);
             _canvas.Concat(in patternMatrix);
-            // The cell's state is the walker's (EnterTilingPatternCell, §8.7.3.3).
-            _state.SavedTextParameters = null;
 
             var clip = _canvas.LocalClipBounds;
             if (clip.Width <= 0 || clip.Height <= 0)
@@ -239,7 +236,6 @@ internal partial class RenderContext
             _resourceScope.ActiveContent.Remove(stream);
             _strokePatternPaint = strokePaint;
             _state = savedState;
-            _textState = savedTextState;
             _currentFont = savedFont;
             _resourcesStack.Pop();
             _canvas.Restore();
@@ -375,7 +371,7 @@ internal partial class RenderContext
 #pragma warning restore CA2000
             CopyRenderScopeTo(child);
             child._state = _state.Clone();
-            child.RestoreTextParameters(CaptureTextParameters());
+            child._currentFont = _currentFont;
             child._tilingPatternDepth = _tilingPatternDepth;
             // The recorded cell is walked content like any other: the render's walker brackets it.
             child._walker = _walker;
@@ -443,7 +439,6 @@ internal partial class RenderContext
         var savedPendingClip = _pendingClipEvenOdd;
         var savedPendingTextClipPath = _pendingTextClipPath;
         var savedState = _state.Clone();
-        var savedTextState = _textState.Clone();
         var savedFont = _currentFont;
         var savedInTextBlock = _inTextBlock;
         _currentPath = null;
@@ -467,7 +462,6 @@ internal partial class RenderContext
             _pendingClipEvenOdd = savedPendingClip;
             _pendingTextClipPath = savedPendingTextClipPath;
             _state = savedState;
-            _textState = savedTextState;
             _currentFont = savedFont;
             _inTextBlock = savedInTextBlock;
             _canvas.RestoreToCount(savedCanvasCount);
