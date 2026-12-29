@@ -33,7 +33,7 @@ public class FormFieldCheckboxOnStateTests
 
         sink.Rejected.Should().BeNull();
         field.Value.Should().Be(onState);
-        field.WidgetDictionaries.Single().GetNameOrNull("AS").Should().Be(onState);
+        field.WidgetDictionaries.Single().GetDirectNameOrNull("AS").Should().Be(onState);
 
         box.IsChecked = false;
 

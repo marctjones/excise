@@ -179,7 +179,7 @@ public class DocumentFontSharingTests
         var newReference = (PdfReference)second.Resources!.ResolveDictionary(doc, "Font")![newName];
         newReference.ObjectNum.Should().NotBe(oldReference.ObjectNum);
         var rebuilt = (PdfDictionary)doc.Resolve(newReference);
-        rebuilt.GetNameOrNull("Encoding").Should().Be("Identity-H");
+        rebuilt.GetDirectNameOrNull("Encoding").Should().Be("Identity-H");
         var newCid = (PdfDictionary)doc.Resolve(rebuilt.GetArray("DescendantFonts")[0]);
         var newDescriptor = (PdfDictionary)doc.Resolve(newCid["FontDescriptor"]);
         var newProgram = (PdfStream)doc.Resolve(newDescriptor["FontFile2"]);

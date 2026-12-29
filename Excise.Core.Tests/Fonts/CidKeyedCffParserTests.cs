@@ -183,7 +183,7 @@ public class CidKeyedCffParserTests
             {
                 var fontDict = page.GetFont(kvp.Key.Value);
                 if (fontDict == null) continue;
-                if (fontDict.GetNameOrNull("Subtype") != "Type0") continue;
+                if (fontDict.GetDirectNameOrNull("Subtype") != "Type0") continue;
 
                 // Walk to descendant font / FontDescriptor / FontFile3.
                 var descObj = fontDict.GetOptional("DescendantFonts");
@@ -197,7 +197,7 @@ public class CidKeyedCffParserTests
                 var ff3 = descriptor.GetOptional("FontFile3");
                 if (ff3 == null) continue;
                 if (doc.Resolve(ff3) is not PdfStream stream) continue;
-                if (stream.GetNameOrNull("Subtype") != "CIDFontType0C") continue;
+                if (stream.GetDirectNameOrNull("Subtype") != "CIDFontType0C") continue;
                 return stream.DecodedData;
             }
         }
@@ -227,7 +227,7 @@ public class CidKeyedCffParserTests
                 var ff3 = descriptor.GetOptional("FontFile3");
                 if (ff3 == null) continue;
                 if (doc.Resolve(ff3) is not PdfStream stream) continue;
-                if (stream.GetNameOrNull("Subtype") != "Type1C") continue;
+                if (stream.GetDirectNameOrNull("Subtype") != "Type1C") continue;
                 return stream.DecodedData;
             }
         }

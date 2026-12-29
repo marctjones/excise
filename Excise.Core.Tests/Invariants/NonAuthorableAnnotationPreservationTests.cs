@@ -100,9 +100,9 @@ public class NonAuthorableAnnotationPreservationTests
 
         annot.Subtype.Should().Be(PdfAnnotationSubtype.Unknown,
             $"{subtype} has no PdfAnnotationSubtype member; that itself is the documented reason it is preserve-only");
-        annot.RawDictionary.GetName("Subtype").Should().Be(subtype,
+        annot.RawDictionary.GetDirectName("Subtype").Should().Be(subtype,
             "the raw /Subtype name must still survive even though excise assigns it no typed meaning");
-        annot.RawDictionary.GetStringOrNull("NM").Should().Be($"{subtype}-marker");
+        annot.RawDictionary.GetDirectStringOrNull("NM").Should().Be($"{subtype}-marker");
         var r = annot.Rect.Normalize();
         r.Left.Should().BeApproximately(5, 0.01);
         r.Width.Should().BeApproximately(90, 0.01);

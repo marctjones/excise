@@ -96,7 +96,7 @@ public class PageCollectionNestedTreeTests
         page.Rotation.Should().Be(rotation);
         var font = page.GetFont("F1");
         font.Should().NotBeNull("/Resources lived on the Pages node, so the clone must carry it");
-        font!.GetNameOrNull("BaseFont").Should().Be("Helvetica");
+        font!.GetDirectNameOrNull("BaseFont").Should().Be("Helvetica");
     }
 
     /// <summary>Asserts on saved-and-reopened OUTPUT pages, not on the clones in memory.</summary>

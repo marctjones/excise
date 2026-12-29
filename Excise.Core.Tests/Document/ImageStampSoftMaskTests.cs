@@ -34,10 +34,10 @@ public class ImageStampSoftMaskTests
         using (doc)
         {
             var mask = (PdfStream)doc.Resolve(image["SMask"]);
-            mask.GetInt("Width").Should().Be(2);
-            mask.GetInt("Height").Should().Be(2);
-            mask.GetNameOrNull("ColorSpace").Should().Be("DeviceGray");
-            mask.GetInt("BitsPerComponent").Should().Be(8);
+            mask.GetDirectInt("Width").Should().Be(2);
+            mask.GetDirectInt("Height").Should().Be(2);
+            mask.GetDirectNameOrNull("ColorSpace").Should().Be("DeviceGray");
+            mask.GetDirectInt("BitsPerComponent").Should().Be(8);
             mask.DecodedData.Should().Equal(alpha);
         }
     }

@@ -24,10 +24,10 @@ public readonly record struct PdfRectangle(double Left, double Bottom, double Ri
             throw new ArgumentException("Rectangle array must have 4 elements");
 
         return new PdfRectangle(
-            arr.GetNumber(0),
-            arr.GetNumber(1),
-            arr.GetNumber(2),
-            arr.GetNumber(3)
+            arr.GetDirectNumber(0),
+            arr.GetDirectNumber(1),
+            arr.GetDirectNumber(2),
+            arr.GetDirectNumber(3)
         );
     }
 

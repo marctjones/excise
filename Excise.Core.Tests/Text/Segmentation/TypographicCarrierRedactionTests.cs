@@ -182,8 +182,8 @@ public class TypographicCarrierRedactionTests
 
         var saved = document.SaveToBytes();
         SavedPdfLeakScanner.FindTerm(saved, "O’Brien Heron").Should().BeEmpty();
-        document.Info!.GetStringOrNull("Title").Should().Be("Wren  Heron");
-        document.Info!.GetStringOrNull("Subject").Should().Be("Wren O’Briens Heron");
+        document.Info!.GetDirectStringOrNull("Title").Should().Be("Wren  Heron");
+        document.Info!.GetDirectStringOrNull("Subject").Should().Be("Wren O’Briens Heron");
     }
 
     /// <summary>

@@ -57,7 +57,7 @@ internal sealed class SaveEncryption
     /// encrypted (ISO 32000-2 §7.6.1). Readers rely on it.
     /// </summary>
     internal bool LeavesPlain(PdfStream stream)
-        => !_options.EncryptMetadata && stream.GetNameOrNull("Type") == "Metadata";
+        => !_options.EncryptMetadata && stream.GetDirectNameOrNull("Type") == "Metadata";
 
     /// <summary>
     /// Password bytes for the Standard Security Handler, encoding-matched

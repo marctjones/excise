@@ -63,7 +63,7 @@ public class ObjectCacheEvictionTests
         Image(doc).Should().BeSameAs(image);
 
         using var saved = PdfDocument.Open(doc.SaveToBytes());
-        Image(saved).GetNameOrNull("Intent").Should().Be("Perceptual");
+        Image(saved).GetDirectNameOrNull("Intent").Should().Be("Perceptual");
     }
 
     [Fact]

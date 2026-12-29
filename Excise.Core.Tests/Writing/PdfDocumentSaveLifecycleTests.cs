@@ -455,7 +455,7 @@ public class PdfDocumentSaveLifecycleTests
         using var reopened = PdfDocument.Open(saved);
         var policyReference = reopened.Catalog.GetReference("ExciseSavePolicy");
         var policy = reopened.GetObject(policyReference).Should().BeOfType<PdfDictionary>().Subject;
-        policy.GetString("Marker").Should().Be("finalized-before-snapshot");
+        policy.GetDirectString("Marker").Should().Be("finalized-before-snapshot");
     }
 
     [Fact]

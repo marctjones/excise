@@ -118,7 +118,7 @@ public class XfaGeneratedWidgetTests
         using var document = LaidOut(out _);
 
         var name = Field(document, "form1[0].S[0].Name[0]");
-        name.GetNameOrNull("FT").Should().Be("Tx");
+        name.GetDirectNameOrNull("FT").Should().Be("Tx");
         ((PdfString)name.GetOptional("V")!).Value.Should().Be("Ada Lovelace");
         ((PdfString)name.GetOptional("DA")!).Value.Should().Be("/Helv 0 Tf 0 g");
 
@@ -147,9 +147,9 @@ public class XfaGeneratedWidgetTests
         using var document = LaidOut(out _);
         var agree = Field(document, "form1[0].S[0].Agree[0]");
 
-        agree.GetNameOrNull("FT").Should().Be("Btn");
-        agree.GetNameOrNull("V").Should().Be("Y");
-        agree.GetNameOrNull("AS").Should().Be("Y");
+        agree.GetDirectNameOrNull("FT").Should().Be("Btn");
+        agree.GetDirectNameOrNull("V").Should().Be("Y");
+        agree.GetDirectNameOrNull("AS").Should().Be("Y");
         var normal = (PdfDictionary)document.Resolve(((PdfDictionary)document.Resolve(agree.GetOptional("AP")!)).GetOptional("N")!);
         normal.Keys.Select(k => k.Value).Should().BeEquivalentTo(new[] { "Y", "Off" });
     }
@@ -161,10 +161,10 @@ public class XfaGeneratedWidgetTests
         var sex = Field(document, "form1[0].S[0].Sex[0]");
 
         (Flags(sex) & (1 << 15)).Should().NotBe(0, "Radio");
-        sex.GetNameOrNull("V").Should().Be("F");
+        sex.GetDirectNameOrNull("V").Should().Be("F");
         var kids = ((PdfArray)sex.GetOptional("Kids")!).Select(k => (PdfDictionary)document.Resolve(k)).ToList();
         kids.Should().HaveCount(2);
-        kids.Select(k => k.GetNameOrNull("AS")).Should().Equal("Off", "F");
+        kids.Select(k => k.GetDirectNameOrNull("AS")).Should().Equal("Off", "F");
         kids.Should().OnlyContain(k => !k.ContainsKey("T"), "the kids are widgets, not fields");
     }
 
@@ -174,7 +174,7 @@ public class XfaGeneratedWidgetTests
         using var document = LaidOut(out _);
         var country = Field(document, "form1[0].S[0].Country[0]");
 
-        country.GetNameOrNull("FT").Should().Be("Ch");
+        country.GetDirectNameOrNull("FT").Should().Be("Ch");
         (Flags(country) & (1 << 17)).Should().NotBe(0, "a drop-down is a combo box");
         ((PdfString)country.GetOptional("V")!).Value.Should().Be("FR");
         var opt = ((PdfArray)country.GetOptional("Opt")!).Cast<PdfArray>()
@@ -188,11 +188,11 @@ public class XfaGeneratedWidgetTests
         using var document = LaidOut(out _);
 
         var go = Field(document, "form1[0].S[0].Go[0]");
-        go.GetNameOrNull("FT").Should().Be("Btn");
+        go.GetDirectNameOrNull("FT").Should().Be("Btn");
         (Flags(go) & (1 << 16)).Should().NotBe(0, "Pushbutton");
 
         var sign = Field(document, "form1[0].S[0].Sign[0]");
-        sign.GetNameOrNull("FT").Should().Be("Sig");
+        sign.GetDirectNameOrNull("FT").Should().Be("Sig");
         sign.ContainsKey("V").Should().BeFalse("unsigned");
     }
 

@@ -57,9 +57,9 @@ public class PdfPenStateTests
         var reopenedPage = reopened.GetPage(1);
         var states = ExtGStates(reopened, reopenedPage);
         states.Count.Should().Be(2, "one state for /CA 0.35 and one for /CA 1 — not one per draw");
-        reopenedPage.GetExtGState("GS1")!.GetNumber("CA").Should().Be(0.35);
+        reopenedPage.GetExtGState("GS1")!.GetDirectNumber("CA").Should().Be(0.35);
         reopenedPage.GetExtGState("GS1")!.ContainsKey("ca").Should().BeFalse("a stroke must not change the fill alpha");
-        reopenedPage.GetExtGState("GS2")!.GetNumber("CA").Should().Be(1);
+        reopenedPage.GetExtGState("GS2")!.GetDirectNumber("CA").Should().Be(1);
 
         var content = System.Text.Encoding.Latin1.GetString(reopenedPage.GetContentStreamBytes());
         (content.Split("/GS1 gs").Length - 1).Should().Be(6, "all six translucent draws select the one shared state");
@@ -80,8 +80,8 @@ public class PdfPenStateTests
 
         g.GetOperators().Should().Be("0 0 1 rg\n1 0 0 RG\n1 w\n/GS1 gs\n0 0 m\n50 50 l\nh\nB\n");
         var state = page.GetExtGState("GS1")!;
-        state.GetNumber("CA").Should().Be(0.25);
-        state.GetNumber("ca").Should().Be(0.5);
+        state.GetDirectNumber("CA").Should().Be(0.25);
+        state.GetDirectNumber("ca").Should().Be(0.5);
     }
 
     [Fact]
@@ -98,8 +98,8 @@ public class PdfPenStateTests
         g.GetOperators().Should().Be(
             "0 1 0 rg\n/GS1 gs\n0 0 10 10 re\nf\n" +
             "0 g\n/GS2 gs\nBT\n/F1 12 Tf\n10 20 Td\n(Hi) Tj\nET\n");
-        page.GetExtGState("GS1")!.GetNumber("ca").Should().Be(0.4);
-        page.GetExtGState("GS2")!.GetNumber("ca").Should().Be(1);
+        page.GetExtGState("GS1")!.GetDirectNumber("ca").Should().Be(0.4);
+        page.GetExtGState("GS2")!.GetDirectNumber("ca").Should().Be(1);
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class PdfPenStateTests
 
         var content = System.Text.Encoding.Latin1.GetString(page.GetContentStreamBytes());
         content.Should().EndWith("S\n[] 0 d\n0 J\n/GS2 gs\n");
-        page.GetExtGState("GS2")!.GetNumber("CA").Should().Be(1);
+        page.GetExtGState("GS2")!.GetDirectNumber("CA").Should().Be(1);
 
         using var next = page.GetGraphics();
         next.DrawLine(0, 0, 1, 1, PdfPen.Black);

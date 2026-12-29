@@ -130,16 +130,16 @@ public class PdfAnnotationAuthoringTests
 
         // Raw dictionary spec checks that the reader model doesn't surface.
         var raw = annotation.RawDictionary;
-        raw.GetNameOrNull("Subtype").Should().Be("Square");
+        raw.GetDirectNameOrNull("Subtype").Should().Be("Square");
         var ap = doc.Resolve(raw.GetOptional("AP")!) as Excise.Core.Primitives.PdfDictionary;
         ap.Should().NotBeNull();
         var n = doc.Resolve(ap!.GetOptional("N")!) as Excise.Core.Primitives.PdfStream;
         n.Should().NotBeNull("/AP /N must resolve to a Form XObject stream");
-        n!.GetNameOrNull("Subtype").Should().Be("Form");
+        n!.GetDirectNameOrNull("Subtype").Should().Be("Form");
         var bbox = n.GetOptional("BBox") as Excise.Core.Primitives.PdfArray;
         bbox.Should().NotBeNull();
-        bbox!.GetNumber(2).Should().BeApproximately(200, 0.01, "BBox width must match /Rect width");
-        bbox.GetNumber(3).Should().BeApproximately(100, 0.01, "BBox height must match /Rect height");
+        bbox!.GetDirectNumber(2).Should().BeApproximately(200, 0.01, "BBox width must match /Rect width");
+        bbox.GetDirectNumber(3).Should().BeApproximately(100, 0.01, "BBox height must match /Rect height");
 
         var ops = n.GetDecodedString();
         ops.Should().Contain(" re", "square appearance draws a rectangle path");
@@ -190,7 +190,7 @@ public class PdfAnnotationAuthoringTests
         var raw = annotation.RawDictionary;
         var icArr = raw.GetOptional("IC") as Excise.Core.Primitives.PdfArray;
         icArr.Should().NotBeNull("/IC carries the interior fill color");
-        icArr!.GetNumber(1).Should().BeApproximately(0.9, 0.001);
+        icArr!.GetDirectNumber(1).Should().BeApproximately(0.9, 0.001);
 
         var ap = doc.Resolve(raw.GetOptional("AP")!) as Excise.Core.Primitives.PdfDictionary;
         var n = doc.Resolve(ap!.GetOptional("N")!) as Excise.Core.Primitives.PdfStream;
@@ -240,7 +240,7 @@ public class PdfAnnotationAuthoringTests
         var n = reopened.Resolve(ap!.GetOptional("N")!)
             as Excise.Core.Primitives.PdfStream;
         n.Should().NotBeNull();
-        n!.GetNameOrNull("Subtype").Should().Be("Form");
+        n!.GetDirectNameOrNull("Subtype").Should().Be("Form");
     }
 
     [Theory]
@@ -322,20 +322,20 @@ public class PdfAnnotationAuthoringTests
 
         // Raw dictionary spec checks (Table 177 entries the reader model doesn't surface).
         var raw = annotation.RawDictionary;
-        raw.GetNameOrNull("Subtype").Should().Be("FreeText");
-        raw.GetStringOrNull("DA").Should().Be("0.1 0.1 0.6 rg /Helv 14 Tf",
+        raw.GetDirectNameOrNull("Subtype").Should().Be("FreeText");
+        raw.GetDirectStringOrNull("DA").Should().Be("0.1 0.1 0.6 rg /Helv 14 Tf",
             "/DA is required by Table 177 and carries color + font + size");
-        raw.GetInt("Q", -1).Should().Be(1, "/Q 1 is centered quadding");
+        raw.GetDirectInt("Q", -1).Should().Be(1, "/Q 1 is centered quadding");
 
         var ap = doc.Resolve(raw.GetOptional("AP")!) as Excise.Core.Primitives.PdfDictionary;
         ap.Should().NotBeNull();
         var n = doc.Resolve(ap!.GetOptional("N")!) as Excise.Core.Primitives.PdfStream;
         n.Should().NotBeNull("/AP /N must resolve to a Form XObject stream");
-        n!.GetNameOrNull("Subtype").Should().Be("Form");
+        n!.GetDirectNameOrNull("Subtype").Should().Be("Form");
         var bbox = n.GetOptional("BBox") as Excise.Core.Primitives.PdfArray;
         bbox.Should().NotBeNull();
-        bbox!.GetNumber(2).Should().BeApproximately(300, 0.01, "BBox width must match /Rect width");
-        bbox.GetNumber(3).Should().BeApproximately(60, 0.01, "BBox height must match /Rect height");
+        bbox!.GetDirectNumber(2).Should().BeApproximately(300, 0.01, "BBox width must match /Rect width");
+        bbox.GetDirectNumber(3).Should().BeApproximately(60, 0.01, "BBox height must match /Rect height");
 
         // The appearance must actually draw the text, not merely decorate.
         var ops = n.GetDecodedString();
@@ -352,8 +352,8 @@ public class PdfAnnotationAuthoringTests
         fonts.Should().NotBeNull();
         var helv = doc.Resolve(fonts!.GetOptional("Helv")!) as Excise.Core.Primitives.PdfDictionary;
         helv.Should().NotBeNull("/Helv referenced by the Tf must resolve");
-        helv!.GetNameOrNull("BaseFont").Should().Be("Helvetica");
-        helv.GetNameOrNull("Subtype").Should().Be("Type1");
+        helv!.GetDirectNameOrNull("BaseFont").Should().Be("Helvetica");
+        helv.GetDirectNameOrNull("Subtype").Should().Be("Type1");
     }
 
     [Fact]
@@ -390,7 +390,7 @@ public class PdfAnnotationAuthoringTests
         var annotation = doc.AddFreeTextAnnotation(
             1, new PdfRectangle(100, 100, 300, 150), "Q", quadding: quadding);
 
-        annotation.RawDictionary.GetInt("Q", -1).Should().Be(expectedQ);
+        annotation.RawDictionary.GetDirectInt("Q", -1).Should().Be(expectedQ);
     }
 
     [Fact]
@@ -417,8 +417,8 @@ public class PdfAnnotationAuthoringTests
         freeText.Rect.Normalize().Width.Should().BeApproximately(300, 0.01);
 
         var raw = freeText.RawDictionary;
-        raw.GetStringOrNull("DA").Should().Be("0 0 0 rg /Helv 12 Tf");
-        raw.GetInt("Q", -1).Should().Be(0);
+        raw.GetDirectStringOrNull("DA").Should().Be("0 0 0 rg /Helv 12 Tf");
+        raw.GetDirectInt("Q", -1).Should().Be(0);
 
         // The reloaded appearance must still be a decodable Form XObject that
         // draws the text — this is what viewers actually paint.
@@ -427,7 +427,7 @@ public class PdfAnnotationAuthoringTests
         var n = reopened.Resolve(ap!.GetOptional("N")!)
             as Excise.Core.Primitives.PdfStream;
         n.Should().NotBeNull();
-        n!.GetNameOrNull("Subtype").Should().Be("Form");
+        n!.GetDirectNameOrNull("Subtype").Should().Be("Form");
         n.GetDecodedString().Should().Contain("(Persisted free text) Tj");
     }
 
@@ -495,7 +495,7 @@ public class PdfAnnotationAuthoringTests
 
         // Raw dictionary spec checks (Table 182).
         var raw = annotation.RawDictionary;
-        raw.GetNameOrNull("Subtype").Should().Be("Ink");
+        raw.GetDirectNameOrNull("Subtype").Should().Be("Ink");
         var inkList = doc.Resolve(raw.GetOptional("InkList")!) as Excise.Core.Primitives.PdfArray;
         inkList.Should().NotBeNull("/InkList is required by Table 182");
         inkList!.Count.Should().Be(2, "one inner array per stroke");
@@ -514,11 +514,11 @@ public class PdfAnnotationAuthoringTests
         ap.Should().NotBeNull();
         var n = doc.Resolve(ap!.GetOptional("N")!) as Excise.Core.Primitives.PdfStream;
         n.Should().NotBeNull("/AP /N must resolve to a Form XObject stream");
-        n!.GetNameOrNull("Subtype").Should().Be("Form");
+        n!.GetDirectNameOrNull("Subtype").Should().Be("Form");
         var bbox = n.GetOptional("BBox") as Excise.Core.Primitives.PdfArray;
         bbox.Should().NotBeNull();
-        bbox!.GetNumber(2).Should().BeApproximately(203, 0.01, "BBox width must match /Rect width");
-        bbox.GetNumber(3).Should().BeApproximately(73, 0.01, "BBox height must match /Rect height");
+        bbox!.GetDirectNumber(2).Should().BeApproximately(203, 0.01, "BBox width must match /Rect width");
+        bbox.GetDirectNumber(3).Should().BeApproximately(73, 0.01, "BBox height must match /Rect height");
 
         // The appearance must actually stroke both polylines in the authored
         // color and width, translated into BBox-local coordinates.
@@ -575,7 +575,7 @@ public class PdfAnnotationAuthoringTests
         var n = reopened.Resolve(ap!.GetOptional("N")!)
             as Excise.Core.Primitives.PdfStream;
         n.Should().NotBeNull();
-        n!.GetNameOrNull("Subtype").Should().Be("Form");
+        n!.GetDirectNameOrNull("Subtype").Should().Be("Form");
         var ops = n.GetDecodedString();
         ops.Should().Contain("1 0 0 RG");
         ops.Should().Contain("4 w");
@@ -663,7 +663,7 @@ public class PdfAnnotationAuthoringTests
         annotation.CreationDate.Should().NotBeNull();
 
         var raw = annotation.RawDictionary;
-        raw.GetNameOrNull("Subtype").Should().Be(kind);
+        raw.GetDirectNameOrNull("Subtype").Should().Be(kind);
         var ap = doc.Resolve(raw.GetOptional("AP")!) as Excise.Core.Primitives.PdfDictionary;
         var n = doc.Resolve(ap!.GetOptional("N")!) as Excise.Core.Primitives.PdfStream;
         n.Should().NotBeNull();
@@ -729,7 +729,7 @@ public class PdfAnnotationAuthoringTests
 
         // §12.5.5 puts the lower left corner of the form's /BBox on that of /Rect.
         var r = annotation.Rect.Normalize();
-        double absoluteY = r.Bottom + formY - ((Excise.Core.Primitives.PdfArray)n.GetOptional("BBox")!).GetNumber(1);
+        double absoluteY = r.Bottom + formY - ((Excise.Core.Primitives.PdfArray)n.GetOptional("BBox")!).GetDirectNumber(1);
 
         absoluteY.Should().BeLessThan(selection.Bottom,
             $"{kind} must draw below the selection's baseline ({selection.Bottom}), not inside the glyph cell " +
@@ -781,8 +781,8 @@ public class PdfAnnotationAuthoringTests
         var raw = annotation.RawDictionary;
         var le = doc.Resolve(raw.GetOptional("LE")!) as Excise.Core.Primitives.PdfArray;
         le.Should().NotBeNull();
-        le!.GetName(0).Should().Be("None");
-        le.GetName(1).Should().Be("None");
+        le!.GetDirectName(0).Should().Be("None");
+        le.GetDirectName(1).Should().Be("None");
 
         var ap = doc.Resolve(raw.GetOptional("AP")!) as Excise.Core.Primitives.PdfDictionary;
         var n = doc.Resolve(ap!.GetOptional("N")!) as Excise.Core.Primitives.PdfStream;
@@ -805,8 +805,8 @@ public class PdfAnnotationAuthoringTests
 
         var raw = annotation.RawDictionary;
         var le = doc.Resolve(raw.GetOptional("LE")!) as Excise.Core.Primitives.PdfArray;
-        le!.GetName(0).Should().Be("None");
-        le.GetName(1).Should().Be("ClosedArrow");
+        le!.GetDirectName(0).Should().Be("None");
+        le.GetDirectName(1).Should().Be("ClosedArrow");
 
         // /Rect must be padded enough to contain the arrowhead past (300,200).
         annotation.Rect.Normalize().Right.Should().BeGreaterThan(300);
@@ -852,7 +852,7 @@ public class PdfAnnotationAuthoringTests
 
         var raw = annotation.RawDictionary;
         var ic = doc.Resolve(raw.GetOptional("IC")!) as Excise.Core.Primitives.PdfArray;
-        ic!.GetNumber(1).Should().BeApproximately(1, 0.001);
+        ic!.GetDirectNumber(1).Should().BeApproximately(1, 0.001);
 
         var ap = doc.Resolve(raw.GetOptional("AP")!) as Excise.Core.Primitives.PdfDictionary;
         var n = doc.Resolve(ap!.GetOptional("N")!) as Excise.Core.Primitives.PdfStream;
@@ -987,10 +987,10 @@ public class PdfAnnotationAuthoringTests
         var xobjects = doc.Resolve(resources!.GetOptional("XObject")!) as Excise.Core.Primitives.PdfDictionary;
         var image = doc.Resolve(xobjects!.GetOptional("Im0")!) as Excise.Core.Primitives.PdfStream;
         image.Should().NotBeNull();
-        image!.GetNameOrNull("Subtype").Should().Be("Image");
-        image.GetInt("Width", -1).Should().Be(2);
-        image.GetInt("Height", -1).Should().Be(2);
-        image.GetNameOrNull("ColorSpace").Should().Be("DeviceRGB");
+        image!.GetDirectNameOrNull("Subtype").Should().Be("Image");
+        image.GetDirectInt("Width", -1).Should().Be(2);
+        image.GetDirectInt("Height", -1).Should().Be(2);
+        image.GetDirectNameOrNull("ColorSpace").Should().Be("DeviceRGB");
         image.DecodedData.Should().Equal(pixels);
     }
 
@@ -1033,12 +1033,12 @@ public class PdfAnnotationAuthoringTests
         using var doc = PdfDocument.CreateNew();
         doc.Pages.AddBlank();
         var annotation = doc.AddTextAnnotation(1, new PdfRectangle(72, 700, 108, 736), "original");
-        var originalModDate = annotation.RawDictionary.GetStringOrNull("M");
+        var originalModDate = annotation.RawDictionary.GetDirectStringOrNull("M");
 
         annotation.SetAnnotationContents("updated text");
 
-        annotation.RawDictionary.GetStringOrNull("Contents").Should().Be("updated text");
-        annotation.RawDictionary.GetStringOrNull("M").Should().NotBeNull();
+        annotation.RawDictionary.GetDirectStringOrNull("Contents").Should().Be("updated text");
+        annotation.RawDictionary.GetDirectStringOrNull("M").Should().NotBeNull();
 
         annotation.SetAnnotationContents(null);
         annotation.RawDictionary.ContainsKey("Contents").Should().BeFalse();
@@ -1055,9 +1055,9 @@ public class PdfAnnotationAuthoringTests
         annotation.SetAnnotationColor(0, 1, 0);
 
         var c = doc.Resolve(annotation.RawDictionary.GetOptional("C")!) as Excise.Core.Primitives.PdfArray;
-        c!.GetNumber(0).Should().Be(0);
-        c.GetNumber(1).Should().Be(1);
-        c.GetNumber(2).Should().Be(0);
+        c!.GetDirectNumber(0).Should().Be(0);
+        c.GetDirectNumber(1).Should().Be(1);
+        c.GetDirectNumber(2).Should().Be(0);
     }
 
     [Fact]
@@ -1080,7 +1080,7 @@ public class PdfAnnotationAuthoringTests
 
         annotation.SetAnnotationOpacity(0.5);
 
-        annotation.RawDictionary.GetNumber("CA", -1).Should().Be(0.5);
+        annotation.RawDictionary.GetDirectNumber("CA", -1).Should().Be(0.5);
 
         var badOpacity = () => annotation.SetAnnotationOpacity(1.5);
         badOpacity.Should().Throw<ArgumentOutOfRangeException>();
@@ -1142,7 +1142,7 @@ public class PdfAnnotationAuthoringTests
         (doc.Resolve(reply.RawDictionary.GetOptional("IRT")!) as Excise.Core.Primitives.PdfDictionary)
             .Should().BeSameAs(parent.RawDictionary,
                 "/IRT must resolve to the exact parent annotation dictionary");
-        reply.RawDictionary.GetNameOrNull("RT").Should().Be("R");
+        reply.RawDictionary.GetDirectNameOrNull("RT").Should().Be("R");
     }
 
     [Fact]
@@ -1163,7 +1163,7 @@ public class PdfAnnotationAuthoringTests
         var reopenedParent = annotations.Single(a => a.Contents == "original comment");
         var reopenedReply = annotations.Single(a => a.Contents == "a reply");
 
-        reopenedReply.RawDictionary.GetNameOrNull("RT").Should().Be("Group");
+        reopenedReply.RawDictionary.GetDirectNameOrNull("RT").Should().Be("Group");
         var irt = reopened.Resolve(reopenedReply.RawDictionary.GetOptional("IRT")!)
             as Excise.Core.Primitives.PdfDictionary;
         irt.Should().BeSameAs(reopenedParent.RawDictionary);

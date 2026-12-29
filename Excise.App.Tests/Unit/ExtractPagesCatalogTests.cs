@@ -43,9 +43,9 @@ public sealed class ExtractPagesCatalogTests : IDisposable
         {
             var originalIntent = OutputIntent(source);
             var copiedIntent = OutputIntent(output);
-            copiedIntent.GetNameOrNull("S").Should().Be(originalIntent.GetNameOrNull("S"));
-            copiedIntent.GetStringOrNull("OutputConditionIdentifier")
-                .Should().Be(originalIntent.GetStringOrNull("OutputConditionIdentifier"));
+            copiedIntent.GetDirectNameOrNull("S").Should().Be(originalIntent.GetDirectNameOrNull("S"));
+            copiedIntent.GetDirectStringOrNull("OutputConditionIdentifier")
+                .Should().Be(originalIntent.GetDirectStringOrNull("OutputConditionIdentifier"));
             Profile(output).DecodedData.ToArray().Should().Equal(Profile(source).DecodedData.ToArray());
         }
     }
@@ -62,7 +62,7 @@ public sealed class ExtractPagesCatalogTests : IDisposable
         using var output = PdfDocument.Open(outputPath);
         output.Catalog.ContainsKey("PageLabels").Should().BeFalse("labels must be remapped for the reordered subset");
         output.Catalog.ContainsKey("OpenAction").Should().BeFalse("the original destination names an omitted page");
-        output.Catalog.GetStringOrNull("Lang").Should().Be("en-US", "page-independent entries follow the existing allowlist");
+        output.Catalog.GetDirectStringOrNull("Lang").Should().Be("en-US", "page-independent entries follow the existing allowlist");
     }
 
     [Fact]

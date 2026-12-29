@@ -172,14 +172,14 @@ public sealed class CertificateSigningTests : IDisposable
         ((rect.Left + rect.Right) / 2).Should().BeApproximately(300, 0.1);
         ((rect.Bottom + rect.Top) / 2).Should().BeApproximately(400, 0.1);
         var signature = (PdfDictionary)signed.Resolve(field.RawDictionary.GetOptional("V")!);
-        signature.GetStringOrNull("Reason").Should().Be("I agree");
+        signature.GetDirectStringOrNull("Reason").Should().Be("I agree");
         signature.ContainsKey("Location").Should().BeFalse("none was given");
 
         var appearance = Appearance(signed, field)!;
         Content(appearance).Should().Contain("Digitally signed by Ann Lee").And.Contain("Reason: I agree");
         var bbox = (PdfArray)appearance["BBox"];
         var sideways = rotation is 90 or 270;
-        bbox.GetNumber(2).Should().BeApproximately(sideways ? rect.Height : rect.Width, 0.01);
+        bbox.GetDirectNumber(2).Should().BeApproximately(sideways ? rect.Height : rect.Width, 0.01);
         appearance.ContainsKey("Matrix").Should().Be(rotation != 0);
     }
 

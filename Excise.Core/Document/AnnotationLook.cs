@@ -87,7 +87,7 @@ internal sealed record AnnotationLook(PdfRectangle Rect, PdfStream Form, string?
         if (resources?.GetDirectDictionaryOrNull("Font") is { } fonts)
             foreach (var name in fonts.Keys.ToList())
                 if (fonts[name] is PdfDictionary font)
-                    fonts[name] = document.AddIndirectObject(new PdfFont(name, font.GetName("BaseFont"), 1).CreateFontDictionary());
+                    fonts[name] = document.AddIndirectObject(new PdfFont(name, font.GetDirectName("BaseFont"), 1).CreateFontDictionary());
         if (resources?.GetDirectDictionaryOrNull("XObject") is { } forms)
             foreach (var name in forms.Keys.ToList())
                 if (forms[name] is PdfStream inner)

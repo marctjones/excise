@@ -914,7 +914,7 @@ internal sealed class XRefParser : IDisposable
                 _lexer.Seek(position);
                 var parsed = ParseIndirectObjectAtLexer();
                 if (parsed.Value is PdfStream stream
-                    && stream.GetNameOrNull("Type") == "XRef"
+                    && stream.GetDirectNameOrNull("Type") == "XRef"
                     && IsUsableTrailer(stream))
                 {
                     return (stream, position);
@@ -931,7 +931,7 @@ internal sealed class XRefParser : IDisposable
                 {
                     _lexer.Seek(dictionaryStart);
                     if (ParseObjectAtLexer() is PdfDictionary trailer
-                        && trailer.GetNameOrNull("Type") == "XRef"
+                        && trailer.GetDirectNameOrNull("Type") == "XRef"
                         && IsUsableTrailer(trailer))
                     {
                         return (trailer, position);
@@ -1160,14 +1160,14 @@ internal sealed class XRefParser : IDisposable
 
     /// <summary>
     /// An integer element of an xref stream's /W or /Index array. A non-number made
-    /// <see cref="PdfArray.GetInt"/> throw a raw <see cref="InvalidCastException"/> out of
+    /// <see cref="PdfArray.GetDirectInt"/> throw a raw <see cref="InvalidCastException"/> out of
     /// PdfDocument.Open (#2135, found by the 100,000-iteration fuzz sweep); this makes it typed.
     /// </summary>
     private static int GetNumericEntry(PdfArray array, int index, string entry)
     {
         try
         {
-            return array.GetInt(index);
+            return array.GetDirectInt(index);
         }
         catch (Exception ex) when (ex is InvalidCastException or OverflowException)
         {
@@ -1183,7 +1183,7 @@ internal sealed class XRefParser : IDisposable
         if (indirectObj.Value is not PdfStream stream)
             throw new PdfParseException("Expected xref stream");
 
-        if (stream.GetNameOrNull("Type") != "XRef")
+        if (stream.GetDirectNameOrNull("Type") != "XRef")
             throw new PdfParseException("Stream is not an XRef stream");
 
         // Decode the stream
@@ -1250,7 +1250,7 @@ internal sealed class XRefParser : IDisposable
         {
             // Default: single section from 0 to Size. /Size is required by
             // §7.5.8.2 when /Index is absent (#974, #960 token fuzzer).
-            int size = stream.GetInt("Size", -1);
+            int size = stream.GetDirectInt("Size", -1);
             if (size < 0)
                 throw new PdfParseException(
                     "XRef stream has neither /Index nor the required /Size entry");

@@ -75,11 +75,11 @@ public class PdfAcroFormEditingTests
     {
         using var doc = PdfDocument.Open(MakePdfWithEditableForm());
         var acroFormDict = (PdfDictionary)doc.Resolve(doc.Catalog.GetOptional("AcroForm")!);
-        acroFormDict.GetBool("NeedAppearances").Should().BeFalse();
+        acroFormDict.GetDirectBool("NeedAppearances").Should().BeFalse();
 
         doc.GetAcroForm()!.FindField("Name")!.SetValue("Bob");
 
-        acroFormDict.GetBool("NeedAppearances").Should().BeTrue(
+        acroFormDict.GetDirectBool("NeedAppearances").Should().BeTrue(
             "PDF readers need this flag to regenerate the visual appearance after /V changes");
     }
 
@@ -129,7 +129,7 @@ public class PdfAcroFormEditingTests
 
         accept.Value.Should().Be("Off");
         accept.RawDictionary["V"].Should().BeOfType<PdfName>().Which.Value.Should().Be("Off");
-        accept.RawDictionary.GetNameOrNull("AS").Should().Be("Off",
+        accept.RawDictionary.GetDirectNameOrNull("AS").Should().Be("Off",
             "widget /AS must mirror /V so readers without /NeedAppearances render correctly");
     }
 
@@ -269,7 +269,7 @@ public class PdfAcroFormEditingTests
     }
 
     private static List<string?> WidgetStates(PdfDocument doc, PdfField field) =>
-        field.WidgetDictionaries.Select(w => w.GetNameOrNull("AS")).ToList();
+        field.WidgetDictionaries.Select(w => w.GetDirectNameOrNull("AS")).ToList();
 
     [Fact]
     public void Parse_RadioButton_CapturesFlagsAndWidgetExportValues()
@@ -400,10 +400,10 @@ public class PdfAcroFormEditingTests
     {
         using var doc = PdfDocument.Open(MakePdfWithEditableForm());
         var formDict = (PdfDictionary)doc.Resolve(doc.Catalog.GetOptional("AcroForm")!);
-        formDict.GetBool("NeedAppearances").Should().BeFalse();
+        formDict.GetDirectBool("NeedAppearances").Should().BeFalse();
 
         doc.SetAcroFormNeedAppearances();
 
-        formDict.GetBool("NeedAppearances").Should().BeTrue();
+        formDict.GetDirectBool("NeedAppearances").Should().BeTrue();
     }
 }

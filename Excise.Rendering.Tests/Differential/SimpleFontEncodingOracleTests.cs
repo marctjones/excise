@@ -150,7 +150,7 @@ public sealed class SimpleFontEncodingOracleTests
         var font = doc.Resolve(fonts.Values.First()) as PdfDictionary;
         var descriptor = doc.Resolve(font!.GetOptional("FontDescriptor")!) as PdfDictionary;
         var stream = (PdfStream)doc.Resolve(descriptor!.GetOptional("FontFile")!);
-        var lengths = $"/Length1 {stream.GetInt("Length1", 0)} /Length2 {stream.GetInt("Length2", 0)} /Length3 {stream.GetInt("Length3", 0)}";
+        var lengths = $"/Length1 {stream.GetDirectInt("Length1", 0)} /Length2 {stream.GetDirectInt("Length2", 0)} /Length3 {stream.GetDirectInt("Length3", 0)}";
         return (stream.DecodedData, lengths);
     }
 

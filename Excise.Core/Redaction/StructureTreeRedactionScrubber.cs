@@ -172,7 +172,7 @@ internal static class StructureTreeRedactionScrubber
         foreach (var carrier in carriers)
         {
             // Resolve first: /ActualText, /Alt and /E may be stored as indirect
-            // string objects, and GetStringOrNull returns null on those, walking
+            // string objects, and GetDirectStringOrNull returns null on those, walking
             // past the carrier (#1155 — the same indirect-ref gap that let a
             // bookmark title survive in PdfDocumentSanitizer).
             var value = (doc.Resolve(elem.GetOptional(carrier) ?? PdfNull.Instance) as PdfString)?.Value;

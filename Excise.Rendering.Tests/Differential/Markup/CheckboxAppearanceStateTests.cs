@@ -61,7 +61,7 @@ public class CheckboxAppearanceStateTests
 
         using var doc = PdfDocument.Open(path!);
         var boxes = doc.GetPage(1).GetAnnotations()
-            .Where(a => a.RawDictionary.GetNameOrNull("FT") == "Btn")
+            .Where(a => a.RawDictionary.GetDirectNameOrNull("FT") == "Btn")
             .Select(a => a.Rect)
             .ToList();
         boxes.Should().NotBeEmpty("the fixture must still contain /FT /Btn widgets");

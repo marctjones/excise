@@ -426,7 +426,7 @@ public class ObjectStreamResolutionTests
 
         var good = doc.GetObject(2);
         good.Should().BeOfType<PdfDictionary>("the intact sibling object must resolve");
-        ((PdfDictionary)good).GetStringOrNull("Foo").Should().Be("bar");
+        ((PdfDictionary)good).GetDirectStringOrNull("Foo").Should().Be("bar");
 
         doc.GetObject(3).Should().BeSameAs(PdfNull.Instance);
 

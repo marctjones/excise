@@ -104,7 +104,7 @@ public class MalformedDictionaryRecoveryTests
         var font = doc.GetObject(4) as PdfDictionary;
 
         font.Should().NotBeNull("an unclosed dictionary must not condemn the object");
-        font!.GetNameOrNull("BaseFont").Should().Be("Times-Roman",
+        font!.GetDirectNameOrNull("BaseFont").Should().Be("Times-Roman",
             "everything parsed before the missing >> is still good data");
     }
 
@@ -125,7 +125,7 @@ public class MalformedDictionaryRecoveryTests
         using var doc = PdfDocument.Open(pdf);
         var page = doc.GetPage(1);
 
-        page.Dictionary.GetNameOrNull("Type").Should().Be("Page");
+        page.Dictionary.GetDirectNameOrNull("Type").Should().Be("Page");
         page.Rotation.Should().Be(90,
             "the inner dictionary's entries are the object's real content");
     }

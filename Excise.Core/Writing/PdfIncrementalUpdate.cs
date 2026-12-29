@@ -69,7 +69,7 @@ internal sealed class PdfIncrementalUpdate : IDisposable
                 throw new CannotAppendException(CannotAppendReason.Damaged, Messages.TheFileIsDamagedAndHad);
 
             var (section, isStream) = LastSection(source);
-            var size = Math.Max(document.Trailer.GetInt("Size", 0), document.NextFreeObjectNumber);
+            var size = Math.Max(document.Trailer.GetDirectInt("Size", 0), document.NextFreeObjectNumber);
             if (size > LargestObjectNumber - 100_000)
                 throw new CannotAppendException(CannotAppendReason.Damaged, Messages.TheFileHasNoFreeObject);
             document.ReserveObjectNumbersBelow(size);

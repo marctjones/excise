@@ -409,8 +409,8 @@ public sealed class ExtractionParityTests
                 .Select(f => new FontInfo
                 {
                     Name = f.Name,
-                    Subtype = f.Font.GetNameOrNull("Subtype") ?? "?",
-                    BaseFont = f.Font.GetNameOrNull("BaseFont") ?? "?",
+                    Subtype = f.Font.GetDirectNameOrNull("Subtype") ?? "?",
+                    BaseFont = f.Font.GetDirectNameOrNull("BaseFont") ?? "?",
                     Encoding = DescribeEncoding(f.Font),
                 })
                 .DistinctBy(f => (f.Subtype, f.BaseFont, f.Encoding))

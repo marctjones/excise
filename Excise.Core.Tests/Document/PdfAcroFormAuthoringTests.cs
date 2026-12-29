@@ -107,11 +107,11 @@ public class PdfAcroFormAuthoringTests
         // defect — a widget with no /AP that PDF/A forbids and pdf.js/Chrome
         // draw as nothing.
         var formDict = (PdfDictionary)doc.Resolve(doc.Catalog.GetOptional("AcroForm")!);
-        formDict.GetBool("NeedAppearances").Should().BeFalse(
+        formDict.GetDirectBool("NeedAppearances").Should().BeFalse(
             "the widget carries its own /AP; PDF/A forbids NeedAppearances");
         var widget = doc.GetAcroForm()!.FindField("F")!.RawDictionary;
         doc.Resolve(widget.GetOptional("AP")!).Should().BeAssignableTo<PdfDictionary>();
-        (widget.GetInt("F", 0) & 4).Should().Be(4, "the widget prints");
+        (widget.GetDirectInt("F", 0) & 4).Should().Be(4, "the widget prints");
     }
 
     [Fact]

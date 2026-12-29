@@ -337,10 +337,10 @@ partial class Program
                 {
                     if (doc.Resolve(value) is not PdfDictionary font) continue;
                     fontsSeen++;
-                    var name = font.GetNameOrNull("BaseFont");
+                    var name = font.GetDirectNameOrNull("BaseFont");
                     if (name == null) continue;
                     (HasFontProgram(doc, font) ? embedded : notEmbedded).Add(WithoutSubsetPrefix(name));
-                    if (font.GetNameOrNull("Subtype") == "Type3")
+                    if (font.GetDirectNameOrNull("Subtype") == "Type3")
                         VisitResources(font.GetOptional("Resources"), depth + 1);
                 }
             }
@@ -349,7 +349,7 @@ partial class Program
             {
                 foreach (var value in xobjects.Values)
                 {
-                    if (doc.Resolve(value) is PdfStream form && form.GetNameOrNull("Subtype") == "Form")
+                    if (doc.Resolve(value) is PdfStream form && form.GetDirectNameOrNull("Subtype") == "Form")
                         VisitResources(form.GetOptional("Resources"), depth + 1);
                 }
             }
@@ -385,10 +385,10 @@ partial class Program
 
     private static bool HasFontProgram(PdfDocument doc, PdfDictionary font)
     {
-        if (font.GetNameOrNull("Subtype") == "Type3")
+        if (font.GetDirectNameOrNull("Subtype") == "Type3")
             return true;
         var descriptorOwner = font;
-        if (font.GetNameOrNull("Subtype") == "Type0"
+        if (font.GetDirectNameOrNull("Subtype") == "Type0"
             && font.ResolveArray(doc, "DescendantFonts") is { Count: > 0 } descendants
             && doc.Resolve(descendants[0]) is PdfDictionary descendant)
             descriptorOwner = descendant;

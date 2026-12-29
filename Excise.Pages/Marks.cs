@@ -170,7 +170,7 @@ internal sealed class Marks(PdfDocument document) : IDisposable
         PdfCommentInventory.IsReviewSubtype(annotation.Subtype)
         && (annotation.Flags & PdfAnnotationFlags.Hidden) == 0
         && !PdfCommentInventory.IsStateCarrier(annotation)
-        && !(annotation.RawDictionary.ContainsKey("IRT") && annotation.RawDictionary.GetNameOrNull("RT") == "Group");
+        && !(annotation.RawDictionary.ContainsKey("IRT") && annotation.RawDictionary.GetDirectNameOrNull("RT") == "Group");
 
     private (int Page, PdfAnnotation Annotation) Find(string name)
     {

@@ -229,7 +229,7 @@ internal partial class RenderContext : IAnnotationText
         try
         {
             DrawAppearance(look.Form, () => _canvas.Translate(
-                (float)(look.Rect.Left - box.GetNumber(0)), (float)(look.Rect.Bottom - box.GetNumber(1))));
+                (float)(look.Rect.Left - box.GetDirectNumber(0)), (float)(look.Rect.Bottom - box.GetDirectNumber(1))));
         }
         finally
         {

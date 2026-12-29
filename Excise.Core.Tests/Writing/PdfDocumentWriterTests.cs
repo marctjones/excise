@@ -569,7 +569,7 @@ public class PdfDocumentWriterTests
         Encoding.Latin1.GetString(reopened.GetPage(1).GetContentStreamBytes()).Should().Contain("/Im1 Do");
 
         var image = reopened.GetPage(1).GetXObject("Im1").Should().BeOfType<PdfStream>().Subject;
-        image.GetName("Subtype").Should().Be("Image");
+        image.GetDirectName("Subtype").Should().Be("Image");
         image.DecodedData.Should().Equal(new byte[] { 0x5A });
     }
 
@@ -583,7 +583,7 @@ public class PdfDocumentWriterTests
         using var reopened = PdfDocument.Open(compressed);
         var image = reopened.GetPage(1).GetXObject("Im1").Should().BeOfType<PdfStream>().Subject;
 
-        image.GetName("Filter").Should().Be("FlateDecode");
+        image.GetDirectName("Filter").Should().Be("FlateDecode");
         image.DecodedData.Should().Equal(new byte[] { 0x5A });
     }
 

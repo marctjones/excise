@@ -137,7 +137,7 @@ public class ReformedTermCarrierRedactionTests
         var saved = document.SaveToBytes();
         SavedPdfLeakScanner.FindTerm(saved, Reformed).Should().BeEmpty();
         SavedPdfLeakScanner.FindTerm(saved, "ZZZ").Should().BeEmpty();
-        document.Info!.GetStringOrNull("Title").Should().Be("Wren  Heron");
+        document.Info!.GetDirectStringOrNull("Title").Should().Be("Wren  Heron");
     }
 
     /// <summary>

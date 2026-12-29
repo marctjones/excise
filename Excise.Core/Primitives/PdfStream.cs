@@ -107,7 +107,7 @@ public class PdfStream : PdfDictionary
     /// <summary>
     /// Gets the length of the encoded data as declared in the dictionary.
     /// </summary>
-    public int Length => GetInt("Length", _encodedData.Length);
+    public int Length => GetDirectInt("Length", _encodedData.Length);
 
     /// <summary>
     /// Gets the filter(s) applied to this stream.
@@ -195,7 +195,7 @@ public class PdfStream : PdfDictionary
             Remove("DecodeParms");
 
             byte[]? compressed = null;
-            if (value.Length > 0 && GetNameOrNull("Type") != "Metadata")
+            if (value.Length > 0 && GetDirectNameOrNull("Type") != "Metadata")
             {
                 compressed = Excise.Core.Filters.BasicStreamFilters.EncodeFlate(value);
                 if (compressed.Length >= value.Length)

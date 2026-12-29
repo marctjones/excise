@@ -241,10 +241,10 @@ public class PdfAnnotationTests
         square.RawDictionary.SetInt("F", (int)(PdfAnnotationFlags.Print | PdfAnnotationFlags.NoRotate));
 
         square.SetAnnotationLocked(true).Should().Be((int)(PdfAnnotationFlags.Print | PdfAnnotationFlags.NoRotate));
-        square.RawDictionary.GetInt("F", 0).Should().Be((int)(PdfAnnotationFlags.Print | PdfAnnotationFlags.NoRotate |
+        square.RawDictionary.GetDirectInt("F", 0).Should().Be((int)(PdfAnnotationFlags.Print | PdfAnnotationFlags.NoRotate |
             PdfAnnotationFlags.Locked | PdfAnnotationFlags.LockedContents));
 
         square.SetAnnotationLocked(false);
-        square.RawDictionary.GetInt("F", 0).Should().Be((int)(PdfAnnotationFlags.Print | PdfAnnotationFlags.NoRotate));
+        square.RawDictionary.GetDirectInt("F", 0).Should().Be((int)(PdfAnnotationFlags.Print | PdfAnnotationFlags.NoRotate));
     }
 }

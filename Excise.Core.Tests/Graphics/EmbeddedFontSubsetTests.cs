@@ -25,7 +25,7 @@ public class EmbeddedFontSubsetTests
         var fd = doc.Resolve(cid!.GetOptional("FontDescriptor")!) as PdfDictionary;
         var ff2 = doc.Resolve(fd!.GetOptional("FontFile2")!) as PdfStream;
         long len1 = ((PdfInteger)ff2!.GetOptional("Length1")!).Value;
-        return (fd, len1, cid.GetNameOrNull("BaseFont")!);
+        return (fd, len1, cid.GetDirectNameOrNull("BaseFont")!);
     }
 
     [Fact]

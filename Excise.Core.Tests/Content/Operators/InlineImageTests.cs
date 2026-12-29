@@ -103,8 +103,8 @@ public class InlineImageTests
         var bi = result.Operators.Single(op => op.Name == "BI");
         var dict = (Excise.Core.Primitives.PdfDictionary)bi.Operands[0];
         // Storage uses the abbreviated form regardless of source spelling.
-        dict.GetInt("W").Should().Be(10);
-        dict.GetInt("H").Should().Be(5);
+        dict.GetDirectInt("W").Should().Be(10);
+        dict.GetDirectInt("H").Should().Be(5);
         // Full-form key must NOT be in the dict — the parser normalizes.
         dict.ContainsKey("Width").Should().BeFalse();
         dict.ContainsKey("Height").Should().BeFalse();
@@ -120,8 +120,8 @@ public class InlineImageTests
 
         var bi = result.Operators.Single(op => op.Name == "BI");
         var dict = (Excise.Core.Primitives.PdfDictionary)bi.Operands[0];
-        dict.GetInt("W").Should().Be(10);
-        dict.GetInt("H").Should().Be(5);
+        dict.GetDirectInt("W").Should().Be(10);
+        dict.GetDirectInt("H").Should().Be(5);
         dict.ContainsKey("Width").Should().BeFalse();
         dict.ContainsKey("Height").Should().BeFalse();
     }
@@ -137,11 +137,11 @@ public class InlineImageTests
 
         var bi = result.Operators.Single(op => op.Name == "BI");
         var dict = (Excise.Core.Primitives.PdfDictionary)bi.Operands[0];
-        dict.GetInt("W").Should().Be(7);
-        dict.GetInt("H").Should().Be(3);
-        dict.GetInt("BPC").Should().Be(8);
-        dict.GetNameOrNull("CS").Should().Be("DeviceGray");
-        dict.GetNameOrNull("F").Should().Be("ASCII85Decode");
+        dict.GetDirectInt("W").Should().Be(7);
+        dict.GetDirectInt("H").Should().Be(3);
+        dict.GetDirectInt("BPC").Should().Be(8);
+        dict.GetDirectNameOrNull("CS").Should().Be("DeviceGray");
+        dict.GetDirectNameOrNull("F").Should().Be("ASCII85Decode");
         // None of the long forms should leak through.
         dict.ContainsKey("Width").Should().BeFalse();
         dict.ContainsKey("Height").Should().BeFalse();
@@ -172,20 +172,20 @@ public class InlineImageTests
 
         var bi = result.Operators.Single(op => op.Name == "BI");
         var dict = (Excise.Core.Primitives.PdfDictionary)bi.Operands[0];
-        dict.GetInt("W").Should().Be(1);
-        dict.GetInt("H").Should().Be(2);
-        dict.GetInt("BPC").Should().Be(8);
-        dict.GetNameOrNull("CS").Should().Be("DeviceGray");
-        dict.GetNameOrNull("F").Should().Be("ASCII85Decode");
+        dict.GetDirectInt("W").Should().Be(1);
+        dict.GetDirectInt("H").Should().Be(2);
+        dict.GetDirectInt("BPC").Should().Be(8);
+        dict.GetDirectNameOrNull("CS").Should().Be("DeviceGray");
+        dict.GetDirectNameOrNull("F").Should().Be("ASCII85Decode");
         dict.GetDirectArrayOrNull("D").Should().NotBeNull();
         var decodeParms = dict.GetDirectDictionaryOrNull("DP");
         decodeParms.Should().NotBeNull();
-        decodeParms!.GetInt("K").Should().Be(-1);
-        decodeParms.GetInt("Columns").Should().Be(1);
-        decodeParms.GetBool("BlackIs1").Should().BeTrue();
-        dict.GetBool("IM").Should().BeTrue();
-        dict.GetBool("I").Should().BeFalse();
-        dict.GetInt("L").Should().Be(4);
+        decodeParms!.GetDirectInt("K").Should().Be(-1);
+        decodeParms.GetDirectInt("Columns").Should().Be(1);
+        decodeParms.GetDirectBool("BlackIs1").Should().BeTrue();
+        dict.GetDirectBool("IM").Should().BeTrue();
+        dict.GetDirectBool("I").Should().BeFalse();
+        dict.GetDirectInt("L").Should().Be(4);
         // Full-form keys must be normalized away.
         dict.ContainsKey("Width").Should().BeFalse();
         dict.ContainsKey("DecodeParms").Should().BeFalse();
@@ -204,9 +204,9 @@ public class InlineImageTests
         var dict = (Excise.Core.Primitives.PdfDictionary)bi.Operands[0];
         var decodeParms = dict.GetDirectDictionaryOrNull("DP");
         decodeParms.Should().NotBeNull("Type3 CCITT image masks store K and Columns in inline /DP dictionaries");
-        decodeParms!.GetInt("K").Should().Be(-1);
-        decodeParms.GetInt("Columns").Should().Be(106);
-        decodeParms.GetBool("BlackIs1", true).Should().BeFalse();
+        decodeParms!.GetDirectInt("K").Should().Be(-1);
+        decodeParms.GetDirectInt("Columns").Should().Be(106);
+        decodeParms.GetDirectBool("BlackIs1", true).Should().BeFalse();
     }
 
     [Fact]

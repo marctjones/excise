@@ -74,7 +74,7 @@ public class ImageCompositingBlendModeTests
 
             var gs = reopened.GetPage(1).GetExtGState("GS1");
             gs.Should().NotBeNull();
-            gs!.GetName("BM").Should().Be("Multiply");
+            gs!.GetDirectName("BM").Should().Be("Multiply");
         }
         finally { File.Delete(path); }
     }

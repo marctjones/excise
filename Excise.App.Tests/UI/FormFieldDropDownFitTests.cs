@@ -43,7 +43,7 @@ public sealed class FormFieldDropDownFitTests
         authored.Pages.AddBlank(612, 792);
         var field = authored.AddChoiceField(1, new PdfRectangle(100, 600, 100 + width, 600 + height), "State", ["Maine", "Ohio"], "Maine");
         if (typed)
-            field.RawDictionary.SetInt("Ff", field.RawDictionary.GetInt("Ff", 0) | 1 << 18);
+            field.RawDictionary.SetInt("Ff", field.RawDictionary.GetDirectInt("Ff", 0) | 1 << 18);
         field.RawDictionary.Remove("AP");
         using var document = PdfDocument.Open(authored.SaveToBytes());
         field = document.GetAcroForm()!.FindField("State")!;

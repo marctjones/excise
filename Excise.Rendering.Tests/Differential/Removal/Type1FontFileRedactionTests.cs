@@ -259,7 +259,7 @@ public sealed class Type1FontFileRedactionTests : IDisposable
     private static byte[] WithProbePage(byte[] bytes, string fontName, string[] glyphs)
     {
         using var doc = PdfDocument.Open(bytes);
-        var (_, font) = doc.GetPage(1).GetFonts().First(f => (f.Font.GetNameOrNull("BaseFont") ?? "").EndsWith("+" + fontName, StringComparison.Ordinal));
+        var (_, font) = doc.GetPage(1).GetFonts().First(f => (f.Font.GetDirectNameOrNull("BaseFont") ?? "").EndsWith("+" + fontName, StringComparison.Ordinal));
         var differences = new PdfArray { (PdfObject)new PdfInteger(1) };
         foreach (var g in glyphs) differences.Add((PdfObject)new PdfName(g));
         var encoding = new PdfDictionary();
@@ -270,7 +270,7 @@ public sealed class Type1FontFileRedactionTests : IDisposable
         var probe = new PdfDictionary();
         probe.SetName("Type", "Font");
         probe.SetName("Subtype", "Type1");
-        probe.SetName("BaseFont", font.GetNameOrNull("BaseFont")!);
+        probe.SetName("BaseFont", font.GetDirectNameOrNull("BaseFont")!);
         probe.SetInt("FirstChar", 1);
         probe.SetInt("LastChar", glyphs.Length);
         probe.Set("Widths", widths);

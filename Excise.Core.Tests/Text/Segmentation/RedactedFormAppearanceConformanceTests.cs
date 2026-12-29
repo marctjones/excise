@@ -115,7 +115,7 @@ public class RedactedFormAppearanceConformanceTests
 
         NormalAppearance(after).Should().NotBeNull(
             "#1098: the appearance is rewritten, not dropped — this test is about what happens next");
-        AcroForm(after).GetBool("NeedAppearances").Should().BeFalse(
+        AcroForm(after).GetDirectBool("NeedAppearances").Should().BeFalse(
             "the appearance was rewritten to remove the term's glyphs; /NeedAppearances tells the " +
             "viewer to discard it and re-typeset from /V, which undoes #1098 and — on a PDF/A file — " +
             "breaks ISO 19005-2 6.4.1");
@@ -153,7 +153,7 @@ public class RedactedFormAppearanceConformanceTests
 
         using var after = SaveAndReopen(doc);
 
-        AcroForm(after).GetBool("NeedAppearances").Should().BeFalse(
+        AcroForm(after).GetDirectBool("NeedAppearances").Should().BeFalse(
             "ISO 19005-2 6.4.1 forbids /NeedAppearances; a redacted PDF/A form must not acquire it");
         var appearance = NormalAppearance(after);
         appearance.Should().NotBeNull(
@@ -183,7 +183,7 @@ public class RedactedFormAppearanceConformanceTests
 
         using var after = SaveAndReopen(doc);
 
-        AcroForm(after).GetBool("NeedAppearances").Should().BeTrue(
+        AcroForm(after).GetDirectBool("NeedAppearances").Should().BeTrue(
             "outside PDF/A the flag is still how a viewer is told to regenerate the appearance of a " +
             "widget whose /AP had to be dropped");
         NormalAppearance(after).Should().BeNull(

@@ -346,8 +346,8 @@ public class PdfDocumentWriter
             // every page dictionary and every commented annotation; here only
             // a real signature dictionary or signature field stays out.
             return dict.GetOptional("ByteRange") == null
-                   && dict.GetNameOrNull("Type") != "Sig"
-                   && dict.GetNameOrNull("FT") != "Sig";
+                   && dict.GetDirectNameOrNull("Type") != "Sig"
+                   && dict.GetDirectNameOrNull("FT") != "Sig";
         }
 
         return !(ContainsDocumentCarrierText(dict) || ContainsSignatureData(dict)
@@ -355,13 +355,13 @@ public class PdfDocumentWriter
     }
 
     private static bool ContainsDocumentCarrierText(PdfDictionary dict)
-        => dict.GetStringOrNull("Title") != null
-           || dict.GetStringOrNull("Author") != null
-           || dict.GetStringOrNull("Subject") != null
-           || dict.GetStringOrNull("Keywords") != null
-           || dict.GetStringOrNull("Creator") != null
-           || dict.GetStringOrNull("Producer") != null
-           || dict.GetStringOrNull("Contents") != null;
+        => dict.GetDirectStringOrNull("Title") != null
+           || dict.GetDirectStringOrNull("Author") != null
+           || dict.GetDirectStringOrNull("Subject") != null
+           || dict.GetDirectStringOrNull("Keywords") != null
+           || dict.GetDirectStringOrNull("Creator") != null
+           || dict.GetDirectStringOrNull("Producer") != null
+           || dict.GetDirectStringOrNull("Contents") != null;
 
     /// <summary>
     /// AcroForm field/widget dictionaries (carrying <c>/T</c>, <c>/TU</c>) and
@@ -421,9 +421,9 @@ public class PdfDocumentWriter
            // Structural markers as well, so a widget with neither /T nor /TU,
            // or a descriptor whose /FontName is an indirect reference, is still
            // kept out. These are what #1431/#1432/#1434 originally shipped.
-           || dict.GetNameOrNull("Subtype") == "Widget"
+           || dict.GetDirectNameOrNull("Subtype") == "Widget"
            || dict.GetOptional("FT") != null
-           || dict.GetNameOrNull("Type") is "Font" or "FontDescriptor";
+           || dict.GetDirectNameOrNull("Type") is "Font" or "FontDescriptor";
 
     private static bool ContainsSignatureData(PdfDictionary dict)
         => dict.GetOptional("ByteRange") != null
@@ -500,7 +500,7 @@ public class PdfDocumentWriter
     private static bool IsCrossReferencePlumbing(PdfObject obj)
     {
         if (obj is not PdfStream s) return false;
-        var type = s.GetNameOrNull("Type");
+        var type = s.GetDirectNameOrNull("Type");
         return type == "ObjStm" || type == "XRef";
     }
 

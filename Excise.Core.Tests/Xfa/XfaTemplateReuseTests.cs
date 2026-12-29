@@ -233,7 +233,7 @@ public class XfaTemplateReuseTests
         Set(document, "First");
 
         Logo(document).Should().NotBeSameAs(edited);
-        Logo(document).GetInt("Width", 0).Should().Be(2);
+        Logo(document).GetDirectInt("Width", 0).Should().Be(2);
     }
 
     [Fact]

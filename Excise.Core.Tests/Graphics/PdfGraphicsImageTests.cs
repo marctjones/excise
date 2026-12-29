@@ -52,13 +52,13 @@ public class PdfGraphicsImageTests
             g.DrawImage(Rgba(), 0, 0, 10, 10);
 
         var image = Image(page, "Im1");
-        image.GetNameOrNull("Subtype").Should().Be("Image");
-        (image.GetInt("Width"), image.GetInt("Height"), image.GetInt("BitsPerComponent")).Should().Be((2, 2, 8));
-        image.GetNameOrNull("ColorSpace").Should().Be("DeviceRGB");
+        image.GetDirectNameOrNull("Subtype").Should().Be("Image");
+        (image.GetDirectInt("Width"), image.GetDirectInt("Height"), image.GetDirectInt("BitsPerComponent")).Should().Be((2, 2, 8));
+        image.GetDirectNameOrNull("ColorSpace").Should().Be("DeviceRGB");
         image.DecodedData.Should().Equal(255, 0, 0, 0, 255, 0, 0, 0, 255, 9, 9, 9);
 
         var mask = doc.Resolve(image.GetOptional("SMask")!).Should().BeOfType<PdfStream>().Subject;
-        mask.GetNameOrNull("ColorSpace").Should().Be("DeviceGray");
+        mask.GetDirectNameOrNull("ColorSpace").Should().Be("DeviceGray");
         mask.DecodedData.Should().Equal(255, 128, 0, 255);
     }
 
@@ -86,9 +86,9 @@ public class PdfGraphicsImageTests
             g.DrawImage(PdfImage.FromJpeg(jpeg), 0, 0, 10, 10);
 
         var image = Image(page, "Im1");
-        image.GetNameOrNull("Filter").Should().Be("DCTDecode");
-        (image.GetInt("Width"), image.GetInt("Height")).Should().Be((640, 480));
-        image.GetNameOrNull("ColorSpace").Should().Be(colorSpace);
+        image.GetDirectNameOrNull("Filter").Should().Be("DCTDecode");
+        (image.GetDirectInt("Width"), image.GetDirectInt("Height")).Should().Be((640, 480));
+        image.GetDirectNameOrNull("ColorSpace").Should().Be(colorSpace);
         image.EncodedData.Should().Equal(jpeg);
     }
 
@@ -188,7 +188,7 @@ public class PdfGraphicsImageTests
             .GetOptional("Im1").Should().BeOfType<PdfReference>().Subject;
         rebuilt.ObjectNum.Should().NotBe(removed.ObjectNum);
         doc.Resolve(rebuilt).Should().BeOfType<PdfStream>()
-            .Which.GetNameOrNull("Subtype").Should().Be("Image");
+            .Which.GetDirectNameOrNull("Subtype").Should().Be("Image");
     }
 
     [Theory]
@@ -224,7 +224,7 @@ public class PdfGraphicsImageTests
         var newReference = (PdfReference)second.Resources!.ResolveDictionary(doc, "XObject")!["Im1"];
         newReference.ObjectNum.Should().NotBe(oldReference.ObjectNum);
         var rebuilt = Image(second, "Im1");
-        rebuilt.GetNameOrNull("ColorSpace").Should().Be("DeviceRGB");
+        rebuilt.GetDirectNameOrNull("ColorSpace").Should().Be("DeviceRGB");
         rebuilt.DecodedData.Should().Equal(255, 0, 0, 0, 255, 0, 0, 0, 255, 9, 9, 9);
         ((PdfStream)doc.Resolve(rebuilt["SMask"])).DecodedData.Should().Equal(255, 128, 0, 255);
 

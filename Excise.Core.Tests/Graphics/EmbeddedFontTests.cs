@@ -63,13 +63,13 @@ public class EmbeddedFontTests
         var page = doc.GetPage(1);
 
         var (_, fontDict) = page.GetFonts().First();
-        fontDict.GetNameOrNull("Subtype").Should().Be("Type0");
-        fontDict.GetNameOrNull("Encoding").Should().Be("Identity-H");
+        fontDict.GetDirectNameOrNull("Subtype").Should().Be("Type0");
+        fontDict.GetDirectNameOrNull("Encoding").Should().Be("Identity-H");
         doc.Resolve(fontDict.GetOptional("ToUnicode")!).Should().BeOfType<PdfStream>();
 
         var descendants = doc.Resolve(fontDict.GetOptional("DescendantFonts")!) as PdfArray;
         var cid = doc.Resolve(descendants![0]) as PdfDictionary;
-        cid!.GetNameOrNull("Subtype").Should().Be("CIDFontType2");
+        cid!.GetDirectNameOrNull("Subtype").Should().Be("CIDFontType2");
         var fd = doc.Resolve(cid.GetOptional("FontDescriptor")!) as PdfDictionary;
         doc.Resolve(fd!.GetOptional("FontFile2")!).Should().BeOfType<PdfStream>("the TTF must be embedded");
     }

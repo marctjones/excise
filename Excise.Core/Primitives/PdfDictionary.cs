@@ -122,56 +122,62 @@ public class PdfDictionary : PdfObject, IDictionary<PdfName, PdfObject>
     public T? TryGet<T>(string key) where T : PdfObject =>
         _items.TryGetValue(key, out var value) ? value as T : null;
 
+    // The GetDirect... readers take only a value written in place. In a file, any value may be an object of its own
+    // (15 0 R); it then counts as missing here. For a dictionary from a file use ResolveNumber(document, key) and the
+    // like, in PdfDictionaryResolveExtensions (#3018).
+
     /// <summary>
-    /// Get a number value.
+    /// The number written in place at <paramref name="key"/>. Does not follow a reference: see <c>ResolveNumber</c>.
     /// </summary>
-    public double GetNumber(string key) =>
+    public double GetDirectNumber(string key) =>
         _items.TryGetValue(key, out var value)
             ? value.GetNumber()
             : throw new KeyNotFoundException($"Key /{key} not found");
 
     /// <summary>
-    /// Get an optional number value with default.
+    /// The number written in place at <paramref name="key"/>, or <paramref name="defaultValue"/>, also when the value is a
+    /// reference: see <c>ResolveNumber</c>.
     /// </summary>
-    public double GetNumber(string key, double defaultValue) =>
+    public double GetDirectNumber(string key, double defaultValue) =>
         _items.TryGetValue(key, out var value) && value.TryGetNumber(out var n)
             ? n
             : defaultValue;
 
     /// <summary>
-    /// Get an integer value.
+    /// The number written in place at <paramref name="key"/>, without its fraction. Does not follow a reference: see <c>ResolveInt</c>.
     /// </summary>
-    public int GetInt(string key) =>
+    public int GetDirectInt(string key) =>
         _items.TryGetValue(key, out var value)
             ? value.GetInt()
             : throw new KeyNotFoundException($"Key /{key} not found");
 
     /// <summary>
-    /// Get an optional integer value with default.
+    /// The number written in place at <paramref name="key"/>, without its fraction, or <paramref name="defaultValue"/>, also
+    /// when the value is a reference: see <c>ResolveInt</c>.
     /// </summary>
-    public int GetInt(string key, int defaultValue) =>
+    public int GetDirectInt(string key, int defaultValue) =>
         _items.TryGetValue(key, out var value) && value.TryGetNumber(out var n)
             ? (int)n
             : defaultValue;
 
     /// <summary>
-    /// Get a string value.
+    /// The string written in place at <paramref name="key"/>. Does not follow a reference: see <c>ResolveString</c>.
     /// </summary>
-    public string GetString(string key) =>
+    public string GetDirectString(string key) =>
         _items.TryGetValue(key, out var value) && value is PdfString s
             ? s.Value
             : throw new KeyNotFoundException($"Key /{key} not found or not a string");
 
     /// <summary>
-    /// Get an optional string value.
+    /// The string written in place at <paramref name="key"/>, or null, also when the value is a reference: see <c>ResolveString</c>.
     /// </summary>
-    public string? GetStringOrNull(string key) =>
+    public string? GetDirectStringOrNull(string key) =>
         _items.TryGetValue(key, out var value) && value is PdfString s ? s.Value : null;
 
     /// <summary>
-    /// Try to get a string value.
+    /// Try to get the string written in place at <paramref name="key"/>. False for a reference: see <c>ResolveString</c>.
     /// </summary>
-    public bool TryGetString(string key, out string value)
+    public bool TryGetDirectString(string key, out string value)
     {
         if (_items.TryGetValue(key, out var obj) && obj is PdfString s)
         {
@@ -184,23 +190,25 @@ public class PdfDictionary : PdfObject, IDictionary<PdfName, PdfObject>
     }
 
     /// <summary>
-    /// Get a name value (without leading /).
+    /// The name written in place at <paramref name="key"/>, without its slash. Does not follow a reference: see <c>ResolveName</c>.
     /// </summary>
-    public string GetName(string key) =>
+    public string GetDirectName(string key) =>
         _items.TryGetValue(key, out var value) && value is PdfName n
             ? n.Value
             : throw new KeyNotFoundException($"Key /{key} not found or not a name");
 
     /// <summary>
-    /// Get an optional name value.
+    /// The name written in place at <paramref name="key"/>, without its slash, or null, also when the value is a reference:
+    /// see <c>ResolveName</c>.
     /// </summary>
-    public string? GetNameOrNull(string key) =>
+    public string? GetDirectNameOrNull(string key) =>
         _items.TryGetValue(key, out var value) && value is PdfName n ? n.Value : null;
 
     /// <summary>
-    /// Get a boolean value.
+    /// The boolean written in place at <paramref name="key"/>, or <paramref name="defaultValue"/>, also when the value is a
+    /// reference: see <c>ResolveBool</c>.
     /// </summary>
-    public bool GetBool(string key, bool defaultValue = false) =>
+    public bool GetDirectBool(string key, bool defaultValue = false) =>
         _items.TryGetValue(key, out var value) && value is PdfBoolean b
             ? b.Value
             : defaultValue;

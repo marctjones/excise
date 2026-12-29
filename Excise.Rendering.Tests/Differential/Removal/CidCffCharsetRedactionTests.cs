@@ -211,11 +211,11 @@ public sealed class CidCffCharsetRedactionTests : IDisposable
         for (var n = 1; n <= doc.Pages.Count; n++)
             foreach (var (_, font) in doc.GetPage(n).GetFonts())
             {
-                if (font.GetNameOrNull("Subtype") != "Type0") continue;
+                if (font.GetDirectNameOrNull("Subtype") != "Type0") continue;
                 var descendants = doc.Resolve(font.GetOptional("DescendantFonts")!) as PdfArray;
                 var cidFont = doc.Resolve(descendants![0]) as PdfDictionary;
                 var descriptor = doc.Resolve(cidFont!.GetOptional("FontDescriptor")!) as PdfDictionary;
-                if (descriptor!.GetNameOrNull("FontName") == fontName) return (font, descendants[0]);
+                if (descriptor!.GetDirectNameOrNull("FontName") == fontName) return (font, descendants[0]);
             }
         throw new InvalidOperationException($"no Type0 font over {fontName}");
     }
@@ -228,7 +228,7 @@ public sealed class CidCffCharsetRedactionTests : IDisposable
         var probe = new PdfDictionary();
         probe.SetName("Type", "Font");
         probe.SetName("Subtype", "Type0");
-        probe.SetName("BaseFont", type0.GetNameOrNull("BaseFont")!);
+        probe.SetName("BaseFont", type0.GetDirectNameOrNull("BaseFont")!);
         probe.SetName("Encoding", "Identity-H");
         probe.Set("DescendantFonts", new PdfArray { descendant });
 
@@ -272,11 +272,11 @@ public sealed class CidCffCharsetRedactionTests : IDisposable
         for (var n = 1; n <= doc.Pages.Count; n++)
             foreach (var (_, font) in doc.GetPage(n).GetFonts())
             {
-                if (font.GetNameOrNull("Subtype") != "Type0") continue;
+                if (font.GetDirectNameOrNull("Subtype") != "Type0") continue;
                 var cidFont = doc.Resolve(((PdfArray)doc.Resolve(font.GetOptional("DescendantFonts")!))[0]) as PdfDictionary;
                 if (doc.Resolve(cidFont!.GetOptional("FontDescriptor")!) is PdfDictionary descriptor
                     && descriptor.ContainsKey("FontFile3"))
-                    names.Add(descriptor.GetNameOrNull("FontName")!);
+                    names.Add(descriptor.GetDirectNameOrNull("FontName")!);
             }
         return names;
     }

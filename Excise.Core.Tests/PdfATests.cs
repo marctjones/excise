@@ -191,7 +191,7 @@ public class PdfATests
             "ISO 19005-2 6.4.1#1 and #2 ban the key, not merely JavaScript inside it");
         dob.RawDictionary.GetOptional("A").Should().BeNull(
             "the same rules ban /A on a widget");
-        dob.RawDictionary.GetStringOrNull("TU").Should().Contain("yyyy-mm-dd",
+        dob.RawDictionary.GetDirectStringOrNull("TU").Should().Contain("yyyy-mm-dd",
             "the format hint is what the user is left with once the enforcement is stripped");
 
         // Scanned rather than string-matched: the writer compresses, so a raw
@@ -236,7 +236,7 @@ public class PdfATests
         var dob = reopened.GetAcroForm()!.FindField("dob");
         dob.Should().NotBeNull();
         dob!.Value.Should().Be("2001-02-03");
-        dob.RawDictionary.GetStringOrNull("TU").Should().Contain("yyyy-mm-dd");
+        dob.RawDictionary.GetDirectStringOrNull("TU").Should().Contain("yyyy-mm-dd");
     }
 
     [Theory]

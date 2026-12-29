@@ -26,7 +26,7 @@ public class PdfAUpkeepTests
 
         using var saved = PdfDocument.Open(document.SaveToBytes());
         var fonts = saved.GetPage(1).GetAnnotations().Select(a => AppearanceFont(saved, a)).ToList();
-        fonts.Should().OnlyContain(f => f.GetNameOrNull("BaseFont") == "EXCISE+LiberationSans" && f.ContainsKey("FontDescriptor"));
+        fonts.Should().OnlyContain(f => f.GetDirectNameOrNull("BaseFont") == "EXCISE+LiberationSans" && f.ContainsKey("FontDescriptor"));
         fonts.Select(f => f.GetOptional("FontDescriptor")!.ToString()).Distinct().Should().ContainSingle("the program is in the file once");
         Claims(saved).Should().BeTrue();
         Outputs(saved).Should().Be(1, "plain RGB needs an output intent, and the file had none");
@@ -40,7 +40,7 @@ public class PdfAUpkeepTests
         var box = document.AddFreeTextAnnotation(1, new PdfRectangle(10, 10, 190, 60), "Text");
         document.GetPage(1).AddFont(PdfFont.Helvetica(10));
 
-        AppearanceFont(document, box).GetNameOrNull("BaseFont").Should().Be("Helvetica");
+        AppearanceFont(document, box).GetDirectNameOrNull("BaseFont").Should().Be("Helvetica");
         Outputs(document).Should().Be(0);
     }
 

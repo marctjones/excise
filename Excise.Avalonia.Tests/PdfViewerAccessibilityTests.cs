@@ -180,7 +180,7 @@ public class PdfViewerAccessibilityTests
                 return arr.Select(Walk).FirstOrDefault(d => d != null);
             if (resolved is PdfDictionary d)
             {
-                if (d.GetNameOrNull("S") == structType) return d;
+                if (d.GetDirectNameOrNull("S") == structType) return d;
                 return Walk(d.GetOptional("K"));
             }
             return null;

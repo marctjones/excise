@@ -95,9 +95,10 @@ public sealed class PdfArray : PdfObject, IList<PdfObject>
         index >= 0 && index < _items.Count ? _items[index] as T : null;
 
     /// <summary>
-    /// Get a number value at the specified index.
+    /// The number written in place at the index. A reference is not followed and throws: use <c>document.Resolve(array[index])</c> for
+    /// an array from a file.
     /// </summary>
-    public double GetNumber(int index) => _items[index].GetNumber();
+    public double GetDirectNumber(int index) => _items[index].GetNumber();
 
     /// <summary>
     /// The number at <paramref name="index"/> of an array a file supplied, following an indirect
@@ -111,20 +112,23 @@ public sealed class PdfArray : PdfObject, IList<PdfObject>
     }
 
     /// <summary>
-    /// Get an integer value at the specified index.
+    /// The number, without its fraction, written in place at the index. A reference is not followed and throws: use <c>document.Resolve(array[index])</c> for
+    /// an array from a file.
     /// </summary>
-    public int GetInt(int index) => _items[index].GetInt();
+    public int GetDirectInt(int index) => _items[index].GetInt();
 
     /// <summary>
-    /// Get a string value at the specified index.
+    /// The string written in place at the index. A reference is not followed and throws: use <c>document.Resolve(array[index])</c> for
+    /// an array from a file.
     /// </summary>
-    public string GetString(int index) => (_items[index] as PdfString)?.Value
+    public string GetDirectString(int index) => (_items[index] as PdfString)?.Value
         ?? throw new InvalidCastException($"Item at index {index} is not a string");
 
     /// <summary>
-    /// Get a name value at the specified index.
+    /// The name written in place at the index. A reference is not followed and throws: use <c>document.Resolve(array[index])</c> for
+    /// an array from a file.
     /// </summary>
-    public string GetName(int index) => (_items[index] as PdfName)?.Value
+    public string GetDirectName(int index) => (_items[index] as PdfName)?.Value
         ?? throw new InvalidCastException($"Item at index {index} is not a name");
 
     /// <summary>

@@ -42,7 +42,7 @@ public class Jbig2ConformancePictureTests
     {
         using var document = PdfDocument.Open(File.ReadAllBytes(file));
         var image = document.SnapshotInUseObjectNumbers().Select(document.GetObject).OfType<PdfStream>()
-            .Single(stream => stream.GetNameOrNull("Subtype") == "Image");
+            .Single(stream => stream.GetDirectNameOrNull("Subtype") == "Image");
         image.TryEnsureDecoded();
         if (!image.IsDecoded)
             return null;

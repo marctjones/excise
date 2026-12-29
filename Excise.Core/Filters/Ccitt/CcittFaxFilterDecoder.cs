@@ -38,14 +38,14 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     {
         try
         {
-            int K = parms?.GetInt("K", 0) ?? 0;
-            int columns = parms?.GetInt("Columns", 1728) ?? 1728;
-            int rows = parms?.GetInt("Rows", 0) ?? 0;
+            int K = parms?.GetDirectInt("K", 0) ?? 0;
+            int columns = parms?.GetDirectInt("Columns", 1728) ?? 1728;
+            int rows = parms?.GetDirectInt("Rows", 0) ?? 0;
             if (rows <= 0)
-                rows = stream?.GetInt("Height", 0) ?? 0;
-            bool blackIs1 = parms?.GetBool("BlackIs1", false) ?? false;
-            bool endOfLine = parms?.GetBool("EndOfLine", false) ?? false;
-            bool encodedByteAlign = parms?.GetBool("EncodedByteAlign", false) ?? false;
+                rows = stream?.GetDirectInt("Height", 0) ?? 0;
+            bool blackIs1 = parms?.GetDirectBool("BlackIs1", false) ?? false;
+            bool endOfLine = parms?.GetDirectBool("EndOfLine", false) ?? false;
+            bool encodedByteAlign = parms?.GetDirectBool("EncodedByteAlign", false) ?? false;
 
             // #2104: one bit of Group 4 (a V0 against an all-white reference
             // row) emits a whole row, so a few bytes and a large /Columns are a

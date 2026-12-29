@@ -43,9 +43,9 @@ public class SignatureAppearanceAuthoringTests
             new[] { "Digitally signed by EXCISE", "Date: 2026-07-27", "Reason: Approval" });
 
         var ap = ResolveAppearance(doc, widget);
-        ap.GetName("Type").Should().Be("XObject");
-        ap.GetName("Subtype").Should().Be("Form");
-        ap.GetInt("FormType").Should().Be(1);
+        ap.GetDirectName("Type").Should().Be("XObject");
+        ap.GetDirectName("Subtype").Should().Be("Form");
+        ap.GetDirectInt("FormType").Should().Be(1);
 
         var bbox = (PdfArray)ap["BBox"];
         bbox.Count.Should().Be(4);
@@ -56,8 +56,8 @@ public class SignatureAppearanceAuthoringTests
         var resources = (PdfDictionary)ap["Resources"];
         var fonts = (PdfDictionary)resources["Font"];
         var helv = (PdfDictionary)doc.Resolve(fonts["Helv"]);
-        helv.GetName("BaseFont").Should().Be("Helvetica");
-        helv.GetName("Encoding").Should().Be("WinAnsiEncoding");
+        helv.GetDirectName("BaseFont").Should().Be("Helvetica");
+        helv.GetDirectName("Encoding").Should().Be("WinAnsiEncoding");
 
         var content = ContentOf(ap);
         content.Should().Contain("re S", "the border is stroked");

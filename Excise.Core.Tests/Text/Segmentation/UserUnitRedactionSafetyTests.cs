@@ -70,7 +70,7 @@ public class UserUnitRedactionSafetyTests
             doc.RedactText(Secret, RedactionOptions.Default);
             return doc.GetPage(1).GetAnnotations()
                 .Where(a => a.Subtype == PdfAnnotationSubtype.Redact
-                            || a.RawDictionary.GetNameOrNull("Subtype") == "Square")
+                            || a.RawDictionary.GetDirectNameOrNull("Subtype") == "Square")
                 .Select(a => a.Rect.Normalize())
                 .OrderBy(r => r.Left)
                 .ToArray();

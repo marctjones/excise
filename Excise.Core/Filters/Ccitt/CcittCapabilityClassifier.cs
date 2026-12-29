@@ -109,7 +109,7 @@ internal static class CcittCapabilityClassifier
 
         features.Add("EndOfBlock");
 
-        if (decodeParms.GetBool("EndOfBlock", true))
+        if (decodeParms.GetDirectBool("EndOfBlock", true))
             return; // true: also the default
 
         unsupported.Add("EndOfBlock");
@@ -134,13 +134,13 @@ internal static class CcittCapabilityClassifier
                 new List<string>(features), new List<string>(unsupported), diagnostics);
         }
 
-        var k = decodeParms.GetInt("K", 0);
+        var k = decodeParms.GetDirectInt("K", 0);
         if (k < 0) features.Add("Group4");
         else if (k == 0) features.Add("Group3-1D");
         else features.Add("Group3-2D");
 
-        if (decodeParms.GetBool("BlackIs1", false)) features.Add("BlackIs1");
-        if (decodeParms.GetBool("EndOfLine", false)) features.Add("EndOfLine");
+        if (decodeParms.GetDirectBool("BlackIs1", false)) features.Add("BlackIs1");
+        if (decodeParms.GetDirectBool("EndOfLine", false)) features.Add("EndOfLine");
 
         // /EncodedByteAlign is honoured for GROUP 4 ONLY.
         //
@@ -159,14 +159,14 @@ internal static class CcittCapabilityClassifier
         // passing with the fix disabled. Shipping a decoder change that no test
         // can distinguish from doing nothing is how unverified behaviour
         // accumulates. Tracked in #893; implement when a real file needs it.
-        if (decodeParms.GetBool("EncodedByteAlign", false))
+        if (decodeParms.GetDirectBool("EncodedByteAlign", false))
         {
             features.Add("EncodedByteAlign");
             if (k >= 0)
                 unsupported.Add("EncodedByteAlign");
         }
 
-        var columns = decodeParms.GetInt("Columns", 1728);
+        var columns = decodeParms.GetDirectInt("Columns", 1728);
         if (columns != 1728) features.Add($"Columns={columns}");
         if (columns <= 0)
         {
@@ -174,7 +174,7 @@ internal static class CcittCapabilityClassifier
             unsupported.Add("Columns");
         }
 
-        var rows = decodeParms.GetInt("Rows", 0);
+        var rows = decodeParms.GetDirectInt("Rows", 0);
         if (rows > 0) features.Add("Rows");
 
         ClassifyEndOfBlock(decodeParms, features, unsupported, diagnostics);

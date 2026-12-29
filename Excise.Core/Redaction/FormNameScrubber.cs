@@ -50,7 +50,7 @@ internal static class FormNameScrubber
         var changed = false;
         foreach (var dictionary in RedactionFeatureStripper.ReachableDictionaries(document))
         {
-            var key = dictionary.GetNameOrNull("S") == "Hide" ? "T" : "Fields";
+            var key = dictionary.GetDirectNameOrNull("S") == "Hide" ? "T" : "Fields";
             switch (document.Resolve(dictionary.GetOptional(key) ?? PdfNull.Instance))
             {
                 case PdfString one when names.ForFullName(one.Value) is { } name:

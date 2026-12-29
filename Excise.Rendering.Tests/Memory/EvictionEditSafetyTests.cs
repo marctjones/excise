@@ -65,7 +65,7 @@ public class EvictionEditSafetyTests
         using var _ = new SkiaRenderer().RenderPage(page, new RenderOptions { Dpi = 72 });
 
         using var saved = PdfDocument.Open(doc.SaveToBytes());
-        ImageXObject(saved, saved.GetPage(1)).GetNameOrNull("Intent").Should().Be("Perceptual",
+        ImageXObject(saved, saved.GetPage(1)).GetDirectNameOrNull("Intent").Should().Be("Perceptual",
             "an edit to the cached object must survive a releasing render of the page");
     }
 

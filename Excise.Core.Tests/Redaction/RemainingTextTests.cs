@@ -43,9 +43,9 @@ public class RemainingTextTests
         SavedPdfLeakScanner.FindTerm(saved, Term).Should().BeEmpty();
         using var reopened = PdfDocument.Open(saved);
         var left = $"owes 10{Nbsp}000";
-        reopened.Info!.GetString("Title").Should().EndWith(left);
+        reopened.Info!.GetDirectString("Title").Should().EndWith(left);
         reopened.GetPageLabel(1).Should().Contain(left);
-        ((PdfDictionary)reopened.Resolve(((PdfDictionary)reopened.Resolve(reopened.Catalog["Outlines"]))["First"])).GetString("Title").Should().EndWith(left);
+        ((PdfDictionary)reopened.Resolve(((PdfDictionary)reopened.Resolve(reopened.Catalog["Outlines"]))["First"])).GetDirectString("Title").Should().EndWith(left);
         reopened.GetPage(1).GetAnnotations().Select(a => a.Contents).Should().Contain(c => c != null && c.EndsWith(left));
         reopened.GetAcroForm()!.Fields.Single().Options!.Single().Should().EndWith(left);
     }

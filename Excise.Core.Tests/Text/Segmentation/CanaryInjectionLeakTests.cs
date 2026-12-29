@@ -643,7 +643,7 @@ public class CanaryInjectionLeakTests
                 {
                     // #1155: the corpus (foss-primer) stores every bookmark title as
                     // an INDIRECT string object — /Title N 0 R, not /Title (literal).
-                    // GetStringOrNull returns null on that shape, so ScrubOutlines
+                    // GetDirectStringOrNull returns null on that shape, so ScrubOutlines
                     // walked past the carrier while the direct-literal OutlineTitle
                     // fixture above stayed green. This is the fixture that reproduces
                     // the leak the suite missed.

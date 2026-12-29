@@ -26,10 +26,10 @@ public class PdfRasterPageAuthoringTests
         page.Text.Should().BeEmpty();
         Encoding.ASCII.GetString(page.GetContentStreamBytes()).Should().Be("q\n144 0 0 72 0 0 cm\n/Im0 Do\nQ\n");
         var image = page.GetXObject("Im0").Should().BeOfType<PdfStream>().Subject;
-        image.GetName("Subtype").Should().Be("Image");
-        image.GetInt("Width").Should().Be(2);
-        image.GetInt("Height").Should().Be(2);
-        image.GetName("ColorSpace").Should().Be("DeviceRGB");
+        image.GetDirectName("Subtype").Should().Be("Image");
+        image.GetDirectInt("Width").Should().Be(2);
+        image.GetDirectInt("Height").Should().Be(2);
+        image.GetDirectName("ColorSpace").Should().Be("DeviceRGB");
         image.DecodedData.Should().Equal(pixels);
         page.Dictionary.ContainsKey("Annots").Should().BeFalse();
     }

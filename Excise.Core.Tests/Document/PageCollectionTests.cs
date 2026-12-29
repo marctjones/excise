@@ -296,8 +296,8 @@ public class PageCollectionTests
         copiedF1.Should().Be(copiedF2, "reused source references should be cloned once");
         copiedF1.Should().NotBe(fontRef);
         var copiedFont = target.Resolve(copiedF1).Should().BeOfType<PdfDictionary>().Subject;
-        copiedFont.GetName("BaseFont").Should().Be("Helvetica");
-        copiedFont.GetBool("Embedded").Should().BeFalse();
+        copiedFont.GetDirectName("BaseFont").Should().Be("Helvetica");
+        copiedFont.GetDirectBool("Embedded").Should().BeFalse();
 
         var xObjects = resources.Get<PdfDictionary>("XObject");
         var copiedImageRef = xObjects.Get<PdfReference>("Im1");
@@ -309,15 +309,15 @@ public class PageCollectionTests
         var copiedMetadataRef = properties.Get<PdfReference>("Meta");
         copiedMetadataRef.Should().NotBe(metadataRef);
         var copiedMetadata = target.Resolve(copiedMetadataRef).Should().BeOfType<PdfDictionary>().Subject;
-        copiedMetadata.GetString("Title").Should().Be("Copy metadata");
-        copiedMetadata.GetNumber("Ratio").Should().BeApproximately(1.25, 0.0001);
-        copiedMetadata.GetBool("Visible").Should().BeTrue();
+        copiedMetadata.GetDirectString("Title").Should().Be("Copy metadata");
+        copiedMetadata.GetDirectNumber("Ratio").Should().BeApproximately(1.25, 0.0001);
+        copiedMetadata.GetDirectBool("Visible").Should().BeTrue();
 
         var annotationRefInTarget = copiedPage.Dictionary.Get<PdfArray>("Annots").Get<PdfReference>(0);
         annotationRefInTarget.Should().NotBe(annotationRef);
         var copiedAnnotation = target.Resolve(annotationRefInTarget).Should().BeOfType<PdfDictionary>().Subject;
-        copiedAnnotation.GetName("Subtype").Should().Be("Text");
-        copiedAnnotation.GetString("Contents").Should().Be("Annotation text");
+        copiedAnnotation.GetDirectName("Subtype").Should().Be("Text");
+        copiedAnnotation.GetDirectString("Contents").Should().Be("Annotation text");
         copiedAnnotation.ContainsKey("P").Should().BeFalse("copied annotations must not point at the source page");
 
         using var reopened = PdfDocument.Open(target.SaveToBytes());
@@ -513,7 +513,7 @@ public class PageCollectionTests
 
         // Assert
         pages.Select(p => p.Width).Should().Equal(100, 200);
-        PagesRoot(doc).GetInt("Count").Should().Be(2);
+        PagesRoot(doc).GetDirectInt("Count").Should().Be(2);
     }
 
     [Fact]

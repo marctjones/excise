@@ -256,7 +256,7 @@ public class PdfDictionaryTests
         var dict = new PdfDictionary();
         dict["Value"] = new PdfReal(3.14);
 
-        var result = dict.GetNumber("Value");
+        var result = dict.GetDirectNumber("Value");
 
         result.Should().BeApproximately(3.14, 0.001);
     }
@@ -266,7 +266,7 @@ public class PdfDictionaryTests
     {
         var dict = new PdfDictionary();
 
-        var action = () => dict.GetNumber("Missing");
+        var action = () => dict.GetDirectNumber("Missing");
 
         action.Should().Throw<KeyNotFoundException>();
     }
@@ -276,7 +276,7 @@ public class PdfDictionaryTests
     {
         var dict = new PdfDictionary();
 
-        var result = dict.GetNumber("Missing", 99.0);
+        var result = dict.GetDirectNumber("Missing", 99.0);
 
         result.Should().Be(99.0);
     }
@@ -287,7 +287,7 @@ public class PdfDictionaryTests
         var dict = new PdfDictionary();
         dict["Count"] = new PdfInteger(42);
 
-        var result = dict.GetInt("Count");
+        var result = dict.GetDirectInt("Count");
 
         result.Should().Be(42);
     }
@@ -297,7 +297,7 @@ public class PdfDictionaryTests
     {
         var dict = new PdfDictionary();
 
-        var action = () => dict.GetInt("Missing");
+        var action = () => dict.GetDirectInt("Missing");
 
         action.Should().Throw<KeyNotFoundException>();
     }
@@ -307,7 +307,7 @@ public class PdfDictionaryTests
     {
         var dict = new PdfDictionary();
 
-        var result = dict.GetInt("Missing", 99);
+        var result = dict.GetDirectInt("Missing", 99);
 
         result.Should().Be(99);
     }
@@ -318,7 +318,7 @@ public class PdfDictionaryTests
         var dict = new PdfDictionary();
         dict["Title"] = new PdfString("Hello");
 
-        var result = dict.GetString("Title");
+        var result = dict.GetDirectString("Title");
 
         result.Should().Be("Hello");
     }
@@ -328,7 +328,7 @@ public class PdfDictionaryTests
     {
         var dict = new PdfDictionary();
 
-        var action = () => dict.GetString("Missing");
+        var action = () => dict.GetDirectString("Missing");
 
         action.Should().Throw<KeyNotFoundException>();
     }
@@ -339,7 +339,7 @@ public class PdfDictionaryTests
         var dict = new PdfDictionary();
         dict["Title"] = new PdfString("Hello");
 
-        var result = dict.GetStringOrNull("Title");
+        var result = dict.GetDirectStringOrNull("Title");
 
         result.Should().Be("Hello");
     }
@@ -349,7 +349,7 @@ public class PdfDictionaryTests
     {
         var dict = new PdfDictionary();
 
-        var result = dict.GetStringOrNull("Missing");
+        var result = dict.GetDirectStringOrNull("Missing");
 
         result.Should().BeNull();
     }
@@ -360,7 +360,7 @@ public class PdfDictionaryTests
         var dict = new PdfDictionary();
         dict["Title"] = new PdfString("Hello");
 
-        var result = dict.TryGetString("Title", out var value);
+        var result = dict.TryGetDirectString("Title", out var value);
 
         result.Should().BeTrue();
         value.Should().Be("Hello");
@@ -371,7 +371,7 @@ public class PdfDictionaryTests
     {
         var dict = new PdfDictionary();
 
-        var result = dict.TryGetString("Missing", out var value);
+        var result = dict.TryGetDirectString("Missing", out var value);
 
         result.Should().BeFalse();
         value.Should().BeEmpty();
@@ -383,7 +383,7 @@ public class PdfDictionaryTests
         var dict = new PdfDictionary();
         dict["Title"] = new PdfName("NotAString");
 
-        var result = dict.TryGetString("Title", out var value);
+        var result = dict.TryGetDirectString("Title", out var value);
 
         result.Should().BeFalse();
         value.Should().BeEmpty();
@@ -395,7 +395,7 @@ public class PdfDictionaryTests
         var dict = new PdfDictionary();
         dict["Type"] = new PdfName("Page");
 
-        var result = dict.GetName("Type");
+        var result = dict.GetDirectName("Type");
 
         result.Should().Be("Page");
     }
@@ -405,7 +405,7 @@ public class PdfDictionaryTests
     {
         var dict = new PdfDictionary();
 
-        var action = () => dict.GetName("Missing");
+        var action = () => dict.GetDirectName("Missing");
 
         action.Should().Throw<KeyNotFoundException>();
     }
@@ -416,7 +416,7 @@ public class PdfDictionaryTests
         var dict = new PdfDictionary();
         dict["Type"] = new PdfName("Page");
 
-        var result = dict.GetNameOrNull("Type");
+        var result = dict.GetDirectNameOrNull("Type");
 
         result.Should().Be("Page");
     }
@@ -426,7 +426,7 @@ public class PdfDictionaryTests
     {
         var dict = new PdfDictionary();
 
-        var result = dict.GetNameOrNull("Missing");
+        var result = dict.GetDirectNameOrNull("Missing");
 
         result.Should().BeNull();
     }
@@ -437,7 +437,7 @@ public class PdfDictionaryTests
         var dict = new PdfDictionary();
         dict["IsActive"] = PdfBoolean.True;
 
-        var result = dict.GetBool("IsActive");
+        var result = dict.GetDirectBool("IsActive");
 
         result.Should().BeTrue();
     }
@@ -447,7 +447,7 @@ public class PdfDictionaryTests
     {
         var dict = new PdfDictionary();
 
-        var result = dict.GetBool("Missing", false);
+        var result = dict.GetDirectBool("Missing", false);
 
         result.Should().BeFalse();
     }

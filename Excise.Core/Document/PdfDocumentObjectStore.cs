@@ -272,7 +272,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     private bool HasChanged(int number, XRefEntry entry, PdfObject obj)
     {
         // The file's own cross-reference and object streams are never written.
-        if (obj is PdfStream stream && stream.GetNameOrNull("Type") is "ObjStm" or "XRef")
+        if (obj is PdfStream stream && stream.GetDirectNameOrNull("Type") is "ObjStm" or "XRef")
             return false;
         if (_replacedObjects.Contains(number))
             return true;
@@ -697,7 +697,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         {
             // A file can have any number of object streams (#2743). Past the limit one more is
             // still read, so the total stays under twice the limit.
-            var isObjectStream = filteredStream.GetNameOrNull("Type") == "ObjStm";
+            var isObjectStream = filteredStream.GetDirectNameOrNull("Type") == "ObjStm";
             if (decodeLater && !isObjectStream)
             {
                 filteredStream.DeferDecode(DecodeDeferredStream, verifyRedecode: true);
@@ -752,19 +752,19 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         if (filters.Count != 1 || filters[0] is not ("FlateDecode" or "Fl"))
             return 0;
 
-        int width = stream.GetInt("Width", 0), height = stream.GetInt("Height", 0);
+        int width = stream.GetDirectInt("Width", 0), height = stream.GetDirectInt("Height", 0);
         if (width <= 0 || height <= 0)
             return 0;
 
         int bitsPerComponent, components;
-        if (stream.GetBool("ImageMask"))
+        if (stream.GetDirectBool("ImageMask"))
         {
             bitsPerComponent = 1;
             components = 1;
         }
         else
         {
-            bitsPerComponent = stream.GetInt("BitsPerComponent", 0);
+            bitsPerComponent = stream.GetDirectInt("BitsPerComponent", 0);
             components = ImageComponentCount(stream.GetOptional("ColorSpace"));
             if (bitsPerComponent <= 0 || components <= 0)
                 return 0;
@@ -772,9 +772,9 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
         var parms = stream.DecodeParams.Count > 0 ? stream.DecodeParams[0] : null;
         long rowBytes;
-        if (parms != null && parms.GetInt("Predictor", 1) >= 10)
+        if (parms != null && parms.GetDirectInt("Predictor", 1) >= 10)
         {
-            long colors = parms.GetInt("Colors", 1), columns = parms.GetInt("Columns", 1), bpc = parms.GetInt("BitsPerComponent", 8);
+            long colors = parms.GetDirectInt("Colors", 1), columns = parms.GetDirectInt("Columns", 1), bpc = parms.GetDirectInt("BitsPerComponent", 8);
             rowBytes = 1 + (colors * columns * bpc + 7) / 8;
         }
         else
@@ -803,7 +803,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                 switch (family.Value)
                 {
                     case "ICCBased":
-                        return array.Count >= 2 && Resolve(array[1]) is PdfStream icc ? Math.Max(0, icc.GetInt("N", 0)) : 0;
+                        return array.Count >= 2 && Resolve(array[1]) is PdfStream icc ? Math.Max(0, icc.GetDirectInt("N", 0)) : 0;
                     case "Indexed" or "I" or "Separation" or "CalGray" or "DeviceGray" or "G":
                         return 1;
                     case "CalRGB" or "Lab" or "DeviceRGB" or "RGB":
@@ -822,10 +822,10 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
     private static bool IsDeferredDecodeImage(PdfStream stream)
     {
-        if (stream.GetNameOrNull("Subtype") != "Image")
+        if (stream.GetDirectNameOrNull("Subtype") != "Image")
             return false;
 
-        var type = stream.GetNameOrNull("Type");
+        var type = stream.GetDirectNameOrNull("Type");
         return type is null or "XObject";
     }
 
@@ -949,7 +949,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                 ObjectStreamCacheEntry index;
                 try
                 {
-                    if (GetObject(streamNumber) is not PdfStream stream || stream.GetNameOrNull("Type") != "ObjStm")
+                    if (GetObject(streamNumber) is not PdfStream stream || stream.GetDirectNameOrNull("Type") != "ObjStm")
                         continue;
                     index = GetObjectStreamIndex(streamNumber, stream);
                 }
@@ -1050,8 +1050,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         }
 
         // -1, which the check below refuses, for an /N that is no number.
-        var count = stream.GetInt("N", -1);
-        var first = stream.GetInt("First", 0);
+        var count = stream.GetDirectInt("N", -1);
+        var first = stream.GetDirectInt("First", 0);
         if (count < 0 || (long)count * 2 > data.Length)
         {
             throw new PdfParseException(
@@ -1232,7 +1232,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         if (obj is not PdfStream stream)
             return false;
 
-        var type = stream.GetNameOrNull("Type");
+        var type = stream.GetDirectNameOrNull("Type");
         return type == "XRef"
             || type == "Metadata" && SecurityHandler is { EncryptMetadata: false };
     }

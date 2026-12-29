@@ -218,7 +218,7 @@ partial class Program
             if (resolved is not PdfStream stream)
                 continue;
 
-            var subtype = stream.GetNameOrNull("Subtype");
+            var subtype = stream.GetDirectNameOrNull("Subtype");
             var childPath = $"{resourcePath}/{name}";
             if (subtype == "Image" && TryGetJbig2FilterIndex(stream, out var filterIndex))
             {
@@ -260,8 +260,8 @@ partial class Program
             pageNumber = pageNumber,
             resourcePath = resourcePath,
             streamIndex = streamIndex,
-            width = stream.GetInt("Width", 0),
-            height = stream.GetInt("Height", 0),
+            width = stream.GetDirectInt("Width", 0),
+            height = stream.GetDirectInt("Height", 0),
             filters = filters,
         };
 

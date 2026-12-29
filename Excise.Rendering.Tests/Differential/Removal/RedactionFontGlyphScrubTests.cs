@@ -385,7 +385,7 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
         foreach (var value in fonts.Values)
         {
             var font = (PdfDictionary)doc.Resolve(value);
-            var name = font.GetNameOrNull("BaseFont")!;
+            var name = font.GetDirectNameOrNull("BaseFont")!;
             if (doc.Resolve(font.GetOptional("ToUnicode") ?? PdfNull.Instance) is PdfStream tu)
                 result[name + " ToUnicode"] = Convert.ToHexString(tu.DecodedData);
             var cidFont = (PdfDictionary)doc.Resolve(((PdfArray)doc.Resolve(font.GetOptional("DescendantFonts")!))[0]);

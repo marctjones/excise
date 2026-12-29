@@ -146,7 +146,7 @@ public class AppearanceTextEncodingOracleTests : IDisposable
 
         var fonts = (PdfDictionary)((PdfDictionary)stream["Resources"])["Font"];
         var helv = (PdfDictionary)doc.Resolve(fonts["Helv"]);
-        helv.GetName("Encoding").Should().Be("WinAnsiEncoding",
+        helv.GetDirectName("Encoding").Should().Be("WinAnsiEncoding",
             "bytes above 0x7F are only WinAnsi under a font that declares it");
     }
 

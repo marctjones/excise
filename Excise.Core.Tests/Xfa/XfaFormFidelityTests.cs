@@ -171,10 +171,10 @@ public class XfaFormFidelityTests
 
         Who().Value.Should().Be("employés");
         Who().ButtonExportValues.Should().Equal("employés", "autres");
-        Who().RawDictionary.GetNameOrNull("V").Should().Be("employÃ©s", "the file keeps the UTF-8 bytes");
+        Who().RawDictionary.GetDirectNameOrNull("V").Should().Be("employÃ©s", "the file keeps the UTF-8 bytes");
         Who().SetValue("autres");
         Who().SetValue("employés");
-        Who().WidgetDictionaries.Select(w => w.GetNameOrNull("AS")).Should().Equal("employÃ©s", "Off");
+        Who().WidgetDictionaries.Select(w => w.GetDirectNameOrNull("AS")).Should().Equal("employÃ©s", "Off");
     }
 
     /// <summary>The same names in a form without XFA, which <see cref="PdfField"/> writes itself.</summary>
@@ -198,8 +198,8 @@ public class XfaFormFidelityTests
         field.SetValue("employés");
 
         field.Value.Should().Be("employés");
-        box.GetNameOrNull("V").Should().Be(on.Value);
-        box.GetNameOrNull("AS").Should().Be(on.Value);
+        box.GetDirectNameOrNull("V").Should().Be(on.Value);
+        box.GetDirectNameOrNull("AS").Should().Be(on.Value);
     }
 
     [Fact]
@@ -225,7 +225,7 @@ public class XfaFormFidelityTests
 
         Program(document).ContainsKey("Filter").Should().BeFalse();
         using var saved = PdfDocument.Open(document.SaveToBytes());
-        Program(saved).GetNameOrNull("Filter").Should().Be("FlateDecode");
+        Program(saved).GetDirectNameOrNull("Filter").Should().Be("FlateDecode");
         saved.Pages[0].Text.Should().Contain("Ж");
 
         static PdfStream Program(PdfDocument document)

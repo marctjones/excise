@@ -27,7 +27,7 @@ public class TaggedPdfTests
             if (resolved is PdfArray arr) { foreach (var x in arr) Walk(x); return; }
             if (resolved is PdfDictionary d)
             {
-                var s = d.GetNameOrNull("S");
+                var s = d.GetDirectNameOrNull("S");
                 if (s != null) types.Add(s);
                 if (d.GetOptional("K") is { } kids) Walk(kids);
             }

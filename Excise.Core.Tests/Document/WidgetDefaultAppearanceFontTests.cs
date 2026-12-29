@@ -57,7 +57,7 @@ public class WidgetDefaultAppearanceFontTests
         using var doc = PdfDocument.Open(BuildPdfAWithField());
 
         var field = doc.GetAcroForm()!.FindField("name")!;
-        var da = field.RawDictionary.GetStringOrNull("DA");
+        var da = field.RawDictionary.GetDirectStringOrNull("DA");
         da.Should().NotBeNull();
 
         // "/F1 11 Tf 0 g" -> "F1"
@@ -69,7 +69,7 @@ public class WidgetDefaultAppearanceFontTests
             "a /DA font name that does not resolve in /DR leaves the viewer to guess");
 
         var fontDict = (PdfDictionary)doc.Resolve(drFonts[resourceName]);
-        fontDict.GetName("Subtype").Should().Be("Type0");
+        fontDict.GetDirectName("Subtype").Should().Be("Type0");
         DescriptorOf(doc, fontDict).ContainsKey("FontFile2").Should().BeTrue(
             "the /DA font must carry its font program — that is the whole point of #1435");
     }
@@ -99,7 +99,7 @@ public class WidgetDefaultAppearanceFontTests
     {
         using var doc = PdfDocument.Open(BuildPdfAWithField());
         var field = doc.GetAcroForm()!.FindField("name")!;
-        var resourceName = field.RawDictionary.GetStringOrNull("DA")!.TrimStart().Split(' ')[0].TrimStart('/');
+        var resourceName = field.RawDictionary.GetDirectStringOrNull("DA")!.TrimStart().Split(' ')[0].TrimStart('/');
         var fontDict = (PdfDictionary)doc.Resolve(DefaultResourceFonts(doc)[resourceName]);
 
         var toUnicode = (PdfStream)doc.Resolve(fontDict.GetOptional("ToUnicode")!);
@@ -123,11 +123,11 @@ public class WidgetDefaultAppearanceFontTests
             PdfDocumentBuilder.Create().Paragraph("plain").TextField("Name", "name").SaveToBytes());
 
         var field = doc.GetAcroForm()!.FindField("name")!;
-        field.RawDictionary.GetStringOrNull("DA").Should().Be("/Helv 10 Tf 0 g");
+        field.RawDictionary.GetDirectStringOrNull("DA").Should().Be("/Helv 10 Tf 0 g");
 
         var fonts = DefaultResourceFonts(doc);
         fonts.ContainsKey("Helv").Should().BeTrue();
-        ((PdfDictionary)doc.Resolve(fonts["Helv"])).GetName("BaseFont").Should().Be("Helvetica");
+        ((PdfDictionary)doc.Resolve(fonts["Helv"])).GetDirectName("BaseFont").Should().Be("Helvetica");
     }
 
     /// <summary>

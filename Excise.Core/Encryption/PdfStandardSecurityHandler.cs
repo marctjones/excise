@@ -116,7 +116,7 @@ internal sealed class PdfStandardSecurityHandler
     public static PdfStandardSecurityHandler Build(
         PdfDictionary encryptDict, byte[] firstId, byte[] password)
     {
-        var filter = encryptDict.GetNameOrNull("Filter");
+        var filter = encryptDict.GetDirectNameOrNull("Filter");
         if (filter != "Standard")
             throw new PdfEncryptionNotSupportedException(
                 $"Only the Standard security handler is supported (file uses /Filter /{filter}).");
@@ -165,7 +165,7 @@ internal sealed class PdfStandardSecurityHandler
         // /P is a 32-bit signed integer of permission flags.
         long permissions = RequiredInt(encryptDict, "P");
         bool encryptMetadata = !encryptDict.ContainsKey("EncryptMetadata") ||
-                               encryptDict.GetBool("EncryptMetadata");
+                               encryptDict.GetDirectBool("EncryptMetadata");
 
         // Algorithm 2: derive file encryption key.
         var fileKey = DeriveFileKey(
@@ -284,7 +284,7 @@ internal sealed class PdfStandardSecurityHandler
     /// <summary>
     /// A required integer entry of the /Encrypt dictionary. Missing or not a number is a
     /// malformed document, refused with a typed exception rather than the raw
-    /// KeyNotFoundException / InvalidCastException of <see cref="PdfDictionary.GetInt(string)"/> (#2298).
+    /// KeyNotFoundException / InvalidCastException of <see cref="PdfDictionary.GetDirectInt(string)"/> (#2298).
     /// </summary>
     private static int RequiredInt(PdfDictionary encryptDict, string key)
     {
@@ -595,7 +595,7 @@ internal sealed class PdfStandardSecurityHandler
                 $"Decrypted {(isUser ? "/UE" : "/OE")} produced {fileKey.Length} bytes; expected 32 for AES-256.");
 
         bool encryptMetadata = !encryptDict.ContainsKey("EncryptMetadata") ||
-                               encryptDict.GetBool("EncryptMetadata");
+                               encryptDict.GetDirectBool("EncryptMetadata");
         return new PdfStandardSecurityHandler(5, r, 32, fileKey, methods, encryptMetadata)
         {
             OpenedWithOwnerPassword = !isUser,

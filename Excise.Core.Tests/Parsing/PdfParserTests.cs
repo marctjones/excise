@@ -82,7 +82,7 @@ public class PdfParserTests
 
         dictionary.ContainsKey("Encrypt").Should().BeFalse();
         dictionary.GetOptional("Encrypt").Should().BeNull();
-        dictionary.GetInt("Size").Should().Be(7);
+        dictionary.GetDirectInt("Size").Should().Be(7);
     }
 
     [Fact]
@@ -128,9 +128,9 @@ public class PdfParserTests
         obj.Should().BeOfType<PdfArray>();
         var arr = (PdfArray)obj;
         arr.Count.Should().Be(3);
-        arr.GetInt(0).Should().Be(1);
-        arr.GetInt(1).Should().Be(2);
-        arr.GetInt(2).Should().Be(3);
+        arr.GetDirectInt(0).Should().Be(1);
+        arr.GetDirectInt(1).Should().Be(2);
+        arr.GetDirectInt(2).Should().Be(3);
     }
 
     [Fact]
@@ -156,8 +156,8 @@ public class PdfParserTests
 
         obj.Should().BeOfType<PdfDictionary>();
         var dict = (PdfDictionary)obj;
-        dict.GetName("Type").Should().Be("Page");
-        dict.GetInt("Count").Should().Be(10);
+        dict.GetDirectName("Type").Should().Be("Page");
+        dict.GetDirectInt("Count").Should().Be(10);
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public class PdfParserTests
         obj.Should().BeOfType<PdfDictionary>();
         var dict = (PdfDictionary)obj;
         var inner = dict.GetDictionary("Outer");
-        inner.GetName("Inner").Should().Be("Value");
+        inner.GetDirectName("Inner").Should().Be("Value");
     }
 
     [Fact]
@@ -376,10 +376,10 @@ public class PdfParserTests
 
         var dict = (PdfDictionary)parser.ParseObject();
 
-        dict.GetInt("Int").Should().Be(42);
+        dict.GetDirectInt("Int").Should().Be(42);
         ((PdfReal)dict["Real"]).Value.Should().BeApproximately(3.14, 0.01);
-        dict.GetName("Name").Should().Be("Type");
-        dict.GetString("String").Should().Be("test");
+        dict.GetDirectName("Name").Should().Be("Type");
+        dict.GetDirectString("String").Should().Be("test");
         dict["Bool"].Should().Be(PdfBoolean.True);
     }
 
@@ -400,7 +400,7 @@ public class PdfParserTests
 
         var dict = (PdfDictionary)parser.ParseObject();
 
-        dict.GetInt("Key").Should().Be(2);
+        dict.GetDirectInt("Key").Should().Be(2);
     }
 
     [Fact]
