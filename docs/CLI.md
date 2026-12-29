@@ -201,8 +201,10 @@ status **3** and guesses give **4**, whichever of the two files hides the text.
 
 A shift, a change of size, added pages and another order of pages don't matter. Pages with other
 line breaks, or where a gap was closed up, are compared by the order of their words. That gives
-guesses only, and needs four matching words on each side. Scans without text aren't compared, and
-the report lists them.
+guesses only, and needs four matching words on each side. Scans are compared by their searchable
+text, also with a page that isn't a scan. They may lie a little turned and be misread in places, so
+that gives guesses only as well. Scans without searchable text aren't compared, and the report
+lists them.
 
 ⚠️ **The reconstruction `--restore` writes CONTAINS the recovered text by
 design.** It is watermarked, and it refuses to overwrite the input. Handle it as

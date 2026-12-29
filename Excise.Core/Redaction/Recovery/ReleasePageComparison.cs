@@ -92,12 +92,24 @@ internal sealed class ReleasePageComparison
         Findings = order.Findings;
     }
 
+    private ReleasePageComparison(ReleaseScan scan)
+        : this("")
+    {
+        NotCompared = scan.NotCompared;
+        SameWords = scan.SameWords;
+        DifferentWords = scan.DifferentWords;
+        Findings = scan.Findings;
+    }
+
     /// <summary>
     /// Compares by the place of the letters, and by the order of the words where the pages are laid out differently or
     /// where that explains more: a program that closes up a gap moves the rest of the line.
     /// </summary>
     public static ReleasePageComparison Compare(PdfDocument document, int pageNumber, PdfDocument other, int otherNumber)
     {
+        if (ReleaseScan.IsScan(document.GetPage(pageNumber)) || ReleaseScan.IsScan(other.GetPage(otherNumber)))
+            return new ReleasePageComparison(ReleaseScan.Compare(document, pageNumber, other, otherNumber));
+
         var byPlace = CompareByPlace(document, pageNumber, other, otherNumber);
         if (byPlace.NotCompared == null && byPlace.DifferentWords == 0) return byPlace;
         var byOrder = ReleaseWordOrder.Compare(document, pageNumber, other, otherNumber);

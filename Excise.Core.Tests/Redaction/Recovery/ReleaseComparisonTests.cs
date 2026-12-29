@@ -182,6 +182,95 @@ public class ReleaseComparisonTests
         Compare(Pdf(Page(Memo, 1)), Pdf(Page(other, 0, shiftX: 3))).Findings.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1.5, -0.5)]
+    [InlineData(-2, 1)]
+    public void ScansWithSearchableText_GiveGuesses_ThoughTurnedAndMisread(double turn, double otherTurn)
+    {
+        var first = Pdf(Scan(Memo, 1, turn, misreadEvery: 9, misreadFrom: 2));
+        var second = Pdf(Scan(Memo, 2, otherTurn, misreadEvery: 11, misreadFrom: 5));
+
+        var comparison = Compare(first, second);
+        comparison.Findings.Select(finding => finding.Text).Should().Equal("Harper Lindqvist,", "Port Ellery");
+        comparison.Findings.Should().OnlyContain(finding => !finding.IsRead && finding.Place == HiddenPlace.Gap);
+        Compare(second, first).Findings.Select(finding => finding.Text).Should().Equal("Olena Marsh");
+    }
+
+    [Fact]
+    public void AScanOfAPageThatTheOtherFileHasAsText_GivesGuesses()
+    {
+        var scan = Pdf(Scan(Memo, 1, turn: 1, misreadEvery: 9));
+        var text = Pdf(Page(Memo, 2));
+
+        Compare(scan, text).Findings.Should().OnlyContain(finding => !finding.IsRead)
+            .And.Subject.Select(finding => finding.Text).Should().Equal("Harper Lindqvist,", "Port Ellery");
+        var other = Compare(text, scan).Findings.Should().ContainSingle().Subject;
+        other.Text.Should().Be("Olena Marsh");
+        other.Place.Should().Be(HiddenPlace.Mark);
+        other.IsRead.Should().BeFalse();
+    }
+
+    /// <summary>Tesseract reads a black box as "MM" or "HEE", wide letters that fill it.</summary>
+    [Fact]
+    public void ABoxThatWasReadAsLetters_IsStillAPlaceWithHiddenText()
+    {
+        string[] withBox = [.. Memo[..2], Memo[2].Replace("{1:Harper Lindqvist}", "HMMEEMMM"), .. Memo[3..].Select(line => line.Replace("{1:", "").Replace("}", "").Replace("{2:", ""))];
+        var box = Pdf(Scan(withBox, 0));
+        var whole = Pdf(Scan([.. withBox[..2], Memo[2].Replace("{1:", "").Replace("}", ""), .. withBox[3..]], 0));
+
+        // The box is as wide as the name, so the words after it stand in the same place.
+        Compare(box, whole).Findings.Should().OnlyContain(finding => !finding.IsRead);
+        Compare(whole, box).Findings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TwoScansOfOnePage_GiveNothing_WhenBothHideTheSame()
+    {
+        var comparison = Compare(
+            Pdf(Scan(Memo, 1, 1.2, misreadEvery: 8)), Pdf(Scan(Memo, 1, -0.8, misreadEvery: 7, misreadFrom: 3)));
+
+        comparison.Findings.Should().BeEmpty();
+        comparison.PagesCompared.Should().Be(1);
+    }
+
+    [Fact]
+    public void ScansOfDifferentPages_AreNotCompared()
+    {
+        string[] letter =
+        [
+            "MEMORANDUM ON THE LIBRARY ROOF",
+            "Rain came through the reading room ceiling again last night, near the maps.",
+            "The first witness, a builder, wants to replace the slates before winter.",
+            "He thinks that patching the lead would only hold for another season.",
+        ];
+        var comparison = Compare(Pdf(Scan(Memo, 1)), Pdf(Scan(letter, 2)));
+
+        comparison.Findings.Should().BeEmpty();
+        comparison.PagesCompared.Should().Be(0);
+    }
+
+    [Fact]
+    public void ScansOfTwoFilledCopiesOfOneForm_GiveGuessesOnly()
+    {
+        var comparison = Compare(
+            Pdf(Scan([.. Form("{1:Harper Lindqvist}", "4471")], 1)), Pdf(Scan([.. Form("Marek Oyelaran", "9026")], 0)));
+
+        comparison.Findings.Should().OnlyContain(finding => !finding.IsRead);
+    }
+
+    [Theory]
+    [InlineData("harbour", "harhour", true)]
+    [InlineData("contract.", "contract", true)]
+    [InlineData("Marsh", "March", true)]
+    [InlineData("4471", "4477", false)]
+    [InlineData("his", "her", false)]
+    [InlineData("Lindqvist", "Oyelaran", false)]
+    public void ReadingsOfOneWord_MayDifferInAFewLetters(string word, string other, bool isSimilar)
+    {
+        ReleaseScan.IsSimilar(word, other).Should().Be(isSimilar);
+    }
+
     /// <summary>The same form about two people: the name in the one is not the name that the other hides.</summary>
     [Fact]
     public void TwoFilledCopiesOfOneForm_GiveGuessesOnly()

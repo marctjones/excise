@@ -60,6 +60,38 @@ internal static partial class ReleasePairFixture
         return content.ToString();
     }
 
+    /// <summary>
+    /// A scan of the page: a picture of the paper and the invisible text that makes it searchable. The words sit a little
+    /// off their place, and one letter of every <paramref name="misreadEvery"/>th is wrong.
+    /// </summary>
+    /// <param name="turn">How far the paper lay turned on the glass, in degrees.</param>
+    /// <param name="misreadFrom">The first misread word, so that two scans have different mistakes.</param>
+    public static string Scan(
+        IReadOnlyList<string> lines, int release, double turn = 0, int misreadEvery = 0, int misreadFrom = 0)
+    {
+        var words = Page(lines, release, HidingStyle.Hole).Split('\n').Where(line => line.Contains(" Tj", StringComparison.Ordinal)).ToList();
+        var angle = turn * Math.PI / 180;
+        var content = new StringBuilder();
+        content.Append("q 612 0 0 792 0 0 cm BI /W 1 /H 1 /CS /G /BPC 8 ID \u00ff EI Q\n");
+        content.Append(CultureInfo.InvariantCulture,
+            $"q {Math.Cos(angle):F6} {Math.Sin(angle):F6} {-Math.Sin(angle):F6} {Math.Cos(angle):F6} 0 0 cm 3 Tr\n");
+        for (var i = 0; i < words.Count; i++)
+        {
+            var word = words[i];
+            if (misreadEvery > 0 && i % misreadEvery == misreadFrom) word = Misread(word);
+            content.Append(CultureInfo.InvariantCulture, $"q 1 0 0 1 {(i % 3 - 1) * 0.6} {(i % 5 - 2) * 0.3} cm {word} Q\n");
+        }
+        return content.Append("Q\n").ToString();
+    }
+
+    /// <summary>Writes the second letter of a word wrongly, as "l" or "i". Short words and numbers stay.</summary>
+    private static string Misread(string show)
+    {
+        var text = show.IndexOf("Td (", StringComparison.Ordinal) + 4;
+        var length = show.IndexOf(')', text) - text;
+        return length < 4 || char.IsDigit(show[text]) ? show : $"{show[..(text + 1)]}{(show[text + 1] == 'l' ? 'i' : 'l')}{show[(text + 2)..]}";
+    }
+
     public static byte[] Pdf(params string[] pages)
     {
         var objects = new List<string>

@@ -38,21 +38,12 @@ internal readonly record struct PageAlignment(double ScaleX, double ShiftX, doub
     /// <param name="enoughWords">False when the pages have too few such words to tell.</param>
     public static PageAlignment? Find(IReadOnlyList<Word> from, IReadOnlyList<Word> to, out bool enoughWords)
     {
-        var target = Once(to);
-        var pairs = Once(from)
-            .Where(word => target.ContainsKey(word.Key))
-            .Select(word => (From: word.Value, To: target[word.Key]))
-            .ToList();
+        var pairs = WordsOnBoth(from, to);
         enoughWords = pairs.Count >= FewestWords;
         if (!enoughWords) return null;
-        if (pairs.Count > MostWords)
-            pairs = Enumerable.Range(0, MostWords).Select(i => pairs[i * pairs.Count / MostWords]).ToList();
 
-        var xs = pairs.Select(pair => (From: pair.From.X, To: pair.To.X)).ToList();
-        var ys = pairs.Select(pair => (From: pair.From.Y, To: pair.To.Y)).ToList();
-        foreach (var (scaleX, scaleY) in new[] { (1.0, 1.0), (Scale(xs), Scale(ys)) })
+        foreach (var alignment in new[] { Shifted(pairs, 1, 1), Roughly(pairs) })
         {
-            var alignment = new PageAlignment(scaleX, Shift(xs, scaleX), scaleY, Shift(ys, scaleY));
             var inPlace = pairs.Count(pair =>
             {
                 var (x, y) = alignment.Apply(pair.From.X, pair.From.Y);
@@ -62,6 +53,31 @@ internal readonly record struct PageAlignment(double ScaleX, double ShiftX, doub
         }
         return null;
     }
+
+    /// <summary>Where the words that each page has exactly once begin on both.</summary>
+    internal static List<((double X, double Y) From, (double X, double Y) To)> WordsOnBoth(
+        IReadOnlyList<Word> from, IReadOnlyList<Word> to)
+    {
+        var target = Once(to);
+        var pairs = Once(from)
+            .Where(word => target.ContainsKey(word.Key))
+            .Select(word => (From: word.Value, To: target[word.Key]))
+            .ToList();
+        return pairs.Count <= MostWords
+            ? pairs
+            : Enumerable.Range(0, MostWords).Select(i => pairs[i * pairs.Count / MostWords]).ToList();
+    }
+
+    /// <summary>The change of size and place that fits the middle one of the words, however many of the others it fits.</summary>
+    internal static PageAlignment Roughly(List<((double X, double Y) From, (double X, double Y) To)> pairs) => Shifted(
+        pairs,
+        Scale(pairs.Select(pair => (pair.From.X, pair.To.X)).ToList()),
+        Scale(pairs.Select(pair => (pair.From.Y, pair.To.Y)).ToList()));
+
+    private static PageAlignment Shifted(
+        List<((double X, double Y) From, (double X, double Y) To)> pairs, double scaleX, double scaleY) => new(
+        scaleX, Median(pairs.Select(pair => pair.To.X - pair.From.X * scaleX).ToList()),
+        scaleY, Median(pairs.Select(pair => pair.To.Y - pair.From.Y * scaleY).ToList()));
 
     private static Dictionary<string, (double X, double Y)> Once(IReadOnlyList<Word> words) =>
         words.Where(word => word.Text.Length >= 3)
@@ -84,9 +100,6 @@ internal readonly record struct PageAlignment(double ScaleX, double ShiftX, doub
         var scale = scales.Count == 0 ? 1 : Median(scales);
         return scale > 0 ? scale : 1;
     }
-
-    private static double Shift(List<(double From, double To)> places, double scale) =>
-        Median(places.Select(place => place.To - place.From * scale).ToList());
 
     private static double Median(List<double> values)
     {

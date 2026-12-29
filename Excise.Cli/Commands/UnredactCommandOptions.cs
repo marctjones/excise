@@ -23,7 +23,7 @@ internal sealed class UnredactCommandOptions
     {
         Description =
             "Another release of the same document, redacted differently. Lists the text that one of the two files " +
-            "hides and the other still has. Pages that are laid out differently give guesses only.",
+            "hides and the other still has. Scans and pages that are laid out differently give guesses only.",
     };
 
     private UnredactCommandOptions(
