@@ -358,6 +358,8 @@ public static class RedactionFitAnalyzer
     private static IEnumerable<Candidate> Ranked(List<Candidate> candidates, WidthBudget budget) =>
         candidates
             .OrderBy(c => budget.Exact == null && budget.PaddingPt > 0 ? 0 : Math.Abs(c.ErrorPt) switch { <= 0.1 => 0, <= 0.25 => 1, _ => 2 })
+            // Someone chose the words of their own list for this file.
+            .ThenByDescending(c => c.Word!.Sources.Contains(CandidateWords.CallersList))
             .ThenByDescending(c => c.Word!.SourceCount)
             .ThenByDescending(c => c.Word!.IsName)
             .ThenByDescending(c => c.Word!.Mentions)

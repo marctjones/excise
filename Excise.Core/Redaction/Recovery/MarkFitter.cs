@@ -24,13 +24,15 @@ internal sealed class MarkFitter
 
     private readonly PdfDocument _document;
     private readonly IReadOnlyList<CandidateWord> _words;
+    private readonly Lazy<HashSet<string>> _callersInCapitals;
     private readonly Dictionary<int, Page?> _pages = [];
-    private readonly Dictionary<(object Font, bool Capitals), RedactionFitAnalyzer.WordMeasures> _measures = [];
+    private readonly Dictionary<(object Font, Capitals Capitals), RedactionFitAnalyzer.WordMeasures> _measures = [];
 
     public MarkFitter(PdfDocument document, IReadOnlyList<CandidateWord> words)
     {
         _document = document;
         _words = words;
+        _callersInCapitals = new(() => words.Where(IsCallers).Select(w => w.Text.ToUpperInvariant()).ToHashSet(StringComparer.Ordinal));
     }
 
     /// <summary>What could have stood under <paramref name="mark"/>, or null when no text on the page says how to measure.</summary>
@@ -67,21 +69,54 @@ internal sealed class MarkFitter
                     RedactionFitAnalyzer.WidthBudget.FromNeighbourGap(found.WidthPt, em / 4, found.OpenSides));
         }
 
-        return RedactionFitAnalyzer.Analyse(budget, line, MeasuresFor(ruler, font, IsInCapitals(letters)), tolerancePt);
+        return RedactionFitAnalyzer.Analyse(budget, line, MeasuresFor(ruler, font, IsInCapitals(letters) ? Capitals.Only : page.HasWordsInCapitals ? Capitals.Too : Capitals.No), tolerancePt);
     }
 
-    private RedactionFitAnalyzer.WordMeasures MeasuresFor(FontRuler ruler, PdfDictionary? font, bool capitals)
+    private RedactionFitAnalyzer.WordMeasures MeasuresFor(FontRuler ruler, PdfDictionary? font, Capitals capitals)
     {
         var key = (font ?? (object)ruler.BaseFont, capitals);
         // Keyed by the font in the file. A page learns its own kerning, but a word list is measured once in each font.
         if (_measures.TryGetValue(key, out var known)) return known;
-        // A line in capitals took its names in capitals: "JANE DOE, Plaintiff" where the text says Jane Doe.
-        var words = capitals
-            ? _words.GroupBy(w => w.Text.ToUpperInvariant(), StringComparer.Ordinal)
-                .Select(same => same.MaxBy(w => (w.SourceCount, w.Mentions))! with { Text = same.Key, IsName = same.Any(w => w.IsName) })
-            : _words;
+        var words = capitals switch
+        {
+            Capitals.Only => InCapitals(_words),
+            Capitals.Too => WithNamesInCapitals(),
+            _ => _words,
+        };
         return _measures[key] = new RedactionFitAnalyzer.WordMeasures(ruler, words);
     }
+
+    /// <summary>Whether to test the words in capitals as well, for a list that says Jane Doe.</summary>
+    private enum Capitals
+    {
+        No,
+        /// <summary>The page sets some words in capitals: "Mr. DOE said".</summary>
+        Too,
+        /// <summary>The line is all in capitals: "JANE DOE, Plaintiff".</summary>
+        Only,
+    }
+
+    /// <summary>
+    /// The words, and the names in capitals too. A name of the caller's list that the page itself has in capitals is
+    /// still the caller's.
+    /// </summary>
+    private IEnumerable<CandidateWord> WithNamesInCapitals()
+    {
+        var capitals = InCapitals(_words.Where(w => w.IsName)).ToDictionary(w => w.Text, StringComparer.Ordinal);
+        foreach (var word in _words)
+        {
+            var isCallers = capitals.Remove(word.Text) && !IsCallers(word)
+                            && _callersInCapitals.Value.Contains(word.Text);
+            yield return isCallers ? word with { Sources = [CandidateWords.CallersList, .. word.Sources] } : word;
+        }
+        foreach (var name in capitals.Values) yield return name;
+    }
+
+    private static bool IsCallers(CandidateWord word) => word.Sources.Contains(CandidateWords.CallersList);
+
+    private static IEnumerable<CandidateWord> InCapitals(IEnumerable<CandidateWord> words) =>
+        words.GroupBy(w => w.Text.ToUpperInvariant(), StringComparer.Ordinal)
+            .Select(same => same.MaxBy(w => (IsCallers(w), w.SourceCount, w.Mentions))! with { Text = same.Key, IsName = same.Any(w => w.IsName) });
 
     private static bool IsInCapitals(List<Letter> line)
     {
@@ -265,7 +300,20 @@ internal sealed class MarkFitter
     {
         private readonly Dictionary<string, (FontRuler? Ruler, PdfDictionary? Font)> _rulers = new(StringComparer.Ordinal);
 
+        /// <summary>Different words in capitals that make them a habit of the page and not an abbreviation or two.</summary>
+        private const int EnoughInCapitals = 3;
+
+        private bool? _hasWordsInCapitals;
+
         public IReadOnlyList<Letter> Letters { get; } = page.Letters;
+
+        /// <summary>Whether lines with small letters also have words of four or more capitals.</summary>
+        public bool HasWordsInCapitals => _hasWordsInCapitals ??= page.Text.Split('\n')
+            .Where(line => line.Any(char.IsLower))
+            .SelectMany(line => line.Split(' '))
+            .Select(word => word.Trim('.', ',', ';', ':', '(', ')'))
+            .Where(word => word.Length >= 4 && word.All(char.IsUpper))
+            .Distinct(StringComparer.Ordinal).Take(EnoughInCapitals).Count() == EnoughInCapitals;
 
         public (FontRuler? Ruler, PdfDictionary? Font) RulerOf(Letter letter)
         {
