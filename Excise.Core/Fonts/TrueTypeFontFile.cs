@@ -177,7 +177,7 @@ internal sealed class TrueTypeFontFile
             symbolCmap = ParseSubtableByPlatform(r, cmapOff, 3, 0);
             macCmap = ParseSubtableByPlatform(r, cmapOff, 1, 0);
             if (tables.Find("post") is { } post)
-                glyphNames = ParsePostGlyphNames(r, post.Offset, post.Length, numGlyphs);
+                glyphNames = TrueTypeGlyphData.ReadNames(tables.Bytes(post), numGlyphs);
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
@@ -212,56 +212,6 @@ internal sealed class TrueTypeFontFile
             return map.Count > 0 ? map : null;
         }
         return null;
-    }
-
-    /// <summary>
-    /// Reads the 'post' table (format 1.0 / 2.0) into gid→glyph-name. Format 3.0
-    /// (and anything else) carries no names and yields an empty map. Names bridge
-    /// gid→Unicode via the Adobe Glyph List for symbolic fonts with no /ToUnicode.
-    /// </summary>
-    private static Dictionary<int, string> ParsePostGlyphNames(BE r, int postOff, int postLen, int numGlyphs)
-    {
-        var names = new Dictionary<int, string>();
-        if (postLen < 4) return names;
-        uint version = r.U32(postOff);
-        if (version == 0x00010000) // 1.0: the 258 standard Macintosh names, in order
-        {
-            for (int gid = 0; gid < numGlyphs && gid < 258; gid++)
-                if (StandardMacGlyphOrder.TryGetName(gid, out var n)) names[gid] = n;
-            return names;
-        }
-        if (version != 0x00020000) return names; // 2.5/3.0/unknown: no usable names
-
-        int p = postOff + 32;
-        int count = r.U16(p);
-        p += 2;
-        if (count > numGlyphs) count = numGlyphs;
-        var indices = new int[count];
-        for (int i = 0; i < count; i++, p += 2) indices[i] = r.U16(p);
-
-        // Custom Pascal-string names follow the index array (for indices >= 258).
-        var custom = new List<string>();
-        int end = postOff + postLen;
-        while (p < end)
-        {
-            int slen = r.Data[p++];
-            if (p + slen > end) break;
-            custom.Add(Encoding.ASCII.GetString(r.Data, p, slen));
-            p += slen;
-        }
-        for (int gid = 0; gid < count; gid++)
-        {
-            int idx = indices[gid];
-            if (idx < 258)
-            {
-                if (StandardMacGlyphOrder.TryGetName(idx, out var n)) names[gid] = n;
-            }
-            else if (idx - 258 < custom.Count)
-            {
-                names[gid] = custom[idx - 258];
-            }
-        }
-        return names;
     }
 
     private static Dictionary<int, int> ParseCmap(BE r, int cmapOff)

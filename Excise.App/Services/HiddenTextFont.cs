@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Excise.Core.Document;
+using Excise.Core.Fonts;
 using Excise.Core.Primitives;
 using Excise.DjVu;
 
@@ -245,52 +246,10 @@ internal sealed class HiddenTextFont
         // One width, for the one glyph.
         var hhea = Words(1, 0, Ascent, Descent, 0, Width, 0, 0, Width, 1, 0, 0, 0, 0, 0, 0, 0, 1);
         var maxp = Words(1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
-        (string Tag, byte[] Data)[] tables =
-        [
-            ("glyf", new byte[4]), ("head", head), ("hhea", hhea), ("hmtx", Words(Width, 0)), ("loca", new byte[4]), ("maxp", maxp),
-        ];
-
-        using var font = new MemoryStream();
-        font.Write(Words(1, 0, tables.Length, 64, 2, (tables.Length * 16) - 64));
-        var offset = 12 + (16 * tables.Length);
-        foreach (var (tag, data) in tables)
+        return SfntWriter.Write(SfntWriter.TrueType, new Dictionary<string, byte[]>
         {
-            font.Write(Encoding.ASCII.GetBytes(tag));
-            font.Write(Long(Checksum(data)));
-            font.Write(Long((uint)offset));
-            font.Write(Long((uint)data.Length));
-            offset += Padded(data).Length;
-        }
-        foreach (var (_, data) in tables)
-            font.Write(Padded(data));
-        var bytes = font.ToArray();
-        // The whole font's sum, at byte 8 of its header table.
-        var header = 12 + (16 * tables.Length) + Padded(tables[0].Data).Length;
-        BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(header + 8), unchecked(0xB1B0AFBA - Checksum(bytes)));
-        return bytes;
-    }
-
-    private static uint Checksum(byte[] data)
-    {
-        var sum = 0u;
-        var padded = Padded(data);
-        for (var i = 0; i < padded.Length; i += 4)
-            sum = unchecked(sum + BinaryPrimitives.ReadUInt32BigEndian(padded.AsSpan(i)));
-        return sum;
-    }
-
-    private static byte[] Padded(byte[] data)
-    {
-        var padded = new byte[(data.Length + 3) & ~3];
-        data.CopyTo(padded, 0);
-        return padded;
-    }
-
-    private static byte[] Long(uint value)
-    {
-        var bytes = new byte[4];
-        BinaryPrimitives.WriteUInt32BigEndian(bytes, value);
-        return bytes;
+            ["glyf"] = new byte[4], ["head"] = head, ["hhea"] = hhea, ["hmtx"] = Words(Width, 0), ["loca"] = new byte[4], ["maxp"] = maxp,
+        });
     }
 
     private static byte[] Words(params int[] values)

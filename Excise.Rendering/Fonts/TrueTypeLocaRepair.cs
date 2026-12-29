@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Text;
 using Excise.Core.Fonts;
 
 namespace Excise.Rendering.Fonts;
@@ -102,52 +101,14 @@ internal static class TrueTypeLocaRepair
 
         var newHead = tables.Bytes(head).ToArray();
         BinaryPrimitives.WriteUInt16BigEndian(newHead.AsSpan(50), 1);   // indexToLocFormat: long
-        BinaryPrimitives.WriteUInt32BigEndian(newHead.AsSpan(8), 0);    // checkSumAdjustment
 
-        return WriteSfnt(font, [.. tables.All.Select(t => t.Tag)], [.. tables.All.Select(t => t.Tag switch
+        return SfntWriter.Rewrite(font, [.. tables.All.Select(t => KeyValuePair.Create(t.Tag, t.Tag switch
         {
             "glyf" => newGlyf.ToArray(),
             "loca" => newLoca,
             "head" => newHead,
             _ => tables.Bytes(t).ToArray(),
-        })]);
-    }
-
-    private static byte[] WriteSfnt(byte[] original, string[] tags, byte[][] data)
-    {
-        var headerLength = 12 + tags.Length * 16;
-        var total = (long)headerLength;
-        foreach (var d in data) total += (d.Length + 3) & ~3;
-
-        var output = new byte[total];
-        original.AsSpan(0, 12).CopyTo(output); // sfnt version and search fields
-        BinaryPrimitives.WriteUInt16BigEndian(output.AsSpan(4), (ushort)tags.Length);
-        var offset = headerLength;
-        for (int i = 0; i < tags.Length; i++)
-        {
-            var rec = 12 + i * 16;
-            Encoding.Latin1.GetBytes(tags[i], output.AsSpan(rec));
-            BinaryPrimitives.WriteUInt32BigEndian(output.AsSpan(rec + 4), Checksum(data[i]));
-            BinaryPrimitives.WriteUInt32BigEndian(output.AsSpan(rec + 8), (uint)offset);
-            BinaryPrimitives.WriteUInt32BigEndian(output.AsSpan(rec + 12), (uint)data[i].Length);
-            data[i].CopyTo(output, offset);
-            offset += (data[i].Length + 3) & ~3;
-        }
-
-        return output;
-    }
-
-    private static uint Checksum(byte[] table)
-    {
-        uint sum = 0;
-        for (int i = 0; i < table.Length; i += 4)
-        {
-            uint word = 0;
-            for (int b = 0; b < 4; b++)
-                word = (word << 8) | (i + b < table.Length ? table[i + b] : 0u);
-            sum = unchecked(sum + word);
-        }
-        return sum;
+        }))]);
     }
 
     private static int ReadU16(byte[] data, int offset) => BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(offset, 2));

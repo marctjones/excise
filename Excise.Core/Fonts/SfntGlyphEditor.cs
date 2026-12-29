@@ -141,7 +141,7 @@ internal static class SfntGlyphEditor
         output.Remove("Zapf");
         foreach (var tag in Bitmaps) output.Remove(tag);
 
-        var rebuilt = BuildSfnt(version, output);
+        var rebuilt = SfntWriter.Write(version, output);
 
         // The result must read back: the same tables, and every kept outline unchanged.
         var check = ReadTables(rebuilt);
@@ -239,7 +239,7 @@ internal static class SfntGlyphEditor
         {
             var g = queue.Dequeue();
             if (loca[g + 1] <= loca[g]) continue;
-            foreach (var component in CompositeComponents(font, glyfBase + loca[g], loca[g + 1] - loca[g]))
+            foreach (var component in TrueTypeGlyphData.Parts(font, glyfBase + loca[g], loca[g + 1] - loca[g]))
                 if (component >= 0 && component < numGlyphs && keep.Add(component))
                 {
                     targets.Remove(component);
@@ -290,23 +290,6 @@ internal static class SfntGlyphEditor
             if (blanked.Contains(g) ? b.Length != 0 : !a.SequenceEqual(b)) return false;
         }
         return true;
-    }
-
-    internal static IEnumerable<int> CompositeComponents(byte[] data, int glyphOff, int glyphLen)
-    {
-        if (glyphLen < 10 || S16(data, glyphOff) >= 0) yield break;
-        var p = glyphOff + 10;
-        while (p + 4 <= glyphOff + glyphLen)
-        {
-            int flags = U16(data, p);
-            yield return U16(data, p + 2);
-            p += 4;
-            p += (flags & 0x0001) != 0 ? 4 : 2;
-            if ((flags & 0x0008) != 0) p += 2;
-            else if ((flags & 0x0040) != 0) p += 4;
-            else if ((flags & 0x0080) != 0) p += 8;
-            if ((flags & 0x0020) == 0) yield break;
-        }
     }
 
     // ---- cmap ----------------------------------------------------------------
@@ -651,61 +634,6 @@ internal static class SfntGlyphEditor
 
     private static SfntTables.Table Required(SfntTables tables, string tag) =>
         tables.Find(tag) ?? throw new InvalidOperationException($"no '{tag}' table");
-
-    private static byte[] BuildSfnt(uint version, Dictionary<string, byte[]> tables)
-    {
-        var tags = tables.Keys.OrderBy(t => t, StringComparer.Ordinal).ToList();
-        var n = tags.Count;
-        var entrySelector = (int)Math.Floor(Math.Log2(n));
-        var searchRange = (1 << entrySelector) * 16;
-        var offset = 12 + 16 * n;
-        var layout = new List<(string Tag, int Offset)>();
-        foreach (var tag in tags)
-        {
-            layout.Add((tag, offset));
-            offset += (tables[tag].Length + 3) & ~3;
-        }
-        var o = new byte[offset];
-        W32(o, 0, version);
-        W16(o, 4, (ushort)n);
-        W16(o, 6, (ushort)searchRange);
-        W16(o, 8, (ushort)entrySelector);
-        W16(o, 10, (ushort)(n * 16 - searchRange));
-        var headAt = -1;
-        for (var i = 0; i < n; i++)
-        {
-            var (tag, at) = layout[i];
-            var body = tables[tag];
-            if (tag == "head" && body.Length >= 12)
-            {
-                body = (byte[])body.Clone();
-                W32(body, 8, 0);
-                headAt = at;
-            }
-            var rec = 12 + 16 * i;
-            for (var k = 0; k < 4; k++) o[rec + k] = (byte)tag[k];
-            W32(o, rec + 4, Checksum(body));
-            W32(o, rec + 8, (uint)at);
-            W32(o, rec + 12, (uint)body.Length);
-            Array.Copy(body, 0, o, at, body.Length);
-        }
-        if (headAt >= 0) W32(o, headAt + 8, unchecked(0xB1B0AFBA - Checksum(o)));
-        return o;
-    }
-
-    private static uint Checksum(byte[] data)
-    {
-        uint sum = 0;
-        for (var i = 0; i < data.Length; i += 4)
-        {
-            uint w = (uint)data[i] << 24;
-            if (i + 1 < data.Length) w |= (uint)data[i + 1] << 16;
-            if (i + 2 < data.Length) w |= (uint)data[i + 2] << 8;
-            if (i + 3 < data.Length) w |= data[i + 3];
-            sum = unchecked(sum + w);
-        }
-        return sum;
-    }
 
     internal static int U16(byte[] d, int o) => (d[o] << 8) | d[o + 1];
     private static short S16(byte[] d, int o) => (short)U16(d, o);
