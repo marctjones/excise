@@ -139,7 +139,7 @@ internal sealed class DocumentSaveActions
                 break;
         }
 
-        return await _writer.WriteAsync(null, answers);
+        return await _writer.SaveAsync(answers);
     }
 
     internal Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync() =>
@@ -206,6 +206,6 @@ internal sealed class DocumentSaveActions
             return;
         }
 
-        await _writer.WriteAsync(filePath, answers);
+        await _writer.SaveAsAsync(filePath, answers);
     }
 }
