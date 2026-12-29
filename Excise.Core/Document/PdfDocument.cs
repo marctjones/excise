@@ -706,7 +706,17 @@ public partial class PdfDocument : IDisposable
     /// to remove every embedded file (#1572). For backwards compatibility, defaults to true.</param>
     /// </summary>
     public void ScrubMetadata(bool scrubAttachments = true)
-        => _metadata.ScrubMetadata(scrubAttachments);
+    {
+        RemoveMetadata();
+        if (scrubAttachments)
+            ScrubEmbeddedFiles();
+    }
+
+    /// <summary>
+    /// The metadata alone: every Info key, the catalog's XMP packet and the packets of single objects.
+    /// Attachments stay; <see cref="ScrubEmbeddedFiles"/> removes those.
+    /// </summary>
+    internal void RemoveMetadata() => _metadata.RemoveMetadata();
 
     /// <summary>
     /// Each reachable <c>/Metadata</c> entry that holds an XMP packet, with its owner. A resource may be
@@ -715,7 +725,7 @@ public partial class PdfDocument : IDisposable
     internal List<(PdfDictionary Owner, string Key)> ObjectMetadata() => _metadata.ObjectMetadata();
 
     /// <summary>
-    /// <see cref="ScrubMetadata"/>, but a document that arrived identifying
+    /// <see cref="RemoveMetadata"/>, but a document that arrived identifying
     /// itself as PDF/A keeps that identification (#1507).
     /// </summary>
     /// <remarks>
@@ -754,8 +764,8 @@ public partial class PdfDocument : IDisposable
     /// as a carrier that silently keeps a term (#1188's rule — surface it).
     /// </returns>
     internal bool ScrubMetadataPreservingPdfAIdentity(
-        bool scrubAttachments, string placeholderTitle = Excise.Core.Document.PdfUaIdentityXmp.PlaceholderTitle)
-        => _metadata.ScrubMetadataPreservingPdfAIdentity(scrubAttachments, placeholderTitle);
+        string placeholderTitle = Excise.Core.Document.PdfUaIdentityXmp.PlaceholderTitle)
+        => _metadata.ScrubMetadataPreservingPdfAIdentity(placeholderTitle);
 
     /// <summary>
     /// Selectively scrub Info-dict keys without touching XMP. Useful when

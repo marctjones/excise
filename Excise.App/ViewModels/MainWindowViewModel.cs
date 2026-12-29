@@ -937,8 +937,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
                         area.Y,
                         area.Width,
                         area.Height,
-                        value),
-                    notifyCompatibilityProperties: true);
+                        value));
             }
         }
     }
@@ -946,16 +945,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     public PdfPageRect? CurrentRedactionPageArea
     {
         get => _currentRedactionPageArea;
-        set => SetCurrentRedactionPageArea(value, notifyCompatibilityProperties: true);
+        set => SetCurrentRedactionPageArea(value);
     }
 
-    private void SetCurrentRedactionPageArea(PdfPageRect? area, bool notifyCompatibilityProperties)
+    private void SetCurrentRedactionPageArea(PdfPageRect? area)
     {
         this.RaiseAndSetIfChanged(ref _currentRedactionPageArea, area);
-
-        if (!notifyCompatibilityProperties)
-            return;
-
         this.RaisePropertyChanged(nameof(CurrentRedactionArea));
         this.RaisePropertyChanged(nameof(CurrentRedactionRenderDpi));
     }

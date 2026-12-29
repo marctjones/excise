@@ -43,7 +43,7 @@ public sealed class DocumentChangesTests
             case "move page": document.Pages.Move(0, 2); break;
             case "blank page": document.Pages.InsertBlank(1, 300, 400); break;
             case "crop": document.GetPage(1).CropBox = Box; break;
-            case "note": document.AddTextAnnotation(1, Box, "a note (with brackets) \\ and é", withPopup: true); break;
+            case "note": document.AddTextAnnotation(1, Box, "a note (with brackets) \\ and é", popupRect: Box); break;
             case "delete note": document.RemoveAnnotation(2, document.GetPage(2).GetAnnotations()[0]).Should().BeTrue(); break;
             case "picture": document.AddImageStampAnnotation(1, Box, new byte[4 * 4 * 3], 4, 4, alphaPixels: new byte[16]); break;
             case "field": document.GetAcroForm()!.FindField("field")!.SetValue("typed answer"); break;

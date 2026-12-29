@@ -149,18 +149,26 @@ internal sealed class AnnotationWorkflowService
 
     /// <summary>
     /// Gives a note's card a new rectangle (#1647), with a <c>/Popup</c> to keep it in when the
-    /// note has none. Null takes that <c>/Popup</c> away again, for undo.
+    /// note has none. <see cref="RemoveTextNoteCard"/> undoes that.
     /// </summary>
-    internal void SetTextNoteCard(int pageNumber, PdfRectangle iconRect, PdfRectangle? cardRect)
+    internal void SetTextNoteCard(int pageNumber, PdfRectangle iconRect, PdfRectangle cardRect)
     {
         var saveDocument = GetLoadedDocument();
-        var saveAnnotation = FindTextAnnotationAt(saveDocument, pageNumber, iconRect)
-            ?? throw new InvalidOperationException(
-                $"No sticky note found at the given rect on page {pageNumber}.");
-
-        saveDocument.SetTextAnnotationPopupRect(pageNumber, saveAnnotation, cardRect);
+        saveDocument.PlaceTextAnnotationPopup(pageNumber, TextNoteAt(saveDocument, pageNumber, iconRect), cardRect);
         _logger.LogInformation("Resized sticky note's card on page {PageNumber}", pageNumber);
     }
+
+    /// <summary>Takes away the <c>/Popup</c> that <see cref="SetTextNoteCard"/> gave a note that had none.</summary>
+    internal void RemoveTextNoteCard(int pageNumber, PdfRectangle iconRect)
+    {
+        var saveDocument = GetLoadedDocument();
+        saveDocument.RemoveTextAnnotationPopup(pageNumber, TextNoteAt(saveDocument, pageNumber, iconRect));
+        _logger.LogInformation("Removed sticky note's card on page {PageNumber}", pageNumber);
+    }
+
+    private static PdfAnnotation TextNoteAt(PdfDocument document, int pageNumber, PdfRectangle iconRect) =>
+        FindTextAnnotationAt(document, pageNumber, iconRect)
+        ?? throw new InvalidOperationException($"No sticky note found at the given rect on page {pageNumber}.");
 
     /// <summary>
     /// Drag-to-move a note by its icon (#2455): its own <c>/Rect</c> moves to

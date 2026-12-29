@@ -45,10 +45,8 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
     /// The drag opens an editor over the box with a caret in it, the way Preview, Acrobat Reader
     /// and Okular do; the annotation is written when the user clicks away or presses Escape
     /// (<see cref="FreeTextEditorViewModel.CommitCommand"/>), and a box left empty is discarded.
-    /// <paramref name="contentsOverride"/> writes the annotation at once: the automation path,
-    /// which has no one to type.
     /// </remarks>
-    public async Task AddFreeTextAnnotationFromDragAsync(string? contentsOverride = null)
+    public async Task AddFreeTextAnnotationFromDragAsync()
     {
         if (!_support.Documents.IsDocumentLoaded)
             return;
@@ -62,12 +60,6 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
         if (!_shapes.TryGetCurrentShapeContentRect(out var pageNumber, out var contentRect))
         {
             _support.Toasts.ShowInfo(Strings.DragABoxOnThePage);
-            return;
-        }
-
-        if (contentsOverride != null)
-        {
-            await CommitFreeTextAsync(pageNumber, contentRect, contentsOverride);
             return;
         }
 

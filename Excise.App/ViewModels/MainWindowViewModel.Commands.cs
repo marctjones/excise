@@ -366,7 +366,7 @@ internal partial class MainWindowViewModel
         ToggleSquigglyModeCommand = ReactiveCommand.CreateFromTask(() => ChooseMarkupToolAsync(MarkupAnnotationKind.Squiggly));
         AddSquareAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(AddSquareAnnotationFromDragAsync);
         AddCircleAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(AddCircleAnnotationFromDragAsync);
-        AddFreeTextAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(() => AddFreeTextAnnotationFromDragAsync(null));
+        AddFreeTextAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(AddFreeTextAnnotationFromDragAsync);
         AddStampAnnotationFromDragCommand = ReactiveCommand.CreateFromTask<string>(AddStampAnnotationFromDragAsync);
         AddImageStampAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(() => AddImageStampAnnotationFromDragAsync(null));
         ToggleSquareModeCommand = ReactiveCommand.Create(() => ToggleShapeMode(ShapeAnnotationKind.Square));

@@ -34,7 +34,7 @@ internal sealed record StickyNoteRequest(
     public override string HistoryDescription => Strings.AddStickyNote;
 
     public override PdfAnnotation AddTo(PdfDocument document, string author) =>
-        document.AddTextAnnotation(PageNumber, Rect, Contents, author: author, open: Open, withPopup: true, popupRect: PopupRect);
+        document.AddTextAnnotation(PageNumber, Rect, Contents, author: author, open: Open, popupRect: PopupRect ?? Rect);
 }
 
 internal enum TextMarkupKind

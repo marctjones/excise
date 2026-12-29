@@ -202,7 +202,7 @@ internal sealed class ContinuousCellBatchRenderer
         try
         {
             if (token.IsCancellationRequested) return;
-            _view.Viewer.Photos.Record(band.Page, band.Dpi, photos, wholePage: false);
+            _view.Viewer.Photos.Record(band.Page, band.Dpi, photos);
             int cached = _slicer.SliceBandIntoCells(skBitmap, claimed, band.BandXDip, band.BandYDip, band.PxPerDip,
                 lookAhead != null);
             if (cached > 0)

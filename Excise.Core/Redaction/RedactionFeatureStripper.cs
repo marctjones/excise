@@ -211,7 +211,7 @@ internal static class RedactionFeatureStripper
         if (!options.StripDocumentMetadata || !options.ScrubDocumentCarriers) return null;
         if (!HasDocumentMetadata(document)) return null;
 
-        var preserved = document.ScrubMetadataPreservingPdfAIdentity(scrubAttachments: false, placeholderTitle);
+        var preserved = document.ScrubMetadataPreservingPdfAIdentity(placeholderTitle);
         return new RedactedFeatureRemoval(
             "document /Info dictionary and XMP metadata packet", 1,
             preserved

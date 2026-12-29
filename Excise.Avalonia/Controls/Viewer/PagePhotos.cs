@@ -38,8 +38,8 @@ internal sealed class PagePhotos
         internal IReadOnlyList<Rect> Shown { get; set; } = [];
     }
 
-    /// <param name="wholePage">The render drew all of the page; false for a band, which adds to what is known.</param>
-    internal void Record(PdfPage page, int dpi, ICollection<DrawnPicture> pictures, bool wholePage)
+    /// <summary>Adds what a render of one band of the page drew to what is known of the page.</summary>
+    internal void Record(PdfPage page, int dpi, ICollection<DrawnPicture> pictures)
     {
         var renders = _pages.GetValue(page.Dictionary, static _ => []);
         var drawn = renders.Find(d => d.Dpi == dpi && d.Rotation == page.Rotation);
@@ -49,7 +49,7 @@ internal sealed class PagePhotos
                 renders.RemoveAt(0);
             renders.Add(drawn = new Drawn(dpi, page.Rotation) { Generation = _generation });
         }
-        if (wholePage || drawn.Generation != _generation)
+        if (drawn.Generation != _generation)
             drawn.Pictures.Clear();
         drawn.Generation = _generation;
 

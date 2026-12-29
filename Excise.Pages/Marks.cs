@@ -93,7 +93,7 @@ internal sealed class Marks(PdfDocument document) : IDisposable
             new PdfRectangle(sign.Right, sign.Top - CardHeight, sign.Right + CardWidth, sign.Top), page);
         Hold(page.PageNumber - 1);
         // The engine refuses a note without a text; a person can place one and write later.
-        var note = document.AddTextAnnotation(page.PageNumber, sign, "-", made.Author, withPopup: true, popupRect: card).RawDictionary;
+        var note = document.AddTextAnnotation(page.PageNumber, sign, "-", made.Author, popupRect: card).RawDictionary;
         note.SetString("Contents", text);
         if (color is { } rgb)
         {

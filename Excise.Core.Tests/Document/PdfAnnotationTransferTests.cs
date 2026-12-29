@@ -28,7 +28,7 @@ public class PdfAnnotationTransferTests
         "Square" => document.AddSquareAnnotation(1, new PdfRectangle(100, 100, 200, 150)),
         "Circle" => document.AddCircleAnnotation(1, new PdfRectangle(100, 100, 200, 150)),
         "FreeText" => document.AddFreeTextAnnotation(1, new PdfRectangle(100, 100, 200, 150), "Words"),
-        "Text" => document.AddTextAnnotation(1, new PdfRectangle(100, 100, 117, 117), "A note", author: "Ann", withPopup: true),
+        "Text" => document.AddTextAnnotation(1, new PdfRectangle(100, 100, 117, 117), "A note", author: "Ann", popupRect: new PdfRectangle(100, 100, 117, 117)),
         _ => document.AddStampAnnotation(1, new PdfRectangle(100, 100, 200, 150), "Approved"),
     };
 

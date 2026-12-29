@@ -394,7 +394,7 @@ internal sealed class FormFieldActions : ViewModelBase
         if (_host.PdfCoreDocument is null) return;
 
         // A field of a dynamic XFA form never gets here: StoreXfaValue takes it (#2754).
-        ApplyFormFieldValue(field, newValue);
+        ApplyFormFieldValue(field, newValue, FieldValueSource.Typed);
         // #2285: boxes a static XFA form binds to one value changed with this one; Undo puts them back.
         // #2369: so did the totals the form calculates from it; Redo sets those again, without the check boxes.
         var linked = field.LinkedChanges;
@@ -406,8 +406,8 @@ internal sealed class FormFieldActions : ViewModelBase
         _history.Push(
             UiText.Format(Strings.EditField, shownName),
             undo: () => ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1,
-                linked.Select(c => (c.Field, c.OldValue)).ToList(), held: true),
-            redo: () => ApplyFormFieldValueAsync(field, newValue, dirtyDelta: +1, totals),
+                linked.Select(c => (c.Field, c.OldValue)).ToList(), FieldValueSource.Held),
+            redo: () => ApplyFormFieldValueAsync(field, newValue, dirtyDelta: +1, totals, FieldValueSource.Typed),
             isFormAnswer: true);
         _logger.LogInformation("Form field '{Field}' set to '{Value}'", shownName, newValue);
 
@@ -897,26 +897,37 @@ internal sealed class FormFieldActions : ViewModelBase
     /// so replay cannot re-enter the history. A field that refuses its value throws, so the step is not lost.
     /// </summary>
     private async Task ApplyFormFieldValueAsync(PdfField field, string? value, int dirtyDelta,
-        IReadOnlyList<(PdfField Field, string? Value)> linked, bool held = false)
+        IReadOnlyList<(PdfField Field, string? Value)> linked, FieldValueSource source)
     {
-        SetFormFieldValue(field, value, held: held);
+        SetFormFieldValue(field, value, source);
         // #2285: Undo of a check box edit also puts back the boxes it switched off. Each goes
         // through SetValue, so the form's shared XFA value follows the last one restored.
         foreach (var (other, otherValue) in linked)
-            ApplyFormFieldValue(other, otherValue, calculated: other.IsReadOnly);
+            ApplyFormFieldValue(other, otherValue, other.IsReadOnly ? FieldValueSource.Calculated : FieldValueSource.Typed);
         _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
         NotifyFormDirtyStateChanged();
         // The page draws a check box's state (#2286) and a field's text (#2537).
         await _host.RefreshAfterContentChangeAsync();
     }
 
-    /// <param name="calculated">A total the form calculated (#2369): it is set although the user may not type in it.</param>
-    /// <param name="held">The value is what the field held before (Undo), not text a person typed.</param>
-    private void ApplyFormFieldValue(PdfField field, string? value, bool calculated = false, bool held = false)
+    /// <summary>Where a value to set comes from, which decides how the field takes it.</summary>
+    private enum FieldValueSource
+    {
+        /// <summary>Text a person typed, or chose.</summary>
+        Typed,
+
+        /// <summary>A total the form calculated (#2369): it is set although the user may not type in it.</summary>
+        Calculated,
+
+        /// <summary>What the field held before (Undo).</summary>
+        Held,
+    }
+
+    private void ApplyFormFieldValue(PdfField field, string? value, FieldValueSource source)
     {
         try
         {
-            SetFormFieldValue(field, value, calculated, held);
+            SetFormFieldValue(field, value, source);
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
@@ -935,18 +946,25 @@ internal sealed class FormFieldActions : ViewModelBase
         _host.PdfCoreDocument is { } document && Excise.Core.Xfa.XfaDynamicFill.IsSessionField(document, field);
 
     /// <summary><see cref="ApplyFormFieldValue"/>, throwing when the field refuses the value.</summary>
-    private static void SetFormFieldValue(PdfField field, string? value, bool calculated = false, bool held = false)
+    private static void SetFormFieldValue(PdfField field, string? value, FieldValueSource source)
     {
         // The object itself, never looked up by name (#1865).
         if (string.Equals(field.Value, value, StringComparison.Ordinal))
             return;
-        if (calculated)
-            field.RestoreValue(value);
-        // Redo of a choice has the stored value too, which another option may show as its text.
-        else if (held || field.FieldType == PdfFieldType.Choice)
-            field.SetHeldValue(value);
-        else
-            field.SetValue(value);
+        switch (source)
+        {
+            case FieldValueSource.Calculated:
+                field.RestoreValue(value);
+                break;
+            case FieldValueSource.Held:
+            // Redo of a choice has the stored value too, which another option may show as its text.
+            case FieldValueSource.Typed when field.FieldType == PdfFieldType.Choice:
+                field.SetHeldValue(value);
+                break;
+            default:
+                field.SetValue(value);
+                break;
+        }
     }
 
     internal async Task SaveFlattenedFormCopyAsync()

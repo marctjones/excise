@@ -63,7 +63,7 @@ public class AnnotationContextMenuTests : IDisposable
         using (var doc = PdfDocument.Open(File.ReadAllBytes(path)))
         {
             if (highlight) doc.AddHighlightAnnotation(1, HighlightRect, "HIGHLIGHTNOTE", "tester");
-            if (note) doc.AddTextAnnotation(1, NoteRect, "STICKYCONTENT", "tester", open: false, withPopup: true);
+            if (note) doc.AddTextAnnotation(1, NoteRect, "STICKYCONTENT", "tester", open: false, popupRect: NoteRect);
             doc.Save(path);
         }
 

@@ -63,7 +63,8 @@ internal static class PrintCopyCleaner
         CleanForm(copy, keptWidgets);
         RemoveActionsAndOtherFiles(copy);
 
-        copy.ScrubMetadata(scrubAttachments: true);
+        copy.RemoveMetadata();
+        copy.ScrubEmbeddedFiles();
 
         // The rest of what a redacted copy loses. What is hidden on screen is not: the paper rule above decided.
         var refusals = new List<CarrierResult>();
