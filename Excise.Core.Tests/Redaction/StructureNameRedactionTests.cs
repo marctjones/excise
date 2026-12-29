@@ -45,6 +45,7 @@ public class StructureNameRedactionTests
 
         foreach (var gone in new[] { Term, "KESTREL", "Grid" })
             Find(bytes, gone).Should().BeEmpty();
+        SavedPdfLeakScanner.FindTerm(bytes, Term).Should().BeEmpty();
         using var saved = PdfDocument.Open(bytes);
         var roles = (PdfDictionary)saved.Resolve(At(saved, 5)["RoleMap"]);
         var tag = ((PdfName)At(saved, 6)["S"]).Value;
