@@ -195,6 +195,7 @@ internal class GlyphRemover
         }
         for (; i < operations.Count; i++)
             writer.WriteOutside(i);
+        writer.Finish();
 
         return result;
     }

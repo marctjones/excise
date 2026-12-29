@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Excise.Core.Content;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
@@ -35,14 +36,28 @@ internal sealed class TextPen
     // with their original operators.
     private readonly List<(int At, ContentOperator Op)> _pending = new();
 
+    // The operators written since the last kept run, and whether text was removed among them.
+    private int _gapStart;
+    private bool _gapIsCut;
+    private CutText.Scale? _lastScale;
+    private readonly Dictionary<ContentOperator, CutText.Scale> _scales = new(ReferenceEqualityComparer.Instance);
+    private readonly int _blockStart;
+    private readonly ICollection<ContentOperator>? _moved;
+
+    /// <summary>Whether the block still shows text of its own.</summary>
+    public bool Shown { get; private set; }
+
     /// <param name="ledger">Where each run goes when a width policy closes gaps; null moves nothing.</param>
     /// <param name="output">The operators written so far, which the pen adds to.</param>
     /// <param name="notes">Gets a row for each line the pen could not move cleanly.</param>
-    public TextPen(WidthClosureLedger? ledger, List<ContentOperator> output, ICollection<string> notes)
+    /// <param name="moved">Gets each text matrix written to move text.</param>
+    public TextPen(WidthClosureLedger? ledger, List<ContentOperator> output, ICollection<string> notes, ICollection<ContentOperator>? moved = null)
     {
+        _moved = moved;
         _ledger = ledger;
         _output = output;
         _notes = notes;
+        _gapStart = _blockStart = output.Count;
     }
 
     /// <summary>Whether <paramref name="op"/> moves the pen without showing text, so <see cref="Position"/> writes it.</summary>
@@ -53,7 +68,11 @@ internal sealed class TextPen
     {
         _output.Add(op);
         if (op.Name is "BT" or "Tm") _lineShift = 0;
-        if (op.Name == "BT") _pending.Clear();
+        if (op.Name == "BT")
+        {
+            _pending.Clear();
+            _gapStart = _output.Count;
+        }
         _chain = _lineShift;
         _pending.Add((_output.Count - 1, op));
     }
@@ -67,39 +86,133 @@ internal sealed class TextPen
     /// </summary>
     /// <param name="index">The operator's index in the source stream.</param>
     /// <param name="source">The operator as it was.</param>
-    /// <param name="written">What it is written as.</param>
-    public void Show(int index, ContentOperator source, IReadOnlyList<ContentOperator> written)
+    /// <param name="written">What it is written as, the show itself last.</param>
+    /// <param name="cut">Whether glyphs were cut out of it.</param>
+    public void Show(int index, ContentOperator source, IReadOnlyList<ContentOperator> written, bool cut = false)
     {
+        var show = written[^1];
         if (_ledger == null)
-        {
-            _output.AddRange(written);
-            return;
-        }
-
-        if (source.Name is "'" or "\"")
+            _output.AddRange(written.SkipLast(1));
+        else if (source.Name is "'" or "\"")
         {
             _chain = _lineShift;   // its implicit T*
-            if (TargetShift(source) is not double target)
-                _output.AddRange(written);
-            else
+            if (TargetShift(source) is double target)
             {
                 var operands = source.ExecutedOperands;   // #2252: not a stray before them
                 if (source.Name == "\"")
                     _output.AddRange(OperandGlyphSplitter.SpacingOf(source));
                 Position(new ContentOperator("T*"));
                 Move(source, target);
-                _output.Add(new ContentOperator("Tj", new[] { operands[^1] }));
+                show = new ContentOperator("Tj", new[] { operands[^1] });
             }
+            else
+                _output.AddRange(written.SkipLast(1));
         }
         else
         {
             if (TargetShift(source) is double target)
                 Move(source, target);
-            _output.AddRange(written);
+            _output.AddRange(written.SkipLast(1));
         }
+
+        WriteShow(source, show, cut);
         _pending.Clear();
-        _chain += _ledger.InternalShift(index);
+        if (_ledger != null) _chain += _ledger.InternalShift(index);
     }
+
+    /// <summary>
+    /// Write <paramref name="show"/>. Beside removed text, what the gap before it needs is one move,
+    /// and the numbers at its ends belong to the gaps there.
+    /// </summary>
+    private void WriteShow(ContentOperator source, ContentOperator show, bool cut)
+    {
+        var scale = CutText.Scale.Of(source);
+        if (CutText.IsAdvance(show))
+        {
+            // Under a policy that closes gaps, a kerning number between removed pieces goes with them.
+            if (_ledger != null && _gapIsCut && !cut && OperandGlyphSplitter.IsKerning(CutText.NumberOf(show))) return;
+            _gapIsCut |= cut;
+            AddAdvance(show, scale);
+            return;
+        }
+
+        _gapIsCut |= cut;
+        if (_gapIsCut)
+        {
+            if ((cut || _ledger == null) && scale != null && TakeNumbers(ref show, atEnd: false) is var before && before != 0)
+                AddAdvance(CutText.Advance(before), scale);
+            var number = CloseGap(show.Name is "'" or "\"" ? null : scale, blockEnds: false);
+            if (Math.Abs(number) >= 0.5)
+            {
+                if (cut && show.ExecutedOperands is [PdfArray rest])
+                    show = WithElements(show, rest.Prepend(CutText.Number(number)));
+                else
+                    _output.Add(CutText.Advance(number));
+            }
+        }
+
+        var after = cut && scale != null ? TakeNumbers(ref show, atEnd: true) : 0;
+        _output.Add(show);
+        Shown = true;
+        _gapStart = _output.Count;
+        _gapIsCut = cut;
+        _lastScale = scale;
+        if (after != 0) AddAdvance(CutText.Advance(after), scale);
+    }
+
+    /// <summary>End the text object. After removed text, no position in it matters any more.</summary>
+    public void End()
+    {
+        if (_gapIsCut) CloseGap(null, blockEnds: true);
+    }
+
+    /// <summary>
+    /// The block showed text, all of which is gone: take its BT and the positions out and leave
+    /// <paramref name="standIn"/> there. False when it still shows some, or never lost any.
+    /// </summary>
+    public bool TryRemoveBlock(ContentOperator standIn)
+    {
+        if (Shown || !_gapIsCut || _output.Count <= _blockStart || _output[_blockStart].Name != "BT") return false;
+        _output[_blockStart] = standIn;
+        return true;
+    }
+
+    private double CloseGap(CutText.Scale? next, bool blockEnds)
+    {
+        // A number at the end of the run before fits it to the removed text.
+        if (_ledger == null && Shown && _lastScale != null)
+        {
+            var last = _output[_gapStart - 1];
+            if (TakeNumbers(ref last, atEnd: true) is var number && number != 0)
+            {
+                _output[_gapStart - 1] = last;
+                var advance = CutText.Advance(number);
+                _scales[advance] = _lastScale.Value;
+                _output.Insert(_gapStart, advance);
+            }
+        }
+        return CutText.Collapse(_output, _gapStart, _scales, next, blockEnds);
+    }
+
+    private void AddAdvance(ContentOperator advance, CutText.Scale? scale)
+    {
+        if (scale is { } known) _scales[advance] = known;
+        _output.Add(advance);
+    }
+
+    /// <summary>Take the numbers off one end of a TJ array, and give their sum.</summary>
+    private static double TakeNumbers(ref ContentOperator show, bool atEnd)
+    {
+        if (show.Name != "TJ" || show.ExecutedOperands is not [PdfArray array]) return 0;
+        static bool IsNumber(PdfObject element) => element is not PdfString { Bytes.Length: > 0 };
+        var taken = (atEnd ? array.Reverse() : array).TakeWhile(IsNumber).ToList();
+        if (taken.Count == 0 || taken.Count == array.Count) return 0;
+        show = WithElements(show, atEnd ? array.SkipLast(taken.Count) : array.Skip(taken.Count));
+        return taken.Sum(element => element.TryGetNumber(out var number) ? number : 0);
+    }
+
+    private static ContentOperator WithElements(ContentOperator show, IEnumerable<PdfObject> elements) =>
+        new("TJ", [new PdfArray(elements.ToList())]) { BoundingBox = show.BoundingBox };
 
     /// <summary>
     /// Replace a removed text-showing operator with the non-text side effects
@@ -123,6 +236,8 @@ internal sealed class TextPen
     /// <param name="advanceMatters">Whether a later show starts where this one ended.</param>
     public void Skip(int index, ContentOperator removed, bool advanceMatters)
     {
+        _gapIsCut = true;
+
         // " sets word spacing and character spacing before showing text
         // (§9.4.3) — text state that persists past the operator.
         if (removed.Name == "\"")
@@ -151,10 +266,7 @@ internal sealed class TextPen
         }
         if (Math.Abs(number) < 1e-6 || !advanceMatters) return;
 
-        _output.Add(new ContentOperator("TJ", new PdfObject[]
-        {
-            new PdfArray(new PdfObject[] { new PdfReal(number) }),
-        }));
+        AddAdvance(new ContentOperator("TJ", [new PdfArray([new PdfReal(number)])]), CutText.Scale.Of(removed));
     }
 
     /// <summary>
@@ -179,7 +291,7 @@ internal sealed class TextPen
         if (RewritePositioning(source, target)) return;
         if (WidthClosureLedger.UnitOf(source) is null) return;
 
-        _output.Add(WidthClosureLedger.ShiftOperator(source, target - _chain));
+        AddAdvance(WidthClosureLedger.ShiftOperator(source, target - _chain), CutText.Scale.Of(source));
         _notes.Add($"line at y={source.TextTransform!.Value.Multiply(source.GraphicsTransform!.Value).F:F1}: " +
                    "a run with no positioning operator of its own was moved by a TJ number, " +
                    "which states the shift in the file");
@@ -206,6 +318,7 @@ internal sealed class TextPen
         }
 
         var tmOp = ContentOperator.TextMatrix(tm.A, tm.B, tm.C, tm.D, tm.E + dx, tm.F);
+        if (Math.Abs(target) > 1e-9) _moved?.Add(tmOp);
         for (var i = _pending.Count - 1; i >= 0; i--)
         {
             var (at, op) = _pending[i];
