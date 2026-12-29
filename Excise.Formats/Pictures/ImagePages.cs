@@ -17,7 +17,7 @@ namespace Excise.Formats.Pictures;
 internal static class ImagePages
 {
     /// <summary>The largest image decoded, in pixels. A JPEG is embedded without decoding, so it has no limit.</summary>
-    internal const long MaxDecodedPixels = 100_000_000;
+    internal const long MaxDecodedPixels = PixelFile.MaxPixels;
 
     /// <summary>US Letter: a page made from an image with no usable resolution is no larger than this.</summary>
     private const double LetterShortSide = 612, LetterLongSide = 792;
@@ -44,6 +44,8 @@ internal static class ImagePages
         var bytes = File.ReadAllBytes(path);
         if (TiffFile.IsTiff(bytes))
             return new TiffFile(bytes).PageCount;
+        if (OpenPixels(bytes, path) != null)
+            return 1;
         using var codec = OpenCodec(bytes) ?? throw Unreadable(path);
         return 1;
     }
@@ -87,6 +89,19 @@ internal static class ImagePages
 
     private static (PdfImage Image, SKEncodedOrigin Origin, (double X, double Y)? Dpi) Read(byte[] bytes, string path)
     {
+        if (OpenPixels(bytes, path) is { } file)
+        {
+            ThrowIfTooLarge(file.Width, file.Height, path);
+            try
+            {
+                var pixels = file.Decode();
+                return (PdfImage.FromRgb(pixels.Width, pixels.Height, pixels.Rgb, pixels.Alpha), SKEncodedOrigin.TopLeft, ImageFileDensity.Read(bytes));
+            }
+            catch (InvalidDataException ex)
+            {
+                throw Unreadable(path, ex);
+            }
+        }
         using var codec = OpenCodec(bytes) ?? throw Unreadable(path);
         var image = (codec.EncodedFormat == SKEncodedImageFormat.Jpeg ? TryEmbedJpeg(bytes) : null)
             ?? Decode(codec, path);
@@ -188,14 +203,31 @@ internal static class ImagePages
 
     private static PdfImage Decode(SKCodec codec, string path)
     {
-        if ((long)codec.Info.Width * codec.Info.Height > MaxDecodedPixels)
-            throw new InvalidDataException(
-                MessageText.Format(Messages.IsTooLargeXPixels, Path.GetFileName(path), codec.Info.Width, codec.Info.Height));
+        ThrowIfTooLarge(codec.Info.Width, codec.Info.Height, path);
         using var bitmap = SKBitmap.Decode(codec) ?? throw Unreadable(path);
         var (rgb, alpha) = PdfImagePixelConverter.Extract(bitmap);
         return PdfImage.FromRgb(bitmap.Width, bitmap.Height, rgb, alpha);
     }
 
-    private static InvalidDataException Unreadable(string path) =>
-        new(MessageText.Format(Messages.IsNotAnImageExciseCan, Path.GetFileName(path)));
+    /// <summary>A PNG, BMP or GIF, which Excise decodes itself; null for another kind, which Skia decodes.</summary>
+    private static PixelFile? OpenPixels(byte[] bytes, string path)
+    {
+        try
+        {
+            return PixelFile.Open(bytes);
+        }
+        catch (InvalidDataException ex)
+        {
+            throw Unreadable(path, ex);
+        }
+    }
+
+    private static void ThrowIfTooLarge(int width, int height, string path)
+    {
+        if ((long)width * height > MaxDecodedPixels)
+            throw new InvalidDataException(MessageText.Format(Messages.IsTooLargeXPixels, Path.GetFileName(path), width, height));
+    }
+
+    private static InvalidDataException Unreadable(string path, Exception? inner = null) =>
+        new(MessageText.Format(Messages.IsNotAnImageExciseCan, Path.GetFileName(path)), inner);
 }

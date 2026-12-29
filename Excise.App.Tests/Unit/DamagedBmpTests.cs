@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using AwesomeAssertions;
 using Excise.App.Services;
+using Excise.Formats.Pictures;
 using SkiaSharp;
 using Xunit;
 
