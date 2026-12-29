@@ -89,6 +89,7 @@ semantic versioning.
 - **Text in newer right-to-left scripts, such as Adlam, is treated as right to left everywhere.** Copying, reading order and typed comments each had their own list of these letters, and some lists left those scripts out. (#2914)
 - **Text in some embedded fonts is no longer drawn too large and overlapping.** Some fonts measure their letters on a finer grid than usual, and Excise ignored that. (#2717)
 - **Blend modes on a page set up for print colors (CMYK) draw on empty paper** (#2935). Text, gray and RGB colors with a blend mode such as Screen or Overlay vanished there, or changed color, because Excise mixed them with white. The page now starts empty, as the PDF standard says and as other readers do.
+- **Patterns and gradients painted through a stencil picture are sharp and have the right strength** (#2934). A small stencil drawn large was blurred, opacity counted twice, a blend mode was ignored, and on a CMYK page a repeating pattern ignored the stencil altogether.
 
 ## [3.39.0] - 2026-12-28
 

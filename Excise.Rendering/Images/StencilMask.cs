@@ -113,8 +113,7 @@ internal static class StencilMask
         byte[] data,
         int width,
         int height,
-        PdfStream stream,
-        float fillAlpha)
+        PdfStream stream)
     {
         if (width <= 0 || height <= 0 || IsMostlyMissingStencil(data, width, height))
             return null;
@@ -134,7 +133,7 @@ internal static class StencilMask
                     ? (data[byteIndex] >> (7 - (x & 7))) & 1
                     : 0;
                 var paint = paintBits.Paints(bit);
-                var alpha = paint ? (byte)Math.Clamp(fillAlpha * 255, 0, 255) : (byte)0;
+                var alpha = paint ? (byte)255 : (byte)0;
 
                 pixels[dst++] = 255;
                 pixels[dst++] = 255;
