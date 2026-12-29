@@ -32,67 +32,85 @@ internal static class WordSpaces
     /// pair where either glyph is already whitespace is skipped — the real space
     /// glyph, appended verbatim, does the separating.
     /// </summary>
-    internal static bool[] Compute(IReadOnlyList<Letter> letters)
-    {
-        var result = new bool[letters.Count];
-        int i = 0;
-        while (i < letters.Count)
-        {
-            var line = MeasureLine(letters, i);
-            DecideLine(letters, i, line, result);
-            i = line.End;
-        }
-        return result;
-    }
+    internal static bool[] Compute(IReadOnlyList<Letter> letters) => Decide(letters, atLineStarts: false);
 
     /// <summary>For each letter, whether a word can't go on into it: <see cref="Compute"/>, or it is on another line.</summary>
-    internal static bool[] WordStarts(IReadOnlyList<Letter> letters)
+    internal static bool[] WordStarts(IReadOnlyList<Letter> letters) => Decide(letters, atLineStarts: true);
+
+    private static bool[] Decide(IReadOnlyList<Letter> letters, bool atLineStarts)
     {
-        var result = Compute(letters);
-        for (var i = 1; i < letters.Count; i++) result[i] |= !LetterGeometry.OnOneLine(letters[i - 1], letters[i]);
+        var result = new bool[letters.Count];
+        // Measured once: every search of a page and every word list asks for all of them.
+        var frames = new PdfRectangle[letters.Count];
+        for (var i = 0; i < frames.Length; i++) frames[i] = LetterGeometry.Frame(letters[i]);
+        for (var start = 0; start < letters.Count;)
+        {
+            var line = MeasureLine(letters, frames, start);
+            DecideLine(letters, frames, start, line, result);
+            if (atLineStarts && start > 0) result[start] = true;
+            start = line.End;
+        }
         return result;
     }
 
     private readonly record struct LineMeasure(
         int End, double MedianAdvance, bool DegenerateWidths, double[] Ems);
 
-    private static LineMeasure MeasureLine(IReadOnlyList<Letter> letters, int start)
+    private static LineMeasure MeasureLine(IReadOnlyList<Letter> letters, PdfRectangle[] frames, int start)
     {
-        var advances = new List<double>();
-        var widths = new List<double> { LetterGeometry.GlyphWidth(letters[start]) };
-        var ems = new List<double> { LetterGeometry.DrawnEm(letters[start]) };
         int end = start + 1;
-        while (end < letters.Count && LetterGeometry.OnOneLine(letters[end - 1], letters[end]))
-        {
-            advances.Add(LetterGeometry.Advance(letters[end - 1], letters[end]));
-            widths.Add(LetterGeometry.GlyphWidth(letters[end]));
-            ems.Add(LetterGeometry.DrawnEm(letters[end]));
-            end++;
-        }
+        while (end < letters.Count && !LetterGeometry.WritingModeChanges(letters[end - 1], letters[end])
+               && LetterGeometry.SameLine(frames[end - 1], frames[end])) end++;
 
-        double medianWidth = CopiedTextJoin.Median(widths);
-        double medianAdvance = CopiedTextJoin.Median(advances);
+        var ems = new double[end - start];
+        for (int n = 0; n < ems.Length; n++) ems[n] = LetterGeometry.DrawnEm(letters[start + n], frames[start + n]);
         // #2242: the line's typical em, not its first glyph's: a drop cap or
         // a page number opening the line is not the body text's size.
-        double lineEm = CopiedTextJoin.Median(ems);
+        double lineEm = MedianOf(ems);
 
         // When the font reports usable glyph widths, keep the original
         // width-based gap rule (unchanged for normal documents). Only
         // when widths are DEGENERATE (~0, #833) fall back to the
         // width-independent advance-vs-median rule.
-        bool degenerateWidths = lineEm > 0 && medianWidth < 0.2 * lineEm;
+        if (!(lineEm > 0) || !IsMedianWidthBelow(0.2 * lineEm, frames, start, end))
+            return new LineMeasure(end, 0, false, ems);
+
+        var widths = new double[end - start];
+        for (int n = 0; n < widths.Length; n++) widths[n] = WidthOf(frames[start + n]);
+        var advances = new double[end - start - 1];
+        for (int n = 0; n < advances.Length; n++) advances[n] = Advance(frames[start + n], frames[start + n + 1]);
+        double medianWidth = MedianOf(widths);
+        double medianAdvance = MedianOf(advances);
         // Narrow glyphs that fill their advances have true widths, and it is the em that is wrong: a
         // Type 3 font whose glyphs are drawn in dots has no em to give. A letter is about half of one.
-        if (degenerateWidths && medianAdvance > 0 && medianWidth > 0.8 * medianAdvance)
+        if (medianAdvance > 0 && medianWidth > 0.8 * medianAdvance)
         {
-            degenerateWidths = false;
-            for (int n = 0; n < ems.Count; n++) ems[n] = 2 * medianWidth;
+            Array.Fill(ems, 2 * medianWidth);
+            return new LineMeasure(end, medianAdvance, false, ems);
         }
 
-        return new LineMeasure(end, medianAdvance, degenerateWidths, ems.ToArray());
+        return new LineMeasure(end, medianAdvance, true, ems);
     }
 
-    private static void DecideLine(IReadOnlyList<Letter> letters, int start, LineMeasure line, bool[] result)
+    private static double WidthOf(PdfRectangle frame) => Math.Abs(frame.Right - frame.Left);
+
+    private static double Advance(PdfRectangle frame, PdfRectangle next) => Math.Abs(next.Left - frame.Left);
+
+    /// <summary>Whether <see cref="MedianOf"/> of the line's glyph widths is below <paramref name="bar"/>, without sorting them.</summary>
+    private static bool IsMedianWidthBelow(double bar, PdfRectangle[] frames, int start, int end)
+    {
+        var below = 0;
+        for (var i = start; i < end; i++)
+            if (WidthOf(frames[i]) < bar) below++;
+        return below > (end - start) / 2;
+    }
+
+    /// <summary><see cref="CopiedTextJoin.Median"/>, which sorts nothing where all values are the same, as the sizes of most lines are.</summary>
+    private static double MedianOf(double[] values) =>
+        values.Length > 0 && !values.AsSpan().ContainsAnyExcept(values[0]) ? values[0] : CopiedTextJoin.Median(values);
+
+    private static void DecideLine(
+        IReadOnlyList<Letter> letters, PdfRectangle[] frames, int start, LineMeasure line, bool[] result)
     {
         for (int k = start + 1; k < line.End; k++)
         {
@@ -129,11 +147,10 @@ internal static class WordSpaces
                 continue;
             }
 
-            var pr = LetterGeometry.Frame(letters[k - 1]);
-            var cr = LetterGeometry.Frame(letters[k]);
+            var (pr, cr) = (frames[k - 1], frames[k]);
             if (line.DegenerateWidths && line.MedianAdvance > 0)
             {
-                result[k] = LetterGeometry.Advance(letters[k - 1], letters[k]) > line.MedianAdvance * WordGapAdvanceFactor;
+                result[k] = Advance(pr, cr) > line.MedianAdvance * WordGapAdvanceFactor;
             }
             else
             {
