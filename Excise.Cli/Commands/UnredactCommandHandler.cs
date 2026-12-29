@@ -19,6 +19,9 @@ internal static class UnredactCommandHandler
         if (!File.Exists(input.FilePath))
             return UnredactCommandOutcome.Failure(1, $"File not found: {Path.GetFullPath(input.FilePath)}");
 
+        if (input.ComparePath is { } comparePath && !File.Exists(comparePath))
+            return UnredactCommandOutcome.Failure(1, $"File not found: {Path.GetFullPath(comparePath)}");
+
         if (!TryParseMode(input.Mode, out var mode))
             return UnredactCommandOutcome.Failure(2, "--mode must be certain, residue, or both");
 
@@ -52,6 +55,9 @@ internal static class UnredactCommandHandler
             cancellationToken.ThrowIfCancellationRequested();
             var residue = CollectResidue(input, mode, builder, cancellationToken);
             DeclareUnrunChannels(input, mode, builder);
+            var comparison = input.ComparePath == null
+                ? null
+                : UnredactComparison.Run(input.FilePath, input.ComparePath, builder, cancellationToken);
 
             var recoveryReport = builder.Build();
             var recovery = UnredactRecoveryMapper.Map(recoveryReport);
@@ -89,12 +95,13 @@ internal static class UnredactCommandHandler
                 present.Count > 0 ? present : null,
                 input.IncludeVisibleCarriers ? duplicates : null,
                 limitations.Count > 0 ? limitations : null,
-                RecoveryFindingClassifier.RedactedTermsInMetadata(recoveryReport));
+                RecoveryFindingClassifier.RedactedTermsInMetadata(recoveryReport),
+                comparison);
             // The exit code reads EVERY channel, not just the two lists: a
             // model-only channel (a prior revision, an XFA value) is a recovery
             // and must not exit 0. See ExitCodeFor.
             return new UnredactCommandOutcome(
-                ExitCodeFor(recoveryReport, residue, failOn), report, null);
+                ExitCodeFor(recoveryReport, residue, failOn, comparison), report, null);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -441,9 +448,12 @@ internal static class UnredactCommandHandler
     private static int ExitCodeFor(
         RecoveryReport report,
         IReadOnlyList<UnredactResidueFinding> residue,
-        UnredactFailOn failOn)
+        UnredactFailOn failOn,
+        UnredactComparison? comparison)
     {
         var breach = Classify(report, residue);
+        if (comparison?.HiddenInOther is { Count: > 0 } inOther && breach != UnredactBreach.TextRecovered)
+            breach = inOther.Any(finding => finding.IsRead) ? UnredactBreach.TextRecovered : UnredactBreach.ConstrainedUnderMark;
         return Tolerates(failOn, breach) ? 0 : (int)breach;
     }
 

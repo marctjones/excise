@@ -20,7 +20,7 @@ excise add-field         <input> <output> --type T --name N --page P --rect "l,b
 excise autodetect-fields <input> [output] [--apply]
 excise audit             <file>           [--json]
 excise unredact          <file>           [--mode certain|residue|both] [--dictionary w.txt]
-                                          [--images] [--restore out.pdf] [--json]
+                                          [--compare other.pdf] [--images] [--restore out.pdf] [--json]
 excise demo
 ```
 
@@ -147,6 +147,7 @@ excise unredact purportedly-redacted.pdf                # what survived, per mar
 excise unredact filing.pdf --json                       # machine-readable
 excise unredact filing.pdf --mode residue --dictionary names.txt
 excise unredact filing.pdf --restore reconstructed.pdf  # draw it back in place
+excise unredact filing.pdf --compare second-release.pdf # what one release hides and the other still has
 ```
 
 Exit status is scriptable, and keys on **what kind of evidence** turned up
@@ -182,6 +183,24 @@ useless. Before #1707 that reasoning was applied to *every* present-only
 finding, so an intact image under an opaque black box — the commonest
 viewer-based "redaction" — was reported on screen and then graded clean with
 exit 0.
+
+**Two releases of one document** (`--compare`): when the same document was redacted twice, each
+release can hide what the other still shows. `--compare` lists that text in both directions, with
+its page. Text counts as read only when all of this is true:
+
+- the two words before it and the two after it stand in the same place in both files;
+- the file shows a mark, a label such as `(b)(6)`, or a hole in a line of text there;
+- the two pages show no different text anywhere else, apart from stamps within an inch of the top
+  and bottom edge, and the two files hardly any.
+
+Anything less is a guess, printed with its reason. Two filled-in copies of one form are the usual
+case: the name in the one isn't the name blacked out in the other. If the hidden text is the only
+difference between two such copies, Excise can't tell and calls it read. Read text gives exit
+status **3** and guesses give **4**, whichever of the two files hides the text.
+
+The pages have to be laid out alike. A shift, a change of size, added pages and another order of
+pages don't matter. Pages with other line breaks and scans without text aren't compared, and the
+report lists them.
 
 ⚠️ **The reconstruction `--restore` writes CONTAINS the recovered text by
 design.** It is watermarked, and it refuses to overwrite the input. Handle it as

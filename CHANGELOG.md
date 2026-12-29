@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **`excise unredact --compare` compares two releases of the same document.** When they were redacted differently, it lists the text that one hides and the other still has, in both directions. So you can check a new release against an earlier one before it goes out. Text that may not be what was removed is listed apart as a guess, with the reason. The pages have to be laid out alike. Pages that can't be compared, such as scans without text, are listed.
+
 ### Changed
 
 - **Find shows exactly what redaction removes.** Both now search a page the same way. Find marks the letters it found, not the whole words around them. It no longer joins a phrase over two table cells, or from the foot of one column to the head of the next.

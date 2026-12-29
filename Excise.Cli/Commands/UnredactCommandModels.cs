@@ -33,7 +33,9 @@ internal sealed record UnredactCommandInput(
     /// unrecognised value is REFUSED, never defaulted — a misspelling that
     /// silently loosened the threshold would be invisible in a pipeline.
     /// </summary>
-    string? FailOn = null);
+    string? FailOn = null,
+    /// <summary>Another release of the same document, or null.</summary>
+    string? ComparePath = null);
 
 internal enum UnredactMode { Certain, Residue, Both }
 
@@ -226,7 +228,9 @@ internal sealed record UnredactReport(
     IReadOnlyList<string>? Limitations = null,
     /// <summary>#1704: words of the dictionary that fit a mark and stand in the metadata, which sets exit code 3. For the printed report only.</summary>
     [property: JsonIgnore]
-    IReadOnlyList<string>? RedactedTermsInMetadata = null);
+    IReadOnlyList<string>? RedactedTermsInMetadata = null,
+    /// <summary>What the comparison with another release found. Null without <c>--compare</c>.</summary>
+    UnredactComparison? Comparison = null);
 
 /// <summary>#1704 — the machine contract around one unredact run.</summary>
 internal sealed record UnredactJsonEnvelope(
@@ -250,7 +254,8 @@ internal sealed record UnredactOptionsIdentity(
     string? Restore,
     bool CarriersAll,
     bool Images,
-    string FailOn);
+    string FailOn,
+    string? Compare = null);
 
 internal sealed record UnredactCommandOutcome(
     int ExitCode,
