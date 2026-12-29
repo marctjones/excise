@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Text;
 using Excise.Core.Document;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Avalonia.Tests;
@@ -97,23 +97,6 @@ public class TwoColumnHeaderReadingOrderTests
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
             $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
         };
-        return AssembleObjects(objects);
-    }
-
-    private static byte[] AssembleObjects(string[] objects)
-    {
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new long[objects.Length + 1];
-        for (int i = 0; i < objects.Length; i++)
-        {
-            offsets[i + 1] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        long xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        for (int i = 1; i <= objects.Length; i++)
-            sb.Append($"{offsets[i]:0000000000} 00000 n \n");
-        sb.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 }

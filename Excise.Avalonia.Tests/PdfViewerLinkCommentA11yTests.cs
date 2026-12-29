@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Automation.Peers;
@@ -12,6 +11,7 @@ using Excise.Avalonia.Controls;
 using Excise.Core.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Avalonia.Tests;
@@ -72,24 +72,7 @@ public class PdfViewerLinkCommentA11yTests
             "<< /Type /StructElem /S /Link /P 12 0 R /Pg 3 0 R /K [0 << /Type /OBJR /Obj 10 0 R >>] >>",
             "<< /Type /Annot /Subtype /Highlight /F 2 /Rect [70 400 200 420] /Contents (Hidden remark) >>",
         };
-        return RawPdf(objects);
-    }
-
-    internal static byte[] RawPdf(string[] objects)
-    {
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new long[objects.Length + 1];
-        for (int i = 0; i < objects.Length; i++)
-        {
-            offsets[i + 1] = sb.Length; // ASCII-only, so char count == byte offset
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        long xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        for (int i = 1; i <= objects.Length; i++)
-            sb.Append($"{offsets[i]:0000000000} 00000 n \n");
-        sb.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 
     // ── links (#2406) ────────────────────────────────────────────────────
@@ -119,7 +102,7 @@ public class PdfViewerLinkCommentA11yTests
             "<< /Type /Annot /Subtype /Link /Rect [298 697 310 712] /Dest [3 0 R /Fit] >>",
             "<< /Type /Annot /Subtype /Link /Rect [558 697 570 712] /Dest [3 0 R /Fit] >>",
         };
-        return RawPdf(objects);
+        return RawPdf.FromObjects(objects);
     }
 
     [Fact]
