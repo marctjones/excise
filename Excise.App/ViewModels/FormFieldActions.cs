@@ -942,7 +942,8 @@ internal sealed class FormFieldActions : ViewModelBase
             return;
         if (calculated)
             field.RestoreValue(value);
-        else if (held)
+        // Redo of a choice has the stored value too, which another option may show as its text.
+        else if (held || field.FieldType == PdfFieldType.Choice)
             field.SetHeldValue(value);
         else
             field.SetValue(value);

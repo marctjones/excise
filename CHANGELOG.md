@@ -16,6 +16,10 @@ semantic versioning.
 - **Excise says when an XPS document is digitally signed** (#2930), and that it didn't check the signature. Before, such a file opened without a word about it.
 - **Two more kinds of TIFF scans open** (#2965): those with CMYK JPEG inside, as print shops use, and those with old-style JPEG, which older scanning programs wrote. An old-style file that is too damaged to read is still refused with a message.
 
+### Fixed
+
+- **Choice lists in forms store the answer the form expects** (#2966). Some lists show words but store a code, such as "Canada" for CA. Excise stored the words, so a program that reads the form got an answer it doesn't know. The page still shows the words. `excise fill-form` takes either.
+
 ## [3.49.0] - 2026-12-29
 
 ### Added
