@@ -21,27 +21,13 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
     private readonly SKBitmap? _bitmap;
     private readonly DeviceCmykBackdrop? _cmyk;
     private readonly CmykConverter _colors;
-    private readonly SKColor _paper;
 
-    // The bitmap is a transparency GROUP's, cleared to transparent, rather than the page's, which a
-    // DeviceCMYK-group page clears to the paper colour (SkiaRenderer.RenderPage's startsInDeviceCmykGroup
-    // branch).
-    //
-    // This is the property that decides WHICH sync is correct (#1510): a page bitmap is cleared to paper and
-    // nothing lowers its alpha afterwards, so resolving partial alpha against paper is right there and a
-    // zero-alpha pixel would be a truth to record; a group bitmap starts empty, so an unpainted pixel carries
-    // no information at all and must be left alone. (Measured over the #1510 fixtures: the page-flavoured sync
-    // met 0 pixels below alpha 255 while running on a page bitmap, against 25,600 partial and 14,600 zero-alpha
-    // pixels when it was wrongly running on a group bitmap. On the page the two syncs therefore agree in
-    // practice — the dispatch is what keeps that from being load-bearing.)
-    //
-    // Constructor-set and readonly on purpose: a group bitmap and the fact that it is one are two halves of one
-    // decision, and #1510 exists because they were made in different places.
+    // The bitmap is a transparency group's on the page, not the page's own. Both start transparent: the page
+    // is a group too, and the paper goes under it last (§11.4.7).
     private readonly bool _isGroup;
 
-    // Set by BeginGroup. #1395: a group composited as a whole starts EMPTY, which changes what "this paint
-    // cannot change the backdrop" means; see TryPaintPath.
-    private bool _isContainedGroup;
+    // The page's pixels that CMYK paint left partly transparent, for MixInksWithPaper; null while there are none.
+    private bool[]? _halfInked;
     private bool _keepsShapeAtZeroAlpha;
     // What a non-isolated group was seeded from, in the parent's pixels.
     private DeviceCmykBackdrop? _seededFrom;
@@ -58,7 +44,6 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
         bool isGroup,
         bool keepsCmyk,
         CmykConverter colors,
-        SKColor paper,
         bool antiAlias)
     {
         _canvas = canvas;
@@ -66,7 +51,6 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
         _isGroup = isGroup;
         _cmyk = keepsCmyk && bitmap != null ? new DeviceCmykBackdrop(bitmap.Width, bitmap.Height) : null;
         _colors = colors;
-        _paper = paper;
         Coverage = new PathCoverage(antiAlias);
     }
 
@@ -202,14 +186,17 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
     }
 
     /// <summary>
-    /// Folds Skia-RGB paint in the bitmap into the CMYK copy, over one region, choosing the sync that matches
-    /// what the bitmap IS (#1510).
+    /// Folds what Skia painted in RGB into the CMYK copy, over one region. The bitmap holds only paint, never
+    /// paper, so the color goes in as it is with the pixel's own alpha, and whoever composites the bitmap
+    /// applies that alpha once (#1395, #1510).
     ///
-    /// <para>The two syncs differ only where the bitmap's alpha is below 255 — at alpha 255 they store the same
-    /// colour and the same alpha — so this choice is exactly the choice of what a partially or fully
-    /// transparent pixel MEANS. On the page bitmap it means "partly covered paper", which <see
-    /// cref="SyncPageCmyk"/> resolves; in a group bitmap it means "the group has not painted here", which <see
-    /// cref="SyncGroupCmyk"/> leaves alone.</para>
+    /// <para>Pixels the CMYK paths wrote agree with the copy, within 12 units, and keep their exact inks.
+    /// Pixels without paint are skipped, which leaves the backdrop alone that a non-isolated group was seeded
+    /// with (#1505) or that a knockout group put back (§11.4.6).</para>
+    ///
+    /// <para>⚠️ <c>Set</c> replaces color AND alpha, so a partially transparent pixel of a group is recorded at
+    /// its own alpha rather than at the union with the backdrop it overwrites. That is right just before the
+    /// group is composited, and an approximation where the value is used AS a backdrop (#1513).</para>
     /// </summary>
     public void SyncCmyk(SKRectI region)
     {
@@ -217,115 +204,14 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
             return;
 
         _canvas.Flush();
-        if (_isGroup)
-            SyncGroupCmyk(_bitmap, _cmyk, region);
-        else
-            SyncPageCmyk(_bitmap, _cmyk, region);
-    }
-
-    /// <summary>
-    /// Folds RGB paint on the PAGE bitmap into the CMYK copy over a region, just before a DeviceCMYK path reads
-    /// the copy there (#2250).
-    ///
-    /// <para>On a page whose own group is DeviceCMYK, everything Skia paints in RGB (shadings, patterns,
-    /// DeviceRGB/Gray fills, text) lands only in the bitmap. A child group folds such paint in before it
-    /// composites (#1511, #2201); the page never completes, so nothing did. The next CMYK paint then composited
-    /// against the backdrop as it was before that paint: a <c>0 0 0 1 K</c> hairline over a dark shading wrote
-    /// the hairline over white back into the bitmap, a light seam (pdf.js bug1703683).</para>
-    ///
-    /// <para>Pixels the CMYK paths wrote agree with the copy and the sync keeps them (its 12-unit tolerance),
-    /// so CMYK-exact colour survives. Page bitmap only: a group bitmap keeps its own sync points (#1510), and a
-    /// knockout group's copy holds its initial backdrop on purpose.</para>
-    /// </summary>
-    public void SyncPageCmykBeforeRead(SKRectI region)
-    {
-        if (!_isGroup && !IsInKnockoutGroup && !HasNoPixels(region))
-            SyncCmyk(region);
-    }
-
-    private void SyncPageCmyk(SKBitmap bitmap, DeviceCmykBackdrop cmyk, SKRectI region)
-    {
-        // #1425/#1426: GetPixel returns STRAIGHT (unpremultiplied) colour from the raw premultiplied bytes this
-        // bitmap actually stores, so reproducing its output needs an actual unpremultiply, not just re-deriving
-        // the formula in premultiplied terms (that changes the skip-threshold comparison's behaviour materially
-        // at low alpha -- SyncDeviceCmykBackdropFromRootBitmapPixelContractTests caught it). Unpremultiply
-        // matches SKBitmap.GetPixel's own unpremultiply to within 1/255 in the rare case they diverge at all
-        // (measured: 322/65280 value/alpha pairs, always by exactly 1), which only ever flips this function's
-        // approximate 12-unit skip threshold at an exact tie (measured: 1/200,000 random trials) -- see that
-        // test file for both measurements.
-        var rowBytes = bitmap.RowBytes;
+        var rowBytes = _bitmap.RowBytes;
         var pixels = Bytes;
 
-        // The copy's bitmap RGB, memoised for the last colour seen: backdrop regions are mostly runs of one
-        // colour, and since #2250 this runs before every page-level CMYK paint.
+        // The copy's RGB, memoised for the last color seen: regions are mostly runs of one color, and since
+        // #2250 this runs before every CMYK paint on the page.
         var memoRetained = new DeviceCmykColor(double.NaN, 0, 0, 0);
-        var memoAlpha = double.NaN;
-        (byte R, byte G, byte B) memoRgb = default;
+        (double R, double G, double B) memoRgb = default;
 
-        for (var y = region.Top; y < region.Bottom; y++)
-        {
-            for (var x = region.Left; x < region.Right; x++)
-            {
-                var offset = (y * rowBytes) + (x * 4);
-                var rawAlpha = pixels[offset + 3];
-                var straightR = Unpremultiply(pixels[offset], rawAlpha);
-                var straightG = Unpremultiply(pixels[offset + 1], rawAlpha);
-                var straightB = Unpremultiply(pixels[offset + 2], rawAlpha);
-
-                var retained = cmyk.Get(x, y);
-                var retainedAlpha = cmyk.GetAlpha(x, y);
-                if (retained != memoRetained || retainedAlpha != memoAlpha)
-                {
-                    var (retainedR, retainedG, retainedB) = ShownRgb(retained, retainedAlpha);
-                    memoRetained = retained;
-                    memoAlpha = retainedAlpha;
-                    memoRgb = (ToByte(retainedR), ToByte(retainedG), ToByte(retainedB));
-                }
-
-                if (Math.Abs(straightR - memoRgb.R) +
-                    Math.Abs(straightG - memoRgb.G) +
-                    Math.Abs(straightB - memoRgb.B) <= 12)
-                {
-                    continue;
-                }
-
-                var alpha = rawAlpha / 255.0;
-                var r = (straightR / 255.0 * alpha) + (1 - alpha);
-                var g = (straightG / 255.0 * alpha) + (1 - alpha);
-                var b = (straightB / 255.0 * alpha) + (1 - alpha);
-                cmyk.Set(x, y, _colors.FromRgb(r, g, b), alpha);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Fold Skia-RGB paint in a CHILD group bitmap into the child's CMYK copy (#1395).
-    ///
-    /// <para>Differs from <see cref="SyncPageCmyk"/> in the one way a group bitmap differs from a page bitmap:
-    /// it starts TRANSPARENT, not on paper. That sync mixes a partially transparent pixel with white (it is
-    /// resolving the page's paper), and the composite then applies the same alpha again — a 50% black soft
-    /// shadow would come out 25% dark. Here the straight colour and the pixel's own alpha are stored as they
-    /// are, so the composite applies the alpha exactly once.</para>
-    ///
-    /// <para>Pixels the CMYK paths wrote already agree with the copy (within the same 12-unit tolerance), so
-    /// CMYK-exact colour is kept; fully transparent pixels carry nothing and are skipped, which leaves a
-    /// non-isolated group's seeded backdrop alone where the group did not paint. That last property is what
-    /// makes this — and not <see cref="SyncPageCmyk"/> — the sync a child group may run BEFORE seeding a nested
-    /// group (#1505), and since #1510 the sync it runs in EVERY position, chosen by <see
-    /// cref="SyncCmyk(SKRectI)"/>. Knockout makes it more correct rather than merely different: a knocked-out
-    /// pixel has the group's INITIAL backdrop in the copy and alpha 0 in the bitmap (§11.4.6), so it survives
-    /// to be the backdrop a nested blend acts on.</para>
-    ///
-    /// <para>⚠️ <c>Set</c> replaces colour AND alpha, so a partially transparent pixel is recorded at its own
-    /// alpha rather than at the union with the backdrop it overwrites. That is the right shape for the
-    /// pre-composite call (the composite applies the alpha exactly once) and a known approximation where the
-    /// value is consumed AS a backdrop — #1513, which #1510 gives two more call sites and does not
-    /// change.</para>
-    /// </summary>
-    private void SyncGroupCmyk(SKBitmap bitmap, DeviceCmykBackdrop cmyk, SKRectI region)
-    {
-        var rowBytes = bitmap.RowBytes;
-        var pixels = Bytes;
         for (var y = region.Top; y < region.Bottom; y++)
         {
             for (var x = region.Left; x < region.Right; x++)
@@ -335,49 +221,93 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
                 if (rawAlpha == 0)
                     continue;
 
-                var straightR = Unpremultiply(pixels[offset], rawAlpha);
-                var straightG = Unpremultiply(pixels[offset + 1], rawAlpha);
-                var straightB = Unpremultiply(pixels[offset + 2], rawAlpha);
-
-                var (retainedR, retainedG, retainedB) = _colors.ToRgb(cmyk.Get(x, y));
-                if (Math.Abs(straightR - ToByte(retainedR)) +
-                    Math.Abs(straightG - ToByte(retainedG)) +
-                    Math.Abs(straightB - ToByte(retainedB)) <= 12)
+                var retained = _cmyk.Get(x, y);
+                if (retained != memoRetained)
                 {
-                    continue;
+                    memoRetained = retained;
+                    memoRgb = _colors.ToRgb(retained);
                 }
 
-                cmyk.Set(
+                if (Agrees(pixels, offset, memoRgb) && AlphaAgrees(rawAlpha, x, y))
+                    continue;
+
+                _cmyk.Set(
                     x,
                     y,
-                    _colors.FromRgb(straightR / 255.0, straightG / 255.0, straightB / 255.0),
+                    _colors.FromRgb(
+                        Unpremultiply(pixels[offset], rawAlpha) / 255.0,
+                        Unpremultiply(pixels[offset + 1], rawAlpha) / 255.0,
+                        Unpremultiply(pixels[offset + 2], rawAlpha) / 255.0),
                     rawAlpha / 255.0);
             }
         }
     }
 
     /// <summary>
-    /// The colour a pixel of the CMYK copy shows in THIS bitmap. A group bitmap stores the group's own colour
-    /// and alpha, so the colour is written as it is and the alpha travels in the pixel (the enclosing composite
-    /// applies it). The page bitmap is opaque paper, so there the page group's result has to be composited with
-    /// the paper here, in the group's blending space (ISO 32000-2 §11.4.7): <c>C = (1 - αg) × W + αg × Cg</c>,
-    /// where the page group itself starts from a TRANSPARENT backdrop (α0 = 0), which is why an unpainted pixel
-    /// of the copy has alpha 0. Writing <c>Cg</c> without <c>αg</c> drew a <c>/ca 0.5</c> black fill as solid
-    /// black on every DeviceCMYK page group (#2172).
+    /// <see cref="SyncCmyk(SKRectI)"/> on the PAGE, just before a DeviceCMYK path reads the copy there (#2250).
+    /// A child group folds RGB paint in before it composites (#1511, #2201), but the page never completes, so
+    /// the next CMYK paint met the backdrop as it was before that paint: a hairline over a dark shading left a
+    /// light seam (pdf.js bug1703683). A group keeps its own sync points (#1510), and a knockout group's copy
+    /// holds its initial backdrop on purpose.
     /// </summary>
-    private (double R, double G, double B) ShownRgb(DeviceCmykColor color, double alpha)
+    public void SyncPageCmykBeforeRead(SKRectI region)
     {
-        if (_isGroup || alpha >= 1)
-            return _colors.ToRgb(color);
-
-        var a = Math.Clamp(alpha, 0, 1);
-        var w = _colors.FromRgb(_paper.Red / 255.0, _paper.Green / 255.0, _paper.Blue / 255.0);
-        return _colors.ToRgb(new DeviceCmykColor(
-            (a * color.C) + ((1 - a) * w.C),
-            (a * color.M) + ((1 - a) * w.M),
-            (a * color.Y) + ((1 - a) * w.Y),
-            (a * color.K) + ((1 - a) * w.K)));
+        if (!_isGroup && !IsInKnockoutGroup && !HasNoPixels(region))
+            SyncCmyk(region);
     }
+
+    /// <summary>
+    /// The page's last step on a page whose group is DeviceCMYK (§11.4.7): what CMYK paint left partly
+    /// transparent is mixed with the paper in inks, so that half-transparent black is the same as 50% black
+    /// (#2172). What Skia painted stays, for the paper that goes under everything afterwards.
+    /// </summary>
+    public void MixInksWithPaper(SKColor paper)
+    {
+        if (!KeepsCmyk || _halfInked == null || paper.Alpha < 255)
+            return;
+
+        _canvas.Flush();
+        var rowBytes = _bitmap.RowBytes;
+        var pixels = Bytes;
+        var w = _colors.FromRgb(paper.Red / 255.0, paper.Green / 255.0, paper.Blue / 255.0);
+        for (var y = 0; y < _bitmap.Height; y++)
+        {
+            for (var x = 0; x < _bitmap.Width; x++)
+            {
+                var offset = (y * rowBytes) + (x * 4);
+                var rawAlpha = pixels[offset + 3];
+                if (rawAlpha is 0 or 255 || !_halfInked[(y * _bitmap.Width) + x])
+                    continue;
+
+                var ink = _cmyk.Get(x, y);
+                if (!Agrees(pixels, offset, _colors.ToRgb(ink)) || !AlphaAgrees(rawAlpha, x, y))
+                    continue;
+
+                var a = _cmyk.GetAlpha(x, y);
+                var (r, g, b) = _colors.ToRgb(new DeviceCmykColor(
+                    (a * ink.C) + ((1 - a) * w.C),
+                    (a * ink.M) + ((1 - a) * w.M),
+                    (a * ink.Y) + ((1 - a) * w.Y),
+                    (a * ink.K) + ((1 - a) * w.K)));
+                Write(pixels, offset, ToByte(r), ToByte(g), ToByte(b), 255);
+            }
+        }
+
+        _bitmap.NotifyPixelsChanged();
+    }
+
+    // Whether a pixel still shows what the CMYK copy holds, or Skia painted over it since.
+    private static bool Agrees(ReadOnlySpan<byte> pixels, int offset, (double R, double G, double B) copy)
+    {
+        var alpha = pixels[offset + 3];
+        return Math.Abs(Unpremultiply(pixels[offset], alpha) - ToByte(copy.R)) +
+               Math.Abs(Unpremultiply(pixels[offset + 1], alpha) - ToByte(copy.G)) +
+               Math.Abs(Unpremultiply(pixels[offset + 2], alpha) - ToByte(copy.B)) <= 12;
+    }
+
+    // A group's copy may hold the alpha of its backdrop too; the page has none.
+    private bool AlphaAgrees(byte alpha, int x, int y) =>
+        _isGroup || Math.Abs(alpha - (_cmyk!.GetAlpha(x, y) * 255)) <= 2;
 
     /// <summary>
     /// The inks of a pixel, estimated from its RGB where no copy is kept. A fully transparent pixel carries no
@@ -400,9 +330,11 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
         Span<byte> pixels, int offset, int x, int y, DeviceCmykColor color, double alpha)
     {
         _cmyk!.CompositeSourceOver(x, y, color, alpha);
-        var (r, g, b) = ShownRgb(_cmyk.Get(x, y), _cmyk.GetAlpha(x, y));
-        var outAlpha = alpha + (pixels[offset + 3] / 255.0 * (1 - alpha));
-        Write(pixels, offset, ToByte(r), ToByte(g), ToByte(b), ToByte(outAlpha));
+        var (r, g, b) = _colors.ToRgb(_cmyk.Get(x, y));
+        var outAlpha = ToByte(alpha + (pixels[offset + 3] / 255.0 * (1 - alpha)));
+        Write(pixels, offset, ToByte(r), ToByte(g), ToByte(b), outAlpha);
+        if (!_isGroup && outAlpha < 255)
+            (_halfInked ??= new bool[_bitmap!.Width * _bitmap.Height])[(y * _bitmap!.Width) + x] = true;
     }
 
     /// <summary>
@@ -442,22 +374,6 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
             PathCoverage.MultiplyByClip(mask, region, _canvas, _bitmap);
         _canvas.Flush();
 
-        var zeroInkChangesNothing =
-            CmykBlending.IsZeroInk(source) &&
-            // #1395: "zero ink under a retained-backdrop blend changes nothing" holds when the destination IS
-            // the backdrop — the page. It does NOT hold inside a group buffer, which starts empty: the paint
-            // still contributes the group's SHAPE, and skipping it leaves the group with alpha 0 everywhere, so
-            // the whole group disappears. Measured on Ghent GWG168's "Outer Glow" cell (Fm4: `0 0 0 0 k` under
-            // /BM /Screen): group bitmap alphaMin=alphaMax=0, and the pale inner square both oracles draw was
-            // missing entirely.
-            !_isContainedGroup &&
-            !IsInKnockoutGroup &&
-            blend is not (null or
-                PdfBlendMode.Difference or PdfBlendMode.Exclusion or PdfBlendMode.Hue or
-                PdfBlendMode.Saturation or PdfBlendMode.Color or PdfBlendMode.Luminosity);
-        var blackLeavesPaper =
-            CmykBlending.IsFullBlackInk(source) && blend is PdfBlendMode.Overlay or PdfBlendMode.SoftLight;
-
         // Bulk pixel access: one managed span over the mask and one over the bitmap instead of a
         // GetPixel/SetPixel P/Invoke per pixel. Both bitmaps are premultiplied Rgba8888 with no color space: -
         // reading: premultiplication never changes the alpha byte, so byte offset 3 yields exactly what
@@ -489,13 +405,7 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
                     continue;
                 }
 
-                if (zeroInkChangesNothing)
-                    continue;
-
                 var backdrop = _cmyk.Get(x, y);
-                if (blackLeavesPaper && CmykBlending.IsZeroInk(backdrop))
-                    continue;
-
                 if (IsInKnockoutGroup)
                 {
                     KnockOutPixel(pixels, offset, x, y);
@@ -661,11 +571,8 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
     /// corner. A non-isolated group starts from the backdrop it is painted on (§11.4.4), which goes into the
     /// copy only: the bitmap holds what the group itself painted.
     /// </summary>
-    /// <param name="isContained"> The group stands for one of the #1395 invocations: a soft mask, <c>/ca</c> or
-    /// <c>/BM</c> acts on it as a whole. </param>
-    public void BeginGroup(PagePixels parent, SKRectI region, bool isIsolated, bool isKnockout, bool isContained)
+    public void BeginGroup(PagePixels parent, SKRectI region, bool isIsolated, bool isKnockout)
     {
-        _isContainedGroup = isContained;
         _keepsShapeAtZeroAlpha = parent.IsInKnockoutGroup && !isIsolated;
         if (!isIsolated)
         {
@@ -776,40 +683,11 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
 
                 var blended = CmykBlending.BlendWithBackdropAlpha(
                     _cmyk.Get(x, y), source, blend, _cmyk.GetAlpha(x, y));
-                if (group._isContainedGroup && pixelAlpha < 1)
-                    CompositeContainedGroupPixel(pixels, offset, x, y, blended, pixelAlpha);
-                else
-                    CompositePixel(pixels, offset, x, y, blended, pixelAlpha);
+                CompositePixel(pixels, offset, x, y, blended, pixelAlpha);
             }
         }
 
         _bitmap.NotifyPixelsChanged();
-    }
-
-    /// <summary>
-    /// The CMYK copy carries INK, not paper: where nothing has painted yet its alpha is 0, so Get() returns the
-    /// group's own colour at FULL strength and a partial group alpha never lightens toward the page. (Painting
-    /// straight onto the page has the same problem; <see cref="ShownRgb"/> composites with the paper there,
-    /// #2172.) For a GROUP the alpha is applied here, to the bitmap's own colour. Measured on Ghent GWG168's
-    /// drop shadow: group alpha 0.75 x mask 0.45 produced solid black where mutool and Ghostscript both draw
-    /// light grey.
-    /// </summary>
-    private void CompositeContainedGroupPixel(
-        Span<byte> pixels, int offset, int x, int y, DeviceCmykColor color, double alpha)
-    {
-        _cmyk!.CompositeSourceOver(x, y, color, alpha);
-        var dstAlpha = pixels[offset + 3];
-        var dstR = Unpremultiply(pixels[offset], dstAlpha) / 255.0;
-        var dstG = Unpremultiply(pixels[offset + 1], dstAlpha) / 255.0;
-        var dstB = Unpremultiply(pixels[offset + 2], dstAlpha) / 255.0;
-        var (r, g, b) = _colors.ToRgb(color);
-        Write(
-            pixels,
-            offset,
-            ToByte((r * alpha) + (dstR * (1 - alpha))),
-            ToByte((g * alpha) + (dstG * (1 - alpha))),
-            ToByte((b * alpha) + (dstB * (1 - alpha))),
-            ToByte(alpha + (dstAlpha / 255.0 * (1 - alpha))));
     }
 
     #endregion

@@ -28,6 +28,7 @@ public class PageGroupBackdropTests
 {
     private const int Dpi = 72;
     private const int PageSize = 100;
+    private const string CmykGroup = " /Group << /S /Transparency /CS /DeviceCMYK >>";
 
     /// <summary>
     /// The modes that collapse to white against an opaque-white backdrop. Each
@@ -57,6 +58,44 @@ public class PageGroupBackdropTests
                 "paper last, or this mode is silently erased");
         }
         finally { File.Delete(path); }
+    }
+
+    /// <summary>
+    /// #2935: a page whose own group is DeviceCMYK starts empty too, so on paper that nothing was painted on
+    /// every mode draws the color as it is.
+    /// </summary>
+    [Theory]
+    [InlineData("Screen")]
+    [InlineData("Lighten")]
+    [InlineData("SoftLight")]
+    [InlineData("Overlay")]
+    [InlineData("Multiply")]
+    [InlineData("Difference")]
+    [InlineData("Luminosity")]
+    public void OnAnEmptyCmykPage_ABlendModeDrawsTheColorAsItIs(string blendMode)
+    {
+        foreach (var fill in new[] { "0.25 0.55 0.35 rg", "0.5 g", "0.2 0.6 0.1 0.1 k", "0 0 0 1 k" })
+        {
+            using var blended = PdfDocument.Open(BlendPdf(blendMode, fill, CmykGroup));
+            using var plain = PdfDocument.Open(BlendPdf("Normal", fill, CmykGroup));
+            using var drawn = Render(blended);
+            using var expected = Render(plain);
+            var (a, b) = (drawn.GetPixel(50, 50), expected.GetPixel(50, 50));
+            (Math.Abs(a.Red - b.Red) + Math.Abs(a.Green - b.Green) + Math.Abs(a.Blue - b.Blue))
+                .Should().BeLessThan(6, $"{fill} with /{blendMode} drew {a}, and without it {b}");
+            drawn.GetPixel(2, 2).Should().Be(SKColors.White);
+        }
+    }
+
+    /// <summary>§11.4.7: the paper is mixed with in the page group's own colors.</summary>
+    [Fact]
+    public void OnACmykPage_HalfTransparentBlack_IsTheSameAsHalfBlackInk()
+    {
+        using var half = PdfDocument.Open(BlendPdf("Normal /ca 0.5", "0 0 0 1 k", CmykGroup));
+        using var tint = PdfDocument.Open(BlendPdf("Normal", "0 0 0 0.5 k", CmykGroup));
+        using var a = Render(half);
+        using var b = Render(tint);
+        ((int)a.GetPixel(50, 50).Red).Should().BeCloseTo(b.GetPixel(50, 50).Red, 2);
     }
 
     /// <summary>
@@ -113,13 +152,13 @@ public class PageGroupBackdropTests
     /// primary so that modes keying off luminosity (Hue/Saturation/Color) have
     /// something to act on.
     /// </summary>
-    private static byte[] BlendPdf(string blendMode)
+    private static byte[] BlendPdf(string blendMode, string fill = "0.25 0.55 0.35 rg", string pageExtra = "")
     {
-        var content = "/GS1 gs 0.25 0.55 0.35 rg 20 20 60 60 re f";
+        var content = $"/GS1 gs {fill} 20 20 60 60 re f";
         return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             $"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>",
-            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /ExtGState << /GS1 5 0 R >> >> >>",
+            $"<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /ExtGState << /GS1 5 0 R >> >>{pageExtra} >>",
             RawPdf.Stream(content),
             $"<< /Type /ExtGState /BM /{blendMode} >>"
         ]);

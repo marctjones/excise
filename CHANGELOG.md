@@ -88,6 +88,7 @@ semantic versioning.
 - **Switching between one and two pages side by side keeps the page you are on** (#2936), also when the window or tablet becomes too narrow for two pages.
 - **Text in newer right-to-left scripts, such as Adlam, is treated as right to left everywhere.** Copying, reading order and typed comments each had their own list of these letters, and some lists left those scripts out. (#2914)
 - **Text in some embedded fonts is no longer drawn too large and overlapping.** Some fonts measure their letters on a finer grid than usual, and Excise ignored that. (#2717)
+- **Blend modes on a page set up for print colors (CMYK) draw on empty paper** (#2935). Text, gray and RGB colors with a blend mode such as Screen or Overlay vanished there, or changed color, because Excise mixed them with white. The page now starts empty, as the PDF standard says and as other readers do.
 
 ## [3.39.0] - 2026-12-28
 
