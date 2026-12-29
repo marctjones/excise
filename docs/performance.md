@@ -61,6 +61,33 @@ Without a window, compiled just in time with tiering off. Each number adds up th
 Differences under about 3% are noise. Memory allocated went down or stayed within 2% in every row. The peak memory of
 the copying run went from 190 to 210 MB.
 
+### One page view instead of two (3.43.0)
+
+The page view before (`b75344c2`) and after #2873 (`c2f4e38d`), on the same kind of machine. An off-screen window of
+1280 × 900, drawn in software, one run each. Medians in milliseconds unless a row says otherwise; 1x and 2x are the
+display scale. "Map" is a USGS fact sheet of 4 pages, "book" is 200 pages of text. Differences under about 10% are noise.
+
+| What | Book, 1x | Map, 1x | Book, 2x | Map, 2x |
+|---|---|---|---|---|
+| Page turn, single page | 44 → 44 | 39 → 41 | 45 → 54 | 39 → 51 |
+| Slowest page turns (95th percentile), single page | 61 → 62 | 45 → 51 | 58 → 74 | 43 → 97 |
+| Jump, single page | 95 → 83 | 25 → 33 | 163 → 90 | 26 → 57 |
+| Page turn, scrolling view | 50 → 54 | 39 → 37 | 51 → 54 | 47 → 47 |
+| Scrolling, one frame (95th percentile) | 34 → 34 | 22 → 20 | 64 → 66 | 31 → 31 |
+| Pick the typewriter | 27 → 29 | 27 → 26 | 29 → 39 | 26 → 40 |
+| Leave the typewriter | 46 → 33 | 47 → 28 | 80 → 43 | 74 → 41 |
+| Zoom, single page | 62 → 62 | 464 → 246 | 163 → 94 | 1535 → 721 |
+| Peak memory after using tools | 397 → 341 MB | 478 → 427 MB | 762 → 548 MB | 896 → 681 MB |
+| Peak memory after turning pages in single page | 346 → 475 MB | 363 → 377 MB | 567 → 659 MB | 463 → 532 MB |
+
+- Zooming the map from 100 to 500% in single page at 2x went from 5755 to 89 ms, and its peak memory from 1441 to 845 MB.
+  This was measured before the last commit of #2873.
+- Page turns in single page are about 10 ms slower at 2x. Part of that is getting the page after next ready while idle,
+  which this measurement counts and a reader does not wait for. How large that part is was not measured.
+- Single page keeps up to 200 MB of page parts, as the scrolling view does. Before, it kept six pages, up to 160 MB.
+- The scrolling view is sharper above 250% and uses more memory there. The map at 2x peaks at 865 MB instead of 701 at
+  300%, and at 1074 MB instead of 835 at 500%.
+
 ### Not measured
 
 macOS and Windows, frames as a screen shows them, Android, and the Altona and IRS files of
