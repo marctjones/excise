@@ -185,13 +185,7 @@ public static class TextSelectionEngine
     internal static double? RightToLeftGap(IReadOnlyList<Letter> letters, int k)
         => LetterGeometry.RightToLeftGap(letters, k);
 
-    internal static bool IsRightToLeftWordGap(IReadOnlyList<Letter> letters, int k) =>
-        LetterGeometry.IsRightToLeftWordGap(letters, k);
-
     internal const double LooseWordGapEm = LetterGeometry.LooseWordGapEm;
-
-    internal static List<int> LooseWordBreaks(IReadOnlyList<Letter> letters)
-        => LetterGeometry.LooseWordBreaks(letters);
 
     internal static bool WritingModeChanges(Letter a, Letter b) =>
         LetterGeometry.WritingModeChanges(a, b);

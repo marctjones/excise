@@ -111,10 +111,18 @@ internal sealed class PageTermSearch
         PageLines lines, TermQuery query, int pageNumber,
         List<HyphenatedTermCandidate> hyphenated, List<WordWrapTermCandidate> wordWrapped)
     {
-        FindBroken(lines, query, pageNumber, hyphenated, wordWrapped);
+        FindBroken(lines, WordSpacing.Fewest, query, pageNumber, hyphenated, wordWrapped);
+        // And those only the gaps between words show, as a whole word drawn close to the next one.
+        var (inWordsHyphenated, inWordsWrapped) = (new List<HyphenatedTermCandidate>(), new List<WordWrapTermCandidate>());
+        FindBroken(lines, WordSpacing.Words, query, pageNumber, inWordsHyphenated, inWordsWrapped);
+        hyphenated.AddRange(inWordsHyphenated.Where(c => !hyphenated.Exists(h => ReadsTheSame(h.BeforeBreak + h.AfterBreak, c.BeforeBreak + c.AfterBreak))).ToList());
+        wordWrapped.AddRange(inWordsWrapped.Where(c => !wordWrapped.Exists(w => ReadsTheSame(w.BeforeBreak + w.AfterBreak, c.BeforeBreak + c.AfterBreak))).ToList());
         FindBrokenCompounds(lines, query, pageNumber, hyphenated);
         FindBeforeGaps(lines, query, pageNumber, wordWrapped);
     }
+
+    private static bool ReadsTheSame(string a, string b) =>
+        a.Where(c => !char.IsWhiteSpace(c)).SequenceEqual(b.Where(c => !char.IsWhiteSpace(c)));
 
     /// <summary>
     /// Matches that only the places of the letters spell: the page draws them in pieces, in an order that
@@ -140,10 +148,10 @@ internal sealed class PageTermSearch
     }
 
     /// <summary>Matches with a line-end hyphen in them, or a break that is not a wrap.</summary>
-    private static void FindBroken(PageLines lines, TermQuery query, int pageNumber,
+    private static void FindBroken(PageLines lines, WordSpacing spacing, TermQuery query, int pageNumber,
         List<HyphenatedTermCandidate> hyphenated, List<WordWrapTermCandidate> wordWrapped)
     {
-        var text = PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: true);
+        var text = PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: true, spacing: spacing);
         foreach (var (from, to) in text.MatchesAnywhere(query))
         {
             var broken = LineBreaks(lines, text, from, to).FirstOrDefault(b => b.IsHyphen || !b.IsWrap);

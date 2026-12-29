@@ -1,11 +1,14 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using Excise.Core.Graphics;
 
 namespace Excise.Core.Text;
 
 /// <summary>
-/// Words from a letter run: sequences of letters separated by whitespace,
-/// a line break, or a large gap. Extraction of the page walk stays on
-/// <see cref="TextExtractor"/>; this owner groups the letters that walk produced.
+/// Words from a letter run: letters up to a blank, a change of line, or a gap that <see cref="WordSpaces"/> reads as a
+/// word space. Extraction of the page walk stays on <see cref="TextExtractor"/>; this owner groups the letters that
+/// walk produced.
 /// </summary>
 internal static class ExtractedWords
 {
@@ -19,77 +22,25 @@ internal static class ExtractedWords
         // "Test", as MuPDF reads it, and search finds it. The page's letters
         // keep every stamp; only the words read the stack once.
         letters = OverprintedGlyphs.Representatives(letters);
+        return Group(letters, WordSpaces.WordStarts(letters));
+    }
 
+    /// <summary>The words of <paramref name="letters"/>, each up to a blank or to a letter that starts one.</summary>
+    internal static IReadOnlyList<Word> Group(IReadOnlyList<Letter> letters, bool[] startsWord)
+    {
         var words = new List<Word>();
-        var currentWordLetters = new List<Letter>();
-
-        // Threshold for word separation (in points)
-        // Typical space width is ~3-4 points at 12pt font
-        const double wordGapThreshold = 3.0;
-        const double lineGapThreshold = 5.0;
-
-        Letter? prevLetter = null;
-
-        for (var index = 0; index < letters.Count; index++)
+        var word = new List<Letter>();
+        for (var i = 0; i < letters.Count; i++)
         {
-            var letter = letters[index];
-            bool startNewWord = false;
-
-            if (prevLetter != null)
+            var isBlank = letters[i].Value.Length == 1 && char.IsWhiteSpace(letters[i].Value[0]);
+            if (word.Count > 0 && (isBlank || startsWord[i]))
             {
-                // #2008: measured in the frame of the line each glyph is written
-                // along. An upright glyph's frame is its user-space box and
-                // baseline, unchanged; a line a matrix turns would otherwise
-                // break between every glyph, its baseline running along y.
-                var (prevBox, prevBaseline) = TextSelectionEngine.LineFrame(prevLetter);
-                var (box, baseline) = TextSelectionEngine.LineFrame(letter);
-
-                // Check for line break
-                var yDiff = Math.Abs(baseline - prevBaseline);
-                if (TextSelectionEngine.DirectionChanges(prevLetter, letter) || yDiff > lineGapThreshold)
-                {
-                    startNewWord = true;
-                }
-                else
-                {
-                    // Check for horizontal gap
-                    var gap = box.Left - prevBox.Right;
-                    if (gap > wordGapThreshold || TextSelectionEngine.IsRightToLeftWordGap(letters, index))
-                    {
-                        startNewWord = true;
-                    }
-                }
+                words.Add(new Word(word.ToArray()));
+                word.Clear();
             }
-
-            // Check if letter is whitespace
-            if (letter.Value.Length == 1 && char.IsWhiteSpace(letter.Value[0]))
-            {
-                // Don't add whitespace to words, but end current word
-                if (currentWordLetters.Count > 0)
-                {
-                    words.Add(new Word(currentWordLetters.ToArray()));
-                    currentWordLetters.Clear();
-                }
-                prevLetter = letter;
-                continue;
-            }
-
-            if (startNewWord && currentWordLetters.Count > 0)
-            {
-                words.Add(new Word(currentWordLetters.ToArray()));
-                currentWordLetters.Clear();
-            }
-
-            currentWordLetters.Add(letter);
-            prevLetter = letter;
+            if (!isBlank) word.Add(letters[i]);
         }
-
-        // Don't forget the last word
-        if (currentWordLetters.Count > 0)
-        {
-            words.Add(new Word(currentWordLetters.ToArray()));
-        }
-
+        if (word.Count > 0) words.Add(new Word(word.ToArray()));
         return words;
     }
 }

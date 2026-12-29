@@ -137,6 +137,7 @@ A Form XObject is a stream, so it can never sit inside a compressed object strea
 |---|---|
 | `Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs` | `RedactText`, the document entry point |
 | `Excise.Core/Redaction/SearchablePage.cs`, `PageLines.cs`, `PageSearchText.cs` | The one search for a term on a page, over its line model. Find uses it too, through `PageFind.cs` |
+| `Excise.Core/Text/WordSpaces.cs`, `Excise.Core/Redaction/WordSpacing.cs` | Where a word ends without a space, and the other spacings a term is searched in besides |
 | `Excise.Core/Redaction/PageTermSearch.cs` | That search as the letters to remove, and what a line break hides from it |
 | `Excise.Core/Redaction/RedactionBoxes.cs` | The area that removes a line of a match, and the box drawn over it |
 | `Excise.Core/Redaction/PdfPageRedactionExtensions.cs` | `RedactArea*`, the page entry points, and their report |

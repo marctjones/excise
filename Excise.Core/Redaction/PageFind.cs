@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
@@ -67,6 +68,63 @@ internal sealed class PageFind
         return found;
     }
 
+    /// <summary>
+    /// The matches of <paramref name="pattern"/> in the page as it reads (<see cref="MatchingNormalization.Fold"/>),
+    /// with one space between words and at the end of a line. A match of blanks alone is left out.
+    /// </summary>
+    public List<PageFindMatch> FindPattern(Regex pattern)
+    {
+        var (text, sources) = Running();
+        var found = new List<PageFindMatch>();
+        foreach (Match match in pattern.Matches(text))
+        {
+            var (from, to) = (match.Index, match.Index + match.Length - 1);
+            while (from <= to && sources[from] < 0) from++;
+            while (from <= to && sources[to] < 0) to--;
+            if (from > to) continue;
+            var (start, end) = (Math.Max(0, match.Index - ContextLength), Math.Min(text.Length, match.Index + match.Length + ContextLength));
+            found.Add(new PageFindMatch(
+                _page.LinesOf(sources[from], sources[to]).ConvertAll(BoxOf),
+                text[start..match.Index], match.Value, text[(match.Index + match.Length)..end], start == 0, end == text.Length));
+        }
+        return found;
+    }
+
+    /// <summary>The page as one folded string, and for each character its place in the page's text; -1 for a space.</summary>
+    private (string Text, List<int> Sources) Running()
+    {
+        var page = _page.Text;
+        var (running, sources) = (new StringBuilder(page.Text.Length), new List<int>(page.Text.Length));
+        for (int start = 0, end; start < page.Text.Length; start = end)
+        {
+            end = start + 1;
+            if (char.IsWhiteSpace(page.Text[start])) continue;
+            while (end < page.Text.Length && !char.IsWhiteSpace(page.Text[end]) && page.IsInsideWord(end - 1)) end++;
+
+            var word = page.Text[start..end];
+            var folded = MatchingNormalization.Fold(word);
+            if (folded.Length == 0) continue;
+            if (running.Length > 0)
+            {
+                running.Append(' ');
+                sources.Add(-1);
+            }
+            running.Append(folded);
+            if (folded.Length == word.Length)
+            {
+                sources.AddRange(Enumerable.Range(start, word.Length));
+                continue;
+            }
+            var characters = word.EnumerateRunes().Select(rune => rune.ToString()).ToList();
+            var parts = MatchingNormalization.FoldAll(characters);
+            for (int i = 0, at = start; i < parts.Length; at += characters[i++].Length)
+                sources.AddRange(Enumerable.Repeat(at, parts[i].Length));
+            while (sources.Count < running.Length) sources.Add(end - 1);
+            sources.RemoveRange(running.Length, sources.Count - running.Length);
+        }
+        return (running.ToString(), sources);
+    }
+
     private PdfRectangle BoxOf(List<int> letters)
     {
         var box = _boxes[letters[0]];
@@ -86,7 +144,8 @@ internal sealed class PageFind
         var around = new StringBuilder(ContextLength + 1);
         for (at += step; at >= 0 && at < text.Text.Length && around.Length < ContextLength; at += step)
         {
-            if (!text.OnOneLine(step > 0 ? at - 1 : at)) around.Append(' ');
+            var between = step > 0 ? at - 1 : at;
+            if (!text.IsInsideWord(between) && !char.IsWhiteSpace(text.Text[between]) && !char.IsWhiteSpace(text.Text[between + 1])) around.Append(' ');
             around.Append(text.Text[at]);
         }
         var chars = around.ToString().ToCharArray();

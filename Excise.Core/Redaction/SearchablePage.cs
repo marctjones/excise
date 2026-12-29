@@ -10,7 +10,7 @@ namespace Excise.Core.Redaction;
 /// <summary>One occurrence of a term on a page, by the numbers of the page's letters.</summary>
 /// <param name="Letters">The letters that spell it, every overprinted copy included.</param>
 /// <param name="Lines">The same letters, line by line (#1791).</param>
-/// <param name="Text">The text it was found in.</param>
+/// <param name="Text">The text it was found in, with a space between words.</param>
 /// <param name="From">Its first character there.</param>
 /// <param name="To">Its last character there.</param>
 internal sealed record PageMatch(List<int> Letters, List<List<int>> Lines, PageSearchText Text, int From, int To);
@@ -59,8 +59,14 @@ internal sealed class SearchablePage
         foreach (var reading in _others.Value) reading.ReadAll();
     }
 
-    /// <summary>What the page draws, as one string.</summary>
-    public string Text => _painted.Text;
+    // A pattern is searched in one text only: the page as it is best read.
+    private Reading Best => _others.Value is [.., var last] ? last : _painted;
+
+    /// <summary>The page as it reads, with a space between words. A change of line is only in its steps.</summary>
+    public PageSearchText Text => Best.Text;
+
+    /// <summary>The numbers of the letters from one character of <see cref="Text"/> to another, line by line.</summary>
+    public List<List<int>> LinesOf(int from, int to) => Best.LinesOf(Text, from, to);
 
     /// <summary>
     /// Every occurrence of <paramref name="query"/>. The page is read in stream order. A match may wrap onto the next
@@ -123,69 +129,95 @@ internal sealed class SearchablePage
         lines.View.Select((_, v) => Enumerable.Range(lines.SpanStart[v], lines.SpanEnd[v] - lines.SpanStart[v] + 1)
             .All(reading.Located)).ToArray();
 
-    /// <summary>An occurrence in one of the texts of a reading.</summary>
-    private readonly record struct Place(PageSearchText Text, int From, int To);
+    /// <summary>An occurrence in one of the texts of a run.</summary>
+    private readonly record struct Place(Run Run, PageSearchText Text, int From, int To);
+
+    /// <summary>
+    /// Letters read one after the other: the page in stream order, or a block line after line. The text of each
+    /// spacing; null when it reads as one before it, which finds nothing new.
+    /// </summary>
+    private sealed class Run
+    {
+        private readonly Lazy<PageSearchText?> _words;
+        private readonly Lazy<PageSearchText?> _most;
+
+        public Run(PageLines lines, int[] order, bool overOffStreamWrap)
+        {
+            OverOffStreamWrap = overOffStreamWrap;
+            Fewest = PageSearchText.Of(lines, order, joinEveryLineChange: false);
+            _words = new(() => Fewest.With(lines, WordSpacing.Words));
+            _most = new(() => Fewest.With(lines, WordSpacing.Most) is { } text && text.Text != Words?.Text ? text : null);
+        }
+
+        public PageSearchText Fewest { get; }
+        public PageSearchText? Words => _words.Value;
+        public PageSearchText? Most => _most.Value;
+
+        /// <summary>The text to show a person.</summary>
+        public PageSearchText InWords => Words ?? Fewest;
+
+        /// <summary>Take from it only a match over a wrap between lines the stream does not draw one after the other.</summary>
+        public bool OverOffStreamWrap { get; }
+
+        public void ReadAll() => _ = (Words, Most);
+    }
 
     /// <summary>One reading of the page's letters: as they are drawn, or one of the others.</summary>
     private sealed class Reading
     {
         private readonly int[][]? _sources;
         private readonly bool[]? _located;
-        private readonly Lazy<PageSearchText> _stream;
-        private readonly Lazy<PageSearchText[]> _blocks;
-        private readonly Lazy<PageSearchText?> _looseStream;
-        private readonly Lazy<PageSearchText[]> _looseBlocks;
+        private readonly Lazy<Run> _stream;
+        private readonly Lazy<Run[]> _blocks;
 
         public Reading(PageLines lines, int[][]? sources, bool[]? located = null)
         {
             _sources = sources;
             _located = located;
-            _stream = new(() => PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: false));
-            _blocks = new(() => [.. lines.OffStreamBlocks.Select(block => PageSearchText.Of(lines, block, joinEveryLineChange: false))]);
-            _looseStream = new(() => Loose(_stream.Value, lines.StreamOrder));
-            _looseBlocks = new(() => [.. lines.OffStreamBlocks.Select((block, i) => Loose(_blocks.Value[i], block)).OfType<PageSearchText>()]);
-
-            // Null when it reads the same, which finds nothing new.
-            PageSearchText? Loose(PageSearchText strict, int[] order) =>
-                PageSearchText.Of(lines, order, joinEveryLineChange: false, looseWordGaps: true) is var loose && loose.Text != strict.Text
-                    ? loose : null;
+            _stream = new(() => new Run(lines, lines.StreamOrder, overOffStreamWrap: false));
+            _blocks = new(() => [.. lines.OffStreamBlocks.Select(block => new Run(lines, block, overOffStreamWrap: true))]);
         }
 
-        public string Text => _stream.Value.Text;
+        public PageSearchText Text => _stream.Value.InWords;
 
-        public void ReadAll() => _ = (_stream.Value, _blocks.Value, _looseStream.Value, _looseBlocks.Value);
+        public void ReadAll()
+        {
+            foreach (var run in _blocks.Value.Prepend(_stream.Value)) run.ReadAll();
+        }
 
         public List<Place> Find(TermQuery query)
         {
-            var places = _stream.Value.Matches(query).Select(m => new Place(_stream.Value, m.From, m.To)).ToList();
-            // #2067: a form is a whole word, so a word glued to its neighbour by a kerned
-            // gap (#2242) would hide it; under word forms the loose pass runs for every term.
-            var looseGaps = query.Text.Any(char.IsWhiteSpace) || query.Rules.Separators.WordForms;
-            if (_blocks.Value.Length == 0 && !looseGaps) return places;
+            var (stream, blocks) = (_stream.Value, _blocks.Value);
+            var places = PlacesIn(stream, stream.Fewest).ToList();
+            HashSet<int>? taken = null;
 
-            var taken = places.SelectMany(ViewLetters).ToHashSet();
-            void Add(PageSearchText text, bool overOffStreamWrap)
+            // Each search after the first only adds: a match in letters that are already in one is left out.
+            foreach (var block in blocks) Add(block, block.Fewest);
+
+            // #2242: a term with a space in it is searched with a space at every gap other programs read as a word
+            // break too (pdfTeX sets a word space as TJ kerning of about 0.2-0.3 em). #2067: a word form is a whole
+            // word, so a word glued to its neighbour would hide it.
+            if (query.Text.Any(char.IsWhiteSpace) || query.Rules.Separators.WordForms)
+                foreach (var run in blocks.Prepend(stream)) Add(run, run.Most);
+
+            // A whole word ends where a word ends on the page.
+            foreach (var run in blocks.Prepend(stream)) Add(run, run.Words);
+            return places;
+
+            IEnumerable<Place> PlacesIn(Run run, PageSearchText text) =>
+                text.Matches(query, run.OverOffStreamWrap).Select(m => new Place(run, text, m.From, m.To));
+
+            void Add(Run run, PageSearchText? text)
             {
-                foreach (var (from, to) in text.Matches(query, overOffStreamWrap))
+                if (text == null) return;
+                foreach (var place in PlacesIn(run, text))
                 {
-                    var place = new Place(text, from, to);
+                    taken ??= places.SelectMany(ViewLetters).ToHashSet();
                     if (ViewLetters(place).Any(taken.Contains)) continue;
                     places.Add(place);
                     taken.UnionWith(ViewLetters(place));
                 }
             }
-
-            foreach (var block in _blocks.Value) Add(block, overOffStreamWrap: true);
-
-            // #2242: a term with a space in it is searched again with a space at every
-            // gap the independent extractors read as a word break (pdfTeX sets word
-            // space as TJ kerning of about 0.2-0.3 em, below the strict bar). The pass
-            // only adds: a term without a space never reaches it, and every match
-            // above is kept.
-            if (!looseGaps) return places;
-            if (_looseStream.Value is { } looseStream) Add(looseStream, overOffStreamWrap: false);
-            foreach (var block in _looseBlocks.Value) Add(block, overOffStreamWrap: true);
-            return places;
         }
 
         private static IEnumerable<int> ViewLetters(Place place)
@@ -197,11 +229,16 @@ internal sealed class SearchablePage
         /// <summary>Whether the glyphs that draw this text are known.</summary>
         public bool IsLocated(Place place) => _located == null || ViewLetters(place).All(v => _located[v]);
 
-        public PageMatch MatchOf(Place place) => new(
-            [.. ViewLetters(place).SelectMany(Sources)],
-            place.Text.LinesOf(place.From, place.To)
-                .ConvertAll(line => line.SelectMany(at => Sources(place.Text.ViewLetter(at))).ToList()),
-            place.Text, place.From, place.To);
+        public PageMatch MatchOf(Place place)
+        {
+            var (text, shown) = (place.Text, place.Run.InWords);
+            return new PageMatch(
+                [.. ViewLetters(place).SelectMany(Sources)], LinesOf(text, place.From, place.To),
+                shown, text.PlaceIn(shown, place.From), text.PlaceIn(shown, place.To));
+        }
+
+        public List<List<int>> LinesOf(PageSearchText text, int from, int to) =>
+            text.LinesOf(from, to).ConvertAll(line => line.SelectMany(at => Sources(text.ViewLetter(at))).ToList());
 
         private IEnumerable<int> Sources(int viewLetter) => _sources?[viewLetter] ?? [viewLetter];
     }

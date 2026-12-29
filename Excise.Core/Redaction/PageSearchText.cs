@@ -42,6 +42,23 @@ internal sealed class PageSearchText
     public int CharacterOf(int place, int from = 0) => Array.IndexOf(_charToLetter, place, from);
 
     /// <summary>
+    /// The place in <paramref name="other"/>, the same letters with other spaces, of the letter's character at
+    /// <paramref name="at"/>.
+    /// </summary>
+    public int PlaceIn(PageSearchText other, int at)
+    {
+        var letter = _charToLetter[at];
+        return other.FirstOf(letter) + at - FirstOf(letter);
+    }
+
+    private int FirstOf(int letter)
+    {
+        var at = Array.BinarySearch(_charToLetter, letter);
+        while (at > 0 && _charToLetter[at - 1] == letter) at--;
+        return at;
+    }
+
+    /// <summary>
     /// The page's letters as the one string both the matcher and the wrap net
     /// search, each character mapped back to its letter.
     /// </summary>
@@ -78,14 +95,29 @@ internal sealed class PageSearchText
     /// <param name="joinEveryLineChange">Join every line change (the net) rather than only a wrap.</param>
     /// <param name="keepLineEndHyphen">With <paramref name="joinEveryLineChange"/>, keep a line-end hyphen
     /// as the matcher reads it instead of dropping it.</param>
-    /// <param name="looseWordGaps">Infer a space at every gap <see cref="PageLines.IsLooseWordGapAt"/>
-    /// takes, not only at <see cref="PageLines.IsInferredWordGapAt"/>'s (#2242).</param>
+    /// <param name="spacing">The gaps to infer a space at.</param>
     public static PageSearchText Of(
         PageLines lines, IReadOnlyList<int> order, bool joinEveryLineChange, bool keepLineEndHyphen = false,
-        bool looseWordGaps = false)
+        WordSpacing spacing = WordSpacing.Fewest) =>
+        Read(lines, order as int[] ?? order.ToArray(), lines.StepsOf(order), joinEveryLineChange, keepLineEndHyphen, spacing);
+
+    /// <summary>The same letters with a space at other gaps; null when that is the same text.</summary>
+    public PageSearchText? With(PageLines lines, WordSpacing spacing) =>
+        Read(lines, _order, _steps, joinEveryLineChange: false, keepLineEndHyphen: false, spacing) is var text && text.Text != Text ? text : null;
+
+    private static PageSearchText Read(
+        PageLines lines, int[] order, LetterStep[] steps, bool joinEveryLineChange, bool keepLineEndHyphen, WordSpacing spacing)
     {
-        var view = new List<Letter>(order.Count);
+        var view = new List<Letter>(order.Length);
         foreach (var v in order) view.Add(lines.View[v]);
+
+        bool IsSpace(int at) => spacing switch
+        {
+            WordSpacing.Words => (steps[at] & LetterStep.WordStart) != 0 && lines.SameLineAt(order[at - 1], order[at])
+                && !string.IsNullOrWhiteSpace(view[at - 1].Value) && !string.IsNullOrWhiteSpace(view[at].Value),
+            WordSpacing.Most => lines.IsLooseWordGapAt(order[at - 1], order[at]) || lines.IsRightToLeftWordGap(view, at),
+            _ => lines.IsInferredWordGapAt(order[at - 1], order[at]),
+        };
 
         var sb = new StringBuilder(view.Count);
         var characterToLetter = new List<int>(view.Count);
@@ -108,11 +140,7 @@ internal sealed class PageSearchText
                         characterToLetter.RemoveRange(characterToLetter.Count - previous.Value.Length, previous.Value.Length);
                     }
                 }
-                else if (lineChange
-                         || (looseWordGaps
-                             ? lines.IsLooseWordGapAt(order[letterIndex - 1], order[letterIndex])
-                               || lines.IsRightToLeftWordGap(view, letterIndex)
-                             : lines.IsInferredWordGapAt(order[letterIndex - 1], order[letterIndex])))
+                else if (lineChange || IsSpace(letterIndex))
                 {
                     sb.Append(' ');
                     characterToLetter.Add(letterIndex - 1);
@@ -124,7 +152,7 @@ internal sealed class PageSearchText
                 characterToLetter.Add(letterIndex);
         }
 
-        return new PageSearchText(sb.ToString(), characterToLetter.ToArray(), order as int[] ?? order.ToArray(), lines.StepsOf(order));
+        return new PageSearchText(sb.ToString(), characterToLetter.ToArray(), order, steps);
     }
 
     /// <summary>
@@ -196,6 +224,14 @@ internal sealed class PageSearchText
     {
         for (var place = _charToLetter[at] + 1; place <= _charToLetter[at + 1]; place++)
             if ((_steps[place] & LetterStep.OtherLine) != 0) return false;
+        return true;
+    }
+
+    /// <summary>Whether a word goes on from the character at <paramref name="at"/> to the one after it.</summary>
+    public bool IsInsideWord(int at)
+    {
+        for (var place = _charToLetter[at] + 1; place <= _charToLetter[at + 1]; place++)
+            if ((_steps[place] & LetterStep.WordStart) != 0) return false;
         return true;
     }
 

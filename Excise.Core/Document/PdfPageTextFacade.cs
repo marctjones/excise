@@ -215,20 +215,16 @@ public partial class PdfPage
     }
 
     /// <summary>
-    /// Page text and words for a caller that keeps its own compact copy and
-    /// must not leave this page's letters cached behind it — the App's
-    /// document text index, which visits every page (#1485).
+    /// The page's text, and the page as Find searches it, for a caller that keeps them for every page and must not
+    /// leave the page's letters cached behind it (#1485).
     /// </summary>
     /// <remarks>
-    /// Same bytes, same walker, same word builder and the same text as
-    /// <see cref="Text"/> and <see cref="GetWords"/>: when the page's letters
-    /// are already cached they are reused, otherwise the page is walked and the
-    /// letters are dropped after the words are built. Neither path touches the
-    /// document's most-recently-used order, so a background build does not
-    /// evict the pages a reader is working on. The text is cached (it is one
-    /// string); the letters and words are not.
+    /// Same bytes, same walker and the same text as <see cref="Text"/>: when the page's letters are already cached they
+    /// are reused, otherwise the page is walked and the letters are dropped. Neither path touches the document's
+    /// most-recently-used order, so a background build does not evict the pages a reader is working on. The text is
+    /// cached (it is one string); the letters are not.
     /// </remarks>
-    internal (string Text, IReadOnlyList<Excise.Core.Text.Word> Words, Excise.Core.Redaction.PageFind Find, int Generation) ExtractTextAndWordsWithoutRetainingLetters(
+    internal (string Text, Excise.Core.Redaction.PageFind Find, int Generation) ReadForFind(
         CancellationToken cancellationToken = default)
     {
         // Read BEFORE the letters, and returned: a rewrite that lands during
@@ -241,9 +237,6 @@ public partial class PdfPage
             Interlocked.Increment(ref _textWalkCount);
             letters = new Excise.Core.Text.TextExtractor(this).ExtractLetters(cancellationToken);
         }
-        var words = _cachedWords is { } cachedWords && ReferenceEquals(letters, _cachedLetters)
-            ? cachedWords
-            : Excise.Core.Text.TextExtractor.BuildWords(Excise.Core.Text.ActualTextReading.Read(letters));
 
         var text = _cachedText;
         if (text == null)
@@ -251,7 +244,7 @@ public partial class PdfPage
             text = BuildPageText(letters);
             StoreText(text, generation);
         }
-        return (text, words, new Excise.Core.Redaction.PageFind(letters), generation);
+        return (text, new Excise.Core.Redaction.PageFind(letters), generation);
     }
 
     /// <summary>

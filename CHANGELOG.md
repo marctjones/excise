@@ -9,6 +9,7 @@ semantic versioning.
 ### Changed
 
 - **Find shows exactly what redaction removes.** Both now search a page the same way. Find marks the letters it found, not the whole words around them. It no longer joins a phrase over two table cells, or from the foot of one column to the head of the next.
+- **Find, redaction, copying and word lists agree on where a word ends** when a page has no space there. The gap is measured against the size of the letters. Before, words set close together in a small font came out as one, so a search for whole words or by regular expression could miss them.
 
 ## [3.50.0] - 2026-12-29
 

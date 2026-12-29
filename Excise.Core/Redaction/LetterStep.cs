@@ -23,4 +23,7 @@ internal enum LetterStep : byte
 
     /// <summary>A match that runs over it needs another box from here (#1791).</summary>
     NewLine = 16,
+
+    /// <summary>A word can't go on into it from the letter before it (<see cref="Text.WordSpaces.WordStarts"/>).</summary>
+    WordStart = 32,
 }

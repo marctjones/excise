@@ -499,8 +499,8 @@ internal sealed class PageLines
     /// #2242: <see cref="TextSelectionEngine.IsLooseWordGap"/> between two same-line,
     /// non-blank view letters. pdfTeX's kerned word space falls under
     /// <see cref="IsInferredWordGapAt"/>'s bar, which also rises to half the
-    /// previous glyph's width after a capital. Only the term-with-a-space pass
-    /// (<see cref="MatchesOn"/>) reads it, so it can add a match and never take one.
+    /// previous glyph's width after a capital. Only the
+    /// text with the most spaces (<see cref="WordSpacing.Most"/>) reads it, so it can add a match and never take one.
     /// </summary>
     public bool IsLooseWordGapAt(int previous, int current)
     {
@@ -533,12 +533,14 @@ internal sealed class PageLines
     public LetterStep[] StepsOf(IReadOnlyList<int> order)
     {
         var steps = new LetterStep[order.Count];
+        var wordStarts = WordSpaces.WordStarts(order.Select(v => View[v]).ToList());
         Letter? ink = null;
         for (var p = 0; p < order.Count; p++)
         {
             var letter = View[order[p]];
             var blank = string.IsNullOrWhiteSpace(letter.Value);
             var step = blank ? LetterStep.Blank : LetterStep.None;
+            if (wordStarts[p]) step |= LetterStep.WordStart;
             if (p > 0)
             {
                 // Copies of one glyph lie on each other, so the last copy stands for all of them.

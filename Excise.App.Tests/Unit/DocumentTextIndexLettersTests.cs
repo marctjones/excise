@@ -12,20 +12,15 @@ using Xunit;
 namespace Excise.App.Tests.Unit;
 
 /// <summary>
-/// The document text index keeps compact words and no letters (#1485).
+/// The document text index keeps text and no letters (#1485).
 /// </summary>
 /// <remarks>
-/// <para>These are old-vs-new behaviour pins, not oracle claims. Search runs
-/// over each word's text and bounding box; the index used to hold
-/// <c>Word</c>s (and, through them and the page caches, every letter of the
-/// document) and now holds <see cref="IndexedWord"/>s. Whether that changed
-/// what a user gets is decided by comparing the index against a document
-/// whose pages were read the ordinary way, word for word and match for match,
-/// bitwise, over the extraction-parity corpus.</para>
+/// <para>These are old-vs-new behaviour pins, not oracle claims: the index is compared with a document whose
+/// pages were read the ordinary way, match for match, bitwise, over the extraction-parity corpus.</para>
 /// <para>Corpus: <c>test-pdfs/sample-pdfs</c> is checked in and always runs;
 /// <c>test-pdfs/smoke</c> is downloaded on demand and joins when present.</para>
 /// </remarks>
-public sealed class DocumentTextIndexCompactWordsTests : IDisposable
+public sealed class DocumentTextIndexLettersTests : IDisposable
 {
     private readonly List<string> _files = [];
 
@@ -41,7 +36,7 @@ public sealed class DocumentTextIndexCompactWordsTests : IDisposable
         await index.BuildAsync().WaitAsync(TimeSpan.FromSeconds(30));
 
         index.IsReady.Should().BeTrue();
-        Enumerable.Range(0, index.PageCount).Should().Contain(i => index.GetPageWords(i).Count > 0,
+        Enumerable.Range(0, index.PageCount).Should().Contain(i => index.GetPageText(i).Length > 0,
             "the fixture must have text, or retention cannot be observed");
         Enumerable.Range(1, document.PageCount).Should().NotContain(p => document.GetPage(p).HasCachedLetters,
             "building the index must not leave letters cached on the pages it walked");
@@ -86,7 +81,7 @@ public sealed class DocumentTextIndexCompactWordsTests : IDisposable
     }
 
     [Fact]
-    public async Task Index_OverTheParityCorpus_HoldsTheWordsAndTextOfAnOrdinaryRead_Bitwise()
+    public async Task Index_OverTheParityCorpus_HoldsTheTextOfAnOrdinaryRead()
     {
         var fixtures = ParityCorpus();
         fixtures.Should().NotBeEmpty("test-pdfs/sample-pdfs is checked in");
@@ -104,16 +99,6 @@ public sealed class DocumentTextIndexCompactWordsTests : IDisposable
             {
                 var page = ordinary.GetPage(i + 1);
                 index.GetPageText(i).Should().Be(page.Text, $"{name} page {i + 1} text");
-
-                var expected = page.GetWords();
-                var actual = index.GetPageWords(i);
-                actual.Count.Should().Be(expected.Count, $"{name} page {i + 1} word count");
-                for (int w = 0; w < expected.Count; w++)
-                {
-                    actual[w].Text.Should().Be(expected[w].Text, $"{name} page {i + 1} word {w}");
-                    Bits(actual[w].BoundingBox).Should().Be(Bits(expected[w].BoundingBox),
-                        $"{name} page {i + 1} word {w} ('{expected[w].Text}') box");
-                }
             }
         }
     }
@@ -153,7 +138,7 @@ public sealed class DocumentTextIndexCompactWordsTests : IDisposable
             {
                 var fromIndex = run(service, index).Where(m => comparable.Contains(m.PageIndex)).Select(Row).ToList();
                 var fromLive = run(service, live).Where(m => comparable.Contains(m.PageIndex)).Select(Row).ToList();
-                fromIndex.Should().Equal(fromLive, $"{name}: {label} — same words, same boxes bitwise, same order");
+                fromIndex.Should().Equal(fromLive, $"{name}: {label} — same boxes bitwise, same order");
                 compared += fromLive.Count;
             }
         }
@@ -174,9 +159,9 @@ public sealed class DocumentTextIndexCompactWordsTests : IDisposable
     {
         for (int i = 0; i < index.PageCount; i++)
         {
-            var word = index.GetPageWords(i).FirstOrDefault(w => w.Text.Length >= 4);
-            if (word.Text != null)
-                return word.Text;
+            var word = index.GetPageText(i).Split((char[]?)null).FirstOrDefault(w => w.Length >= 4 && w.All(char.IsLetter));
+            if (word != null)
+                return word;
         }
         return "the";
     }
@@ -184,10 +169,6 @@ public sealed class DocumentTextIndexCompactWordsTests : IDisposable
     private static string Row(SearchMatch m) =>
         $"{m.PageIndex}|{m.MatchedText}|{BitConverter.DoubleToInt64Bits(m.X):X}|{BitConverter.DoubleToInt64Bits(m.Y):X}|" +
         $"{BitConverter.DoubleToInt64Bits(m.Width):X}|{BitConverter.DoubleToInt64Bits(m.Height):X}|{m.Context}";
-
-    private static string Bits(PdfRectangle r) =>
-        $"{BitConverter.DoubleToInt64Bits(r.Left):X}/{BitConverter.DoubleToInt64Bits(r.Bottom):X}/" +
-        $"{BitConverter.DoubleToInt64Bits(r.Right):X}/{BitConverter.DoubleToInt64Bits(r.Top):X}";
 
     private static IReadOnlyList<string> ParityCorpus() =>
         new[] { "sample-pdfs", "smoke" }

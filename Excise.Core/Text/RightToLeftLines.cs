@@ -21,9 +21,6 @@ internal static class RightToLeftLines
 {
     private const double SameLinePoints = 5.0;
 
-    /// <summary>Letters farther apart than this fraction of the glyph size are drawn as separate parts.</summary>
-    private const double PartGapEm = 0.15;
-
     /// <summary>XeLaTeX maps a glyph its font lacks to this, which is not a character.</summary>
     private const string NoCharacter = "\uFFFF";
 
@@ -106,7 +103,7 @@ internal static class RightToLeftLines
         if (string.IsNullOrWhiteSpace(previous.Value) || string.IsNullOrWhiteSpace(letter.Value)) return false;
         var (a, b) = (Extent(previous), Extent(letter));
         var apart = Math.Max(a.Left, b.Left) - Math.Min(a.Right, b.Right);
-        return apart <= PartGapEm * Math.Max(previous.FontSize, letter.FontSize);
+        return apart <= LetterGeometry.WordGapEmFraction * Math.Max(LetterGeometry.DrawnEm(previous), LetterGeometry.DrawnEm(letter));
     }
 
     private static bool OnOneLine(Letter a, Letter b) =>
