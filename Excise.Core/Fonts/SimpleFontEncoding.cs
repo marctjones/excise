@@ -85,9 +85,6 @@ internal sealed class SimpleFontEncoding
     /// <summary>The glyph name of <paramref name="code"/>, or null when nothing names it (.notdef).</summary>
     public string? GlyphName(int code) => code is >= 0 and < 256 ? _names[code] : null;
 
-    /// <summary>The base encoding's name for <paramref name="code"/>, ignoring <c>/Differences</c>.</summary>
-    public string? BaseGlyphName(int code) => code is >= 0 and < 256 ? _baseNames[code] : null;
-
     /// <summary>True when <c>/Differences</c> names <paramref name="code"/>.</summary>
     public bool IsDifference(int code) => code is >= 0 and < 256 && _isDifference[code];
 

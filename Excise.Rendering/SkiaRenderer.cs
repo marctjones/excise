@@ -409,7 +409,6 @@ internal partial class RenderContext : IDisposable
     internal string? DrawFillPatternName => CurrentFillPatternName;
     internal string? DrawStrokePatternName => CurrentStrokePatternName;
     internal SKPathEffect? DrawDashEffect() => CreateDashEffect();
-    internal void DrawWithSoftMask(Action draw, SKPaint paint) => RenderWithCurrentSoftMask(draw, paint);
     // Form-XObject recursion guards. PDF allows Form XObjects to invoke
     // each other via the `Do` operator, and a malformed file can have
     // a cycle (form A → form B → form A). Without protection that

@@ -95,10 +95,6 @@ internal static partial class RawSampleImageDecoder
         return ImageLevelFormat.Rgba;
     }
 
-    /// <summary>The bytes one source row takes in <paramref name="request"/>'s sample array.</summary>
-    internal static long SourceRowBytes(RawSampleImageDecodeRequest request)
-        => SourceRowLayout.For(request.Width, request.ComponentsPerPixel, request.BitsPerComponent).RowBytes;
-
     /// <summary>
     /// Levels 1..<paramref name="level"/> of <paramref name="request"/>'s image, from
     /// its whole sample array. Null when the image keeps no levels or its samples are
@@ -788,16 +784,6 @@ internal sealed class ImageLevels
         {
             lock (_levels)
                 return _bytes;
-        }
-    }
-
-    /// <summary>The deepest level kept.</summary>
-    public int DeepestLevel
-    {
-        get
-        {
-            lock (_levels)
-                return _firstLevel + _levels.Count - 1;
         }
     }
 

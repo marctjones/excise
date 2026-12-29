@@ -513,12 +513,6 @@ internal sealed partial class ContentStreamWalker
     public ContentTransform Tm => new(_tm_a, _tm_b, _tm_c, _tm_d, _tm_e, _tm_f);
 
     /// <summary>
-    /// Translation of the text line matrix (§9.4.2). Its linear part always equals
-    /// <see cref="Tm"/>'s: only <c>Tm</c> sets it, and <c>Td</c>/<c>T*</c> move the origin.
-    /// </summary>
-    internal (double E, double F) TextLineOrigin => (_tlm_e, _tlm_f);
-
-    /// <summary>
     /// The §9.3 text state parameters (Table 103) as the walk leaves them: font size (Tf, or an
     /// ExtGState /Font), Tc, Tw, Tz, TL, Ts and Tr. The renderer draws with these (#2386 step 6),
     /// so q/Q, gs and nested frames restore them for drawing as they do for extraction.

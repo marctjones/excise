@@ -22,7 +22,9 @@ internal sealed class EditingStateIndicators : ViewModelBase
     private readonly DocumentStateManager _fileState;
     private readonly Func<bool> _isDocumentLoaded;
     private readonly ToastService _toasts;
+    /// <summary>The file the last save or redaction wrote, while it is the open document.</summary>
     private SavedOutputRecord? _lastOutput;
+    /// <summary>Why the last save failed, in plain words; null after a success.</summary>
     private string? _saveFailure;
     private string? _saveFailureDetails;
 
@@ -35,12 +37,6 @@ internal sealed class EditingStateIndicators : ViewModelBase
         _isDocumentLoaded = isDocumentLoaded;
         _toasts = toasts;
     }
-
-    /// <summary>The file the last save or redaction wrote, while it is the open document.</summary>
-    internal SavedOutputRecord? LastOutput => _lastOutput;
-
-    /// <summary>Why the last save failed, in plain words; null after a success.</summary>
-    internal string? SaveFailure => _saveFailure;
 
     public RedactionIndicatorState RedactionIndicator => EditingStateText.RedactionState(
         _redactions.PendingCount, _fileState.AppliedRedactionsCount, _lastOutput);
