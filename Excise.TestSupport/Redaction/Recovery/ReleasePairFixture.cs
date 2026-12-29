@@ -66,10 +66,12 @@ internal static partial class ReleasePairFixture
     /// </summary>
     /// <param name="turn">How far the paper lay turned on the glass, in degrees.</param>
     /// <param name="misreadFrom">The first misread word, so that two scans have different mistakes.</param>
+    /// <param name="stamp">A line at the foot of the page, as release offices add.</param>
     public static string Scan(
-        IReadOnlyList<string> lines, int release, double turn = 0, int misreadEvery = 0, int misreadFrom = 0)
+        IReadOnlyList<string> lines, int release, double turn = 0, int misreadEvery = 0, int misreadFrom = 0,
+        string? stamp = null)
     {
-        var words = Page(lines, release, HidingStyle.Hole).Split('\n').Where(line => line.Contains(" Tj", StringComparison.Ordinal)).ToList();
+        var words = Page(lines, release, HidingStyle.Hole, stamp).Split('\n').Where(line => line.Contains(" Tj", StringComparison.Ordinal)).ToList();
         var angle = turn * Math.PI / 180;
         var content = new StringBuilder();
         content.Append("q 612 0 0 792 0 0 cm BI /W 1 /H 1 /CS /G /BPC 8 ID \u00ff EI Q\n");
