@@ -305,35 +305,13 @@ internal static partial class XfaScripts
     /// <paramref name="typed"/> is the entry as the person typed it; null when nothing was typed.
     /// </summary>
     public static XfaEventRun RunEvent(XfaFormNode root, XfaLibraries libraries, XfaEventScript script, string? newText, string? oldText,
-        XfaBudget budget, string? typed = null, int? pages = null, Func<XElement, XfaFormNode>? newRow = null, XElement? data = null) =>
-        RunOnce(root, libraries, script, newText, oldText, budget, out _, out _, typed, pages, newRow, data);
-
-    /// <summary>
-    /// Ask a <c>validate</c> script whether the form's value is good. Whatever it writes is undone. A script
-    /// that gives no answer does not object. <paramref name="run"/> says why a script did not finish.
-    /// </summary>
-    public static bool RunCheck(XfaFormNode root, XfaLibraries libraries, XfaEventScript script, string? text, XfaBudget budget,
-        out XfaEventRun run)
+        XfaBudget budget, string? typed = null, int? pages = null, Func<XElement, XfaFormNode>? newRow = null, XElement? data = null)
     {
-        run = RunOnce(root, libraries, script, text, text, budget, out var answer, out var model);
-        model.AbortScript();
-        if (run.Failure != null || answer == null)
-            return true;
-        return script.Source.JavaScript
-            ? answer switch { bool b => b, double d => d != 0 && !double.IsNaN(d), string s => s.Length > 0, _ => true }
-            : FormCalcValue.IsTrue(answer);
-    }
-
-    private static XfaEventRun RunOnce(XfaFormNode root, XfaLibraries libraries, XfaEventScript script, string? newText, string? oldText,
-        XfaBudget budget, out object? answer, out ScriptModel model, string? typed = null, int? pages = null,
-        Func<XElement, XfaFormNode>? newRow = null, XElement? data = null)
-    {
-        object? result = null;
-        answer = null;
         using var counting = budget.Scripts.Count();
         var paths = XfaFormSom.Paths(root, budget);
-        var ev = new EventObject(newText ?? "", oldText ?? "");
-        var form = model = new ScriptModel(root, new XfaReport(), ev, dataRoot: data)
+        var isChange = script.Activity == "change";
+        var ev = new EventObject(newText ?? "", oldText ?? "") { IsChange = isChange, CanType = typed != null && isChange };
+        var model = new ScriptModel(root, new XfaReport(), ev, dataRoot: data)
         {
             Libraries = libraries,
             Questions = budget.Scripts.Questions,
@@ -342,49 +320,101 @@ internal static partial class XfaScripts
             CheckDeadline = () => CheckDeadline(budget),
             Clock = budget.Scripts,
         };
-        if (model.Nodes.FirstOrDefault(n => paths.GetValueOrDefault(n.Form!) == script.Path) is not { } node)
-            return XfaEventRun.Failed($"{script.Activity} on '{script.Path}': the object is no longer in the form.");
-        ev.Target = node;
-        ev.CanType = typed != null && script.Activity == "change";
-        ev.IsChange = script.Activity == "change";
-        // What the person sees of a chosen item is its text, not the value saved for it.
-        ev.ShownText = node.Form!.Kind == XfaNodeKind.Field
-            ? XfaValues.ChoiceItems(node.Form).Where(i => i.Save == ev.NewText).Select(i => i.Display).FirstOrDefault(ev.NewText)
-            : ev.NewText;
+        if (TargetOf(model, ev, script, paths) is not { } node)
+            return Gone(script);
 
-        var what = $"{script.Activity} on '{(node.Name.Length > 0 ? node.Name : script.Path)}'";
         XfaEventRun? run = null;
-        var failure = Attempt(form, budget, what, () =>
+        var failure = Attempt(model, budget, Name(script, node), () =>
         {
             string? left = null;
-            result = script.Source.JavaScript ? RunChange(out left) : Evaluate(form, node, script.Source, budget, ev);
-            run = Outcome(form, paths, budget) with { Left = left == typed ? null : left };
+            if (script.Source.JavaScript)
+                RunChange(out left);
+            else
+                Evaluate(model, node, script.Source, budget, ev);
+            run = Outcome(model, paths, budget) with { Left = left == typed ? null : left };
         });
-        answer = result;
         return failure == null ? run! : XfaEventRun.Failed(failure.Why);
 
         // Most scripts only want to know what the field holds now. One that asks for the letter typed is undone and run for each letter.
-        object? RunChange(out string? textLeft)
+        void RunChange(out string? textLeft)
         {
             textLeft = null;
             try
             {
-                return RunJavaScript(form, node, script.Source.Text, budget.Scripts);
+                RunJavaScript(model, node, script.Source.Text, budget.Scripts);
+                return;
             }
             catch (TypingWantedException)
             {
-                form.AbortScript();
-                form.BeginScript();
+                model.AbortScript();
+                model.BeginScript();
             }
             var typing = ev.Typing = new XfaTyping();
             textLeft = typing.Replay(ev.PrevText, typed!, () =>
             {
                 CheckDeadline(budget);
-                RunJavaScript(form, node, script.Source.Text, budget.Scripts);
+                RunJavaScript(model, node, script.Source.Text, budget.Scripts);
             });
-            return null;
         }
     }
+
+    /// <summary>
+    /// Ask a <c>validate</c> script whether the form's value is good. Whatever it writes is undone. A script
+    /// that gives no answer does not object. <paramref name="run"/> says why a script did not finish.
+    /// </summary>
+    public static bool RunCheck(XfaFormNode root, XfaLibraries libraries, XfaEventScript script, string? text, XfaBudget budget,
+        out XfaEventRun run)
+    {
+        using var counting = budget.Scripts.Count();
+        var paths = XfaFormSom.Paths(root, budget);
+        var ev = new EventObject(text ?? "", text ?? "");
+        var model = new ScriptModel(root, new XfaReport(), ev)
+        {
+            Libraries = libraries,
+            Questions = budget.Scripts.Questions,
+            CheckDeadline = () => CheckDeadline(budget),
+            Clock = budget.Scripts,
+        };
+        if (TargetOf(model, ev, script, paths) is not { } node)
+        {
+            run = Gone(script);
+            return true;
+        }
+
+        object? answer = null;
+        XfaEventRun? done = null;
+        var failure = Attempt(model, budget, Name(script, node), () =>
+        {
+            answer = Evaluate(model, node, script.Source, budget, ev);
+            done = Outcome(model, paths, budget);
+        });
+        model.AbortScript();
+        run = failure == null ? done! : XfaEventRun.Failed(failure.Why);
+        if (failure != null || answer == null)
+            return true;
+        return script.Source.JavaScript
+            ? answer switch { bool b => b, double d => d != 0 && !double.IsNaN(d), string s => s.Length > 0, _ => true }
+            : FormCalcValue.IsTrue(answer);
+    }
+
+    /// <summary>The object the script belongs to, which <paramref name="ev"/> then speaks of; null when the form no longer has it.</summary>
+    private static ScriptNode? TargetOf(ScriptModel model, EventObject ev, XfaEventScript script, IReadOnlyDictionary<XfaFormNode, string> paths)
+    {
+        if (model.Nodes.FirstOrDefault(n => paths.GetValueOrDefault(n.Form!) == script.Path) is not { } node)
+            return null;
+        ev.Target = node;
+        // What the person sees of a chosen item is its text, not the value saved for it.
+        if (node.Form!.Kind == XfaNodeKind.Field)
+            ev.ShownText = XfaValues.ChoiceItems(node.Form).Where(i => i.Save == ev.NewText).Select(i => i.Display).FirstOrDefault(ev.NewText);
+        return node;
+    }
+
+    private static XfaEventRun Gone(XfaEventScript script) =>
+        XfaEventRun.Failed($"{script.Activity} on '{script.Path}': the object is no longer in the form.");
+
+    /// <summary>What a failure calls the script.</summary>
+    private static string Name(XfaEventScript script, ScriptNode node) =>
+        $"{script.Activity} on '{(node.Name.Length > 0 ? node.Name : script.Path)}'";
 
     /// <summary>What the script that has just run did to the form, by path.</summary>
     /// <param name="paths">Where the form's parts were before it ran.</param>
@@ -811,13 +841,13 @@ internal static partial class XfaScripts
         public string ShownText { get; set; } = newText;
 
         /// <summary>It is a <c>change</c> event, which comes before the field is left.</summary>
-        public bool IsChange { get; set; }
+        public bool IsChange { get; init; }
 
         /// <summary>Another script started this one (<c>execEvent</c>), so nothing was entered.</summary>
         public bool IsStarted { get; init; }
 
         /// <summary>The entry was typed, so a script can ask for it letter by letter (#2878).</summary>
-        public bool CanType { get; set; }
+        public bool CanType { get; init; }
 
         /// <summary>The keystroke the script runs for; null while it runs for the whole entry.</summary>
         public XfaTyping? Typing { get; set; }
