@@ -26,6 +26,14 @@ internal readonly struct PageQuestion(JsonElement json)
     public bool Has(string name) =>
         json.ValueKind == JsonValueKind.Object && json.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null;
 
+    /// <summary>Whether it is there and true.</summary>
+    public bool IsTrue(string name) => Value(name) switch
+    {
+        null or { ValueKind: JsonValueKind.Null or JsonValueKind.False } => false,
+        { ValueKind: JsonValueKind.True } => true,
+        _ => throw Wrong(name),
+    };
+
     /// <summary>The things in a list.</summary>
     public List<JsonElement> List(string name) => Value(name) is { ValueKind: JsonValueKind.Array } value
         ? value.EnumerateArray().ToList()

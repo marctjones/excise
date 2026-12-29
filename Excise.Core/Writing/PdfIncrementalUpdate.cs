@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Excise.Core.Document;
+using Excise.Core.Encryption;
 using Excise.Core.Filters;
 using Excise.Core.Parsing;
 using Excise.Core.Primitives;
@@ -57,13 +58,16 @@ internal sealed class PdfIncrementalUpdate : IDisposable
     /// <summary>
     /// Open a file to add to. <paramref name="source"/> is closed with this, also when opening fails.
     /// </summary>
+    /// <param name="source">The file.</param>
+    /// <param name="allowRestricted">Also open a file that is encrypted but opens without a password. What is added
+    /// is encrypted with the file's own key.</param>
     /// <exception cref="CannotAppendException">The file cannot be added to; the message says why.</exception>
-    internal static PdfIncrementalUpdate Open(Stream source)
+    internal static PdfIncrementalUpdate Open(Stream source, bool allowRestricted = false)
     {
         var document = PdfDocument.Open(source, new PdfOpenOptions { AllowEncrypted = true, OwnsStream = true });
         try
         {
-            if (document.IsEncrypted)
+            if (document.IsEncrypted && !(allowRestricted && document.SecurityHandler != null))
                 throw new CannotAppendException(CannotAppendReason.Encrypted, Messages.TheFileIsPasswordProtected);
             if (document.WasRepairedToOpen || !StartsWithHeader(source))
                 throw new CannotAppendException(CannotAppendReason.Damaged, Messages.TheFileIsDamagedAndHad);
@@ -118,7 +122,7 @@ internal sealed class PdfIncrementalUpdate : IDisposable
         {
             var generation = Document.GenerationOf(number);
             offsets[number] = (destination.Position - start, generation);
-            WriteObject(destination, number, generation, Document.GetObject(number));
+            WriteObject(destination, number, generation, Document.GetObject(number), Document.SecurityHandler);
         }
 
         WriteSection(destination, destination.Position - start, offsets, TrailerEntries(), (_previousSection, _previousIsStream), _firstNewObject);
@@ -173,15 +177,23 @@ internal sealed class PdfIncrementalUpdate : IDisposable
         return numbers;
     }
 
-    internal static void WriteObject(Stream destination, int number, int generation, PdfObject obj)
+    /// <summary>Write one object, with the encryption it needs in the file.</summary>
+    /// <param name="encryption">The encryption of the file, or null for an object that stays readable.</param>
+    internal static void WriteObject(
+        Stream destination, int number, int generation, PdfObject obj, PdfStandardSecurityHandler? encryption = null)
     {
+        Func<byte[], byte[]>? encryptString =
+            encryption == null ? null : plaintext => encryption.EncryptString(number, generation, plaintext);
         Write(destination, $"{number} {generation} obj\n");
         var text = new StringBuilder();
         if (obj is PdfStream stream)
         {
             var data = stream.EncodedData;
+            // The XMP metadata can be left readable, and readers rely on it (§7.6.1).
+            if (encryption != null && (encryption.EncryptMetadata || stream.GetDirectNameOrNull("Type") != "Metadata"))
+                data = encryption.EncryptStream(number, generation, data);
             stream["Length"] = new PdfInteger(data.Length);
-            PdfObjectWriter.SerializeStreamDictionary(stream, text);
+            PdfObjectWriter.SerializeStreamDictionary(stream, text, encryptString);
             text.Append("\nstream\n");
             destination.Write(Encoding.Latin1.GetBytes(text.ToString()));
             destination.Write(data);
@@ -189,7 +201,7 @@ internal sealed class PdfIncrementalUpdate : IDisposable
         }
         else
         {
-            PdfObjectWriter.SerializeObject(obj, text);
+            PdfObjectWriter.SerializeObject(obj, text, encryptString);
             destination.Write(Encoding.Latin1.GetBytes(text.ToString()));
         }
         Write(destination, "\nendobj\n");

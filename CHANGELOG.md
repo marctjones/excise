@@ -6,6 +6,11 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **`excise-pages` marks up restricted PDFs.** A file that opens without a password but restricts its readers takes highlights and notes, and keeps its encryption, its restrictions and its owner's password. When it is signed, they are added to its end and the signatures stay valid, as in other signed files. `open` also says when comments, form filling and page changes are restricted.
+- **`excise-pages` saves a copy without restrictions**, as Document > Remove Restrictions does in the app. `open` says when it can.
+
 ### Fixed
 
 - **Saving a protected PDF keeps its owner's password.** When you opened the file with the password to open it, or without one, the password to change permissions stopped working in the saved copy. It now stays, in the app, on the command line and for programs that use the library. Files with 128-bit RC4 encryption become AES-128 for this, and AES-256 when both passwords are known or the same. Files with 40-bit RC4 keep it when they open without a password; when they ask for one, they get AES-256 and still lose the owner's password. Merging files works as before (#2967).

@@ -47,7 +47,8 @@ internal static class PageOpen
         var labels = Labels(program);
         program.File.Sizes = sizes;
         program.File.Labels = labels;
-        var canChange = CanChange(program);
+        var canChange = Can(program, "changes", file => file.CanChange);
+        var canUnrestrict = Can(program, "unrestrict", file => file.CanUnrestrict);
         return PageProgram.Ok(json =>
         {
             WritePages(json, sizes, labels);
@@ -60,6 +61,12 @@ internal static class PageOpen
                 json.WriteStringValue("copy");
             if (!allowed.Allows(DocumentAction.Print))
                 json.WriteStringValue("print");
+            if (!allowed.Allows(DocumentAction.Annotate))
+                json.WriteStringValue("annotate");
+            if (!allowed.Allows(DocumentAction.FillForms))
+                json.WriteStringValue("fill");
+            if (!allowed.Allows(DocumentAction.AssembleDocument))
+                json.WriteStringValue("arrange");
             json.WriteEndArray();
             json.WriteBoolean("turns", true);
             if (canChange)
@@ -69,6 +76,8 @@ internal static class PageOpen
                 json.WriteStringValue("note");
                 json.WriteEndArray();
             }
+            if (canUnrestrict)
+                json.WriteBoolean("unrestrict", true);
         });
     }
 
@@ -92,15 +101,15 @@ internal static class PageOpen
         json.WriteEndArray();
     }
 
-    private static bool CanChange(PageProgram program)
+    private static bool Can(PageProgram program, string what, Func<OpenedFile, bool> can)
     {
         try
         {
-            return program.File.CanChange;
+            return can(program.File);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            program.Log("changes", ex);
+            program.Log(what, ex);
             return false;
         }
     }

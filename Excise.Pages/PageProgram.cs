@@ -69,7 +69,7 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
                 "outline" => PageOutline.Answer(this),
                 "marks" => PageMarks.Answer(this, asked),
                 "change" => PageChange.Answer(this, asked),
-                "save" => PageSave.Answer(this),
+                "save" => PageSave.Answer(this, asked),
                 _ => Fail("unsupported"),
             };
         }
