@@ -24,7 +24,7 @@ public enum FillableCellKind
 /// <param name="Kind">Which widget to render.</param>
 /// <param name="Value">The field's default value (for checkboxes, a truthy string checks it).</param>
 /// <param name="Options">The dropdown options when <see cref="Kind"/> is <see cref="FillableCellKind.Choice"/>.</param>
-/// <param name="Tooltip">The field's accessible name (<c>/TU</c>); shown by AT and on hover.</param>
+/// <param name="Tooltip">The field's accessible name (<c>/TU</c>); shown by AT and on hover. Without one, the row label and column header name it.</param>
 public sealed record FillableTableCell(
     string FieldName,
     FillableCellKind Kind = FillableCellKind.Text,

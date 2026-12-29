@@ -905,7 +905,7 @@ public static class AcroFormAuthoring
     /// /T values joined by '.') of a field in the form. Reads names only, so a
     /// builder adding many fields does not re-parse the whole form per field.
     /// </summary>
-    private static bool FieldNameExists(PdfDocument document, string fullName)
+    internal static bool FieldNameExists(PdfDocument document, string fullName)
     {
         if (document.Catalog.GetOptional("AcroForm") is not { } formObj
             || document.Resolve(formObj) is not PdfDictionary form
