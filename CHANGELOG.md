@@ -16,6 +16,10 @@ semantic versioning.
 - **Excise says when an XPS document is digitally signed** (#2930), and that it didn't check the signature. Before, such a file opened without a word about it.
 - **Two more kinds of TIFF scans open** (#2965): those with CMYK JPEG inside, as print shops use, and those with old-style JPEG, which older scanning programs wrote. An old-style file that is too damaged to read is still refused with a message.
 
+### Fixed
+
+- **A damaged BMP picture no longer closes Excise.** A file whose header points far beyond its end stopped the whole program when it was opened, inserted, or shown in an XPS or OFD document or a form. It gets the usual message now, or is left out of the page.
+
 ## [3.49.0] - 2026-12-29
 
 ### Added

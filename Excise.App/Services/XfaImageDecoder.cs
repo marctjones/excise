@@ -24,7 +24,7 @@ internal sealed class XfaImageDecoder : IXfaImageDecoder
             if (!IsPngBmpOrGif(bytes))
                 return null;
             // SKBitmap.Decode(byte[]) throws on bytes no codec opens; SKCodec.Create returns null.
-            using var codec = SKCodec.Create(new MemoryStream(WithPixelOffset(bytes), writable: false));
+            using var codec = ImagePages.OpenCodec(WithPixelOffset(bytes));
             return codec == null ? null : (codec.Info.Width, codec.Info.Height);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -41,7 +41,7 @@ internal sealed class XfaImageDecoder : IXfaImageDecoder
                 return DecodeTiff(new TiffFile(bytes));
             if (!IsPngBmpOrGif(bytes))
                 return null;
-            using var codec = SKCodec.Create(new MemoryStream(WithPixelOffset(bytes), writable: false));
+            using var codec = ImagePages.OpenCodec(WithPixelOffset(bytes));
             if (codec == null)
                 return null;
             using var bitmap = SKBitmap.Decode(codec);
