@@ -44,7 +44,7 @@ internal sealed class OutlineJumpActions
         }
         _logger.LogInformation("JumpToOutline: '{Title}' → page {Page}",
             Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(node.Title), node.PageNumber);
-        _navigation.JumpTo(idx);
+        _navigation.JumpTo(idx, node.DestinationLeft, node.DestinationTop);
     }
 
     internal string CurrentPageText

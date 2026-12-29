@@ -55,6 +55,16 @@ public partial class PdfViewerControl
         ContinuousPart.RevealAreaContinuous(area, coveredTop);
 
     /// <summary>
+    /// Go to a place that a link or a bookmark names (<see cref="PdfLink.DestinationTop"/>,
+    /// <see cref="PdfOutlineItem.DestinationTop"/>): it comes to the top of the view, as far as the page scrolls.
+    /// </summary>
+    /// <param name="pageNumber">The 1-based page. Set <see cref="CurrentPage"/> to it first.</param>
+    /// <param name="left">The place in the page's own units; null when the file does not say.</param>
+    /// <param name="top">The place in the page's own units, counted up; null when the file does not say.</param>
+    public void GoToPlace(int pageNumber, double? left, double? top) =>
+        ContinuousPart.GoToPlace(pageNumber, left, top);
+
+    /// <summary>
     /// Clear the highlights of <see cref="AddSearchHighlight"/> and
     /// <see cref="SetCurrentPageSearchHighlights(IReadOnlyList{PdfPageRect}, PdfPageRect?)"/>.
     /// </summary>

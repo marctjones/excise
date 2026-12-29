@@ -122,11 +122,8 @@ internal sealed class ViewerTouch
         if (ViewerLinkPointer.FindLinkAt(links, x, y) is { } exact)
             return exact;
         var slack = TapSlack / (PdfViewerControl.PointsToDip * Math.Max(_viewer.ZoomLevel, PdfViewerControl.GestureMinimumZoom));
-        double Distance(PdfLink link)
-        {
-            var r = link.Rect;
-            return Math.Max(Math.Max(r.Left - x, x - r.Right), Math.Max(r.Bottom - y, y - r.Top));
-        }
+        double Distance(PdfLink link) =>
+            link.Boxes.Min(r => Math.Max(Math.Max(r.Left - x, x - r.Right), Math.Max(r.Bottom - y, y - r.Top)));
         return links.Where(l => Distance(l) <= slack).MinBy(Distance);
     }
 

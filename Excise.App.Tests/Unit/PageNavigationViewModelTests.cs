@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using AwesomeAssertions;
+using Excise.App.Models;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -62,6 +63,25 @@ public class PageNavigationViewModelTests
         nav.CurrentPageIndex.Should().Be(3);
         nav.GoToFirstPage();
         nav.CurrentPageIndex.Should().Be(0);
+    }
+
+    [Fact]
+    public void ALinkToAPlace_AsksForItOnceItsPageIsCurrent_AlsoOnTheSamePage()
+    {
+        var (nav, _, _) = Create(pages: 4);
+        var asked = new List<(PagePlace Place, int CurrentPage)>();
+        nav.PlaceRequested += (_, place) => asked.Add((place, nav.CurrentPage));
+
+        nav.FollowInternalLink(3, left: 72, top: 400);
+        nav.FollowInternalLink(3, top: 100);
+        nav.FollowInternalLink(2);
+        nav.FollowInternalLink(9, top: 100);
+
+        asked.Should().Equal((new PagePlace(3, 72, 400), 3), (new PagePlace(3, null, 100), 3));
+        nav.GoBackCommand.Execute().Subscribe();
+        nav.CurrentPage.Should().Be(3);
+        nav.GoBackCommand.Execute().Subscribe();
+        nav.CurrentPage.Should().Be(1, "a place on the same page is not another page to go back to");
     }
 
     [Fact]

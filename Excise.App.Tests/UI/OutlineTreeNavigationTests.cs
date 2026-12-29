@@ -16,6 +16,7 @@ using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Core.Document;
+using Excise.TestSupport;
 using Xunit;
 namespace Excise.App.Tests.UI;
 
@@ -86,6 +87,43 @@ public class OutlineTreeNavigationTests : IDisposable
         tree.Should().NotBeNull("OutlineTree must exist in MainWindow");
         tree!.ItemsSource.Should().Be(vm.OutlineNodes,
             "the TreeView's ItemsSource binding should resolve to OutlineNodes");
+    }
+
+    [FixedAvaloniaFact]
+    public async Task ABookmarkToAPlace_ShowsThatPlace_AndSoDoesALink()
+    {
+        var page = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 1584] >>";
+        Directory.CreateDirectory(_tempDir);
+        var path = Path.Combine(_tempDir, "places.pdf");
+        File.WriteAllBytes(path, RawPdf.FromObjects(
+        [
+            "<< /Type /Catalog /Pages 2 0 R /Outlines 5 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R 4 0 R 7 0 R] /Count 3 >>",
+            page, page,
+            "<< /Type /Outlines /First 6 0 R /Last 6 0 R /Count 1 >>",
+            "<< /Title (Halfway) /Parent 5 0 R /Dest [4 0 R /XYZ 0 1188 null] >>",
+            page,
+        ]));
+        var vm = MainWindowViewModelTestFactory.Create();
+        var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 500 });
+        await vm.LoadDocumentAsync(path);
+        await Task.Delay(100);
+        var view = window.FindControl<Excise.Avalonia.Controls.PdfViewerControl>("PdfViewerControl")!.ContinuousPart;
+        double FractionOfPage2()
+        {
+            var slot = view.ContinuousSlots![1];
+            return (view.ContinuousScrollViewer!.Offset.Y - slot.TopDip) / slot.DisplayHeight;
+        }
+
+        vm.SelectedOutlineNode = vm.OutlineNodes.Single();
+        await Task.Delay(200);
+        window.UpdateLayout();
+        FractionOfPage2().Should().BeApproximately(0.25, 0.01);
+
+        vm.Navigation.LinkClickedCommand.Execute(new Excise.Avalonia.Controls.LinkClickedEventArgs(2) { Top = 1425.6 }).Subscribe();
+        await Task.Delay(200);
+        window.UpdateLayout();
+        FractionOfPage2().Should().BeApproximately(0.1, 0.01);
     }
 
     [FixedAvaloniaFact]

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reactive;
 using System.Threading.Tasks;
+using Excise.App.Models;
 using Excise.App.Services.Host;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
@@ -53,7 +54,7 @@ internal sealed class PageNavigationViewModel : ViewModelBase
         GoForwardCommand = ReactiveCommand.Create(GoForward);
         CommitPageBoxCommand = ReactiveCommand.Create(CommitPageBox);
         RevertPageBoxCommand = ReactiveCommand.Create(RefreshPageBox);
-        LinkClickedCommand = ViewerEventCommand.Create<LinkClickedEventArgs>(e => FollowInternalLink(e.PageNumber));
+        LinkClickedCommand = ViewerEventCommand.Create<LinkClickedEventArgs>(e => FollowInternalLink(e.PageNumber, e.Left, e.Top));
     }
 
     /// <summary>The viewer's internal-link click, bound in MainWindow.axaml (#2431).</summary>
@@ -132,7 +133,8 @@ internal sealed class PageNavigationViewModel : ViewModelBase
     /// An internal link was clicked. <paramref name="pageNumber"/> is 1-based; a destination
     /// outside the document is ignored.
     /// </summary>
-    internal void FollowInternalLink(int pageNumber) => JumpTo(pageNumber - 1);
+    internal void FollowInternalLink(int pageNumber, double? left = null, double? top = null) =>
+        JumpTo(pageNumber - 1, left, top);
 
     // ── Back and forward (#2314) ──────────────────────────────────────────
 
@@ -165,11 +167,22 @@ internal sealed class PageNavigationViewModel : ViewModelBase
     /// page it leaves goes on the back list and the forward list is cleared, as in a browser.
     /// Paging and scrolling are not jumps. An index outside the document is ignored.
     /// </summary>
-    internal void JumpTo(int pageIndex)
+    /// <param name="left">With <paramref name="top"/>, a place on the page in its own units (#2781), or null.</param>
+    internal void JumpTo(int pageIndex, double? left = null, double? top = null)
     {
-        if (pageIndex < 0 || pageIndex >= TotalPages || pageIndex == CurrentPageIndex)
+        if (pageIndex < 0 || pageIndex >= TotalPages)
             return;
+        if (pageIndex != CurrentPageIndex)
+            LeaveFor(pageIndex);
+        if (left != null || top != null)
+            PlaceRequested?.Invoke(this, new PagePlace(pageIndex + 1, left, top));
+    }
 
+    /// <summary>The viewer should go to this place on the current page.</summary>
+    internal event EventHandler<PagePlace>? PlaceRequested;
+
+    private void LeaveFor(int pageIndex)
+    {
         _back.AddLast(CurrentPageIndex);
         if (_back.Count > MaxHistory)
             _back.RemoveFirst();
