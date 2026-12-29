@@ -1312,6 +1312,18 @@ Il file salvato conterrebbe ancora ciò che c'è sotto.</value>
   <data name="CleanedCopySaved2" xml:space="preserve">
     <value>Copia pulita salvata</value>
   </data>
+  <data name="CleaningMakesACopy" xml:space="preserve">
+    <value>Excise crea una copia senza le parti dannose o danneggiate che trova. Questo documento e il suo file non cambiano.</value>
+  </data>
+  <data name="CleaningRemovesAttachments" xml:space="preserve">
+    <value>Tutti gli allegati vengono rimossi, perché uno di essi potrebbe essere dannoso.</value>
+  </data>
+  <data name="CleaningRemovesScripts" xml:space="preserve">
+    <value>Tutti gli script vengono rimossi, quindi un modulo non calcola né controlla più ciò che scrivi.</value>
+  </data>
+  <data name="CleaningRemovesSignatures" xml:space="preserve">
+    <value>Le firme con certificato vengono omesse, perché non corrisponderebbero alla copia.</value>
+  </data>
   <data name="Clear" xml:space="preserve">
     <value>Cancella</value>
   </data>
@@ -5615,6 +5627,9 @@ La divisione lo sostituisce.</value>
   <data name="RemovingCoveredTextCanChangeHow" xml:space="preserve">
     <value>Rimuovere il testo coperto può cambiare l'aspetto della pagina. Contrassegnalo invece da oscurare.</value>
   </data>
+  <data name="RemovingHarmfulParts" xml:space="preserve">
+    <value>La rimozione delle parti dannose</value>
+  </data>
   <data name="RemovingHiddenContent" xml:space="preserve">
     <value>Rimozione del contenuto nascosto</value>
   </data>
@@ -5834,6 +5849,9 @@ La divisione lo sostituisce.</value>
   <data name="Save2" xml:space="preserve">
     <value>Salva…</value>
   </data>
+  <data name="SaveACleanedCopyQuestion" xml:space="preserve">
+    <value>Salvare una copia ripulita?</value>
+  </data>
   <data name="SaveACopy" xml:space="preserve">
     <value>Salva una copia…</value>
   </data>
@@ -5911,6 +5929,9 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="SaveCleanedCopy2" xml:space="preserve">
     <value>Salva copia pulita</value>
+  </data>
+  <data name="SaveCleanedCopyOfFile" xml:space="preserve">
+    <value>Salva copia ripulita…</value>
   </data>
   <data name="SaveCombinedPDF" xml:space="preserve">
     <value>Salva PDF combinato</value>
@@ -6896,6 +6917,9 @@ La divisione lo sostituisce.</value>
   <data name="TheCopyHasNoPasswordAndNoEncryption" xml:space="preserve">
     <value>La copia non ha password né crittografia: chiunque abbia il file può aprirla.</value>
   </data>
+  <data name="TheCopyHoldsWhatCouldBeRead" xml:space="preserve">
+    <value>La copia contiene ciò che Excise è riuscito a leggere del file danneggiato.</value>
+  </data>
   <data name="TheCopyIsDamaged" xml:space="preserve">
     <value>La copia è danneggiata.</value>
   </data>
@@ -6904,6 +6928,9 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="TheCopyMayBeInUse" xml:space="preserve">
     <value>La copia potrebbe essere in uso. Riprova.</value>
+  </data>
+  <data name="TheCopyMayStillBeHarmful" xml:space="preserve">
+    <value>Excise rimuove solo ciò che riconosce, quindi la copia potrebbe essere ancora dannosa.</value>
   </data>
   <data name="TheCopyWasNotSaved" xml:space="preserve">
     <value>La copia non è stata salvata</value>

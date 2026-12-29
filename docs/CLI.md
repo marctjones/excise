@@ -22,6 +22,7 @@ excise audit             <file>           [--json]
 excise unredact          <file>           [--mode certain|residue|both] [--dictionary w.txt] [--words-from <file|folder>]...
                                           [--guesses N] [--compare other.pdf] [--images] [--restore out.pdf [--restore-guesses]] [--json]
 excise scan              <file|folder>... [--json] [--password P] [--time-limit 60]
+excise clean             <input> <output> [--password P] [--json] [--ignore-permissions]
 excise demo
 ```
 
@@ -171,6 +172,35 @@ scripts to see what they do. A new kind of attack looks like an ordinary file.
 
 The app looks at every file it opens, after the first page is shown, and names suspicious findings in a banner. It leaves out
 what needs the whole file unpacked: huge data, repeating drawings and content in other files.
+
+### A copy without them (`excise clean`)
+
+```bash
+excise clean invoice.pdf invoice_cleaned.pdf
+```
+
+`clean` writes a copy without what `scan` finds suspicious or damaged, scans the copy, and lists what it removed and what is
+left. The original doesn't change. When nothing is found, no copy is written.
+
+The copy loses:
+
+- every action, link target and outside content that the scan calls suspicious. A link that started a program does nothing
+- all scripts, when anything in the file is suspicious. A form keeps what was filled in, but no longer calculates or checks
+- all attachments, when one is a program or hides its type
+- certificate signatures, because they would not match the copy
+- damaged data that can't be read, and pages that the file counts but doesn't have
+
+Web links, comments and other attachments stay, and a protected file gives a protected copy.
+
+| Exit | Meaning |
+|---|---|
+| 0 | Nothing was found, or the scan finds nothing more in the copy. **It does not mean that the copy is safe** |
+| 1 | No copy: the file doesn't open, none of its pages can be read, or its restrictions don't allow changes |
+| 3 | Something damaged is still in the copy, or something couldn't be removed |
+| 4 | Something suspicious is still in the copy |
+
+`clean` has the limits of `scan`: it doesn't look into pictures, fonts, attachments and nested PDFs, and removes only what it
+recognises. In the app it is the button **Save Cleaned Copy** in the banner.
 
 ## De-redaction audit (`excise unredact`)
 

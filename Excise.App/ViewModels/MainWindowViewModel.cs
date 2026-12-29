@@ -397,7 +397,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <summary>The helpers that work on the open document, the active tool and other owners, not on this view-model.</summary>
     private void ConstructDocumentAndToolOwners()
     {
-        RepairNotice = new RepairNoticeViewModel(_logger, Document, _documentService);
+        RepairNotice = new RepairNoticeViewModel(_logger, Document, _documentService,
+            new SafetyCopyActions(_logger, _documentService, OutgoingCopies, _filePicker, _dialogService, _toastService, this));
         FormScriptsNotice = new FormScriptsNoticeViewModel(_logger, Document, FormFields);
         FilePicker = new DocumentFilePicker(_filePicker);
         WriteBack = new WriteBackActions(_logger, Document, EditingState, _dialogService, _toastService);

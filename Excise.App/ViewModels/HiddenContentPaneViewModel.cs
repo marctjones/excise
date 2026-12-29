@@ -533,7 +533,7 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
         }
     }
 
-    private static string SuggestedName(string? path) =>
+    internal static string SuggestedName(string? path) =>
         (string.IsNullOrWhiteSpace(path) ? "document" : Path.GetFileNameWithoutExtension(path)) + "_cleaned.pdf";
 
     /// <summary>What was removed and what is still there. It never says that the file is clean: not everything can be checked.</summary>

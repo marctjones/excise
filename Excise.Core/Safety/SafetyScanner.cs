@@ -46,8 +46,6 @@ internal static class SafetyScanner
         {
             using var document = PdfDocument.Open(file, new PdfOpenOptions { UserPassword = password });
             cancellationToken.ThrowIfCancellationRequested();
-            foreach (var warning in document.LoadWarnings)
-                findings.Add(SafetyFindingKind.Repaired, warning);
             Check(document, findings, depth, cancellationToken);
             return new(findings.ToList());
         }
@@ -61,8 +59,11 @@ internal static class SafetyScanner
         }
     }
 
-    private static void Check(PdfDocument document, SafetyFindings findings, SafetyScanDepth depth, CancellationToken cancellationToken)
+    /// <summary>Checks a document that is open already.</summary>
+    internal static void Check(PdfDocument document, SafetyFindings findings, SafetyScanDepth depth, CancellationToken cancellationToken)
     {
+        foreach (var warning in document.LoadWarnings)
+            findings.Add(SafetyFindingKind.Repaired, warning);
         // Each part by itself: a damaged page tree must not hide an attached program.
         var attachments = new AttachmentCheck(document, findings);
         Part(attachments.OfDocument);

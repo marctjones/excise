@@ -516,6 +516,9 @@ internal partial class MainWindow : Window
     private void OnSignatureDetailsRequested(object? sender, EventArgs e) =>
         _signatureDetails.OnSignatureDetailsRequested(sender, e);
 
+    private void OnSaveCleanedCopyRequested(object? sender, EventArgs e) =>
+        _ = (DataContext as MainWindowViewModel)?.RepairNotice.SaveCleanedCopyAsync();
+
     private void OnStopXfaScripts(object? sender, EventArgs e) =>
         (DataContext as MainWindowViewModel)?.FormFields.XfaRuns.StopCommand.Execute().Subscribe();
 

@@ -969,6 +969,9 @@
   <data name="MarkAllForRedaction" xml:space="preserve">
     <value>Mark All for Redaction</value>
   </data>
+  <data name="NoPageToMakeACopyFrom" xml:space="preserve">
+    <value>None of its pages can be read, so there is nothing to make a copy from.</value>
+  </data>
   <data name="PartOfItsContentIsElsewhere" xml:space="preserve">
     <value>Part of its content is loaded from somewhere else: {0}</value>
   </data>

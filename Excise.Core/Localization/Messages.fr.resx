@@ -969,6 +969,9 @@
   <data name="MarkAllForRedaction" xml:space="preserve">
     <value>Tout marquer à caviarder</value>
   </data>
+  <data name="NoPageToMakeACopyFrom" xml:space="preserve">
+    <value>Aucune de ses pages n’est lisible, il n’y a donc rien dont faire une copie.</value>
+  </data>
   <data name="PartOfItsContentIsElsewhere" xml:space="preserve">
     <value>Une partie de son contenu est chargée depuis un autre emplacement : {0}</value>
   </data>

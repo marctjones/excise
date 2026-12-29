@@ -2549,7 +2549,9 @@
                                    IsOpen="{Binding RepairNotice.IsOpen, Mode=TwoWay}"
                                    Severity="Warning"
                                    Title="{Binding RepairNotice.Title}"
-                                   Message="{Binding RepairNotice.Message}"/>
+                                   Message="{Binding RepairNotice.Message}"
+                                   ActionLabel="{x:Static l:Strings.SaveCleanedCopyOfFile}"
+                                   ActionRequested="OnSaveCleanedCopyRequested"/>
 
                 <!-- Toast Notification InfoBar. Last, so a passing toast never moves the lasting
                      notices above it. -->
