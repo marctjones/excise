@@ -21,21 +21,9 @@ internal static class AnnotationCarrierScrubber
                 if (document.Resolve(annotObj) is not PdfDictionary annot) continue;
                 if (document.RedactionLedger.Kept?.Holds(annot) == true) continue;   // #2567
 
-                // /Contents is the comment text; /T is the author-supplied title;
-                // /RC is the RICH-TEXT variant of the comment (§12.7.3.4 / §12.5.6.2)
-                // — an XHTML string that RESTATES /Contents and is a separate carrier.
-                // #1185: a /Text sticky note kept "sticky note test1" in /RC after
-                // /Contents was scrubbed, an intra-annotation asymmetry exactly like
-                // the /A /URI one below. Excising the term from the raw string works
-                // whether the value is plain or XHTML markup.
-                // /Subj is the "subject" text string on markup annotations (Table 170,
-                // §12.5.6.2) — a separate free-text carrier from /Contents, not scrubbed
-                // by anything before this. /OverlayText is Redact-specific (Table 192,
-                // §12.5.6.23): the text a viewer draws over the redacted region when no
-                // /RO overlay form is present — the annotation's OWN stated replacement
-                // text, and until this fix nothing in the codebase read it at all.
                 var contentsCut = false;
-                foreach (var key in new[] { "Contents", "T", "Subj", "OverlayText" })
+                // Rich text is markup and may be a stream, so it is scrubbed on its own, below.
+                foreach (var key in AnnotationText.Keys.Where(key => key != AnnotationText.RichText))
                 {
                     var value = CarrierStringReader.ResolveStringOrNull(document, annot, key);
                     if (!scrub.TryApply(value, out var scrubbed)) continue;
@@ -48,7 +36,7 @@ internal static class AnnotationCarrierScrubber
                     contentsCut |= key == "Contents";
                     changed = true;
                 }
-                changed |= CarrierStringReader.DropRichText(document, annot, "RC", scrub, contentsCut);
+                changed |= CarrierStringReader.DropRichText(document, annot, AnnotationText.RichText, scrub, contentsCut);
 
                 changed |= RemoveMatchingPreviewCopy(document, annot, scrub);
 

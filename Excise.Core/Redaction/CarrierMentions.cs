@@ -16,8 +16,6 @@ namespace Excise.Core.Redaction;
 /// </summary>
 internal sealed record CarrierMentions(int Bookmarks, int Comments, int Properties)
 {
-    private static readonly string[] CommentKeys = ["Contents", "T", "Subj", "RC"];
-
     public static CarrierMentions Find(PdfDocument document, string term, RedactionOptions options)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -51,7 +49,7 @@ internal sealed record CarrierMentions(int Bookmarks, int Comments, int Properti
             annotation.GetNameOrNull("Subtype") is not ("Widget" or "Popup" or "Link")
             // A text box's drawn text is a match on the page.
             && !(annotation.GetNameOrNull("Subtype") == "FreeText" && annotation.GetOptional("AP") != null)
-            && CommentKeys.Any(key => holds(Text(document, annotation, key))));
+            && AnnotationText.Keys.Any(key => holds(Text(document, annotation, key))));
     }
 
     private static int CountProperties(PdfDocument document, Func<string?, bool> holds)

@@ -557,11 +557,6 @@ public static partial class CarrierTextRecovery
 
     // ── Annotations ───────────────────────────────────────────────────────
 
-    // /Contents is the note/markup text (§12.5.6); /RC its rich-text restatement
-    // (§12.5.6.2, #1185); /Subj the subject (#1427); /OverlayText what a /Redact
-    // annotation shows before it is applied (#1427).
-    private static readonly string[] AnnotationTextKeys = { "Contents", "RC", "Subj", "OverlayText" };
-
     private static void ScanAnnotations(PdfDocument doc, Collector c, InteractiveIndex index)
     {
         var dr = AcroFormDefaultResources(doc);
@@ -577,13 +572,13 @@ public static partial class CarrierTextRecovery
                 var subtype = annot.GetNameOrNull("Subtype");
                 var isWidget = subtype == "Widget";
                 var area = RectOf(doc, annot);
-                foreach (var key in AnnotationTextKeys)
-                    c.Text($"annotation /{key}", ReadText(doc, annot, key), i, objNum, subtype is null ? null : $"/{subtype}", area);
-
-                // /T is the FIELD NAME on a widget (noise), but the AUTHOR on a
-                // markup annotation (§12.5.6.2) — a person's name.
-                if (!isWidget && subtype is not ("Link" or "Popup"))
-                    c.Text("annotation /T (author)", ReadText(doc, annot, "T"), i, objNum, subtype is null ? null : $"/{subtype}", area);
+                foreach (var key in AnnotationText.KeysOf(annot))
+                {
+                    // A link has no author, and a popup's would repeat its comment's.
+                    if (key == AnnotationText.Author && subtype is ("Link" or "Popup")) continue;
+                    c.Text(key == AnnotationText.Author ? "annotation /T (author)" : $"annotation /{key}",
+                        ReadText(doc, annot, key), i, objNum, subtype is null ? null : $"/{subtype}", area);
+                }
 
                 if (index.AnnotationsWithAppearanceScanned.Add(annot))
                     ScanAppearance(doc, page, annot, dr, c, i, objNum, isWidget ? "widget" : "annotation", subtype);
