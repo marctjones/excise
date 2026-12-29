@@ -10,6 +10,7 @@ APP_ID="cl.skpt.excise"
 INSTALL_DIR="$HOME/.local/share/Excise.App"
 DESKTOP_FILE="$HOME/.local/share/applications/${APP_ID}.desktop"
 ICON_DIR="$HOME/.local/share/icons/hicolor/256x256/apps"
+MIME_DIR="$HOME/.local/share/mime"
 
 echo "=== Excise.App Desktop Installation ==="
 echo ""
@@ -80,13 +81,15 @@ Exec=$INSTALL_DIR/Excise.App %f
 Icon=$ICON_PATH
 Terminal=false
 Categories=Office;Viewer;Graphics;
-MimeType=application/pdf;application/pkcs7-mime;
+MimeType=application/pdf;application/pkcs7-mime;image/vnd.djvu;image/vnd.djvu+multipage;application/vnd.ms-xpsdocument;application/oxps;application/fdf;application/xfdf;
 Keywords=pdf;redact;redaction;edit;view;
 StartupNotify=true
 StartupWMClass=Excise.App
 EOF
 
 echo "Step 5: Updating desktop database..."
+install -D -m 0644 "$SCRIPT_DIR/packaging/deb/excise-mime.xml" "$MIME_DIR/packages/${APP_ID}.xml"
+update-mime-database "$MIME_DIR" 2>/dev/null || true
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
 echo ""

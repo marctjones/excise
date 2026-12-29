@@ -103,6 +103,36 @@ Root: HKCU; Subkey: "Software\Classes\excise.pdf"; ValueType: string; ValueName:
 Root: HKCU; Subkey: "Software\Classes\excise.pdf\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"; Tasks: associatepdf
 Root: HKCU; Subkey: "Software\Classes\excise.pdf\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: associatepdf
 
+; DjVu, XPS and FDF files. An OpenWithProgids entry only offers excise: it never takes a file type over from
+; the program the user or Windows chose for it.
+Root: HKCU; Subkey: "Software\Classes\excise.djvu"; ValueType: string; ValueName: ""; ValueData: "DjVu Document"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\excise.djvu\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
+Root: HKCU; Subkey: "Software\Classes\excise.djvu\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
+Root: HKCU; Subkey: "Software\Classes\.djvu\OpenWithProgids"; ValueType: string; ValueName: "excise.djvu"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}\Capabilities\FileAssociations"; ValueType: string; ValueName: ".djvu"; ValueData: "excise.djvu"
+Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".djvu"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\.djv\OpenWithProgids"; ValueType: string; ValueName: "excise.djvu"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}\Capabilities\FileAssociations"; ValueType: string; ValueName: ".djv"; ValueData: "excise.djvu"
+Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".djv"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\excise.xps"; ValueType: string; ValueName: ""; ValueData: "XPS Document"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\excise.xps\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
+Root: HKCU; Subkey: "Software\Classes\excise.xps\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
+Root: HKCU; Subkey: "Software\Classes\.xps\OpenWithProgids"; ValueType: string; ValueName: "excise.xps"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}\Capabilities\FileAssociations"; ValueType: string; ValueName: ".xps"; ValueData: "excise.xps"
+Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".xps"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\.oxps\OpenWithProgids"; ValueType: string; ValueName: "excise.xps"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}\Capabilities\FileAssociations"; ValueType: string; ValueName: ".oxps"; ValueData: "excise.xps"
+Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".oxps"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\excise.fdf"; ValueType: string; ValueName: ""; ValueData: "PDF Form Data or Comments"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\excise.fdf\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
+Root: HKCU; Subkey: "Software\Classes\excise.fdf\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
+Root: HKCU; Subkey: "Software\Classes\.fdf\OpenWithProgids"; ValueType: string; ValueName: "excise.fdf"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}\Capabilities\FileAssociations"; ValueType: string; ValueName: ".fdf"; ValueData: "excise.fdf"
+Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".fdf"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\.xfdf\OpenWithProgids"; ValueType: string; ValueName: "excise.fdf"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}\Capabilities\FileAssociations"; ValueType: string; ValueName: ".xfdf"; ValueData: "excise.fdf"
+Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".xfdf"; ValueData: ""
+
 ; Per-user PATH (only if user opted in via the task). System-wide PATH
 ; would require admin and registry HKLM, which we avoid to keep
 ; PrivilegesRequired=lowest.

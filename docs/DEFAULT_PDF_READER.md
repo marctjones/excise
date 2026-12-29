@@ -33,6 +33,9 @@ The Windows installer registers excise as a PDF-capable app in the per-user
 still require the user to choose the default handler: Settings → Apps →
 Default apps → choose defaults by file type → `.pdf` → **excise**.
 
+The installer also offers excise for `.djvu`, `.djv`, `.xps`, `.oxps`, `.fdf` and `.xfdf` files, without
+making it the default for them. The Linux packages do the same.
+
 The portable `.zip` does not write registry entries. For portable installs, use
 Explorer → right-click a PDF → **Open with** → **Choose another app** → browse to
 `Excise.App.exe`; selected PDFs are passed to excise and opened on launch.

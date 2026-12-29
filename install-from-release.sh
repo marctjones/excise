@@ -13,6 +13,7 @@ REPO_NAME="excise"
 INSTALL_DIR="$HOME/.local/share/Excise.App"
 DESKTOP_FILE="$HOME/.local/share/applications/${APP_ID}.desktop"
 ICON_DIR="$HOME/.local/share/icons/hicolor/256x256/apps"
+MIME_DIR="$HOME/.local/share/mime"
 VERSION="${1:-latest}"
 
 echo "=== Excise.App Installation from GitHub ==="
@@ -176,7 +177,7 @@ Exec=$INSTALL_DIR/Excise.App %f
 Icon=$ICON_PATH
 Terminal=false
 Categories=Office;Viewer;Graphics;
-MimeType=application/pdf;application/pkcs7-mime;
+MimeType=application/pdf;application/pkcs7-mime;image/vnd.djvu;image/vnd.djvu+multipage;application/vnd.ms-xpsdocument;application/oxps;application/fdf;application/xfdf;
 Keywords=pdf;redact;redaction;edit;view;
 StartupNotify=true
 StartupWMClass=Excise.App
@@ -187,6 +188,29 @@ echo "  Created: $DESKTOP_FILE"
 # Update desktop database
 echo ""
 echo "Step 6: Updating desktop database..."
+# The same as packaging/deb/excise-mime.xml, which the release archive doesn't hold.
+mkdir -p "$MIME_DIR/packages"
+cat > "$MIME_DIR/packages/${APP_ID}.xml" << 'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Names FDF and XFDF files, which shared-mime-info doesn't know, so that the desktop entry can list them. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/fdf">
+    <comment>PDF form data or comments</comment>
+    <alias type="application/vnd.fdf"/>
+    <magic priority="50">
+      <match type="string" offset="0" value="%FDF-"/>
+    </magic>
+    <glob pattern="*.fdf"/>
+  </mime-type>
+  <mime-type type="application/xfdf">
+    <comment>PDF form data or comments</comment>
+    <sub-class-of type="application/xml"/>
+    <alias type="application/vnd.adobe.xfdf"/>
+    <glob pattern="*.xfdf"/>
+  </mime-type>
+</mime-info>
+EOF
+update-mime-database "$MIME_DIR" 2>/dev/null || true
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
 # Cleanup
