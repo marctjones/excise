@@ -14,7 +14,7 @@ internal partial class RenderContext
     /// <summary>Which invocation reached <see cref="TryRenderDeviceCmykFormGroup"/>.</summary>
     private enum DeviceCmykGroupEntry
     {
-        /// <summary>A <c>/CS /DeviceCMYK</c> group with no soft mask — the pre-#1395 entry, behaviour unchanged.</summary>
+        /// <summary>A <c>/CS /DeviceCMYK</c> group with no soft mask.</summary>
         UnmaskedDeviceCmykGroup,
 
         /// <summary>A group invoked under a <c>/SMask</c> on a DeviceCMYK page (#1395).</summary>
@@ -302,7 +302,7 @@ internal partial class RenderContext
         _canvas.SaveLayer(bounds, paint);
         try
         {
-            DrawFormContent();
+            _pixels.DrawInLayer(DrawFormContent);
         }
         finally
         {
@@ -488,9 +488,7 @@ internal partial class RenderContext
     /// <c>/BM</c> as the CMYK blend against this context's backdrop.</para>
     ///
     /// <para>Every entry starts the child at Normal / alpha 1 / no mask
-    /// (§11.6.6). The two #1395 entries (<see cref="DeviceCmykGroupEntry.SoftMaskedGroup"/>,
-    /// <see cref="DeviceCmykGroupEntry.PlainGroup"/>) additionally clip the
-    /// group region to the device clip.</para>
+    /// (§11.6.6).</para>
     /// </summary>
     private bool TryRenderDeviceCmykFormGroup(
         Excise.Core.Primitives.PdfStream formStream,
@@ -500,7 +498,7 @@ internal partial class RenderContext
     {
         // Inside a contained Skia layer nothing may bypass the layer,
         // including a nested CMYK group (#1395).
-        if (group == null || !_pixels.WritesDirectly)
+        if (group == null || !_pixels.WritesDirectly || !_pixels.CanApplyClip)
             return false;
 
         // #1426: a degenerate/no-op form still gets a full group-bitmap
@@ -521,17 +519,10 @@ internal partial class RenderContext
             return false;
 
         var parentMatrix = _canvas.TotalMatrix;
-        var region = _pixels.PixelsAround(parentMatrix.MapRect(invocationBounds.Value));
+        // The child canvas does not inherit this canvas's clip and the composite writes pixels
+        // directly, so the group is cut to the clip here and to its shape by WithClipShape below.
+        var region = _pixels.WithinClip(_pixels.PixelsAround(parentMatrix.MapRect(invocationBounds.Value)));
         var isContained = entry != DeviceCmykGroupEntry.UnmaskedDeviceCmykGroup;
-        if (isContained)
-        {
-            // The child canvas does not inherit this canvas's clip and the
-            // composite writes pixels directly, so without this a group drawn
-            // inside `re W n` would composite outside it. The device clip
-            // bounds are the clip's bounding box: exact for the rectangular
-            // clips producers wrap groups in, conservative for path clips.
-            region = _pixels.WithinClip(region);
-        }
 
         if (PagePixels.HasNoPixels(region))
             return true;
@@ -551,6 +542,7 @@ internal partial class RenderContext
             return false;
         }
 
+        maskPlane = _pixels.WithClipShape(maskPlane, region);
         var isIsolated = IsIsolatedTransparencyGroup(group);
 
         // A non-isolated group composited with a non-Normal invocation /BM
@@ -756,33 +748,6 @@ internal partial class RenderContext
         if (formContent.Length == 0)
             return;
 
-        var savedCanvasCount = _canvas.SaveCount;
-        var savedStateStack = SnapshotGraphicsStateStack();
-        var savedStackFloor = EnterNestedStateStackFloor();
-        var savedState = _state.Clone();
-        var savedTextState = _textState.Clone();
-        // §8.10.1: a form XObject's execution is bracketed by an implicit
-        // q/Q, so the font it selects must not survive the `Do` — and the
-        // RESOLVED font is the font, not the name (#986). This site saved the
-        // name and size and not the resolved font, which is the incoherent
-        // middle: after a form set `/F2 24 Tf`, the page's next unstyled run
-        // reported F1@24 while drawing out of F2's typeface, widths and
-        // encoding. MEASURED at 72 dpi on a Helvetica page whose form selects
-        // Courier: excise drew the post-`Do` `(MMMM)` run 58 px wide where
-        // mutool, pdftocairo and Ghostscript all draw it 78 px wide.
-        var savedFont = _currentFont;
-        var savedInTextBlock = _inTextBlock;
-        var savedCurrentPath = _currentPath;
-        var savedPendingClipEvenOdd = _pendingClipEvenOdd;
-        var savedPendingTextClipPath = _pendingTextClipPath;
-        var savedMarkedContentFloor = _markedContentFloor;
-        _markedContentFloor = _optionalContentVisibilityStack.Count;
-
-        _currentPath = null;
-        _pendingClipEvenOdd = null;
-        _pendingTextClipPath = null;
-        _canvas.Save();
-
         // Push the form's own /Resources so font / XObject lookups inside
         // its content stream resolve against the form's resource dict
         // first (with fallback to outer scopes via the resources stack).
@@ -792,91 +757,55 @@ internal partial class RenderContext
         var formResources = formStream.GetOptional("Resources") is { } resObj
             ? _page.Document.Resolve(resObj) as Excise.Core.Primitives.PdfDictionary
             : null;
-        _resourcesStack.Push(formResources);
+        using var scope = new NestedContentScope(this, formResources);
 
-        try
+        // Apply the form's transformation matrix if present
+        var matrixArray = ResolveArray(formStream, "Matrix");
+        if (matrixArray != null && matrixArray.Count >= 6)
         {
-            // Apply the form's transformation matrix if present
-            var matrixArray = ResolveArray(formStream, "Matrix");
-            if (matrixArray != null && matrixArray.Count >= 6)
-            {
-                var matrix = GetMatrix(matrixArray);
-                _canvas.Concat(in matrix);
-            }
-
-            // §8.10.2: /BBox clips the form. A /BBox that bounds no area (too
-            // few entries, zero width or height) clips everything away, as
-            // mutool, pdftocairo and Ghostscript do (#2419).
-            var bboxArray = ResolveArray(formStream, "BBox");
-            if (bboxArray != null)
-            {
-                if (bboxArray.Count < 4)
-                    return;
-                var x0 = (float)ArrayNumberOrDefault(bboxArray, 0);
-                var y0 = (float)ArrayNumberOrDefault(bboxArray, 1);
-                var x1 = (float)ArrayNumberOrDefault(bboxArray, 2);
-                var y1 = (float)ArrayNumberOrDefault(bboxArray, 3);
-                var bounds = new SKRect(
-                    Math.Min(x0, x1),
-                    Math.Min(y0, y1),
-                    Math.Max(x0, x1),
-                    Math.Max(y0, y1));
-                if (bounds.Width <= 0 || bounds.Height <= 0)
-                    return;
-                _canvas.ClipRect(bounds, SKClipOperation.Intersect, _options.AntiAlias);
-            }
-
-            // Parse and render the form's content stream through the same
-            // typed operator path as normal page content. Resource resolution
-            // stays on the renderer's stack, so local form resources still
-            // override inherited page resources during execution. Inside page
-            // content the walker brackets the form as §8.10.1 says and owns its
-            // text layout (#2386 step 5), as it does for the page.
-            double[]? formMatrix = matrixArray is { Count: >= 6 }
-                ? [.. Enumerable.Range(0, 6).Select(i => ArrayNumberOrDefault(matrixArray, i, i is 0 or 3 ? 1 : 0))]
-                : null;
-            var entry = _walkedFormEntry;
-            _walkedFormEntry = WalkedFormEntry.Form;
-            ExecuteWalkedNested(formContent, walker => entry switch
-            {
-                WalkedFormEntry.TransparencyGroup => walker.EnterTransparencyGroup(formResources, formMatrix),
-                WalkedFormEntry.SoftMaskGroup => walker.EnterSoftMaskGroup(formResources, formMatrix),
-                _ => walker.EnterNested(formResources, formMatrix, fromIdentityCtm: false),
-            });
+            var matrix = GetMatrix(matrixArray);
+            _canvas.Concat(in matrix);
         }
-        finally
+
+        // §8.10.2: /BBox clips the form. A /BBox that bounds no area (too
+        // few entries, zero width or height) clips everything away, as
+        // mutool, pdftocairo and Ghostscript do (#2419).
+        var bboxArray = ResolveArray(formStream, "BBox");
+        if (bboxArray != null)
         {
-            UnwindMarkedContentTo(_markedContentFloor);
-            _markedContentFloor = savedMarkedContentFloor;
-            _currentPath?.Dispose();
-            _pendingTextClipPath?.Dispose();
-            RestoreGraphicsStateStack(savedStateStack);
-            _stateStackFloor = savedStackFloor;
-            _state = savedState;
-            _textState = savedTextState;
-            _currentFont = savedFont;
-            _inTextBlock = savedInTextBlock;
-            _currentPath = savedCurrentPath;
-            _pendingClipEvenOdd = savedPendingClipEvenOdd;
-            _pendingTextClipPath = savedPendingTextClipPath;
-            _resourcesStack.Pop();
-            _canvas.RestoreToCount(savedCanvasCount);
+            if (bboxArray.Count < 4)
+                return;
+            var x0 = (float)ArrayNumberOrDefault(bboxArray, 0);
+            var y0 = (float)ArrayNumberOrDefault(bboxArray, 1);
+            var x1 = (float)ArrayNumberOrDefault(bboxArray, 2);
+            var y1 = (float)ArrayNumberOrDefault(bboxArray, 3);
+            var bounds = new SKRect(
+                Math.Min(x0, x1),
+                Math.Min(y0, y1),
+                Math.Max(x0, x1),
+                Math.Max(y0, y1));
+            if (bounds.Width <= 0 || bounds.Height <= 0)
+                return;
+            _canvas.ClipRect(bounds, SKClipOperation.Intersect, _options.AntiAlias);
         }
-    }
 
-    private GraphicsState[] SnapshotGraphicsStateStack()
-    {
-        var snapshot = _stateStack.ToArray();
-        for (var i = 0; i < snapshot.Length; i++)
-            snapshot[i] = snapshot[i].Clone();
-        return snapshot;
-    }
-
-    private void RestoreGraphicsStateStack(GraphicsState[] snapshot)
-    {
-        _stateStack.Clear();
-        for (var i = snapshot.Length - 1; i >= 0; i--)
-            _stateStack.Push(snapshot[i]);
+        // Parse and render the form's content stream through the same
+        // typed operator path as normal page content. Resource resolution
+        // stays on the renderer's stack, so local form resources still
+        // override inherited page resources during execution. Inside page
+        // content the walker brackets the form as §8.10.1 says and owns its
+        // text layout (#2386 step 5), as it does for the page.
+        double[]? formMatrix = matrixArray is { Count: >= 6 }
+            ? [.. Enumerable.Range(0, 6).Select(i => ArrayNumberOrDefault(matrixArray, i, i is 0 or 3 ? 1 : 0))]
+            : null;
+        var entry = _walkedFormEntry;
+        _walkedFormEntry = WalkedFormEntry.Form;
+        ExecuteWalkedNested(formContent, walker => entry switch
+        {
+            WalkedFormEntry.TransparencyGroup => walker.EnterTransparencyGroup(formResources, formMatrix),
+            WalkedFormEntry.SoftMaskGroup => walker.EnterSoftMaskGroup(formResources, formMatrix),
+            _ => walker.EnterNested(formResources, formMatrix, fromIdentityCtm: false),
+        });
     }
 
     #endregion

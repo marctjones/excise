@@ -50,6 +50,7 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
 
     // Depth of Skia layers whose contents must NOT write around the layer (#1395).
     private int _containedDraws;
+    private int _openLayers;
 
     public PagePixels(
         PageCanvas canvas,
@@ -114,6 +115,50 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
             Math.Max(region.Top, clip.Top),
             Math.Min(region.Right, clip.Right),
             Math.Min(region.Bottom, clip.Bottom));
+    }
+
+    /// <summary>
+    /// Runs <paramref name="draw"/> inside a Skia layer that holds only what Skia itself draws: CMYK paint
+    /// still writes straight to the bitmap.
+    /// </summary>
+    public void DrawInLayer(Action draw)
+    {
+        _openLayers++;
+        try
+        {
+            draw();
+        }
+        finally
+        {
+            _openLayers--;
+        }
+    }
+
+    /// <summary>
+    /// False inside a layer with a clip that is no rectangle: reading its shape
+    /// (<see cref="PathCoverage.MultiplyByClip(SKBitmap, SKRectI, PageCanvas, SKBitmap)"/>) would paint the
+    /// layer white, so Skia has to do the drawing there.
+    /// </summary>
+    public bool CanApplyClip => _openLayers == 0 || _canvas.IsClipRect;
+
+    /// <summary>
+    /// A group's soft mask (one byte per pixel of the region, null for none) times the shape of the
+    /// canvas clip, which the group's own canvas does not have. Unchanged for a rectangular clip:
+    /// <see cref="WithinClip"/> has cut the region to it.
+    /// </summary>
+    public byte[]? WithClipShape(byte[]? maskPlane, SKRectI region)
+    {
+        if (_canvas.IsClipRect)
+            return maskPlane;
+
+        if (maskPlane == null)
+        {
+            maskPlane = new byte[region.Width * region.Height];
+            Array.Fill(maskPlane, (byte)255);
+        }
+
+        PathCoverage.MultiplyByClip(maskPlane, region, _canvas, _bitmap!);
+        return maskPlane;
     }
 
     public static bool HasNoPixels(SKRectI region) => region.Right <= region.Left || region.Bottom <= region.Top;
@@ -383,7 +428,7 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
     public bool TryPaintPath(
         SKPath path, DeviceCmykColor source, float alpha, SKBlendMode blendMode, StrokeSettings? stroke, bool overprints)
     {
-        if (!WritesDirectly || !CmykBlending.TryMap(blendMode, out var blend))
+        if (!WritesDirectly || !CanApplyClip || !CmykBlending.TryMap(blendMode, out var blend))
             return false;
 
         var matrix = _canvas.TotalMatrix;

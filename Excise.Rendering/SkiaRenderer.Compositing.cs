@@ -37,7 +37,7 @@ internal partial class RenderContext
 
     // While a stroke pattern paints, the fill slots hold the stroke's (RenderStrokePattern).
     private float CurrentFillAlpha => _walker is { } w
-        ? (float)(_strokePatternPaint != null ? w.StrokeAlpha : w.FillAlpha)
+        ? (float)(_paintsStrokePattern ? w.StrokeAlpha : w.FillAlpha)
         : 1;
 
     // Drawing that is not content (a synthesized appearance) has no walker: §8.4.1 initial values.
@@ -66,7 +66,7 @@ internal partial class RenderContext
 
     // A stroke pattern's mask is applied once, to the finished stroke (RenderStrokePattern).
     private Excise.Core.Primitives.PdfObject? CurrentSoftMask => _walker is { } w
-        ? (_strokePatternPaint != null ? null : w.SoftMask?.Mask)
+        ? (_paintsStrokePattern ? null : w.SoftMask?.Mask)
         : null;
 
     /// <summary>
@@ -75,7 +75,7 @@ internal partial class RenderContext
     /// </summary>
     private (SKMatrix DeviceMatrix, SKMatrix? UserTransform)? CurrentSoftMaskSpace()
     {
-        return _walker is { } w && _strokePatternPaint == null
+        return _walker is { } w && !_paintsStrokePattern
             && w.SoftMask is { Derived: SoftMaskCapture capture } mask && ReferenceEquals(capture.Owner, this)
             ? (capture.DeviceMatrix, ToSkMatrix(mask.Ctm))
             : null;

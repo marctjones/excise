@@ -179,7 +179,7 @@ partial class ContentStreamWalker
         var glyph = new WalkedGlyph(
             charCode, cid, byteLength, unicode,
             x, y, cell, glyphWidth,
-            _fontSize, _fontName,
+            _fontSize, _fontName ?? "",
             displacementThousandths, spacing, _isVerticalWriting, _isCidFont,
             operandByteOffset, tjElementIndex, _textRenderMode, baselineAngle,
             charSpacingAlongAdvance);
@@ -396,7 +396,7 @@ partial class ContentStreamWalker
     private void LoadFont()
     {
         if (_page == null) return;
-        SelectFont(ResolveFont(_fontName));
+        SelectFont(ResolveFont(_fontName ?? ""));
     }
 
     /// <summary>
@@ -824,7 +824,7 @@ partial class ContentStreamWalker
         get
         {
             if (_is2ByteFont) return true;
-            if (_currentFont == null) return Fonts.SimpleFontWidths.HasStandardMetrics(_fontName);
+            if (_currentFont == null) return Fonts.SimpleFontWidths.HasStandardMetrics(_fontName ?? "");
             if (_currentFont.GetOptional("Widths") is not null and not PdfNull) return true;
             var descriptor = _page != null
                 ? _currentFont.ResolveDictionary(_page.Document, "FontDescriptor")
@@ -958,8 +958,8 @@ partial class ContentStreamWalker
         // #2435: a Tf name in no /Resources (form-field appearances with an empty
         // /Resources often say /Helvetica 12 Tf). The renderer draws the named
         // standard-14 face for such a name, so price it by that face's metrics.
-        if (Fonts.SimpleFontWidths.HasStandardMetrics(_fontName))
-            return Fonts.SimpleFontWidths.WithoutWidthsArray(_fontName, 0, null, charCode);
+        if (Fonts.SimpleFontWidths.HasStandardMetrics(_fontName ?? ""))
+            return Fonts.SimpleFontWidths.WithoutWidthsArray(_fontName ?? "", 0, null, charCode);
 
         return 600; // Default width
     }

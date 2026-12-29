@@ -185,8 +185,7 @@ internal partial class RenderContext
             // the paint on both sides. mutool, pdftocairo and Ghostscript all give the group
             // the text state in force at the gs; pdftocairo and Ghostscript ignore text
             // parameters set between the gs and the paint, mutool applies them (#2432).
-            child.RestoreTextParameters(CaptureTextParameters());
-            child._walker = _walker;
+            child.ContinueWalkOf(this);
             // §11.6.5.2: the caller's compositing parameters are not part of producing the
             // mask (#1393); the walker's EnterSoftMaskGroup starts the group without them.
 

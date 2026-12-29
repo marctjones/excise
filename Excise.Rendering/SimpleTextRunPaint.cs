@@ -6,8 +6,7 @@ namespace Excise.Rendering;
 
 /// <summary>
 /// Paint of one simple-font text run: PDF-/Widths glyphs, glyph-id blobs,
-/// and the Unicode fallback. Setup of the canvas and the pen advance stay
-/// on <see cref="TextRunPaint"/>.
+/// and the Unicode fallback. Setup of the canvas stays on <see cref="TextRunPaint"/>.
 /// </summary>
 internal static class SimpleTextRunPaint
 {
@@ -178,8 +177,7 @@ internal static class SimpleTextRunPaint
         var clipText = run.Clips;
         var fillWithPattern = fillText && ctx.DrawFillPatternName != null;
 
-        var positions = ctx.BuildSimpleGlyphPositions(sourceBytes!, gids.Length, currentFont,
-            new RenderContext.SimpleTextLayoutFrame(run.EffectiveSize, run.SizeSign, run.XYRatio));
+        var positions = TextRunLayout.BuildSimpleGlyphPositions(ctx, sourceBytes!, gids.Length, currentFont, run);
         using var blob = positions != null
             ? RenderContext.BuildPositionedGlyphBlob(gids, positions, font)
             : RenderContext.BuildGlyphBlob(gids, font);

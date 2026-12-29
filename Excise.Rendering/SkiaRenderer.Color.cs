@@ -25,21 +25,25 @@ internal partial class RenderContext
         new(SKColors.Black, new DeviceCmykColor(0, 0, 0, 1), null, null, default);
 
     // While a stroke pattern paints, the fill slots hold the stroke's colour (RenderStrokePattern);
-    // _strokePatternPaint marks it until the cell it paints is entered.
+    // _paintsStrokePattern marks it until the cell it paints is entered.
     private DerivedColor? WalkedFill => _walker is { } w
-        ? Derive(_strokePatternPaint != null ? w.StrokeColor : w.FillColor)
+        ? Derive(_paintsStrokePattern ? w.StrokeColor : w.FillColor)
         : null;
 
     private DerivedColor? WalkedStroke => _walker is { } w ? Derive(w.StrokeColor) : null;
 
-    private DerivedColor CurrentFill => WalkedFill ?? _appearanceColors?.Fill ?? InitialColor;
-    private DerivedColor CurrentStroke => WalkedStroke ?? _appearanceColors?.Stroke ?? InitialColor;
+    private DerivedColor CurrentFill => WalkedFill ?? _appearance?.Fill ?? InitialColor;
+    private DerivedColor CurrentStroke => WalkedStroke ?? _appearance?.Stroke ?? InitialColor;
 
-    /// <summary>The colours a <c>/DA</c> string set, for drawing a synthesized appearance in them.</summary>
-    private sealed record AppearanceColors(DerivedColor Fill, DerivedColor Stroke);
+    /// <summary>The state a <c>/DA</c> string set, for drawing a synthesized appearance in it.</summary>
+    private sealed record AppearanceState(
+        DerivedColor Fill,
+        DerivedColor Stroke,
+        ContentStreamWalker.TextParameterValues Text,
+        Fonts.ResolvedRenderFont? Font);
 
     // Set while excise draws a synthesized field value, which is not content and has no walker.
-    private AppearanceColors? _appearanceColors;
+    private AppearanceState? _appearance;
     private SKColor CurrentFillColor => CurrentFill.Color;
     private SKColor CurrentStrokeColor => CurrentStroke.Color;
     private DeviceCmykColor? CurrentFillDeviceCmyk => CurrentFill.Cmyk;
@@ -50,7 +54,7 @@ internal partial class RenderContext
     private ColorOperandSource? CurrentStrokeColorSource => CurrentStroke.Source;
 
     private string CurrentFillColorSpace => _walker is { } w
-        ? (_strokePatternPaint != null ? w.StrokeColor : w.FillColor).Space
+        ? (_paintsStrokePattern ? w.StrokeColor : w.FillColor).Space
         : ColorSetting.Initial.Space;
 
     private string CurrentStrokeColorSpace => _walker?.StrokeColor.Space ?? ColorSetting.Initial.Space;

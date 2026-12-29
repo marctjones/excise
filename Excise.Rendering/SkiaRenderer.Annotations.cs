@@ -193,17 +193,9 @@ internal partial class RenderContext : IAnnotationText
             // do not. It is invoked at Normal, alpha 1, no mask: a supplied
             // appearance carries its own transparency and /CA is not applied to
             // it (#2218).
-            var savedState = _state;
-            try
-            {
-                // The appearance is walked content, as a form in the page is: the walker
-                // owns its text layout and brackets it with EnterNested (§8.10.1).
-                WithAnnotationWalker(() => RenderFormXObjectAtInvocation(request.Appearance));
-            }
-            finally
-            {
-                _state = savedState;
-            }
+            // The appearance is walked content, as a form in the page is: the walker
+            // owns its text layout and brackets it with EnterNested (§8.10.1).
+            WithAnnotationWalker(() => RenderFormXObjectAtInvocation(request.Appearance));
         }
         catch (OperationCanceledException)
         {
@@ -249,53 +241,42 @@ internal partial class RenderContext : IAnnotationText
         try
         {
             _canvas.ClipRect(rect, SKClipOperation.Intersect, _options.AntiAlias);
-            var savedTextState = _textState.Clone();
-            var savedFont = _currentFont;
-            try
+            // The options are drawn in the /DA colour, as mutool, Poppler and Ghostscript do.
+            var appearance = ExecuteDefaultAppearanceString(da, AcroFormDefaults.Resources);
+            var textColor = appearance.Fill.Color;
+            var typeface = appearance.Font?.Typeface;
+            if (typeface == null)
+                return;
+
+            float statedSize = Math.Abs((float)appearance.Text.FontSize);
+            float fontSize = statedSize > 0.001f ? statedSize : 12f;
+            float lineHeight = fontSize * 1.2f;
+            using var font = new SKFont(typeface, fontSize) { Subpixel = true };
+            using var paint = new SKPaint { IsAntialias = _options.AntiAlias };
+
+            // rect.Bottom is the visual top in this Y-up space.
+            float rowTop = rect.Bottom;
+            for (int i = rows.First; i < options.Count && rowTop > rect.Top; i++)
             {
-                _textState = new TextState();
-                // The options are drawn in the /DA colour, as mutool, Poppler and Ghostscript do.
-                var textColor = ExecuteDefaultAppearanceString(da, AcroFormDefaults.Resources).Fill.Color;
-                if (_currentFont?.Typeface == null)
-                    _currentFont = ResolveRenderFont("Helvetica", null);
-                var typeface = _currentFont?.Typeface;
-                if (typeface == null)
-                    return;
-
-                float fontSize = Math.Abs(DrawingFontSize) > 0.001f ? Math.Abs(DrawingFontSize) : 12f;
-                float lineHeight = fontSize * 1.2f;
-                using var font = new SKFont(typeface, fontSize) { Subpixel = true };
-                using var paint = new SKPaint { IsAntialias = _options.AntiAlias };
-
-                // rect.Bottom is the visual top in this Y-up space.
-                float rowTop = rect.Bottom;
-                for (int i = rows.First; i < options.Count && rowTop > rect.Top; i++)
+                float rowBottom = Math.Max(rect.Top, rowTop - lineHeight);
+                bool on = rows.Selected.Contains(i);
+                if (on)
                 {
-                    float rowBottom = Math.Max(rect.Top, rowTop - lineHeight);
-                    bool on = rows.Selected.Contains(i);
-                    if (on)
-                    {
-                        paint.Style = SKPaintStyle.Fill;
-                        paint.Color = SKColors.Black;
-                        _canvas.DrawRect(new SKRect(rect.Left, rowBottom, rect.Right, rowTop), paint);
-                    }
-
                     paint.Style = SKPaintStyle.Fill;
-                    paint.Color = on ? SKColors.White : textColor;
-                    float baseline = rowTop - fontSize;
-                    _canvas.Save();
-                    _canvas.Translate(rect.Left + 2f, baseline);
-                    _canvas.Scale(1f, -1f);
-                    if (!_options.OmitText)
-                        _canvas.DrawText(options[i], 0, 0, font, paint);
-                    _canvas.Restore();
-                    rowTop = rowBottom;
+                    paint.Color = SKColors.Black;
+                    _canvas.DrawRect(new SKRect(rect.Left, rowBottom, rect.Right, rowTop), paint);
                 }
-            }
-            finally
-            {
-                _textState = savedTextState;
-                _currentFont = savedFont;
+
+                paint.Style = SKPaintStyle.Fill;
+                paint.Color = on ? SKColors.White : textColor;
+                float baseline = rowTop - fontSize;
+                _canvas.Save();
+                _canvas.Translate(rect.Left + 2f, baseline);
+                _canvas.Scale(1f, -1f);
+                if (!_options.OmitText)
+                    _canvas.DrawText(options[i], 0, 0, font, paint);
+                _canvas.Restore();
+                rowTop = rowBottom;
             }
         }
         finally
@@ -353,21 +334,16 @@ internal partial class RenderContext : IAnnotationText
         var da = annot.RawDictionary.GetStringOrNull("DA") ?? "";
         _resourcesStack.Push(AcroFormDefaults.Resources);
         _canvas.Save();
-        var savedTextState = _textState.Clone();
-        var savedFont = _currentFont;
         try
         {
             _canvas.ClipRect(rect, SKClipOperation.Intersect, _options.AntiAlias);
 
-            _textState = new TextState();
-            var daColors = ExecuteDefaultAppearanceString(da, AcroFormDefaults.Resources);
-            if (_currentFont?.Typeface == null)
-                _currentFont = ResolveRenderFont("Helvetica", null);
-            var primary = _currentFont?.Typeface;
+            var appearance = ExecuteDefaultAppearanceString(da, AcroFormDefaults.Resources);
+            var primary = appearance.Font?.Typeface;
             if (primary == null)
                 return;
 
-            float statedSize = DrawingFontSize;
+            float statedSize = (float)appearance.Text.FontSize;
             if (statedSize < 0f)
             {
                 AddDiagnostic("FreeText /Contents not drawn: a negative /DA font size is not " +
@@ -376,7 +352,7 @@ internal partial class RenderContext : IAnnotationText
             }
 
             float fontSize = statedSize > 0.001f ? statedSize : ComplexScriptAutoSize;
-            var mode = DrawingRenderMode;
+            var mode = appearance.Text.RenderMode;
             bool fill = TextRenderModeFills(mode);
             bool stroke = TextRenderModeStrokes(mode);
             if (!fill && !stroke)
@@ -412,8 +388,8 @@ internal partial class RenderContext : IAnnotationText
                 return;
             }
 
-            using var fillPaint = fill ? CreateTextPaint(SKPaintStyle.Fill, daColors.Fill.Color, 1f) : null;
-            using var strokePaint = stroke ? CreateTextPaint(SKPaintStyle.Stroke, daColors.Stroke.Color, 1f) : null;
+            using var fillPaint = fill ? CreateTextPaint(SKPaintStyle.Fill, appearance.Fill.Color, 1f) : null;
+            using var strokePaint = stroke ? CreateTextPaint(SKPaintStyle.Stroke, appearance.Stroke.Color, 1f) : null;
 
             int q = annot.RawDictionary.GetInt("Q", 0);
             float baseline = BaselineForTopAlignedLineBox(rect, primary, fontSize, pad);
@@ -450,8 +426,6 @@ internal partial class RenderContext : IAnnotationText
         }
         finally
         {
-            _textState = savedTextState;
-            _currentFont = savedFont;
             _canvas.Restore();
             _resourcesStack.Pop();
         }
@@ -521,15 +495,17 @@ internal partial class RenderContext : IAnnotationText
     /// nested frame of the annotation walker, with <paramref name="resources"/> (the form's
     /// /DR) in scope for its <c>Tf</c> and colour space names.
     /// </summary>
-    /// <returns>The colours the string set, read before its frame exits.</returns>
-    private AppearanceColors ExecuteDefaultAppearanceString(string da, PdfDictionary? resources)
+    /// <returns>The state the string set, read before its frame exits.</returns>
+    private AppearanceState ExecuteDefaultAppearanceString(string da, PdfDictionary? resources)
     {
-        var colors = new AppearanceColors(InitialColor, InitialColor);
+        AppearanceState? state = null;
         WithAnnotationWalker(() => ExecuteWalkedNested(
             Encoding.Latin1.GetBytes(da),
             walker => walker.EnterNested(resources, matrix: null, fromIdentityCtm: false),
-            beforeExit: () => colors = new AppearanceColors(CurrentFill, CurrentStroke)));
-        return colors;
+            beforeExit: () => state = new AppearanceState(CurrentFill, CurrentStroke, DrawnText, CurrentFont)));
+        var set = state!;
+        // A string without a usable font is drawn in Helvetica, never in a font of the page.
+        return set.Font?.Typeface != null ? set : set with { Font = ResolveKeptRenderFont("Helvetica", null) };
     }
 
     /// <summary>
@@ -560,19 +536,13 @@ internal partial class RenderContext : IAnnotationText
     /// </summary>
     private SKColor? DefaultAppearanceColor(string da)
     {
-        var savedTextState = _textState.Clone();
         try
         {
-            _textState = new TextState();
             return ExecuteDefaultAppearanceString(da, resources: null).Fill.Color;
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return null;   // Malformed /DA: fall back to black, never throw.
-        }
-        finally
-        {
-            _textState = savedTextState;
         }
     }
 
@@ -648,19 +618,12 @@ internal partial class RenderContext : IAnnotationText
             // below would paint a mirrored string clean across the page, which
             // is the one output nobody produces.
             _canvas.ClipRect(rect, SKClipOperation.Intersect, _options.AntiAlias);
-            // Save and reset the text state so /DA's Tf / g / rg etc.
-            // don't leak back into the page-level text state we've been
-            // accumulating.
-            var savedTextState = _textState.Clone();
-            var savedAppearanceColors = _appearanceColors;
-            var savedFont = _currentFont;
+            var savedAppearance = _appearance;
             try
             {
-                _textState = new TextState();
-
-                // Run /DA — sets _textState.FontName/FontSize, fill colour, etc.
-                // The value is drawn in the /DA colours; it is not content, so it has no walker.
-                _appearanceColors = ExecuteDefaultAppearanceString(da!, acroFormDefaults.Resources);
+                // Run /DA, which sets the font, its size, the fill colour, etc. The value is
+                // drawn in that state; it is not content, so it has no walker.
+                _appearance = ExecuteDefaultAppearanceString(da!, acroFormDefaults.Resources);
 
                 // ZERO means auto-size (§12.7.4.3). NEGATIVE does not — it is a
                 // real size that mirrors the glyphs through the text-space
@@ -680,24 +643,17 @@ internal partial class RenderContext : IAnnotationText
                 // because auto-size is a fit against this typeface's own
                 // metrics and this string's own advance.
                 //
-                // A malformed/empty /DA (no Tf) leaves _currentFont exactly
-                // as it was before this method ran — possibly null (first
-                // text ever on the page). Resolve a plain Helvetica fallback
-                // the same way any other font resolves, rather than patching
-                // a single field on an immutable ResolvedRenderFont. Note that
-                // no Tf at all leaves DrawingFontSize at its default 12,
+                // A malformed or empty /DA (no Tf) is drawn in Helvetica. Note
+                // that no Tf at all leaves DrawingFontSize at its default 12,
                 // NOT at 0, so a field with no /DA anywhere takes the branch
                 // below rather than the auto-size one — which is what the
                 // oracles do with it (row widget.tx.value-no-da-anywhere:
                 // mutool and Ghostscript draw it at exactly the size they draw
                 // an explicit /Helv 12 Tf).
-                if (_currentFont?.Typeface == null)
-                    _currentFont = ResolveRenderFont("Helvetica", null);
-
                 const float padX = 2f;
                 float fontSize = Math.Abs(DrawingFontSize) > 0.001f
                     ? DrawingFontSize
-                    : AutoFitFontSize(value, rect, _currentFont?.Typeface, padX);
+                    : AutoFitFontSize(value, rect, CurrentFont?.Typeface, padX);
 
                 // Measure text to compute alignment. Use the active
                 // typeface so the width matches what we're about to draw.
@@ -713,7 +669,7 @@ internal partial class RenderContext : IAnnotationText
                 // /Q 2 pushes it right of the field (a sliver at the far edge).
                 // SKFont itself is given the absolute size — a negative one is
                 // not a valid Skia text size.
-                using var measureFont = new SKFont(_currentFont!.Typeface!, Math.Abs(fontSize));
+                using var measureFont = new SKFont(CurrentFont!.Typeface!, Math.Abs(fontSize));
                 using var measurePaint = new SKPaint();
                 float textWidth = measureFont.MeasureText(value, measurePaint)
                                   * (fontSize < 0 ? -1f : 1f);
@@ -737,18 +693,13 @@ internal partial class RenderContext : IAnnotationText
                 // is not any real font's, and drew the value 2-5 px above
                 // every engine with the error scaling by size (#1016).
                 float textY = topAlign
-                    ? BaselineForTopAlignedLineBox(rect, _currentFont?.Typeface, fontSize, padX)
-                    : BaselineForCentredLineBox(rect, _currentFont?.Typeface, fontSize);
+                    ? BaselineForTopAlignedLineBox(rect, CurrentFont?.Typeface, fontSize, padX)
+                    : BaselineForCentredLineBox(rect, CurrentFont?.Typeface, fontSize);
 
                 // Drive RenderText through the standard text-block path.
                 _inTextBlock = true;
-                _textState.TextMatrixA = 1; _textState.TextMatrixB = 0;
-                _textState.TextMatrixC = 0; _textState.TextMatrixD = 1;
-                _textState.TextMatrixE = textX;
-                _textState.TextMatrixF = textY;
-                _textState.LineMatrixE = textX;
-                _textState.LineMatrixF = textY;
-                _textState.FontSize = fontSize;
+                _pen = (textX, textY);
+                _appearance = _appearance with { Text = _appearance.Text with { FontSize = fontSize } };
 
                 // Latin-1 round-trip into bytes — same shape as a Tj operand.
                 // RenderText then handles cmap / encoding for the resolved
@@ -781,9 +732,7 @@ internal partial class RenderContext : IAnnotationText
             }
             finally
             {
-                _textState = savedTextState;
-                _appearanceColors = savedAppearanceColors;
-                _currentFont = savedFont;
+                _appearance = savedAppearance;
             }
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))

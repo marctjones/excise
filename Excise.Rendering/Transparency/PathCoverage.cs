@@ -97,7 +97,15 @@ internal sealed class PathCoverage(bool antiAlias) : IDisposable
     /// drawing straight onto the bitmap (<see cref="PagePixels.WritesDirectly"/>): inside
     /// a layer the fill would land in the layer.
     /// </summary>
-    public static void MultiplyByClip(SKBitmap mask, SKRectI region, PageCanvas canvas, SKBitmap bitmap)
+    public static void MultiplyByClip(SKBitmap mask, SKRectI region, PageCanvas canvas, SKBitmap bitmap) =>
+        MultiplyByClip(SkiaBitmapPixelBuffer.GetWritableSpan(mask)[3..], mask.RowBytes, 4, region, canvas, bitmap);
+
+    /// <summary>The same for a plane of one coverage byte per pixel of the region.</summary>
+    public static void MultiplyByClip(byte[] plane, SKRectI region, PageCanvas canvas, SKBitmap bitmap) =>
+        MultiplyByClip(plane, region.Width, 1, region, canvas, bitmap);
+
+    private static void MultiplyByClip(
+        Span<byte> coverage, int coverageRowBytes, int coverageStep, SKRectI region, PageCanvas canvas, SKBitmap bitmap)
     {
         canvas.Flush();
         var bitmapRowBytes = bitmap.RowBytes;
@@ -118,13 +126,16 @@ internal sealed class PathCoverage(bool antiAlias) : IDisposable
         canvas.Restore();
         canvas.Flush();
 
-        var maskPixels = SkiaBitmapPixelBuffer.GetWritableSpan(mask);
         for (var y = region.Top; y < region.Bottom; y++)
         {
             var row = pixels.Slice((y * bitmapRowBytes) + (region.Left * 4), rowBytes);
-            var maskRow = maskPixels.Slice((y - region.Top) * mask.RowBytes, rowBytes);
-            for (var alpha = 3; alpha < rowBytes; alpha += 4)
-                maskRow[alpha] = PremulPixels.PremulChannel(maskRow[alpha], row[alpha]);
+            var coverageRow = coverage[((y - region.Top) * coverageRowBytes)..];
+            for (var x = 0; x < region.Width; x++)
+            {
+                ref var value = ref coverageRow[x * coverageStep];
+                value = PremulPixels.PremulChannel(value, row[(x * 4) + 3]);
+            }
+
             saved.AsSpan((y - region.Top) * rowBytes, rowBytes).CopyTo(row);
         }
     }

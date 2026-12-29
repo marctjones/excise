@@ -8,8 +8,8 @@ namespace Excise.Rendering;
 /// spacing are owned by <see cref="TextRunLayout"/>, <see cref="CidRunLayout"/>
 /// and <see cref="TextRunSpacing"/>. Simple-font glyph paint is
 /// <see cref="SimpleTextRunPaint"/>; CID glyph paint is
-/// <see cref="CidTextRunPaint"/>. This type sets the canvas, chooses the
-/// run, and advances the pen.
+/// <see cref="CidTextRunPaint"/>. This type sets the canvas and
+/// chooses the run.
 /// </summary>
 internal static class TextRunPaint
 {
@@ -62,9 +62,6 @@ internal static class TextRunPaint
 
         localFillPatternPath?.Dispose();
         localStrokePatternPath?.Dispose();
-
-        ctx.AdvanceSimpleTextMatrix(text, sourceBytes, currentFont, font, measurePaint,
-            new RenderContext.SimpleTextLayoutFrame(run.EffectiveSize, run.SizeSign, run.XYRatio));
     }
 
     internal static void PaintCid(RenderContext ctx, byte[] bytes)
@@ -84,7 +81,6 @@ internal static class TextRunPaint
         var gids = placed.GlyphIds;
         var positions = placed.Positions;
         var fallbackGlyphScales = placed.FallbackScales;
-        var cursor = placed.Cursor;
 
         var fillText = run.Fills;
         var strokeText = run.Strokes;
@@ -119,16 +115,5 @@ internal static class TextRunPaint
 
         localFillPatternPath?.Dispose();
         localStrokePatternPath?.Dispose();
-
-        if (isVertical)
-        {
-            ctx.AdvanceTextMatrixY(-cursor * run.SizeSign);
-        }
-        else
-        {
-            var width = cursor * run.XYRatio * run.SizeSign;
-            width *= run.HorizontalScale;
-            ctx.AdvanceTextMatrixX(width);
-        }
     }
 }

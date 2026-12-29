@@ -2,14 +2,13 @@ namespace Excise.Rendering;
 
 /// <summary>
 /// Spacing and render mode of one text run, read from walker state while
-/// content is walked and from the drawing view of a synthesized appearance.
+/// content is walked and from the /DA state of a synthesized appearance.
 /// </summary>
 internal readonly record struct TextRunSpacing(
     float FontSize,
     float SizeSign,
     float EffectiveSize,
     float YScale,
-    float XYRatio,
     float CharSpacing,
     float WordSpacing,
     float HorizontalScale,
@@ -32,7 +31,6 @@ internal readonly record struct TextRunSpacing(
             sizeSign,
             effectiveSize,
             context.ComputeTextMatrixYScale(),
-            context.GetTextMatrixXYRatio(),
             context.DrawingCharSpacing,
             context.DrawingWordSpacing,
             horizontal,

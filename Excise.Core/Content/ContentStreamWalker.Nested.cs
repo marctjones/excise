@@ -232,12 +232,12 @@ partial class ContentStreamWalker
         var patternSpace = patternMatrix.Multiply(entry.State.CtmTransform);
         state.SetCtm(patternSpace);
         state.PendingClip = null;
-        // A cell drawn inside a glyph procedure or an uncoloured cell keeps
-        // that context's colour lock; its own PaintType 2 adds one.
         state.InType3Glyph = _state.InType3Glyph;
         var uncoloured = Resolve(pattern.GetOptional("PaintType")) is { } paintType
             && paintType.TryGetNumber(out var pt) && pt == 2;
-        state.ColorLocked = _state.ColorLocked || uncoloured;
+        // Not the lock at the paint: an uncoloured glyph can be painted with a coloured pattern the
+        // page selected, and the cell keeps its colours. An uncoloured cell adds a lock of its own.
+        state.ColorLocked |= uncoloured;
 
         // The colours a cell starts with (#2386 step 6e, as the renderer has drawn them): an
         // uncoloured cell paints both sides with the selection's tint (§8.7.3.3); a coloured

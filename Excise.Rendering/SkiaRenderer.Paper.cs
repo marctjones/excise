@@ -100,7 +100,7 @@ internal partial class RenderContext
     /// </summary>
     private bool FillPatternOnPaper(SKPath path, bool isTiling, Func<SKPath, bool> fill)
     {
-        if (GoesOnPaperAsPicture(path.Bounds, CurrentBlendMode, _strokePatternPaint == null ? CurrentFillAlpha : CurrentStrokeAlpha))
+        if (GoesOnPaperAsPicture(path.Bounds, CurrentBlendMode, !_paintsStrokePattern ? CurrentFillAlpha : CurrentStrokeAlpha))
             return true;
         _canvas.Save();
         try

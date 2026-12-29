@@ -12,9 +12,7 @@ internal static class CidRunLayout
     internal readonly record struct CidRun(
         ushort[] GlyphIds,
         SKPoint[] Positions,
-        float[]? FallbackScales,
-        float Cursor,
-        bool Vertical);
+        float[]? FallbackScales);
 
     internal static CidRun Place(
         RenderContext context,
@@ -82,6 +80,6 @@ internal static class CidRunLayout
             }
         }
 
-        return new CidRun(gids, positions, fallbackGlyphScales, cursor, isVertical);
+        return new CidRun(gids, positions, fallbackGlyphScales);
     }
 }

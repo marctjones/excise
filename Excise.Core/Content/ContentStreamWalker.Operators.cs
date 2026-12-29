@@ -306,14 +306,15 @@ partial class ContentStreamWalker
     /// on every text-showing operator it emits (<see cref="ContentOperator.TextState"/>),
     /// and a struct would widen every operator, not only those.</para>
     /// </summary>
+    /// <param name="SelectedFontName">The name the last <c>Tf</c> gave; null before the first.</param>
     /// <param name="FontExtGState">The ExtGState whose <c>/Font</c> entry
     /// (§8.4.5 Table 58) selected the current font, or null when <c>Tf</c> did.
-    /// Such a font has no resource name for <paramref name="FontName"/> to hold,
+    /// Such a font has no resource name for <see cref="FontName"/> to hold,
     /// so a consumer that re-emits text under this state re-applies the
     /// ExtGState instead (#1830).</param>
     internal sealed record TextStateSnapshot(
         double FontSize,
-        string FontName,
+        string? SelectedFontName,
         string? FontExtGState,
         PdfDictionary? CurrentFont,
         Fonts.GlyphUnicodeDecoder Decoder,
@@ -328,7 +329,11 @@ partial class ContentStreamWalker
         double WordSpacing,
         double HorizontalScaling,
         double TextRise,
-        int TextRenderMode);
+        int TextRenderMode)
+    {
+        /// <summary>The font's resource name, empty when there is none.</summary>
+        public string FontName => SelectedFontName ?? "";
+    }
 
     internal TextStateSnapshot CaptureTextState() => new(
         _fontSize, _fontName, _fontExtGState, _currentFont, _decoder, _is2ByteFont,
@@ -339,7 +344,7 @@ partial class ContentStreamWalker
     private void RestoreTextState(TextStateSnapshot s)
     {
         _fontSize = s.FontSize;
-        _fontName = s.FontName;
+        _fontName = s.SelectedFontName;
         _fontExtGState = s.FontExtGState;
         _currentFont = s.CurrentFont;
         _decoder = s.Decoder;

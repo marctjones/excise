@@ -349,7 +349,7 @@ public class ColorOperatorCoverageTests
     /// through RenderWidgetDefault -> RenderTextFieldValue, the one
     /// SkiaRenderer.Annotations.cs method whose #513 refactor changed
     /// behavior rather than just relocating fields: it now restores
-    /// _currentFont (including the dict) after drawing the field value,
+    /// the font (including the dict) after drawing the field value,
     /// where the pre-#513 code never saved/restored the font dict at all.
     /// This confirms the two-widget path runs end-to-end without
     /// throwing and paints both values. It is a liveness check, not a

@@ -20,10 +20,10 @@ user or automation intent and must not create substitute PDF engines.
 Callers that need text or graphics semantics use the shared content model and
 walker. Redaction, extraction, search geometry, conservation, hidden-content
 review, and rendering must not drift into independent operator interpretations.
-Rendering is a sink on that walker: the walker owns text position, clip, and
-colour, and the renderer draws. Remaining drawing-side state, such as the
-renderer’s `_textState` view and text-render-mode clips, is not a second
-interpreter. A new consumer adds a sink.
+Rendering is a sink on that walker: the walker owns text state, clip, and
+colour, and the renderer draws. Text-render-mode clips stay in the renderer,
+because they need glyph outlines; that is not a second interpreter. A new
+consumer adds a sink.
 
 ## AD-003 — Redaction is verified content removal
 

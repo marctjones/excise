@@ -236,7 +236,8 @@ internal sealed partial class ContentStreamWalker
 
     // Text state tracking
     private double _fontSize = 12;
-    private string _fontName = "";
+    // Null before the first Tf; empty after a Tf whose first operand is no name.
+    private string? _fontName;
     // #1485: one string per distinct Tf font name for this walk. The tokenizer
     // allocates a fresh name string for every Tf operand, and the letter model
     // retains FontName per glyph for the document's lifetime (36,084 copies of
@@ -470,6 +471,9 @@ internal sealed partial class ContentStreamWalker
     /// <summary>The font dictionary the text state selects now (<c>Tf</c> or <c>gs /Font</c>).</summary>
     public PdfDictionary? CurrentFont => _currentFont;
 
+    /// <summary>The resource name the last <c>Tf</c> gave, null before the first and empty when it was no name; a <c>gs /Font</c> leaves it.</summary>
+    internal string? CurrentFontName => _fontName;
+
     private PdfDictionary? ResolveFont(string fontName)
     {
         foreach (var resources in _resourcesStack)
@@ -513,9 +517,8 @@ internal sealed partial class ContentStreamWalker
     /// ExtGState /Font), Tc, Tw, Tz, TL, Ts and Tr. The renderer draws with these (#2386 step 6),
     /// so q/Q, gs and nested frames restore them for drawing as they do for extraction.
     /// </summary>
-    internal (double FontSize, double CharSpacing, double WordSpacing, double HorizontalScaling,
-        double Leading, double Rise, int RenderMode) TextParameters =>
-        (_fontSize, _charSpacing, _wordSpacing, _horizontalScaling, _textLeading, _textRise, _textRenderMode);
+    internal TextParameterValues TextParameters =>
+        new(_fontSize, _charSpacing, _wordSpacing, _horizontalScaling, _textLeading, _textRise, _textRenderMode);
 
     /// <summary>
     /// The §9.4.4 text rendering matrix at the pen:

@@ -93,17 +93,17 @@ internal partial class RenderContext
         // themselves; the soft mask applies to the result.
         RenderWithCurrentSoftMask(() =>
         {
-            // The fill reads take the stroke's side while _strokePatternPaint is set, and the
+            // The fill reads take the stroke's side while _paintsStrokePattern is set, and the
             // mask is applied once, by this layer (CurrentSoftMask is null meanwhile).
-            var outerStrokePaint = _strokePatternPaint;
-            _strokePatternPaint = _state.Clone();
+            var outer = _paintsStrokePattern;
+            _paintsStrokePattern = true;
             try
             {
                 rendered = RenderFillPattern(outline);
             }
             finally
             {
-                _strokePatternPaint = outerStrokePaint;
+                _paintsStrokePattern = outer;
             }
         }, layerSource, _canvas.IsCollecting ? outline.Bounds : null);
         return rendered;
@@ -121,25 +121,25 @@ internal partial class RenderContext
         if (!inverseCtm.HasValue)
             return null;
         // A stroke pattern is painted through the fill slots (RenderStrokePattern), and
-        // _strokePatternPaint marks it until the cell it paints is entered.
+        // _paintsStrokePattern marks it until the cell it paints is entered.
         var patternBase = _walker is { } w
-            ? ToSkMatrix(_strokePatternPaint != null ? w.StrokePatternSpace : w.FillPatternSpace)
+            ? ToSkMatrix(_paintsStrokePattern ? w.StrokePatternSpace : w.FillPatternSpace)
             : SKMatrix.Identity;
         return SKMatrix.Concat(inverseCtm.Value, patternBase);
     }
 
     /// <summary>
-    /// The state at a pattern STROKE, before <see cref="RenderStrokePattern"/> moved the
-    /// stroke's pattern into the fill slots; null while a pattern fill paints. The cell
-    /// needs it to know which slot selected the pattern and what the real fill colour is.
+    /// A pattern STROKE is being painted, through the fill slots (<see cref="RenderStrokePattern"/>).
+    /// The cell needs it to know which slot selected the pattern and what the real fill colour is.
     /// </summary>
-    private GraphicsState? _strokePatternPaint;
+    private bool _paintsStrokePattern;
 
     /// <summary>
-    /// One tiling pattern being painted: its cell content, its /BBox, and the walker's state
+    /// One tiling pattern being painted: its cell content, its /BBox and /Resources, and the walker's state
     /// every cell starts from (<see cref="ContentStreamWalker.PrepareTilingPatternCells"/>).
     /// </summary>
-    private sealed record TilingCell(byte[] Content, SKRect BBox, ContentStreamWalker.TilingCells Walked);
+    private sealed record TilingCell(
+        byte[] Content, SKRect BBox, PdfDictionary? Resources, ContentStreamWalker.TilingCells Walked);
 
     private bool RenderTilingPattern(SKPath clipPath, Excise.Core.Primitives.PdfDictionary pattern)
     {
@@ -180,26 +180,21 @@ internal partial class RenderContext
         if (_tilingPatternDepth >= MaxTilingPatternDepth || _resourceScope.ActiveContent.Contains(stream))
             return false;
 
-        var strokePaint = _strokePatternPaint;
-        var cell = new TilingCell(content, bbox, RequireWalker().PrepareTilingPatternCells(pattern, strokePaint != null));
+        var paintsStroke = _paintsStrokePattern;
+        var cell = new TilingCell(
+            content, bbox, patternResources, RequireWalker().PrepareTilingPatternCells(pattern, paintsStroke));
         _canvas.Save();
-        _resourcesStack.Push(patternResources);
-        var savedState = _state.Clone();
-        var savedTextState = _textState.Clone();
-        var savedFont = _currentFont;
         try
         {
             _tilingPatternDepth++;
             _resourceScope.ActiveContent.Add(stream);
             // Patterns inside the cell are selected there; a stroke among them sets its own.
-            _strokePatternPaint = null;
+            _paintsStrokePattern = false;
             _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
 
             var inv = inverseCtm.Value;
             _canvas.Concat(in inv);
             _canvas.Concat(in patternMatrix);
-            // The cell's state is the walker's (EnterTilingPatternCell, §8.7.3.3).
-            _state.SavedTextParameters = null;
 
             var clip = _canvas.LocalClipBounds;
             if (clip.Width <= 0 || clip.Height <= 0)
@@ -237,11 +232,7 @@ internal partial class RenderContext
         {
             _tilingPatternDepth--;
             _resourceScope.ActiveContent.Remove(stream);
-            _strokePatternPaint = strokePaint;
-            _state = savedState;
-            _textState = savedTextState;
-            _currentFont = savedFont;
-            _resourcesStack.Pop();
+            _paintsStrokePattern = paintsStroke;
             _canvas.Restore();
         }
     }
@@ -374,11 +365,9 @@ internal partial class RenderContext
             child = new RenderContext(cellCanvas, _page, _options, _resourceScope, _cancellationToken);
 #pragma warning restore CA2000
             CopyRenderScopeTo(child);
-            child._state = _state.Clone();
-            child.RestoreTextParameters(CaptureTextParameters());
             child._tilingPatternDepth = _tilingPatternDepth;
             // The recorded cell is walked content like any other: the render's walker brackets it.
-            child._walker = _walker;
+            child.ContinueWalkOf(this);
 
             foreach (var origin in origins)
                 child.RenderTilingPatternContentInstance(tilingCell, origin.X, origin.Y);
@@ -431,47 +420,17 @@ internal partial class RenderContext
     /// <summary>
     /// Paint one cell at (<paramref name="tx"/>, <paramref name="ty"/>) in pattern space. The
     /// cell runs as walked content (#2386 step 5): the walker enters it from the selecting
-    /// stream's start with <see cref="ContentStreamWalker.EnterTilingPatternCell"/>, as the
-    /// renderer's own state does in <see cref="EnterTilingCellState"/>.
+    /// stream's start with <see cref="ContentStreamWalker.EnterTilingPatternCell"/>.
     /// </summary>
     private void RenderTilingPatternContentInstance(TilingCell cell, float tx, float ty)
     {
-        var savedCanvasCount = _canvas.SaveCount;
-        var savedStateStack = SnapshotGraphicsStateStack();
-        var savedStackFloor = EnterNestedStateStackFloor();
-        var savedPath = _currentPath;
-        var savedPendingClip = _pendingClipEvenOdd;
-        var savedPendingTextClipPath = _pendingTextClipPath;
-        var savedState = _state.Clone();
-        var savedTextState = _textState.Clone();
-        var savedFont = _currentFont;
-        var savedInTextBlock = _inTextBlock;
-        _currentPath = null;
-        _pendingClipEvenOdd = null;
-        _pendingTextClipPath = null;
-        _canvas.Save();
-        try
-        {
-            _canvas.Translate(tx, ty);
-            // Keep BBox clipping hard for the same reason as the repeat-cell clip above.
-            _canvas.ClipRect(cell.BBox, SKClipOperation.Intersect, antialias: false);
-            ExecuteWalkedNested(cell.Content, walker => walker.EnterTilingPatternCell(cell.Walked, tx, ty));
-        }
-        finally
-        {
-            _currentPath?.Dispose();
-            _pendingTextClipPath?.Dispose();
-            RestoreGraphicsStateStack(savedStateStack);
-            _stateStackFloor = savedStackFloor;
-            _currentPath = savedPath;
-            _pendingClipEvenOdd = savedPendingClip;
-            _pendingTextClipPath = savedPendingTextClipPath;
-            _state = savedState;
-            _textState = savedTextState;
-            _currentFont = savedFont;
-            _inTextBlock = savedInTextBlock;
-            _canvas.RestoreToCount(savedCanvasCount);
-        }
+        using var scope = new NestedContentScope(this, cell.Resources);
+        // A glyph painted with the pattern has been collected for the clip already.
+        _type3ClipCollector = null;
+        _canvas.Translate(tx, ty);
+        // Keep BBox clipping hard for the same reason as the repeat-cell clip above.
+        _canvas.ClipRect(cell.BBox, SKClipOperation.Intersect, antialias: false);
+        ExecuteWalkedNested(cell.Content, walker => walker.EnterTilingPatternCell(cell.Walked, tx, ty));
     }
 
     private static bool NeedsComposedTilingCell(SKRect bbox, float xStep, float yStep)

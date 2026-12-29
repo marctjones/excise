@@ -6,6 +6,7 @@ using Excise.Core.Document;
 using Excise.Core.Filters;
 using Excise.Core.Filters.Jpx;
 using Excise.Core.Fonts;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 using Excise.Rendering.Fonts;
@@ -373,43 +374,41 @@ internal partial class RenderContext : IDisposable
     private readonly CmykConverter _cmykColors;
     private readonly PdfPage _page;
     private readonly RenderOptions _options;
-    private readonly Stack<GraphicsState> _stateStack;
-    // #1901: the stack depth on entry to the nested stream (form, Type3
+    // The `q`s without their `Q`. The walker keeps the state they save; the canvas its own.
+    private int _savedStates;
+    // #1901: the depth on entry to the nested stream (form, Type3
     // CharProc, tiling cell) being executed; 0 for the page. A `Q` never pops
     // below it (§8.4.2 q/Q balance within a stream, §8.10.1 implicit q/Q
     // around a `Do`; mutool ignores the stray `Q` too). Same rule as
     // ContentStreamWalker's floor.
-    private int _stateStackFloor;
-    private GraphicsState _state;
+    private int _savedStatesFloor;
     private SKPath? _currentPath;
     private bool? _pendingClipEvenOdd;
     private SKPath? _pendingTextClipPath;
-    private TextState _textState;
     private bool _inTextBlock;
 
-    // Drawing reads walker text state while content is walked (#2813, #2849).
-    // The pen (Tm e/f) stays on _textState: a show records the walker's start
-    // there, and a synthesized appearance has no walker. /DA fills _textState
-    // while the annotation walker runs, then the walker is cleared before the
-    // value is drawn, so those reads fall back to the drawing view.
-    private bool ReadsWalkedText => _walker != null;
-    internal float DrawingFontSize => ReadsWalkedText ? (float)_walker!.TextParameters.FontSize : _textState.FontSize;
-    internal float DrawingCharSpacing => ReadsWalkedText ? (float)_walker!.TextParameters.CharSpacing : _textState.CharSpacing;
-    internal float DrawingWordSpacing => ReadsWalkedText ? (float)_walker!.TextParameters.WordSpacing : _textState.WordSpacing;
-    internal float DrawingHorizontalScale => ReadsWalkedText ? (float)_walker!.TextParameters.HorizontalScaling : _textState.HorizontalScale;
-    private float DrawingTextLeading => ReadsWalkedText ? (float)_walker!.TextParameters.Leading : _textState.TextLeading;
-    internal float DrawingTextRise => ReadsWalkedText ? (float)_walker!.TextParameters.Rise : _textState.TextRise;
-    internal int DrawingRenderMode => ReadsWalkedText ? _walker!.TextParameters.RenderMode : _textState.RenderMode;
-    internal float DrawingTextMatrixA => ReadsWalkedText ? (float)_walker!.Tm.A : _textState.TextMatrixA;
-    internal float DrawingTextMatrixB => ReadsWalkedText ? (float)_walker!.Tm.B : _textState.TextMatrixB;
-    internal float DrawingTextMatrixC => ReadsWalkedText ? (float)_walker!.Tm.C : _textState.TextMatrixC;
-    internal float DrawingTextMatrixD => ReadsWalkedText ? (float)_walker!.Tm.D : _textState.TextMatrixD;
-    internal float DrawingTextMatrixE => _textState.TextMatrixE;
-    internal float DrawingTextMatrixF => _textState.TextMatrixF;
+    // Text is drawn from the walker's state while content is walked (#2813, #2849), and from
+    // _appearance when excise draws a synthesized appearance, which is not content.
+    private ContentStreamWalker.TextParameterValues DrawnText => _walker?.TextParameters ?? _appearance?.Text ?? default;
+    private ContentTransform DrawnTextMatrix => _walker?.Tm ?? ContentTransform.Identity;
+    internal float DrawingFontSize => (float)DrawnText.FontSize;
+    internal float DrawingCharSpacing => (float)DrawnText.CharSpacing;
+    internal float DrawingWordSpacing => (float)DrawnText.WordSpacing;
+    internal float DrawingHorizontalScale => (float)DrawnText.HorizontalScaling;
+    internal float DrawingTextRise => (float)DrawnText.Rise;
+    internal int DrawingRenderMode => DrawnText.RenderMode;
+    internal float DrawingTextMatrixA => (float)DrawnTextMatrix.A;
+    internal float DrawingTextMatrixB => (float)DrawnTextMatrix.B;
+    internal float DrawingTextMatrixC => (float)DrawnTextMatrix.C;
+    internal float DrawingTextMatrixD => (float)DrawnTextMatrix.D;
+
+    // Where the string being drawn starts. The walker lays out a whole show operator before the
+    // renderer draws it, so its own matrix stands past the last string by then.
+    private (float X, float Y) _pen;
 
     internal PageCanvas DrawCanvas => _canvas;
     internal RenderOptions DrawOptions => _options;
-    internal Fonts.ResolvedRenderFont? DrawFont => _currentFont;
+    internal Fonts.ResolvedRenderFont? DrawFont => CurrentFont;
     internal bool InTextBlock => _inTextBlock;
     internal bool DrawTextMarksPage => !IsOptionalContentSuppressed && !_type3ClipOnlyPass;
     internal IReadOnlyList<string>? ShownGlyphText => _shownText;
@@ -422,14 +421,6 @@ internal partial class RenderContext : IDisposable
     internal string? DrawStrokePatternName => CurrentStrokePatternName;
     internal SKPathEffect? DrawDashEffect() => CreateDashEffect();
     internal void DrawWithSoftMask(Action draw, SKPaint paint) => RenderWithCurrentSoftMask(draw, paint);
-    // The complete resolved state of the font set by the most recent Tf
-    // operator — see Fonts/ResolvedRenderFont.cs (#513). Null before the
-    // first Tf in a content stream; read sites fall back to the same
-    // defaults the old scattered fields had (WinAnsiEncoding, empty widths,
-    // no typeface) rather than throwing, matching prior behavior for
-    // malformed streams that show text before setting a font.
-    private Fonts.ResolvedRenderFont? _currentFont;
-
     // Form-XObject recursion guards. PDF allows Form XObjects to invoke
     // each other via the `Do` operator, and a malformed file can have
     // a cycle (form A → form B → form A). Without protection that
@@ -468,6 +459,9 @@ internal partial class RenderContext : IDisposable
     private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, Fonts.ResolvedRenderFont> _fontsThisRender =
         new(ReferenceEqualityComparer.Instance);
 
+    // Substitutes for font names the resources don't have.
+    private readonly Dictionary<string, Fonts.ResolvedRenderFont> _missingFonts = new(StringComparer.Ordinal);
+
     // Stack of /Resources dictionaries currently active. The page's own
     // /Resources is the bottom; entering a Form XObject pushes its own
     // /Resources (or null when absent — we still push so push/pop pair).
@@ -483,7 +477,7 @@ internal partial class RenderContext : IDisposable
     private int _hiddenOptionalContentDepth;
     // Depth of _optionalContentVisibilityStack at the start of the content stream now
     // executing. ISO 32000-2 §14.6 confines a marked-content sequence to one content
-    // stream, so a form XObject's stray EMC must not close its invoker's span (#1899).
+    // stream, so a nested stream's stray EMC must not close its invoker's span (#1899).
     private int _markedContentFloor;
     // The other reading of the same operators (#2088): ONE stack across every Do, with no
     // floor, as MuPDF and Ghostscript paint. Kept in step always; it decides paint only
@@ -497,11 +491,6 @@ internal partial class RenderContext : IDisposable
     // other per-stream caches.
     private readonly Dictionary<Excise.Core.Primitives.PdfStream, float?> _type3CharProcWx =
         new(ReferenceEqualityComparer.Instance);
-    // True while executing an UNCOLORED (d1) Type 3 glyph CharProc. Colour
-    // operators in the CharProc are suppressed and the glyph paints in the
-    // text object's fill colour (ISO 32000-1 §9.6.5). Reset per glyph in
-    // RenderType3Glyph; set by the d1 operator.
-    private bool _type3GlyphColorLocked;
     // Device-space accumulator for the painted coverage of the Type 3 glyph
     // currently executing under a clipping text render mode (Tr 4-7, #514).
     // Type 3 glyphs have no outline to hand the text-clip machinery, so the
@@ -572,9 +561,6 @@ internal partial class RenderContext : IDisposable
             new ImageDecoder(page.Document, options, resourceScope, _imageColorSpaces, _jpxImages, cancellationToken),
             _softMasks, _softMaskReuse, cmyk: _pixels);
         _rgbOverprint = new RgbPageOverprint(_canvas, _pixels, _cmykColors, _images);
-        _stateStack = new Stack<GraphicsState>();
-        _state = new GraphicsState();
-        _textState = new TextState();
         _inTextBlock = false;
     }
 
@@ -610,12 +596,6 @@ internal partial class RenderContext : IDisposable
             // on bug_896366 excise drew the widget at raster y80..119 while
             // mutool and pdftocairo both drew it at y672..711, mirrored about
             // the page centre.
-            // _state.CurrentTransform is a parallel CTM the image and shading
-            // paths read, so restoring only the canvas matrix would leave the
-            // two disagreeing. Reset both, the same way RenderFormXObjectInner
-            // brackets a nested form.
-            var baseState = _state.Clone();
-            var baseTextState = _textState.Clone();
             _canvas.Save();
             try
             {
@@ -625,9 +605,7 @@ internal partial class RenderContext : IDisposable
             finally
             {
                 _canvas.Restore();
-                _stateStack.Clear();
-                _state = baseState;
-                _textState = baseTextState;
+                _savedStates = 0;
                 _inTextBlock = false;
             }
 
@@ -667,9 +645,8 @@ internal partial class RenderContext : IDisposable
 
     /// <summary>
     /// Execute the page's content with the shared content-stream walker (#2386, #992).
-    /// The walker owns graphics and text state: before and after every text operator the
-    /// renderer takes the text and line matrices from it, so page text lands where text
-    /// extraction and redaction put it. Forms, Type 3 glyphs, pattern cells and annotation
+    /// The walker owns graphics and text state, and the renderer draws text from it, so page
+    /// text lands where text extraction and redaction put it. Forms, Type 3 glyphs, pattern cells and annotation
     /// appearances are walked the same way.
     /// </summary>
     private void ExecutePageContent(byte[] contentBytes)
@@ -690,6 +667,15 @@ internal partial class RenderContext : IDisposable
     // or a pattern cell. All content is walked content; null between those passes.
     private ContentStreamWalker? _walker;
 
+    // The context whose content this one draws a part of; its fonts serve here too.
+    private RenderContext? _invoker;
+
+    private void ContinueWalkOf(RenderContext invoker)
+    {
+        _walker = invoker._walker;
+        _invoker = invoker;
+    }
+
     private ContentStreamWalker RequireWalker() =>
         _walker ?? throw new InvalidOperationException("Content runs only as walked content (#2386).");
 
@@ -707,9 +693,6 @@ internal partial class RenderContext : IDisposable
         foreach (var op in content.Operators)
         {
             var family = ContentOperatorRoute.Resolve(op.Name).Family;
-            var isText = family == ContentOperatorFamily.Text;
-            if (isText)
-                TakeTextStateFrom(walker);
             if (IsTextShow(op.Name))
             {
                 // The walker shows the text FIRST and records where it puts each glyph;
@@ -750,12 +733,11 @@ internal partial class RenderContext : IDisposable
                 DeriveWalkedColors();
                 ExecuteContentOperator(op);
             }
-            else if (isText)
+            else if (family == ContentOperatorFamily.Text)
             {
                 // Text position and the Table 103 parameters are the walker's. The renderer
                 // draws from that state; it does not step the text machine itself.
                 walker.Execute(op, ref sink);
-                TakeTextStateFrom(walker);
                 ExecuteContentOperator(op);
             }
             else
@@ -764,13 +746,11 @@ internal partial class RenderContext : IDisposable
                 walker.Execute(op, ref sink);
                 if (op.Name == "gs")
                 {
+                    ReportCurrentFont();
                     CaptureWalkedSoftMask();
                     NoteOverprintExtGState(walker.StrokeOverprint, walker.FillOverprint);
                 }
             }
-
-            if (isText)
-                TakeTextStateFrom(walker);
         }
     }
 
@@ -780,7 +760,7 @@ internal partial class RenderContext : IDisposable
     /// <see cref="ContentStreamWalker.EnterType3Glyph"/>,
     /// <see cref="ContentStreamWalker.EnterTilingPatternCell"/>), the operators run with the
     /// walker alongside, and the walker's frame is restored whatever happens.
-    /// The caller still saves and restores the renderer's own state, as it did.
+    /// The renderer's own state is the caller's to bracket, with <see cref="NestedContentScope"/>.
     /// </summary>
     /// <param name="beforeExit">Reads the nested stream's state while its frame is still entered.</param>
     private void ExecuteWalkedNested(
@@ -806,22 +786,24 @@ internal partial class RenderContext : IDisposable
 
     /// <summary>
     /// The page's show operator in progress: its walked runs, the next one to draw, and the
-    /// pens of the string being drawn. Nested content can run in the middle of a show (a
+    /// start and pens of the string being drawn. Nested content can run in the middle of a show (a
     /// Type 3 glyph procedure, a pattern painting a glyph), so it is set aside whole and put
     /// back whole: nested text must neither claim the show's runs nor move its place in them.
     /// </summary>
-    private readonly record struct WalkedShow(List<WalkedRun>? Runs, int RunIndex, double[]? GlyphOffsets);
+    private readonly record struct WalkedShow(
+        List<WalkedRun>? Runs, int RunIndex, double[]? GlyphOffsets, (float X, float Y) Pen);
 
     private WalkedShow SuspendWalkedShow()
     {
-        var show = new WalkedShow(_walkedRuns, _walkedRunIndex, _walkedGlyphOffsets);
+        var show = new WalkedShow(_walkedRuns, _walkedRunIndex, _walkedGlyphOffsets, _pen);
         _walkedRuns = null;
         _walkedGlyphOffsets = null;
         return show;
     }
 
     private void ResumeWalkedShow(WalkedShow show) =>
-        (_walkedRuns, _walkedRunIndex, _walkedGlyphOffsets) = (show.Runs, show.RunIndex, show.GlyphOffsets);
+        (_walkedRuns, _walkedRunIndex, _walkedGlyphOffsets, _pen) =
+            (show.Runs, show.RunIndex, show.GlyphOffsets, show.Pen);
 
     private static bool IsTextShow(string name) => name is "Tj" or "TJ" or "'" or "\"";
 
@@ -871,8 +853,7 @@ internal partial class RenderContext : IDisposable
         if (_walkedRunIndex < runs.Count && runs[_walkedRunIndex].ByteCount == byteCount)
         {
             var run = runs[_walkedRunIndex++];
-            _textState.TextMatrixE = (float)run.StartE;
-            _textState.TextMatrixF = (float)run.StartF;
+            _pen = ((float)run.StartE, (float)run.StartF);
             _shownText = run.Text;
             return run.Vertical || !run.FontFixesAdvances ? null : run.Offsets.ToArray();
         }
@@ -927,34 +908,6 @@ internal partial class RenderContext : IDisposable
         public void OnTjAdjustment(double adjustment) { }
         public void OnUnexecutedOperands(string? keyword, List<PdfObject> operands) { }
         public void OnSkippedBytes(ReadOnlySpan<byte> skipped) { }
-    }
-
-    /// <summary>
-    /// Copy the walker's text state onto the renderer's before and after a text-family
-    /// operator: the text and line matrices (step 3) and the Table 103 parameters (step 6).
-    /// </summary>
-    private void TakeTextStateFrom(ContentStreamWalker walker)
-    {
-        var tm = walker.Tm;
-        var (lineE, lineF) = walker.TextLineOrigin;
-        _textState.TextMatrixA = (float)tm.A;
-        _textState.TextMatrixB = (float)tm.B;
-        _textState.TextMatrixC = (float)tm.C;
-        _textState.TextMatrixD = (float)tm.D;
-        _textState.TextMatrixE = (float)tm.E;
-        _textState.TextMatrixF = (float)tm.F;
-        _textState.LineMatrixE = (float)lineE;
-        _textState.LineMatrixF = (float)lineF;
-
-        // #2386 step 6: the walker's text state parameters are the ones drawn with.
-        var p = walker.TextParameters;
-        _textState.FontSize = (float)p.FontSize;
-        _textState.CharSpacing = (float)p.CharSpacing;
-        _textState.WordSpacing = (float)p.WordSpacing;
-        _textState.HorizontalScale = (float)p.HorizontalScaling;
-        _textState.TextLeading = (float)p.Leading;
-        _textState.TextRise = (float)p.Rise;
-        _textState.RenderMode = p.RenderMode;
     }
 
     /// <summary>The renderer draws from its own operator loop; it needs only the walker's state.</summary>
@@ -1049,7 +1002,7 @@ internal partial class RenderContext : IDisposable
         CopyUnscopedMarkedContent(this, child);
         // The group's own context draws it, but it is still the invoker's walked content
         // (#2386 step 5): the form enters this walker's nested frame as it would here.
-        child._walker = _walker;
+        child.ContinueWalkOf(this);
         try
         {
             child.RenderFormXObjectAsGroup(formStream);
@@ -1070,8 +1023,8 @@ internal partial class RenderContext : IDisposable
     }
 
     /// <summary>
-    /// Closes every span the stream just finished left open, so an unclosed hidden BDC in a
-    /// form XObject ends with the form instead of hiding its invoker's later content (#1899).
+    /// Closes every span the stream just finished left open, so an unclosed hidden BDC in
+    /// nested content ends with it instead of hiding its invoker's later content (#1899).
     /// </summary>
     private void UnwindMarkedContentTo(int floor)
     {
@@ -1152,68 +1105,18 @@ internal partial class RenderContext : IDisposable
 
     private void SaveState()
     {
-        // §8.4.1 Table 52 puts the TEXT parameters (font + size, Tc, Tw, Tz,
-        // TL, Ts, Tr) in the GRAPHICS state, so `q` saves them and `Q` restores
-        // them. The renderer did not until #986 — the third state machine
-        // carrying #983's defect, after ContentStreamParser and TextExtractor
-        // (one machine since #992). MEASURED on the #983 fixture at 72 dpi,
-        // `q BT /F1 36 Tf 2 Tc … ET Q` followed by an unstyled run: excise drew
-        // the post-Q line 76 px wide and 28 px tall where mutool, pdftocairo
-        // and Ghostscript all draw it 26 px wide and 10 px tall — the leaked
-        // 36 pt and 2 Tc, still applied.
-        Excise.Core.Content.ContentStreamWalker.ThrowIfTooManySavedStates(_stateStack.Count);
-        var saved = _state.Clone();
-        saved.SavedTextParameters = CaptureTextParameters();
-        _stateStack.Push(saved);
+        ContentStreamWalker.ThrowIfTooManySavedStates(_savedStates);
+        _savedStates++;
         _canvas.Save();
     }
 
     private void RestoreState()
     {
-        if (_stateStack.Count > _stateStackFloor)
+        if (_savedStates > _savedStatesFloor)
         {
-            _state = _stateStack.Pop();
-            if (_state.SavedTextParameters is { } restored)
-                RestoreTextParameters(restored);
+            _savedStates--;
             _canvas.Restore();
         }
-    }
-
-    /// <summary>Set the #1901 floor for a nested stream; returns the invoker's floor to restore.</summary>
-    private int EnterNestedStateStackFloor()
-    {
-        var invokerFloor = _stateStackFloor;
-        _stateStackFloor = _stateStack.Count;
-        return invokerFloor;
-    }
-
-    /// <summary>
-    /// The Table 52 text parameters in force right now, for the <c>q</c> that
-    /// is about to push. The text matrix is deliberately not part of this — see
-    /// <see cref="TextParameterSnapshot"/>.
-    /// </summary>
-    private TextParameterSnapshot CaptureTextParameters() => new(
-        _textState.FontName,
-        DrawingFontSize,
-        DrawingCharSpacing,
-        DrawingWordSpacing,
-        DrawingHorizontalScale,
-        DrawingTextLeading,
-        DrawingTextRise,
-        DrawingRenderMode,
-        _currentFont);
-
-    private void RestoreTextParameters(in TextParameterSnapshot s)
-    {
-        _textState.FontName = s.FontName;
-        _textState.FontSize = s.FontSize;
-        _textState.CharSpacing = s.CharSpacing;
-        _textState.WordSpacing = s.WordSpacing;
-        _textState.HorizontalScale = s.HorizontalScale;
-        _textState.TextLeading = s.TextLeading;
-        _textState.TextRise = s.TextRise;
-        _textState.RenderMode = s.RenderMode;
-        _currentFont = s.Font;
     }
 
     private void ApplyTransform(ContentOperator op)
@@ -1272,44 +1175,7 @@ internal partial class RenderContext : IDisposable
 
     #endregion
 
-    #region Extended Graphics State (gs operator)
-
-    private void ApplyExtGState(string nameOperand)
-    {
-        // Remove leading / if present
-        var name = nameOperand.TrimStart('/');
-        var extGState = _resources.ExtGState(name);
-        if (extGState == null)
-            return;
-
-        // Every other entry is the walker's (#2386 step 6): ExecuteWalked reads it after the gs.
-
-        // /Font — §8.4.5 Table 58: [ fontRef size ]. Equivalent to Tf, except
-        // the font arrives as a DIRECT REFERENCE to a font dictionary rather
-        // than as a name to look up in /Resources /Font.
-        //
-        // Nine corpus pages (veraPDF 6-1-12-t02 x5, TWG A001 x4) rendered blank
-        // because of this. Their content streams carry no Tf at all and their
-        // pages carry no /Font resource — the font and its size come solely
-        // from the ExtGState. Nothing was missing from the font machinery:
-        // their subsets have an ordinary (3,1) cmap that resolves the glyph
-        // with an outline. The state key was simply never read, so the text
-        // had no font and drew nothing.
-        //
-        // Those nine were filed under #886 ("code->GID mapping fails on
-        // embedded subsets") because the clustering script matched /FontFile in
-        // the document. They are not font-program bugs.
-        if (extGState.ContainsKey("Font") &&
-            ResolveArray(extGState, "Font") is { Count: >= 2 } fontEntry)
-        {
-            if (_page.Document.Resolve(fontEntry[0]) is Excise.Core.Primitives.PdfDictionary gsFontDict &&
-                TryGetResolvedNumber(_page.Document.Resolve(fontEntry[1]), out var gsFontSize))
-            {
-                _textState.FontSize = (float)gsFontSize;
-                _currentFont = ResolveKeptRenderFont(_textState.FontName ?? string.Empty, gsFontDict);
-            }
-        }
-    }
+    #region Soft mask of the graphics state
 
     /// <summary>What an <c>/SMask</c> graphics-state value resolves to.</summary>
     private enum SoftMaskResolution

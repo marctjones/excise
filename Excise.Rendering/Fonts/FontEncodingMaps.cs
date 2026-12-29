@@ -97,11 +97,11 @@ internal sealed record FontEncodingMaps(
     // Decode a raw PDF character code to its Unicode char under a font's
     // encoding. Prefers the /Differences-derived map when present, otherwise
     // falls back to the named base encoding (WinAnsi/MacRoman). Takes the
-    // encoding as parameters (rather than reading _currentFont) so it can be
+    // encoding as parameters (rather than reading CurrentFont) so it can be
     // called both mid-resolution — while codeToUnicode/encodingName are still
     // being built, not yet packed into a
     // ResolvedRenderFont — and post-resolution from render-time call sites,
-    // which pass _currentFont's values explicitly.
+    // which pass CurrentFont's values explicitly.
     internal static char GetUnicodeForCode(byte code, char[]? codeToUnicode, string encodingName)
     {
         if (codeToUnicode != null)

@@ -12,6 +12,16 @@ namespace Excise.Core.Content;
 
 partial class ContentStreamWalker
 {
+    /// <summary>The §9.3 text state parameters (Table 103); see <see cref="TextParameters"/>.</summary>
+    internal readonly record struct TextParameterValues(
+        double FontSize,
+        double CharSpacing,
+        double WordSpacing,
+        double HorizontalScaling,
+        double Leading,
+        double Rise,
+        int RenderMode);
+
     /// <summary>
     /// Graphics state (§8.4.1 Table 52), including the text parameters that
     /// <c>q</c>/<c>Q</c> save and restore (#983).
