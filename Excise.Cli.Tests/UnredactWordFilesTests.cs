@@ -57,7 +57,7 @@ public sealed class UnredactWordFilesTests : IDisposable
         var fit = outcome.Report!.Recovery!.MarkSummaries.Single().Fit!;
         fit.CandidateSources[0].Text.Should().Be("Harper");
         var text = Printed(outcome);
-        text.Should().Contain("Harper").And.Contain("this file").And.Contain("not proof");
+        text.Should().Contain("Harper? (this file)").And.Contain("nothing was read").And.Contain("0 read from the file");
         outcome.ExitCode.Should().Be(0, "a suggestion is no recovered text");
     }
 

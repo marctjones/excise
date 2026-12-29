@@ -35,7 +35,14 @@ internal sealed record UnredactCommandInput(
     /// </summary>
     string? FailOn = null,
     /// <summary>Files and folders whose words and names are tested against each gap, besides the redacted file's own.</summary>
-    IReadOnlyList<string>? WordFiles = null);
+    IReadOnlyList<string>? WordFiles = null,
+    /// <summary>How many guesses the printed report shows for a mark. The JSON has the first ten.</summary>
+    int GuessesShown = UnredactCommandInput.DefaultGuessesShown,
+    /// <summary>Also draw the best guess of each mark into the restored copy.</summary>
+    bool RestoreGuesses = false)
+{
+    internal const int DefaultGuessesShown = 5;
+}
 
 internal enum UnredactMode { Certain, Residue, Both }
 
@@ -148,7 +155,19 @@ internal sealed record UnredactMarkSummary(
     string Outcome,
     int Findings,
     int CertainFindings,
-    UnredactMarkFit? Fit = null);
+    UnredactMarkFit? Fit = null,
+    UnredactMarkGuesses? Guesses = null);
+
+/// <summary>Words that could have stood under a mark. None of them was read from the file.</summary>
+/// <param name="Fitting">How many words fit; the list has the first of them.</param>
+/// <param name="Tested">How many were tested; 0 when that isn't known.</param>
+internal sealed record UnredactMarkGuesses(int Fitting, int Tested, IReadOnlyList<UnredactGuess> Words);
+
+/// <param name="Strength">The number of clues that don't depend on each other. It is not a probability.</param>
+/// <param name="Clues">What speaks for it, such as "width".</param>
+/// <param name="FoundIn">The first file or list that its word was taken from, and why it was tested.</param>
+/// <param name="FoundInFiles">How many files have it.</param>
+internal sealed record UnredactGuess(string Word, int Strength, IReadOnlyList<string> Clues, string? FoundIn, int FoundInFiles);
 
 /// <summary>
 /// #1587 — one finding from any channel, in the shared recovery model. Kept

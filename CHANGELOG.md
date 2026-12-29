@@ -14,6 +14,8 @@ semantic versioning.
 
 - **`excise unredact` measures words in the file's own font.** Before, it could only test words in the standard PDF fonts and fonts made to match them. It now uses the widths in the file, with the line's letter spacing, word spacing and scaling and the kerning seen on the page. When the font no longer has a letter, the report says which words it couldn't test.
 - **Gaps are measured more exactly on justified lines**, and when a redaction tool moved the rest of the line under its box.
+- **`excise unredact` prints what it read and what it guesses in separate parts.** Text from the file is in quotation marks, a guess has a question mark, and `--guesses` says how many to print. In the JSON, each mark has its `guesses` with the clues for each word.
+- **A copy written with `--restore` no longer shows guesses as text.** The box stays, with an amber frame and a note that lists them. `--restore-guesses` draws the best one, with a question mark.
 - **A single word that fits a gap is no longer called recovered.** The report says that only this word of the list fits, and the count of recovered texts leaves it out. The exit code is unchanged.
 
 ### Fixed

@@ -20,7 +20,7 @@ excise add-field         <input> <output> --type T --name N --page P --rect "l,b
 excise autodetect-fields <input> [output] [--apply]
 excise audit             <file>           [--json]
 excise unredact          <file>           [--mode certain|residue|both] [--dictionary w.txt] [--words-from <file|folder>]...
-                                          [--images] [--restore out.pdf] [--json]
+                                          [--guesses N] [--images] [--restore out.pdf [--restore-guesses]] [--json]
 excise demo
 ```
 
@@ -150,6 +150,14 @@ excise unredact filing.pdf --words-from other-filings/ --words-from article.html
 excise unredact filing.pdf --restore reconstructed.pdf  # draw it back in place
 ```
 
+The printed report keeps what was read apart from what only fits:
+
+- **READ FROM THE FILE**: marks with text that is still in the file, in quotation marks
+- **GUESSES**: marks with nothing but words that fit, each with a question mark. The first five are
+  printed, or as many as `--guesses` says. A word that more than the width speaks for has its clues below
+- **CONTENT LEFT, NOT READ**: something is under the mark, such as a picture
+- **NOTHING FOUND**
+
 Exit status is scriptable, and keys on **what kind of evidence** turned up
 **under a mark** — not on whether it happened to be text:
 
@@ -205,6 +213,10 @@ useless. Before #1707 that reasoning was applied to *every* present-only
 finding, so an intact image under an opaque black box — the commonest
 viewer-based "redaction" — was reported on screen and then graded clean with
 exit 0.
+
+The restored copy has the text that was read, on green. A mark with guesses only keeps its box and
+gets an amber frame and a note that lists them. `--restore-guesses` also draws the best guess, on amber
+and with a question mark.
 
 ⚠️ **The reconstruction `--restore` writes CONTAINS the recovered text by
 design.** It is watermarked, and it refuses to overwrite the input. Handle it as

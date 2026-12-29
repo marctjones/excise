@@ -14,7 +14,9 @@ internal sealed class UnredactCommandOptions
     internal Option<string[]> WordsFrom { get; }
     internal Option<double> Tolerance { get; }
     internal Option<int> MaxCandidates { get; }
+    internal Option<int> Guesses { get; }
     internal Option<FileInfo?> Restore { get; }
+    internal Option<bool> RestoreGuesses { get; }
     internal Option<bool> Json { get; }
     internal Option<string> Carriers { get; }
     internal Option<bool> Verbose { get; }
@@ -23,12 +25,13 @@ internal sealed class UnredactCommandOptions
 
     private UnredactCommandOptions(
         Argument<FileInfo> file, Option<string> mode, Option<FileInfo?> dictionary,
-        Option<string[]> wordsFrom, Option<double> tolerance, Option<int> maxCandidates, Option<FileInfo?> restore,
+        Option<string[]> wordsFrom, Option<double> tolerance, Option<int> maxCandidates, Option<int> guesses,
+        Option<FileInfo?> restore, Option<bool> restoreGuesses,
         Option<bool> json, Option<string> carriers, Option<bool> verbose,
         Option<bool> includeDeferred, Option<string> failOn)
     {
         File = file; Mode = mode; Dictionary = dictionary; WordsFrom = wordsFrom; Tolerance = tolerance;
-        MaxCandidates = maxCandidates; Restore = restore; Json = json; Carriers = carriers;
+        MaxCandidates = maxCandidates; Guesses = guesses; Restore = restore; RestoreGuesses = restoreGuesses; Json = json; Carriers = carriers;
         Verbose = verbose; IncludeDeferred = includeDeferred; FailOn = failOn;
     }
 
@@ -62,11 +65,20 @@ internal sealed class UnredactCommandOptions
             Description = "Cap candidates per gap (residue mode)",
             DefaultValueFactory = _ => 200,
         };
+        var guessesOption = new Option<int>("--guesses")
+        {
+            Description = "How many of the words that fit to print for each mark, the best first",
+            DefaultValueFactory = _ => UnredactCommandInput.DefaultGuessesShown,
+        };
+        var restoreGuessesOption = new Option<bool>("--restore-guesses")
+        {
+            Description = "With --restore, also draw the best guess of each mark, in amber and with a question mark",
+        };
         var restoreOption = new Option<FileInfo?>("--restore")
         {
             Description =
-                "Write a rebuilt PDF with recovered material drawn back in place " +
-                "(green = certain, amber = candidate). ⚠️ The output CONTAINS the " +
+                "Write a rebuilt PDF with the text that was read drawn back in place, on green. " +
+                "Guesses are only in the notes, unless --restore-guesses is given. ⚠️ The output CONTAINS the " +
                 "recovered text by design. Refuses to overwrite the input.",
         };
         var jsonOption = new Option<bool>("--json") { Description = "Machine-readable JSON output" };
@@ -101,7 +113,7 @@ internal sealed class UnredactCommandOptions
         };
 
         return new UnredactCommandOptions(
-            fileArg, modeOption, dictOption, wordsFromOption, toleranceOption, maxOption, restoreOption,
+            fileArg, modeOption, dictOption, wordsFromOption, toleranceOption, maxOption, guessesOption, restoreOption, restoreGuessesOption,
             jsonOption, carriersOption, verboseOption, includeDeferredOption, failOnOption);
     }
 
@@ -113,8 +125,10 @@ internal sealed class UnredactCommandOptions
         command.Options.Add(WordsFrom);
         command.Options.Add(Tolerance);
         command.Options.Add(MaxCandidates);
+        command.Options.Add(Guesses);
         command.Options.Add(Json);
         command.Options.Add(Restore);
+        command.Options.Add(RestoreGuesses);
         command.Options.Add(Carriers);
         command.Options.Add(Verbose);
         command.Options.Add(IncludeDeferred);

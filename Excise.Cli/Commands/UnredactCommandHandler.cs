@@ -33,6 +33,10 @@ internal static class UnredactCommandHandler
         {
             return UnredactCommandOutcome.Failure(2, "residue mode needs --dictionary <wordlist> or --words-from <files>");
         }
+        if (input.GuessesShown < 0)
+            return UnredactCommandOutcome.Failure(2, "--guesses must be 0 or more");
+        if (input.RestoreGuesses && input.RestorePath == null)
+            return UnredactCommandOutcome.Failure(2, "--restore-guesses needs --restore <file>");
         if (input.WordFiles?.FirstOrDefault(path => !File.Exists(path) && !Directory.Exists(path)) is { } absent)
             return UnredactCommandOutcome.Failure(2, $"--words-from: not found: {Path.GetFullPath(absent)}");
 
@@ -57,7 +61,7 @@ internal static class UnredactCommandHandler
             DeclareUnrunChannels(input, mode, builder);
 
             var recoveryReport = builder.Build();
-            var recovery = UnredactRecoveryMapper.Map(recoveryReport);
+            var recovery = UnredactRecoveryMapper.Map(recoveryReport, input.GuessesShown);
 
             UnredactRestoreResult? restore = null;
             if (input.RestorePath != null)
@@ -260,7 +264,7 @@ internal static class UnredactCommandHandler
             // the analysed document pristine, so nothing the restore does can
             // feed back into what was reported.
             using var document = PdfDocument.Open(input.FilePath);
-            var result = Core.Redaction.Recovery.RestoredCopyBuilder.Apply(document, report);
+            var result = Core.Redaction.Recovery.RestoredCopyBuilder.Apply(document, report, input.RestoreGuesses);
             document.Save(destination);
             return new UnredactRestoreResult(
                 destination, result.ItemsDrawn, result.DocumentLevelItems, result.SummaryPageAdded, result.UndrawableCharacters);

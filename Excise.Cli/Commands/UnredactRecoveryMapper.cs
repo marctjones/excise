@@ -12,7 +12,7 @@ namespace Excise.Cli.Commands;
 /// </summary>
 internal static class UnredactRecoveryMapper
 {
-    public static UnredactRecoveryModel Map(RecoveryReport report)
+    public static UnredactRecoveryModel Map(RecoveryReport report, int guessesShown = UnredactCommandInput.DefaultGuessesShown)
     {
         var markSummaries = new List<UnredactMarkSummary>(report.Marks.Count);
         var linked = new List<UnredactModelFinding>();
@@ -37,7 +37,8 @@ internal static class UnredactRecoveryMapper
                         fit.Candidates.Take(10).Select(c => new UnredactCandidateSource(
                             c.Text, c.Word?.Sources ?? [], c.Word?.SourceCount ?? 0)).ToList(),
                         fit.CandidatesNotMeasured, fit.MissingLetters)
-                    : null));
+                    : null,
+                GuessesOf(summary, Math.Max(guessesShown, 10))));
             linked.AddRange(summary.Findings.Select(Finding));
         }
 
@@ -54,6 +55,21 @@ internal static class UnredactRecoveryMapper
             report.DocumentLevel.Select(Finding).ToList(),
             report.ChannelsRun,
             report.ChannelsSkipped);
+    }
+
+    private static UnredactMarkGuesses? GuessesOf(MarkSummary summary, int most)
+    {
+        var guesses = MarkGuesses.For(summary);
+        return guesses.Guesses.Count == 0
+            ? null
+            : new UnredactMarkGuesses(guesses.Fitting, guesses.Tested, guesses.Guesses.Take(most).Select(guess =>
+            {
+                var source = guess.Clues.FirstOrDefault(c => c.Kind == GuessClueKind.FoundIn);
+                return new UnredactGuess(guess.Word, guess.Strength,
+                    guess.Clues.Where(c => c.Kind != GuessClueKind.FoundIn)
+                        .Select(c => c.Kind == GuessClueKind.Width ? "width" : c.Detail).ToList(),
+                    source?.Detail, source?.Files ?? 0);
+            }).ToList());
     }
 
     private static UnredactModelFinding Finding(RecoveredFinding finding) => new(

@@ -134,7 +134,7 @@ public class UnredactMarkBreachExitTests
             UnredactCommandOutput.Write(outcome, json: false, human, TextWriter.Null);
             var text = human.ToString();
 
-            text.Should().Contain("content survives undecoded");
+            text.Should().Contain("CONTENT LEFT, NOT READ: 1 of 1 mark(s)");
             text.Should().Contain("✗ p1m1",
                 "the symbol a reader skims must not be the ✓ that means the redaction held");
         }

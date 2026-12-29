@@ -10,8 +10,9 @@ namespace Excise.Core.Redaction.Recovery;
 
 /// <summary>
 /// #1588 — writes a rebuilt PDF with recovered material drawn back where it
-/// came from: green behind certain recoveries, amber behind candidates, a note
-/// where something is present but was not read.
+/// came from: green behind text that was read, an amber frame and a note where
+/// there are only guesses or something that was not read. A guess is drawn only
+/// when the caller asks for it, on amber and with a question mark.
 ///
 /// <para><b>The output contains the sensitive text by design.</b> That is the
 /// point — it is what a reviewer hands a court or a records officer to show
@@ -35,7 +36,7 @@ public static class RestoredCopyBuilder
     /// <summary>Green: the bytes say this.</summary>
     private static readonly (double R, double G, double B) CertainFill = (0.65, 0.92, 0.65);
 
-    /// <summary>Amber: a constraint, not a reading.</summary>
+    /// <summary>Amber: a guess, or something that was not read.</summary>
     private static readonly (double R, double G, double B) CandidateFill = (1.0, 0.85, 0.5);
 
     /// <param name="ItemsDrawn">Findings painted onto a page.</param>
@@ -57,7 +58,8 @@ public static class RestoredCopyBuilder
     /// in place. The caller saves; this never writes a file, so the refusal to
     /// overwrite an input lives with whoever owns the paths.
     /// </summary>
-    public static RestoreResult Apply(PdfDocument document, RecoveryReport report)
+    /// <param name="drawGuesses">Also draw the best guess of each finding that has any.</param>
+    public static RestoreResult Apply(PdfDocument document, RecoveryReport report, bool drawGuesses = false)
     {
         var undrawable = 0;
         ArgumentNullException.ThrowIfNull(document);
@@ -76,7 +78,7 @@ public static class RestoredCopyBuilder
             var ops = new List<ContentOperator>(page.GetContentStream().Operators);
             foreach (var finding in byPage)
             {
-                DrawFinding(ops, finding, font, ref undrawable);
+                DrawFinding(ops, finding, font, drawGuesses, ref undrawable);
                 AddExplanatoryAnnotation(document, byPage.Key, finding);
                 drawn++;
             }
@@ -97,7 +99,7 @@ public static class RestoredCopyBuilder
     /// sees.
     /// </param>
     private static void DrawFinding(
-        List<ContentOperator> ops, RecoveredFinding finding, string? font, ref int undrawableTotal)
+        List<ContentOperator> ops, RecoveredFinding finding, string? font, bool drawGuesses, ref int undrawableTotal)
     {
         var rect = finding.Location!.Rect.Normalize();
         var certain = finding.Confidence == RecoveryConfidence.Certain;
@@ -108,9 +110,19 @@ public static class RestoredCopyBuilder
         // a value the channel never produced.
         var text = certain
             ? finding.Text
-            : finding.Candidates.Count > 0 ? finding.Candidates[0] : null;
+            : drawGuesses && finding.Candidates.Count > 0 ? finding.Candidates[0] + "?" : null;
 
         ops.Add(new ContentOperator("q"));
+        if (!certain && text == null)
+        {
+            // The mark stays as it is, so nobody takes the box for one that was read.
+            ops.Add(Op("RG", fill.R, fill.G, fill.B));
+            ops.Add(Op("w", 1.5));
+            ops.Add(Op("re", rect.Left, rect.Bottom, Math.Max(1, rect.Width), Math.Max(1, rect.Height)));
+            ops.Add(new ContentOperator("S"));
+            ops.Add(new ContentOperator("Q"));
+            return;
+        }
         ops.Add(Op("rg", fill.R, fill.G, fill.B));
         ops.Add(Op("re", rect.Left, rect.Bottom, Math.Max(1, rect.Width), Math.Max(1, rect.Height)));
         ops.Add(new ContentOperator("f"));
@@ -167,14 +179,14 @@ public static class RestoredCopyBuilder
         var confidence = finding.Confidence switch
         {
             RecoveryConfidence.Certain => "CERTAIN — read from the file's bytes",
-            RecoveryConfidence.Candidate => "CANDIDATE — a constraint, not a reading",
+            RecoveryConfidence.Candidate => "GUESS — these words only fit, nothing was read",
             _ => "PRESENT-ONLY — material survives here; this channel did not decode it",
         };
         var body =
             $"{confidence}\nchannel: {finding.Channel}\ncarrier: {finding.Carrier}" +
             (finding.Candidates.Count > 0
-                ? $"\ncandidates ({finding.Candidates.Count}): " +
-                  string.Join(", ", finding.Candidates.Take(10)) +
+                ? $"\nguesses ({finding.Candidates.Count}): " +
+                  string.Join(", ", finding.Candidates.Take(10).Select(c => c + "?")) +
                   $"\nresidual: {finding.ResidualBits:F2} bits"
                 : "");
 
@@ -223,7 +235,7 @@ public static class RestoredCopyBuilder
             foreach (var finding in findings.Take(40))
             {
                 var value = finding.Text
-                    ?? (finding.Candidates.Count > 0 ? finding.Candidates[0] : "(present, not decoded)");
+                    ?? (finding.Candidates.Count > 0 ? $"guess: {finding.Candidates[0]}?" : "(present, not decoded)");
                 lines.Add($"[{finding.Channel}] {Truncate(finding.Carrier, 70)}");
                 lines.Add($"    {Truncate(value, 90)}");
             }

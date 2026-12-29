@@ -41,7 +41,7 @@ internal static class UnredactCommandOutput
             return;
         }
 
-        WriteHuman(outcome.Report!, output);
+        WriteHuman(outcome.Report!, input?.GuessesShown ?? UnredactCommandInput.DefaultGuessesShown, output);
     }
 
     /// <summary>
@@ -123,22 +123,16 @@ internal static class UnredactCommandOutput
         return where;
     }
 
-    /// <summary>A candidate and where it was found: "Smith (this file and 2 more)".</summary>
-    private static string WithSource(UnredactCandidateSource candidate) => candidate.Sources.Count == 0
-        ? candidate.Text
-        : $"{candidate.Text} ({candidate.Sources[0]}" +
-          (candidate.SourceCount > 1 ? $" and {candidate.SourceCount - 1} more)" : ")");
-
     private static string Letters(string missing)
     {
         const int Most = 12;
         return string.Join(' ', missing.Take(Most)) + (missing.Length > Most ? $" and {missing.Length - Most} more" : "");
     }
 
-    private static void WriteHuman(UnredactReport report, TextWriter output)
+    private static void WriteHuman(UnredactReport report, int guessesShown, TextWriter output)
     {
         var quantification = report.Quantification;
-        WriteRecoveryModel(report.Recovery, output);
+        WriteRecoveryModel(report.Recovery, guessesShown, output);
         foreach (var reason in report.WordFilesNotRead ?? [])
             output.WriteLine($"  ⚠ no words from {reason}");
 
@@ -186,10 +180,8 @@ internal static class UnredactCommandOutput
         {
             output.WriteLine(
                 $"QUANTIFICATION — {quantification.Findings} finding(s), " +
-                $"{quantification.Recovered} RECOVERED: " +
-                $"{quantification.FullyRecoverable} text present, " +
-                $"{quantification.WidthResidueGaps} width-residue gap(s) with " +
-                $"{quantification.WidthResidueBitsTotal} bits left open.");
+                $"{quantification.Recovered} RECOVERED (read from the file), " +
+                $"{quantification.WidthResidueGaps} gap(s) whose width only allows guesses.");
         }
 
         // ⚠️ #1690 — ADJACENT TO THE SCORE, and to the ALL-CLEAR above it,
@@ -221,7 +213,7 @@ internal static class UnredactCommandOutput
             }
         }
 
-        WriteResidue(report.Residue, output);
+        WriteOrdinarySpaces(report.Residue, output);
     }
 
     private static void WriteCertain(IReadOnlyList<UnredactCertainFinding> findings, TextWriter output)
@@ -281,39 +273,16 @@ internal static class UnredactCommandOutput
         }
     }
 
-    private static void WriteResidue(IReadOnlyList<UnredactResidueFinding> findings, TextWriter output)
+    /// <summary>#2753: named, so nobody wonders whether they were seen, and counted together so they bury nothing.</summary>
+    private static void WriteOrdinarySpaces(IReadOnlyList<UnredactResidueFinding> findings, TextWriter output)
     {
-        // #2753: named, so nobody wonders whether they were seen, and counted together so they bury nothing.
+        // The other gaps are marks, and are listed with their guesses.
         var spaces = findings.Where(finding => finding.Status == "no-box").ToList();
-        var gaps = findings.Where(finding => finding.Status != "no-box").ToList();
-        if (spaces.Count > 0)
-        {
-            output.WriteLine($"· {spaces.Count} wide space(s) that the page's layout explains, not counted (--json lists them):");
-            foreach (var reason in spaces.GroupBy(space => space.OrdinarySpace).OrderByDescending(group => group.Count()))
-                output.WriteLine($"  {reason.Count()} × {reason.Key}");
-        }
-
-        if (gaps.Count == 0)
+        if (spaces.Count == 0)
             return;
-
-        output.WriteLine($"~ Width leak ({gaps.Count} gap(s)); a word that fits is a possibility, not proof:");
-        foreach (var finding in gaps)
-        {
-            if (finding.CandidatesFit == 1 && finding.Candidates.Count == 1)
-            {
-                output.WriteLine(
-                    $"  page {finding.Page} gap {finding.GapWidthPt}pt {finding.Font}: " +
-                    $"only \"{finding.Candidates[0]}\" fits " +
-                    "of the words given");
-            }
-            else
-            {
-                output.WriteLine(
-                    $"  page {finding.Page} gap {finding.GapWidthPt}pt {finding.Font}: " +
-                    $"{finding.CandidatesFit} candidates, {finding.ResidualEntropyBits} bits -> " +
-                    $"[{string.Join(", ", finding.Candidates)}]");
-            }
-        }
+        output.WriteLine($"· {spaces.Count} wide space(s) that the page's layout explains, not counted (--json lists them):");
+        foreach (var reason in spaces.GroupBy(space => space.OrdinarySpace).OrderByDescending(group => group.Count()))
+            output.WriteLine($"  {reason.Count()} × {reason.Key}");
     }
 
     /// <summary>
@@ -322,7 +291,7 @@ internal static class UnredactCommandOutput
     /// much", and a reader who sees only the former will overestimate the
     /// recovery every time.
     /// </summary>
-    private static void WriteRecoveryModel(UnredactRecoveryModel? recovery, TextWriter output)
+    private static void WriteRecoveryModel(UnredactRecoveryModel? recovery, int guessesShown, TextWriter output)
     {
         if (recovery == null) return;
 
@@ -332,72 +301,7 @@ internal static class UnredactCommandOutput
         }
         else
         {
-            output.WriteLine(
-                $"MARKS — {recovery.Marks} redaction mark(s): " +
-                $"{recovery.MarksRecovered} recovered, " +
-                $"{recovery.MarksPartiallyRecovered} partially recovered, " +
-                $"{recovery.MarksCandidatesOnly} candidates only, " +
-                $"{recovery.MarksContentSurvives} content survives undecoded, " +
-                $"{recovery.MarksNotRecovered} nothing recovered.");
-
-            // Some programs draw each letter as a filled shape, thousands of them.
-            var unprinted = recovery.MarkSummaries.Where(m => m.Outcome == "not-recovered")
-                .Skip(MaxPrintedEmptyMarks).ToHashSet(ReferenceEqualityComparer.Instance);
-            foreach (var mark in recovery.MarkSummaries.Where(m => !unprinted.Contains(m)))
-            {
-                var symbol = mark.Outcome switch
-                {
-                    "recovered" => "✗",              // the redaction failed completely
-                    "partially-recovered" => "✗",
-                    "candidates-only" => "~",
-                    // #1707 — NOT the ✓ default. Material is intact under this
-                    // mark and only undecoded; the redaction did not hold, and
-                    // the one character a reader skims must not say it did.
-                    "content-survives" => "✗",
-                    _ => "✓",                        // nothing came back: the redaction held
-                };
-                output.WriteLine(
-                    $"  {symbol} {mark.Id} page {mark.Page} [{mark.Kind}] " +
-                    $"({mark.Rect[0]},{mark.Rect[1]})-({mark.Rect[2]},{mark.Rect[3]}): " +
-                    $"{mark.Outcome}" +
-                    (mark.Findings > 0
-                        ? $" — {mark.Findings} finding(s), {mark.CertainFindings} certain"
-                        : ""));
-
-                // #1589: for a mark that HELD, the width budget is the only
-                // thing left to say about what was under it.
-                if (mark.Fit is { } fit)
-                {
-                    var patterns = fit.PatternClasses.Count > 0
-                        ? string.Join("; ", fit.PatternClasses)
-                        : "no named pattern fits";
-                    output.WriteLine(
-                        $"      could fit: {fit.MinCharacters}-{fit.MaxCharacters} characters; {patterns}" +
-                        $" (budget {fit.WidthPt}pt from {fit.WidthBasis})");
-                    if (fit.CandidatesConsidered > 0)
-                    {
-                        output.WriteLine(
-                            $"      {fit.CandidatesFit} of {fit.CandidatesConsidered} word(s) fit " +
-                            $"— {fit.BitsLeaked} bits, {fit.Confidence}" +
-                            (fit.CandidateSources.Count > 0
-                                ? $", top: {string.Join("; ", fit.CandidateSources.Take(5).Select(WithSource))}"
-                                : ""));
-                        if (fit.CandidatesNotMeasured > 0)
-                            output.WriteLine(
-                                $"      {fit.CandidatesNotMeasured} word(s) not tested: the font in the file has no width for " +
-                                $"{Letters(fit.MissingLetters)}");
-                    }
-                    else if (fit.Note != null)
-                    {
-                        output.WriteLine($"      {fit.Note}");
-                    }
-                }
-            }
-            if (recovery.MarkSummaries.Any(m => !unprinted.Contains(m) && m.Fit is { CandidatesFit: > 0 }))
-                output.WriteLine(
-                    "  A word that fits is a possibility, not proof: others have the same width, and the right one may not be in the list.");
-            if (unprinted.Count > 0)
-                output.WriteLine($"  ✓ … and {unprinted.Count} more with nothing recovered (--json lists them)");
+            WriteMarks(recovery, guessesShown, output);
         }
 
         if (recovery.Unlinked.Count > 0)
@@ -443,6 +347,115 @@ internal static class UnredactCommandOutput
         }
 
         output.WriteLine();
+    }
+
+    /// <summary>
+    /// The marks in four parts, so that a word that only fits never stands beside one that was read. Read text comes
+    /// first, then guesses, then what is there and was not read, then the marks with nothing.
+    /// </summary>
+    private static void WriteMarks(UnredactRecoveryModel recovery, int guessesShown, TextWriter output)
+    {
+        var parts = recovery.MarkSummaries.ToLookup(PartOf);
+        output.WriteLine(
+            $"MARKS — {recovery.Marks} redaction mark(s): " +
+            $"{parts[MarkPart.Read].Count()} read from the file, " +
+            $"{parts[MarkPart.Guesses].Count()} with guesses only, " +
+            $"{parts[MarkPart.NotRead].Count()} with content that was not read, " +
+            $"{parts[MarkPart.Nothing].Count()} with nothing found.");
+
+        var readText = recovery.Linked.Where(f => f is { Confidence: "certain", Text: not null }).ToLookup(f => f.MarkId);
+        Part(MarkPart.Read, "READ FROM THE FILE", mark =>
+        {
+            foreach (var text in readText[mark.Id].Select(f => $"\"{OneLine(f.Text!)}\" [{f.Carrier}]").Distinct())
+                output.WriteLine($"        {text}");
+            WriteGuesses(mark, guessesShown, output);
+        });
+        Part(MarkPart.Guesses, "GUESSES (these words only fit; nothing was read)", mark =>
+        {
+            WriteGuesses(mark, guessesShown, output);
+            WriteFit(mark.Fit, output);
+        });
+        Part(MarkPart.NotRead, "CONTENT LEFT, NOT READ", mark => WriteFit(mark.Fit, output));
+        Part(MarkPart.Nothing, "NOTHING FOUND", mark => WriteFit(mark.Fit, output));
+
+        void Part(MarkPart part, string title, Action<UnredactMarkSummary> writeDetails)
+        {
+            var marks = parts[part].ToList();
+            if (marks.Count == 0)
+                return;
+            output.WriteLine($"  {title}: {marks.Count} of {recovery.Marks} mark(s)");
+            // Some programs draw each letter as a filled shape, thousands of them.
+            var most = part is MarkPart.Read or MarkPart.NotRead ? marks.Count : MaxPrintedEmptyMarks;
+            foreach (var mark in marks.Take(most))
+            {
+                var symbol = part switch
+                {
+                    MarkPart.Guesses => "~",
+                    MarkPart.Nothing => "✓",
+                    // #1707: the redaction did not hold, also where what is left was not read.
+                    _ => "✗",
+                };
+                output.WriteLine(
+                    $"    {symbol} {mark.Id} page {mark.Page} [{mark.Kind}] " +
+                    $"({mark.Rect[0]},{mark.Rect[1]})-({mark.Rect[2]},{mark.Rect[3]}): {mark.Outcome}" +
+                    (mark.Findings > 0 ? $" — {mark.Findings} finding(s), {mark.CertainFindings} certain" : ""));
+                writeDetails(mark);
+            }
+            if (marks.Count > most)
+                output.WriteLine($"    … and {marks.Count - most} more (--json lists them)");
+        }
+    }
+
+    private enum MarkPart { Read, Guesses, NotRead, Nothing }
+
+    private static MarkPart PartOf(UnredactMarkSummary mark) => mark.Outcome switch
+    {
+        "recovered" or "partially-recovered" => MarkPart.Read,
+        "content-survives" => MarkPart.NotRead,
+        // A gap that no word fits is still a gap.
+        "candidates-only" => MarkPart.Guesses,
+        _ => mark.Guesses == null ? MarkPart.Nothing : MarkPart.Guesses,
+    };
+
+    /// <summary>The words that fit one mark, each with a question mark, and below them those that more than the width speaks for.</summary>
+    private static void WriteGuesses(UnredactMarkSummary mark, int shown, TextWriter output)
+    {
+        if (mark.Guesses is not { } guesses)
+        {
+            if (mark.Outcome == "candidates-only")
+                output.WriteLine("        no word that was tested fits");
+            return;
+        }
+        var words = guesses.Words.Take(shown).ToList();
+        var more = guesses.Fitting - words.Count;
+        output.WriteLine(
+            $"        {guesses.Fitting}{(guesses.Tested > 0 ? $" of {guesses.Tested}" : "")} word(s) fit" +
+            (words.Count == 0 ? "" : ": " + string.Join("  ", words.Select(WithSource)) + (more > 0 ? $"  +{more}" : "")));
+        foreach (var word in words.Where(w => w.Strength > 1))
+            output.WriteLine($"          {word.Word}: {string.Join(", ", word.Clues)}");
+    }
+
+    /// <summary>"Miller? (this file and 2 more)": a guess, and where its word was found.</summary>
+    private static string WithSource(UnredactGuess guess) =>
+        guess.Word + "?" +
+        (guess.FoundIn == null ? "" : $" ({guess.FoundIn}{(guess.FoundInFiles > 1 ? $" and {guess.FoundInFiles - 1} more" : "")})");
+
+    /// <summary>#1589: how much room there is, which is all there is to say about a mark that held.</summary>
+    private static void WriteFit(UnredactMarkFit? fit, TextWriter output)
+    {
+        if (fit == null)
+            return;
+        var patterns = fit.PatternClasses.Count > 0 ? string.Join("; ", fit.PatternClasses) : "no named pattern fits";
+        output.WriteLine(
+            $"        room for {fit.MinCharacters}-{fit.MaxCharacters} characters; {patterns}" +
+            $" ({fit.WidthPt}pt, {fit.WidthBasis})");
+        if (fit.CandidatesConsidered > 0)
+            output.WriteLine($"        the width narrows {fit.CandidatesConsidered} word(s) by {fit.BitsLeaked} bits: {fit.Confidence}");
+        else if (fit.Note != null)
+            output.WriteLine($"        {fit.Note}");
+        if (fit.CandidatesNotMeasured > 0)
+            output.WriteLine(
+                $"        {fit.CandidatesNotMeasured} word(s) not tested: the font in the file has no width for {Letters(fit.MissingLetters)}");
     }
 
     private static UnredactJsonEnvelope Envelope(
