@@ -26,4 +26,7 @@ internal enum LetterStep : byte
 
     /// <summary>A word can't go on into it from the letter before it (<see cref="Text.WordSpaces.WordStarts"/>).</summary>
     WordStart = 32,
+
+    /// <summary>It starts the line that the line of the glyph before it wraps onto (<see cref="PageLines.IsWrap"/>).</summary>
+    Wrap = 64,
 }

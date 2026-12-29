@@ -530,7 +530,13 @@ internal sealed class PageLines
     /// of the next line can lie right under the last glyph of this one, at the far end of a right-to-left line, and one
     /// box around both took the words beside it.</para>
     /// </remarks>
-    public LetterStep[] StepsOf(IReadOnlyList<int> order)
+    public LetterStep[] StepsOf(IReadOnlyList<int> order) =>
+        ReferenceEquals(order, StreamOrder) ? _streamSteps ??= Steps(order) : Steps(order);
+
+    // Every text of the page in stream order asks for them. Nobody changes them.
+    private LetterStep[]? _streamSteps;
+
+    private LetterStep[] Steps(IReadOnlyList<int> order)
     {
         var steps = new LetterStep[order.Count];
         var wordStarts = WordSpaces.WordStarts(order.Select(v => View[v]).ToList());
@@ -555,7 +561,7 @@ internal sealed class PageLines
                         var wrap = IsWrap(ink, letter);
                         if (!wrap && !(afterBlank ? Adjacent(ink, letter) || SameLine(ink, letter) : adjacent)) step |= LetterStep.Apart;
                         if (IsOffStreamWrap(ink, letter)) step |= LetterStep.OffStreamWrap;
-                        if (wrap) step |= LetterStep.NewLine;
+                        if (wrap) step |= LetterStep.NewLine | LetterStep.Wrap;
                     }
                     else if (_wrapFrom.ContainsKey(ink) && !SameLine(ink, letter)) step |= LetterStep.NewLine;
                 }

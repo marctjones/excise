@@ -309,15 +309,12 @@ public static partial class PdfDocumentRedactionExtensions
             var letters = page.Letters;
             if (letters.Count == 0) return false;
 
-            // Filter letters based on includeHiddenLayers setting
-            var searchLetters = options.IncludeHiddenLayers
-                ? letters
-                : letters.Where(l => !l.IsInHiddenOptionalContent).ToList();
+            var searchLetters = SearchedLetters(letters, options);
 
             if (searchLetters.Count == 0) return false;
 
             var searchTextSnapshot = string.Concat(searchLetters.Select(l => l.Value));
-            var matches = new PageTermSearch(searchLetters).FindMatches(_query);
+            var matches = SearchOf(searchLetters).FindMatches(_query);
             if (kept != null)
             {
                 var owners = new InteractiveOwners(page, text, options);
@@ -547,11 +544,11 @@ public static partial class PdfDocumentRedactionExtensions
             // matcher does not join — a line-end hyphen, or a continuation that
             // is not the next line of the same block. Detected after removal so
             // it describes what is still in the output, and reported.
-            new PageTermSearch(page.Letters).FindWrapped(_query, pageNum, _hyphenCandidates, _wordWrapCandidates);
+            SearchOf(page.Letters).FindWrapped(_query, pageNum, _hyphenCandidates, _wordWrapCandidates);
             if (UnreadTextAudit.SplitTerm(page.Letters, pageNum, _unreadText) is { } split)
                 _carrierResults.Add(split);
 
-            var remaining = CountOccurrences(page, text, options, kept);
+            var remaining = CountOccurrences(page, pageNum);
             _undecodableForms.AddRange(page.UndecodableForms.Select(form => (form, pageNum)));
             _nestedTextCarriers.AddRange(page.NestedTextCarriers.Select(c => (c, pageNum)));
             _pageResults.Add(new PageRedactionResult(
@@ -561,6 +558,51 @@ public static partial class PdfDocumentRedactionExtensions
                 remaining > 0 ? RedactionOutcome.RemovalUnverified
                 : pageLocated > 0 ? RedactionOutcome.RemovedVerified
                 : RedactionOutcome.NothingToRemove));
+        }
+
+        /// <summary>
+        /// Occurrences of the term still findable on the page AFTER
+        /// redaction -- the verification half of #1089.
+        ///
+        /// <para>⚠️ This is excise reading its own output, which the no-self-oracle
+        /// rule says cannot PROVE removal. It does not claim to: it catches removal
+        /// that DID NOT LAND, a different and very common failure. Text excise
+        /// could never see is bounded by extraction coverage (Limitations #1) and
+        /// needs an independent extractor -- #1094.</para>
+        /// </summary>
+        private int CountOccurrences(PdfPage page, int pageNum)
+        {
+            try
+            {
+                // #1052: the verification pass MUST use the same match rule as the
+                // removal pass. A stricter re-read would report "gone" for a match
+                // the removal never made.
+                var matches = SearchOf(SearchedLetters(page.Letters, options)).FindMatches(_query);
+                if (kept == null) return matches.Count;
+                // #2567: a match the reviewer kept is not a failed removal.
+                var owners = new InteractiveOwners(page, text, options);
+                return matches.Count(m => !kept.Keeps(pageNum, m.Letters, owners));
+            }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+            {
+                // A page that will not re-extract cannot be verified. Report it as
+                // survived rather than as success: assuming the term is still there
+                // is the safe direction.
+                return 1;
+            }
+        }
+
+        private (IReadOnlyList<Letter> Letters, PageTermSearch Search)? _search;
+
+        /// <summary>
+        /// The search over <paramref name="letters"/>, kept until other letters are searched: most pages do not hold
+        /// the term, and are searched again only for the check. A page that changes gets new letters.
+        /// </summary>
+        private PageTermSearch SearchOf(IReadOnlyList<Letter> letters)
+        {
+            if (_search is not { } last || !ReferenceEquals(last.Letters, letters))
+                _search = last = (letters, new PageTermSearch(letters));
+            return last.Search;
         }
 
         private void RedactNestedTextCarriers()
@@ -948,42 +990,11 @@ public static partial class PdfDocumentRedactionExtensions
         ("content-stream strings no operator draws", Excise.Core.Redaction.RedactionCarriers.UnexecutedOperands),
     };
 
-    /// <summary>
-    /// Occurrences of <paramref name="text"/> still findable on the page AFTER
-    /// redaction -- the verification half of #1089.
-    ///
-    /// <para>⚠️ This is excise reading its own output, which the no-self-oracle
-    /// rule says cannot PROVE removal. It does not claim to: it catches removal
-    /// that DID NOT LAND, a different and very common failure. Text excise
-    /// could never see is bounded by extraction coverage (Limitations #1) and
-    /// needs an independent extractor -- #1094.</para>
-    /// </summary>
-    private static int CountOccurrences(
-        PdfPage page, string text, RedactionOptions options, ReviewedRedaction.Tracker? kept)
-    {
-        try
-        {
-            var letters = page.Letters;
-            var searchLetters = options.IncludeHiddenLayers
-                ? letters
-                : letters.Where(l => !l.IsInHiddenOptionalContent).ToList();
-            // #1052: the verification pass MUST use the same match rule as the
-            // removal pass. A stricter re-read would report "gone" for a match
-            // the removal never made.
-            var matches = new PageTermSearch(searchLetters).FindMatches(TermQuery.From(text, options));
-            if (kept == null) return matches.Count;
-            // #2567: a match the reviewer kept is not a failed removal.
-            var owners = new InteractiveOwners(page, text, options);
-            return matches.Count(m => !kept.Keeps(page.PageNumber, m.Letters, owners));
-        }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-        {
-            // A page that will not re-extract cannot be verified. Report it as
-            // survived rather than as success: assuming the term is still there
-            // is the safe direction.
-            return 1;
-        }
-    }
+    /// <summary>The letters a term is looked for in: all of them, or those of the layers that are shown.</summary>
+    private static IReadOnlyList<Letter> SearchedLetters(IReadOnlyList<Letter> letters, RedactionOptions options) =>
+        options.IncludeHiddenLayers || !letters.Any(l => l.IsInHiddenOptionalContent)
+            ? letters
+            : letters.Where(l => !l.IsInHiddenOptionalContent).ToList();
 
     /// <summary>
     /// True when every letter in a match was synthesized from something OTHER
