@@ -49,6 +49,19 @@ internal sealed class JsDateMethods(JsConvert convert, JsBudget budget)
         return JsCalendar.Make(parts);
     }
 
+    /// <summary>The year, month from 0, day and time of day here at a time.</summary>
+    public double[] LocalParts(double time) => JsCalendar.Split(Local(time)).Parts;
+
+    /// <summary>The time of a year, month from 1, day and time of day here; null when there is no such date.</summary>
+    public double? FromLocal(ReadOnlySpan<double> given)
+    {
+        double[] parts = [.. given];
+        if (parts[1] is < 1 or > 12 || parts[2] is < 1 or > 31 || parts[3] > 23 || parts[4] > 59 || parts[5] > 59) return null;
+        parts[1]--;
+        var made = JsCalendar.Make(parts);
+        return JsCalendar.Split(made).Parts[1] == parts[1] ? JsCalendar.Clip(ToUtc(made)) : null;   // the 31st of February
+    }
+
     /// <summary>Which of the parts a method reads or writes, from the year; -1 when it is no such method.</summary>
     private static int PartOf(string name) => name switch
     {

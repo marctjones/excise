@@ -594,14 +594,16 @@ internal static partial class XfaScripts
                 var name = open < 0 ? step : step[..open];
                 var index = open < 0 ? "0" : step[(open + 1)..].TrimEnd(']').Trim();
                 var number = 0;
-                if (name.Length == 0 || name.Contains('#') || (index != "*"
+                if (name.Length == 0 || (name.Contains('#') && name is not ("#items" or "#text")) || (index != "*"
                     && !int.TryParse(index, NumberStyles.None, CultureInfo.InvariantCulture, out number)))
                     throw NotAvailable($"the expression \"{expression}\"");
 
                 var matches = new List<object>();
                 if (first)
                 {
-                    if (name is "$" or "this")
+                    if (name[0] == '#')
+                        matches.AddRange(Under(start, name));
+                    else if (name is "$" or "this")
                         matches.Add(start);
                     else if (name == "xfa")
                         matches.Add(JsXfa);
@@ -627,10 +629,14 @@ internal static partial class XfaScripts
 
             IEnumerable<object> Under(object parent, string name) => parent switch
             {
+                ScriptNode node when name == "#items" => node.ItemLists(),
                 ScriptNode node when Named(node, name) is { Count: > 0 } children => children,
+                ScriptNode { Form.Kind: XfaNodeKind.Field } node when name == "caption" => [node.Part(name)],
                 ScriptNode node => Member(node, name) is { } member ? [member]
                     : name is "rawValue" or "presence" or "access" ? throw NotAvailable($"the expression \"{expression}\"") : [],
                 RecordNode record => record.Children.Where(c => c.Name == name),
+                JsItemList list => name == "#text" ? list.Texts() : throw NotAvailable($"the expression \"{expression}\""),
+                JsPart part when name == "#text" => part.TryGet("text", out var text) ? [text!] : [],
                 JsPart part => part.TryGet(name, out var value) && value != null ? [value] : [],
                 _ => [],
             };
@@ -723,7 +729,7 @@ internal static partial class XfaScripts
                 case "presence":
                     _model.CheckKnown(this);
                     return Form.Presence;
-                case "somExpression" when _model.ForEvents: return _model.ExpressionOf(this);
+                case "somExpression": return _model.ExpressionOf(this);
                 case "access": return Form.AccessOverride ?? Template.AttrOr("access", "open");
                 case "mandatory" when Form.Kind is XfaNodeKind.Field or XfaNodeKind.ExclGroup:
                     return Form.NullTestOverride ?? Template!.Child("validate").AttrOr("nullTest", "disabled");
@@ -747,7 +753,55 @@ internal static partial class XfaScripts
 
         private bool IsChoiceList => Form is { Kind: XfaNodeKind.Field } && Template!.Child("ui")?.Child("choiceList") != null;
 
-        private List<XfaItem> Items => [.. XfaValues.ChoiceItems(Form!)];
+        /// <summary>
+        /// What <c>#items</c> finds: the list's first column, and the second when what is shown and what is saved are
+        /// apart. The template's order says which is which.
+        /// </summary>
+        public IEnumerable<JsItemList> ItemLists()
+        {
+            if (!IsChoiceList)
+                throw NotAvailable($"the items of '{Name}'");
+            var columns = Template!.ChildrenNamed("items").ToList();
+            var savedFirst = columns.Count > 1 && columns[0].Attr("save") == "1";
+            var lists = new List<JsItemList> { new(this, savedFirst) };
+            if (columns.Count > 1 || Items.Exists(i => i.Display != i.Save))
+                lists.Add(new JsItemList(this, !savedFirst));
+            return lists;
+        }
+
+        public List<XfaItem> Items => [.. XfaValues.ChoiceItems(Form!)];
+
+        /// <summary>Give the list these items, until the form is closed. They are the form's own again when a script fails.</summary>
+        public object SetItems(List<XfaItem> items)
+        {
+            var text = XfaListItems.Write(items) ?? throw new FormCalcRuntimeException($"it gives '{Name}' too many items.");
+            _model.Change(this, Form!.ItemsOverride == text, f => f.ItemsOverride = text);
+            return JsUndefined.Value;
+        }
+
+        private object AddItem(object? display, object? save)
+        {
+            var shown = Text(display);
+            return SetItems([.. Items, new XfaItem(shown, save is null or JsUndefined ? shown : Text(save))]);
+
+            static string Text(object? value) => value switch
+            {
+                string s => s,
+                double d => JsEngine.NumberText(d),
+                _ => throw NotAvailable("addItem() without a text"),
+            };
+        }
+
+        /// <summary>Whether there was such an item.</summary>
+        public bool DeleteItem(double index)
+        {
+            if (ItemAt(index) == null)
+                return false;
+            var items = Items;
+            items.RemoveAt((int)index);
+            SetItems(items);
+            return true;
+        }
 
         /// <summary>
         /// The value as JavaScript has it: null when empty, and a number in a field for numbers. Only so is
@@ -828,6 +882,9 @@ internal static partial class XfaScripts
                 "getSaveItem" when IsChoiceList && args is [double i, ..] => ItemAt(i)?.Save ?? ScriptModel.JsNull,
                 "boundItem" when IsChoiceList && args is [string shown, ..] =>
                     Items.Where(i => i.Display == shown).Select(i => i.Save).FirstOrDefault(shown),
+                "clearItems" when IsChoiceList && args.Count == 0 => SetItems([]),
+                "addItem" when IsChoiceList && args.Count is 1 or 2 => AddItem(args[0], args.Count > 1 ? args[1] : null),
+                "deleteItem" when IsChoiceList && args is [double i] => DeleteItem(i),
                 "recalculate" when this == _model.FormRoot => _model.Recalculate(),
                 "execEvent" when Form != null && args is [string activity] => _model.Start(this, activity),
                 "execInitialize" or "execCalculate" when Form != null && args.Count == 0 => _model.Start(this, name[4..].ToLowerInvariant()),
@@ -844,9 +901,9 @@ internal static partial class XfaScripts
 
         /// <summary>
         /// A step into the object's template such as <c>caption.value.text.value</c>. The text of a caption or
-        /// label can be read; the color of the text and, as the form opens, the tooltip can be set as well.
+        /// label can be read; a field's caption, the color of the text and, as the form opens, the tooltip can be set as well.
         /// </summary>
-        private JsPart Part(string path)
+        public JsPart Part(string path)
         {
             _parts ??= new Dictionary<string, JsPart>(StringComparer.Ordinal);
             if (!_parts.TryGetValue(path, out var part))
@@ -858,7 +915,7 @@ internal static partial class XfaScripts
         {
             "caption.value" or "caption.value.text" or "caption.font" or "caption.font.fill" or "caption.font.fill.color"
                 or "border.fill" or "border.fill.color" or "border.edge" or "border.edge.color" or "value.text" or "font.fill" or "font.fill.color" or "assist.toolTip" => Part(path),
-            "caption.value.text.value" => Template!.Child("caption")?.Child("value")?.Child("text")?.Value ?? "",
+            "caption.value.text.value" => Form!.CaptionOverride ?? Template!.Child("caption")?.Child("value")?.Child("text")?.Value ?? "",
             "value.text.value" => Form!.Value ?? "",
             "font.fill.color.value" => Color,
             "caption.font.fill.color.value" or "border.fill.color.value" or "border.edge.color.value" or "border.presence"
@@ -867,11 +924,20 @@ internal static partial class XfaScripts
             _ => null,
         };
 
+        private string CaptionFont(string attribute, string missing) => Template!.Child("caption")?.Child("font")?.Attr(attribute)
+            ?? Template!.Child("font").AttrOr(attribute, missing);
+
         private bool SetStep(string path, object? value) => path switch
         {
             "font.fill.color.value" => SetColor(value),
             "caption.font.fill.color.value" or "border.fill.color.value" or "border.edge.color.value" or "border.presence"
                 or "border.fill.presence" or "border.edge.presence" or "border.edge.thickness" => _model.WriteUnshown(this, path, value),
+            "caption.value.text" or "caption.value.text.value" when Form!.Kind == XfaNodeKind.Field && Template!.Child("caption") != null =>
+                value is string caption && XfaScriptState.IsCaption(caption)
+                    && _model.Change(this, Form.CaptionOverride == caption, f => f.CaptionOverride = caption),
+            // The caption's own font again. Another one would need its letters too, which the page may not have.
+            "caption.font.typeface" => value is string face && face == CaptionFont("typeface", "Courier"),
+            "caption.font.size" => value is string size && size == CaptionFont("size", "10pt"),
             "assist.toolTip.value" when _model.ForEvents => _model.WriteUnshown(this, path, value),
             "assist.toolTip.value" => value is string text && _model.Change(this, Form!.ToolTipOverride == text, f => f.ToolTipOverride = text),
             _ => false,
@@ -901,8 +967,56 @@ internal static partial class XfaScripts
         }
     }
 
+    /// <summary>One column of a choice list's items: what is shown, or what is saved.</summary>
+    private sealed class JsItemList(ScriptNode list, bool saved) : IJsObject
+    {
+        public IReadOnlyList<object> Texts() =>
+            [.. list.Items.Select((item, i) => new JsItemText(list, i, saved ? item.Save : item.Display))];
+
+        public bool TryGet(string name, out object? value)
+        {
+            value = name == "nodes" ? new JsNodeList(Texts(), Remove) : throw NotAvailable($"#items.{name}");
+            return true;
+        }
+
+        /// <summary>Take out an item. Taken out of one of two columns, the other would no longer fit, so that ends the script.</summary>
+        private void Remove(object item)
+        {
+            if (item is not JsItemText text || text.List != list || list.ItemLists().Count() > 1 || !Texts().Any(t => ((JsItemText)t).IsSame(text)))
+                throw NotAvailable("nodes.remove() of this item");
+            list.DeleteItem(text.Index);
+        }
+
+        public bool TrySet(string name, object? value) => throw NotAvailable($"#items.{name}");
+
+        public bool TryCall(string name, IReadOnlyList<object?> arguments, out object? result) => throw NotAvailable($"#items.{name}()");
+    }
+
+    /// <summary>One item of a choice list, as it was when the script asked for it.</summary>
+    private sealed class JsItemText(ScriptNode list, int index, string text) : IJsObject
+    {
+        public ScriptNode List => list;
+
+        public int Index => index;
+
+        public bool IsSame(JsItemText other) => index == other.Index && text == other.Text;
+
+        private string Text => text;
+
+        public bool TryGet(string name, out object? value)
+        {
+            value = name == "value" ? text : throw NotAvailable($"#items.#text.{name}");
+            return true;
+        }
+
+        public bool TrySet(string name, object? value) => throw NotAvailable($"writing #items.#text.{name}");
+
+        public bool TryCall(string name, IReadOnlyList<object?> arguments, out object? result) => throw NotAvailable($"#items.#text.{name}()");
+    }
+
     /// <summary>The objects <c>resolveNodes</c> found, or an object's <c>nodes</c>.</summary>
-    private sealed class JsNodeList(IReadOnlyList<object> items) : IJsObject
+    /// <param name="remove">Takes one out, where that can be done.</param>
+    private sealed class JsNodeList(IReadOnlyList<object> items, Action<object>? remove = null) : IJsObject
     {
         public int Count => items.Count;
 
@@ -916,6 +1030,12 @@ internal static partial class XfaScripts
 
         public bool TryCall(string name, IReadOnlyList<object?> arguments, out object? result)
         {
+            if (name == "remove" && remove != null && arguments is [{ } item])
+            {
+                remove(item);
+                result = JsUndefined.Value;
+                return true;
+            }
             if (name != "item" || arguments is not [double index])
                 throw NotAvailable($"nodes.{name}()");
             result = index >= 0 && index < items.Count ? items[(int)index] : null;

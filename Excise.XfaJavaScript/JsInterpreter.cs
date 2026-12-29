@@ -14,6 +14,7 @@ internal sealed class JsInterpreter
     private JsScope _scope = new(null);
     /// <summary>Null in a function that was not called on an object.</summary>
     private object? _this;
+    private readonly JsScriptGlobals _globalThis = new();
     private int _callDepth;
     private int _scriptDepth;
     private object? _returned;
@@ -239,7 +240,7 @@ internal sealed class JsInterpreter
     }
 
     /// <summary>All that the code running now can reach, but for the host.</summary>
-    private IEnumerable<object?> Visible() => [_scope, _this, .. _libraries.Scopes];
+    private IEnumerable<object?> Visible() => [_scope, _this, _globalThis, .. _libraries.Scopes];
 
     private Flow ExecForIn(JsForIn loop)
     {
@@ -341,7 +342,7 @@ internal sealed class JsInterpreter
             case JsNumber n: return n.Value;
             case JsString s: return s.Value;
             case JsLiteral l: return l.Value;
-            case JsThis: return _this ?? throw new JsRefuseException("'this' in a function that was not called on an object");
+            case JsThis: return _this ??= _globalThis;
             case JsFunctionExpr f: return Close(f.Code);
             case JsPatternExpr p:
                 _budget.ReserveObjects(1);
@@ -587,7 +588,11 @@ internal sealed class JsInterpreter
         if (name == "Date" && TryReadHost(name, out value)) return true;
         if (JsGlobals.TryGet(name, out value)) return true;
         if (JsGlobals.IsLeftOut(name)) throw new JsRefuseException(name);
-        return TryReadHost(name, out value);
+        if (TryReadHost(name, out value) || _globalThis.TryGetValue(name, out value)) return true;
+        // Acrobat's own, for the scripts of a form.
+        if (name != "util" || _host == null) return false;
+        value = JsAcrobatUtil.Value;
+        return true;
     }
 
     private bool TryReadHost(string name, out object? value)

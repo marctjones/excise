@@ -286,8 +286,16 @@ named below), not to this page.
     - *Dates.* A form's own script or field called `Date` comes before JavaScript's, as two of the collected forms need; `new Date` is always
       JavaScript's. `JsCalendar` does the arithmetic of ECMAScript 5.1 itself; the clock and the time zone come from `JsLimits.Clock`.
       The methods that write a date in the computer's language are left out, and a text that JavaScript engines read differently as a date, such as
-      `1/2/20`, ends the script. Acrobat's `util.scand` and `util.printd` are left out too: how they read what doesn't fit their pattern is not
-      documented. A loop that has read the clock since it was last compared doesn't count as repeating itself.
+      `1/2/20`, ends the script. A loop that has read the clock since it was last compared doesn't count as repeating itself.
+    - *Acrobat's date functions* (#2924). `util.scand` and `util.printd` (`JsAcrobatDates`) do what Adobe's reference says: numbers by the
+      pattern, years below 50 in the 2000s, null for a text that is no date. A text with digits that doesn't fit the pattern,
+      names of months and days, and am or pm when writing end the script, because the reference doesn't say what comes out. So does using a date
+      whose pattern leaves out the year, month or day for more than asking whether there is one.
+    - *Choice lists and captions* (#2924). `clearItems`, `addItem`, `deleteItem` and `#items` work on `XfaFormNode.ItemsOverride`, and a caption's text
+      on `CaptionOverride`. Both are kept, undone and saved like a presence. A list holds at most 2,000 items. Another caption font ends
+      the script: real forms use it for Hindi text that is only readable in a font of its own.
+    - *`this` in a function called on its own* is an object with what the script put in it. Reading anything else from it ends the script,
+      because it could be a name of the form.
     - *Endless loops.* Each loop counts its rounds and each function its calls (`JsLimits`). After 1,000 rounds a loop is
       also compared with an earlier round, saved again each time the count doubles (Brent's method). When all it can reach is the same,
       the form included, it can never end and is stopped. The whole state is compared, not a hash, so a loop that would end is
@@ -573,8 +581,8 @@ The result lists what the rendition leaves out, and the banner summarises it:
   the page counts of a long form differ: Luxembourg's RESA journal of 2017-01-31 takes 82 pages here
   and 119 in pdf.js, with the same 685 entries in both (#2669). Every denomination, RCS number and
   deposit reference of those entries is on Excise's pages. A publication whose reference is a link
-  keeps that number in a hidden field; the visible caption is filled by JavaScript that sets a caption, which excise does not
-  let it, so the caption stays the template's `RESA_YYYY_NNNN-P`. The form's own scripts hide its empty lines; without them it takes 100 pages here.
+  keeps that number in a hidden field, and the form's JavaScript writes it into the visible caption (#2924); only the page
+  headers still show the template's `RESA_YYYY_NNNN`. The form's own scripts hide its empty lines; without them it takes 100 pages here.
 - A word may overhang its line by 0.05 em before it wraps or breaks.
 
 ### Speed

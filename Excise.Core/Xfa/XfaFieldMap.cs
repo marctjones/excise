@@ -247,7 +247,7 @@ internal sealed record XfaFieldInfo
         get
         {
             var text = OneLine(Node.Element.Child("caption") is { } caption && caption.AttrOr("presence", "visible") == "visible"
-                ? caption.Child("value")?.Value : null) ?? OneLine(Node.ToolTipOverride ?? Node.Element.Child("assist")?.Child("toolTip")?.Value);
+                ? Node.CaptionOverride ?? caption.Child("value")?.Value : null) ?? OneLine(Node.ToolTipOverride ?? Node.Element.Child("assist")?.Child("toolTip")?.Value);
             return text is { Length: > 80 } ? text[..79].TrimEnd() + "…" : text;
 
             static string? OneLine(string? raw)
@@ -432,7 +432,7 @@ internal static class XfaFieldMap
                 HasCalculate = calculate != null,
                 CalculateOverride = overrideValue,
                 Items = items,
-                ItemsFromData = ui is "choiceList" or "checkButton" && node.BoundItems != null,
+                ItemsFromData = ui is "choiceList" or "checkButton" && node.BoundItems != null && node.ItemsOverride == null,
                 OnValue = isCheck ? XfaValues.OnValue(node) : null,
                 OffValue = isCheck ? XfaValues.OffValue(node) : null,
                 // p759: the third value is the neutral one, ignored for a radio button.

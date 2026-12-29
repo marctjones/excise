@@ -13,6 +13,7 @@ The language is ECMAScript 5.1 without the parts below:
 - `var`, `if`/`else`, `switch`, `try`/`catch`/`finally`, `throw`, and every operator except `instanceof` and `delete`.
 - Regular expressions, with `test`, `exec`, `match`, `search`, `replace` and `split`. In `replace` a function can give the new text.
 - `Date` with all its methods but the ones that depend on the computer's language. It reads the clock and the time zone (`JsLimits.Clock`).
+- Acrobat's `util.scand` and `util.printd` with numbers, as Adobe's reference describes them, when there is a host.
 - The other string, array and number methods that take no function.
 - `Math` without the functions whose last digit differs between operating systems, and without `random`.
 - Host objects, their methods, and `new` of a host constructor.

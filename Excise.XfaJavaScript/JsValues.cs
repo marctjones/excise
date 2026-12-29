@@ -44,6 +44,12 @@ internal class JsPlainObject : Dictionary<string, object?>
     public bool Kept { get; set; }
 }
 
+/// <summary>
+/// What <c>this</c> is in a function called without an object: the object that holds the script's own global names.
+/// It has what the script put in it. Any other name could be one of the form's, so reading that ends the script.
+/// </summary>
+internal sealed class JsScriptGlobals : JsPlainObject;
+
 /// <summary>An error made by the library or with <c>new Error()</c>.</summary>
 internal sealed class JsErrorValue : JsPlainObject
 {

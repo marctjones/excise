@@ -59,6 +59,12 @@ internal sealed class XfaFormNode
     /// <inheritdoc cref="AccessOverride"/>
     public string? ToolTipOverride { get; set; }
 
+    /// <summary>The items a script gave this choice list (<see cref="XfaListItems"/>), and the caption it gave this field (#2924); null where none did.</summary>
+    public string? ItemsOverride { get; set; }
+
+    /// <inheritdoc cref="ItemsOverride"/>
+    public string? CaptionOverride { get; set; }
+
     /// <summary>What the form's JavaScript keeps on this instance under names of its own (<see cref="XfaOwnValues"/>).</summary>
     public string? OwnValues { get; set; }
 
@@ -676,6 +682,8 @@ internal static class XfaValues
     /// </summary>
     public static IReadOnlyList<XfaItem> ChoiceItems(XfaFormNode node)
     {
+        if (node.ItemsOverride != null)
+            return XfaListItems.Read(node.ItemsOverride);
         if (node.BoundItems != null)
             return node.BoundItems;
 
