@@ -94,6 +94,25 @@ public sealed partial class BundledStandardFontsTests
             .Should().BeSameAs(system);
     }
 
+    // #2829: a system without the family answered with a face that has no glyphs, and Symbol text was blank.
+    [Fact]
+    public void Symbol_WithoutAnyInstalledFace_StillHasTheGreekLetters()
+    {
+        var face = SubstituteTypefaces.SymbolFace(SKFontStyle.Normal, (_, _) => null);
+
+        face.ContainsGlyphs("ΑΒΧαβγπΣΩ").Should().BeTrue();
+    }
+
+    [Fact]
+    public void Symbol_PassesOverATextFaceWithoutTheSigns_ForOneThatHasThem()
+    {
+        using var text = FreshLiberation("LiberationSerif-Regular"); // Greek, but no ∈ or ∀
+        using var signs = SKTypeface.FromFile(TestRepoLayout.FindFile("Excise.Core.Tests", "Fixtures", "Fonts", "DejaVuSans.ttf"));
+
+        SubstituteTypefaces.SymbolFace(SKFontStyle.Normal, (family, _) => family == "DejaVu Sans" ? signs : text)
+            .Should().BeSameAs(signs);
+    }
+
     [Fact]
     public void AcceptedSystemFace_IsKept()
     {
@@ -157,6 +176,7 @@ public sealed partial class BundledStandardFontsTests
     [InlineData("ZapfDingbats")]
     public void SymbolAndDingbats_AreNotBundled(string baseFont)
     {
+        Assert.SkipWhen(SKTypeface.Default.GlyphCount == 0, "This system has no default font, so a bundled face is the last resort (#2829).");
         var typeface = SubstituteTypefaces.GetTypeface(baseFont);
 
         AllBundledFaces().Should().NotContain(typeface);
@@ -165,6 +185,7 @@ public sealed partial class BundledStandardFontsTests
     [Fact]
     public void MissingType0Font_IsNotRoutedToTheBundledFace()
     {
+        Assert.SkipWhen(SKTypeface.Default.GlyphCount == 0, "This system has no default font, so a bundled face is the last resort (#2829).");
         var typeface = SubstituteTypefaces.GetTypeface("Helvetica", suppressSyntheticStyleForMissingType0: true);
 
         AllBundledFaces().Should().NotContain(typeface);

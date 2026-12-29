@@ -33,7 +33,7 @@ internal static class SubstituteTypefaces
 
         // 2. A symbol font.
         if (Starts(bareName, "Symbol"))
-            return GetTypefaceFromFamily("Symbol", style);
+            return SymbolFace(style, InstalledFace);
         if (IsDingbatFamilyName(bareName))
             return DingbatFace(style);
 
@@ -127,6 +127,40 @@ internal static class SubstituteTypefaces
         return useBundled ? ChooseStandardFace(standard, system, style, requiredCodePoints) : system;
     }
 
+    /// <summary>
+    /// The system's Symbol, or a face with the Greek letters and the mathematical signs of one (#2829).
+    /// With neither, the bundled face still draws the Greek letters, which are most of what Symbol is
+    /// used for. <paramref name="lookup"/> is the font-manager query, injectable for tests.
+    /// </summary>
+    internal static SKTypeface SymbolFace(SKFontStyle style, Func<string, SKFontStyle, SKTypeface?> lookup)
+    {
+        foreach (var family in SymbolFamilies)
+        {
+            var face = lookup(family, style);
+            // A system without the family may answer with a text face, or with none. A Symbol by name is
+            // taken as it is: its characters can sit in private use.
+            if (face != null && (face.FamilyName.Contains("Symbol", StringComparison.Ordinal) || HasGlyphCoverage(face, SymbolSample)))
+                return face;
+        }
+
+        return BundledStandardFonts.Get(BundledStandardFonts.Family.Times, IsBold(style), IsItalic(style))
+            ?? AnyFace(style);
+    }
+
+    private static readonly char[] SymbolSample = ['Α', 'π', '∑', '∈', '≤', '∀'];
+
+    private static readonly string[] SymbolFamilies =
+    [
+        "Symbol",
+        "Standard Symbols PS",
+        "OpenSymbol",
+        "DejaVu Sans",
+        "FreeSerif",
+        "STIX Two Math",
+        "Cambria Math",
+        "Noto Sans Math",
+    ];
+
     private static SKTypeface DingbatFace(SKFontStyle style)
         => GetTypefaceWithGlyphCoverage(
             style,
@@ -171,9 +205,7 @@ internal static class SubstituteTypefaces
         if (BundledStandardFonts.IsAcceptedSystemMatch(family, system.FamilyName))
             return system;
 
-        var bold = style.Weight >= (int)SKFontStyleWeight.Bold;
-        var italic = style.Slant != SKFontStyleSlant.Upright;
-        var bundled = BundledStandardFonts.Get(family, bold, italic);
+        var bundled = BundledStandardFonts.Get(family, IsBold(style), IsItalic(style));
         if (bundled == null
             || (requiredCodePoints != null && !BundledStandardFonts.Covers(bundled, requiredCodePoints)))
             return system;
@@ -330,12 +362,33 @@ internal static class SubstituteTypefaces
         return string.Equals(familyName, classic, StringComparison.OrdinalIgnoreCase) ? face : system;
     }
 
+    private static bool IsBold(SKFontStyle style) => style.Weight >= (int)SKFontStyleWeight.Bold;
+
+    private static bool IsItalic(SKFontStyle style) => style.Slant != SKFontStyleSlant.Upright;
+
+    private static SKTypeface? InstalledFace(string family, SKFontStyle style)
+    {
+        lock (FontManagerLock.Instance)
+            return SKTypeface.FromFamilyName(family, style);
+    }
+
     private static SKTypeface GetTypefaceFromFamily(string family, SKFontStyle style)
+        => InstalledFace(family, style) ?? AnyFace(style);
+
+    /// <summary>
+    /// For a system that has no face for a name, nor for sans-serif. Its default is then a face without
+    /// a single glyph, which drew the text as nothing at all (#2829).
+    /// </summary>
+    internal static SKTypeface AnyFace(SKFontStyle style)
     {
         lock (FontManagerLock.Instance)
         {
-            return SKTypeface.FromFamilyName(family, style) ?? SKTypeface.Default;
+            if (SKTypeface.Default is { GlyphCount: > 0 } system)
+                return system;
         }
+
+        return BundledStandardFonts.Get(BundledStandardFonts.Family.Helvetica, IsBold(style), IsItalic(style))
+            ?? SKTypeface.Default;
     }
 
     private static SKTypeface GetTypefaceWithGlyphCoverage(
@@ -357,7 +410,7 @@ internal static class SubstituteTypefaces
                 typeface.Dispose();
             }
 
-            return SKTypeface.FromFamilyName("Sans-Serif", style) ?? SKTypeface.Default;
+            return SKTypeface.FromFamilyName("Sans-Serif", style) ?? AnyFace(style);
         }
     }
 
