@@ -380,15 +380,6 @@ internal static class BidiReorderer
         return new string(result);
     }
 
-    /// <summary>True when any character of <paramref name="text"/> is a strong-RTL character.</summary>
-    internal static bool ContainsStrongRtl(string text)
-    {
-        if (string.IsNullOrEmpty(text)) return false;
-        foreach (var c in text)
-            if (IsStrongRtlChar(c)) return true;
-        return false;
-    }
-
     private static bool ContainsOther(string text)
     {
         foreach (var c in text)
@@ -399,7 +390,7 @@ internal static class BidiReorderer
     private static BidiClass Classify(char c)
     {
         if (IsDigitChar(c)) return BidiClass.Digit;
-        if (IsStrongRtlChar(c)) return BidiClass.StrongRtl;
+        if (RightToLeftLetters.Is(c)) return BidiClass.StrongRtl;
         if (IsNeutralChar(c)) return BidiClass.Neutral;
         return BidiClass.Other;
     }
@@ -419,7 +410,7 @@ internal static class BidiReorderer
         }
         if (letter.Width > 0.05) return false;
         return string.IsNullOrEmpty(letter.Value)
-            || !TextSelectionEngine.ContainsStrongRtl(letter.Value);
+            || !RightToLeftLetters.AreIn(letter.Value);
     }
 
     /// <summary>
@@ -478,7 +469,7 @@ internal static class BidiReorderer
     private static bool HasRightToLeft(List<Letter> letters, int start, int end)
     {
         for (var i = start; i < end; i++)
-            if (LetterGeometry.ContainsStrongRtl(letters[i].Value)) return true;
+            if (RightToLeftLetters.AreIn(letters[i].Value)) return true;
         return false;
     }
 
@@ -520,8 +511,7 @@ internal static class BidiReorderer
 
         // Any strong-RTL scalar makes the letter strong-RTL (multi-char
         // values come from ligature ToUnicode expansions).
-        foreach (var c in value)
-            if (IsStrongRtlChar(c)) return BidiClass.StrongRtl;
+        if (RightToLeftLetters.AreIn(value)) return BidiClass.StrongRtl;
 
         bool allDigits = true;
         bool allNeutral = true;
@@ -536,23 +526,6 @@ internal static class BidiReorderer
     }
 
     /// <summary>
-    /// Strong-RTL scalar: the U+0590–U+08FF stretch (Hebrew, Arabic, Syriac,
-    /// Arabic Supplement, Thaana, NKo, Samaritan, Mandaic, Arabic Extended)
-    /// minus the Arabic-Indic digit ranges (bidi class AN, not R/AL), plus
-    /// the Hebrew and Arabic presentation-form blocks.
-    /// </summary>
-    internal static bool IsStrongRtlChar(char c)
-    {
-        if (c >= '\u0660' && c <= '\u0669') return false; // Arabic-Indic digits (bidi AN)
-        if (c >= '\u06F0' && c <= '\u06F9') return false; // Extended Arabic-Indic digits (bidi AN)
-        if (c >= '\u0590' && c <= '\u08FF') return true;  // Hebrew ... Arabic Extended
-        if (c >= '\uFB1D' && c <= '\uFB4F') return true;  // Hebrew presentation forms
-        if (c >= '\uFB50' && c <= '\uFDFF') return true;  // Arabic presentation forms A
-        if (c >= '\uFE70' && c <= '\uFEFF') return true;  // Arabic presentation forms B
-        return false;
-    }
-
-    /// <summary>
     /// Shared Arabic/Hebrew editor paragraph direction (#1959). Skip digits,
     /// marks and punctuation before the first letter; do not infer direction
     /// from an RTL word appearing later in an otherwise LTR paragraph.
@@ -562,7 +535,7 @@ internal static class BidiReorderer
         if (string.IsNullOrEmpty(text)) return false;
         foreach (var rune in text.EnumerateRunes())
             if (Rune.IsLetter(rune))
-                return rune.Value <= char.MaxValue && IsStrongRtlChar((char)rune.Value);
+                return RightToLeftLetters.Is(rune.Value);
         return false;
     }
 

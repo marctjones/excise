@@ -263,7 +263,7 @@ internal static partial class CopiedFormatting
     }
 
     internal static bool IsUpright(Letter l) =>
-        !l.IsVerticalWriting && Math.Abs(l.BaselineAngle) < 0.001 && !TextSelectionEngine.ContainsStrongRtl(l.Value);
+        !l.IsVerticalWriting && Math.Abs(l.BaselineAngle) < 0.001 && !RightToLeftLetters.AreIn(l.Value);
 
     private static bool NeedsSpace(char before, char after) =>
         before is not ('-' or SoftHyphen or '\u2010' or '\u2013' or '\u2014') && !(IsEastAsian(before) && IsEastAsian(after));

@@ -117,7 +117,7 @@ internal static class CopiedWordSpaces
             // An RTL→Latin seam (RTL-first mixed direction) is #785's
             // open whole-line-UBA gap, not this issue's — left at the
             // pre-existing no-space behavior rather than guessed at here.
-            if (LetterGeometry.ContainsStrongRtl(letters[k - 1].Value) != LetterGeometry.ContainsStrongRtl(letters[k].Value))
+            if (RightToLeftLetters.AreIn(letters[k - 1].Value) != RightToLeftLetters.AreIn(letters[k].Value))
             {
                 result[k] = SeamSpace(letters, k, line.End, fontSize);
                 continue;
@@ -178,10 +178,10 @@ internal static class CopiedWordSpaces
         if (LetterGeometry.RightToLeftGap(letters, k) is { } leftward)
             return fontSize > 0 && leftward > LetterGeometry.WordGapEmFraction * fontSize;
 
-        if (!LetterGeometry.ContainsStrongRtl(letters[k].Value)) return false;
+        if (!RightToLeftLetters.AreIn(letters[k].Value)) return false;
 
         var rtlRunEnd = k;
-        while (rtlRunEnd < end && LetterGeometry.ContainsStrongRtl(letters[rtlRunEnd].Value)) rtlRunEnd++;
+        while (rtlRunEnd < end && RightToLeftLetters.AreIn(letters[rtlRunEnd].Value)) rtlRunEnd++;
         double rtlRunNearEdge = double.PositiveInfinity;
         for (int m = k; m < rtlRunEnd; m++)
             rtlRunNearEdge = Math.Min(rtlRunNearEdge, LetterGeometry.Frame(letters[m]).Left);

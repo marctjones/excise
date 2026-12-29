@@ -288,7 +288,7 @@ public static class TextSelectionEngine
 
         bool anyRtl = false;
         foreach (var l in selected)
-            if (LetterGeometry.ContainsStrongRtl(l.Value)) { anyRtl = true; break; }
+            if (RightToLeftLetters.AreIn(l.Value)) { anyRtl = true; break; }
         if (!anyRtl) return selected.ToList();
 
         var logicalIndex = new Dictionary<Letter, int>(ReferenceEqualityComparer.Instance);
@@ -349,7 +349,4 @@ public static class TextSelectionEngine
 
     internal static double EstimateColumnGap(IReadOnlyList<Letter> letters)
         => ColumnLayout.EstimateColumnGap(letters);
-
-    internal static bool ContainsStrongRtl(string? value)
-        => LetterGeometry.ContainsStrongRtl(value);
 }

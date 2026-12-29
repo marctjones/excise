@@ -67,7 +67,7 @@ internal static class ProseColumns
     {
         // Copy puts right-to-left lines back in order by their height on the page, so column
         // order would not survive it.
-        if (letters.Any(l => TextSelectionEngine.ContainsStrongRtl(l.Value)))
+        if (letters.Any(l => RightToLeftLetters.AreIn(l.Value)))
             return null;
 
         var minimumWidth = MinimumGutterWidth(letters);

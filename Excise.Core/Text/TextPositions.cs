@@ -91,7 +91,7 @@ internal static class TextPositions
             var letter = letters[letterOf[i]];
             var box = LetterBox(letters, letterOf[i]);
             var width = box.Width / (next - i);
-            var fromRight = TextSelectionEngine.ContainsStrongRtl(letter.Value);
+            var fromRight = RightToLeftLetters.AreIn(letter.Value);
             for (int part = 0; part < next - i; part++)
             {
                 var left = box.Left + width * (fromRight ? next - i - 1 - part : part);

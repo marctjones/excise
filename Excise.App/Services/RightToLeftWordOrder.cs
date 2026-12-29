@@ -1,3 +1,4 @@
+using System.Text;
 using Excise.Core.Graphics;
 using Excise.Core.Text;
 
@@ -56,9 +57,9 @@ internal static class RightToLeftWordOrder
     /// <summary>A line drawn out of order can also start with its full stop, or with a number.</summary>
     private static bool MayStartRightToLeftLine(string text)
     {
-        foreach (var c in text)
-            if (char.IsLetter(c))
-                return BidiReorderer.IsStrongRtlChar(c);
+        foreach (var rune in text.EnumerateRunes())
+            if (Rune.IsLetter(rune))
+                return RightToLeftLetters.Is(rune.Value);
         return true;
     }
 
@@ -79,10 +80,10 @@ internal static class RightToLeftWordOrder
         var hasRightToLeft = false;
         for (var i = start; i < end; i++)
         {
-            foreach (var c in words[i].Text)
+            foreach (var rune in words[i].Text.EnumerateRunes())
             {
-                if (BidiReorderer.IsStrongRtlChar(c)) hasRightToLeft = true;
-                else if (char.IsLetter(c)) return null;
+                if (RightToLeftLetters.Is(rune.Value)) hasRightToLeft = true;
+                else if (Rune.IsLetter(rune)) return null;
             }
         }
         if (!hasRightToLeft) return null;

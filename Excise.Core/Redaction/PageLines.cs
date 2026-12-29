@@ -317,7 +317,7 @@ internal sealed class PageLines
             if (string.IsNullOrWhiteSpace(View[v].Value)) continue;
             left = Math.Min(left, _rectAt[v].Left);
             right = Math.Max(right, _rectAt[v].Right);
-            hasRtl = hasRtl || BidiReorderer.ContainsStrongRtl(View[v].Value);
+            hasRtl = hasRtl || RightToLeftLetters.AreIn(View[v].Value);
         }
         var rtl = hasRtl && _rectAt[first].Left >= _rectAt[last].Left;
         return new Line(start, end, first, last, rtl ? left : _rectAt[first].Left, right, rtl);

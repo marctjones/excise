@@ -114,7 +114,7 @@ internal static class PageReadingOrder
         // Core has already restored logical order inside RTL runs. A visual
         // left-to-right page sort would undo that work. Vertical writing has
         // the same axis mismatch, so both stay in logical producer order.
-        if (letters.Any(letter => LetterGeometry.ContainsStrongRtl(letter.Value)) ||
+        if (letters.Any(letter => RightToLeftLetters.AreIn(letter.Value)) ||
             letters.Any(letter => letter.IsVerticalWriting))
         {
             return TextSelectionEngine.PageTextOrderStrategy.RawStream;
