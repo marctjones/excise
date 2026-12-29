@@ -83,7 +83,7 @@ internal sealed class CffSubroutines
         var fontDict = _fontDictOfGlyph[gid];
         var known = fontDict < _local.Count;
         var walk = new Walk(known ? _local[fontDict] : [], _global, new(known ? calls.Local[fontDict] : [], calls.Global));
-        return walk.Run(_program.CharString(gid), depth: 0) ? walk : null;
+        return walk.Run(_program.CharString(gid)) ? walk : null;
     }
 
     private CffProgram EmptyAllBut(Calls kept)
@@ -125,103 +125,44 @@ internal sealed class CffSubroutines
     /// <summary>Where one glyph's walk notes its calls.</summary>
     private readonly record struct Called(HashSet<int> Local, HashSet<int> Global);
 
-    /// <summary>
-    /// One glyph's charstring, followed far enough to note every subroutine it calls. The stack and the stem count
-    /// are shared with those subroutines.
-    /// </summary>
-    private sealed class Walk(List<byte[]> local, List<byte[]> global, Called called)
+    /// <summary>One glyph's charstring, followed to its end to note every subroutine it calls.</summary>
+    private sealed class Walk(List<byte[]> local, List<byte[]> global, Called called) : Type2CharString(local, global)
     {
-        private readonly List<double> _stack = new(48);
-        private int _stems, _steps;
-        private bool _ended;
+        private int _stems;
 
         /// <summary>For an accented glyph drawn from a letter and an accent, their codes in the standard encoding.</summary>
         internal (int Base, int Accent)? DrawnFrom { get; private set; }
 
-        /// <summary>False when the charstring cannot be followed.</summary>
-        internal bool Run(ReadOnlySpan<byte> code, int depth)
+        protected override void Calls(bool isGlobal, int index) => (isGlobal ? called.Global : called.Local).Add(index);
+
+        protected override bool Operator(int op, ReadOnlySpan<byte> code, ref int next)
         {
-            if (depth > 10) return false;
-            var stack = _stack;
-            for (var i = 0; i < code.Length;)
+            switch (op)
             {
-                if (_ended) return true;
-                if (++_steps > 200_000) return false;
-                int b = code[i++];
-                if (b == 28)
-                {
-                    if (i + 1 >= code.Length) return false;
-                    stack.Add((short)((code[i] << 8) | code[i + 1]));
-                    i += 2;
-                    continue;
-                }
-                if (b >= 32)
-                {
-                    if (b <= 246) stack.Add(b - 139);
-                    else if (b <= 250) { if (i >= code.Length) return false; stack.Add((b - 247) * 256 + code[i++] + 108); }
-                    else if (b <= 254) { if (i >= code.Length) return false; stack.Add(-(b - 251) * 256 - code[i++] - 108); }
-                    else
-                    {
-                        if (i + 3 >= code.Length) return false;
-                        stack.Add(((code[i] << 24) | (code[i + 1] << 16) | (code[i + 2] << 8) | code[i + 3]) / 65536.0);
-                        i += 4;
-                    }
-                    continue;
-                }
-                switch (b)
-                {
-                    case 1 or 3 or 18 or 23:
-                        _stems += stack.Count / 2;
-                        stack.Clear();
-                        break;
-                    case 19 or 20:
-                        // A hintmask straight after the stem declarations takes any
-                        // vertical stems still on the stack (Technical Note #5177).
-                        if (stack.Count > 0) _stems += stack.Count / 2;
-                        stack.Clear();
-                        if (_stems == 0) return false;
-                        i += (_stems + 7) / 8;
-                        if (i > code.Length) return false;
-                        break;
-                    case 10:
-                        if (!Call(local, called.Local, depth)) return false;
-                        break;
-                    case 29:
-                        if (!Call(global, called.Global, depth)) return false;
-                        break;
-                    case 11:
-                        return true;
-                    case 14:
-                        if (stack.Count >= 4) DrawnFrom = ((int)stack[^2], (int)stack[^1]);
-                        _ended = true;
-                        return true;
-                    case 4 or 5 or 6 or 7 or 8 or 21 or 22 or 24 or 25 or 26 or 27 or 30 or 31:
-                        stack.Clear();
-                        break;
-                    case 12:
-                        if (i >= code.Length) return false;
-                        if (!Escape(code[i++], stack)) return false;
-                        break;
-                    default:
-                        return false;
-                }
+                case 1 or 3 or 18 or 23:
+                    _stems += Stack.Count / 2;
+                    Stack.Clear();
+                    return true;
+                case 19 or 20:
+                    // A hintmask straight after the stem declarations takes any
+                    // vertical stems still on the stack (Technical Note #5177).
+                    _stems += Stack.Count / 2;
+                    Stack.Clear();
+                    next += (_stems + 7) / 8;
+                    return _stems > 0 && next <= code.Length;
+                case 14:
+                    if (Stack.Count >= 4) DrawnFrom = ((int)Stack[^2], (int)Stack[^1]);
+                    Ended = true;
+                    return true;
+                case 4 or 5 or 6 or 7 or 8 or 21 or 22 or 24 or 25 or 26 or 27 or 30 or 31:
+                    Stack.Clear();
+                    return true;
+                case 12:
+                    return next < code.Length && Escape(code[next++], Stack);
+                default:
+                    return false;
             }
-            return true;
         }
-
-        /// <summary>Run the subroutine whose number is on the stack.</summary>
-        private bool Call(List<byte[]> subroutines, HashSet<int> noted, int depth)
-        {
-            if (_stack.Count == 0) return false;
-            var index = (int)_stack[^1] + Bias(subroutines.Count);
-            _stack.RemoveAt(_stack.Count - 1);
-            if ((uint)index >= (uint)subroutines.Count) return false;
-            noted.Add(index);
-            return Run(subroutines[index], depth + 1);
-        }
-
-        /// <summary>What is added to a subroutine number (Technical Note #5177 §4.7).</summary>
-        private static int Bias(int count) => count < 1240 ? 107 : count < 33900 ? 1131 : 32768;
 
         private static bool Escape(int op, List<double> stack)
         {

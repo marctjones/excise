@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using Excise.Core.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
@@ -1069,13 +1070,13 @@ public static class PdfXfaLayout
     {
         var (shortSide, longSide) = medium.AttrOr("stock", "letter").ToLowerInvariant() switch
         {
-            "legal" => (612.0, 1008.0),
-            "a4" => (595.28, 841.89),
-            "a3" => (841.89, 1190.55),
-            "a5" => (419.53, 595.28),
-            "ledger" or "tabloid" => (792.0, 1224.0),
-            "executive" => (522.0, 756.0),
-            _ => (612.0, 792.0),
+            "legal" => PageSize.Legal,
+            "a4" => PageSize.A4,
+            "a3" => PageSize.A3,
+            "a5" => PageSize.A5,
+            "ledger" or "tabloid" => new PageSize(792, 1224),
+            "executive" => new PageSize(522, 756),
+            _ => PageSize.Letter,
         };
 
         if (medium.Measure("short") is double s && s > 0)

@@ -543,7 +543,7 @@ internal sealed class GlyphUnicodeDecoder
         // it), and the raw CFF table inside carries the charset/CID data.
         Dictionary<int, int>? gidToCodepoint = null;
         byte[]? cff = fontData;
-        if (fontData.Length >= 4 && IsSfnt(ReadU32(fontData, 0)))
+        if (SfntTables.IsFont(fontData))
         {
             try
             {
@@ -637,14 +637,6 @@ internal sealed class GlyphUnicodeDecoder
 
     private static bool IsPrivateUse(int cp) =>
         (cp >= 0xE000 && cp <= 0xF8FF) || cp >= 0xF0000;
-
-    private static bool IsSfnt(int sfntVersion) =>
-        sfntVersion == 0x4F54544F   // 'OTTO' (CFF-based OpenType)
-        || sfntVersion == 0x00010000
-        || sfntVersion == 0x74727565; // 'true'
-
-    private static int ReadU32(byte[] data, int offset) =>
-        (data[offset] << 24) | (data[offset + 1] << 16) | (data[offset + 2] << 8) | data[offset + 3];
 
     /// <summary>A PostScript glyph name's Unicode value (<see cref="GlyphNames.ToUnicode"/>).</summary>
     private static string? GlyphNameToUnicode(string glyphName) => GlyphNames.ToUnicode(glyphName);

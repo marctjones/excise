@@ -72,7 +72,7 @@ internal static class SfntGlyphEditor
         refusal = null;
         var version = U32(font, 0);
         var isCff = version == SfntTables.OpenTypeCff;
-        if (!isCff && version != 0x00010000 && version != 0x74727565)  // 'true'
+        if (!isCff && !SfntTables.IsTrueType(version))
         {
             refusal = "its font program is not a single TrueType or OpenType font";
             return null;

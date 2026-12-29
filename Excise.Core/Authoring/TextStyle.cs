@@ -1,3 +1,4 @@
+using Excise.Core.Fonts;
 using Excise.Core.Graphics;
 
 namespace Excise.Core.Authoring;
@@ -91,28 +92,10 @@ public sealed record TextStyle
     /// <summary>Line height in points (Size × LineSpacing).</summary>
     public double LineHeight => Size * LineSpacing;
 
-    private string ResolveBaseFont() => Family switch
+    private string ResolveBaseFont() => StandardFontFaces.Name(Family switch
     {
-        FontFamily.Serif => (Bold, Italic) switch
-        {
-            (true, true) => PdfFont.StandardFonts.TimesBoldItalic,
-            (true, false) => PdfFont.StandardFonts.TimesBold,
-            (false, true) => PdfFont.StandardFonts.TimesItalic,
-            _ => PdfFont.StandardFonts.TimesRoman
-        },
-        FontFamily.Monospace => (Bold, Italic) switch
-        {
-            (true, true) => PdfFont.StandardFonts.CourierBoldOblique,
-            (true, false) => PdfFont.StandardFonts.CourierBold,
-            (false, true) => PdfFont.StandardFonts.CourierOblique,
-            _ => PdfFont.StandardFonts.Courier
-        },
-        _ => (Bold, Italic) switch
-        {
-            (true, true) => PdfFont.StandardFonts.HelveticaBoldOblique,
-            (true, false) => PdfFont.StandardFonts.HelveticaBold,
-            (false, true) => PdfFont.StandardFonts.HelveticaOblique,
-            _ => PdfFont.StandardFonts.Helvetica
-        }
-    };
+        FontFamily.Serif => StandardFontFaces.Family.Times,
+        FontFamily.Monospace => StandardFontFaces.Family.Courier,
+        _ => StandardFontFaces.Family.Helvetica
+    }, Bold, Italic);
 }

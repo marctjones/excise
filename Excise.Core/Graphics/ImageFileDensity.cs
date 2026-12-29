@@ -1,15 +1,16 @@
-using System;
 using System.Buffers.Binary;
-using Excise.Core.Graphics;
 
-namespace Excise.App.Services;
+namespace Excise.Core.Graphics;
 
 /// <summary>
-/// The resolution an image file states: a JPEG's JFIF header or a PNG's pHYs chunk (#2375). Skia
-/// decodes the pixels and does not report it.
+/// The resolution an image file states: a JPEG's JFIF header or a PNG's pHYs chunk (#2375). The decoders
+/// give the pixels and do not report it.
 /// </summary>
 internal static class ImageFileDensity
 {
+    /// <summary>What turns pixels per metre into pixels per inch.</summary>
+    public const double MetresInInch = 0.0254;
+
     /// <summary>Pixels per inch across and down; null when the file states none.</summary>
     public static (double X, double Y)? Read(ReadOnlySpan<byte> file)
     {
@@ -32,9 +33,8 @@ internal static class ImageFileDensity
             if (type.SequenceEqual("pHYs"u8) && length == 9)
             {
                 var data = file.Slice(pos + 8, 9);
-                return data[8] == 1 // per metre
-                    ? (BinaryPrimitives.ReadUInt32BigEndian(data) * 0.0254, BinaryPrimitives.ReadUInt32BigEndian(data[4..]) * 0.0254)
-                    : null;
+                uint x = BinaryPrimitives.ReadUInt32BigEndian(data), y = BinaryPrimitives.ReadUInt32BigEndian(data[4..]);
+                return data[8] == 1 && x > 0 && y > 0 ? (x * MetresInInch, y * MetresInInch) : null;
             }
             pos += 12 + (int)length;
         }

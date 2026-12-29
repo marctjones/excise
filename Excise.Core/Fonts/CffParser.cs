@@ -439,132 +439,52 @@ internal static class CffParser
         var charStrings = csReader.ReadIndex();
 
         var widths = new int[numGlyphs];
-        int lbias = SubrBias(localSubrs.Count);
-        int gbias = SubrBias(globalSubrs.Count);
         for (int g = 0; g < numGlyphs; g++)
         {
             widths[g] = g < charStrings.Count
-                ? Type2CharstringWidth(charStrings[g], localSubrs, globalSubrs, lbias, gbias, nominalWidthX, defaultWidthX)
+                ? new WidthReader(localSubrs, globalSubrs).Of(charStrings[g]) is { } width ? nominalWidthX + width : defaultWidthX
                 : defaultWidthX;
         }
         return widths;
     }
 
-    // Type2 local/global subr number bias (Adobe TN#5177 §4.7).
-    private static int SubrBias(int count) =>
-        count < 1240 ? 107 : count < 33900 ? 1131 : 32768;
-
     /// <summary>
-    /// The advance width encoded in a single Type2 charstring: nominalWidthX
-    /// plus the optional leading width operand, or defaultWidthX when absent.
-    /// The width, when present, is the extra first operand before the FIRST of
+    /// The width in a single Type2 charstring. When present, it is the extra first operand before the FIRST of
     /// {hstem/vstem/hstemhm/vstemhm, hintmask/cntrmask, [hv]moveto/rmoveto,
     /// endchar}, so interpretation stops at that operator — no stem counting or
-    /// mask-byte skipping needed. Follows callsubr/callgsubr on a shared operand
-    /// stack because the deciding operator may live inside a subr while the
-    /// width sits below the subr index. Any unexpected operator, or a malformed
-    /// program, falls back to defaultWidthX; a recursion cap and step budget
-    /// keep a hostile font from hanging (Pitfall 3).
+    /// mask-byte skipping needed. The deciding operator may live inside a subr while the
+    /// width sits below the subr index. A malformed program has the default width.
     /// </summary>
-    private static int Type2CharstringWidth(
-        byte[] charString, List<byte[]> local, List<byte[]> global,
-        int lbias, int gbias, int nominalWidthX, int defaultWidthX)
+    private sealed class WidthReader(List<byte[]> local, List<byte[]> global) : Type2CharString(local, global)
     {
-        var stack = new List<double>(48);
-        int width = defaultWidthX;
-        bool decided = false;
-        int steps = 0;
+        private int? _width;
 
-        void Run(byte[] code, int depth)
+        protected override bool SkipsBadCalls => true;
+
+        /// <summary>What to add to nominalWidthX; null when the glyph has the default width.</summary>
+        public int? Of(byte[] charString)
         {
-            if (decided || depth > 10) return;
-            int i = 0;
-            while (i < code.Length && !decided)
-            {
-                if (++steps > 200_000) { decided = true; return; }
-                int b = code[i++];
-
-                if (b == 28)
-                {
-                    if (i + 1 >= code.Length) { decided = true; return; }
-                    stack.Add((short)((code[i] << 8) | code[i + 1]));
-                    i += 2;
-                    continue;
-                }
-                if (b >= 32)
-                {
-                    double val;
-                    if (b <= 246) val = b - 139;
-                    else if (b <= 250) { if (i >= code.Length) { decided = true; return; } val = (b - 247) * 256 + code[i++] + 108; }
-                    else if (b <= 254) { if (i >= code.Length) { decided = true; return; } val = -(b - 251) * 256 - code[i++] - 108; }
-                    else
-                    {
-                        if (i + 3 >= code.Length) { decided = true; return; }
-                        int fixed1616 = (code[i] << 24) | (code[i + 1] << 16) | (code[i + 2] << 8) | code[i + 3];
-                        i += 4;
-                        val = fixed1616 / 65536.0;
-                    }
-                    stack.Add(val);
-                    continue;
-                }
-
-                // Operator.
-                switch (b)
-                {
-                    case 1:
-                    case 3:
-                    case 18:
-                    case 23: // hstem vstem hstemhm vstemhm
-                    case 19:
-                    case 20:                 // hintmask cntrmask (implicit vstem)
-                        if ((stack.Count & 1) == 1) width = nominalWidthX + (int)stack[0];
-                        decided = true;
-                        return;
-                    case 21: // rmoveto (2 args)
-                        if (stack.Count > 2) width = nominalWidthX + (int)stack[0];
-                        decided = true;
-                        return;
-                    case 22:
-                    case 4: // hmoveto vmoveto (1 arg)
-                        if (stack.Count > 1) width = nominalWidthX + (int)stack[0];
-                        decided = true;
-                        return;
-                    case 14: // endchar (0 args, or 4 for seac)
-                        if (stack.Count == 1 || stack.Count == 5) width = nominalWidthX + (int)stack[0];
-                        decided = true;
-                        return;
-                    case 10: // callsubr
-                        if (stack.Count > 0)
-                        {
-                            int idx = (int)stack[^1] + lbias;
-                            stack.RemoveAt(stack.Count - 1);
-                            if ((uint)idx < (uint)local.Count) Run(local[idx], depth + 1);
-                        }
-                        else { decided = true; return; }
-                        break;
-                    case 29: // callgsubr
-                        if (stack.Count > 0)
-                        {
-                            int idx = (int)stack[^1] + gbias;
-                            stack.RemoveAt(stack.Count - 1);
-                            if ((uint)idx < (uint)global.Count) Run(global[idx], depth + 1);
-                        }
-                        else { decided = true; return; }
-                        break;
-                    case 11: // return
-                        return;
-                    default:
-                        // Anything else before the first width-deciding operator
-                        // (including a 12-escape arithmetic/flex op) cannot carry
-                        // a width — bail to defaultWidthX rather than guess.
-                        decided = true;
-                        return;
-                }
-            }
+            Run(charString);
+            return _width;
         }
 
-        Run(charString, 0);
-        return width;
+        protected override bool Operator(int op, ReadOnlySpan<byte> code, ref int next)
+        {
+            bool? hasWidth = op switch
+            {
+                1 or 3 or 18 or 23 or 19 or 20 => (Stack.Count & 1) == 1, // stems and masks take pairs
+                21 => Stack.Count > 2, // rmoveto
+                4 or 22 => Stack.Count > 1, // vmoveto hmoveto
+                14 => Stack.Count is 1 or 5, // endchar, with 4 for an accented glyph
+                // Anything else before the first width-deciding operator
+                // (including a 12-escape arithmetic/flex op) cannot carry
+                // a width: the default rather than a guess.
+                _ => null,
+            };
+            if (hasWidth == true) _width = (int)Stack[0];
+            Ended = true;
+            return hasWidth != null;
+        }
     }
 
     // --- Predefined tables (CFF spec) ---
