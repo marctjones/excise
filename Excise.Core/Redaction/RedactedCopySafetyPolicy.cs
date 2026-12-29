@@ -53,6 +53,7 @@ public static class RedactedCopySafetyPolicy
         RedactedCopyProfileSafety.RecordEngineRemovals(work);
         RedactedCopyCarrierAudit.Run(work);
         RedactedCopyContentVerification.Run(work);
+        RedactedCopyWholeFileCheck.Run(work);
         RedactedCopyProfileSafety.MergeReviewedRemovals(work);
         RedactedCopyHiddenTextAudit.Run(work);
         RedactedCopyRasterAudit.Run(work);

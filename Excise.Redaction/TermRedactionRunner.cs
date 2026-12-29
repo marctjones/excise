@@ -137,16 +137,17 @@ public static class TermRedactionRunner
         // #916/#905: collect carriers the surgical term policy could not
         // examine before saving, while the document still reflects the output.
         // RedactText already scrubbed, verified and handled attachments.
-        var carrierNotes = RedactedCopySafetyPolicy.Evaluate(document,
-            RedactedCopySafetyRequest.ForTerms(new[] { request.Text }, options, new RedactedCopySafetyOptions
-            {
-                ScrubMetadata = false,
-                ScrubRequestedTerms = false,
-                VerifyRequestedTerms = false,
-                RunHiddenTextAudit = false,
-                RunRasterRedactionAudit = false,
-                InspectKeptAttachments = false,
-            })).Warnings.ToList();
+        var safetyRequest = RedactedCopySafetyRequest.ForTerms(new[] { request.Text }, options, new RedactedCopySafetyOptions
+        {
+            ScrubMetadata = false,
+            ScrubRequestedTerms = false,
+            VerifyRequestedTerms = false,
+            RunHiddenTextAudit = false,
+            RunRasterRedactionAudit = false,
+            InspectKeptAttachments = false,
+        }) with
+        { SavedFileIsChecked = true };
+        var carrierNotes = RedactedCopySafetyPolicy.Evaluate(document, safetyRequest).Warnings.ToList();
         if (generatedXfaFlattened != null)
             carrierNotes.Add($"XFA: {generatedXfaFlattened}.");
         // #2413: excise has no OCR, so a term painted into an image (a scan, a
@@ -158,6 +159,7 @@ public static class TermRedactionRunner
 
         cancellationToken.ThrowIfCancellationRequested();
         document.Save(outputPath, reEncryption);
+        carrierNotes.AddRange(RedactedCopyWholeFileCheck.OfSavedFile(outputPath, reEncryption?.UserPassword, safetyRequest));
 
         if (redaction.Survived > 0)
         {

@@ -57,7 +57,11 @@ internal sealed class RedactionWorkflowService
         return new RedactionMarkResult(request.PageArea, previewText);
     }
 
-    public RedactionApplicationResult ApplyToDocument(RedactionApplicationRequest request)
+    public RedactionApplicationResult ApplyToDocument(RedactionApplicationRequest request) =>
+        Apply(request, savedFileIsChecked: false).Result;
+
+    private (RedactionApplicationResult Result, RedactedCopySafetyRequest Safety) Apply(
+        RedactionApplicationRequest request, bool savedFileIsChecked)
     {
         ArgumentNullException.ThrowIfNull(request.Document);
         ArgumentNullException.ThrowIfNull(request.Redactions);
@@ -113,13 +117,13 @@ internal sealed class RedactionWorkflowService
             request.Document,
             request.TypewriterOperations);
         searched?.AfterTypedText();
-        var safetyReport = RedactedCopySafetyPolicy.Evaluate(
-            request.Document,
-            RedactedCopySafetyRequest.ForAreas(
-                areas,
-                request.Redaction,
-                skippedCount) with
-            { SourceLoadWarnings = request.SourceLoadWarnings, Reviewed = searched?.Reviewed });
+        var safetyRequest = RedactedCopySafetyRequest.ForAreas(areas, request.Redaction, skippedCount) with
+        {
+            SourceLoadWarnings = request.SourceLoadWarnings,
+            Reviewed = searched?.Reviewed,
+            SavedFileIsChecked = savedFileIsChecked,
+        };
+        var safetyReport = RedactedCopySafetyPolicy.Evaluate(request.Document, safetyRequest);
         if (searched != null)
             safetyReport = searched.Complete(safetyReport, request.PagesGoingOut);
 
@@ -130,11 +134,11 @@ internal sealed class RedactionWorkflowService
                 failedStage);
         }
 
-        return new RedactionApplicationResult(
+        return (new RedactionApplicationResult(
             request.Redactions.Count - skippedCount,
             skippedCount,
             appliedTypewriterOperations.Count,
-            safetyReport);
+            safetyReport), safetyRequest);
     }
 
     /// <summary>
@@ -182,8 +186,14 @@ internal sealed class RedactionWorkflowService
     public RedactedCopyResult CreateRedactedCopy(RedactedCopyRequest request)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(request.OutputPath);
-        var application = ApplyToDocument(request.Application);
+        var (application, safety) = Apply(request.Application, savedFileIsChecked: true);
         request.Application.Document.Save(request.OutputPath, request.EncryptionOptions);
+        var left = RedactedCopyWholeFileCheck.OfSavedFile(request.OutputPath, request.EncryptionOptions?.UserPassword, safety);
+        if (left.Count > 0)
+            application = application with
+            {
+                SafetyReport = application.SafetyReport with { Warnings = [.. application.SafetyReport.Warnings, .. left] },
+            };
         _logger.LogInformation(
             "Saved redacted copy with {AppliedCount} applied and {SkippedCount} skipped areas to {OutputPath}",
             application.AppliedRedactionCount,
