@@ -134,23 +134,52 @@ public class ReleaseComparisonTests
         comparison.NotCompared.Should().ContainSingle().Which.PageNumber.Should().Be(1);
     }
 
-    [Fact]
-    public void ADifferentLayoutIsNotCompared()
+    [Theory]
+    [InlineData(nameof(HidingStyle.Box), HiddenPlace.Mark)]
+    [InlineData(nameof(HidingStyle.Label), HiddenPlace.Gap)]
+    [InlineData(nameof(HidingStyle.Hole), HiddenPlace.Gap)]
+    [InlineData(nameof(HidingStyle.ClosedUp), HiddenPlace.Blank)]
+    public void WithOtherLineBreaks_TheOrderOfTheWordsGivesGuesses(string style, object place)
     {
-        string[] rewrapped =
-        [
-            "MEMORANDUM ON THE HARBOUR CONTRACT", "The committee met on Tuesday to hear",
-            "evidence about the harbour contract. The first witness, Harper Lindqvist,",
-            "described how the tender was opened. She said that Olena Marsh had",
-            "asked for the sealed envelopes twice. Both of them were seen in",
-            "Port Ellery during the second week of March. No other member of the",
-            "board raised a concern at the time. The chair thanked everyone and closed",
-            "the meeting shortly after noon.",
-        ];
-        var comparison = Compare(Pdf(Page(Memo, 1)), Pdf(Page(rewrapped, 0)));
+        var comparison = Compare(Pdf(Page(Memo, 1, Enum.Parse<HidingStyle>(style))), Pdf(Page(Rewrapped, 0)));
 
-        comparison.Findings.Should().BeEmpty();
-        comparison.NotCompared.Should().ContainSingle().Which.Reason.Should().Contain("laid out differently");
+        comparison.NotCompared.Should().BeEmpty();
+        comparison.Findings.Select(finding => finding.Text).Should().Equal("Harper Lindqvist,", "Port Ellery");
+        comparison.Findings.Should().OnlyContain(finding => !finding.IsRead);
+        comparison.Findings[0].Place.Should().Be((HiddenPlace)place);
+    }
+
+    [Fact]
+    public void WithOtherLineBreaks_TextThatMovedToTheNextPageIsFound()
+    {
+        var comparison = Compare(Pdf(Page(Memo, 1)), Pdf(Page(Rewrapped[..5], 0), Page(Rewrapped[5..], 0)));
+
+        comparison.Findings.Select(finding => (finding.Text, finding.OtherPageNumber))
+            .Should().Equal(("Harper Lindqvist,", 1), ("Port Ellery", 2));
+    }
+
+    [Fact]
+    public void AGapThatWasClosedUp_IsAGuess_ThoughTheRestOfTheLineMoved()
+    {
+        var comparison = Compare(Pdf(Page(Memo, 1, HidingStyle.ClosedUp)), Pdf(Page(Memo, 0)));
+
+        comparison.Findings.Should().HaveCount(2).And.OnlyContain(finding => !finding.IsRead);
+        comparison.Findings[0].Text.Should().StartWith("Harper Lindqvist");
+        comparison.Findings[1].Text.Should().Be("Port Ellery");
+    }
+
+    [Fact]
+    public void WithOtherLineBreaks_NothingIsReported_WhenNothingIsHidden()
+    {
+        Compare(Pdf(Page(Unredacted, 0)), Pdf(Page(Rewrapped, 0))).Findings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void WithOtherLineBreaks_ATextOnAnotherSubjectIsNotCompared()
+    {
+        string[] other = [.. Unredacted[..2], .. Enumerable.Repeat("Quite another matter was the leaking roof of the library by the park.", 5)];
+
+        Compare(Pdf(Page(Memo, 1)), Pdf(Page(other, 0, shiftX: 3))).Findings.Should().BeEmpty();
     }
 
     /// <summary>The same form about two people: the name in the one is not the name that the other hides.</summary>
@@ -221,6 +250,19 @@ public class ReleaseComparisonTests
             RecoveryFindingClassifier.HasLeftBehindText(report).Should().BeTrue();
         }
     }
+
+    /// <summary>The memo with other line breaks, and nothing hidden.</summary>
+    private static readonly string[] Rewrapped =
+    [
+        "MEMORANDUM ON THE HARBOUR CONTRACT", "The committee met on Tuesday to hear",
+        "evidence about the harbour contract. The first witness, Harper Lindqvist,",
+        "described how the tender was opened. She said that Olena Marsh had",
+        "asked for the sealed envelopes twice. Both of them were seen in",
+        "Port Ellery during the second week of March. No other member of the",
+        "board raised a concern at the time. The chair thanked everyone and closed",
+        "the meeting shortly after noon. A further hearing is planned once the",
+        "accounts have been examined.",
+    ];
 
     private static string[] Form(string name, string number) =>
     [

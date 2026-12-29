@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
@@ -10,11 +9,8 @@ using Excise.Core.Text;
 namespace Excise.Core.Redaction.Recovery;
 
 /// <summary>One page of a document, compared with the same page of another release of it.</summary>
-internal sealed partial class ReleasePageComparison
+internal sealed class ReleasePageComparison
 {
-    /// <summary>Stamps, release numbers and page numbers sit this close to the top and bottom edge, in points.</summary>
-    private const double StampMargin = 72;
-
     /// <summary>With a larger share of different words, it isn't the same page.</summary>
     private const double MostDifferentWords = 0.2;
 
@@ -43,7 +39,7 @@ internal sealed partial class ReleasePageComparison
     private sealed record ReadWord(Word Word, LetterState[] States, int?[] Marks)
     {
         /// <summary>The other release hides something here itself, so the two pages can't be compared in this place.</summary>
-        public bool IsLabel { get; } = Label().IsMatch(Word.Text);
+        public bool IsLabel { get; } = RemovedTextLabel.Matches(Word.Text);
         public bool IsSame => !IsLabel && States.All(state => state == LetterState.Same);
         public bool IsDifferent => !IsLabel && States.Contains(LetterState.Different);
         public bool IsHidden => !IsLabel && !IsSame && !IsDifferent;
@@ -87,7 +83,30 @@ internal sealed partial class ReleasePageComparison
         NotCompared = notCompared;
     }
 
+    private ReleasePageComparison(ReleaseWordOrder order)
+        : this("")
+    {
+        NotCompared = null;
+        SameWords = order.SameWords;
+        DifferentWords = order.DifferentWords;
+        Findings = order.Findings;
+    }
+
+    /// <summary>
+    /// Compares by the place of the letters, and by the order of the words where the pages are laid out differently or
+    /// where that explains more: a program that closes up a gap moves the rest of the line.
+    /// </summary>
     public static ReleasePageComparison Compare(PdfDocument document, int pageNumber, PdfDocument other, int otherNumber)
+    {
+        var byPlace = CompareByPlace(document, pageNumber, other, otherNumber);
+        if (byPlace.NotCompared == null && byPlace.DifferentWords == 0) return byPlace;
+        var byOrder = ReleaseWordOrder.Compare(document, pageNumber, other, otherNumber);
+        return byOrder.IsSameText && (byPlace.NotCompared != null || byOrder.DifferentWords < byPlace.DifferentWords)
+            ? new ReleasePageComparison(byOrder)
+            : byPlace;
+    }
+
+    private static ReleasePageComparison CompareByPlace(PdfDocument document, int pageNumber, PdfDocument other, int otherNumber)
     {
         var page = document.GetPage(pageNumber);
         var otherWords = other.GetPage(otherNumber).GetWords();
@@ -141,7 +160,7 @@ internal sealed partial class ReleasePageComparison
         return _letters.At(place) switch
         {
             null => (LetterState.Blank, null),
-            { } word when Label().IsMatch(word.Text) => (LetterState.Labelled, null),
+            { } word when RemovedTextLabel.Matches(word.Text) => (LetterState.Labelled, null),
             _ => (LetterState.Different, null),
         };
     }
@@ -236,11 +255,8 @@ internal sealed partial class ReleasePageComparison
         return runs;
     }
 
-    private bool IsInStampMargin(PdfRectangle otherPlace)
-    {
-        var place = _alignment.Apply(otherPlace);
-        return place.Bottom > _pageBox.Top - StampMargin || place.Top < _pageBox.Bottom + StampMargin;
-    }
+    private bool IsInStampMargin(PdfRectangle otherPlace) =>
+        RemovedTextLabel.IsInStampMargin(_alignment.Apply(otherPlace), _pageBox);
 
     private static bool IsOnLine(Letter a, Letter b)
     {
@@ -256,11 +272,6 @@ internal sealed partial class ReleasePageComparison
         (b.StartX - a.StartX) * Math.Cos(a.BaselineAngle) + (b.StartY - a.StartY) * Math.Sin(a.BaselineAngle) - a.Width;
 
     private static double LetterHeight(Letter letter) => RecoveryGeometry.DrawnSizePt(letter);
-
-    /// <summary>What is written in place of removed text: REDACTED, a FOIA exemption such as (b)(6), a row of X or of blocks.</summary>
-    [GeneratedRegex(@"^\W*(redacted|deleted|withheld|(\(?b\)?\s*\(?\d\)?(\([A-Z]\))?[,;/]?)+|x{3,}|\*{3,}|[█■▇▓]+)\W*$",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex Label();
 
     /// <summary>The letters of the page, found by their place.</summary>
     private sealed class LetterGrid

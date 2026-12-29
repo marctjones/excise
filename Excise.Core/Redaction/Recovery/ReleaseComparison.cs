@@ -41,9 +41,9 @@ internal sealed record UncomparedPage(int PageNumber, string Reason);
 /// the other still has.
 /// </summary>
 /// <remarks>
-/// <para>Pages are compared by position: a letter that both have in the same place is the same letter. So the two have to
-/// be laid out alike, apart from a shift or a change of size of the whole page. Pages that are laid out differently, and
-/// pages that are only a picture, are reported as not compared.</para>
+/// <para>Pages are compared by position: a letter that both have in the same place is the same letter. The page
+/// may be shifted or have another size. Pages that are laid out differently are compared by the order of their words, which
+/// gives guesses only (<see cref="ReleaseWordOrder"/>). Pages that are only a picture are reported as not compared.</para>
 /// <para>Two filled-in copies of one form also agree almost everywhere, and the name in the one is not the name that was
 /// blacked out in the other. They give themselves away by other places where both show different text, so a single such
 /// place on a page turns its findings into guesses.</para>

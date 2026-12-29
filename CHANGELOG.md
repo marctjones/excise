@@ -8,7 +8,7 @@ semantic versioning.
 
 ### Added
 
-- **`excise unredact --compare` compares two releases of the same document.** When they were redacted differently, it lists the text that one hides and the other still has, in both directions. So you can check a new release against an earlier one before it goes out. Text that may not be what was removed is listed apart as a guess, with the reason. The pages have to be laid out alike. Pages that can't be compared, such as scans without text, are listed.
+- **`excise unredact --compare` compares two releases of the same document.** When they were redacted differently, it lists the text that one hides and the other still has, in both directions. So you can check a new release against an earlier one before it goes out. Text that may not be what was removed is listed apart as a guess, with the reason. Pages with other line breaks are compared by the order of their words, which gives guesses only. Pages that can't be compared, such as scans without text, are listed.
 
 ### Changed
 

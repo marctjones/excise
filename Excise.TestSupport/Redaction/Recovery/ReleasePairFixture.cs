@@ -16,6 +16,9 @@ internal enum HidingStyle
 
     /// <summary>The words are gone and "(b)(6)" is written there.</summary>
     Label,
+
+    /// <summary>The words are gone and the rest of the line moved up to close the gap.</summary>
+    ClosedUp,
 }
 
 /// <summary>
@@ -89,7 +92,9 @@ internal static partial class ReleasePairFixture
                 x += Width(piece.Value);
             }
             if (!hidden) continue;
-            if (style == HidingStyle.Box)
+            if (style == HidingStyle.ClosedUp)
+                x = start;
+            else if (style == HidingStyle.Box)
                 content.Append(CultureInfo.InvariantCulture, $"0 0 0 rg {start - 1:F2} {y - 3:F2} {x - start + 2:F2} 13 re f\n");
             else if (style == HidingStyle.Label)
                 content.Append(Show("(b)(6)", start, y));

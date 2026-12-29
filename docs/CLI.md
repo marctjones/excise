@@ -188,6 +188,7 @@ exit 0.
 release can hide what the other still shows. `--compare` lists that text in both directions, with
 its page. Text counts as read only when all of this is true:
 
+- the pages are laid out alike;
 - the two words before it and the two after it stand in the same place in both files;
 - the file shows a mark, a label such as `(b)(6)`, or a hole in a line of text there;
 - the two pages show no different text anywhere else, apart from stamps within an inch of the top
@@ -198,9 +199,10 @@ case: the name in the one isn't the name blacked out in the other. If the hidden
 difference between two such copies, Excise can't tell and calls it read. Read text gives exit
 status **3** and guesses give **4**, whichever of the two files hides the text.
 
-The pages have to be laid out alike. A shift, a change of size, added pages and another order of
-pages don't matter. Pages with other line breaks and scans without text aren't compared, and the
-report lists them.
+A shift, a change of size, added pages and another order of pages don't matter. Pages with other
+line breaks, or where a gap was closed up, are compared by the order of their words. That gives
+guesses only, and needs four matching words on each side. Scans without text aren't compared, and
+the report lists them.
 
 ⚠️ **The reconstruction `--restore` writes CONTAINS the recovered text by
 design.** It is watermarked, and it refuses to overwrite the input. Handle it as
