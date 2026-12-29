@@ -72,7 +72,7 @@ public partial class PdfViewerControl
     // integer-DPI rounding at zoom 0.25), 4 bytes/px. ContinuousCacheMemoryTests
     // derives it and sweeps pages up to D-size, viewports up to 2560x1440, dpr up
     // to 2 and zoom 0.25-5 against the per-viewport ceiling; measured worst 121.1 MB
-    // (landscape Tabloid, zoom 2.5, 2x 2560x1440). OUTSIDE it: (1) a viewport larger
+    // (landscape Tabloid, 2x 2560x1440). OUTSIDE it: (1) a viewport larger
     // than 2560x1440 DIP or a dpr above 2; (2) a realized slot whose page has
     // scrolled out of viewport + overscan keeps its last composite until the page
     // stops being realized (RecomposeSlotCore keeps it rather than blanking a page
@@ -94,7 +94,9 @@ public partial class PdfViewerControl
     // with zoom so it stays crisp instead of upscaling a fixed-DPI bitmap, capped
     // so deep zoom stays bounded. Realized pages render only the visible region
     // through RenderOptions.ClipRect rather than allocating a full-page bitmap.
-    internal const int MaxContinuousDpi = 240;
+    // 480 is 96 × 5, the largest zoom of the zoom commands: a page is drawn at the display's own
+    // resolution at every one of them. Only what is in view is drawn, so 500 % holds what 100 % does.
+    internal const int MaxContinuousDpi = 480;
 
     /// <summary>
     /// The continuous view's render DPI at zoom 1 on a 1× display (#1480): one

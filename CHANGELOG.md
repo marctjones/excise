@@ -22,6 +22,11 @@ semantic versioning.
 - **Help > About on Android lists the libraries that the Android app is made with,** with their licenses. It showed the desktop's list. The app also has an icon in Android's own shape.
 - **On a phone, a document opens with its first lines in view.** They were under the bar at the top until a tap hid it. An error about a file that could not be read also goes when another document opens.
 
+### Changed
+
+- **Redaction, form fields, crop, shapes, lines, notes and text boxes work in the scrolling view** (#2873). Picking one of these tools switched to single page, which drew the page again. It now stays in the view you chose and works on the page you press. Text boxes, revealed hidden text and the black boxes of an applied redaction show there too.
+- **Pages stay sharp above 250 % zoom in the scrolling view,** up to 500 %.
+
 ### Fixed
 
 - **Colored patterns keep their colors in Type 3 text,** and hidden content left open in a pattern or in such a glyph no longer hides the rest of the page.
