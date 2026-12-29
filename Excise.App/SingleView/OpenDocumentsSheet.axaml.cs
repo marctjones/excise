@@ -16,9 +16,9 @@ namespace Excise.App.SingleView;
 internal sealed record OpenDocumentRow(SingleDocument Document, string Name, string Place, bool HasUnsavedChanges, PageThumbnail? Page)
 {
     public string AccessibleName =>
-        string.Join(", ", new[] { Name, Place, HasUnsavedChanges ? "Not saved" : "" }.Where(part => part.Length > 0));
+        string.Join(", ", new[] { Name, Place, HasUnsavedChanges ? Strings.NotSaved : "" }.Where(part => part.Length > 0));
 
-    public string CloseName => $"Close {Name}";
+    public string CloseName => UiText.Format(Strings.Close2, Name);
 }
 
 /// <summary>The list of open documents (#2694): a tap goes to one, a cross closes it. Made for one showing.</summary>
@@ -78,12 +78,12 @@ internal partial class OpenDocumentsSheet : UserControl
         var name = Path.GetFileName(document.Path!);
         if (!document.IsLoaded)
         {
-            var place = _session.RememberedPage(document) is { } remembered ? $"Page {remembered}" : "";
+            var place = _session.RememberedPage(document) is { } remembered ? UiText.Format(Strings.Page2, remembered) : "";
             return new OpenDocumentRow(document, name, place, document.HasUnsavedChanges, Page: null);
         }
         var viewModel = document.ViewModel!;
         return new OpenDocumentRow(
-            document, name, $"Page {viewModel.DisplayPageNumber} of {viewModel.TotalPages}", document.HasUnsavedChanges,
+            document, name, UiText.Format(Strings.PageOf, viewModel.DisplayPageNumber, viewModel.TotalPages), document.HasUnsavedChanges,
             viewModel.PageThumbnails.ElementAtOrDefault(viewModel.CurrentPageIndex));
     }
 

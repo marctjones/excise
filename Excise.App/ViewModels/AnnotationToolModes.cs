@@ -41,7 +41,7 @@ internal sealed class AnnotationToolModes : ViewModelBase
         {
             // #642: placing a sticky note is annotating — /P bit 6.
             if (value && _tool.Active != ActiveTool.StickyNote &&
-                !_host.EnsureDocumentPermission(DocumentAction.Annotate, "Adding a sticky note"))
+                !_host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.AddingAStickyNote))
             {
                 return;
             }
@@ -107,7 +107,7 @@ internal sealed class AnnotationToolModes : ViewModelBase
         // #642: drawing an annotation is annotating — /P bit 6. Gate on
         // entering; leaving is free.
         if ((!IsPathAnnotationMode || PathAnnotationKind != kind) &&
-            !_host.EnsureDocumentPermission(DocumentAction.Annotate, "Drawing annotations"))
+            !_host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.DrawingAnnotations))
         {
             return;
         }
@@ -182,7 +182,7 @@ internal sealed class AnnotationToolModes : ViewModelBase
         var alreadyActive = IsShapeAnnotationMode && ShapeAnnotationKind == kind &&
             (kind != ShapeAnnotationKind.Stamp || StagedStampName == stampName);
 
-        if (!alreadyActive && !_host.EnsureDocumentPermission(DocumentAction.Annotate, "Drawing annotations"))
+        if (!alreadyActive && !_host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.DrawingAnnotations))
         {
             return;
         }
@@ -262,7 +262,7 @@ internal sealed class AnnotationToolModes : ViewModelBase
         // leaving is free.
         var alreadyActive = IsMarkupAnnotationMode && MarkupAnnotationKind == kind;
 
-        if (!alreadyActive && !_host.EnsureDocumentPermission(DocumentAction.Annotate, "Marking up text"))
+        if (!alreadyActive && !_host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.MarkingUpText))
         {
             return;
         }

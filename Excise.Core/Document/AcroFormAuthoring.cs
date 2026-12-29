@@ -869,9 +869,9 @@ public static class AcroFormAuthoring
     private static void ValidateName(string fieldName)
     {
         if (string.IsNullOrWhiteSpace(fieldName))
-            throw new ArgumentException("Field name must not be empty.", nameof(fieldName));
+            throw new ArgumentException(Messages.FieldNameMustNotBeEmpty, nameof(fieldName));
         if (fieldName.AsSpan().IndexOfAny(FieldNameBreaks) >= 0)
-            throw new ArgumentException("Field name contains invalid control characters.", nameof(fieldName));
+            throw new ArgumentException(Messages.FieldNameContainsInvalidControlCharacters, nameof(fieldName));
     }
 
     /// <summary>
@@ -899,7 +899,7 @@ public static class AcroFormAuthoring
         ValidateName(fieldName);
         if (FieldNameExists(document, fieldName))
             throw new ArgumentException(
-                $"A field named '{fieldName}' already exists. Choose another name.", nameof(fieldName));
+                MessageText.Format(Messages.AFieldNamedAlreadyExistsChoose, fieldName), nameof(fieldName));
         if (allowInvisible && rect.Left == 0 && rect.Bottom == 0 && rect.Right == 0 && rect.Top == 0)
             return;
         if (!(rect.Right > rect.Left) || !(rect.Top > rect.Bottom))

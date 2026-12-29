@@ -18,12 +18,11 @@ internal static class LinkSite
             return string.Empty;
         var isWeb = IsWeb(link);
         var otherLetters = HasOtherLetters(link);
-        var text = isWeb || otherLetters ? $"{(isWeb ? "Site" : "Email goes to")}: {link.IdnHost}\n\n" : string.Empty;
+        var text = isWeb || otherLetters ? (isWeb ? UiText.Format(Strings.Site, link.IdnHost) : UiText.Format(Strings.EmailGoesTo, link.IdnHost)) + "\n\n" : string.Empty;
         if (otherLetters)
-            text += "\u26a0 This name has letters outside the basic Latin alphabet, which can look the same as " +
-                    "another site's name. The \"xn--\" form above is what the name is really made of.\n\n";
+            text += (Strings.ThisNameHasLettersOutsideThe) + "\n\n";
         if (isWeb && link.UserInfo.Length > 0)
-            text += "\u26a0 The part of this link before the @ is a user name, not the site it opens.\n\n";
+            text += Strings.ThePartOfThisLinkBefore + "\n\n";
         return text;
     }
 
@@ -37,7 +36,7 @@ internal static class LinkSite
     internal static string HoverNote(string target) =>
         Uri.TryCreate(target, UriKind.Absolute, out var link) && link.IdnHost.Length > 0
             && (HasOtherLetters(link) || (IsWeb(link) && link.UserInfo.Length > 0))
-            ? $" (site: {link.IdnHost})"
+            ? (" " + UiText.Format(Strings.Site2, link.IdnHost))
             : string.Empty;
 
     private static bool IsWeb(Uri link) => link.Scheme == Uri.UriSchemeHttp || link.Scheme == Uri.UriSchemeHttps;

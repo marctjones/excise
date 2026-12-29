@@ -1,7 +1,8 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Excise.App.Views.InvoiceDataWindow"
-        Title="Invoice Data"
+        Title="{x:Static l:Strings.InvoiceData}"
         Width="560" Height="640" MinWidth="400" MinHeight="320"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False">

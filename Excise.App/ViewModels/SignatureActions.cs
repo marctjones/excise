@@ -137,7 +137,7 @@ internal sealed class SignatureActions
                     if (_store.LoadPicture(id) is { } picture)
                         await BeginAsync(picture, stored, stored.IsInitials, box: null);
                     else
-                        _toastService.ShowError("This signature can't be read", "Delete it in Annotate > Signatures and add it again.");
+                        _toastService.ShowError(Strings.ThisSignatureCantBeRead, Strings.DeleteItInAnnotateSignaturesAnd);
                 }
                 return;
             }
@@ -161,14 +161,14 @@ internal sealed class SignatureActions
             return Task.CompletedTask;
         if (SignaturePictures.FromFile(path, removePaper: true) is not { } picture)
         {
-            _toastService.ShowError("The signature could not be placed", "There is no picture Excise can read in this file.");
+            _toastService.ShowError(Strings.TheSignatureCouldNotBePlaced, Strings.ThereIsNoPictureExciseCan);
             return Task.CompletedTask;
         }
         var (width, height) = FirstSize(picture, stored: null, initials: false);
         var at = placeAt(width, height);
         return _window.BeginPlacementAsync(
-            new PlacementRequest("signature", SignaturePictures.ToPreview(picture), width, height,
-                (page, rect) => Add(picture, "Signature", page, rect))
+            new PlacementRequest(Strings.Signature3, SignaturePictures.ToPreview(picture), width, height,
+                (page, rect) => Add(picture, initials: false, page, rect))
             {
                 IsSignature = true,
                 StartAt = at,
@@ -187,7 +187,7 @@ internal sealed class SignatureActions
     }
 
     private bool CanPlace() =>
-        _documentService.IsDocumentLoaded && _host.EnsureDocumentPermission(DocumentAction.Annotate, "Placing a signature");
+        _documentService.IsDocumentLoaded && _host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.PlacingASignature);
 
     private async Task MakeAndPlaceAsync(bool initials, (int, PdfRectangle)? box)
     {
@@ -202,19 +202,20 @@ internal sealed class SignatureActions
     {
         var stored = _store.Add(picture, made.SuggestedName, made.IsInitials);
         if (stored == null)
-            _toastService.ShowError("The signature could not be saved", "It can still be placed now, but Excise will not have it next time.");
+            _toastService.ShowError(Strings.TheSignatureCouldNotBeSaved, Strings.ItCanStillBePlacedNow);
         return stored;
     }
 
     private Task BeginAsync(DecodedStampImage picture, StoredSignature? stored, bool initials, (int PageNumber, PdfRectangle Rect)? box)
     {
-        var name = initials ? "initials" : "signature";
+        var name = initials ? Strings.Initials2 : Strings.Signature3;
         var (width, height) = FirstSize(picture, stored, initials);
         return _window.BeginPlacementAsync(
             new PlacementRequest(name, SignaturePictures.ToPreview(picture), width, height,
-                (page, rect) => Add(picture, initials ? "Initials" : "Signature", page, rect))
+                (page, rect) => Add(picture, initials, page, rect))
             {
                 IsSignature = true,
+                IsInitials = initials,
                 StartAt = box is { } b ? (b.PageNumber, FitBox(picture, b.PageNumber, b.Rect)) : null,
                 // A form's box says nothing about the size wanted elsewhere.
                 SizeUsed = stored == null || box != null ? null : (used, _) =>
@@ -244,21 +245,22 @@ internal sealed class SignatureActions
             : ImageStampDecoder.FitInside(box, picture.Width, picture.Height);
     }
 
-    private void Add(DecodedStampImage picture, string contents, int pageNumber, PdfRectangle rect)
+    private void Add(DecodedStampImage picture, bool initials, int pageNumber, PdfRectangle rect)
     {
         PdfAnnotation AddTo() => _documentService.GetCurrentDocument()!.AddSignaturePicture(
-            pageNumber, rect, picture.Rgb, picture.Width, picture.Height, picture.Alpha, contents);
+            pageNumber, rect, picture.Rgb, picture.Width, picture.Height, picture.Alpha,
+            initials ? "Initials" : "Signature");
         try
         {
             var annotation = AddTo();
             _host.MarkAnnotationEdited();
-            _host.RecordAnnotationAdd($"Place {contents.ToLowerInvariant()}", pageNumber, annotation, AddTo);
+            _host.RecordAnnotationAdd(initials ? Strings.PlaceInitials : Strings.PlaceSignature, pageNumber, annotation, AddTo);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error placing a signature picture");
-            _toastService.ShowError($"The {contents.ToLowerInvariant()} could not be placed", ex.Message);
+            _toastService.ShowError(initials ? Strings.TheInitialsCouldNotBePlaced : Strings.TheSignatureCouldNotBePlaced, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -273,10 +275,10 @@ internal sealed class SignatureActions
             return;
         if (annotation.IsLocked)
         {
-            _toastService.ShowWarning("This annotation is locked", "Unlock it with Unlock Annotation in its right-click menu to move it.");
+            _toastService.ShowWarning(Strings.ThisAnnotationIsLocked, Strings.UnlockItWithUnlockAnnotationInItsRight);
             return;
         }
-        if (!_host.EnsureDocumentPermission(DocumentAction.Annotate, "Moving a signature"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.MovingASignature))
             return;
 
         var before = annotation.Rect.Normalize();
@@ -299,7 +301,7 @@ internal sealed class SignatureActions
             _window.RedrawPages();
         }
 
-        var request = new PlacementRequest("signature", preview, before.Width, before.Height, (page, rect) =>
+        var request = new PlacementRequest(Strings.Signature3, preview, before.Width, before.Height, (page, rect) =>
         {
             ShowAgain();
             Move(document, page, annotation, before, rect);
@@ -331,7 +333,7 @@ internal sealed class SignatureActions
         var locator = PdfAnnotationLocator.For(document, pageNumber, annotation);
         PdfSignaturePictures.MoveTo(annotation, after);
         _host.MarkAnnotationEdited();
-        _history.Push("Move signature",
+        _history.Push(Strings.MoveSignature,
             () => MoveAgainAsync(locator, before, dirtyDelta: -1),
             () => MoveAgainAsync(locator, after, dirtyDelta: +1));
     }
@@ -339,7 +341,7 @@ internal sealed class SignatureActions
     private async Task MoveAgainAsync(PdfAnnotationLocator locator, PdfRectangle rect, int dirtyDelta)
     {
         if (_documentService.GetCurrentDocument() is not { } document || locator.Find(document) is not { } target)
-            throw new InvalidOperationException("The signature is no longer in the document.");
+            throw new InvalidOperationException(Strings.TheSignatureIsNoLongerIn);
         PdfSignaturePictures.MoveTo(target, rect);
         _host.AdjustAnnotationBookkeeping(dirtyDelta);
         await _host.RefreshAfterDocumentMutationAsync();

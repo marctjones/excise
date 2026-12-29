@@ -58,7 +58,7 @@ internal sealed class DocumentOpenActions
         // #2551: Don't Save leaves the document marked unsaved until the new file replaces it,
         // because the picker can still be cancelled. Loading a file resets the count.
         if (!opensElsewhere &&
-            await _prompt.AskAboutUnsavedChangesAsync("open a different document") == UnsavedChangesDecision.Cancel)
+            await _prompt.AskAboutUnsavedChangesAsync(Strings.OpenADifferentDocument) == UnsavedChangesDecision.Cancel)
             return;
 
         var files = await _picker.PickDocumentsToOpenAsync(allowMultiple: opensElsewhere);
@@ -93,7 +93,7 @@ internal sealed class DocumentOpenActions
             // #2679: only its address was kept.
             if (!await copies.RefreshAsync(filePath))
             {
-                _toastService.ShowError("The file could not be opened", "It may have been moved or deleted.");
+                _toastService.ShowError(Strings.TheFileCouldNotBeOpened, Strings.ItMayHaveBeenMovedOr);
                 _recentFiles.Remove(filePath);
                 return;
             }
@@ -114,7 +114,7 @@ internal sealed class DocumentOpenActions
     {
         if (!File.Exists(path))
         {
-            _toastService.ShowError("The file is no longer there", path);
+            _toastService.ShowError(Strings.TheFileIsNoLongerThere, path);
             return;
         }
 
@@ -126,7 +126,7 @@ internal sealed class DocumentOpenActions
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error opening a file just saved");
-            _toastService.ShowError("Failed to open the file", ex.Message);
+            _toastService.ShowError(Strings.FailedToOpenTheFile, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -142,7 +142,7 @@ internal sealed class DocumentOpenActions
         }
 
         // #1233: same document-replacement hazard as File ▸ Open.
-        if (!await _prompt.ConfirmDiscardUnsavedChangesAsync("open a different document"))
+        if (!await _prompt.ConfirmDiscardUnsavedChangesAsync(Strings.OpenADifferentDocument))
             return;
 
         await _loader.LoadDocumentAsync(filePath);

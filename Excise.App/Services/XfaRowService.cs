@@ -26,27 +26,27 @@ internal static class XfaRowService
     {
         var title = UnicodeTextSafety.EscapeForDisplay(section.Name);
         var limits = section.Max < 0
-            ? $"at least {section.Min}"
-            : section.Min == section.Max ? $"exactly {section.Min}" : $"{section.Min} to {section.Max}";
-        var rowsText = section.Count == 1 ? "1 row" : $"{section.Count} rows";
+            ? UiText.Format(Strings.AtLeast, section.Min)
+            : section.Min == section.Max ? UiText.Format(Strings.Exactly, section.Min) : UiText.Format(Strings.To, section.Min, section.Max);
+        var rowsText = UiText.Plural(nameof(Strings.Rows_Other), section.Count);
         var refusal = section.Refusal == null ? null : UnicodeTextSafety.EscapeForDisplay(section.Refusal);
-        var summary = refusal == null ? $"{rowsText} ({limits})" : $"{rowsText}; rows cannot be changed: {refusal}";
+        var summary = refusal == null ? $"{rowsText} ({limits})" : UiText.Format(Strings.RowsCannotBeChanged, rowsText, refusal);
 
         string removeTip = refusal != null
-            ? $"Rows of this section cannot be removed: {refusal}"
+            ? UiText.Format(Strings.RowsOfThisSectionCannotBe, refusal)
             : section.CanRemove
-                ? "Remove this row and its values"
-                : $"This section needs at least {section.Min} row{(section.Min == 1 ? "" : "s")}";
+                ? Strings.RemoveThisRowAndItsValues
+                : UiText.Plural(nameof(Strings.ThisSectionNeedsAtLeastRows_Other), section.Min);
         var rows = section.Instances
             .Select(i => new XfaRow(
-                i.PageIndex >= 0 ? $"Row {i.Index + 1} (page {i.PageIndex + 1})" : $"Row {i.Index + 1}",
+                i.PageIndex >= 0 ? UiText.Format(Strings.RowPage, i.Index + 1, i.PageIndex + 1) : UiText.Format(Strings.Row, i.Index + 1),
                 i.SomPath, section.CanRemove, removeTip, title, i.Area))
             .ToList();
         string addTip = refusal != null
-            ? $"Rows of this section cannot be added: {refusal}"
+            ? UiText.Format(Strings.RowsOfThisSectionCannotBeAdded, refusal)
             : section.CanAdd
-                ? "Add a row after the last one"
-                : $"This section takes at most {section.Max} row{(section.Max == 1 ? "" : "s")}";
+                ? Strings.AddARowAfterTheLast
+                : UiText.Plural(nameof(Strings.ThisSectionTakesAtMostRows_Other), section.Max);
         return new XfaRowSection(title, summary, section.Expression, section.CanAdd, rows) { AddToolTip = addTip };
     }
 }

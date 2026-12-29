@@ -77,7 +77,7 @@ internal sealed class MacPdfKitDocumentPrinter : IDocumentPrinter
             if (nsWindow == 0)
             {
                 return Task.FromResult(DocumentPrintResult.Fail(
-                    "The print sheet needs the excise window, and none was found."));
+                    Strings.ThePrintSheetNeedsTheExcise));
             }
 
             return MacPdfKitInterop.RunPrintSheet(request, nsWindow, _logger);
@@ -86,7 +86,7 @@ internal sealed class MacPdfKitDocumentPrinter : IDocumentPrinter
         catch (Exception ex)
         {
             _logger.LogError(ex, "PDFKit print failed before the sheet opened");
-            return Task.FromResult(DocumentPrintResult.Fail($"Printing failed: {ex.Message}"));
+            return Task.FromResult(DocumentPrintResult.Fail(UiText.Format(Strings.PrintingFailed, ex.Message)));
         }
 #pragma warning restore CA1031
     }
@@ -303,28 +303,28 @@ internal static unsafe class MacPdfKitInterop
     internal static Task<DocumentPrintResult> RunPrintSheet(DocumentPrintRequest request, nint nsWindow, ILogger logger)
     {
         if (!TryResolveApi())
-            return Task.FromResult(DocumentPrintResult.Fail("PDFKit is not available on this system."));
+            return Task.FromResult(DocumentPrintResult.Fail(Strings.PDFKitIsNotAvailableOnThis));
         if (s_pthreadMainNp() == 0)
-            return Task.FromResult(DocumentPrintResult.Fail("Printing must start on the main thread."));
+            return Task.FromResult(DocumentPrintResult.Fail(Strings.PrintingMustStartOnTheMain));
 
         // A second sheet on a window that already has one raises an
         // Objective-C exception, which would take the process down.
         if (SendId(nsWindow, Selector("attachedSheet")) != 0)
         {
             return Task.FromResult(DocumentPrintResult.Fail(
-                "Another sheet is open on the excise window. Close it and print again."));
+                Strings.AnotherSheetIsOpenOnThe));
         }
 
         nint delegateInstance = EnsureDelegate();
         if (delegateInstance == 0)
-            return Task.FromResult(DocumentPrintResult.Fail("Could not register the print delegate."));
+            return Task.FromResult(DocumentPrintResult.Fail(Strings.CouldNotRegisterThePrintDelegate));
 
         nint pool = s_poolPush();
         try
         {
             nint document = OpenPdfDocument(request.PdfPath);
             if (document == 0)
-                return Task.FromResult(DocumentPrintResult.Fail("macOS could not open the print copy of this document."));
+                return Task.FromResult(DocumentPrintResult.Fail(Strings.MacOSCouldNotOpenThePrint));
 
             nint printInfo = CopySharedPrintInfo();
             bool saveToFile = ApplyAutomationSaveDestination(printInfo, logger);
@@ -333,7 +333,7 @@ internal static unsafe class MacPdfKitInterop
             {
                 Release(printInfo);
                 Release(document);
-                return Task.FromResult(DocumentPrintResult.Fail("macOS could not create a print operation for this document."));
+                return Task.FromResult(DocumentPrintResult.Fail(Strings.MacOSCouldNotCreateAPrint));
             }
 
             Retain(operation);

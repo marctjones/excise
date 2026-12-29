@@ -77,7 +77,7 @@ internal sealed class UserTrustEvaluator(
             IsIssuerRecognised = isCurrent || isExpired,
             Valid = (new DateTimeOffset(certificate.NotBefore), new DateTimeOffset(certificate.NotAfter)),
             ExpiredOn = isExpired ? new DateTimeOffset(certificate.NotAfter) : null,
-            Details = isCurrent ? "you chose to trust this certificate" : "you chose to trust this certificate, but its dates do not include today",
+            Details = isCurrent ? Strings.YouChoseToTrustThisCertificate : Strings.YouChoseToTrustThisCertificateButIts,
         };
     }
 }

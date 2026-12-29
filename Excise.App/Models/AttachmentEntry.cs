@@ -45,12 +45,12 @@ internal sealed record AttachmentEntry(
     {
         null => "unreadable",
         < 1024 => $"{SizeInBytes} B",
-        < 1024 * 1024 => string.Create(CultureInfo.InvariantCulture, $"{SizeInBytes / 1024.0:0.#} KB"),
-        _ => string.Create(CultureInfo.InvariantCulture, $"{SizeInBytes / (1024.0 * 1024.0):0.#} MB"),
+        < 1024 * 1024 => UiText.Format(Strings.KB, SizeInBytes / 1024.0),
+        _ => UiText.Format(Strings.MB, SizeInBytes / (1024.0 * 1024.0)),
     };
 
     /// <summary>"Page 3" for an annotation attachment, empty for a document-level one.</summary>
-    public string LocationDisplay => PageNumber is int page ? $"Page {page}" : string.Empty;
+    public string LocationDisplay => PageNumber is int page ? UiText.Format(Strings.Page2, page) : string.Empty;
 
     /// <summary>
     /// Second line of the pane row: description, modified date and page, in
@@ -64,7 +64,7 @@ internal sealed record AttachmentEntry(
             if (!string.IsNullOrWhiteSpace(Description))
                 parts.Add(UnicodeTextSafety.EscapeForDisplay(Description));
             if (ModifiedDate is DateTimeOffset modified)
-                parts.Add("Modified " + modified.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                parts.Add(UiText.Format(Strings.Modified, modified.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
             if (PageNumber != null)
                 parts.Add(LocationDisplay);
             return string.Join(" · ", parts);
@@ -80,7 +80,7 @@ internal sealed record AttachmentEntry(
     /// </summary>
     public string AutomationName =>
         PageNumber is int page
-            ? $"{DisplayName}, {SizeDisplay}, on page {page}"
+            ? UiText.Format(Strings.OnPage, DisplayName, SizeDisplay, page)
             : $"{DisplayName}, {SizeDisplay}";
 
     /// <summary>Tooltip for the row: everything the file declares about itself.</summary>

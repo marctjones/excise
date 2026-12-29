@@ -41,7 +41,7 @@ internal sealed class ReaderBookmark : ReactiveObject
     }
 
     /// <summary>The row's text: the name, or the page.</summary>
-    public string Heading => HasName ? _name : $"Page {_pageLabel}";
+    public string Heading => HasName ? _name : UiText.Format(Strings.Page2, _pageLabel);
 
     /// <summary>Beside a name, so a named bookmark still says where it goes.</summary>
     public string PageText => $"p. {_pageLabel}";
@@ -49,7 +49,7 @@ internal sealed class ReaderBookmark : ReactiveObject
     public bool HasName => _name.Length > 0;
 
     /// <summary>What a screen reader announces for the row.</summary>
-    public string AutomationName => HasName ? $"{_name}, page {_pageLabel}" : Heading;
+    public string AutomationName => HasName ? UiText.Format(Strings.Page4, _name, _pageLabel) : Heading;
 
     /// <summary>The row shows a text box for its name.</summary>
     public bool IsRenaming

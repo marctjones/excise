@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Excise.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
              xmlns:models="using:Excise.App.Models"
@@ -12,7 +13,7 @@
     <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
         <Border Grid.Row="0" Classes="pane-header">
             <DockPanel>
-                <TextBlock Classes="pane-title" Text="Hidden Content"/>
+                <TextBlock Classes="pane-title" Text="{x:Static l:Strings.HiddenContent}"/>
                 <TextBlock x:Name="HiddenContentCount" Classes="caption"
                            Text="{Binding HiddenContent.CountText}"
                            HorizontalAlignment="Right"/>
@@ -25,7 +26,7 @@
                 <TextBlock DockPanel.Dock="Top" Classes="pane-text" TextWrapping="Wrap"
                            Text="{Binding HiddenContent.ProgressText}"/>
                 <Button x:Name="StopHiddenContentButton" DockPanel.Dock="Right" Classes="compact"
-                        Content="Stop"
+                        Content="{x:Static l:Strings.Stop}"
                         Command="{Binding HiddenContent.StopCommand}"/>
                 <ProgressBar MinWidth="0" VerticalAlignment="Center"
                              Value="{Binding HiddenContent.ProgressPercent}"
@@ -35,30 +36,30 @@
             <DockPanel x:Name="HiddenContentOutOfDate" HorizontalSpacing="8"
                        IsVisible="{Binding HiddenContent.IsOutOfDate}">
                 <Button x:Name="CheckHiddenContentAgainButton" DockPanel.Dock="Right" Classes="compact"
-                        Content="Check Again" VerticalAlignment="Center"
+                        Content="{x:Static l:Strings.CheckAgain}" VerticalAlignment="Center"
                         Command="{Binding HiddenContent.CheckCommand}"
                         IsEnabled="{Binding !HiddenContent.IsBusy}"/>
                 <TextBlock Classes="caption" TextWrapping="Wrap" VerticalAlignment="Center"
-                           Text="Changed or saved since this check."/>
+                           Text="{x:Static l:Strings.ChangedOrSavedSinceThisCheck}"/>
             </DockPanel>
 
             <DockPanel x:Name="HiddenContentStopped" HorizontalSpacing="8"
                        IsVisible="{Binding HiddenContent.WasStopped}">
                 <Button DockPanel.Dock="Right" Classes="compact"
-                        Content="Check" VerticalAlignment="Center"
+                        Content="{x:Static l:Strings.Check}" VerticalAlignment="Center"
                         Command="{Binding HiddenContent.CheckCommand}"/>
                 <TextBlock Classes="pane-text" TextWrapping="Wrap" VerticalAlignment="Center"
-                           Text="The document has not been checked."/>
+                           Text="{x:Static l:Strings.TheDocumentHasNotBeenChecked}"/>
             </DockPanel>
 
             <TextBlock x:Name="HiddenContentNone" Classes="pane-text" TextWrapping="Wrap"
-                       Text="No hidden content was found."
+                       Text="{x:Static l:Strings.NoHiddenContentWasFound}"
                        IsVisible="{Binding HiddenContent.FoundNothing}"/>
             <TextBlock x:Name="HiddenContentNotes" Classes="warning" TextWrapping="Wrap"
                        Text="{Binding HiddenContent.Notes}"
                        IsVisible="{Binding HiddenContent.Notes, Converter={x:Static ObjectConverters.IsNotNull}}"/>
             <TextBlock x:Name="HiddenContentLimit" Classes="caption" TextWrapping="Wrap"
-                       Text="Text inside pictures is not checked. Neither is text in a tiling pattern, a soft mask or a Type 3 font."
+                       Text="{x:Static l:Strings.TextInsidePicturesIsNotChecked}"
                        IsVisible="{Binding HiddenContent.HasResult}"/>
         </StackPanel>
 
@@ -71,8 +72,8 @@
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  Background="Transparent"
                  BorderThickness="0"
-                 AutomationProperties.Name="Hidden content"
-                 AutomationProperties.HelpText="Space ticks or unticks a kind.">
+                 AutomationProperties.Name="{x:Static l:Strings.HiddenContent2}"
+                 AutomationProperties.HelpText="{x:Static l:Strings.SpaceTicksOrUnticksAKind}">
             <ListBox.KeyBindings>
                 <KeyBinding Gesture="Space" Command="{Binding HiddenContent.ToggleSelectedCommand}"/>
             </ListBox.KeyBindings>
@@ -89,12 +90,12 @@
                         <DockPanel HorizontalSpacing="8">
                             <TextBlock DockPanel.Dock="Right" Classes="caption" VerticalAlignment="Center"
                                        Text="{Binding CountText}"/>
-                            <Button DockPanel.Dock="Right" Classes="compact" Content="Mark All"
+                            <Button DockPanel.Dock="Right" Classes="compact" Content="{x:Static l:Strings.MarkAll}"
                                     IsVisible="{Binding !IsRemovable}"
                                     IsEnabled="{Binding $parent[ListBox].((vm:MainWindowViewModel)DataContext).HiddenContent.CanMarkAll}"
                                     Command="{Binding $parent[ListBox].((vm:MainWindowViewModel)DataContext).HiddenContent.MarkAllCoveredCommand}"
-                                    ToolTip.Tip="Mark all covered text for redaction"
-                                    AutomationProperties.Name="Mark all covered text for redaction"/>
+                                    ToolTip.Tip="{x:Static l:Strings.MarkAllCoveredTextForRedaction}"
+                                    AutomationProperties.Name="{x:Static l:Strings.MarkAllCoveredTextForRedaction}"/>
                             <Panel>
                                 <CheckBox MinWidth="0" MinHeight="0" Padding="8,4,0,4" Focusable="False"
                                           IsVisible="{Binding IsRemovable}"
@@ -131,27 +132,27 @@
             <StackPanel Spacing="8">
                 <DockPanel HorizontalSpacing="8" IsVisible="{Binding HiddenContent.HasSeveralPlaces}">
                     <Button x:Name="NextHiddenPlaceButton" DockPanel.Dock="Right" Classes="compact"
-                            Content="Next"
+                            Content="{x:Static l:Strings.Next}"
                             Command="{Binding HiddenContent.NextPlaceCommand}"
-                            AutomationProperties.Name="Go to the next place"/>
+                            AutomationProperties.Name="{x:Static l:Strings.GoToTheNextPlace}"/>
                     <TextBlock Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap"
                                Text="{Binding HiddenContent.PlaceText}"/>
                 </DockPanel>
                 <Button x:Name="MarkHiddenTextButton" Classes="compact"
-                        Content="Mark for Redaction" HorizontalAlignment="Left"
+                        Content="{x:Static l:Strings.MarkForRedaction}" HorizontalAlignment="Left"
                         Command="{Binding HiddenContent.MarkCommand}"
                         IsVisible="{Binding HiddenContent.CanMark}"
-                        ToolTip.Tip="Mark this text for redaction, in every place listed here"/>
+                        ToolTip.Tip="{x:Static l:Strings.MarkThisTextForRedactionIn}"/>
             </StackPanel>
         </Border>
 
         <Border Grid.Row="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
                 Padding="8" IsVisible="{Binding HiddenContent.HasFindings}">
             <Button x:Name="SaveCleanedCopyButton" Classes="compact"
-                    Content="Save Cleaned Copy…" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    Content="{x:Static l:Strings.SaveCleanedCopy}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                     Command="{Binding HiddenContent.SaveCleanedCopyCommand}"
                     IsEnabled="{Binding HiddenContent.CanSave}"
-                    ToolTip.Tip="Save a new file without what is ticked. This document stays as it is."/>
+                    ToolTip.Tip="{x:Static l:Strings.SaveANewFileWithoutWhat}"/>
         </Border>
     </Grid>
 </UserControl>

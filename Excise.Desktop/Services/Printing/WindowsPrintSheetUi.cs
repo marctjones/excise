@@ -170,7 +170,7 @@ internal sealed partial class WindowsPrintSheetUi(ILogger logger) : IWindowsPrin
             _finished.TrySetResult(completion switch
             {
                 submitted => DocumentPrintResult.Printed,
-                failed when !cancellationToken.IsCancellationRequested => DocumentPrintResult.Fail($"Printing failed: {_error ?? "Windows could not send the document to the printer."}"),
+                failed when !cancellationToken.IsCancellationRequested => DocumentPrintResult.Fail(UiText.Format(Strings.PrintingFailed, _error ?? Strings.WindowsCouldNotSendTheDocument)),
                 _ => DocumentPrintResult.Cancelled,
             });
         });

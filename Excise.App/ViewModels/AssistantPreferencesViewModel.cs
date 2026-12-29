@@ -134,9 +134,9 @@ internal sealed class AssistantPreferencesViewModel : ViewModelBase
     }
 
     public string KeyHint =>
-        HasKey ? _secrets.PlaceName is { } saved ? $"A key is saved in {saved}." : "A key is set until Excise closes."
-        : _secrets.PlaceName is { } place ? $"Saved in {place}, not in Excise's settings."
-        : "Kept until Excise closes, because this system has no password store.";
+        HasKey ? _secrets.PlaceName is { } saved ? UiText.Format(Strings.AKeyIsSavedIn, saved) : Strings.AKeyIsSetUntilExcise
+        : _secrets.PlaceName is { } place ? UiText.Format(Strings.SavedInNotInExcisesSettings, place)
+        : Strings.KeptUntilExciseClosesBecauseThis;
 
     private async Task LookForKeyAsync()
     {
@@ -272,7 +272,7 @@ internal sealed class AssistantPreferencesViewModel : ViewModelBase
         using var work = new CancellationTokenSource();
         _work = work;
         IsChecking = true;
-        Status = "Checking…";
+        Status = Strings.Checking;
         try
         {
             using var model = await Task.Run(() => _models.CreateAsync(_settings, work.Token), work.Token);
@@ -282,9 +282,9 @@ internal sealed class AssistantPreferencesViewModel : ViewModelBase
             var chosen = Models.FirstOrDefault(m => m.Id == ModelId);
             var isMissing = chosen != null && found.All(m => m.Id != chosen.Id);
             List(isMissing ? [chosen!, .. found] : found);
-            Status = found.Count == 0 ? "Connected, but the server has no models yet."
-                : isMissing ? $"Connected. {chosen!.Name} is not in the list, so choose another model."
-                : string.Create(CultureInfo.CurrentCulture, $"Connected. Models to choose from: {found.Count}.");
+            Status = found.Count == 0 ? Strings.ConnectedButTheServerHasNo
+                : isMissing ? UiText.Format(Strings.ConnectedIsNotInTheList, chosen!.Name)
+                : UiText.Format(Strings.ConnectedModelsToChooseFrom, found.Count);
             if (chosen == null && found.Count == 1)
                 SelectedModel = found[0];
         }

@@ -54,7 +54,7 @@ internal static class CommandAccessibility
             "LabelOverride",
             typeof(CommandAccessibility));
 
-    internal const string SelectedItemStatus = "selected";
+    internal static string SelectedItemStatus => Strings.Selected;
 
     static CommandAccessibility()
     {
@@ -166,9 +166,9 @@ internal static class CommandAccessibility
         var helpText = metadata.Description;
         var shortcut = Services.Input.CommandShortcutPolicy.GetDisplayText(metadata, OperatingSystem.IsMacOS());
         if (!string.IsNullOrWhiteSpace(shortcut))
-            helpText += $" Shortcut: {shortcut}.";
+            helpText += " " + UiText.Format(Strings.Shortcut, shortcut);
         if (metadata.IsSecuritySensitive)
-            helpText += " Security-sensitive command; verify the result before sharing output.";
+            helpText += " " + Strings.SecuritySensitiveCommandVerifyTheResult;
         return helpText;
     }
 
@@ -185,7 +185,7 @@ internal static class CommandAccessibility
     private static void UpdateItemStatus(Control control, PdfCommandMetadata metadata)
     {
         AutomationProperties.SetItemStatus(control, !control.IsEnabled
-            ? $"Unavailable. {metadata.DisabledReason}"
-            : GetIsSelected(control) ? SelectedItemStatus : "Available");
+            ? UiText.Format(Strings.Unavailable, metadata.DisabledReason)
+            : GetIsSelected(control) ? SelectedItemStatus : Strings.Available);
     }
 }

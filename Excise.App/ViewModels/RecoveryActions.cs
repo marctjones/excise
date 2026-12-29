@@ -123,12 +123,12 @@ internal sealed class RecoveryActions : ViewModelBase, IRecoverySource
     }
 
     public string UnsavedWorkNoticeMessage => _unsavedWork?.Items is not { Count: > 0 } items ? string.Empty
-        : items.Count > 1 ? $"Excise kept unsaved work on {items.Count} documents."
-        : items[0].CanRecover ? $"Excise kept unsaved work on “{items[0].Name}”."
-        : $"Excise kept unsaved work on “{items[0].Name}”. {items[0].Problem}";
+        : items.Count > 1 ? UiText.Plural(nameof(Strings.ExciseKeptUnsavedWorkOnDocuments_Other), items.Count)
+        : items[0].CanRecover ? UiText.Format(Strings.ExciseKeptUnsavedWorkOn, items[0].Name)
+        : UiText.Format(Strings.ExciseKeptUnsavedWorkOn2, items[0].Name, items[0].Problem);
 
     /// <summary>With one document the notice puts it back; otherwise it opens the list.</summary>
-    public string UnsavedWorkNoticeAction => OnlyRecoverableWork != null ? "Recover" : "Show";
+    public string UnsavedWorkNoticeAction => OnlyRecoverableWork != null ? Strings.Recover : Strings.Show;
 
     private UnsavedWorkItem? OnlyRecoverableWork =>
         _unsavedWork?.Items is { Count: 1 } items && items[0].CanRecover ? items[0] : null;
@@ -257,7 +257,7 @@ internal sealed class RecoveryActions : ViewModelBase, IRecoverySource
     {
         if (_unsavedWork is not { } list)
             return;
-        if (_host.DocumentService.IsDocumentLoaded && !await _host.ConfirmDiscardUnsavedChangesAsync("open the recovered document"))
+        if (_host.DocumentService.IsDocumentLoaded && !await _host.ConfirmDiscardUnsavedChangesAsync(Strings.OpenTheRecoveredDocument))
             return;
 
         var problem = await Task.Run(work.Problem);
@@ -265,8 +265,8 @@ internal sealed class RecoveryActions : ViewModelBase, IRecoverySource
         if (claimed == null)
         {
             await list.ReadAsync(); // the list says why, or no longer has it
-            await _host.ShowErrorDialogAsync("Cannot Recover Unsaved Work",
-                $"The unsaved work on “{work.Name}” can't be put back. {problem ?? "It is no longer there."}");
+            await _host.ShowErrorDialogAsync(Strings.CannotRecoverUnsavedWork,
+                UiText.Format(Strings.TheUnsavedWorkOnCantBe, work.Name, problem ?? Strings.ItIsNoLongerThere));
             return;
         }
 
@@ -283,8 +283,8 @@ internal sealed class RecoveryActions : ViewModelBase, IRecoverySource
         catch (Exception ex)
         {
             _logger.LogError(ex, "Could not recover unsaved work");
-            await _host.ShowErrorDialogAsync("Cannot Recover Unsaved Work",
-                $"The unsaved work on “{work.Name}” can't be put back. {(ex is InvalidDataException ? ex.Message : "The copy can't be read.")}");
+            await _host.ShowErrorDialogAsync(Strings.CannotRecoverUnsavedWork,
+                UiText.Format(Strings.TheUnsavedWorkOnCantBe, work.Name, ex is InvalidDataException ? ex.Message : Strings.TheCopyCantBeRead));
         }
 #pragma warning restore CA1031
         finally
@@ -300,12 +300,12 @@ internal sealed class RecoveryActions : ViewModelBase, IRecoverySource
     private async Task<RecoveredWork?> ReadRecoveredWorkAsync(string copyPath, UnsavedWork work)
     {
         string? password = null;
-        var prompt = $"Enter the password of “{work.Name}” to recover the unsaved work.";
+        var prompt = UiText.Format(Strings.EnterThePasswordOfToRecover, work.Name);
         while (true)
         {
             if (work.Header.IsEncrypted)
             {
-                password = await _dialogService.PromptPasswordAsync("Password Required", prompt);
+                password = await _dialogService.PromptPasswordAsync(Strings.PasswordRequired2, prompt);
                 if (password == null)
                     return null;
             }
@@ -319,7 +319,7 @@ internal sealed class RecoveryActions : ViewModelBase, IRecoverySource
             }
             catch (RecoveryPasswordException) when (work.Header.IsEncrypted)
             {
-                prompt = "That password is incorrect. Try again.";
+                prompt = Strings.ThatPasswordIsIncorrectTryAgain2;
             }
         }
     }
@@ -338,7 +338,7 @@ internal sealed class RecoveryActions : ViewModelBase, IRecoverySource
             foreach (var typed in state.FieldTexts)
             {
                 if (await _host.FormFields.FillWithTypedTextAsync(typed.FieldName, typed.ObjectNumber, typed.Text) is { } reason)
-                    _toastService.ShowWarning($"“{typed.Text}” was being typed in “{typed.FieldName}” and is not in it", reason);
+                    _toastService.ShowWarning(UiText.Format(Strings.WasBeingTypedInAndIs, typed.Text, typed.FieldName), reason);
             }
 
             var page = (state.FreeText?.PageNumber ?? state.Note?.PageNumber) - 1 ?? state.PageIndex;
@@ -355,20 +355,20 @@ internal sealed class RecoveryActions : ViewModelBase, IRecoverySource
         {
             // The copy is not adopted, so it is offered again and nothing in it is lost.
             _logger.LogError(ex, "Part of the unsaved work could not be put back");
-            _toastService.ShowError("Part of the unsaved work could not be put back", ex.Message);
+            _toastService.ShowError(Strings.PartOfTheUnsavedWorkCould, ex.Message);
         }
 
         _host.RefreshAfterRecovery();
-        _toastService.ShowInfo($"Unsaved work on “{Path.GetFileName(work.Header.Path)}” is back. Save the document to keep it.");
+        _toastService.ShowInfo(UiText.Format(Strings.UnsavedWorkOnIsBackSave, Path.GetFileName(work.Header.Path)));
     }
 
     private async Task DeleteUnsavedWorkAsync(UnsavedWorkItem item)
     {
         if (_unsavedWork is not { } list
-            || !await _dialogService.ShowConfirmAsync("Delete Unsaved Work",
-                $"Delete the unsaved work on “{item.Name}”? This can't be undone. The file itself is not touched."))
+            || !await _dialogService.ShowConfirmAsync(Strings.DeleteUnsavedWork,
+                UiText.Format(Strings.DeleteTheUnsavedWorkOnThis, item.Name)))
             return;
         if (!list.Delete(item.Work))
-            _toastService.ShowError("The unsaved work could not be deleted", "The copy may be in use. Try again.");
+            _toastService.ShowError(Strings.TheUnsavedWorkCouldNotBe, Strings.TheCopyMayBeInUse);
     }
 }

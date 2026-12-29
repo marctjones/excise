@@ -1,10 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
         x:Class="Excise.App.Views.InsertPagesDialog"
         x:DataType="vm:InsertPagesDialogViewModel"
-        Title="Insert Pages"
+        Title="{x:Static l:Strings.InsertPages}"
         Width="420" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
@@ -19,21 +20,21 @@
                    Text="{Binding SourceSummary}"/>
 
         <StackPanel IsVisible="{Binding CanChoosePages}" Spacing="4">
-          <TextBlock Text="Pages" Classes="field-label"/>
+          <TextBlock Text="{x:Static l:Strings.Pages}" Classes="field-label"/>
           <RadioButton x:Name="InsertPagesAllRadio" GroupName="InsertPagesWhich"
                        Content="{Binding AllPagesLabel}"
                        IsChecked="{Binding AllPages}"
-                       AutomationProperties.Name="All pages"/>
+                       AutomationProperties.Name="{x:Static l:Strings.AllPages}"/>
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
             <RadioButton x:Name="InsertPagesSomeRadio" GroupName="InsertPagesWhich"
-                         Content="Only:" VerticalAlignment="Center"
+                         Content="{x:Static l:Strings.Only}" VerticalAlignment="Center"
                          IsChecked="{Binding SomePages}"
-                         AutomationProperties.Name="Only these pages"/>
+                         AutomationProperties.Name="{x:Static l:Strings.OnlyThesePages}"/>
             <TextBox Grid.Column="1" x:Name="InsertPagesRangeBox"
                      PlaceholderText="1-3, 7"
                      Text="{Binding PageRangeText}"
-                     AutomationProperties.Name="Pages to insert"
-                     AutomationProperties.HelpText="Page numbers and ranges, such as 1-3, 7"/>
+                     AutomationProperties.Name="{x:Static l:Strings.PagesToInsert}"
+                     AutomationProperties.HelpText="{x:Static l:Strings.PageNumbersAndRangesSuchAs}"/>
           </Grid>
           <TextBlock x:Name="InsertPagesRangeError"
                      Classes="error"
@@ -42,7 +43,7 @@
         </StackPanel>
 
         <StackPanel Spacing="4">
-          <TextBlock Text="Insert" Classes="field-label"/>
+          <TextBlock Text="{x:Static l:Strings.Insert}" Classes="field-label"/>
           <RadioButton x:Name="InsertPagesBeforeRadio" GroupName="InsertPagesWhere"
                        Content="{Binding BeforeCurrentLabel}"
                        IsChecked="{Binding InsertBeforeCurrent}"
@@ -52,22 +53,22 @@
                        IsChecked="{Binding InsertAfterCurrent}"
                        AutomationProperties.Name="{Binding AfterCurrentLabel}"/>
           <RadioButton x:Name="InsertPagesEndRadio" GroupName="InsertPagesWhere"
-                       Content="At the end"
+                       Content="{x:Static l:Strings.AtTheEnd}"
                        IsChecked="{Binding InsertAtEnd}"
-                       AutomationProperties.Name="At the end"/>
+                       AutomationProperties.Name="{x:Static l:Strings.AtTheEnd}"/>
         </StackPanel>
       </StackPanel>
 
       <Border Grid.Row="1" Classes="dialog-footer">
           <ctl:DialogButtonPanel>
-              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="InsertPagesCancelButton" Content="Cancel"
+              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="InsertPagesCancelButton" Content="{x:Static l:Strings.Cancel}"
                       Classes="dialog-button"
                       IsCancel="True" Command="{Binding CancelCommand}"
-                      AutomationProperties.Name="Cancel Insert Pages"/>
-              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="InsertPagesConfirmButton" Content="Insert"
+                      AutomationProperties.Name="{x:Static l:Strings.CancelInsertPages}"/>
+              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="InsertPagesConfirmButton" Content="{x:Static l:Strings.Insert}"
                       Classes="dialog-button accent"
                       IsDefault="True" Command="{Binding ConfirmCommand}"
-                      AutomationProperties.Name="Insert the pages"/>
+                      AutomationProperties.Name="{x:Static l:Strings.InsertThePages}"/>
           </ctl:DialogButtonPanel>
       </Border>
     </Grid>

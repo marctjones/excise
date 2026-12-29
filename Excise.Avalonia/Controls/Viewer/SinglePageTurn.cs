@@ -106,7 +106,7 @@ internal sealed class SinglePageTurn(ContinuousPageView view, ContinuousSlotLayo
         if (layout.Only == null || pageNumber != view.CurrentPage)
             return;
         if (failure != null)
-            view.Viewer.SetError($"Failed to render page: {failure.Message}");
+            view.Viewer.SetError(MessageText.Format(Messages.FailedToRenderPage, failure.Message));
         if (Awaited?.PageNumber == pageNumber
             && cells.Any(c => view.Schedule.RequiredKeys.Contains(c.Key) && view.Tiles.Peek(c.Key) == null))
             Show();

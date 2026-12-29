@@ -88,11 +88,10 @@ internal sealed class AboutWindowViewModel
     }
 
     public string Tagline { get; } =
-        "Cross-platform PDF editor with true content-level redaction, " +
-        "AcroForm authoring, and PDF 2.0 conformance.";
+        Strings.CrossPlatformPDFEditorWithTrue;
 
     public string Copyright { get; } =
-        "Copyright © 2024–2026 Marc Jones · MIT License";
+        Strings.Copyright20242026MarcJonesMIT;
 
     public string ProjectUrl { get; } = "https://github.com/marctjones/excise";
 

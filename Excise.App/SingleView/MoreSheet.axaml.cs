@@ -41,7 +41,7 @@ internal partial class MoreSheet : UserControl
         DataContext = viewModel;
         InitializeComponent();
         TwoPages.IsVisible = twoPagesFit;
-        BookmarkText.Text = viewModel.BookmarksPane.IsCurrentPageBookmarked ? "Remove Bookmark" : "Bookmark This Page";
+        BookmarkText.Text = viewModel.BookmarksPane.IsCurrentPageBookmarked ? Strings.RemoveBookmark : Strings.BookmarkThisPage;
         AutomationProperties.SetName(Bookmark, BookmarkText.Text);
         NameSwitches();
     }
@@ -49,9 +49,9 @@ internal partial class MoreSheet : UserControl
     private void NameSwitches()
     {
         static string State(bool on) => on ? "on" : "off";
-        AutomationProperties.SetName(CropMargins, $"Crop Margins, {State(_viewModel.Navigation.CropsMargins)}");
-        AutomationProperties.SetName(TwoPages, $"Two Pages, {State(_viewModel.IsTwoPageView)}");
-        AutomationProperties.SetName(DarkPages, $"Dark Pages, {State(_viewModel.IsDarkPages)}");
+        AutomationProperties.SetName(CropMargins, UiText.Format(Strings.CropMargins2, State(_viewModel.Navigation.CropsMargins)));
+        AutomationProperties.SetName(TwoPages, UiText.Format(Strings.TwoPages2, State(_viewModel.IsTwoPageView)));
+        AutomationProperties.SetName(DarkPages, UiText.Format(Strings.DarkPages2, State(_viewModel.IsDarkPages)));
     }
 
     private void OnRowClicked(object? sender, RoutedEventArgs e)

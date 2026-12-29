@@ -28,8 +28,8 @@ internal partial class SignSheet : UserControl
         _addText = addText;
         _edit = edit;
         InitializeComponent();
-        Fill(MySignature, viewModel.Signatures.UsualPicture(initials: false), "My Signature", "Add Signature");
-        Fill(MyInitials, viewModel.Signatures.UsualPicture(initials: true), "My Initials", "Add Initials");
+        Fill(MySignature, viewModel.Signatures.UsualPicture(initials: false), Strings.MySignature, Strings.AddSignature2);
+        Fill(MyInitials, viewModel.Signatures.UsualPicture(initials: true), Strings.MyInitials, Strings.AddInitials2);
     }
 
     private static void Fill(Button button, IImage? picture, string name, string nameWhenNone)

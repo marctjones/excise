@@ -739,7 +739,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             // #1989: marks, unsaved edits, the saved output and a failed save have their own
             // indicators beside this line, which never give way to a hover. This line no
             // longer guesses "Redacted version" from a file name.
-            return IsDocumentLoaded ? "Ready" : FileState.FileType;
+            return IsDocumentLoaded ? Strings.Ready : FileState.FileType;
         }
     }
 
@@ -1072,7 +1072,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             if (RecentFiles.Count == 0)
             {
                 // Show placeholder when no recent files
-                items.Add(new MenuEntry("No recent files") { IsEnabled = false });
+                items.Add(new MenuEntry(Strings.NoRecentFiles) { IsEnabled = false });
                 return items;
             }
 
@@ -1449,7 +1449,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// </remarks>
     internal SaveFileRequest BuildRedactedSaveRequest(string suggestedPath) => new()
     {
-        Title = $"Save Redacted PDF ({RedactionWorkflow.PendingCount} {(RedactionWorkflow.PendingCount == 1 ? "area" : "areas")} will be redacted)",
+        Title = UiText.Plural(nameof(Strings.SaveRedactedPDFAreasWillBe_Other), RedactionWorkflow.PendingCount),
         DefaultExtension = "pdf",
         SuggestedFileName = System.IO.Path.GetFileName(suggestedPath),
         Filters = new[] { FilePickerFilters.PdfDocumentWithMimeType },

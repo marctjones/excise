@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Excise.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
              xmlns:models="using:Excise.App.Models"
@@ -11,7 +12,7 @@
          its page; the name is edited in the row (F2, a double click or Rename). -->
     <Grid RowDefinitions="Auto,*">
         <Border Grid.Row="0" Classes="pane-header">
-            <TextBlock Classes="pane-title" Text="Bookmarks"/>
+            <TextBlock Classes="pane-title" Text="{x:Static l:Strings.Bookmarks}"/>
         </Border>
         <ListBox x:Name="BookmarksList" Classes="pane-list"
                  Grid.Row="1"
@@ -23,12 +24,12 @@
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  Background="Transparent"
                  BorderThickness="0"
-                 AutomationProperties.Name="Bookmarks">
+                 AutomationProperties.Name="{x:Static l:Strings.Bookmarks}">
             <ListBox.ContextMenu>
                 <ContextMenu>
-                    <MenuItem Header="_Rename" InputGesture="F2" Command="{Binding BookmarksPane.RenameCommand}"
+                    <MenuItem Header="{x:Static l:Strings.Rename_Menu}" InputGesture="F2" Command="{Binding BookmarksPane.RenameCommand}"
                               IsEnabled="{Binding BookmarksPane.HasSelection}"/>
-                    <MenuItem Header="_Delete Bookmark" InputGesture="Delete" Command="{Binding BookmarksPane.DeleteCommand}"
+                    <MenuItem Header="{x:Static l:Strings.DeleteBookmark_Menu}" InputGesture="Delete" Command="{Binding BookmarksPane.DeleteCommand}"
                               IsEnabled="{Binding BookmarksPane.HasSelection}"/>
                 </ContextMenu>
             </ListBox.ContextMenu>
@@ -50,10 +51,10 @@
                         </DockPanel>
                         <TextBox Classes="compact" IsVisible="{Binding IsRenaming}"
                                  Text="{Binding EditedName}"
-                                 PlaceholderText="Name"
+                                 PlaceholderText="{x:Static l:Strings.Name}"
                                  PropertyChanged="OnBookmarkNameBoxPropertyChanged"
                                  LostFocus="OnBookmarkNameBoxLostFocus"
-                                 AutomationProperties.Name="Bookmark name"/>
+                                 AutomationProperties.Name="{x:Static l:Strings.BookmarkName}"/>
                     </Panel>
                 </DataTemplate>
             </ListBox.ItemTemplate>

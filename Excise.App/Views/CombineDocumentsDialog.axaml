@@ -1,10 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
         x:Class="Excise.App.Views.CombineDocumentsDialog"
         x:DataType="vm:CombineDocumentsDialogViewModel"
-        Title="Combine Files"
+        Title="{x:Static l:Strings.CombineFiles}"
         Width="520" Height="420" MinWidth="420" MinHeight="320"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
@@ -21,7 +22,7 @@
         <ListBox x:Name="CombineDocumentsList" Grid.Row="0" Grid.Column="0"
                  ItemsSource="{Binding Files}"
                  SelectedItem="{Binding SelectedFile}"
-                 AutomationProperties.Name="Files to combine, in order">
+                 AutomationProperties.Name="{x:Static l:Strings.FilesToCombineInOrder}">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:CombineDocumentsFile">
               <StackPanel Spacing="2" AutomationProperties.Name="{Binding Name}">
@@ -34,31 +35,31 @@
 
         <StackPanel Grid.Row="0" Grid.Column="1" Spacing="16">
           <StackPanel Spacing="8">
-            <Button x:Name="CombineDocumentsAddButton" Content="Add Files..."
+            <Button x:Name="CombineDocumentsAddButton" Content="{x:Static l:Strings.AddFiles}"
                     Classes="dialog-button" HorizontalAlignment="Stretch"
                     Command="{Binding AddFilesCommand}"
-                    AutomationProperties.Name="Add Files"/>
+                    AutomationProperties.Name="{x:Static l:Strings.AddFiles2}"/>
             <Button x:Name="CombineDocumentsAddOpenButton" Content="{Binding AddOpenDocumentLabel}"
                     Classes="dialog-button" HorizontalAlignment="Stretch"
                     IsVisible="{Binding ShowAddOpenDocument}"
                     Command="{Binding AddOpenDocumentCommand}"
-                    AutomationProperties.Name="Add the open document"/>
-            <Button x:Name="CombineDocumentsRemoveButton" Content="Remove"
+                    AutomationProperties.Name="{x:Static l:Strings.AddTheOpenDocument}"/>
+            <Button x:Name="CombineDocumentsRemoveButton" Content="{x:Static l:Strings.Remove}"
                     Classes="dialog-button" HorizontalAlignment="Stretch"
                     Command="{Binding RemoveCommand}"
-                    AutomationProperties.Name="Remove the selected file"/>
+                    AutomationProperties.Name="{x:Static l:Strings.RemoveTheSelectedFile}"/>
           </StackPanel>
           <StackPanel Spacing="8">
-            <Button x:Name="CombineDocumentsUpButton" Content="Move Up"
+            <Button x:Name="CombineDocumentsUpButton" Content="{x:Static l:Strings.MoveUp}"
                     Classes="dialog-button" HorizontalAlignment="Stretch"
                     Command="{Binding MoveUpCommand}"
-                    ToolTip.Tip="Alt+Up"
-                    AutomationProperties.Name="Move the selected file up"/>
-            <Button x:Name="CombineDocumentsDownButton" Content="Move Down"
+                    ToolTip.Tip="{x:Static l:Strings.AltUp}"
+                    AutomationProperties.Name="{x:Static l:Strings.MoveTheSelectedFileUp}"/>
+            <Button x:Name="CombineDocumentsDownButton" Content="{x:Static l:Strings.MoveDown}"
                     Classes="dialog-button" HorizontalAlignment="Stretch"
                     Command="{Binding MoveDownCommand}"
-                    ToolTip.Tip="Alt+Down"
-                    AutomationProperties.Name="Move the selected file down"/>
+                    ToolTip.Tip="{x:Static l:Strings.AltDown}"
+                    AutomationProperties.Name="{x:Static l:Strings.MoveTheSelectedFileDown}"/>
           </StackPanel>
         </StackPanel>
 
@@ -69,14 +70,14 @@
 
       <Border Grid.Row="1" Classes="dialog-footer">
           <ctl:DialogButtonPanel>
-              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="CombineDocumentsCancelButton" Content="Cancel"
+              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="CombineDocumentsCancelButton" Content="{x:Static l:Strings.Cancel}"
                       Classes="dialog-button"
                       IsCancel="True" Command="{Binding CancelCommand}"
-                      AutomationProperties.Name="Cancel Combine Files"/>
-              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="CombineDocumentsConfirmButton" Content="Combine..."
+                      AutomationProperties.Name="{x:Static l:Strings.CancelCombineFiles}"/>
+              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="CombineDocumentsConfirmButton" Content="{x:Static l:Strings.Combine}"
                       Classes="dialog-button accent"
                       IsDefault="True" Command="{Binding ConfirmCommand}"
-                      AutomationProperties.Name="Combine and choose where to save"/>
+                      AutomationProperties.Name="{x:Static l:Strings.CombineAndChooseWhereToSave}"/>
           </ctl:DialogButtonPanel>
       </Border>
     </Grid>

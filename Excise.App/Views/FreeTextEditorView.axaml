@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Excise.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
              x:Class="Excise.App.Views.FreeTextEditorView"
@@ -42,8 +43,8 @@
                  FontFamily="Helvetica, Arial, Liberation Sans, sans-serif"
                  FontSize="{Binding FontSizeDips}"
                  KeyDown="OnFreeTextBoxKeyDown"
-                 AutomationProperties.Name="Text box text"
-                 AutomationProperties.HelpText="Type the text box's text. Clicking away, or Escape, finishes it.">
+                 AutomationProperties.Name="{x:Static l:Strings.TextBoxText}"
+                 AutomationProperties.HelpText="{x:Static l:Strings.TypeTheTextBoxsTextClicking}">
             <!-- The box is on the PAGE, so its editor keeps page colours in either app theme
                  (the same reason as the sticky-note card, #2274). -->
             <TextBox.Resources>

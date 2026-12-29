@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Excise.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
              x:Class="Excise.App.Views.DocumentTabStrip"
@@ -165,7 +166,7 @@
                           Grid.Column="0"
                           ItemsSource="{Binding Tabs}"
                           ClipToBounds="True"
-                          AutomationProperties.Name="Open documents">
+                          AutomationProperties.Name="{x:Static l:Strings.OpenDocuments2}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <UniformGrid Rows="1" HorizontalAlignment="Left"/>
@@ -186,12 +187,12 @@
                                                    TextTrimming="CharacterEllipsis"/>
                                         <Button.ContextMenu>
                                             <ContextMenu>
-                                                <MenuItem Header="Close Tab" Command="{Binding CloseCommand}"/>
-                                                <MenuItem Header="Close Other Tabs" Command="{Binding CloseOthersCommand}"/>
+                                                <MenuItem Header="{x:Static l:Strings.CloseTab}" Command="{Binding CloseCommand}"/>
+                                                <MenuItem Header="{x:Static l:Strings.CloseOtherTabs}" Command="{Binding CloseOthersCommand}"/>
                                                 <Separator/>
-                                                <MenuItem Header="Move Tab to New Window" Command="{Binding MoveToNewWindowCommand}"/>
+                                                <MenuItem Header="{x:Static l:Strings.MoveTabToNewWindow}" Command="{Binding MoveToNewWindowCommand}"/>
                                                 <Separator/>
-                                                <MenuItem Header="Copy Path" Command="{Binding CopyPathCommand}"
+                                                <MenuItem Header="{x:Static l:Strings.CopyPath}" Command="{Binding CopyPathCommand}"
                                                           IsEnabled="{Binding HasFilePath}"/>
                                                 <MenuItem Header="{Binding RevealHeader}" Command="{Binding RevealCommand}"
                                                           IsEnabled="{Binding HasFilePath}"/>
@@ -202,7 +203,7 @@
                                             Classes="document-tab-close"
                                             Content="✕"
                                             Command="{Binding CloseCommand}"
-                                            ToolTip.Tip="Close tab"
+                                            ToolTip.Tip="{x:Static l:Strings.CloseTab2}"
                                             AutomationProperties.Name="{Binding CloseButtonName}"/>
                                 </Grid>
                             </Grid>
@@ -220,13 +221,13 @@
                         Classes="tab-strip-action"
                         Content="+"
                         Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenInNewTabCommand}"
-                        ToolTip.Tip="Open another document in this window"
-                        AutomationProperties.Name="Open another document in this window"/>
+                        ToolTip.Tip="{x:Static l:Strings.OpenAnotherDocumentInThisWindow}"
+                        AutomationProperties.Name="{x:Static l:Strings.OpenAnotherDocumentInThisWindow}"/>
                 <Button x:Name="DocumentTabsOverflowButton"
                         Classes="tab-strip-action"
                         Content="⌄"
-                        ToolTip.Tip="All open documents"
-                        AutomationProperties.Name="All open documents">
+                        ToolTip.Tip="{x:Static l:Strings.AllOpenDocuments}"
+                        AutomationProperties.Name="{x:Static l:Strings.AllOpenDocuments}">
                     <Button.Flyout>
                         <MenuFlyout ItemsSource="{Binding OverflowMenuItems}" FlyoutPresenterClasses="menu-entries"/>
                     </Button.Flyout>

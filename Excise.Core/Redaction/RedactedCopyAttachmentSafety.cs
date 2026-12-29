@@ -60,7 +60,7 @@ internal static class RedactedCopyAttachmentSafety
         {
             work.AddFailure(
                 RedactedCopySafetyFailureStage.AttachmentScrub,
-                "Embedded-file scrub could not be completed.");
+                Messages.EmbeddedFileScrubCouldNotBe);
         }
     }
 
@@ -74,7 +74,7 @@ internal static class RedactedCopyAttachmentSafety
     {
         var document = work.Document;
         foreach (var file in work.RemovedAttachments.Where(f => !f.IsClean).Distinct())
-            work.Warnings.Add($"Attachment {file}.");
+            work.Warnings.Add(MessageText.Format(Messages.Attachment, file));
 
         IReadOnlyList<AttachmentRedactionResult> attachmentResults = work.RemovedAttachments;
         if (work.KeptAttachments != null)
@@ -83,7 +83,7 @@ internal static class RedactedCopyAttachmentSafety
                 [.. work.KeptAttachments.Select(k => (k.File, document.RedactionLedger.WithEarlierCut(k.File, k.Result)))]);
             attachmentResults = work.RemovedAttachments.Concat(kept).ToList();
             foreach (var file in kept.Where(k => !k.IsClean))
-                work.Warnings.Add($"Kept attachment {file}.");
+                work.Warnings.Add(MessageText.Format(Messages.KeptAttachment, file));
         }
 
         work.AttachmentResults = attachmentResults;

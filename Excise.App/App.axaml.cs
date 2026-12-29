@@ -407,7 +407,7 @@ internal partial class App : Application
             // excise is already running with a dirty document. Without this
             // guard that is a silent-data-loss path -- and on macOS it is a
             // very ordinary way to open a file.
-            if (!await vm.ConfirmDiscardUnsavedChangesAsync("open a different document"))
+            if (!await vm.ConfirmDiscardUnsavedChangesAsync(Strings.OpenADifferentDocument))
             {
                 logger.LogInformation("Open of {Path} cancelled at the unsaved-changes prompt", path);
                 return;

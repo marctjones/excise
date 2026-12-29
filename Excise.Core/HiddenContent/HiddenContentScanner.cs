@@ -57,7 +57,7 @@ internal static class HiddenContentScanner
         findings.AddRange(pages.ToFindings());
         foreach (var layer in layers.Found.Where(l => l.Places.Count > 0))
             findings.Add(new(layer.Prints ? HiddenContentKind.LayerOnlyPrinted : HiddenContentKind.LayerNotShown,
-                layer.Prints ? "This layer is off on screen and prints." : "This layer is off.")
+                layer.Prints ? Messages.ThisLayerIsOffOnScreen : Messages.ThisLayerIsOff)
             {
                 Name = layer.Name,
                 IsForPaper = layer.Prints,
@@ -121,19 +121,19 @@ internal static class HiddenContentScanner
                 _extended.Add(number, extended);
 
             if (walk.TextOutside.Area is { } text)
-                AddRow(number, text, new(HiddenContentKind.TextOutsidePage, "Outside the visible page.") { Text = walk.OutsideText },
+                AddRow(number, text, new(HiddenContentKind.TextOutsidePage, Messages.OutsideTheVisiblePage) { Text = walk.OutsideText },
                     // The line a print file carries beside every page differs in its page number and time.
                     string.Concat(walk.OutsideText.Where(c => !char.IsDigit(c))), 0);
             if (walk.PicturesOutside is { Area: { } pictures, Count: var pictureCount })
                 AddRow(number, pictures, new(HiddenContentKind.PictureOutsidePage,
-                    pictureCount == 1 ? "A picture outside the visible page." : $"{Number(pictureCount)} pictures outside the visible page."),
+                    MessageText.Plural(nameof(Messages.PicturesOutsideThePage_Other), pictureCount)),
                     PlaceKey(pictures, pictureCount), 0);
             if (walk.DrawingsOutside is { Area: { } drawings, Count: var drawingCount })
             {
                 if (PageContentWalk.HasPrintersMargin(page))
                     _marks.Add(number, drawings);
                 else
-                    AddRow(number, drawings, new(HiddenContentKind.DrawingOutsidePage, "Lines or shapes outside the visible page."),
+                    AddRow(number, drawings, new(HiddenContentKind.DrawingOutsidePage, Messages.LinesOrShapesOutsideTheVisible),
                         PlaceKey(drawings, drawingCount), 0);
             }
         }
@@ -150,21 +150,19 @@ internal static class HiddenContentScanner
         private static string PlaceKey(PdfRectangle area, int count) => string.Create(CultureInfo.InvariantCulture,
             $"{area.Left:F0} {area.Bottom:F0} {area.Right:F0} {area.Top:F0} {count}");
 
-        private static string Number(int count) => count.ToString(CultureInfo.InvariantCulture);
-
         public IEnumerable<HiddenContentFinding> ToFindings()
         {
             foreach (var (finding, places) in _rows.Values)
                 yield return finding with { Places = places.ToList() };
             if (_scans.Count > 0)
-                yield return new(HiddenContentKind.ScanTextLayer, "The searchable text of scanned pages, behind or over their pictures.")
+                yield return new(HiddenContentKind.ScanTextLayer, Messages.TheSearchableTextOfScannedPages)
                 { Places = _scans.ToList() };
             if (_marks.Count > 0)
-                yield return new(HiddenContentKind.PrinterMarks, "Printer's marks outside the visible page.")
+                yield return new(HiddenContentKind.PrinterMarks, Messages.PrintersMarksOutsideTheVisiblePage)
                 { Places = _marks.ToList() };
             if (_extended.Count > 0)
                 yield return new(HiddenContentKind.ExtendedLayerContent,
-                    "Not shown here, but some other PDF viewers show it. Show Extended Layer Content reveals it.")
+                    Messages.NotShownHereButSomeOther)
                 { Places = _extended.ToList() };
         }
     }
@@ -175,7 +173,7 @@ internal static class HiddenContentScanner
     {
         foreach (var file in PdfAttachmentGraph.Enumerate(document))
             yield return new(HiddenContentKind.Attachment,
-                file.PageNumber == null ? "A file attached to the document." : "A file attached to this page.")
+                file.PageNumber == null ? Messages.AFileAttachedToTheDocument : Messages.AFileAttachedToThisPage)
             {
                 Name = file.Name,
                 Places = file.PageNumber is { } page ? [new(page, null)] : [],
@@ -191,7 +189,7 @@ internal static class HiddenContentScanner
         foreach (var detail in CarrierTextRecovery.ScanDocumentDetails(document, cancellationToken))
             // XMP repeats what the older details dictionary says. PDF/UA requires a title, so a cleaned copy has one.
             if (detail.Text != PlaceholderTitle && seen.Add(detail.Text))
-                yield return new(HiddenContentKind.DocumentDetail, "Stored in the document's details.")
+                yield return new(HiddenContentKind.DocumentDetail, Messages.StoredInTheDocumentsDetails)
                 {
                     Name = detail.Carrier.Replace("/Info /", "", StringComparison.Ordinal).Replace("XMP ", "", StringComparison.Ordinal),
                     Text = detail.Text,
@@ -210,7 +208,7 @@ internal static class HiddenContentScanner
                 xfa.Add(script);
             else if (script.Carrier.Contains("(document ", StringComparison.Ordinal)
                      || script.Carrier.Contains("(/OpenAction", StringComparison.Ordinal))
-                yield return new(HiddenContentKind.Script, "A script of the document.")
+                yield return new(HiddenContentKind.Script, Messages.AScriptOfTheDocument)
                 {
                     Name = string.IsNullOrEmpty(script.Location) ? null : script.Location,
                     Text = script.Text,
@@ -220,16 +218,14 @@ internal static class HiddenContentScanner
         }
 
         if (others.Count > 0)
-            yield return new(HiddenContentKind.Script, $"{Count(others.Count)} on form fields, links or pages.")
+            yield return new(HiddenContentKind.Script, MessageText.Plural(nameof(Messages.ScriptsOnFieldsLinksPages_Other), others.Count))
             {
                 Text = Joined(others),
                 Places = [.. others.Where(s => s.PageNumber > 0).Select(s => s.PageNumber).Distinct().Order()
                     .Select(p => new HiddenContentPlace(p, null))],
             };
         if (xfa.Count > 0)
-            yield return new(HiddenContentKind.Script, $"{Count(xfa.Count)} in the XFA form.") { Text = Joined(xfa), IsInXfa = true };
-
-        static string Count(int n) => n == 1 ? "1 script" : string.Create(CultureInfo.InvariantCulture, $"{n} scripts");
+            yield return new(HiddenContentKind.Script, MessageText.Plural(nameof(Messages.ScriptsInXfaForm_Other), xfa.Count)) { Text = Joined(xfa), IsInXfa = true };
 
         static string Joined(List<CarrierTextRecovery.CarrierText> scripts)
         {

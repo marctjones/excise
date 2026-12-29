@@ -58,7 +58,7 @@ public static partial class PdfDocumentRedactionExtensions
                 var page = document.GetPage(pageNumber);
                 var letters = page.GetLetters(cancellationToken);
                 if (page.UndecodableForms is { Count: > 0 })
-                    unread.Add(new UnreadPage(pageNumber, "part of the page could not be read"));
+                    unread.Add(new UnreadPage(pageNumber, Messages.PartOfThePageCouldNot));
 
                 var occurrences = OccurrencesOn(page, letters, term, options);
                 if (occurrences.Count > 0)
@@ -87,7 +87,7 @@ public static partial class PdfDocumentRedactionExtensions
             }
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
-                unread.Add(new UnreadPage(pageNumber, "the page could not be read"));
+                unread.Add(new UnreadPage(pageNumber, Messages.ThePageCouldNotBeRead));
             }
             progress?.Invoke(pageNumber, pageCount);
         }

@@ -41,8 +41,8 @@ internal sealed record PrintPaper(string Name, double Width, double Height)
     /// <summary>What the list shows, in the units its paper is sold in.</summary>
     public override string ToString() =>
         Name.StartsWith('A')
-            ? string.Create(CultureInfo.CurrentCulture, $"{Name} ({WidthMillimetres:0} × {HeightMillimetres:0} mm)")
-            : string.Create(CultureInfo.CurrentCulture, $"{Name} ({Width:0.#} × {Height:0.#} in)");
+            ? UiText.Format(Strings.Mm, Name, WidthMillimetres, HeightMillimetres)
+            : UiText.Format(Strings.In2, Name, Width, Height);
 
     private static PrintPaper FromMillimetres(string name, double width, double height) =>
         new(name, width / MillimetresPerInch, height / MillimetresPerInch);

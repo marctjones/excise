@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
@@ -7,7 +8,7 @@
         mc:Ignorable="d" d:DesignWidth="780" d:DesignHeight="560"
         x:Class="Excise.App.Views.AboutWindow"
         x:DataType="vm:AboutWindowViewModel"
-        Title="About Excise"
+        Title="{x:Static l:Strings.AboutExcise}"
         Width="780" Height="560"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False"
@@ -24,11 +25,11 @@
         <Border DockPanel.Dock="Bottom" Classes="dialog-footer">
             <ctl:DialogButtonPanel>
                 <Button ctl:DialogButtonPanel.Role="Primary"
-                        Content="Close" Click="OnCloseClicked"
+                        Content="{x:Static l:Strings.Close}" Click="OnCloseClicked"
                         Classes="dialog-button accent"
                         IsDefault="True" IsCancel="True"
-                        AutomationProperties.Name="Close About Dialog"
-                        AutomationProperties.HelpText="Close the about dialog."/>
+                        AutomationProperties.Name="{x:Static l:Strings.CloseAboutDialog}"
+                        AutomationProperties.HelpText="{x:Static l:Strings.CloseTheAboutDialog}"/>
             </ctl:DialogButtonPanel>
         </Border>
 
@@ -46,7 +47,7 @@
                            FontFamily="{DynamicResource MonospaceFontFamily}"
                            FontSize="22" FontWeight="Medium"
                            Foreground="{DynamicResource TextPrimaryBrush}"/>
-                <TextBlock Text="{Binding AppVersion, StringFormat='version {0}'}"
+                <TextBlock Text="{Binding AppVersion, StringFormat={x:Static l:Strings.Version}}"
                            Classes="help"/>
                 <TextBlock Text="{Binding Tagline}"
                            TextWrapping="Wrap"
@@ -54,11 +55,11 @@
                 <TextBlock Text="{Binding Copyright}"
                            Classes="help"/>
                 <StackPanel Orientation="Horizontal">
-                    <Button Content="Visit GitHub"
+                    <Button Content="{x:Static l:Strings.VisitGitHub}"
                             Click="OnVisitGitHubClicked"
                             Classes="dialog-button"
-                            AutomationProperties.Name="Visit GitHub"
-                            AutomationProperties.HelpText="Open the excise GitHub project page in a browser."/>
+                            AutomationProperties.Name="{x:Static l:Strings.VisitGitHub}"
+                            AutomationProperties.HelpText="{x:Static l:Strings.OpenTheExciseGitHubProjectPage}"/>
                 </StackPanel>
             </StackPanel>
         </Grid>
@@ -66,9 +67,9 @@
         <Separator DockPanel.Dock="Top"/>
 
         <StackPanel DockPanel.Dock="Top" Spacing="4">
-          <TextBlock Text="Third-party components"
+          <TextBlock Text="{x:Static l:Strings.ThirdPartyComponents}"
                      Classes="settings-card-title"/>
-          <TextBlock Text="{Binding Packages.Count, StringFormat='{}{0} components, each with its full license text'}"
+          <TextBlock Text="{Binding Packages.Count, StringFormat={x:Static l:Strings.ComponentsEachWithItsFullLicense}}"
                      Classes="help"/>
         </StackPanel>
 
@@ -78,8 +79,8 @@
                      Name="PackagesList"
                      ItemsSource="{Binding Packages}"
                      SelectionMode="Single"
-                     AutomationProperties.Name="Third-party Components"
-                     AutomationProperties.HelpText="Select a component to view its license and notices."
+                     AutomationProperties.Name="{x:Static l:Strings.ThirdPartyComponents2}"
+                     AutomationProperties.HelpText="{x:Static l:Strings.SelectAComponentToViewIts}"
                      SelectionChanged="OnSelectionChanged">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:ThirdPartyPackage">
@@ -102,7 +103,7 @@
                     CornerRadius="{DynamicResource ControlCornerRadius}" Padding="12">
                 <ScrollViewer>
                     <StackPanel Name="DetailPanel" Spacing="8">
-                        <TextBlock Text="Select a component to view its license."
+                        <TextBlock Text="{x:Static l:Strings.SelectAComponentToViewItsLicense}"
                                    Classes="help" FontStyle="Italic"/>
                     </StackPanel>
                 </ScrollViewer>

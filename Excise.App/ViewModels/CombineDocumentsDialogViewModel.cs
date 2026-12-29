@@ -91,10 +91,10 @@ internal sealed class CombineDocumentsDialogViewModel : ReactiveObject
     /// <summary>The line under the list: how many files, or what is still missing.</summary>
     public string Summary => Files.Count switch
     {
-        0 => "Add the PDFs and images to combine.",
-        1 when CanCombine => "1 image, saved as a PDF.",
-        1 => "Add at least one more file.",
-        _ => $"{Files.Count} files, combined from top to bottom.",
+        0 => Strings.AddThePDFsAndImagesTo,
+        1 when CanCombine => Strings.N1ImageSavedAsAPDF,
+        1 => Strings.AddAtLeastOneMoreFile,
+        _ => UiText.Format(Strings.FilesCombinedFromTopToBottom, Files.Count),
     };
 
     /// <summary>Shown when a document is open on disk; the button offers it by name.</summary>
@@ -102,7 +102,7 @@ internal sealed class CombineDocumentsDialogViewModel : ReactiveObject
 
     public string AddOpenDocumentLabel => _openDocumentPath == null
         ? string.Empty
-        : $"Add {Path.GetFileName(_openDocumentPath)}";
+        : UiText.Format(Strings.Add2, Path.GetFileName(_openDocumentPath));
 
     public bool CanAddOpenDocument =>
         _openDocumentPath != null && !Files.Any(f => SamePath(f.Path, _openDocumentPath));
@@ -149,9 +149,9 @@ internal sealed class CombineDocumentsDialogViewModel : ReactiveObject
     /// <summary>What the open document's saved file leaves out, else its folder.</summary>
     private string OpenDocumentDetail(string folder) => _openDocumentMarkCount switch
     {
-        1 => "The saved file: unsaved changes and 1 redaction mark are not included",
-        > 1 => $"The saved file: unsaved changes and {_openDocumentMarkCount} redaction marks are not included",
-        _ => _openDocumentHasUnsavedChanges ? "The saved file: unsaved changes are not included" : folder,
+        1 => Strings.TheSavedFileUnsavedChangesAnd,
+        > 1 => UiText.Format(Strings.TheSavedFileUnsavedChangesAndRedactionMarks, _openDocumentMarkCount),
+        _ => _openDocumentHasUnsavedChanges ? Strings.TheSavedFileUnsavedChangesAre : folder,
     };
 
     private bool CanMove(int delta)

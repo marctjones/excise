@@ -43,6 +43,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="Excise.App.Localization" />
   </ItemGroup>
 
   <ItemGroup>

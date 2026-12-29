@@ -19,7 +19,7 @@ internal sealed class CommentEntry
         var annotation = comment.Annotation;
         Locator = comment.Locator;
         IsReply = isReply;
-        Kind = isReply ? "Reply" : KindOf(annotation);
+        Kind = isReply ? Strings.Reply : KindOf(annotation);
         // The author is an identity claim made by the file: show hidden bidi controls (#1205).
         Author = UnicodeTextSafety.EscapeForDisplay((annotation.Author ?? string.Empty).Trim());
         Text = TextOf(annotation);
@@ -91,9 +91,9 @@ internal sealed class CommentEntry
     {
         get
         {
-            var parts = new List<string>(4) { Author.Length > 0 ? $"{Kind} by {Author}" : Kind };
+            var parts = new List<string>(4) { Author.Length > 0 ? UiText.Format(Strings.By, Kind, Author) : Kind };
             if (!IsReply)
-                parts.Add(string.Create(CultureInfo.InvariantCulture, $"page {PageNumber}"));
+                parts.Add(UiText.Format(Strings.Page3, PageNumber));
             if (State != PdfReviewState.None)
                 parts.Add(State.ToString());
             if (HasText)
@@ -115,7 +115,7 @@ internal sealed class CommentEntry
     /// <summary>Whether every word of a filter is in the comment's author, text, kind, state or page.</summary>
     internal bool Matches(IReadOnlyList<string> words)
     {
-        var haystack = $"{Author}\n{Text}\n{Kind}\n{State}\npage {PageNumber}";
+        var haystack = string.Join('\n', Author, Text, Kind, State, UiText.Format(Strings.Page3, PageNumber));
         return words.All(w => haystack.Contains(w, StringComparison.CurrentCultureIgnoreCase));
     }
 
@@ -150,15 +150,15 @@ internal sealed class CommentEntry
 
     private static string KindOf(PdfAnnotation annotation) => annotation.Subtype switch
     {
-        PdfAnnotationSubtype.Text => "Note",
-        PdfAnnotationSubtype.FreeText => "Text box",
-        PdfAnnotationSubtype.StrikeOut => "Strikethrough",
-        PdfAnnotationSubtype.PolyLine => "Polyline",
-        PdfAnnotationSubtype.Ink => "Drawing",
-        PdfAnnotationSubtype.Caret => "Insertion",
-        PdfAnnotationSubtype.FileAttachment => "Attachment",
-        PdfAnnotationSubtype.Line when annotation.LineEndings is ("None", "None") or null => "Line",
-        PdfAnnotationSubtype.Line => "Arrow",
+        PdfAnnotationSubtype.Text => Strings.Note,
+        PdfAnnotationSubtype.FreeText => Strings.TextBox,
+        PdfAnnotationSubtype.StrikeOut => Strings.Strikethrough,
+        PdfAnnotationSubtype.PolyLine => Strings.Polyline,
+        PdfAnnotationSubtype.Ink => Strings.Drawing,
+        PdfAnnotationSubtype.Caret => Strings.Insertion,
+        PdfAnnotationSubtype.FileAttachment => Strings.Attachment,
+        PdfAnnotationSubtype.Line when annotation.LineEndings is ("None", "None") or null => Strings.Line,
+        PdfAnnotationSubtype.Line => Strings.Arrow,
         var subtype => subtype.ToString(),
     };
 }

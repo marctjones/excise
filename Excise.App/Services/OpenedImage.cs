@@ -63,7 +63,7 @@ internal sealed class OpenedImage : IDisposable
                 return opened;
             }
             using var document = PageFiles.ToDocument(imagePath)
-                ?? throw new InvalidDataException($"{Path.GetFileName(imagePath)} is not a file Excise can read.");
+                ?? throw new InvalidDataException(UiText.Format(Strings.IsNotAFileExciseCan, Path.GetFileName(imagePath)));
             document.Save(opened.PdfPath);
             opened.UncheckedSignatures = PageFiles.KindOf(imagePath)?.CountSignatures?.Invoke(imagePath) ?? 0;
             return opened;

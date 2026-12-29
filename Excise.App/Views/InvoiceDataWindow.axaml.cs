@@ -29,7 +29,7 @@ internal partial class InvoiceDataWindow : Window
         ]);
         Missing.Text = sheet.Missing;
         Checks.Text = Join([.. comparison.Rows.Select(r => $"{r.Label}: {r.InData}. {r.Result}.")]);
-        Notice.Text = comparison.Limit + " This does not say the invoice is genuine or valid.";
+        Notice.Text = UiText.Format(Strings.ThisDoesNotSayTheInvoice, comparison.Limit);
     }
 
     private static string Row(InvoiceRow row) => $"{row.Label}: {row.Value}";

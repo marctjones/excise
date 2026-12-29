@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Excise.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
              x:Class="Excise.App.Views.PagePlacementView"
@@ -7,7 +8,7 @@
              FocusAdorner="{x:Null}"
              ClipToBounds="False"
              AutomationProperties.Name="{Binding AccessibleName}"
-             AutomationProperties.HelpText="Arrow keys move it, plus and minus resize it, Enter finishes, Escape cancels.">
+             AutomationProperties.HelpText="{x:Static l:Strings.ArrowKeysMoveItPlusAnd}">
 
     <!--
         The click-to-place frame (#2586). MainWindow.Placement.cs lays it over the page and handles

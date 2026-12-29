@@ -36,7 +36,7 @@ internal static class RedactedCopyRasterAudit
             if (work.RemainingRasterOverlapCount > 0)
             {
                 work.Warnings.Add(
-                    $"{work.RemainingRasterOverlapCount} raster image invocation(s) still overlap redaction area(s); manual review or raster redaction is required.");
+                    MessageText.Format(Messages.RasterImageInvocationSStillOverlap, work.RemainingRasterOverlapCount));
                 work.RasterAuditStatus = RedactedContentVerificationStatus.Warning;
                 return;
             }
@@ -47,7 +47,7 @@ internal static class RedactedCopyRasterAudit
         {
             work.AddFailure(
                 RedactedCopySafetyFailureStage.RasterRedactionAudit,
-                "Raster redaction audit could not be completed.");
+                Messages.RasterRedactionAuditCouldNotBe);
             work.RasterAuditStatus = RedactedContentVerificationStatus.Warning;
         }
     }

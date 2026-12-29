@@ -58,14 +58,13 @@ internal sealed class WriteBackActions
             _editingState.ClearSaveFailure();
             _document.RaisePropertyChanged(nameof(OpenDocument.SaveButtonText));
         }
-        _toastService.ShowSuccess("Document saved");
+        _toastService.ShowSuccess(Strings.DocumentSaved);
         return true;
     }
 
     internal Task<bool> ConfirmSaveCopyOfReadOnlyAsync() => _dialogService.ShowConfirmAsync(
-        "Save a Copy?",
-        "Excise can't change this document where it is kept. "
-        + "You can save it with your changes as a new file.");
+        Strings.SaveACopy3,
+        Strings.ExciseCantChangeThisDocumentWhere);
 
     internal async Task AbandonSaveAsAsync(string path)
     {

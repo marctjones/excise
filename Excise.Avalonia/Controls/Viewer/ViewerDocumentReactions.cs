@@ -22,7 +22,7 @@ internal sealed class ViewerDocumentReactions
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _viewer.SetError($"Failed to update the view: {ex.Message}");
+            _viewer.SetError(MessageText.Format(Messages.FailedToUpdateTheView, ex.Message));
         }
     }
 

@@ -32,4 +32,8 @@
     <EmbeddedResource Include="licenses\*" LogicalName="licenses/%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Include="Excise.App.Localization" />
+  </ItemGroup>
+
 </Project>

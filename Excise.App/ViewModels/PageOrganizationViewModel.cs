@@ -70,9 +70,9 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         MovePagesLaterCommand = ReactiveCommand.CreateFromTask(
             () => HasSelection ? MoveSelectedPagesAsync(1) : MoveCurrentPageLaterAsync());
         MovePagesToCommand = ReactiveCommand.CreateFromTask(MovePagesToAsync);
-        RotatePageLeftCommand = ReactiveCommand.CreateFromTask(() => RotateTargetPagesAsync(270, "Rotate page left"));
-        RotatePageRightCommand = ReactiveCommand.CreateFromTask(() => RotateTargetPagesAsync(90, "Rotate page right"));
-        RotatePage180Command = ReactiveCommand.CreateFromTask(() => RotateTargetPagesAsync(180, "Rotate page 180°"));
+        RotatePageLeftCommand = ReactiveCommand.CreateFromTask(() => RotateTargetPagesAsync(270, Strings.RotatePageLeft2, Strings.RotatePagesLeft));
+        RotatePageRightCommand = ReactiveCommand.CreateFromTask(() => RotateTargetPagesAsync(90, Strings.RotatePageRight2, Strings.RotatePagesRight));
+        RotatePage180Command = ReactiveCommand.CreateFromTask(() => RotateTargetPagesAsync(180, Strings.RotatePage180, Strings.RotatePages180));
     }
 
     public ReactiveCommand<Unit, Unit> RemovePagesCommand { get; }
@@ -101,7 +101,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             return;
         }
 
-        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Removing pages")) // #1946
+        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, Strings.RemovingPages2)) // #1946
             return;
 
         try
@@ -114,7 +114,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
                 return;
 
             _host.MarkPageOrganizationChanged(removedPage: true);
-            _history.Push("Remove page",
+            _history.Push(Strings.RemovePage,
                 () => ReinsertPagesAsync(capturedPages, new PageChangeMark(RemovedPage: true, 1, Undo)),
                 () => RemovePagesInternalAsync(new[] { removedIndex }, new PageChangeMark(RemovedPage: true, 1, Redo)));
 
@@ -135,7 +135,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error removing page");
-            _toastService.ShowError("Failed to remove page", ex.Message);
+            _toastService.ShowError(Strings.FailedToRemovePage, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -148,10 +148,10 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     {
         if (!_documentService.IsDocumentLoaded)
             return;
-        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Inserting pages"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, Strings.InsertingPages2))
             return;
 
-        var paths = await _host.PickPageFilesAsync("Select Files to Insert", allowMultiple: true);
+        var paths = await _host.PickPageFilesAsync(Strings.SelectFilesToInsert, allowMultiple: true);
         if (paths.Count == 0)
         {
             _logger.LogInformation("Insert pages dialog cancelled");
@@ -168,7 +168,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Could not read the files for Insert Pages");
-            _toastService.ShowError("Failed to insert pages", ex.Message);
+            _toastService.ShowError(Strings.FailedToInsertPages, ex.Message);
             return;
         }
 #pragma warning restore CA1031
@@ -191,7 +191,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     {
         if (!_documentService.IsDocumentLoaded)
             return;
-        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Inserting a page"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, Strings.InsertingAPage2))
             return;
 
         try
@@ -202,7 +202,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             _documentService.InsertBlankPage(index, beside, _host.IgnoreDocumentPermissions);
 
             var captured = CapturePages([index]);
-            var entry = _history.Push("Insert blank page",
+            var entry = _history.Push(Strings.InsertBlankPage,
                 () => RemovePagesInternalAsync([index], new PageChangeMark(RemovedPage: false, 1, Undo)),
                 () => ReinsertPagesAsync(captured, new PageChangeMark(RemovedPage: false, 1, Redo)));
 
@@ -215,7 +215,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error inserting a blank page");
-            _toastService.ShowError("Failed to insert a blank page", ex.Message);
+            _toastService.ShowError(Strings.FailedToInsertABlankPage, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -229,7 +229,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     {
         if (!_documentService.IsDocumentLoaded)
             return;
-        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Inserting pages"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, Strings.InsertingPages2))
             return;
 
         try
@@ -252,7 +252,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             {
                 var insertedIndices = Enumerable.Range(start, insertedCount).ToArray();
                 var captured = CapturePages(insertedIndices);
-                entry = _history.Push(start == pagesBefore ? "Add pages" : "Insert pages",
+                entry = _history.Push(start == pagesBefore ? Strings.AddPages : Strings.InsertPages2,
                     () => RemovePagesInternalAsync(insertedIndices, new PageChangeMark(RemovedPage: false, 1, Undo)),
                     () => ReinsertPagesAsync(captured, new PageChangeMark(RemovedPage: false, 1, Redo)));
             }
@@ -260,13 +260,13 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             await _host.RefreshAfterDocumentMutationAsync();
             ShowPagesAdded(insertedCount, start, pagesBefore, entry);
             if (LeftOut(result.AttachmentsLeftOut) is { } leftOut)
-                _toastService.ShowInfo(leftOut, "Only the pages were added.");
+                _toastService.ShowInfo(leftOut, Strings.OnlyThePagesWereAdded);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error inserting pages");
-            _toastService.ShowError("Failed to insert pages", ex.Message);
+            _toastService.ShowError(Strings.FailedToInsertPages, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -275,22 +275,27 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     internal static string? LeftOut(IReadOnlyList<string> names) => names.Count switch
     {
         0 => null,
-        1 => $"The attached file {names[0]} was left out",
-        <= 3 => $"{names.Count} attached files were left out: {string.Join(", ", names)}",
-        _ => $"{names.Count} attached files were left out: {names[0]}, {names[1]} and {names.Count - 2} more",
+        1 => UiText.Format(Strings.TheAttachedFileWasLeftOut, names[0]),
+        <= 3 => UiText.Plural(nameof(Strings.AttachedFilesWereLeftOut_Other), names.Count, string.Join(", ", names)),
+        _ => UiText.Plural(nameof(Strings.AttachedFilesWereLeftOutAnd_Other), names.Count, names[0], names[1], names.Count - 2),
     };
 
     private void ShowPagesAdded(int count, int start, int pagesBefore, EditHistoryEntry? entry)
     {
         if (entry != null)
-            ShowUndoable($"{(count == 1 ? "1 page" : $"{count} pages")} added {PlaceText("at", [], start, pagesBefore)}", entry);
+            ShowUndoable(PlaceOf([], start, pagesBefore) switch
+            {
+                (Gap.Start, _) => UiText.Plural(nameof(Strings.PagesAddedAtTheStart_Other), count),
+                (Gap.End, _) => UiText.Plural(nameof(Strings.PagesAddedAtTheEnd_Other), count),
+                (_, var after) => UiText.Plural(nameof(Strings.PagesAddedAfterPage_Other), count, after),
+            }, entry);
     }
 
     private async Task CombineDocumentsAsync()
     {
         _logger.LogInformation("Combine documents command triggered");
 
-        IReadOnlyList<string> sourcePaths = await _host.PickPageFilesAsync("Select Files to Combine", allowMultiple: true);
+        IReadOnlyList<string> sourcePaths = await _host.PickPageFilesAsync(Strings.SelectFilesToCombine, allowMultiple: true);
         if (sourcePaths.Count == 0)
         {
             _logger.LogInformation("Combine Files dialog cancelled");
@@ -301,7 +306,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         // #2489: see and order the files, and add the open document, before choosing where to save.
         var review = new CombineDocumentsDialogViewModel(
             sourcePaths,
-            () => _host.PickPageFilesAsync("Add Files", allowMultiple: true),
+            () => _host.PickPageFilesAsync(Strings.AddFiles2, allowMultiple: true),
             _documentService.IsDocumentLoaded ? _host.CurrentFilePath : null,
             _host.HasUnsavedChanges,
             _outgoing.CountMarks());
@@ -316,7 +321,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         }
 
         var outputPath = await _host.PickSavePdfPathAsync(
-            "Save Combined PDF",
+            Strings.SaveCombinedPDF,
             // A lone picture, or other file that is not a PDF, gives its name to the PDF; a lone PDF would only suggest itself.
             sourcePaths is [var only] && PageFiles.Opens(only) ? Path.GetFileNameWithoutExtension(only) + ".pdf" : "combined.pdf",
             sourcePaths);
@@ -328,19 +333,19 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             if (await _pageOrganizationWorkflow.MergeDocumentsAsync(sourcePaths, outputPath, _host.IgnoreDocumentPermissions)
                 is not { } result)
             {
-                _toastService.ShowInfo("Combine cancelled", "No combined PDF was saved.");
+                _toastService.ShowInfo(Strings.CombineCancelled, Strings.NoCombinedPDFWasSaved);
                 return;
             }
             _toastService.ShowSuccess(sourcePaths.Count == 1
-                ? $"Saved {Path.GetFileName(outputPath)}"
-                : $"Combined {sourcePaths.Count} files into {Path.GetFileName(outputPath)}",
+                ? UiText.Format(Strings.Saved2, Path.GetFileName(outputPath))
+                : UiText.Format(Strings.CombinedFilesInto, sourcePaths.Count, Path.GetFileName(outputPath)),
                 LeftOut(result.AttachmentsLeftOut), ToastService.ToastAction.Open(outputPath, _host.OpenSavedFileAsync));
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error combining documents");
-            _toastService.ShowError("Failed to combine files", ex.Message);
+            _toastService.ShowError(Strings.FailedToCombineFiles, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -366,7 +371,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         if (marked == MarkedAreasDecision.Cancel)
             return;
 
-        var folderPath = await _host.PickFolderAsync("Select Folder for Split PDFs");
+        var folderPath = await _host.PickFolderAsync(Strings.SelectFolderForSplitPDFs);
         if (string.IsNullOrWhiteSpace(folderPath))
         {
             _logger.LogInformation("Split Document dialog cancelled");
@@ -380,14 +385,14 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
                 return;
             var result = await _pageOrganizationWorkflow.SplitDocumentAsync(
                 folderPath, specification, _host.IgnoreDocumentPermissions, copy);
-            _toastService.ShowSuccess($"Split into {result.WrittenPaths.Count} file(s)", LeftOut(result.AttachmentsLeftOut));
+            _toastService.ShowSuccess(UiText.Format(Strings.SplitIntoFileS, result.WrittenPaths.Count), LeftOut(result.AttachmentsLeftOut));
             await _outgoing.ReportAsync(copy, folderPath);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error splitting document");
-            _toastService.ShowError("Failed to split document", ex.Message);
+            _toastService.ShowError(Strings.FailedToSplitDocument, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -400,9 +405,9 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             return true;
 
         var first = Path.GetFileName(existing[0]);
-        return await _dialogService.ShowConfirmAsync("Replace Files", existing.Length == 1
-            ? $"\"{first}\" is already in this folder.\n\nSplitting replaces it."
-            : $"\"{first}\" and {existing.Length - 1} more of the files to make are already in this folder.\n\nSplitting replaces them.");
+        return await _dialogService.ShowConfirmAsync(Strings.ReplaceFiles, existing.Length == 1
+            ? UiText.Format(Strings.IsAlreadyInThisFolderSplitting, first)
+            : UiText.Plural(nameof(Strings.AndMoreOfTheFilesTo_Other), existing.Length - 1, first));
     }
 
     private async Task ExtractCurrentPageAsync()
@@ -412,7 +417,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 
         // #1650, #2565: read once, so the page asked about is the page extracted.
         await PickAndExtractAsync(
-            "Extract Page", SuggestExtractedName([_host.DisplayPageNumber - 1]), [_host.CommandTargetPageIndex]);
+            Strings.ExtractPage, SuggestExtractedName([_host.DisplayPageNumber - 1]), [_host.CommandTargetPageIndex]);
     }
 
     /// <summary>Ask about marked areas on the pages, then for a file, then extract.</summary>
@@ -450,15 +455,17 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             // The report is a modal dialog; the message comes after it, so its button can be pressed.
             await _outgoing.ReportAsync(copy, outputPath);
             _toastService.ShowSuccess(
-                pageIndices.Count == 1 ? "Page extracted" : "Pages extracted",
-                $"Saved to {Path.GetFileName(outputPath)}" + (LeftOut(leftOut) is { } names ? $". {names}" : ""),
+                pageIndices.Count == 1 ? Strings.PageExtracted : Strings.PagesExtracted,
+                LeftOut(leftOut) is { } names
+                    ? UiText.Format(Strings.SavedTo2, Path.GetFileName(outputPath), names)
+                    : UiText.Format(Strings.SavedTo, Path.GetFileName(outputPath)),
                 ToastService.ToastAction.Open(outputPath, _host.OpenSavedFileAsync));
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error extracting pages");
-            _toastService.ShowError("Failed to extract pages", ex.Message);
+            _toastService.ShowError(Strings.FailedToExtractPages, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -469,7 +476,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         if (!_documentService.IsDocumentLoaded || selected.Count == 0)
             return;
 
-        await PickAndExtractAsync("Extract Pages", SuggestExtractedName(selected, severalAlways: true), selected);
+        await PickAndExtractAsync(Strings.ExtractPages, SuggestExtractedName(selected, severalAlways: true), selected);
     }
 
     private string SuggestExtractedName(IReadOnlyList<int> pageIndices, bool severalAlways = false)
@@ -488,7 +495,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     public DraggedPages? CreateDraggedPages(IReadOnlyList<int> pageIndices)
     {
         if (!_documentService.IsDocumentLoaded || pageIndices.Count == 0
-            || !_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Extracting pages"))
+            || !_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, Strings.ExtractingPages2))
             return null;
 
         if (!CanLeaveInADrag(pageIndices))
@@ -506,7 +513,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         {
             pages?.Dispose();
             _logger.LogError(ex, "Error extracting pages to drag");
-            _toastService.ShowError("Failed to extract pages", ex.Message);
+            _toastService.ShowError(Strings.FailedToExtractPages, ex.Message);
             return null;
         }
 #pragma warning restore CA1031
@@ -520,13 +527,13 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     {
         if (!_outgoing.FinishTyping().IsCompleted)
         {
-            _toastService.ShowInfo("The form is still being updated", "Drag the pages again in a moment.");
+            _toastService.ShowInfo(Strings.TheFormIsStillBeingUpdated, Strings.DragThePagesAgainInA);
             return false;
         }
         if (_outgoing.CountMarks(pageIndices) == 0)
             return true;
         _toastService.ShowInfo(
-            "These pages have areas marked for redaction", "Apply the redactions, or use Extract Pages.");
+            Strings.ThesePagesHaveAreasMarkedFor, Strings.ApplyTheRedactionsOrUseExtract);
         return false;
     }
 
@@ -540,7 +547,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     public void ReportDragFailed(Exception ex)
     {
         _logger.LogError(ex, "Error dragging pages");
-        _toastService.ShowError("Failed to drag the pages", ex.Message);
+        _toastService.ShowError(Strings.FailedToDragThePages, ex.Message);
     }
 
     private async Task RemoveSelectedPagesAsync()
@@ -548,7 +555,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         var selected = _host.GetSelectedPageIndices();
         if (!_documentService.IsDocumentLoaded || selected.Count == 0 || selected.Count >= _host.TotalPages)
             return;
-        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Removing pages"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, Strings.RemovingPages2))
             return;
 
         try
@@ -568,16 +575,16 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 
             await _host.RefreshAfterDocumentMutationAsync();
             var removedCount = selected.Count;
-            _history.Push("Remove pages",
+            _history.Push(Strings.RemovePages,
                 () => ReinsertPagesAsync(capturedPages, new PageChangeMark(RemovedPage: true, removedCount, Undo)),
                 () => RemovePagesInternalAsync(removedIndices, new PageChangeMark(RemovedPage: true, removedCount, Redo)));
-            _toastService.ShowSuccess($"{selected.Count} page(s) removed");
+            _toastService.ShowSuccess(UiText.Format(Strings.PageSRemoved, selected.Count));
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error removing selected pages");
-            _toastService.ShowError("Failed to remove selected pages", ex.Message);
+            _toastService.ShowError(Strings.FailedToRemoveSelectedPages, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -612,13 +619,13 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     {
         if (fromIndex < 0 || fromIndex >= _host.TotalPages || toIndex < 0 || toIndex >= _host.TotalPages || fromIndex == toIndex)
             return;
-        await MovePagesAsync([(fromIndex, toIndex)], "Reorder page");
+        await MovePagesAsync([(fromIndex, toIndex)], Strings.ReorderPage);
     }
 
     /// <summary>Move Pages To… (#2597): ask where the selected pages, or the current page, go.</summary>
     private async Task MovePagesToAsync()
     {
-        if (!_documentService.IsDocumentLoaded || !_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Moving pages"))
+        if (!_documentService.IsDocumentLoaded || !_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, Strings.MovingPages2))
             return;
 
         IReadOnlyList<int> pages = HasSelection ? _host.GetSelectedPageIndices() : [_host.CommandTargetPageIndex];
@@ -638,25 +645,33 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             return;
 
         // The numbers are those before the move: the ones just seen, dropped on or typed.
-        var what = pageIndices.Count == 1 ? $"Page {pageIndices[0] + 1} moved" : $"{pageIndices.Count} pages moved";
-        var where = PlaceText("to", pageIndices, insertAt, _host.TotalPages);
-        if (await MovePagesAsync(moves, pageIndices.Count == 1 ? "Reorder page" : "Reorder pages") is { } entry)
-            ShowUndoable($"{what} {where}", entry);
+        var only = pageIndices.Count == 1 ? pageIndices[0] + 1 : (int?)null;
+        var message = PlaceOf(pageIndices, insertAt, _host.TotalPages) switch
+        {
+            (Gap.Start, _) => only is { } page ? UiText.Format(Strings.PageMovedToTheStart, page)
+                : UiText.Plural(nameof(Strings.PagesMovedToTheStart_Other), pageIndices.Count),
+            (Gap.End, _) => only is { } page ? UiText.Format(Strings.PageMovedToTheEnd, page)
+                : UiText.Plural(nameof(Strings.PagesMovedToTheEnd_Other), pageIndices.Count),
+            (_, var after) => only is { } page ? UiText.Format(Strings.PageMovedAfterPage, page, after)
+                : UiText.Plural(nameof(Strings.PagesMovedAfterPage_Other), pageIndices.Count, after),
+        };
+        if (await MovePagesAsync(moves, pageIndices.Count == 1 ? Strings.ReorderPage : Strings.ReorderPages) is { } entry)
+            ShowUndoable(message, entry);
     }
 
     /// <summary>
-    /// The gap before page <paramref name="gap"/> in words: "to the start", "to the end", or "after
-    /// page 7", the nearest page before it that is not itself <paramref name="moving"/>.
+    /// Where the gap before page <paramref name="gap"/> is: the start, the end, or after a page (1-based),
+    /// the nearest page before it that is not itself <paramref name="moving"/>.
     /// </summary>
-    private static string PlaceText(string preposition, IReadOnlyList<int> moving, int gap, int totalPages)
+    private static (Gap Gap, int AfterPage) PlaceOf(IReadOnlyList<int> moving, int gap, int totalPages)
     {
         var after = Enumerable.Range(0, gap).Except(moving).DefaultIfEmpty(-1).Max();
         if (after < 0)
-            return $"{preposition} the start";
-        return Enumerable.Range(gap, totalPages - gap).Except(moving).Any()
-            ? $"after page {after + 1}"
-            : $"{preposition} the end";
+            return (Gap.Start, 0);
+        return (Enumerable.Range(gap, totalPages - gap).Except(moving).Any() ? Gap.AfterPage : Gap.End, after + 1);
     }
+
+    private enum Gap { Start, AfterPage, End }
 
     /// <summary>
     /// Say what changed, with an Undo button (#2598). The message goes once Undo would take back
@@ -664,7 +679,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     /// </summary>
     private void ShowUndoable(string message, EditHistoryEntry entry)
     {
-        var toast = _toastService.ShowSuccess(message, action: new ToastService.ToastAction("Undo", () => UndoAsync(entry)));
+        var toast = _toastService.ShowSuccess(message, action: new ToastService.ToastAction(Strings.Undo, () => UndoAsync(entry)));
         _history.Changed += OnHistoryChanged;
 
         void OnHistoryChanged(object? sender, EventArgs e)
@@ -684,7 +699,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error undoing from a message");
-            _toastService.ShowError("Failed to undo", ex.Message);
+            _toastService.ShowError(Strings.FailedToUndo, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -710,7 +725,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     {
         if (!_documentService.IsDocumentLoaded)
             return null;
-        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Moving pages"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, Strings.MovingPages2))
             return null;
 
         try
@@ -726,7 +741,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error moving pages");
-            _toastService.ShowError(moves.Count == 1 ? "Failed to move page" : "Failed to move pages", ex.Message);
+            _toastService.ShowError(moves.Count == 1 ? Strings.FailedToMovePage : Strings.FailedToMovePages, ex.Message);
             return null;
         }
 #pragma warning restore CA1031
@@ -749,7 +764,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         var selected = _host.GetSelectedPageIndices();
         if (!_documentService.IsDocumentLoaded || selected.Count == 0)
             return;
-        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Moving pages"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, Strings.MovingPages2))
             return;
 
         try
@@ -769,7 +784,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 
             var movedFrom = selected;
             var movedTo = result.SelectedPageIndices;
-            _history.Push("Reorder pages",
+            _history.Push(Strings.ReorderPages,
                 () => MoveSelectedPagesInternalAsync(movedTo, -delta, Undo),
                 () => MoveSelectedPagesInternalAsync(movedFrom, delta, Redo));
         }
@@ -777,7 +792,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error moving selected pages");
-            _toastService.ShowError("Failed to move selected pages", ex.Message);
+            _toastService.ShowError(Strings.FailedToMoveSelectedPages, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -786,7 +801,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     /// Rotate the selected pages, or the command-target page when none are selected (#2411),
     /// clockwise by <paramref name="degrees"/>, as one undo step.
     /// </summary>
-    private async Task RotateTargetPagesAsync(int degrees, string historyLabel)
+    private async Task RotateTargetPagesAsync(int degrees, string labelForOne, string labelForSeveral)
     {
         if (!_documentService.IsDocumentLoaded)
         {
@@ -794,7 +809,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             return;
         }
 
-        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Rotating pages"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, Strings.RotatingPages2))
             return;
 
         try
@@ -809,7 +824,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
                 _documentService.RotatePage(pageIndex, degrees, _host.IgnoreDocumentPermissions);
             }
             _host.MarkPageOrganizationChanged();
-            _history.Push(rotated.Count == 1 ? historyLabel : historyLabel.Replace("page", "pages", StringComparison.Ordinal),
+            _history.Push(rotated.Count == 1 ? labelForOne : labelForSeveral,
                 () => ApplyPageRotationAsync(rotated, 360 - degrees, Undo),
                 () => ApplyPageRotationAsync(rotated, degrees, Redo));
             _logger.LogInformation("{PageCount} page(s) rotated by {Degrees} degrees", rotated.Count, degrees);
@@ -821,7 +836,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error rotating page");
-            _toastService.ShowError("Failed to rotate page", ex.Message);
+            _toastService.ShowError(Strings.FailedToRotatePage, ex.Message);
         }
 #pragma warning restore CA1031
     }

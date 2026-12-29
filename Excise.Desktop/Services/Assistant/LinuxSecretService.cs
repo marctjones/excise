@@ -26,7 +26,7 @@ internal sealed class LinuxSecretService(string label = "Excise: Claude API key"
 
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(10);
 
-    public string? PlaceName => "your desktop's keyring";
+    public string? PlaceName => Strings.YourDesktopsKeyring;
 
     private KeyValuePair<string, string>[] Attributes => [new("application", "excise"), new("key", label)];
 
@@ -104,7 +104,7 @@ internal sealed class LinuxSecretService(string label = "Excise: Claude API key"
         }
     }
 
-    private static IOException NoKeyring(Exception? inner) => new("The desktop's keyring did not answer.", inner);
+    private static IOException NoKeyring(Exception? inner) => new(Strings.TheDesktopsKeyringDidNotAnswer, inner);
 
     /// <summary>The saved items, locked or not.</summary>
     private async Task<string[]> FindAsync(DBusConnection connection, CancellationToken cancellationToken) =>

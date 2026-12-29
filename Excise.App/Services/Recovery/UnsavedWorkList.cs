@@ -15,11 +15,11 @@ internal sealed record UnsavedWorkItem(UnsavedWork Work, string? Problem)
 
     /// <summary>When it was kept, or why it cannot be put back.</summary>
     public string Details => Problem == null
-        ? $"Last kept {KeptAt}"
-        : $"{Problem} Last kept {KeptAt}.";
+        ? UiText.Format(Strings.LastKept, KeptAt)
+        : UiText.Format(Strings.LastKept2, Problem, KeptAt);
 
-    public string RecoverName => $"Recover unsaved work on {Name}";
-    public string DeleteName => $"Delete unsaved work on {Name}";
+    public string RecoverName => UiText.Format(Strings.RecoverUnsavedWorkOn, Name);
+    public string DeleteName => UiText.Format(Strings.DeleteUnsavedWorkOn, Name);
 
     private string KeptAt => Work.Header.KeptAtUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
 }

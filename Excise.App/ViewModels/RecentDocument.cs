@@ -7,7 +7,7 @@ namespace Excise.App.ViewModels;
 internal sealed record RecentDocument(string Path, string Name, string Folder)
 {
     /// <summary>What a screen reader says for the row.</summary>
-    public string AccessibleName => $"Open {Name}, in {Folder}";
+    public string AccessibleName => UiText.Format(Strings.OpenIn, Name, Folder);
 
     public static RecentDocument FromPath(string path)
     {

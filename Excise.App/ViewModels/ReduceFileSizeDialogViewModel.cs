@@ -28,14 +28,14 @@ internal sealed class ReduceFileSizeDialogViewModel : ReactiveObject
     /// <summary>The presets, safest first.</summary>
     public static IReadOnlyList<ReduceFileSizeChoice> Choices { get; } =
     [
-        new(PdfOptimizationPreset.Lossless, "Lossless",
-            "Recompress and deduplicate data and drop page thumbnails. Pages look exactly the same."),
-        new(PdfOptimizationPreset.High, "High quality (300 dpi)",
-            "Also downsample images sharper than 375 dpi to 300 dpi. Suitable for printing."),
-        new(PdfOptimizationPreset.Standard, "Standard (150 dpi)",
-            "Also downsample images sharper than 188 dpi to 150 dpi. Good for email and upload portals."),
-        new(PdfOptimizationPreset.Screen, "Screen (96 dpi)",
-            "Also downsample images sharper than 120 dpi to 96 dpi. Smallest; images look soft when printed."),
+        new(PdfOptimizationPreset.Lossless, Strings.Lossless,
+            Strings.RecompressAndDeduplicateDataAndDrop),
+        new(PdfOptimizationPreset.High, Strings.HighQuality300Dpi,
+            Strings.AlsoDownsampleImagesSharperThan375),
+        new(PdfOptimizationPreset.Standard, Strings.Standard150Dpi,
+            Strings.AlsoDownsampleImagesSharperThan188),
+        new(PdfOptimizationPreset.Screen, Strings.Screen96Dpi,
+            Strings.AlsoDownsampleImagesSharperThan120),
     ];
 
     private ReduceFileSizeChoice _selected = Choices[0];

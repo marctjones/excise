@@ -31,38 +31,38 @@ internal sealed class WindowModeActions
         get
         {
             if (_placing.Placement is { } placement) return placement.Instructions;
-            if (_tool.Is(ActiveTool.Redaction)) return "Redaction Mode";
-            if (_tool.Is(ActiveTool.Typewriter)) return "✎ Add Text Mode";
-            if (_annotationTools.IsStickyNoteToolActive) return "\U0001F4CC Note Mode — click to place a note";
-            if (_tool.Is(ActiveTool.FormAuthoring)) return "Form Mode — drag to add a field";
-            if (_tool.Is(ActiveTool.Crop)) return "Crop Mode";
-            if (_tool.Is(ActiveTool.CopyArea)) return "Copy Area Mode";
+            if (_tool.Is(ActiveTool.Redaction)) return Strings.RedactionMode;
+            if (_tool.Is(ActiveTool.Typewriter)) return Strings.AddTextMode;
+            if (_annotationTools.IsStickyNoteToolActive) return Strings.NoteModeClickToPlaceA;
+            if (_tool.Is(ActiveTool.FormAuthoring)) return Strings.FormModeDragToAddA;
+            if (_tool.Is(ActiveTool.Crop)) return Strings.CropMode;
+            if (_tool.Is(ActiveTool.CopyArea)) return Strings.CopyAreaMode;
             if (_annotationTools.IsShapeAnnotationMode)
             {
                 return _annotationTools.ShapeAnnotationKind == ShapeAnnotationKind.ImageStamp && _annotations.StagedImageStampName is { } image
-                    ? $"Image Stamp Mode — drag a box to place “{image}”, Esc to stop"
-                    : "Shape Mode";
+                    ? UiText.Format(Strings.ImageStampModeDragABox, image)
+                    : Strings.ShapeMode;
             }
             if (_annotationTools.IsMarkupAnnotationMode)
             {
                 var tool = _annotationTools.MarkupAnnotationKind == MarkupAnnotationKind.StrikeOut
-                    ? "Strikethrough"
+                    ? Strings.Strikethrough
                     : _annotationTools.MarkupAnnotationKind.ToString();
-                return $"{tool} Mode — select text to mark it";
+                return UiText.Format(Strings.ModeSelectTextToMarkIt, tool);
             }
             if (_annotationTools.IsPathAnnotationMode)
             {
                 return _annotationTools.PathAnnotationKind switch
                 {
-                    PathAnnotationKind.Line => "╱ Line Mode",
-                    PathAnnotationKind.Arrow => "➤ Arrow Mode",
-                    PathAnnotationKind.Polygon => "⬠ Polygon Mode",
-                    PathAnnotationKind.PolyLine => "⌇ Polyline Mode",
-                    _ => "✒ Draw Mode",
+                    PathAnnotationKind.Line => Strings.LineMode,
+                    PathAnnotationKind.Arrow => Strings.ArrowMode,
+                    PathAnnotationKind.Polygon => Strings.PolygonMode,
+                    PathAnnotationKind.PolyLine => Strings.PolylineMode,
+                    _ => Strings.DrawMode,
                 };
             }
-            if (!_pageLayout.IsContinuousView) return "Single Page";
-            return _pageLayout.IsTwoPageView ? "Two Pages" : "Continuous";
+            if (!_pageLayout.IsContinuousView) return Strings.SinglePage;
+            return _pageLayout.IsTwoPageView ? Strings.TwoPages : Strings.Continuous;
         }
     }
 
@@ -71,8 +71,8 @@ internal sealed class WindowModeActions
           || _tool.Is(ActiveTool.Crop) || _tool.Is(ActiveTool.CopyArea) || _annotationTools.IsShapeAnnotationMode || _annotationTools.IsMarkupAnnotationMode || _annotationTools.IsPathAnnotationMode);
 
     internal string ViewModeToolTip => _pageLayout.IsContinuousView
-        ? "Continuous scrolling is on. Click to show one page at a time (View > Page Layout > Continuous Scroll)."
-        : "One page at a time. Click to scroll through all pages (View > Page Layout > Continuous Scroll).";
+        ? Strings.ContinuousScrollingIsOnClickTo
+        : Strings.OnePageAtATimeClick;
 
     internal string? ArmedAnnotationTool =>
         _placing.Placement is { Request.Repeats: true } ? "Shape.Stamp"

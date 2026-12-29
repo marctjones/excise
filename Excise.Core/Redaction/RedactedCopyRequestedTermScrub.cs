@@ -31,9 +31,8 @@ internal static class RedactedCopyRequestedTermScrub
                 foreach (var row in outcome.NeedingAttention)
                 {
                     work.Warnings.Add(row.RefusedReason != null
-                        ? $"Carrier {row.Carrier}: {row.RefusedReason} — the redacted text was NOT removed from it."
-                        : $"Carrier {row.Carrier}: set to {row.Mode} and it CONTAINS the redacted text — " +
-                          "left unchanged on purpose; review it before sharing this copy.");
+                        ? MessageText.Format(Messages.CarrierTheRedactedTextWasNOT, row.Carrier, row.RefusedReason)
+                        : MessageText.Format(Messages.CarrierSetToAndItCONTAINS, row.Carrier, row.Mode));
                 }
             }
         }
@@ -41,7 +40,7 @@ internal static class RedactedCopyRequestedTermScrub
         {
             work.AddFailure(
                 RedactedCopySafetyFailureStage.RequestedTermScrub,
-                "Requested text could not be scrubbed from every document carrier.");
+                Messages.RequestedTextCouldNotBeScrubbed);
         }
         finally
         {

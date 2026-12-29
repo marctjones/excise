@@ -48,13 +48,13 @@ internal sealed class AndroidContentDocuments(Context context) : IContentDocumen
     }
 
     public Stream OpenRead(string address) =>
-        Resolver.OpenInputStream(Parse(address)) ?? throw new IOException("The document could not be opened.");
+        Resolver.OpenInputStream(Parse(address)) ?? throw new IOException(Strings.TheDocumentCouldNotBeOpened2);
 
     public void Write(string address, Stream content, Action opened)
     {
         var uri = Parse(address);
         // "t" empties the document first; without it, the end of a longer one would stay.
-        using (var file = Resolver.OpenFileDescriptor(uri, "wt") ?? throw new IOException("The document could not be opened."))
+        using (var file = Resolver.OpenFileDescriptor(uri, "wt") ?? throw new IOException(Strings.TheDocumentCouldNotBeOpened2))
         {
             opened();
             using var stream = new ParcelFileDescriptor.AutoCloseOutputStream(file);
@@ -72,7 +72,7 @@ internal sealed class AndroidContentDocuments(Context context) : IContentDocumen
         }
 
         if (SizeOf(uri) is { } size && size != content.Length)
-            throw new IOException("The document was not completely written.");
+            throw new IOException(Strings.TheDocumentWasNotCompletelyWritten);
     }
 
     public void DeleteIfEmpty(string address)
@@ -130,5 +130,5 @@ internal sealed class AndroidContentDocuments(Context context) : IContentDocumen
     }
 
     private static AndroidUri Parse(string address) =>
-        AndroidUri.Parse(address) ?? throw new IOException("The document has no usable address.");
+        AndroidUri.Parse(address) ?? throw new IOException(Strings.TheDocumentHasNoUsableAddress);
 }

@@ -169,7 +169,7 @@ internal sealed class FormFieldActions : ViewModelBase
     /// next save to write.
     /// </summary>
     public Func<bool> FormFieldEditGate =>
-        _formFieldEditGate ??= () => _host.EnsureDocumentPermission(DocumentAction.FillForms, "Filling form fields");
+        _formFieldEditGate ??= () => _host.EnsureDocumentPermission(DocumentAction.FillForms, Strings.FillingFormFields);
 
     private Func<bool>? _formFieldEditGate;
 
@@ -308,7 +308,7 @@ internal sealed class FormFieldActions : ViewModelBase
                     _fileState.FormFieldEditsCount++;
                     NotifyFormDirtyStateChanged();
                     _history.Push(
-                        $"Press '{ShownFieldName(name)}'",
+                        UiText.Format(Strings.Press, ShownFieldName(name)),
                         undo: () => RestoreXfaDataAsync(document, done.Before, dirtyDelta: -1),
                         redo: () => RestoreXfaDataAsync(document, done.After, dirtyDelta: +1),
                         isFormAnswer: true);
@@ -354,7 +354,7 @@ internal sealed class FormFieldActions : ViewModelBase
         // #2690: the form's own scripts changed more than this field, so the step puts all of the form's data back.
         var scripted = document.XfaFillSession?.LastChange;
         _history.Push(
-            $"Edit field '{shownName}'",
+            UiText.Format(Strings.EditField, shownName),
             undo: () => scripted != null
                 ? RestoreXfaDataAsync(document, scripted.Before, dirtyDelta: -1)
                 : RefillXfaAsync(name, oldValue, dirtyDelta: -1, held: true),
@@ -404,7 +404,7 @@ internal sealed class FormFieldActions : ViewModelBase
         NotifyFormDirtyStateChanged();
         var shownName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(field.FullName);
         _history.Push(
-            $"Edit field '{shownName}'",
+            UiText.Format(Strings.EditField, shownName),
             undo: () => ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1,
                 linked.Select(c => (c.Field, c.OldValue)).ToList(), held: true),
             redo: () => ApplyFormFieldValueAsync(field, newValue, dirtyDelta: +1, totals),
@@ -412,7 +412,7 @@ internal sealed class FormFieldActions : ViewModelBase
         _logger.LogInformation("Form field '{Field}' set to '{Value}'", shownName, newValue);
 
         if (field.CalculationProblems.Count > 0)
-            _toastService.ShowWarning("A calculated field was not updated",
+            _toastService.ShowWarning(Strings.ACalculatedFieldWasNotUpdated,
                 string.Join(Environment.NewLine, field.CalculationProblems));
 
         if (field.FieldType == PdfFieldType.Button)
@@ -427,7 +427,7 @@ internal sealed class FormFieldActions : ViewModelBase
     internal async Task<string?> FillWithTypedTextAsync(string fieldName, int? objectNumber, string text)
     {
         if (_host.PdfCoreDocument is not { } document)
-            return "No document is open.";
+            return Strings.NoDocumentIsOpen;
         PdfField? field = null;
         for (var page = 1; page <= document.PageCount && field == null; page++)
         {
@@ -435,7 +435,7 @@ internal sealed class FormFieldActions : ViewModelBase
             field = named.FirstOrDefault(f => f.RawDictionary.ObjectNumber == objectNumber) ?? named.FirstOrDefault();
         }
         if (field == null)
-            return "The field is not in the document.";
+            return Strings.TheFieldIsNotInThe;
         try
         {
             if (StoreXfaValue(field, text) is { } storing)
@@ -535,7 +535,7 @@ internal sealed class FormFieldActions : ViewModelBase
     /// </summary>
     internal async Task AddXfaRowAsync(Excise.App.Models.XfaRowSection section)
     {
-        if (!await ChangeXfaRowsAsync($"Add a row to '{section.Title}'", document => Excise.Core.Xfa.XfaFormWork.ChangeRow(document, section.Expression, add: true)))
+        if (!await ChangeXfaRowsAsync(UiText.Format(Strings.AddARowTo2, section.Title), document => Excise.Core.Xfa.XfaFormWork.ChangeRow(document, section.Expression, add: true)))
             return;
         // A section with no rows yet is named without an index, and one with rows by its first row.
         var name = WithoutIndex(section.Expression);
@@ -557,7 +557,7 @@ internal sealed class FormFieldActions : ViewModelBase
 
     /// <summary>Remove <paramref name="row"/> and its values (#2032).</summary>
     internal Task RemoveXfaRowAsync(Excise.App.Models.XfaRow row)
-        => ChangeXfaRowsAsync($"Remove {row.Label} of '{row.SectionTitle}'", document => Excise.Core.Xfa.XfaFormWork.ChangeRow(document, row.SomPath, add: false));
+        => ChangeXfaRowsAsync(UiText.Format(Strings.RemoveOf2, row.Label, row.SectionTitle), document => Excise.Core.Xfa.XfaFormWork.ChangeRow(document, row.SomPath, add: false));
 
     /// <summary>
     /// One row change, as a field fill of the form is made: the /P fill gate, the engine's change and
@@ -569,7 +569,7 @@ internal sealed class FormFieldActions : ViewModelBase
     {
         if (_host.PdfCoreDocument is not { } document)
             return false;
-        if (!_host.EnsureDocumentPermission(DocumentAction.FillForms, "Changing form rows"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.FillForms, Strings.ChangingFormRows))
             return false;
 
         try
@@ -594,7 +594,7 @@ internal sealed class FormFieldActions : ViewModelBase
         catch (InvalidOperationException ex)
         {
             _logger.LogWarning(ex, "XFA row change refused");
-            _toastService.ShowError("The form rows were NOT changed", ex.Message);
+            _toastService.ShowError(Strings.TheFormRowsWereNOTChanged, ex.Message);
             await _host.RefreshAfterContentChangeAsync(); // an entry before this one left the drawing to it
             return false;
         }
@@ -604,7 +604,7 @@ internal sealed class FormFieldActions : ViewModelBase
     private async Task RestoreXfaDataAsync(PdfDocument document, Excise.Core.Xfa.XfaDataSnapshot snapshot, int dirtyDelta)
     {
         if (!ReferenceEquals(_host.PdfCoreDocument, document))
-            throw new InvalidOperationException("The form has been closed or saved since.");
+            throw new InvalidOperationException(Strings.TheFormHasBeenClosedOr);
         await XfaRuns.RunAsync(() => Excise.Core.Xfa.XfaFormWork.Restore(document, snapshot), _ => Task.CompletedTask);
         _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
         NotifyFormDirtyStateChanged();
@@ -628,7 +628,7 @@ internal sealed class FormFieldActions : ViewModelBase
         var messages = Shown(session?.TakeNewMessages());
         if (problems.Count > 0)
             _logger.LogWarning("XFA form scripts did not finish: {Problems}", string.Join("; ", problems));
-        string kept = "The value is kept; the form can still be saved.";
+        string kept = Strings.TheValueIsKeptTheForm;
         if (warnings.Count > 0)
         {
             _toastService.ShowWarning($"'{ShownFieldName(filled!)}': {warnings[0]}",
@@ -652,20 +652,20 @@ internal sealed class FormFieldActions : ViewModelBase
     {
         const int shown = 5;
         var safe = (lines ?? []).Select(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay).ToList();
-        return safe.Count > shown ? [.. safe.Take(shown), $"and {safe.Count - shown} more"] : safe;
+        return safe.Count > shown ? [.. safe.Take(shown), UiText.Format(Strings.AndMore2, safe.Count - shown)] : safe;
     }
 
     /// <summary>#2754: what a script of the form shows the person.</summary>
-    internal const string FormMessageToastTitle = "The form says";
+    internal static string FormMessageToastTitle => Strings.TheFormSays;
 
     /// <summary>#2878: the title of a question a script of the form asks.</summary>
-    internal const string FormQuestionTitle = "The form asks";
+    internal static string FormQuestionTitle => Strings.TheFormAsks;
 
     /// <summary>#2878: the script of a button pressed failed, and what it changed was undone.</summary>
-    internal const string ButtonProblemToastTitle = "This button did not finish its work";
+    internal static string ButtonProblemToastTitle => Strings.ThisButtonDidNotFinishIts;
 
     /// <summary>#2689: a formula, or a script a fill set off (#2690), failed.</summary>
-    internal const string ScriptProblemToastTitle = "Part of the form may not be up to date: one of its scripts failed";
+    internal static string ScriptProblemToastTitle => Strings.PartOfTheFormMayNot;
 
     /// <summary>
     /// Called by MainWindow when the viewer raises FormFieldRectDrawn.
@@ -678,7 +678,7 @@ internal sealed class FormFieldActions : ViewModelBase
         if (_host.PdfCoreDocument == null) return;
 
         // #642, #1829: creating form fields needs /P bits 4 and 6 (Table 22).
-        if (!_host.EnsureDocumentPermission(DocumentAction.CreateFormField, "Adding a form field"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.CreateFormField, Strings.AddingAFormField))
         {
             return;
         }
@@ -694,7 +694,7 @@ internal sealed class FormFieldActions : ViewModelBase
 
             // #1811: undo removes the field again; redo authors the same field under the same name.
             var authoredType = FormAuthoringFieldType;
-            _history.Push($"Add form field '{Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(name)}'",
+            _history.Push(UiText.Format(Strings.AddFormField, Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(name)),
                 () => RemoveAuthoredFieldsAsync(new[] { name }),
                 () => ReauthorFieldAsync(authoredType, pageNumber, rect, name));
             _logger.LogInformation("Added {Type} field '{Name}' to page {Page}",
@@ -704,7 +704,7 @@ internal sealed class FormFieldActions : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to add form field at page {Page}", pageNumber);
-            _toastService.ShowError("The field was not added", ex.Message);
+            _toastService.ShowError(Strings.TheFieldWasNotAdded, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -718,7 +718,7 @@ internal sealed class FormFieldActions : ViewModelBase
         if (_host.PdfCoreDocument is not { } document) return 0;
 
         // #642, #1829: creating form fields needs /P bits 4 and 6 (Table 22).
-        if (!_host.EnsureDocumentPermission(DocumentAction.CreateFormField, "Adding auto-detected form fields"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.CreateFormField, Strings.AddingAutoDetectedFormFields))
         {
             return 0;
         }
@@ -738,7 +738,7 @@ internal sealed class FormFieldActions : ViewModelBase
             var added = FieldNames(document).Except(namesBefore, StringComparer.Ordinal).ToArray();
             if (added.Length > 0)
             {
-                _history.Push($"Auto-detect {added.Length} form field(s)",
+                _history.Push(UiText.Format(Strings.AutoDetectFormFieldS2, added.Length),
                     () => RemoveAuthoredFieldsAsync(added),
                     () => ReapplyAutoDetectedAsync(suggestions));
             }
@@ -751,7 +751,7 @@ internal sealed class FormFieldActions : ViewModelBase
     /// <summary>What the detector finds in the document as it is when this returns.</summary>
     private async Task<IReadOnlyList<SuggestedField>> FindFieldsAsync(PdfDocument document)
     {
-        const string looking = "Looking for form fields…";
+        var looking = Strings.LookingForFormFields;
         _host.OperationStatus = looking;
         try
         {
@@ -859,7 +859,7 @@ internal sealed class FormFieldActions : ViewModelBase
             Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(fieldName), message);
         var shownName = ShownFieldName(fieldName);
         _toastService.ShowError(
-            $"Value for '{shownName}' was NOT saved",
+            UiText.Format(Strings.ValueForWasNOTSaved, shownName),
             ShownRefusal(message, fieldName, shownName));
     }
 
@@ -883,7 +883,7 @@ internal sealed class FormFieldActions : ViewModelBase
     private static string ShownRefusal(string message, string fieldName, string shownName)
     {
         if (message.StartsWith($"Field '{fieldName}' of the XFA form was not filled: ", StringComparison.Ordinal))
-            return "excise couldn't put this value in the form. The log says why.";
+            return Strings.ExciseCouldntPutThisValueIn;
         return message
             .Replace($"'{fieldName}'", $"'{shownName}'", StringComparison.Ordinal)
             .Replace(" of the XFA form", string.Empty, StringComparison.Ordinal)
@@ -960,7 +960,7 @@ internal sealed class FormFieldActions : ViewModelBase
 
         var file = await _filePicker.SaveFileAsync(new SaveFileRequest
         {
-            Title = "Save Flattened Copy",
+            Title = Strings.SaveFlattenedCopy,
             DefaultExtension = "pdf",
             SuggestedFileName = SuggestFlattenedFormFilename(_host.CurrentFilePath),
             SuggestedStartDirectory = SuggestedStartDirectoryOf(_host.CurrentFilePath),
@@ -992,8 +992,8 @@ internal sealed class FormFieldActions : ViewModelBase
         if (_host.CurrentFilePath is { Length: > 0 } openPath && EditingStateText.SamePath(filePath, openPath))
         {
             _toastService.ShowError(
-                "The copy was not saved",
-                "That is the open document's own file. Choose another name, so it keeps its fields and movable signatures.");
+                Strings.TheCopyWasNotSaved,
+                Strings.ThatIsTheOpenDocumentsOwn);
             return;
         }
 
@@ -1010,11 +1010,11 @@ internal sealed class FormFieldActions : ViewModelBase
         await _outgoing.ReportAsync(copy, filePath);
         // #2589: the document stays open, with its fields to fill and its signatures to move.
         _toastService.ShowSuccess(
-            "Flattened copy saved",
+            Strings.FlattenedCopySaved,
             keepsMarks
-                ? "It still contains the marked content."
-                : signatures > 0 ? $"{SignatureText.RemovedFromCopy(signatures)} This document is not changed."
-                : $"Saved to {Path.GetFileName(filePath)}. This document is not changed.",
+                ? Strings.ItStillContainsTheMarkedContent
+                : signatures > 0 ? UiText.Format(Strings.ThisDocumentIsNotChanged, SignatureText.RemovedFromCopy(signatures))
+                : UiText.Format(Strings.SavedToThisDocumentIsNot, Path.GetFileName(filePath)),
             ToastService.ToastAction.Open(filePath, _host.OpenSavedFileAsync));
     }
 
@@ -1067,11 +1067,11 @@ internal sealed class FormFieldActions : ViewModelBase
     {
         var prefix = type switch
         {
-            PdfFieldType.Text => "Text",
-            PdfFieldType.Button => "Checkbox",
-            PdfFieldType.Choice => "Choice",
-            PdfFieldType.Signature => "Signature",
-            _ => "Field",
+            PdfFieldType.Text => Strings.Text,
+            PdfFieldType.Button => Strings.Checkbox,
+            PdfFieldType.Choice => Strings.Choice,
+            PdfFieldType.Signature => Strings.Signature,
+            _ => Strings.Field,
         };
         var existing = doc.GetAcroForm()?.Fields.Select(f => f.FullName).ToHashSet()
             ?? new HashSet<string>();

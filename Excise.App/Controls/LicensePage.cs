@@ -15,7 +15,7 @@ internal static class LicensePage
     {
         var content = new List<Control>();
         if (!string.IsNullOrEmpty(pkg.LicenseName))
-            content.Add(Help($"License: {pkg.LicenseName}"));
+            content.Add(Help(UiText.Format(Strings.License, pkg.LicenseName)));
 
         if (!string.IsNullOrEmpty(pkg.Copyright))
             content.Add(Help(pkg.Copyright));

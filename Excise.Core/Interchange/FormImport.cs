@@ -25,13 +25,13 @@ internal static class FormImport
     {
         if (document.XfaFillSession != null)
         {
-            yield return new([], 0, ["This is a dynamic XFA form. FDF and XFDF files cannot fill it."]);
+            yield return new([], 0, [Messages.ThisIsADynamicXFAForm]);
             yield break;
         }
         var fields = document.GetAcroForm()?.Fields ?? [];
         if (fields.Count == 0)
         {
-            yield return new([], 0, ["This PDF has no form fields."]);
+            yield return new([], 0, [Messages.ThisPDFHasNoFormFields]);
             yield break;
         }
 
@@ -71,11 +71,11 @@ internal static class FormImport
             if (!Same(field, wanted))
             {
                 filled--;
-                problems.Add($"'{Shown(field.FullName)}': the form calculates this field, and its result is not the value in the file.");
+                problems.Add(MessageText.Format(Messages.TheFormCalculatesThisFieldAnd, Shown(field.FullName)));
             }
         if (unknown.Count > 0)
-            problems.Insert(0, (unknown.Count == 1 ? "This PDF has no field named " : "This PDF has no fields named ")
-                + string.Join(", ", unknown.Distinct().Select(n => $"'{n}'")) + ".");
+            problems.Insert(0, MessageText.Plural(nameof(Messages.NoFieldsNamed_Other), unknown.Count,
+                string.Join(", ", unknown.Distinct().Select(n => $"'{n}'"))));
 
         var changes = before
             .GroupBy(c => c.Field.RawDictionary, ReferenceEqualityComparer.Instance)
@@ -101,12 +101,12 @@ internal static class FormImport
         List<(PdfField, string?)> before, List<(PdfField, string)> calculated)
     {
         if (field.FieldType is PdfFieldType.Signature or PdfFieldType.Unknown)
-            return "signatures are not imported.";
+            return Messages.SignaturesAreNotImported;
         if (entry.Values.Count > 1)
-            return "it has several choices selected, which Excise cannot set.";
+            return Messages.ItHasSeveralChoicesSelectedWhich;
         var held = field.RawDictionary.GetOptional("V") is { } v ? document.Resolve(v) : null;
         if (held is PdfArray)
-            return "several choices are selected in it, which Excise cannot change.";
+            return Messages.SeveralChoicesAreSelectedInIt;
 
         var value = entry.Values.Count == 0 ? "" : entry.Values[0];
         value = field.FieldType switch
@@ -122,7 +122,7 @@ internal static class FormImport
             if (field.SigningLock is { } locked)
                 return locked;
             if (field.Scripts.Calculation == null)
-                return "it is read-only.";
+                return Messages.ItIsReadOnly;
             calculated.Add((field, value));
             return null;
         }
@@ -133,7 +133,7 @@ internal static class FormImport
             if (field.FieldType == PdfFieldType.Text && value.Length > 0)
             {
                 if (MaxLength(document, field) is { } most && value.Length > most)
-                    return $"the value is longer than the {most} characters the field takes.";
+                    return MessageText.Format(Messages.TheValueIsLongerThanThe, most);
                 // The file holds stored values; what a person types is checked, so it is checked in that form.
                 value = field.Scripts.Accept(field.Scripts.Input?.Edit(value) ?? value) ?? value;
             }
@@ -141,7 +141,7 @@ internal static class FormImport
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
-            return $"{Shown(value)} was refused. {FirstLine(ex)}";
+            return MessageText.Format(Messages.WasRefused, Shown(value), FirstLine(ex));
         }
         before.Add((field, old));
         before.AddRange(field.LinkedChanges.Select(c => (c.Field, c.OldValue)));

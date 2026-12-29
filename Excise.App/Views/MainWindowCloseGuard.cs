@@ -67,9 +67,9 @@ internal sealed class MainWindowCloseGuard
         try
         {
             var proceed = _window.SessionBinding.DocumentTabs is { } tabs
-                ? await tabs.ConfirmDiscardAllAsync("close this window")
+                ? await tabs.ConfirmDiscardAllAsync(Strings.CloseThisWindow)
                 : _window.DataContext is not MainWindowViewModel { HasUnsavedDocumentChanges: true } viewModel
-                    || await viewModel.ConfirmDiscardUnsavedChangesAsync("close this window");
+                    || await viewModel.ConfirmDiscardUnsavedChangesAsync(Strings.CloseThisWindow);
             if (!proceed)
                 return;
 

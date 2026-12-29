@@ -80,14 +80,14 @@ internal sealed class DocumentPermissionGate : ViewModelBase
 
     /// <summary>Why copying is unavailable, or null when it is available.</summary>
     public string? CopyDisabledReason => CanCopyContent ? null
-        : $"This document's security settings do not grant {DocumentAction.Extract.Requirement()}.";
+        : UiText.Format(Strings.ThisDocumentsSecuritySettingsDoNot, DocumentAction.Extract.Requirement());
 
     /// <summary>Whether /P allows adding or modifying annotations (bit 6), or the override is set (#1816).</summary>
     public bool CanAnnotateContent => CurrentDocumentPermissions.Allows(DocumentAction.Annotate) || IgnoreDocumentPermissions;
 
     /// <summary>Why annotating is unavailable, or null when it is available.</summary>
     public string? AnnotateDisabledReason => CanAnnotateContent ? null
-        : $"This document's security settings do not grant {DocumentAction.Annotate.Requirement()}.";
+        : UiText.Format(Strings.ThisDocumentsSecuritySettingsDoNot, DocumentAction.Annotate.Requirement());
 
     /// <summary>
     /// What the open document restricts (#2086), as the status bar's lock lists it: empty when it
@@ -107,7 +107,7 @@ internal sealed class DocumentPermissionGate : ViewModelBase
     {
         get
         {
-            var prefix = EnforceDocumentRestrictions ? "Restricted" : "Not enforced";
+            var prefix = EnforceDocumentRestrictions ? Strings.Restricted : Strings.NotEnforced;
             var names = DocumentRestrictions.DeniedShort(CurrentDocumentPermissions);
             if (names.Count == 0)
                 return prefix;
@@ -127,14 +127,14 @@ internal sealed class DocumentPermissionGate : ViewModelBase
             var lines = new List<string>(denied.Count + 3)
             {
                 EnforceDocumentRestrictions
-                    ? "This document's author restricted:"
-                    : "This document's author restricted these, and excise does not enforce them:",
+                    ? Strings.ThisDocumentsAuthorRestricted
+                    : Strings.ThisDocumentsAuthorRestrictedTheseAnd,
             };
             foreach (var item in denied)
                 lines.Add("• " + char.ToUpperInvariant(item[0]) + item[1..]);
             lines.Add(EnforceDocumentRestrictions
-                ? "Turn off Document > Enforce Document Restrictions to do these anyway."
-                : "Saving keeps the restrictions in the file. Document > Remove Restrictions... saves a copy without them.");
+                ? Strings.TurnOffDocumentEnforceDocumentRestrictions
+                : Strings.SavingKeepsTheRestrictionsInThe);
             return string.Join(Environment.NewLine, lines);
         }
     }
@@ -187,7 +187,7 @@ internal sealed class DocumentPermissionGate : ViewModelBase
         // An entry in an XFA form that is still being worked out needs the pages as they were (#2754).
         if (action == DocumentAction.AssembleDocument && IsFormBusy?.Invoke() == true)
         {
-            _toastService.ShowInfo("The form is still being updated", $"{actionDescription} has to wait for that. Try again in a moment.");
+            _toastService.ShowInfo(Strings.TheFormIsStillBeingUpdated, UiText.Format(Strings.HasToWaitForThatTry, actionDescription));
             return false;
         }
 
@@ -206,9 +206,8 @@ internal sealed class DocumentPermissionGate : ViewModelBase
         _logger.LogWarning(
             "Blocked by document permissions ({Permissions}): {Action}", permissions, actionDescription);
         _toastService.ShowWarning(
-            "Blocked by document permissions",
-            $"{actionDescription} is not allowed: this document's security settings do not grant " +
-            $"{action.Requirement()}. Turn off Document > Enforce Document Restrictions to do it anyway.");
+            Strings.BlockedByDocumentPermissions,
+            UiText.Format(Strings.IsNotAllowedThisDocumentsSecurity, actionDescription, action.Requirement()));
         return false;
     }
 }

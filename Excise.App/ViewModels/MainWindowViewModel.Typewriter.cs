@@ -30,7 +30,7 @@ internal partial class MainWindowViewModel : ITypewriterHost
     {
         // #642: adding text modifies the document — /P bit 4. Block on
         // entering the mode (clear feedback up front); leaving it is free.
-        if (!IsTypewriterMode && !EnsureDocumentPermission(DocumentAction.ModifyContents, "Adding text (typewriter)"))
+        if (!IsTypewriterMode && !EnsureDocumentPermission(DocumentAction.ModifyContents, Strings.AddingTextTypewriter))
         {
             return;
         }

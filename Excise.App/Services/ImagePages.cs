@@ -178,12 +178,12 @@ internal static class ImagePages
     {
         if ((long)codec.Info.Width * codec.Info.Height > MaxDecodedPixels)
             throw new InvalidDataException(
-                $"{Path.GetFileName(path)} is too large: {codec.Info.Width} x {codec.Info.Height} pixels.");
+                UiText.Format(Strings.IsTooLargeXPixels, Path.GetFileName(path), codec.Info.Width, codec.Info.Height));
         using var bitmap = SKBitmap.Decode(codec) ?? throw Unreadable(path);
         var (rgb, alpha) = PdfImagePixelConverter.Extract(bitmap);
         return PdfImage.FromRgb(bitmap.Width, bitmap.Height, rgb, alpha);
     }
 
     private static InvalidDataException Unreadable(string path) =>
-        new($"{Path.GetFileName(path)} is not an image Excise can read.");
+        new(UiText.Format(Strings.IsNotAnImageExciseCan, Path.GetFileName(path)));
 }

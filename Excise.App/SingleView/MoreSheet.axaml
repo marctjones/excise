@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Excise.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
              x:Class="Excise.App.SingleView.MoreSheet"
@@ -29,45 +30,45 @@
     <ScrollViewer>
         <StackPanel Margin="8,0,8,16">
             <Button Classes="toolbar-button sheet-row" Tag="Save" Click="OnRowClicked"
-                    AutomationProperties.Name="Save">
+                    AutomationProperties.Name="{x:Static l:Strings.Save}">
                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSave}"/>
-                    <TextBlock Grid.Column="1" Text="Save" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{x:Static l:Strings.Save}" VerticalAlignment="Center"/>
                 </Grid>
             </Button>
             <Button Classes="toolbar-button sheet-row" Tag="SaveAs" Click="OnRowClicked"
-                    AutomationProperties.Name="Save As">
+                    AutomationProperties.Name="{x:Static l:Strings.SaveAs}">
                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconPage}"/>
-                    <TextBlock Grid.Column="1" Text="Save As" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{x:Static l:Strings.SaveAs}" VerticalAlignment="Center"/>
                 </Grid>
             </Button>
             <Button Classes="toolbar-button sheet-row" Tag="Share" Click="OnRowClicked"
-                    AutomationProperties.Name="Share">
+                    AutomationProperties.Name="{x:Static l:Strings.Share}">
                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
                     <Path Classes="line" Data="M7.2,10 A2.2,2.2 0 1 1 2.8,10 A2.2,2.2 0 1 1 7.2,10 M17.2,4.8 A2.2,2.2 0 1 1 12.8,4.8 A2.2,2.2 0 1 1 17.2,4.8 M17.2,15.2 A2.2,2.2 0 1 1 12.8,15.2 A2.2,2.2 0 1 1 17.2,15.2 M7,9 L13,5.8 M7,11 L13,14.2"/>
-                    <TextBlock Grid.Column="1" Text="Share" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{x:Static l:Strings.Share}" VerticalAlignment="Center"/>
                 </Grid>
             </Button>
             <Button Classes="toolbar-button sheet-row" Tag="Print" Click="OnRowClicked"
-                    AutomationProperties.Name="Print">
+                    AutomationProperties.Name="{x:Static l:Strings.Print}">
                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconPrint}"/>
-                    <TextBlock Grid.Column="1" Text="Print" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{x:Static l:Strings.Print}" VerticalAlignment="Center"/>
                 </Grid>
             </Button>
             <Separator/>
             <Button Classes="toolbar-button sheet-row" Tag="GoToPage" Click="OnRowClicked"
-                    AutomationProperties.Name="Go to Page">
+                    AutomationProperties.Name="{x:Static l:Strings.GoToPage}">
                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
                     <Path Classes="line" Data="M7.5,3 L6,17 M14,3 L12.5,17 M3.5,7.2 H17 M3,12.8 H16.5"/>
-                    <TextBlock Grid.Column="1" Text="Go to Page" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{x:Static l:Strings.GoToPage}" VerticalAlignment="Center"/>
                 </Grid>
             </Button>
             <Button Classes="toolbar-button sheet-row" x:Name="CropMargins" Click="OnCropMarginsClicked">
                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
                     <Path Classes="line" Data="M5,2.5 V15 H17.5 M2.5,5 H15 V17.5"/>
-                    <TextBlock Grid.Column="1" Text="Crop Margins" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{x:Static l:Strings.CropMargins}" VerticalAlignment="Center"/>
                     <ToggleSwitch Grid.Column="2" IsChecked="{Binding Navigation.CropsMargins, Mode=OneWay}" OnContent="" OffContent="" Width="40" Height="40" Margin="0,-4"
                                   IsHitTestVisible="False" Focusable="False" AutomationProperties.AccessibilityView="Raw"/>
                 </Grid>
@@ -75,7 +76,7 @@
             <Button Classes="toolbar-button sheet-row" x:Name="TwoPages" Click="OnTwoPagesClicked">
                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
                     <Path Classes="line" Data="M2.5,4 H9 V16 H2.5 Z M11,4 H17.5 V16 H11 Z"/>
-                    <TextBlock Grid.Column="1" Text="Two Pages" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{x:Static l:Strings.TwoPages}" VerticalAlignment="Center"/>
                     <ToggleSwitch Grid.Column="2" IsChecked="{Binding IsTwoPageView, Mode=OneWay}" OnContent="" OffContent="" Width="40" Height="40" Margin="0,-4"
                                   IsHitTestVisible="False" Focusable="False" AutomationProperties.AccessibilityView="Raw"/>
                 </Grid>
@@ -83,16 +84,16 @@
             <Button Classes="toolbar-button sheet-row" x:Name="DarkPages" Click="OnDarkPagesClicked">
                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
                     <Path Classes="line" Data="M16.5,11.6 A7,7 0 1 1 8.4,3.5 A5.6,5.6 0 0 0 16.5,11.6 Z"/>
-                    <TextBlock Grid.Column="1" Text="Dark Pages" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{x:Static l:Strings.DarkPages}" VerticalAlignment="Center"/>
                     <ToggleSwitch Grid.Column="2" IsChecked="{Binding IsDarkPages, Mode=OneWay}" OnContent="" OffContent="" Width="40" Height="40" Margin="0,-4"
                                   IsHitTestVisible="False" Focusable="False" AutomationProperties.AccessibilityView="Raw"/>
                 </Grid>
             </Button>
             <Button Classes="toolbar-button sheet-row" Tag="RotateView" Click="OnRowClicked"
-                    AutomationProperties.Name="Rotate View">
+                    AutomationProperties.Name="{x:Static l:Strings.RotateView}">
                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRotateRight}"/>
-                    <TextBlock Grid.Column="1" Text="Rotate View" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{x:Static l:Strings.RotateView}" VerticalAlignment="Center"/>
                 </Grid>
             </Button>
             <Button Classes="toolbar-button sheet-row" x:Name="Bookmark" Tag="Bookmark" Click="OnRowClicked">
@@ -103,31 +104,31 @@
             </Button>
             <Separator/>
             <Button Classes="toolbar-button sheet-row" Tag="FormsData" Click="OnRowClicked"
-                    AutomationProperties.Name="Comments and Form Data">
+                    AutomationProperties.Name="{x:Static l:Strings.CommentsAndFormData}">
                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconComments}"/>
-                    <TextBlock Grid.Column="1" Text="Comments and Form Data" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{x:Static l:Strings.CommentsAndFormData}" VerticalAlignment="Center"/>
                 </Grid>
             </Button>
             <Button Classes="toolbar-button sheet-row" Tag="Properties" Click="OnRowClicked"
-                    AutomationProperties.Name="Document Properties">
+                    AutomationProperties.Name="{x:Static l:Strings.DocumentProperties}">
                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconInfo}"/>
-                    <TextBlock Grid.Column="1" Text="Document Properties" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{x:Static l:Strings.DocumentProperties}" VerticalAlignment="Center"/>
                 </Grid>
             </Button>
             <Button Classes="toolbar-button sheet-row" Tag="Settings" Click="OnRowClicked"
-                    AutomationProperties.Name="Settings">
+                    AutomationProperties.Name="{x:Static l:Strings.Settings}">
                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSettings}"/>
-                    <TextBlock Grid.Column="1" Text="Settings" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{x:Static l:Strings.Settings}" VerticalAlignment="Center"/>
                 </Grid>
             </Button>
             <Button Classes="toolbar-button sheet-row" Tag="Help" Click="OnRowClicked"
-                    AutomationProperties.Name="Help">
+                    AutomationProperties.Name="{x:Static l:Strings.Help}">
                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
                     <Path Classes="line" Data="M17.5,10 A7.5,7.5 0 1 1 2.5,10 A7.5,7.5 0 1 1 17.5,10 M7.8,7.9 A2.2,2.2 0 1 1 11.1,9.8 C10.3,10.3 10,10.7 10,11.5 M10,14 V14.1"/>
-                    <TextBlock Grid.Column="1" Text="Help" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{x:Static l:Strings.Help}" VerticalAlignment="Center"/>
                 </Grid>
             </Button>
         </StackPanel>

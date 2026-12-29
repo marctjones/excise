@@ -261,15 +261,15 @@ internal sealed class AnnotationWorkflowService
     private static (string SuccessMessage, string HistoryDescription) RectMessages(
         AnnotationRectRequest request) => request.Kind switch
         {
-            AnnotationRectKind.TextNote => ("Sticky note added", "Add sticky note"),
-            AnnotationRectKind.Highlight => ("Highlight added", "Add highlight"),
-            AnnotationRectKind.Underline => ("Underline added", "Add underline"),
-            AnnotationRectKind.StrikeOut => ("Strikethrough added", "Add strikethrough"),
-            AnnotationRectKind.Squiggly => ("Squiggly added", "Add squiggly"),
-            AnnotationRectKind.Square => ("Square added", "Add square"),
-            AnnotationRectKind.Circle => ("Circle added", "Add circle"),
-            AnnotationRectKind.FreeText => ("Text box added", "Add text box"),
-            AnnotationRectKind.Stamp => ($"{request.Value} stamp added", $"Add {request.Value} stamp"),
+            AnnotationRectKind.TextNote => (Strings.StickyNoteAdded, Strings.AddStickyNote),
+            AnnotationRectKind.Highlight => (Strings.HighlightAdded, Strings.AddHighlight),
+            AnnotationRectKind.Underline => (Strings.UnderlineAdded, Strings.AddUnderline),
+            AnnotationRectKind.StrikeOut => (Strings.StrikethroughAdded, Strings.AddStrikethrough),
+            AnnotationRectKind.Squiggly => (Strings.SquigglyAdded, Strings.AddSquiggly),
+            AnnotationRectKind.Square => (Strings.SquareAdded, Strings.AddSquare),
+            AnnotationRectKind.Circle => (Strings.CircleAdded, Strings.AddCircle),
+            AnnotationRectKind.FreeText => (Strings.TextBoxAdded, Strings.AddTextBox),
+            AnnotationRectKind.Stamp => (UiText.Format(Strings.StampAdded, request.Value), UiText.Format(Strings.AddStamp, request.Value)),
             _ => throw new ArgumentOutOfRangeException(nameof(request))
         };
 
@@ -297,7 +297,7 @@ internal sealed class AnnotationWorkflowService
         {
             return AnnotationPathResult.Rejected(
                 normalizedRequest,
-                "A polygon needs at least three points.");
+                Strings.APolygonNeedsAtLeastThree);
         }
 
         var saveDocument = GetLoadedDocument();
@@ -347,16 +347,16 @@ internal sealed class AnnotationWorkflowService
     private static (string SuccessMessage, string HistoryDescription) PathMessages(
         AnnotationPathKind kind) => kind switch
         {
-            AnnotationPathKind.Line => ("Line added", "Add line"),
-            AnnotationPathKind.Arrow => ("Arrow added", "Add arrow"),
-            AnnotationPathKind.Polygon => ("Polygon added", "Add polygon"),
-            AnnotationPathKind.PolyLine => ("Polyline added", "Add polyline"),
-            _ => ("Ink annotation added", "Add ink")
+            AnnotationPathKind.Line => (Strings.LineAdded, Strings.AddLine),
+            AnnotationPathKind.Arrow => (Strings.ArrowAdded, Strings.AddArrow),
+            AnnotationPathKind.Polygon => (Strings.PolygonAdded, Strings.AddPolygon),
+            AnnotationPathKind.PolyLine => (Strings.PolylineAdded, Strings.AddPolyline),
+            _ => (Strings.InkAnnotationAdded, Strings.AddInk)
         };
 
     private PdfDocument GetLoadedDocument() =>
         _documentService.GetCurrentDocument()
-        ?? throw new InvalidOperationException("No document loaded");
+        ?? throw new InvalidOperationException(Strings.NoDocumentLoaded);
 }
 
 internal enum AnnotationPathKind

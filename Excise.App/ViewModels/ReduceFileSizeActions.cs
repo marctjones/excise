@@ -52,9 +52,8 @@ internal sealed class ReduceFileSizeActions
         if (_document.FileState.HasUnsavedChanges)
         {
             await _dialogService.ShowMessageAsync(
-                "Reduce File Size",
-                "Save your changes first. Reduce File Size makes a smaller copy of the saved file, " +
-                "so the edits on screen would not be in it.");
+                Strings.ReduceFileSize,
+                Strings.SaveYourChangesFirstReduceFile);
             return;
         }
 
@@ -69,7 +68,7 @@ internal sealed class ReduceFileSizeActions
 
         var outputPath = await _filePicker.SaveFileAsync(new SaveFileRequest
         {
-            Title = "Save Smaller Copy",
+            Title = Strings.SaveSmallerCopy,
             DefaultExtension = "pdf",
             SuggestedFileName = SuggestReducedFilename(_document.SuggestionPath),
             SuggestedStartDirectory = FormFieldActions.SuggestedStartDirectoryOf(_document.SuggestionPath),
@@ -87,8 +86,8 @@ internal sealed class ReduceFileSizeActions
                     : StringComparison.Ordinal))
         {
             await _dialogService.ShowMessageAsync(
-                "Reduce File Size",
-                "Choose a different file name. Reduce File Size never replaces the original.");
+                Strings.ReduceFileSize,
+                Strings.ChooseADifferentFileNameReduce);
             return;
         }
 
@@ -122,7 +121,7 @@ internal sealed class ReduceFileSizeActions
             ? new FileInfo(_document.WorkingPath).Length
             : saved.LongLength;
 
-        _showStatus("Reducing file size…");
+        _showStatus(Strings.ReducingFileSize);
         PdfOptimizationResult result;
         try
         {
@@ -134,7 +133,7 @@ internal sealed class ReduceFileSizeActions
         {
             _logger.LogError(ex, "Reduce File Size failed");
             _showStatus(string.Empty);
-            await _dialogService.ShowMessageAsync("Reduce File Size", $"Could not write the smaller copy: {ex.Message}");
+            await _dialogService.ShowMessageAsync(Strings.ReduceFileSize, UiText.Format(Strings.CouldNotWriteTheSmallerCopy, ex.Message));
             return null;
         }
 
@@ -148,7 +147,7 @@ internal sealed class ReduceFileSizeActions
             certification.Add(lost);
         if (certification.Count > 0)
             summary += Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, certification);
-        await _dialogService.ShowMessageAsync("Reduce File Size", summary);
+        await _dialogService.ShowMessageAsync(Strings.ReduceFileSize, summary);
         return result;
     }
 
@@ -157,20 +156,18 @@ internal sealed class ReduceFileSizeActions
         var text = new StringBuilder();
         var ratio = beforeBytes > 0 ? (double)result.OutputSizeBytes / beforeBytes : 1.0;
         text.Append(CultureInfo.CurrentCulture,
-            $"{FormatFileSize(beforeBytes)} → {FormatFileSize(result.OutputSizeBytes)}");
-        text.Append(ratio < 1.0
-            ? string.Format(CultureInfo.CurrentCulture, " ({0:0}% smaller)", (1.0 - ratio) * 100.0)
-            : " (not smaller)");
+            $"{FormatFileSize(beforeBytes)} → {FormatFileSize(result.OutputSizeBytes)} ");
+        text.Append(ratio < 1.0 ? UiText.Format(Strings.Smaller, (1.0 - ratio) * 100.0) : Strings.NotSmaller);
         text.AppendLine();
         text.AppendLine();
-        text.AppendLine(CultureInfo.CurrentCulture, $"Saved to {outputPath}");
+        text.AppendLine(UiText.Format(Strings.SavedTo, outputPath));
         if (result.ImagesDownsampled > 0)
-            text.AppendLine(CultureInfo.CurrentCulture, $"{result.ImagesDownsampled} image(s) downsampled.");
+            text.AppendLine(UiText.Format(Strings.ImageSDownsampled, result.ImagesDownsampled));
         var skipped = result.ImagesSkipped.Values.Sum();
         if (skipped > 0)
-            text.AppendLine(CultureInfo.CurrentCulture, $"{skipped} high-resolution image(s) left unchanged.");
+            text.AppendLine(UiText.Format(Strings.HighResolutionImageSLeftUnchanged, skipped));
         if (ratio >= 1.0)
-            text.AppendLine("This document is already stored compactly.");
+            text.AppendLine(Strings.ThisDocumentIsAlreadyStoredCompactly);
         foreach (var warning in result.Warnings)
             text.AppendLine(warning);
         return text.ToString().TrimEnd();
@@ -178,9 +175,9 @@ internal sealed class ReduceFileSizeActions
 
     internal static string FormatFileSize(long bytes) => bytes switch
     {
-        >= 1024 * 1024 => string.Format(CultureInfo.CurrentCulture, "{0:0.0} MB", bytes / (1024.0 * 1024.0)),
-        >= 1024 => string.Format(CultureInfo.CurrentCulture, "{0:0} KB", bytes / 1024.0),
-        _ => string.Format(CultureInfo.CurrentCulture, "{0} bytes", bytes),
+        >= 1024 * 1024 => UiText.Format(Strings.MB2, bytes / (1024.0 * 1024.0)),
+        >= 1024 => UiText.Format(Strings.KB2, bytes / 1024.0),
+        _ => UiText.Format(Strings.Bytes2, bytes),
     };
 
     internal static string SuggestReducedFilename(string currentFilePath)

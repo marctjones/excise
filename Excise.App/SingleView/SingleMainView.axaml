@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Excise.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
              xmlns:ctl="using:Excise.App.Controls"
@@ -84,14 +85,14 @@
 
         <ScrollViewer IsVisible="{Binding IsStartScreenVisible}">
         <StackPanel VerticalAlignment="Center" Margin="16" Spacing="16" MaxWidth="560">
-            <TextBlock Classes="dialog-title" Text="Open a PDF" HorizontalAlignment="Center"/>
-            <Button Classes="accent bar-button" Command="{Binding OpenFileCommand}" Content="Open File"
+            <TextBlock Classes="dialog-title" Text="{x:Static l:Strings.OpenAPDF}" HorizontalAlignment="Center"/>
+            <Button Classes="accent bar-button" Command="{Binding OpenFileCommand}" Content="{x:Static l:Strings.OpenFile}"
                     HorizontalAlignment="Center"/>
             <Button x:Name="StartDocumentsButton" Classes="toolbar-button bar-button" HorizontalAlignment="Center"
                     IsVisible="False" Click="OnDocumentsClicked"/>
             <!-- Work a crash left behind that did not come back by itself (#2664). -->
             <StackPanel Spacing="4" IsVisible="{Binding HasUnsavedWorkToRecover}">
-                <TextBlock Classes="field-label" Text="Unsaved work"/>
+                <TextBlock Classes="field-label" Text="{x:Static l:Strings.UnsavedWork}"/>
                 <ItemsControl ItemsSource="{Binding UnsavedWork}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="recovery:UnsavedWorkItem">
@@ -100,11 +101,11 @@
                                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Classes="help" Text="{Binding Details}"/>
                                 </StackPanel>
-                                <Button Grid.Column="1" Classes="toolbar-button bar-button" Content="Recover"
+                                <Button Grid.Column="1" Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Recover}"
                                         IsVisible="{Binding CanRecover}"
                                         Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RecoverUnsavedWorkCommand}"
                                         CommandParameter="{Binding}" AutomationProperties.Name="{Binding RecoverName}"/>
-                                <Button Grid.Column="2" Classes="toolbar-button bar-button" Content="Delete"
+                                <Button Grid.Column="2" Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Delete}"
                                         Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DeleteUnsavedWorkCommand}"
                                         CommandParameter="{Binding}" AutomationProperties.Name="{Binding DeleteName}"/>
                             </Grid>
@@ -113,7 +114,7 @@
                 </ItemsControl>
             </StackPanel>
             <StackPanel Spacing="4" IsVisible="{Binding HasRecentFiles}">
-                <TextBlock Classes="field-label" Text="Recent files"/>
+                <TextBlock Classes="field-label" Text="{x:Static l:Strings.RecentFiles}"/>
                 <ItemsControl ItemsSource="{Binding StartScreenFiles}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:RecentDocument">
@@ -155,21 +156,21 @@
                 </Border.IsVisible>
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="4">
                     <Button Classes="toolbar-button bar-button" Click="OnCloseDocumentClicked"
-                            AutomationProperties.Name="Close Document">
+                            AutomationProperties.Name="{x:Static l:Strings.CloseDocument}">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconChevronLeft}"/>
                     </Button>
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                         <TextBlock Text="{Binding DocumentName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
                         <TextBlock Classes="help">
                             <TextBlock.Text>
-                                <MultiBinding StringFormat="{}Page {0} of {1}">
+                                <MultiBinding StringFormat="{x:Static l:Strings.PageOf}">
                                     <Binding Path="DisplayPageNumber"/>
                                     <Binding Path="TotalPages"/>
                                 </MultiBinding>
                             </TextBlock.Text>
                         </TextBlock>
                     </StackPanel>
-                    <Button Grid.Column="2" Classes="accent bar-button" Content="Save"
+                    <Button Grid.Column="2" Classes="accent bar-button" Content="{x:Static l:Strings.Save}"
                             Command="{Binding SaveFileCommand}">
                         <Button.IsVisible>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -199,13 +200,13 @@
                     </MultiBinding>
                 </Border.IsVisible>
                 <UniformGrid Rows="1">
-                    <Button Classes="toolbar-button bar-button" Content="Pages" HorizontalAlignment="Center"
+                    <Button Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Pages}" HorizontalAlignment="Center"
                             Click="OnPagesClicked"/>
-                    <Button Classes="toolbar-button bar-button" Content="Find" HorizontalAlignment="Center"
+                    <Button Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Find}" HorizontalAlignment="Center"
                             Command="{Binding ShowSearchCommand}"/>
-                    <Button Classes="toolbar-button bar-button" Content="Sign" HorizontalAlignment="Center"
+                    <Button Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Sign}" HorizontalAlignment="Center"
                             Click="OnSignClicked"/>
-                    <Button Classes="toolbar-button bar-button" Content="More" HorizontalAlignment="Center"
+                    <Button Classes="toolbar-button bar-button" Content="{x:Static l:Strings.More}" HorizontalAlignment="Center"
                             Click="OnMoreClicked"/>
                 </UniformGrid>
             </Border>
@@ -217,13 +218,13 @@
                     Background="{DynamicResource AppBackgroundBrush}"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4">
                 <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="4">
-                    <Button Classes="toolbar-button bar-button" Focusable="False" Content="Previous"
+                    <Button Classes="toolbar-button bar-button" Focusable="False" Content="{x:Static l:Strings.Previous}"
                             Click="OnPreviousFieldClicked"/>
-                    <Button Grid.Column="1" Classes="toolbar-button bar-button" Focusable="False" Content="Next"
+                    <Button Grid.Column="1" Classes="toolbar-button bar-button" Focusable="False" Content="{x:Static l:Strings.Next}"
                             Click="OnNextFieldClicked"/>
                     <TextBlock x:Name="FormFieldName" Grid.Column="2" Classes="help" TextWrapping="NoWrap"
                                TextTrimming="CharacterEllipsis" TextAlignment="Center" VerticalAlignment="Center"/>
-                    <Button Grid.Column="3" Classes="toolbar-button bar-button" Focusable="False" Content="Done"
+                    <Button Grid.Column="3" Classes="toolbar-button bar-button" Focusable="False" Content="{x:Static l:Strings.Done}"
                             Click="OnDoneFillingClicked"/>
                 </Grid>
             </Border>
@@ -234,10 +235,10 @@
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4">
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
                     <TextBlock Classes="help" Margin="8,0,0,0" VerticalAlignment="Center"
-                               Text="Drag to move. Drag a corner to change the size."/>
-                    <Button Grid.Column="1" Classes="toolbar-button bar-button" Content="Cancel"
+                               Text="{x:Static l:Strings.DragToMoveDragACorner}"/>
+                    <Button Grid.Column="1" Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Cancel}"
                             Click="OnPlacementCancelClicked"/>
-                    <Button Grid.Column="2" Classes="accent bar-button" Content="Done"
+                    <Button Grid.Column="2" Classes="accent bar-button" Content="{x:Static l:Strings.Done}"
                             Click="OnPlacementDoneClicked"/>
                 </Grid>
             </Border>
@@ -256,35 +257,35 @@
                         <TextBlock x:Name="SideDocumentCount" FontWeight="SemiBold"/>
                     </Border>
                 </Button>
-                <Button Classes="accent bar-button" HorizontalAlignment="Center" VerticalAlignment="Center" Content="Save"
+                <Button Classes="accent bar-button" HorizontalAlignment="Center" VerticalAlignment="Center" Content="{x:Static l:Strings.Save}"
                         Command="{Binding SaveFileCommand}" IsVisible="{Binding HasUnsavedDocumentChanges}"/>
                 <Button x:Name="SidePagesButton" Classes="toolbar-button bar-button" HorizontalAlignment="Stretch"
-                        Click="OnPagesClicked" AutomationProperties.Name="Pages">
+                        Click="OnPagesClicked" AutomationProperties.Name="{x:Static l:Strings.Pages}">
                     <StackPanel>
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconThumbnails}"/>
-                        <TextBlock Text="Pages"/>
+                        <TextBlock Text="{x:Static l:Strings.Pages}"/>
                     </StackPanel>
                 </Button>
                 <Button x:Name="SideFindButton" Classes="toolbar-button bar-button" HorizontalAlignment="Stretch"
-                        Click="OnSideFindClicked" AutomationProperties.Name="Find">
+                        Click="OnSideFindClicked" AutomationProperties.Name="{x:Static l:Strings.Find}">
                     <StackPanel>
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSearch}"/>
-                        <TextBlock Text="Find"/>
+                        <TextBlock Text="{x:Static l:Strings.Find}"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="toolbar-button bar-button" HorizontalAlignment="Stretch"
-                        Click="OnSignClicked" AutomationProperties.Name="Sign">
+                        Click="OnSignClicked" AutomationProperties.Name="{x:Static l:Strings.Sign}">
                     <StackPanel>
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSignature}"/>
-                        <TextBlock Text="Sign"/>
+                        <TextBlock Text="{x:Static l:Strings.Sign}"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="toolbar-button bar-button" HorizontalAlignment="Stretch"
-                        Click="OnMoreClicked" AutomationProperties.Name="More">
+                        Click="OnMoreClicked" AutomationProperties.Name="{x:Static l:Strings.More}">
                     <StackPanel>
                         <Path Data="M2.5,10 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 M8.5,10 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 M14.5,10 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0"
                               Width="20" Height="20" Fill="{Binding $parent[Button].Foreground}"/>
-                        <TextBlock Text="More"/>
+                        <TextBlock Text="{x:Static l:Strings.More}"/>
                     </StackPanel>
                 </Button>
             </UniformGrid>
@@ -295,14 +296,14 @@
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="4">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="4">
                 <Button Classes="toolbar-button bar-button" Click="OnCloseDocumentClicked"
-                        AutomationProperties.Name="Close Document">
+                        AutomationProperties.Name="{x:Static l:Strings.CloseDocument}">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconChevronLeft}"/>
                 </Button>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                     <TextBlock Text="{Binding DocumentName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
                     <TextBlock Classes="help">
                         <TextBlock.Text>
-                            <MultiBinding StringFormat="{}Page {0} of {1}">
+                            <MultiBinding StringFormat="{x:Static l:Strings.PageOf}">
                                 <Binding Path="DisplayPageNumber"/>
                                 <Binding Path="TotalPages"/>
                             </MultiBinding>
@@ -310,7 +311,7 @@
                     </TextBlock>
                 </StackPanel>
                 <!-- Before the others, so that none of them moves when it appears. -->
-                <Button Grid.Column="2" Classes="accent bar-button" Content="Save" Margin="0,0,4,0"
+                <Button Grid.Column="2" Classes="accent bar-button" Content="{x:Static l:Strings.Save}" Margin="0,0,4,0"
                         Command="{Binding SaveFileCommand}">
                     <Button.IsVisible>
                         <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -322,24 +323,24 @@
                 <StackPanel x:Name="TabletButtons" Grid.Column="3" Orientation="Horizontal" Spacing="4"
                             IsEnabled="{Binding !#PlacementBar.IsVisible}">
                     <Button x:Name="TabletPagesButton" Classes="toolbar-button bar-button" MinWidth="64"
-                            Click="OnPagesClicked" AutomationProperties.Name="Pages">
+                            Click="OnPagesClicked" AutomationProperties.Name="{x:Static l:Strings.Pages}">
                         <StackPanel Spacing="2">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconThumbnails}"/>
-                            <TextBlock Text="Pages"/>
+                            <TextBlock Text="{x:Static l:Strings.Pages}"/>
                         </StackPanel>
                     </Button>
                     <Button x:Name="TabletFindButton" Classes="toolbar-button bar-button" MinWidth="64"
-                            Click="OnSideFindClicked" AutomationProperties.Name="Find">
+                            Click="OnSideFindClicked" AutomationProperties.Name="{x:Static l:Strings.Find}">
                         <StackPanel Spacing="2">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSearch}"/>
-                            <TextBlock Text="Find"/>
+                            <TextBlock Text="{x:Static l:Strings.Find}"/>
                         </StackPanel>
                     </Button>
                     <Button Classes="toolbar-button bar-button" MinWidth="64"
-                            Click="OnSignClicked" AutomationProperties.Name="Sign">
+                            Click="OnSignClicked" AutomationProperties.Name="{x:Static l:Strings.Sign}">
                         <StackPanel Spacing="2">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSignature}"/>
-                            <TextBlock Text="Sign"/>
+                            <TextBlock Text="{x:Static l:Strings.Sign}"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -352,10 +353,10 @@
                 </Button>
                 <Button Grid.Column="5" Classes="toolbar-button bar-button" MinWidth="64"
                         IsEnabled="{Binding !#PlacementBar.IsVisible}"
-                        Click="OnMoreClicked" AutomationProperties.Name="More">
+                        Click="OnMoreClicked" AutomationProperties.Name="{x:Static l:Strings.More}">
                     <StackPanel Spacing="2">
                         <Path Data="M2.5,10 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 M8.5,10 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 M14.5,10 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0" Width="20" Height="20" Fill="{Binding $parent[Button].Foreground}"/>
-                        <TextBlock Text="More"/>
+                        <TextBlock Text="{x:Static l:Strings.More}"/>
                     </StackPanel>
                 </Button>
             </Grid>
@@ -366,7 +367,7 @@
 
         <!-- Drag it to give the panel beside the page more or less room. Wider than the line it lies on. -->
         <Thumb x:Name="SidePaneEdge" Width="16" HorizontalAlignment="Left" IsVisible="False" Cursor="SizeWestEast"
-               AutomationProperties.Name="Panel width">
+               AutomationProperties.Name="{x:Static l:Strings.PanelWidth}">
             <Thumb.Template>
                 <ControlTemplate>
                     <Border Background="Transparent">
@@ -382,7 +383,7 @@
                 HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False">
             <TextBlock Foreground="{DynamicResource OverlayTextBrush}">
                 <TextBlock.Text>
-                    <MultiBinding StringFormat="{}{0} of {1}">
+                    <MultiBinding StringFormat="{x:Static l:Strings.Of}">
                         <Binding Path="DisplayPageNumber"/>
                         <Binding Path="TotalPages"/>
                     </MultiBinding>
@@ -406,13 +407,13 @@
                     CornerRadius="{DynamicResource OverlayCornerRadius}">
                 <StackPanel Orientation="Horizontal">
                     <Button Classes="toolbar-button bar-button" Focusable="False"
-                            Foreground="{DynamicResource OverlayTextBrush}" Content="Copy" Click="OnCopySelectionClicked"
+                            Foreground="{DynamicResource OverlayTextBrush}" Content="{x:Static l:Strings.Copy}" Click="OnCopySelectionClicked"
                             IsVisible="{Binding HasTextSelection}"/>
                     <Button Classes="toolbar-button bar-button" Focusable="False"
-                            Foreground="{DynamicResource OverlayTextBrush}" Content="Find" Click="OnFindSelectionClicked"
+                            Foreground="{DynamicResource OverlayTextBrush}" Content="{x:Static l:Strings.Find}" Click="OnFindSelectionClicked"
                             IsVisible="{Binding HasTextSelection}"/>
                     <Button Classes="toolbar-button bar-button" Focusable="False"
-                            Foreground="{DynamicResource OverlayTextBrush}" Content="Select All"
+                            Foreground="{DynamicResource OverlayTextBrush}" Content="{x:Static l:Strings.SelectAll}"
                             Command="{Binding SelectAllTextCommand}"/>
                 </StackPanel>
             </Border>
@@ -422,9 +423,9 @@
         <ctl:NoticeBar x:Name="XfaScriptsInfoBar" VerticalAlignment="Bottom" Margin="16"
                        IsOpen="{Binding IsXfaScriptNoticeOpen, Mode=OneWay}"
                        IsClosable="False"
-                       Title="The form is working out its values"
-                       Message="You can keep reading and typing. If you stop it, what you entered is kept."
-                       ActionLabel="Stop"
+                       Title="{x:Static l:Strings.TheFormIsWorkingOutIts}"
+                       Message="{x:Static l:Strings.YouCanKeepReadingAndTyping}"
+                       ActionLabel="{x:Static l:Strings.Stop}"
                        ActionRequested="OnStopXfaScripts"/>
 
         <ctl:NoticeBar x:Name="Toast" VerticalAlignment="Top" Margin="16" ActionRequested="OnToastActionRequested"/>

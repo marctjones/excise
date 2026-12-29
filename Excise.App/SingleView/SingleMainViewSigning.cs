@@ -48,7 +48,7 @@ internal sealed class SingleMainViewSigning
                 if (viewModel.Placement == null && viewModel.IsDocumentLoaded)
                     ShowSignSheet(); // with what was changed
             });
-        var sheet = _view.Panels.CreateSheet("Sign", sign);
+        var sheet = _view.Panels.CreateSheet(Strings.Sign, sign);
         close = () => sheet.Close();
         _ = sheet.ShowAsync<object?>();
     }
@@ -56,7 +56,7 @@ internal sealed class SingleMainViewSigning
     internal async Task AddTextAsync()
     {
         var panel = new AddTextPanel();
-        var dialog = _view.Panels.CreateDialog("Add Text", panel);
+        var dialog = _view.Panels.CreateDialog(Strings.AddText, panel);
         panel.Finished += (_, text) => dialog.Close(text);
         dialog.Opened += (_, _) => panel.FocusText();
         var typed = await dialog.ShowAsync<string?>();
@@ -133,7 +133,7 @@ internal sealed class SingleMainViewSigning
     /// <summary>On the signature line if one is on the screen, and otherwise in the middle of the screen.</summary>
     internal void PutDownInView(PagePlacementViewModel placement)
     {
-        if (placement.Request.IsSignature && SignatureLineInView(placement.Request.ItemName == "initials") is { } found)
+        if (placement.Request.IsSignature && SignatureLineInView(placement.Request.IsInitials) is { } found)
         {
             var (page, line) = found;
             if (placement.Width > line.Width)

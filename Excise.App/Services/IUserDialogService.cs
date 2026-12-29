@@ -67,7 +67,7 @@ internal interface IUserDialogService
     /// context without this prompt never replaces an original unasked.
     /// </summary>
     Task<UnsavedChangesDecision> AskToSaveOriginalAsync(string title, string message) =>
-        ShowUnsavedChangesAsync(title, message, "Save");
+        ShowUnsavedChangesAsync(title, message, Strings.Save);
 
     /// <summary>
     /// Ask before the first Save writes over the file the user opened (#2599). The default
@@ -96,5 +96,5 @@ internal interface IUserDialogService
     /// asks the ordinary question, whose Save still leads to that one.
     /// </summary>
     Task<UnsavedChangesDecision> AskToSaveMarkedOnCloseAsync(string title, string message) =>
-        ShowUnsavedChangesAsync(title, message, "Save");
+        ShowUnsavedChangesAsync(title, message, Strings.Save);
 }

@@ -49,7 +49,7 @@ internal sealed record SaveOutcome(Exception? Failure, bool ChangedBeforeWrite, 
 
 /// <summary>An edit came in while the file was written, so the file may not have it.</summary>
 internal sealed class DocumentChangedDuringSaveException()
-    : InvalidOperationException("The document changed while it was being saved.");
+    : InvalidOperationException(Strings.TheDocumentChangedWhileItWas);
 
 /// <summary>
 /// The write transaction behind Save and Save As (#2381). Every registered
@@ -93,7 +93,7 @@ internal sealed class DocumentSaver
         string? filePath, FormAnswers? answers = null, Func<(int, int)>? revision = null)
     {
         var document = _documentService.GetCurrentDocument()
-            ?? throw new InvalidOperationException("No document loaded");
+            ?? throw new InvalidOperationException(Strings.NoDocumentLoaded);
 
         var prepared = new List<ISaveParticipant>(_participants.Count);
         var changed = false;

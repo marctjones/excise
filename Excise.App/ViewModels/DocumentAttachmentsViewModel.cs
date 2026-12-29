@@ -86,9 +86,8 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
     /// <summary>One-line summary of what the document carries.</summary>
     public string AttachmentsSummary => Attachments.Count switch
     {
-        0 => "This document has no attachments.",
-        1 => "This document carries 1 attachment.",
-        _ => $"This document carries {Attachments.Count} attachments.",
+        0 => Strings.ThisDocumentHasNoAttachments,
+        var count => UiText.Plural(nameof(Strings.ThisDocumentCarriesAttachments_Other), count),
     };
 
     /// <summary>Count shown beside the pane title; empty when there are none.</summary>
@@ -236,14 +235,14 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         if (document == null)
             return false;
 
-        if (!EnsureAttachmentExtractionPermitted("Saving an attachment"))
+        if (!EnsureAttachmentExtractionPermitted(Strings.SavingAnAttachment))
             return false;
 
         var file = ResolveAttachment(document, entry);
         if (file?.Bytes == null)
         {
             _logger.LogWarning("Attachment {Name} has no decodable bytes; nothing saved", entry.Name);
-            _toastService.ShowError("Could not save attachment", $"{entry.DisplayName} could not be decoded.");
+            _toastService.ShowError(Strings.CouldNotSaveAttachment, UiText.Format(Strings.CouldNotBeDecoded, entry.DisplayName));
             return false;
         }
 
@@ -253,14 +252,14 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
             await Task.Run(() => AtomicFileReplace.Write(outputPath, stream => stream.Write(bytes)));
             DownloadedFileMark.Apply(outputPath, _logger);
             _logger.LogInformation("Saved attachment {Name} to {Path}", entry.Name, outputPath);
-            _toastService.ShowSuccess($"Saved {Path.GetFileName(outputPath)}");
+            _toastService.ShowSuccess(UiText.Format(Strings.Saved2, Path.GetFileName(outputPath)));
             return true;
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to save attachment {Name} to {Path}", entry.Name, outputPath);
-            _toastService.ShowError("Could not save attachment", ex.Message);
+            _toastService.ShowError(Strings.CouldNotSaveAttachment, ex.Message);
             return false;
         }
 #pragma warning restore CA1031
@@ -277,7 +276,7 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         if (entry == null || _documentService.GetCurrentDocument() == null)
             return;
 
-        if (!EnsureAttachmentExtractionPermitted("Saving an attachment"))
+        if (!EnsureAttachmentExtractionPermitted(Strings.SavingAnAttachment))
             return;
 
         var suggested = AttachmentFileNames.ToSafeFileName(entry.FileName, Attachments.IndexOf(entry) + 1);
@@ -304,10 +303,10 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         if (document == null || Attachments.Count == 0)
             return 0;
 
-        if (!EnsureAttachmentExtractionPermitted("Saving attachments"))
+        if (!EnsureAttachmentExtractionPermitted(Strings.SavingAttachments))
             return 0;
 
-        var folder = await _host.PickFolderAsync("Save All Attachments");
+        var folder = await _host.PickFolderAsync(Strings.SaveAllAttachments);
         if (string.IsNullOrWhiteSpace(folder))
             return 0;
 
@@ -346,11 +345,11 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         }
 
         if (failed.Count == 0)
-            _toastService.ShowSuccess(saved == 1 ? "Saved 1 attachment" : $"Saved {saved} attachments");
+            _toastService.ShowSuccess(UiText.Plural(nameof(Strings.SavedAttachments_Other), saved));
         else
             _toastService.ShowError(
-                "Some attachments were not saved",
-                $"Saved {saved} of {files.Count}. Not saved: {string.Join(", ", failed)}.");
+                Strings.SomeAttachmentsWereNotSaved,
+                UiText.Format(Strings.SavedOfNotSaved, saved, files.Count, string.Join(", ", failed)));
         return saved;
     }
 
@@ -393,7 +392,7 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         // No DefaultExtension and no filter, deliberately: see the summary above.
         return await _filePicker.SaveFileAsync(new SaveFileRequest
         {
-            Title = "Save Attachment",
+            Title = Strings.SaveAttachment,
             SuggestedFileName = suggestedName,
         });
     }
@@ -435,8 +434,8 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
             restore();
             RefreshAttachments();
             _toastService.ShowWarning(
-                "No attachments removed",
-                "excise found no embedded file it could remove.");
+                Strings.NoAttachmentsRemoved,
+                Strings.ExciseFoundNoEmbeddedFileIt);
             return;
         }
 
@@ -445,7 +444,7 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         _fileState.PageEditsCount++;
         RaiseStripBookkeeping();
 
-        var description = removed == 1 ? "Remove attachment" : "Remove attachments";
+        var description = removed == 1 ? Strings.RemoveAttachment : Strings.RemoveAttachments;
         _history.Push(
             description,
             undo: () =>
@@ -464,17 +463,13 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
             });
 
         _logger.LogInformation("Stripped {Count} embedded file(s); save to persist", removed);
-        var message = removed == 1
-            ? "1 attachment removed — save to persist"
-            : $"{removed} attachments removed — save to persist";
+        var message = UiText.Plural(nameof(Strings.AttachmentsRemovedSaveToPersist_Other), removed);
         if (Attachments.Count > 0)
         {
             // Not expected since #1572; if it happens the user must know.
             _toastService.ShowWarning(
                 message,
-                Attachments.Count == 1
-                    ? "1 attachment could not be removed."
-                    : $"{Attachments.Count} attachments could not be removed.");
+                UiText.Plural(nameof(Strings.AttachmentsCouldNotBeRemoved_Other), Attachments.Count));
         }
         else
         {
@@ -485,7 +480,7 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
     private void RaiseStripBookkeeping() => _host.RaiseDirtyStateChanged();
 
     /// <summary>Title of the attachments banner.</summary>
-    internal const string AttachmentsNoticeTitleText = "Document has attachments";
+    internal static string AttachmentsNoticeTitleText => Strings.DocumentHasAttachments;
 
     /// <summary>Title of the attachments banner, for the view to bind to.</summary>
     public string AttachmentsNoticeTitle => AttachmentsNoticeTitleText;
@@ -510,14 +505,12 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
             if (!HasAttachments)
                 return string.Empty;
 
-            var what = Attachments.Count == 1
-                ? "1 embedded file travels with this PDF."
-                : $"{Attachments.Count} embedded files travel with this PDF.";
+            var what = UiText.Plural(nameof(Strings.EmbeddedFilesTravelWithThisPDF_Other), Attachments.Count);
             // The host re-raises this when the sidebar changes pane (#2452).
             var where = _host.IsAttachmentsPaneShown
-                ? " See the Attachments pane."
-                : " Show them with View ▸ Attachments.";
-            return what + where;
+                ? Strings.SeeTheAttachmentsPane
+                : Strings.ShowThemWithViewAttachments;
+            return what + " " + where;
         }
     }
 

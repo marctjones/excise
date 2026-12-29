@@ -18,7 +18,7 @@ internal sealed record XfaRowSection(string Title, string Summary, string Expres
     public string AddToolTip { get; init; } = string.Empty;
 
     /// <summary>The section's accessible name for the Add row button.</summary>
-    public string AddAutomationName => $"Add a row to {Title}";
+    public string AddAutomationName => UiText.Format(Strings.AddARowTo, Title);
 }
 
 /// <summary>One row (instance) of an <see cref="XfaRowSection"/>.</summary>
@@ -35,11 +35,11 @@ internal sealed record XfaRow(
     public bool CanShow => Area != null;
 
     /// <summary>What a click on the label does, or why it does nothing.</summary>
-    public string ShowToolTip => CanShow ? "Go to this row" : "This row shows no field on any page";
+    public string ShowToolTip => CanShow ? Strings.GoToThisRow : Strings.ThisRowShowsNoFieldOn;
 
     /// <summary>The accessible name of the label's button.</summary>
-    public string ShowAutomationName => $"Go to {Label} of {SectionTitle}";
+    public string ShowAutomationName => UiText.Format(Strings.GoToOf, Label, SectionTitle);
 
     /// <summary>The accessible name of the Remove button.</summary>
-    public string RemoveAutomationName => $"Remove {Label} of {SectionTitle}";
+    public string RemoveAutomationName => UiText.Format(Strings.RemoveOf, Label, SectionTitle);
 }

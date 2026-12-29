@@ -50,12 +50,10 @@ internal sealed class ApplyRedactionsDialogViewModel : ReactiveObject
     /// <summary>The matching choices apply to the text under drawn areas, so they are offered when there are any.</summary>
     public bool HasAreas => PendingCount > SearchMatchCount;
 
-    public string MatchingLabel => SearchMatchCount > 0 ? "Match the text under the areas you drew" : "Match the marked text";
+    public string MatchingLabel => SearchMatchCount > 0 ? Strings.MatchTheTextUnderTheAreas : Strings.MatchTheMarkedText;
 
     /// <summary>The dialog's heading.</summary>
-    public string Heading => PendingCount == 1
-        ? "Apply 1 redaction to a copy"
-        : $"Apply {PendingCount} redactions to a copy";
+    public string Heading => UiText.Plural(nameof(Strings.ApplyRedactionsToACopy_Other), PendingCount);
 
     public bool WholeWord
     {
@@ -108,7 +106,7 @@ internal sealed class ApplyRedactionsDialogViewModel : ReactiveObject
         get
         {
             var on = (MatchHyphenAsSpace ? 1 : 0) + (MatchClosedCompounds ? 1 : 0) + (MatchWordForms ? 1 : 0);
-            return on == 0 ? "More ways to match" : $"More ways to match ({on} on)";
+            return on == 0 ? Strings.MoreWaysToMatch : UiText.Format(Strings.MoreWaysToMatchOn, on);
         }
     }
 

@@ -11,7 +11,7 @@ namespace Excise.App.Services;
 /// </summary>
 internal static class SaveFailureReason
 {
-    private const string PickAnotherPlace = "Edits are kept; choose Save As to pick another place.";
+    private static string PickAnotherPlace => Strings.EditsAreKeptChooseSaveAs;
 
     internal static string Describe(string targetPath, Exception exception)
     {
@@ -22,13 +22,13 @@ internal static class SaveFailureReason
             // #1978 overflowing typewriter text). Its message already names the edit and the
             // fix; another place would fail the same way.
             ArgumentException argument =>
-                $"Could not save {name}: {TrimParameterSuffix(argument.Message)} Nothing was written and edits are kept.",
+                UiText.Format(Strings.CouldNotSaveNothingWasWritten, name, TrimParameterSuffix(argument.Message)),
             // Another place would not help: the protected attachments need the password (#2742).
             PdfEncryptionNotSupportedException locked =>
-                $"Could not save {name}: {locked.Message} Nothing was written and edits are kept.",
+                UiText.Format(Strings.CouldNotSaveNothingWasWritten, name, locked.Message),
             DocumentChangedDuringSaveException =>
-                $"{name} was saved without your last change, which was made during the save. Save again to include it.",
-            _ => $"Could not save {name}: {PlainReason(exception)}. {PickAnotherPlace}",
+                UiText.Format(Strings.WasSavedWithoutYourLastChange, name),
+            _ => UiText.Format(Strings.CouldNotSave, name, PlainReason(exception), PickAnotherPlace),
         };
     }
 
@@ -37,12 +37,12 @@ internal static class SaveFailureReason
 
     private static string PlainReason(Exception exception) => exception switch
     {
-        UnauthorizedAccessException => "you do not have permission to write there",
-        DirectoryNotFoundException => "that folder no longer exists",
-        PathTooLongException => "the file name or folder path is too long",
-        IOException io when IsDiskFull(io) => "the disk is full",
-        IOException => "the file could not be written (it may be open in another program, changed on disk, or on a drive that is unavailable)",
-        _ => "an unexpected error stopped the save",
+        UnauthorizedAccessException => Strings.YouDoNotHavePermissionTo,
+        DirectoryNotFoundException => Strings.ThatFolderNoLongerExists,
+        PathTooLongException => Strings.TheFileNameOrFolderPath,
+        IOException io when IsDiskFull(io) => Strings.TheDiskIsFull,
+        IOException => Strings.TheFileCouldNotBeWritten,
+        _ => Strings.AnUnexpectedErrorStoppedTheSave,
     };
 
     // ERROR_HANDLE_DISK_FULL / ERROR_DISK_FULL on Windows, ENOSPC elsewhere.

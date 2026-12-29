@@ -1,10 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
         x:Class="Excise.App.Views.MovePagesDialog"
         x:DataType="vm:MovePagesDialogViewModel"
-        Title="Move Pages"
+        Title="{x:Static l:Strings.MovePages}"
         Width="360" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
@@ -15,30 +16,30 @@
       <StackPanel Classes="dialog-body" Spacing="4">
         <TextBlock x:Name="MovePagesHeading" Text="{Binding Heading}" Classes="field-label"/>
         <RadioButton x:Name="MovePagesStartRadio" GroupName="MovePagesWhere"
-                     Content="The start"
+                     Content="{x:Static l:Strings.TheStart}"
                      IsChecked="{Binding MoveToStart}"
-                     AutomationProperties.Name="The start"/>
+                     AutomationProperties.Name="{x:Static l:Strings.TheStart}"/>
         <Grid ColumnDefinitions="Auto,64,Auto" ColumnSpacing="8">
           <StackPanel Spacing="4">
             <RadioButton x:Name="MovePagesBeforeRadio" GroupName="MovePagesWhere"
-                         Content="Before page"
+                         Content="{x:Static l:Strings.BeforePage}"
                          IsChecked="{Binding MoveBeforePage}"
-                         AutomationProperties.Name="Before page"/>
+                         AutomationProperties.Name="{x:Static l:Strings.BeforePage}"/>
             <RadioButton x:Name="MovePagesAfterRadio" GroupName="MovePagesWhere"
-                         Content="After page"
+                         Content="{x:Static l:Strings.AfterPage}"
                          IsChecked="{Binding MoveAfterPage}"
-                         AutomationProperties.Name="After page"/>
+                         AutomationProperties.Name="{x:Static l:Strings.AfterPage}"/>
           </StackPanel>
           <TextBox Grid.Column="1" x:Name="MovePagesNumberBox"
                    VerticalAlignment="Center"
                    Text="{Binding PageNumberText}"
-                   AutomationProperties.Name="Page number"/>
+                   AutomationProperties.Name="{x:Static l:Strings.PageNumber}"/>
           <TextBlock Grid.Column="2" Text="{Binding PageCountLabel}" VerticalAlignment="Center"/>
         </Grid>
         <RadioButton x:Name="MovePagesEndRadio" GroupName="MovePagesWhere"
-                     Content="The end"
+                     Content="{x:Static l:Strings.TheEnd}"
                      IsChecked="{Binding MoveToEnd}"
-                     AutomationProperties.Name="The end"/>
+                     AutomationProperties.Name="{x:Static l:Strings.TheEnd}"/>
         <TextBlock x:Name="MovePagesProblem"
                    Classes="error"
                    IsVisible="{Binding HasProblem}"
@@ -47,14 +48,14 @@
 
       <Border Grid.Row="1" Classes="dialog-footer">
           <ctl:DialogButtonPanel>
-              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="MovePagesCancelButton" Content="Cancel"
+              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="MovePagesCancelButton" Content="{x:Static l:Strings.Cancel}"
                       Classes="dialog-button"
                       IsCancel="True" Command="{Binding CancelCommand}"
-                      AutomationProperties.Name="Cancel Move Pages"/>
-              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="MovePagesConfirmButton" Content="Move"
+                      AutomationProperties.Name="{x:Static l:Strings.CancelMovePages}"/>
+              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="MovePagesConfirmButton" Content="{x:Static l:Strings.Move}"
                       Classes="dialog-button accent"
                       IsDefault="True" Command="{Binding ConfirmCommand}"
-                      AutomationProperties.Name="Move the pages"/>
+                      AutomationProperties.Name="{x:Static l:Strings.MoveThePages}"/>
           </ctl:DialogButtonPanel>
       </Border>
     </Grid>

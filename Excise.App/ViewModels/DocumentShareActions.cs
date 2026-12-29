@@ -67,7 +67,7 @@ internal sealed class DocumentShareActions
         catch (Exception ex)
         {
             _logger.LogError(ex, "Could not share the document");
-            _toastService.ShowError("The document could not be shared", ex.Message);
+            _toastService.ShowError(Strings.TheDocumentCouldNotBeShared, ex.Message);
         }
 #pragma warning restore CA1031
         finally
@@ -106,8 +106,8 @@ internal sealed class DocumentShareActions
             }
             var signers = SigningRules.For(_documentService.GetCurrentDocument()!).Signers;
             if (!await _dialogService.ShowConfirmAsync(
-                    "Document Is Digitally Signed",
-                    $"{reason} The copy you share will have your changes, which breaks {SignatureText.SignatureOf(signers)} in it. Share it anyway?".TrimStart()))
+                    Strings.DocumentIsDigitallySigned,
+                    UiText.Format(Strings.TheCopyYouShareWillHave, reason, SignatureText.SignatureOf(signers)).TrimStart()))
                 return false;
         }
 

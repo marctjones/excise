@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Excise.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
              xmlns:models="using:Excise.App.Models"
@@ -11,9 +12,9 @@
          Kept in memory only; cleared when the document closes. -->
     <Grid RowDefinitions="Auto,*,Auto">
         <Border Grid.Row="0" Classes="pane-header"
-                ToolTip.Tip="The last 20 texts copied from this document. Never saved to disk; cleared when the document closes.">
+                ToolTip.Tip="{x:Static l:Strings.TheLast20TextsCopiedFrom}">
             <DockPanel>
-                <TextBlock Classes="pane-title" Text="Copy History"/>
+                <TextBlock Classes="pane-title" Text="{x:Static l:Strings.CopyHistory}"/>
                 <TextBlock Classes="caption" Text="{Binding CopyHistory.Entries.Count}"
                            IsVisible="{Binding CopyHistory.HasEntries}"
                            HorizontalAlignment="Right"/>
@@ -21,7 +22,7 @@
         </Border>
 
         <TextBlock Grid.Row="1" Classes="caption" TextWrapping="Wrap" Margin="12,8"
-                   Text="Text you copy from this document is listed here until you close it. It is never saved to disk."
+                   Text="{x:Static l:Strings.TextYouCopyFromThisDocument}"
                    IsVisible="{Binding !CopyHistory.HasEntries}"/>
         <ListBox x:Name="CopyHistoryList" Classes="pane-list"
                  Grid.Row="1"
@@ -31,7 +32,7 @@
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  Background="Transparent"
                  BorderThickness="0"
-                 AutomationProperties.Name="Copy History">
+                 AutomationProperties.Name="{x:Static l:Strings.CopyHistory}">
             <ListBox.KeyBindings>
                 <KeyBinding Gesture="Enter" Command="{Binding CopyHistory.CopyAgainCommand}"/>
             </ListBox.KeyBindings>
@@ -61,16 +62,16 @@
         <WrapPanel Grid.Row="2" Classes="pane-actions"
                    IsVisible="{Binding CopyHistory.HasEntries}">
             <Button x:Name="CopyAgainButton" Classes="compact"
-                    Content="Copy Again"
+                    Content="{x:Static l:Strings.CopyAgain}"
                     Command="{Binding CopyHistory.CopyAgainCommand}"
                     IsEnabled="{Binding CopyHistory.Selected, Converter={x:Static ObjectConverters.IsNotNull}}"
-                    ToolTip.Tip="Put the selected text back on the clipboard."
-                    AutomationProperties.Name="Copy Again"/>
+                    ToolTip.Tip="{x:Static l:Strings.PutTheSelectedTextBackOn}"
+                    AutomationProperties.Name="{x:Static l:Strings.CopyAgain}"/>
             <Button x:Name="ClearCopyHistoryButton" Classes="compact"
-                    Content="Clear"
+                    Content="{x:Static l:Strings.Clear}"
                     Command="{Binding CopyHistory.ClearCommand}"
-                    ToolTip.Tip="Empty this list. The clipboard keeps what it holds."
-                    AutomationProperties.Name="Clear Copy History"/>
+                    ToolTip.Tip="{x:Static l:Strings.EmptyThisListTheClipboardKeeps}"
+                    AutomationProperties.Name="{x:Static l:Strings.ClearCopyHistory}"/>
         </WrapPanel>
     </Grid>
 </UserControl>

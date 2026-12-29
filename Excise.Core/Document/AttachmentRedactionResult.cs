@@ -62,14 +62,14 @@ public sealed record AttachmentRedactionResult(
     /// <summary>A one-line description safe to print.</summary>
     public override string ToString()
     {
-        var size = SizeBytes is { } bytes ? $", {bytes:N0} bytes" : "";
+        var size = SizeBytes is { } bytes ? MessageText.Format(Messages.Bytes, bytes) : "";
         var what = Disposition switch
         {
             AttachmentDisposition.Removed => "removed",
-            AttachmentDisposition.KeptTermNotFound => "kept; term not found",
-            AttachmentDisposition.KeptTermRemoved => "kept; term removed",
-            AttachmentDisposition.KeptNotClean => "kept; NOT clean",
-            _ => "kept; NOT checked — may contain the term",
+            AttachmentDisposition.KeptTermNotFound => Messages.KeptTermNotFound,
+            AttachmentDisposition.KeptTermRemoved => Messages.KeptTermRemoved,
+            AttachmentDisposition.KeptNotClean => Messages.KeptNOTClean,
+            _ => Messages.KeptNOTCheckedMayContainThe,
         };
         return Detail == null
             ? $"{Name} ({Location}{size}): {what}"
@@ -93,11 +93,7 @@ public sealed class PdfPortfolioRedactionException : System.InvalidOperationExce
 {
     /// <summary>Create the refusal with its standard explanation.</summary>
     public PdfPortfolioRedactionException()
-        : base("This PDF is a portfolio: its visible pages are a cover sheet and the documents in it " +
-               "are embedded files. Redaction removes attachments by default, which would delete " +
-               "those documents, so excise refused and changed nothing. Keep attachments " +
-               "(--keep-attachments, or Preferences > Redaction) to redact each member PDF instead, " +
-               "or extract the member documents and redact them separately.")
+        : base(Messages.ThisPDFIsAPortfolioIts)
     {
     }
 }
@@ -111,8 +107,7 @@ public sealed class AttachmentRedactionRefusedException : System.InvalidOperatio
 {
     /// <summary>Create the refusal for <paramref name="attachmentName"/>.</summary>
     public AttachmentRedactionRefusedException(string attachmentName, string reason)
-        : base($"Attachment '{attachmentName}' could not be redacted: {reason}. excise refused and " +
-               "saved nothing. Remove attachments (the default) or remove this file first.")
+        : base(MessageText.Format(Messages.AttachmentCouldNotBeRedactedExcise, attachmentName, reason))
     {
         AttachmentName = attachmentName;
     }

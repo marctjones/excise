@@ -13,27 +13,27 @@ internal static class InvoiceText
     /// <summary>The kind of document, from its UNTDID 1001 code.</summary>
     public static string Kind(string? typeCode) => typeCode switch
     {
-        "381" => "Credit note",
-        "384" => "Corrected invoice",
-        "389" => "Self-billed invoice",
-        "261" => "Self-billed credit note",
-        "326" or "875" => "Partial invoice",
-        "876" => "Partial final invoice",
-        "877" => "Final invoice",
-        "386" => "Prepayment invoice",
-        null or "380" => "Invoice",
-        _ => $"Invoice (type {Shown(typeCode)})",
+        "381" => Strings.CreditNote,
+        "384" => Strings.CorrectedInvoice,
+        "389" => Strings.SelfBilledInvoice,
+        "261" => Strings.SelfBilledCreditNote,
+        "326" or "875" => Strings.PartialInvoice,
+        "876" => Strings.PartialFinalInvoice,
+        "877" => Strings.FinalInvoice,
+        "386" => Strings.PrepaymentInvoice,
+        null or "380" => Strings.Invoice,
+        _ => UiText.Format(Strings.InvoiceType, Shown(typeCode)),
     };
 
     /// <summary>The units invoices use most, from UN/ECE Recommendation 20; any other is shown as its code.</summary>
     private static string Unit(string code) => code switch
     {
-        "C62" or "H87" or "EA" or "NAR" or "PCE" or "XPP" => "pcs",
+        "C62" or "H87" or "EA" or "NAR" or "PCE" or "XPP" => Strings.Pcs,
         "HUR" => "h",
-        "MIN" => "min",
-        "DAY" => "days",
+        "MIN" => Strings.Min,
+        "DAY" => Strings.Days,
         "WEE" => "weeks",
-        "MON" => "months",
+        "MON" => Strings.Months,
         "ANN" => "years",
         "KGM" => "kg",
         "GRM" => "g",
@@ -44,8 +44,8 @@ internal static class InvoiceText
         "MTK" => "m²",
         "MTQ" => "m³",
         "KWH" => "kWh",
-        "LS" => "lump sum",
-        "SET" => "sets",
+        "LS" => Strings.LumpSum,
+        "SET" => Strings.Sets,
         "P1" => "%",
         _ => Shown(code),
     };
@@ -54,17 +54,17 @@ internal static class InvoiceText
     private static string? TaxCategory(string? code) => code switch
     {
         null or "S" => null,
-        "Z" => "zero rate",
-        "E" => "exempt",
-        "AE" => "reverse charge",
-        "K" => "supply within the EU",
-        "G" => "export outside the EU",
-        "O" => "not subject to tax",
-        _ => $"category {Shown(code)}",
+        "Z" => Strings.ZeroRate,
+        "E" => Strings.Exempt,
+        "AE" => Strings.ReverseCharge,
+        "K" => Strings.SupplyWithinTheEU,
+        "G" => Strings.ExportOutsideTheEU,
+        "O" => Strings.NotSubjectToTax,
+        _ => UiText.Format(Strings.Category, Shown(code)),
     };
 
     public static string Tax(InvoiceTax tax) =>
-        string.Join(", ", new[] { Percent(tax.Percent), TaxCategory(tax.Category) }.Where(p => p != null)) is { Length: > 0 } text ? $"Tax {text}" : "Tax";
+        string.Join(", ", new[] { Percent(tax.Percent), TaxCategory(tax.Category) }.Where(p => p != null)) is { Length: > 0 } text ? UiText.Format(Strings.Tax, text) : Strings.Tax2;
 
     public static string? Percent(string? percent) =>
         percent == null ? null : InvoiceAmount.Parse(percent) is { } value ? value.ToString("0.####", CultureInfo.CurrentCulture) + " %" : Shown(percent);
@@ -92,13 +92,13 @@ internal static class InvoiceText
 
     public static string Label(InvoiceValue value) => value switch
     {
-        InvoiceValue.Number => "Invoice number",
-        InvoiceValue.Issued => "Invoice date",
-        InvoiceValue.NetTotal => "Total without tax",
-        InvoiceValue.TaxTotal => "Total tax",
-        InvoiceValue.GrandTotal => "Total with tax",
-        InvoiceValue.DueTotal => "Amount to pay",
-        _ => "Bank account",
+        InvoiceValue.Number => Strings.InvoiceNumber,
+        InvoiceValue.Issued => Strings.InvoiceDate,
+        InvoiceValue.NetTotal => Strings.TotalWithoutTax,
+        InvoiceValue.TaxTotal => Strings.TotalTax,
+        InvoiceValue.GrandTotal => Strings.TotalWithTax,
+        InvoiceValue.DueTotal => Strings.AmountToPay,
+        _ => Strings.BankAccount,
     };
 
     /// <summary>What the data says for a compared value.</summary>
@@ -115,10 +115,6 @@ internal static class InvoiceText
 
     public static string OnPage(InvoiceComparedValue value) =>
         value.Value == InvoiceValue.Account ? string.Join(", ", value.OnPage!.Split(", ").Select(Iban)) : Shown(value.OnPage!);
-
-    /// <summary>"a, b and c".</summary>
-    public static string List(IReadOnlyList<string> items) =>
-        items.Count < 2 ? string.Concat(items) : string.Join(", ", items.Take(items.Count - 1)) + " and " + items[^1];
 
     public static string Shown(string text) => UnicodeTextSafety.EscapeForDisplay(text);
 }

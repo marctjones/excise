@@ -119,7 +119,7 @@ internal partial class MainWindowViewModel
     private bool RejectEditWhileApplyingRedactions()
     {
         if (!_isApplyingRedactions) return false;
-        OperationStatus = "Redactions are being applied; wait for them to finish before marking more.";
+        OperationStatus = Strings.RedactionsAreBeingAppliedWaitFor;
         return true;
     }
 
@@ -190,7 +190,7 @@ internal partial class MainWindowViewModel
                 RedactionPreferences.ToOptions(),
                 // #2276: the snapshot re-reads as an undamaged file; the report must still say the source was repaired.
                 document.LoadWarnings);
-            OperationStatus = "Applying redactions…";
+            OperationStatus = Strings.ApplyingRedactions;
             RedactedCopyResult result;
             var sourcePath = DocumentPath;
             var edits = EditRevision;
@@ -205,7 +205,7 @@ internal partial class MainWindowViewModel
             finally
             {
                 _isApplyingRedactions = false;
-                if (OperationStatus == "Applying redactions…")
+                if (OperationStatus == Strings.ApplyingRedactions)
                     OperationStatus = string.Empty;
             }
             // Opening the copy would drop what was changed since, or replace another file opened since.
@@ -265,9 +265,8 @@ internal partial class MainWindowViewModel
             + _redactedCopyDialogFormatter.Format(result.OutputPath, result.Application.SafetyReport, sourcePath));
     }
 
-    internal const string RedactedCopyWithoutLaterEdits =
-        "You changed the document while the redacted copy was being made. The copy doesn't have those changes. "
-        + "They are still in the open document, with your marks: choose Apply Redactions again to include them.";
+    internal static string RedactedCopyWithoutLaterEdits =>
+        Strings.YouChangedTheDocumentWhileThe;
 
     private async Task PublishRedactedCopySuccessAsync(RedactedCopyResult result)
     {

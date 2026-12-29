@@ -24,7 +24,7 @@ internal sealed class AnnotationLifetimeActions
             return;
 
         var locking = !(annotation.IsLocked || annotation.IsContentsLocked);
-        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, locking ? "Locking an annotation" : "Unlocking an annotation"))
+        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, locking ? Strings.LockingAnAnnotation : Strings.UnlockingAnAnnotation))
             return;
 
         // A save can replace the document's objects, so a reference held from now would go stale.
@@ -32,7 +32,7 @@ internal sealed class AnnotationLifetimeActions
         var before = annotation.SetAnnotationLocked(locking);
         var after = annotation.RawDictionary.GetInt("F", 0);
         _support.Host.AdjustAnnotationBookkeeping(+1);
-        _support.History.Push(locking ? "Lock annotation" : "Unlock annotation",
+        _support.History.Push(locking ? Strings.LockAnnotation : Strings.UnlockAnnotation,
             () => SetAnnotationFlagsAsync(locator, before, dirtyDelta: -1),
             () => SetAnnotationFlagsAsync(locator, after, dirtyDelta: +1));
         await _support.Host.RefreshAfterDocumentMutationAsync();
@@ -41,7 +41,7 @@ internal sealed class AnnotationLifetimeActions
     private async Task SetAnnotationFlagsAsync(PdfAnnotationLocator locator, int flags, int dirtyDelta)
     {
         if (_support.Documents.GetCurrentDocument() is not { } document || locator.Find(document) is not { } target)
-            throw new InvalidOperationException("The annotation is no longer in the document.");
+            throw new InvalidOperationException(Strings.TheAnnotationIsNoLongerIn);
         target.RawDictionary.SetInt("F", flags);
         _support.Host.AdjustAnnotationBookkeeping(dirtyDelta);
         await _support.Host.RefreshAfterDocumentMutationAsync();
@@ -53,7 +53,7 @@ internal sealed class AnnotationLifetimeActions
     /// link; the removed objects stay in the store (RemoveAnnotation only detaches them), so putting the
     /// references back brings the annotation back verbatim.
     /// </summary>
-    public async Task DeleteAnnotationAsync(int pageNumber, PdfAnnotation annotation, string undoName = "Delete annotation")
+    public async Task DeleteAnnotationAsync(int pageNumber, PdfAnnotation annotation, string? undoName = null)
     {
         var document = _support.Documents.GetCurrentDocument();
         if (document == null || pageNumber < 1 || pageNumber > document.PageCount)
@@ -62,12 +62,12 @@ internal sealed class AnnotationLifetimeActions
         // #2508: the author locked it (§12.5.3, Locked): say so instead of deleting it.
         if (annotation.IsLocked)
         {
-            _support.Toasts.ShowWarning("This annotation is locked", "Unlock it with its lock button, or Unlock Annotation in its right-click menu, to delete it.");
+            _support.Toasts.ShowWarning(Strings.ThisAnnotationIsLocked, Strings.UnlockItWithItsLockButton);
             return;
         }
 
         // #642: /P bit 6 gates adding/modifying annotations; deleting one modifies them.
-        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, "Deleting an annotation"))
+        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.DeletingAnAnnotation))
         {
             return;
         }
@@ -84,7 +84,7 @@ internal sealed class AnnotationLifetimeActions
                 return;
 
             _support.Host.AdjustAnnotationBookkeeping(+1);
-            _support.History.Push(undoName,
+            _support.History.Push(undoName ?? Strings.DeleteAnnotation,
                 () => RestorePageAnnotationsAsync(snapshot, dirtyDelta: -1),
                 () => RemoveAnnotationByDictionaryAsync(pageNumber, dictionary));
             await _support.Host.RefreshAfterDocumentMutationAsync();
@@ -94,7 +94,7 @@ internal sealed class AnnotationLifetimeActions
         catch (Exception ex)
         {
             _support.Logger.LogError(ex, "Error deleting annotation");
-            _support.Toasts.ShowError("Failed to delete annotation", ex.Message);
+            _support.Toasts.ShowError(Strings.FailedToDeleteAnnotation, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -115,7 +115,7 @@ internal sealed class AnnotationLifetimeActions
         var annotation = document?.GetPage(pageNumber).GetAnnotations()
             .FirstOrDefault(a => ReferenceEquals(a.RawDictionary, dictionary));
         if (annotation == null)
-            throw new InvalidOperationException("The annotation is no longer in the document.");
+            throw new InvalidOperationException(Strings.TheAnnotationIsNoLongerIn);
         document!.RemoveAnnotationThread(pageNumber, annotation);
 
         _support.Host.AdjustAnnotationBookkeeping(+1);

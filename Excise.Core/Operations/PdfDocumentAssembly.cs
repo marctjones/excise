@@ -174,7 +174,7 @@ public static class PdfDocumentAssembly
             foreach (var path in paths)
             {
                 if (File.Exists(path))
-                    throw new IOException($"\"{Path.GetFileName(path)}\" is already in this folder. Splitting does not replace it.");
+                    throw new IOException(MessageText.Format(Messages.IsAlreadyInThisFolderSplitting, Path.GetFileName(path)));
             }
         }
         var fragments = PdfDocumentSplitter.Split(source, specification);

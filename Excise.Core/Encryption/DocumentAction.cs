@@ -39,15 +39,15 @@ internal static class DocumentActionExtensions
     /// <summary>The permission a refusal names, e.g. "copy/extract permission (/P bit 5)".</summary>
     internal static string Requirement(this DocumentAction action) => action switch
     {
-        DocumentAction.Extract => "copy/extract permission (/P bit 5)",
-        DocumentAction.ExtractForAccessibility => "extract-for-accessibility permission (/P bit 10)",
-        DocumentAction.ModifyContents => "modify permission (/P bit 4)",
-        DocumentAction.Annotate => "annotation permission (/P bit 6)",
-        DocumentAction.FillForms => "form fill-in permission (/P bit 6 or 9)",
-        DocumentAction.CreateFormField => "form-field creation permission (/P bits 4 and 6)",
-        DocumentAction.AssembleDocument => "page-assembly permission (/P bit 11)",
-        DocumentAction.Print => "printing permission (/P bit 3)",
-        DocumentAction.PrintHighQuality => "full-quality printing permission (/P bit 12)",
+        DocumentAction.Extract => Messages.CopyExtractPermissionPBit5,
+        DocumentAction.ExtractForAccessibility => Messages.ExtractForAccessibilityPermissionPBit,
+        DocumentAction.ModifyContents => Messages.ModifyPermissionPBit4,
+        DocumentAction.Annotate => Messages.AnnotationPermissionPBit6,
+        DocumentAction.FillForms => Messages.FormFillInPermissionPBit,
+        DocumentAction.CreateFormField => Messages.FormFieldCreationPermissionPBits,
+        DocumentAction.AssembleDocument => Messages.PageAssemblyPermissionPBit11,
+        DocumentAction.Print => Messages.PrintingPermissionPBit3,
+        DocumentAction.PrintHighQuality => Messages.FullQualityPrintingPermissionPBit,
         _ => throw new ArgumentOutOfRangeException(nameof(action)),
     };
 }

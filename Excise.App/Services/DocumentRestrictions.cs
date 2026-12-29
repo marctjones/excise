@@ -25,19 +25,19 @@ internal static class DocumentRestrictions
     {
         var denied = new List<string>(7);
         if (!permissions.Allows(DocumentAction.Print))
-            denied.Add("printing");
+            denied.Add(Strings.Printing2);
         else if (!permissions.Allows(DocumentAction.PrintHighQuality))
-            denied.Add("high-quality printing");
+            denied.Add(Strings.HighQualityPrinting);
         if (!permissions.Allows(DocumentAction.Extract))
-            denied.Add("copying text and images");
+            denied.Add(Strings.CopyingTextAndImages);
         if (!permissions.Allows(DocumentAction.ModifyContents))
-            denied.Add("changing the content");
+            denied.Add(Strings.ChangingTheContent);
         if (!permissions.Allows(DocumentAction.Annotate))
-            denied.Add("adding comments");
+            denied.Add(Strings.AddingComments);
         if (!permissions.Allows(DocumentAction.FillForms))
-            denied.Add("filling in forms");
+            denied.Add(Strings.FillingInForms);
         if (!permissions.Allows(DocumentAction.AssembleDocument))
-            denied.Add("rearranging pages");
+            denied.Add(Strings.RearrangingPages);
         return denied;
     }
 
@@ -49,19 +49,19 @@ internal static class DocumentRestrictions
     {
         var denied = new List<string>(7);
         if (!permissions.Allows(DocumentAction.Print))
-            denied.Add("printing");
+            denied.Add(Strings.Printing2);
         else if (!permissions.Allows(DocumentAction.PrintHighQuality))
-            denied.Add("full-quality printing");
+            denied.Add(Strings.FullQualityPrinting);
         if (!permissions.Allows(DocumentAction.Extract))
-            denied.Add("copying");
+            denied.Add(Strings.Copying);
         if (!permissions.Allows(DocumentAction.ModifyContents))
             denied.Add("editing");
         if (!permissions.Allows(DocumentAction.Annotate))
-            denied.Add("comments");
+            denied.Add(Strings.Comments2);
         if (!permissions.Allows(DocumentAction.FillForms))
-            denied.Add("forms");
+            denied.Add(Strings.Forms);
         if (!permissions.Allows(DocumentAction.AssembleDocument))
-            denied.Add("page changes");
+            denied.Add(Strings.PageChanges);
         return denied;
     }
 
@@ -75,7 +75,7 @@ internal static class DocumentRestrictions
             return string.Empty;
         var text = denied.Count == 1
             ? denied[0]
-            : string.Join(", ", System.Linq.Enumerable.Take(denied, denied.Count - 1)) + " and " + denied[^1];
+            : UiText.List(denied);
         return char.ToUpperInvariant(text[0]) + text[1..];
     }
 }

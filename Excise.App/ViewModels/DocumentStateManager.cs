@@ -322,18 +322,18 @@ internal class DocumentStateManager : ReactiveObject
         get
         {
             if (string.IsNullOrEmpty(CurrentFilePath))
-                return "No document";
+                return Strings.NoDocument;
 
             if (IsOriginalFile && !HasUnsavedChanges)
-                return "Original";
+                return Strings.Original;
 
             if (IsOriginalFile && HasUnsavedChanges)
-                return "Original (unsaved changes)";
+                return Strings.OriginalUnsavedChanges;
 
             if (IsRedactedVersion)
-                return "Redacted version";
+                return Strings.RedactedVersion;
 
-            return "Modified version";
+            return Strings.ModifiedVersion;
         }
     }
 
@@ -413,18 +413,18 @@ internal class DocumentStateManager : ReactiveObject
     public string GetSaveButtonText()
     {
         if (IsTemporaryCopy && PendingRedactionsCount == 0)
-            return "Save as PDF";
+            return Strings.SaveAsPDF;
 
         if (!HasUnsavedChanges)
-            return "Save"; // Will be disabled
+            return Strings.Save; // Will be disabled
 
         if (IsOriginalFile && PendingRedactionsCount > 0)
-            return "Save Redacted Version";
+            return Strings.SaveRedactedVersion;
 
         if (IsOriginalFile && AppliedRedactionsCount > 0)
-            return "Save a Copy";
+            return Strings.SaveACopy2;
 
-        return "Save";
+        return Strings.Save;
     }
 }
 

@@ -68,7 +68,7 @@ internal static partial class FormFieldAccessibility
         if (xfa == null)
             yield break;
         if (!xfa.Editable)
-            yield return "Read-only: " + string.Join("; ", xfa.ReadOnlyReasons.Select(UnicodeTextSafety.EscapeForDisplay)) + ".";
+            yield return MessageText.Format(Messages.ReadOnly, string.Join("; ", xfa.ReadOnlyReasons.Select(UnicodeTextSafety.EscapeForDisplay)));
         foreach (var hint in xfa.Hints)
             yield return UnicodeTextSafety.EscapeForDisplay(hint);
     }

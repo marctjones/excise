@@ -28,7 +28,7 @@ internal class ToastService
     public sealed record ToastAction(string Label, Func<Task> RunAsync)
     {
         /// <summary>Open the file a command just wrote (#2603).</summary>
-        public static ToastAction Open(string path, Func<string, Task> openAsync) => new("Open", () => openAsync(path));
+        public static ToastAction Open(string path, Func<string, Task> openAsync) => new(Strings.Open, () => openAsync(path));
     }
 
     /// <summary>

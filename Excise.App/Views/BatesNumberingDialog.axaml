@@ -1,10 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
         x:Class="Excise.App.Views.BatesNumberingDialog"
         x:DataType="vm:BatesNumberingDialogViewModel"
-        Title="Bates Numbering"
+        Title="{x:Static l:Strings.BatesNumbering}"
         Width="460" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
@@ -13,67 +14,67 @@
     <Grid RowDefinitions="*,Auto">
       <StackPanel Classes="dialog-body" Spacing="16">
         <StackPanel Spacing="8">
-          <TextBlock Text="Stamp a sequential number on every page."
+          <TextBlock Text="{x:Static l:Strings.StampASequentialNumberOnEvery}"
                      Classes="dialog-title"/>
 
           <TextBlock Classes="help"
-                     Text="The numbers become real page content. Your original file is not modified — save afterwards to write a copy."/>
+                     Text="{x:Static l:Strings.TheNumbersBecomeRealPageContent}"/>
         </StackPanel>
 
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" RowSpacing="8" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
 
             <Label Grid.Row="0" Grid.Column="0" Target="{Binding #PrefixBox}" Classes="form-label">
                 <Label.Content>
-                    <OnPlatform x:TypeArguments="x:String" Default="Prefix" Windows="_Prefix"/>
+                    <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.Prefix}" Windows="{x:Static l:Strings.Prefix_Menu}"/>
                 </Label.Content>
             </Label>
             <TextBox x:Name="PrefixBox" Grid.Row="0" Grid.Column="1"
-                     Text="{Binding Prefix}" PlaceholderText="e.g. DOE"
-                     AutomationProperties.Name="Bates prefix"/>
+                     Text="{Binding Prefix}" PlaceholderText="{x:Static l:Strings.EGDOE}"
+                     AutomationProperties.Name="{x:Static l:Strings.BatesPrefix}"/>
 
             <Label Grid.Row="1" Grid.Column="0" Target="{Binding #SuffixBox}" Classes="form-label">
                 <Label.Content>
-                    <OnPlatform x:TypeArguments="x:String" Default="Suffix" Windows="S_uffix"/>
+                    <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.Suffix}" Windows="{x:Static l:Strings.Suffix_Menu}"/>
                 </Label.Content>
             </Label>
             <TextBox x:Name="SuffixBox" Grid.Row="1" Grid.Column="1"
-                     Text="{Binding Suffix}" PlaceholderText="e.g. -CONF"
-                     AutomationProperties.Name="Bates suffix"/>
+                     Text="{Binding Suffix}" PlaceholderText="{x:Static l:Strings.EGCONF}"
+                     AutomationProperties.Name="{x:Static l:Strings.BatesSuffix}"/>
 
             <Label Grid.Row="2" Grid.Column="0" Target="{Binding #StartNumberBox}" Classes="form-label">
                 <Label.Content>
-                    <OnPlatform x:TypeArguments="x:String" Default="Start number" Windows="_Start number"/>
+                    <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.StartNumber}" Windows="{x:Static l:Strings.StartNumber_Menu}"/>
                 </Label.Content>
             </Label>
             <NumericUpDown x:Name="StartNumberBox" Grid.Row="2" Grid.Column="1"
                            Minimum="0" Maximum="99999999" Increment="1" FormatString="0"
                            Value="{Binding StartNumber}"
-                           AutomationProperties.Name="Bates start number"/>
+                           AutomationProperties.Name="{x:Static l:Strings.BatesStartNumber}"/>
 
             <Label Grid.Row="3" Grid.Column="0" Target="{Binding #DigitsBox}" Classes="form-label">
                 <Label.Content>
-                    <OnPlatform x:TypeArguments="x:String" Default="Digits" Windows="_Digits"/>
+                    <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.Digits}" Windows="{x:Static l:Strings.Digits_Menu}"/>
                 </Label.Content>
             </Label>
             <NumericUpDown x:Name="DigitsBox" Grid.Row="3" Grid.Column="1"
                            Minimum="1" Maximum="12" Increment="1" FormatString="0"
                            Value="{Binding NumberOfDigits}"
-                           AutomationProperties.Name="Bates digit count"/>
+                           AutomationProperties.Name="{x:Static l:Strings.BatesDigitCount}"/>
 
             <Label Grid.Row="4" Grid.Column="0" Target="{Binding #PositionBox}" Classes="form-label">
                 <Label.Content>
-                    <OnPlatform x:TypeArguments="x:String" Default="Position" Windows="P_osition"/>
+                    <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.Position}" Windows="{x:Static l:Strings.Position_Menu}"/>
                 </Label.Content>
             </Label>
             <ComboBox x:Name="PositionBox" Classes="enum-labels" Grid.Row="4" Grid.Column="1"
                       HorizontalAlignment="Stretch"
                       ItemsSource="{Binding Positions}"
                       SelectedItem="{Binding Position}"
-                      AutomationProperties.Name="Bates position"/>
+                      AutomationProperties.Name="{x:Static l:Strings.BatesPosition}"/>
 
             <Label Grid.Row="5" Grid.Column="0" Target="{Binding #FontSizeBox}" Classes="form-label">
                 <Label.Content>
-                    <OnPlatform x:TypeArguments="x:String" Default="Font size" Windows="_Font size"/>
+                    <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.FontSize}" Windows="{x:Static l:Strings.FontSize_Menu}"/>
                 </Label.Content>
             </Label>
             <!-- #2491: the unit beside the number, as in a word processor's size box. -->
@@ -81,11 +82,11 @@
                 <NumericUpDown x:Name="FontSizeBox" Width="120"
                                Minimum="4" Maximum="72" Increment="1" FormatString="0"
                                Value="{Binding FontSize}"
-                               AutomationProperties.Name="Bates font size in points"/>
-                <TextBlock Text="pt" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                               AutomationProperties.Name="{x:Static l:Strings.BatesFontSizeInPoints}"/>
+                <TextBlock Text="{x:Static l:Strings.Pt}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
             </StackPanel>
 
-            <TextBlock Grid.Row="6" Grid.Column="0" Text="First page reads" Classes="form-label"/>
+            <TextBlock Grid.Row="6" Grid.Column="0" Text="{x:Static l:Strings.FirstPageReads}" Classes="form-label"/>
             <TextBlock x:Name="PreviewText" Grid.Row="6" Grid.Column="1"
                        VerticalAlignment="Center"
                        FontFamily="{DynamicResource MonospaceFontFamily}"
@@ -97,14 +98,14 @@
 
     <Border Grid.Row="1" Classes="dialog-footer">
         <ctl:DialogButtonPanel>
-            <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="BatesCancelButton" Content="Cancel"
+            <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="BatesCancelButton" Content="{x:Static l:Strings.Cancel}"
                     Classes="dialog-button"
                     IsCancel="True" Command="{Binding CancelCommand}"
-                    AutomationProperties.Name="Cancel Bates Numbering"/>
-            <Button ctl:DialogButtonPanel.Role="Primary" x:Name="BatesApplyButton" Content="Apply"
+                    AutomationProperties.Name="{x:Static l:Strings.CancelBatesNumbering}"/>
+            <Button ctl:DialogButtonPanel.Role="Primary" x:Name="BatesApplyButton" Content="{x:Static l:Strings.Apply}"
                     Classes="dialog-button accent"
                     IsDefault="True" Command="{Binding ConfirmCommand}"
-                    AutomationProperties.Name="Apply Bates Numbering"/>
+                    AutomationProperties.Name="{x:Static l:Strings.ApplyBatesNumbering}"/>
         </ctl:DialogButtonPanel>
     </Border>
     </Grid>

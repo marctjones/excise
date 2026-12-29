@@ -95,8 +95,8 @@ internal sealed class ViewerLinkPointer
         var displayText = link.Kind switch
         {
             PdfLinkKind.ExternalUri => link.Uri,
-            PdfLinkKind.InternalDestination => $"Go to page {link.DestinationPage}",
-            PdfLinkKind.Dangerous => "Blocked link",
+            PdfLinkKind.InternalDestination => MessageText.Format(Messages.GoToPage2, link.DestinationPage),
+            PdfLinkKind.Dangerous => Messages.BlockedLink2,
             _ => null
         };
         _viewer.RaiseLinkHovered( new LinkHoveredEventArgs(displayText));

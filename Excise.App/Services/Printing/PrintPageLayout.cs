@@ -123,11 +123,11 @@ internal static class PrintPageLayout
         double zoom = 1)
     {
         if (!IsPositive(pageWidthPt) || !IsPositive(pageHeightPt))
-            throw new ArgumentOutOfRangeException(nameof(pageWidthPt), "The page has no printable size.");
+            throw new ArgumentOutOfRangeException(nameof(pageWidthPt), Strings.ThePageHasNoPrintableSize);
         if (!IsPositive(device.PaperWidth) || !IsPositive(device.PaperHeight) ||
             !IsPositive(device.PrintableWidth) || !IsPositive(device.PrintableHeight) ||
             !IsPositive(device.DpiX) || !IsPositive(device.DpiY))
-            throw new ArgumentOutOfRangeException(nameof(device), "The printer reported no printable area.");
+            throw new ArgumentOutOfRangeException(nameof(device), Strings.ThePrinterReportedNoPrintableArea);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxDeviceDpi);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPagePixels);
 

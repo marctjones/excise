@@ -1,10 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
         x:Class="Excise.App.Views.ApplyRedactionsDialog"
         x:DataType="vm:ApplyRedactionsDialogViewModel"
-        Title="Apply Redactions"
+        Title="{x:Static l:Strings.ApplyRedactions}"
         Width="500" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
@@ -21,7 +22,7 @@
                      Classes="dialog-title"/>
 
           <TextBlock Classes="help"
-                     Text="Your original file is not changed. The marked text is also removed where the file repeats it, such as its properties, outline and links."/>
+                     Text="{x:Static l:Strings.YourOriginalFileIsNotChanged}"/>
         </StackPanel>
 
         <!-- #2492: the common choices up front; the rest folded away, their header counting
@@ -29,62 +30,62 @@
         <StackPanel Spacing="4" IsVisible="{Binding HasAreas}">
           <TextBlock Text="{Binding MatchingLabel}" Classes="field-label"/>
           <CheckBox x:Name="ApplyRedactionsWholeWordCheckBox"
-                    AutomationProperties.Name="Whole Words Only"
-                    Content="Whole words only"
+                    AutomationProperties.Name="{x:Static l:Strings.WholeWordsOnly}"
+                    Content="{x:Static l:Strings.WholeWordsOnly2}"
                     IsChecked="{Binding WholeWord}"
-                    ToolTip.Tip="Off: 'Lee' also removes part of 'Sleeman'. On: the text must stand alone."
-                    AutomationProperties.HelpText="The text must stand alone: 'Lee' does not remove part of 'Sleeman'."/>
+                    ToolTip.Tip="{x:Static l:Strings.OffLeeAlsoRemovesPartOf}"
+                    AutomationProperties.HelpText="{x:Static l:Strings.TheTextMustStandAloneLee}"/>
           <CheckBox x:Name="ApplyRedactionsIgnoreAccentsCheckBox"
-                    AutomationProperties.Name="Ignore Accents"
-                    Content="Ignore accents"
+                    AutomationProperties.Name="{x:Static l:Strings.IgnoreAccents2}"
+                    Content="{x:Static l:Strings.IgnoreAccents}"
                     IsChecked="{Binding IgnoreAccents}"
-                    ToolTip.Tip="'cafe' also removes café and CAFÉ, and the reverse."
-                    AutomationProperties.HelpText="'cafe' also removes café, and the reverse."/>
+                    ToolTip.Tip="{x:Static l:Strings.CafeAlsoRemovesCafAndCAF}"
+                    AutomationProperties.HelpText="{x:Static l:Strings.CafeAlsoRemovesCafAndThe}"/>
           <Expander x:Name="ApplyRedactionsMoreMatchingExpander"
                     HorizontalAlignment="Stretch"
                     Header="{Binding MoreMatchingHeader}"
-                    AutomationProperties.Name="More ways to match">
+                    AutomationProperties.Name="{x:Static l:Strings.MoreWaysToMatch}">
             <StackPanel>
               <CheckBox x:Name="ApplyRedactionsHyphenAsSpaceCheckBox"
-                        AutomationProperties.Name="Hyphens Match Spaces"
-                        Content="Hyphens match spaces"
+                        AutomationProperties.Name="{x:Static l:Strings.HyphensMatchSpaces2}"
+                        Content="{x:Static l:Strings.HyphensMatchSpaces}"
                         IsChecked="{Binding MatchHyphenAsSpace}"
-                        ToolTip.Tip="'open source' also removes open-source and open–source, and the reverse."
-                        AutomationProperties.HelpText="'open source' also removes open-source, and the reverse."/>
+                        ToolTip.Tip="{x:Static l:Strings.OpenSourceAlsoRemovesOpenSource}"
+                        AutomationProperties.HelpText="{x:Static l:Strings.OpenSourceAlsoRemovesOpenSourceAndThe}"/>
               <CheckBox x:Name="ApplyRedactionsClosedCompoundsCheckBox"
-                        AutomationProperties.Name="Match Without Spaces"
-                        Content="Match without spaces"
+                        AutomationProperties.Name="{x:Static l:Strings.MatchWithoutSpaces2}"
+                        Content="{x:Static l:Strings.MatchWithoutSpaces}"
                         IsChecked="{Binding MatchClosedCompounds}"
-                        ToolTip.Tip="'open source' also removes opensource. Can match across words, as 'pen nest' in 'pennest'."
-                        AutomationProperties.HelpText="'open source' also removes opensource. Can match across words."/>
+                        ToolTip.Tip="{x:Static l:Strings.OpenSourceAlsoRemovesOpensourceCan}"
+                        AutomationProperties.HelpText="{x:Static l:Strings.OpenSourceAlsoRemovesOpensourceCanMatchAcross}"/>
               <CheckBox x:Name="ApplyRedactionsWordFormsCheckBox"
-                        AutomationProperties.Name="Also Match Word Forms"
-                        Content="Also match word forms"
+                        AutomationProperties.Name="{x:Static l:Strings.AlsoMatchWordForms2}"
+                        Content="{x:Static l:Strings.AlsoMatchWordForms}"
                         IsChecked="{Binding MatchWordForms}"
-                        ToolTip.Tip="'burn' also removes burnt and burning. English only, and it can over-match ('numb' removes 'number')."
-                        AutomationProperties.HelpText="A one-word English term also removes its other forms. Can over-match."/>
+                        ToolTip.Tip="{x:Static l:Strings.BurnAlsoRemovesBurntAndBurning}"
+                        AutomationProperties.HelpText="{x:Static l:Strings.AOneWordEnglishTermAlso}"/>
             </StackPanel>
           </Expander>
         </StackPanel>
 
         <CheckBox x:Name="ApplyRedactionsKeepAttachmentsCheckBox"
-                  AutomationProperties.Name="Keep Attachments In The Redacted Copy"
-                  Content="Keep attachments in the redacted copy"
+                  AutomationProperties.Name="{x:Static l:Strings.KeepAttachmentsInTheRedactedCopy}"
+                  Content="{x:Static l:Strings.KeepAttachmentsInTheRedactedCopy2}"
                   IsChecked="{Binding KeepAttachments}"
-                  ToolTip.Tip="Off: the copy has no attached files. On: text and PDF attachments are redacted too, and any other attachment is reported as not checked."
-                  AutomationProperties.HelpText="Off: the copy has no attached files. On: text and PDF attachments are redacted too; others are reported as not checked."/>
+                  ToolTip.Tip="{x:Static l:Strings.OffTheCopyHasNoAttached}"
+                  AutomationProperties.HelpText="{x:Static l:Strings.OffTheCopyHasNoAttachedFilesOn}"/>
       </StackPanel>
 
       <Border Grid.Row="1" Classes="dialog-footer">
           <ctl:DialogButtonPanel>
-              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="ApplyRedactionsCancelButton" Content="Cancel"
+              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="ApplyRedactionsCancelButton" Content="{x:Static l:Strings.Cancel}"
                       Classes="dialog-button"
                       IsCancel="True" Command="{Binding CancelCommand}"
-                      AutomationProperties.Name="Cancel Apply Redactions"/>
-              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="ApplyRedactionsContinueButton" Content="Choose Location..."
+                      AutomationProperties.Name="{x:Static l:Strings.CancelApplyRedactions}"/>
+              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="ApplyRedactionsContinueButton" Content="{x:Static l:Strings.ChooseLocation}"
                       Classes="dialog-button accent"
                       IsDefault="True" Command="{Binding ConfirmCommand}"
-                      AutomationProperties.Name="Choose where to save the redacted copy"/>
+                      AutomationProperties.Name="{x:Static l:Strings.ChooseWhereToSaveTheRedacted}"/>
           </ctl:DialogButtonPanel>
       </Border>
     </Grid>

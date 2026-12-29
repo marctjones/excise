@@ -46,20 +46,18 @@ internal sealed class LinuxCupsDocumentPrinter : IDocumentPrinter
     internal const string LpCommand = "lp";
     internal const string LpstatCommand = "lpstat";
 
-    internal const string ToolsMissingMessage =
-        "Printing on Linux needs the CUPS command-line tools, and 'lpstat' could not be run. " +
-        "Install the CUPS client package (for example 'sudo apt install cups-client') and try again.";
+    internal static string ToolsMissingMessage =>
+        Strings.PrintingOnLinuxNeedsTheCUPS;
 
-    internal const string SchedulerUnreachableMessage =
-        "The CUPS printing service did not answer. Start it (for example 'sudo systemctl start cups') and try again.";
+    internal static string SchedulerUnreachableMessage =>
+        Strings.TheCUPSPrintingServiceDidNot;
 
-    internal const string NoQueuesMessage =
-        "No printers are set up on this computer. Add one in your desktop's printer settings, " +
-        "or with 'lpadmin', and try again.";
+    internal static string NoQueuesMessage =>
+        Strings.NoPrintersAreSetUpOn;
 
-    internal const string NoPagesMessage = "The chosen page range contains no pages of this document.";
+    internal static string NoPagesMessage => Strings.TheChosenPageRangeContainsNo;
 
-    internal const string DialogFailedMessage = "The printer chooser could not be shown.";
+    internal static string DialogFailedMessage => Strings.ThePrinterChooserCouldNotBe;
 
     /// <summary>
     /// How long a CUPS tool gets. <c>lpstat</c> blocks on an unreachable
@@ -187,7 +185,7 @@ internal sealed class LinuxCupsDocumentPrinter : IDocumentPrinter
                 _logger.LogError("lp did not run: {Failure}", submitted.Failure);
                 return DocumentPrintResult.Fail(
                     submitted.Failure != null && submitted.Failure.Contains("did not finish", StringComparison.Ordinal)
-                        ? $"The print job was not accepted: {submitted.Failure}"
+                        ? UiText.Format(Strings.ThePrintJobWasNotAccepted, submitted.Failure)
                         : ToolsMissingMessage);
             }
             if (submitted.ExitCode != 0)
@@ -200,8 +198,8 @@ internal sealed class LinuxCupsDocumentPrinter : IDocumentPrinter
                 // not say. Measured in the container gate (#1710).
                 return DocumentPrintResult.Fail(
                     detail.Length > 0
-                        ? $"The printer '{ticket.QueueName}' did not accept the job: {detail}"
-                        : $"The printer '{ticket.QueueName}' did not accept the job (lp exited with code {submitted.ExitCode}).");
+                        ? UiText.Format(Strings.ThePrinterDidNotAcceptThe, ticket.QueueName, detail)
+                        : UiText.Format(Strings.ThePrinterDidNotAcceptTheJobLp, ticket.QueueName, submitted.ExitCode));
             }
 
             var jobId = CupsPrintQueues.ParseRequestId(submitted.StandardOutput);
@@ -217,7 +215,7 @@ internal sealed class LinuxCupsDocumentPrinter : IDocumentPrinter
         catch (Exception ex)
         {
             _logger.LogError(ex, "Linux print failed");
-            return DocumentPrintResult.Fail($"Printing failed: {ex.Message}");
+            return DocumentPrintResult.Fail(UiText.Format(Strings.PrintingFailed, ex.Message));
         }
 #pragma warning restore CA1031
     }

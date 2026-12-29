@@ -33,7 +33,7 @@ internal sealed class SigningCertificate : IDisposable
     {
         var all = X509CertificateLoader.LoadPkcs12CollectionFromFile(path, password);
         var own = all.FirstOrDefault(c => c.HasPrivateKey) ?? all.FirstOrDefault()
-            ?? throw new InvalidOperationException("The file holds no certificate.");
+            ?? throw new InvalidOperationException(Messages.TheFileHoldsNoCertificate);
         return new SigningCertificate(own, all.Where(c => !ReferenceEquals(c, own)).ToList());
     }
 
@@ -80,17 +80,17 @@ internal sealed class SigningCertificate : IDisposable
     internal static string? Problem(X509Certificate2 certificate, DateTimeOffset now)
     {
         if (!certificate.HasPrivateKey)
-            return "It has no private key.";
+            return Messages.ItHasNoPrivateKey;
         if (certificate.PublicKey.Oid.Value is not (Rsa or EllipticCurve))
-            return "Its kind of key cannot sign a PDF.";
+            return Messages.ItsKindOfKeyCannotSign;
         if (now.UtcDateTime > certificate.NotAfter.ToUniversalTime())
-            return $"It expired on {certificate.NotAfter:d}.";
+            return MessageText.Format(Messages.ItExpiredOn, certificate.NotAfter);
         if (now.UtcDateTime < certificate.NotBefore.ToUniversalTime())
-            return $"It is not valid before {certificate.NotBefore:d}.";
+            return MessageText.Format(Messages.ItIsNotValidBefore, certificate.NotBefore);
         // RFC 5280 §4.2.1.3: without the extension every use is allowed.
         var usage = certificate.Extensions.OfType<X509KeyUsageExtension>().FirstOrDefault();
         return usage != null && (usage.KeyUsages & (X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.NonRepudiation)) == 0
-            ? "It is not meant for signing."
+            ? Messages.ItIsNotMeantForSigning
             : null;
     }
 

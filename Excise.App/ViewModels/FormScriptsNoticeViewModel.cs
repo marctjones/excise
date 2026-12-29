@@ -26,7 +26,7 @@ internal sealed class FormScriptsNoticeViewModel : ViewModelBase
         _formFields = formFields;
     }
 
-    public string Title => "This form uses scripts excise doesn't run.";
+    public string Title => Strings.ThisFormUsesScriptsExciseDoesnt;
 
     /// <summary>Whether the banner is showing; its close button writes false back.</summary>
     public bool IsOpen

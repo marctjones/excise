@@ -46,10 +46,10 @@ internal sealed class MovePagesDialogViewModel : ReactiveObject
     }
 
     public string Heading => _pageIndices.Count == 1
-        ? $"Move page {_pageIndices[0] + 1} to:"
-        : $"Move {_pageIndices.Count} pages to:";
+        ? UiText.Format(Strings.MovePageTo, _pageIndices[0] + 1)
+        : UiText.Plural(nameof(Strings.MovePagesTo_Other), _pageIndices.Count);
 
-    public string PageCountLabel => $"of {_totalPages}";
+    public string PageCountLabel => UiText.Format(Strings.Of2, _totalPages);
 
     public MovePagesPosition Position
     {
@@ -155,9 +155,9 @@ internal sealed class MovePagesDialogViewModel : ReactiveObject
     private void Validate()
     {
         if (InsertAt is not { } gap)
-            Problem = string.IsNullOrWhiteSpace(PageNumberText) ? null : $"Enter a page from 1 to {_totalPages}.";
+            Problem = string.IsNullOrWhiteSpace(PageNumberText) ? null : UiText.Format(Strings.EnterAPageFrom1To, _totalPages);
         else if (IsAlreadyAt(gap))
-            Problem = _pageIndices.Count == 1 ? "The page is already there." : "The pages are already there.";
+            Problem = _pageIndices.Count == 1 ? Strings.ThePageIsAlreadyThere : Strings.ThePagesAreAlreadyThere;
         else
             Problem = null;
         this.RaisePropertyChanged(nameof(CanMove));

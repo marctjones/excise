@@ -455,7 +455,7 @@ internal sealed class PageContentWalk
     private void AddPicture(bool isOpaque, string auditName)
     {
         var path = PagePath.Quad(new PdfRectangle(0, 0, 1, 1), _walker.Ctm);
-        if (Paint(path, null, hides: isOpaque && IsPlain(_walker.FillAlpha), _walker.FillAlpha, "a picture", PicturesOutside,
+        if (Paint(path, null, hides: isOpaque && IsPlain(_walker.FillAlpha), _walker.FillAlpha, Messages.APicture, PicturesOutside,
                 isPicture: true, isPath: false, auditName: auditName))
             _pictures.Add(Intersect(path.Bounds, _visible));
     }
@@ -492,12 +492,12 @@ internal sealed class PageContentWalk
                 && alpha * _groupAlpha >= 0.99 && plain.IsDark(0.05);
             var isPlain = blackensAll || IsPlain(alpha);
             var hides = isPlain || IsAlmostPlain(alpha);
-            Paint(path, hides ? plain : null, hides, alpha, plain.IsNearlyWhite ? "a white shape"
-                : plain.Describe() == "black" ? "a black shape" : "a colored shape", DrawingsOutside, isColorExact: isPlain);
+            Paint(path, hides ? plain : null, hides, alpha, plain.IsNearlyWhite ? Messages.AWhiteShape
+                : plain.Describe() == "black" ? Messages.ABlackShape : Messages.AColoredShape, DrawingsOutside, isColorExact: isPlain);
         }
         else
         {
-            Paint(path, null, hides: false, alpha, "a shape", DrawingsOutside);
+            Paint(path, null, hides: false, alpha, Messages.AShape, DrawingsOutside);
         }
     }
 
@@ -508,7 +508,7 @@ internal sealed class PageContentWalk
         if (_formBox != null)
             area = Intersect(area, _formBox.Bounds);
         if (area.Right > area.Left && area.Top > area.Bottom)
-            Paint(PagePath.Rectangle(area), null, hides: false, _walker.FillAlpha, "a shape", DrawingsOutside, isPath: false);
+            Paint(PagePath.Rectangle(area), null, hides: false, _walker.FillAlpha, Messages.AShape, DrawingsOutside, isPath: false);
     }
 
     /// <summary>Drawn at full strength: nothing below it shows.</summary>

@@ -80,7 +80,7 @@ internal partial class MainWindowViewModel : IDocumentAttachmentsHost
     /// <inheritdoc cref="DocumentAttachmentsViewModel.StripAllAttachments"/>
     public void StripAllAttachments() => AttachmentsPane.StripAllAttachments();
 
-    internal const string AttachmentsNoticeTitleText = DocumentAttachmentsViewModel.AttachmentsNoticeTitleText;
+    internal static string AttachmentsNoticeTitleText => DocumentAttachmentsViewModel.AttachmentsNoticeTitleText;
 
     /// <inheritdoc cref="DocumentAttachmentsViewModel.AttachmentsNoticeTitle"/>
     public string AttachmentsNoticeTitle => AttachmentsPane.AttachmentsNoticeTitle;

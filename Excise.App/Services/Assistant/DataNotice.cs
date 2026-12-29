@@ -18,8 +18,8 @@ internal sealed record DataNotice(string Key, string Destination, string Where, 
     /// <summary>Anthropic's page about what the API keeps. The wording below follows it as of 28 December 2026.</summary>
     internal const string AnthropicRetentionPage = "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention";
 
-    private const string AnthropicAlways =
-        " Anything its safety checks flag can be kept for up to 2 years. It does not train models on it without your permission.";
+    private static string AnthropicAlways =>
+        " " + Strings.AnythingItsSafetyChecksFlagCan;
 
     /// <summary>The models Anthropic keeps everything for, for 30 days.</summary>
     private static readonly string[] KeptModels = ["claude-opus-5-6", "claude-fable-5", "claude-mythos-5"];
@@ -46,37 +46,33 @@ internal sealed record DataNotice(string Key, string Destination, string Where, 
 
     private static DataNotice ForClaude(string model) => new(
         $"Claude {model}",
-        $"{ClaudeModelName(model)}, run by Anthropic",
-        "Your questions and the text of the whole document go over the internet to Anthropic, which runs Claude. "
-            + "They are sent with your API key and use its credit.",
+        UiText.Format(Strings.RunByAnthropic, ClaudeModelName(model)),
+        Strings.YourQuestionsAndTheTextOf,
         KeepingByAnthropic(model),
         AnthropicRetentionPage);
 
     private static string KeepingByAnthropic(string model) =>
         IsOneOf(KeptModels, model)
-            ? "Anthropic says that it keeps questions, document text and answers for 30 days with this model, for safety checks." + AnthropicAlways
+            ? UiText.Format(Strings.AnthropicSaysThatItKeepsQuestions, AnthropicAlways)
         : IsOneOf(OtherModels, model)
-            ? "Anthropic says that it does not keep questions, document text or answers by default with this model." + AnthropicAlways
-        : "Anthropic keeps questions, document text and answers for 30 days with some models. Its page says whether this is one of them."
-            + AnthropicAlways;
+            ? UiText.Format(Strings.AnthropicSaysThatItDoesNot, AnthropicAlways)
+        : UiText.Format(Strings.AnthropicKeepsQuestionsDocumentTextAnd, AnthropicAlways);
 
     private static DataNotice ForServer(Uri address, string model)
     {
         var key = $"{address.AbsoluteUri} {model}";
         // Ollama passes the models it names this way on to its own servers.
         if (address.IsLoopback && model.EndsWith("cloud", StringComparison.OrdinalIgnoreCase))
-            return new(key, $"{model}, not on this computer",
-                "Your questions and the text of the whole document go to the model server on this computer. The model's name says "
-                    + "that it runs in the cloud, so the server passes them on over the internet.",
-                "Excise can't tell what is kept there. Ask whoever runs the model.", null);
+            return new(key, UiText.Format(Strings.NotOnThisComputer, model),
+                Strings.YourQuestionsAndTheTextOfTheWhole,
+                Strings.ExciseCantTellWhatIsKept, null);
         return address.IsLoopback
-            ? new(key, $"{model}, on this computer",
-                $"Your questions and the text of the whole document go to the model server on this computer ({address.Authority}). "
-                    + "Excise sends them nowhere else.",
-                "The server is a separate program, and may keep a log of its own.", null)
-            : new(key, $"{model}, at {address.Host}",
-                $"Your questions and the text of the whole document go over the network to {address.Authority}.",
-                "Excise can't tell what is kept there. Ask whoever runs the server.", null);
+            ? new(key, UiText.Format(Strings.OnThisComputer, model),
+                UiText.Format(Strings.YourQuestionsAndTheTextOfTheWholeDocumentGoTo, address.Authority),
+                Strings.TheServerIsASeparateProgram, null)
+            : new(key, UiText.Format(Strings.At, model, address.Host),
+                UiText.Format(Strings.YourQuestionsAndTheTextOfTheWholeDocumentGoOver, address.Authority),
+                Strings.ExciseCantTellWhatIsKeptThereAsk, null);
     }
 
     /// <summary>A model's own name, or one with a date after it: claude-opus-5 is not claude-opus-5-6.</summary>

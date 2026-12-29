@@ -62,7 +62,7 @@ internal sealed class HiddenFields(PdfDocument document, HiddenLayers layers)
 
         foreach (var (reason, (places, hidden, layer)) in byReason)
         {
-            var some = places.Count > 0 && places.Count < boxes.Count ? $" ({places.Count} of its {boxes.Count} boxes.)" : "";
+            var some = places.Count > 0 && places.Count < boxes.Count ? (" " + MessageText.Format(Messages.OfItsBoxes, places.Count, boxes.Count)) : "";
             yield return new(HiddenContentKind.HiddenField, Explain(reason, layer) + some)
             {
                 Name = field.FullName,
@@ -217,16 +217,16 @@ internal sealed class HiddenFields(PdfDocument document, HiddenLayers layers)
 
     private static string Explain(HiddenItemReason reason, HiddenLayer? layer) => reason switch
     {
-        HiddenItemReason.Hidden => "Hidden, on screen and on paper.",
-        HiddenItemReason.NotOnScreen => "Not shown on screen.",
-        HiddenItemReason.PrintOnly => "Not shown on screen, only on paper.",
-        HiddenItemReason.LayerOff => $"In a layer that is off: {layer?.Name}.",
-        HiddenItemReason.OutsidePage => "Outside the visible page.",
-        HiddenItemReason.NoBox => "Holds a value, and has no box on any page to show it.",
-        HiddenItemReason.XfaHidden => "Hidden by the form.",
-        HiddenItemReason.XfaInvisible => "Set to be invisible by the form, which leaves its space empty.",
-        HiddenItemReason.XfaInactive => "Turned off by the form.",
-        HiddenItemReason.XfaNeverPlaced => "The form puts it on no page.",
+        HiddenItemReason.Hidden => Messages.HiddenOnScreenAndOnPaper,
+        HiddenItemReason.NotOnScreen => Messages.NotShownOnScreen,
+        HiddenItemReason.PrintOnly => Messages.NotShownOnScreenOnlyOn,
+        HiddenItemReason.LayerOff => MessageText.Format(Messages.InALayerThatIsOff, layer?.Name),
+        HiddenItemReason.OutsidePage => Messages.OutsideTheVisiblePage,
+        HiddenItemReason.NoBox => Messages.HoldsAValueAndHasNo,
+        HiddenItemReason.XfaHidden => Messages.HiddenByTheForm,
+        HiddenItemReason.XfaInvisible => Messages.SetToBeInvisibleByThe,
+        HiddenItemReason.XfaInactive => Messages.TurnedOffByTheForm,
+        HiddenItemReason.XfaNeverPlaced => Messages.TheFormPutsItOnNo,
         _ => "",
     };
 }
@@ -236,25 +236,53 @@ internal static class AnnotationNames
 {
     public static string Of(PdfAnnotationSubtype subtype) => subtype switch
     {
-        PdfAnnotationSubtype.Text => "Note",
-        PdfAnnotationSubtype.FreeText => "Text box",
-        PdfAnnotationSubtype.Square => "Rectangle",
-        PdfAnnotationSubtype.Circle => "Ellipse",
-        PdfAnnotationSubtype.PolyLine => "Polyline",
-        PdfAnnotationSubtype.Squiggly => "Wavy underline",
-        PdfAnnotationSubtype.StrikeOut => "Strikethrough",
-        PdfAnnotationSubtype.Ink => "Freehand drawing",
-        PdfAnnotationSubtype.FileAttachment => "File attachment",
-        PdfAnnotationSubtype.Screen or PdfAnnotationSubtype.Movie => "Video",
-        PdfAnnotationSubtype.Widget => "Form field",
-        PdfAnnotationSubtype.Redact => "Redaction mark",
-        PdfAnnotationSubtype.Unknown => "Annotation",
+        PdfAnnotationSubtype.Text => Messages.Kind_Note,
+        PdfAnnotationSubtype.FreeText => Messages.Kind_TextBox,
+        PdfAnnotationSubtype.Square => Messages.Kind_Rectangle,
+        PdfAnnotationSubtype.Circle => Messages.Kind_Ellipse,
+        PdfAnnotationSubtype.PolyLine => Messages.Kind_Polyline,
+        PdfAnnotationSubtype.Squiggly => Messages.Kind_WavyUnderline,
+        PdfAnnotationSubtype.StrikeOut => Messages.Kind_Strikethrough,
+        PdfAnnotationSubtype.Ink => Messages.Kind_FreehandDrawing,
+        PdfAnnotationSubtype.FileAttachment => Messages.Kind_FileAttachment,
+        PdfAnnotationSubtype.Widget => Messages.Kind_FormField,
+        PdfAnnotationSubtype.Redact => Messages.Kind_RedactionMark,
+        PdfAnnotationSubtype.Line => Messages.Kind_Line,
+        PdfAnnotationSubtype.Polygon => Messages.Kind_Polygon,
+        PdfAnnotationSubtype.Highlight => Messages.Kind_Highlight,
+        PdfAnnotationSubtype.Underline => Messages.Kind_Underline,
+        PdfAnnotationSubtype.Stamp => Messages.Kind_Stamp,
+        PdfAnnotationSubtype.Link => Messages.Kind_Link,
+        PdfAnnotationSubtype.Sound => Messages.Kind_Sound,
+        PdfAnnotationSubtype.Watermark => Messages.Kind_Watermark,
+        PdfAnnotationSubtype.Screen or PdfAnnotationSubtype.Movie => Messages.Kind_Video,
+        PdfAnnotationSubtype.Unknown => Messages.Kind_Annotation,
         _ => subtype.ToString(),
     };
 
-    public static string WithArticle(PdfAnnotationSubtype subtype)
+    /// <summary>The name inside a sentence, such as "an ellipse".</summary>
+    public static string WithArticle(PdfAnnotationSubtype subtype) => subtype switch
     {
-        var name = Of(subtype).ToLowerInvariant();
-        return (name[0] is 'a' or 'e' or 'i' or 'o' or 'u' ? "an " : "a ") + name;
-    }
+        PdfAnnotationSubtype.Text => Messages.KindWithArticle_Note,
+        PdfAnnotationSubtype.FreeText => Messages.KindWithArticle_TextBox,
+        PdfAnnotationSubtype.Square => Messages.KindWithArticle_Rectangle,
+        PdfAnnotationSubtype.Circle => Messages.KindWithArticle_Ellipse,
+        PdfAnnotationSubtype.PolyLine => Messages.KindWithArticle_Polyline,
+        PdfAnnotationSubtype.Squiggly => Messages.KindWithArticle_WavyUnderline,
+        PdfAnnotationSubtype.StrikeOut => Messages.KindWithArticle_Strikethrough,
+        PdfAnnotationSubtype.Ink => Messages.KindWithArticle_FreehandDrawing,
+        PdfAnnotationSubtype.FileAttachment => Messages.KindWithArticle_FileAttachment,
+        PdfAnnotationSubtype.Widget => Messages.KindWithArticle_FormField,
+        PdfAnnotationSubtype.Redact => Messages.KindWithArticle_RedactionMark,
+        PdfAnnotationSubtype.Line => Messages.KindWithArticle_Line,
+        PdfAnnotationSubtype.Polygon => Messages.KindWithArticle_Polygon,
+        PdfAnnotationSubtype.Highlight => Messages.KindWithArticle_Highlight,
+        PdfAnnotationSubtype.Underline => Messages.KindWithArticle_Underline,
+        PdfAnnotationSubtype.Stamp => Messages.KindWithArticle_Stamp,
+        PdfAnnotationSubtype.Link => Messages.KindWithArticle_Link,
+        PdfAnnotationSubtype.Sound => Messages.KindWithArticle_Sound,
+        PdfAnnotationSubtype.Watermark => Messages.KindWithArticle_Watermark,
+        PdfAnnotationSubtype.Screen or PdfAnnotationSubtype.Movie => Messages.KindWithArticle_Video,
+        _ => Messages.KindWithArticle_Annotation,
+    };
 }

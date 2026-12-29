@@ -182,16 +182,16 @@ internal sealed class SessionActions : ViewModelBase
             var documents = OpenDocuments;
             if (documents.Count == 0)
             {
-                items.Add(new MenuEntry("No open documents") { IsEnabled = false });
+                items.Add(new MenuEntry(Strings.NoOpenDocuments) { IsEnabled = false });
                 return items;
             }
 
-            items.Add(new MenuEntry("Move Tab to New Window")
+            items.Add(new MenuEntry(Strings.MoveTabToNewWindow)
             {
                 Command = MoveToNewWindowCommand,
                 IsEnabled = SessionHost?.CanMoveToNewWindow == true,
             });
-            items.Add(new MenuEntry("Merge All Windows")
+            items.Add(new MenuEntry(Strings.MergeAllWindows)
             {
                 Command = MergeAllWindowsCommand,
                 IsEnabled = SessionHost?.CanMergeAllWindows == true,
@@ -221,7 +221,7 @@ internal sealed class SessionActions : ViewModelBase
 
     /// <summary>What a screen reader says for a Window menu entry.</summary>
     internal static string OpenDocumentAccessibleName(OpenDocumentEntry document) =>
-        document.HasUnsavedChanges ? $"{document.Title}, unsaved changes" : document.Title;
+        document.HasUnsavedChanges ? UiText.Format(Strings.UnsavedChanges3, document.Title) : document.Title;
 
     /// <summary>
     /// The workspace's list of documents, or a name or unsaved state in it,

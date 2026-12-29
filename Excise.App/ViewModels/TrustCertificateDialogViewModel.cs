@@ -37,11 +37,11 @@ internal sealed class TrustCertificateDialogViewModel : ReactiveObject
 
     public string Fingerprint { get; }
 
-    public string Heading => $"Trust {Name}?";
+    public string Heading => UiText.Format(Strings.Trust3, Name);
 
     public string Explanation => IsIssuer
-        ? $"Anyone can make a certificate with this name on it. Ask the people who run {Name} for its SHA-256 fingerprint, by phone or in person, and compare it with this one. Excise will then recognise every certificate it issued."
-        : $"Anyone can make a certificate with this name on it. Ask {Name} for the SHA-256 fingerprint of their certificate, by phone or in person, and compare it with this one. Don't use a phone number or address from the PDF itself.";
+        ? UiText.Format(Strings.AnyoneCanMakeACertificateWith, Name)
+        : UiText.Format(Strings.AnyoneCanMakeACertificateWithThisName, Name);
 
     private bool _hasCompared;
 

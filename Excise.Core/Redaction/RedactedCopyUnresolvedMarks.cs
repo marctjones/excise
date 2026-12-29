@@ -45,8 +45,7 @@ internal static class RedactedCopyUnresolvedMarks
         {
             work.AddFailure(
                 RedactedCopySafetyFailureStage.UnresolvedRedactAnnotationInspection,
-                "Incoming /Redact annotations could not be inspected, so whether this " +
-                "document carries unresolved redaction marks is unknown.");
+                Messages.IncomingRedactAnnotationsCouldNotBe);
             return 0;
         }
     }

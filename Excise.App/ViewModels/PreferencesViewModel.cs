@@ -169,9 +169,9 @@ internal class PreferencesViewModel : ViewModelBase
 
     internal static string DescribePreset(PerformancePreset preset) => preset switch
     {
-        PerformancePreset.Lean => "Uses the least memory and CPU. On large documents, pages you go back to and thumbnails take a moment to reappear.",
-        PerformancePreset.Responsive => "Pages and thumbnails you go back to reappear at once, and thumbnails are prepared in the background. Uses more memory and CPU.",
-        _ => "Quick page turns with moderate memory use. Recommended for most people.",
+        PerformancePreset.Lean => Strings.UsesTheLeastMemoryAndCPU,
+        PerformancePreset.Responsive => Strings.PagesAndThumbnailsYouGoBack,
+        _ => Strings.QuickPageTurnsWithModerateMemory,
     };
 
     /// <summary>The performance values to apply: the chosen preset's, or the loaded hand-set ones while it is unchanged.</summary>

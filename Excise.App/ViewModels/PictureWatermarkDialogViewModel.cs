@@ -38,11 +38,11 @@ internal sealed class PictureWatermarkDialogViewModel : ReactiveObject
 
     public bool HasSelectedPages => _selected.Count > 1;
 
-    public string AllPagesLabel => $"All {_totalPages} pages";
+    public string AllPagesLabel => UiText.Format(Strings.AllPages2, _totalPages);
 
-    public string SelectedPagesLabel => $"The {_selected.Count} selected pages";
+    public string SelectedPagesLabel => UiText.Format(Strings.TheSelectedPages, _selected.Count);
 
-    public string ThisPageLabel => $"Page {_pageNumber}";
+    public string ThisPageLabel => UiText.Format(Strings.Page2, _pageNumber);
 
     public bool OnAllPages { get; set; } = true;
 

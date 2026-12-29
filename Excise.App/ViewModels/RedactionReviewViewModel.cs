@@ -175,21 +175,21 @@ internal sealed class RedactionReviewViewModel : ViewModelBase
 
     /// <summary>What was looked for, so nobody takes it for every spelling of a name.</summary>
     public string SearchedText => _term is { } term
-        ? $"Only “{term.Text}” was searched{(term.RulesText.Length > 0 ? $" ({term.RulesText})" : "")}."
+        ? term.RulesText.Length > 0 ? UiText.Format(Strings.OnlyWasSearched, term.Text, term.RulesText) : UiText.Format(Strings.OnlyWasSearched2, term.Text)
         : string.Empty;
 
     public int TickedCount => Matches.Count(m => m.IsTicked);
 
-    public string CountText => IsFinding ? string.Empty : $"({TickedCount} of {Matches.Count})";
+    public string CountText => IsFinding ? string.Empty : UiText.Format(Strings.Of3, TickedCount, Matches.Count);
 
     public bool CanMark => IsListed && TickedCount > 0;
 
-    public string MarkText => CanMark ? $"Mark {TickedCount}" : "Mark";
+    public string MarkText => CanMark ? UiText.Format(Strings.Mark, TickedCount) : Strings.Mark2;
 
     /// <summary>What a screen reader says for the button.</summary>
-    public string MarkName => CanMark ? $"Mark {TickedCount} for redaction" : "Mark for redaction";
+    public string MarkName => CanMark ? UiText.Format(Strings.MarkForRedaction2, TickedCount) : Strings.MarkForRedaction3;
 
-    public string TickAllText => TickedCount == Matches.Count ? "Untick All" : "Tick All";
+    public string TickAllText => TickedCount == Matches.Count ? Strings.UntickAll : Strings.TickAll;
 
     /// <summary>The searched text can be reviewed.</summary>
     public bool CanStart => _host.ReviewedDocument != null && Term() != null;
@@ -197,13 +197,13 @@ internal sealed class RedactionReviewViewModel : ViewModelBase
     /// <summary>Why it cannot; null when it can.</summary>
     public string? StartDisabledReason => CanStart ? null
         : _search.SearchUseRegex
-            ? "A regular expression cannot be redacted. Turn it off in the search options to mark the matches."
-            : "Search for the text first.";
+            ? Strings.ARegularExpressionCannotBeRedacted
+            : Strings.SearchForTheTextFirst;
 
     /// <summary>The panel button's tooltip: the command's name, and why it cannot run.</summary>
     public string StartToolTip => StartDisabledReason is { } why
-        ? $"Mark All for Redaction: {why}"
-        : "Mark All for Redaction";
+        ? UiText.Format(Strings.MarkAllForRedaction2, why)
+        : Strings.MarkAllForRedaction3;
 
     /// <summary>The document was opened or closed.</summary>
     internal void RaiseCanStart()
@@ -246,7 +246,7 @@ internal sealed class RedactionReviewViewModel : ViewModelBase
         _search.IsSearchVisible = true;
         _term = term;
         this.RaisePropertyChanged(nameof(SearchedText));
-        ProgressText = "Finding matches…";
+        ProgressText = Strings.FindingMatches2;
         IsOpen = true;
         IsFinding = true;
         RaiseTicked();
@@ -280,7 +280,7 @@ internal sealed class RedactionReviewViewModel : ViewModelBase
             _logger.LogError(ex, "Finding matches to redact failed");
             if (!ReferenceEquals(_finding, finding)) return;
             Close();
-            _toasts.ShowError("Could not list the matches", ex.Message);
+            _toasts.ShowError(Strings.CouldNotListTheMatches, ex.Message);
         }
 #pragma warning restore CA1031
         finally
@@ -294,7 +294,7 @@ internal sealed class RedactionReviewViewModel : ViewModelBase
         _uiThread.PostBackground(() =>
         {
             if (ReferenceEquals(_finding, finding))
-                ProgressText = $"Finding matches… page {Math.Min(done + 1, total)} of {total}";
+                ProgressText = UiText.Format(Strings.FindingMatchesPageOf, Math.Min(done + 1, total), total);
         });
 
     private void Show(RedactionReview review, SearchTerm term)
@@ -315,25 +315,23 @@ internal sealed class RedactionReviewViewModel : ViewModelBase
         CarrierMentions mentions, SearchTerm term, RedactionOptions options, bool canMark)
     {
         var places = new List<string>();
-        Add(mentions.Bookmarks, "bookmark", "bookmarks");
-        Add(mentions.Comments, "comment", "comments");
-        Add(mentions.Properties, "document property", "document properties");
+        if (mentions.Bookmarks > 0)
+            places.Add(UiText.Plural(nameof(Strings.Bookmarks2_Other), mentions.Bookmarks));
+        if (mentions.Comments > 0)
+            places.Add(UiText.Plural(nameof(Strings.Comments4_Other), mentions.Comments));
+        if (mentions.Properties > 0)
+            places.Add(UiText.Plural(nameof(Strings.DocumentProperties3_Other), mentions.Properties));
         if (places.Count == 0) return string.Empty;
 
-        var list = places.Count == 1 ? places[0] : $"{string.Join(", ", places.SkipLast(1))} and {places[^1]}";
-        if (!canMark) return $"Found only in {list}, which cannot be marked here.";
+        var list = UiText.List(places);
+        if (!canMark) return UiText.Format(Strings.FoundOnlyInWhichCannotBe, list);
         var mode = options.CarrierPolicy.ModeFor(RedactionCarriers.Outlines);
-        if (mode == CarrierScrubMode.ReportOnly) return $"Also in {list}. These may stay in the file.";
+        if (mode == CarrierScrubMode.ReportOnly) return UiText.Format(Strings.AlsoInTheseMayStayIn, list);
         // The scrub leaves a term this short alone unless the profile drops whole values.
         var isCut = mode == CarrierScrubMode.RemoveWhole || term.Text.Length >= RedactionCarrierAudit.ScrubFloor;
         return isCut
-            ? $"Also in {list}. These are cut when you apply, also for matches you leave."
-            : $"Also in {list}. The text is too short to be cut there, so it may stay.";
-
-        void Add(int count, string one, string many)
-        {
-            if (count > 0) places.Add($"{count} {(count == 1 ? one : many)}");
-        }
+            ? UiText.Format(Strings.AlsoInTheseAreCutWhen, list)
+            : UiText.Format(Strings.AlsoInTheTextIsToo, list);
     }
 
     /// <summary>Stop finding, drop the list and show the search results again.</summary>
@@ -385,7 +383,7 @@ internal sealed class RedactionReviewViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Marking a search result failed");
-            _toasts.ShowError("Could not mark this result", ex.Message);
+            _toasts.ShowError(Strings.CouldNotMarkThisResult, ex.Message);
             return;
         }
 #pragma warning restore CA1031
@@ -394,7 +392,7 @@ internal sealed class RedactionReviewViewModel : ViewModelBase
         var under = found.Where(m => IsUnder(result, m)).ToList();
         if (under.Count == 0)
         {
-            _host.OperationStatus = "This result cannot be marked by itself. Try Mark All for Redaction.";
+            _host.OperationStatus = Strings.ThisResultCannotBeMarkedBy;
             return;
         }
         Mark(term, [under[Math.Min(twin, under.Count - 1)]]);
@@ -415,9 +413,9 @@ internal sealed class RedactionReviewViewModel : ViewModelBase
         var added = _marks.MarkMatches(term, matches);
         _host.OperationStatus = added switch
         {
-            0 => "Already marked. Nothing is removed until you apply.",
-            1 => "1 area marked. Nothing is removed until you apply.",
-            _ => $"{added} areas marked. Nothing is removed until you apply.",
+            0 => Strings.AlreadyMarkedNothingIsRemovedUntil,
+            1 => Strings.N1AreaMarkedNothingIsRemoved,
+            _ => UiText.Format(Strings.AreasMarkedNothingIsRemovedUntil, added),
         };
     }
 

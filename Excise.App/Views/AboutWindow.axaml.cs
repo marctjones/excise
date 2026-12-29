@@ -35,7 +35,7 @@ internal partial class AboutWindow : Window
 
         if ((sender as ListBox)?.SelectedItem is not ThirdPartyPackage pkg)
         {
-            detail.Children.Add(LicensePage.Help("Select a component…"));
+            detail.Children.Add(LicensePage.Help(Strings.SelectAComponent));
             return;
         }
 

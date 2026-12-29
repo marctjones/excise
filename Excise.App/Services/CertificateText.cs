@@ -13,7 +13,7 @@ internal static class CertificateText
     private static readonly TimeSpan Soon = TimeSpan.FromDays(30);
 
     internal static string NameOf(X509Certificate2 certificate) =>
-        SignerName.Of(new Org.BouncyCastle.X509.X509CertificateParser().ReadCertificate(certificate.RawData)) ?? "No name";
+        SignerName.Of(new Org.BouncyCastle.X509.X509CertificateParser().ReadCertificate(certificate.RawData)) ?? Strings.NoName;
 
     internal static bool IsSelfIssued(X509Certificate2 certificate) =>
         certificate.SubjectName.RawData.AsSpan().SequenceEqual(certificate.IssuerName.RawData);
@@ -21,13 +21,13 @@ internal static class CertificateText
     /// <summary>"Issued by Example CA, expires 1/2/2027".</summary>
     internal static string Detail(X509Certificate2 certificate, DateTimeOffset now)
     {
-        var by = IsSelfIssued(certificate) ? "Self-signed" : $"Issued by {IssuerOf(certificate)}";
+        var by = IsSelfIssued(certificate) ? Strings.SelfSigned : UiText.Format(Strings.IssuedBy, IssuerOf(certificate));
         return $"{by}, {Expiry(certificate, now)}";
     }
 
     internal static string IssuerOf(X509Certificate2 certificate) =>
         certificate.GetNameInfo(X509NameType.SimpleName, forIssuer: true) is { } issuer && !string.IsNullOrWhiteSpace(issuer)
-            ? Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(issuer) : "an issuer without a name";
+            ? Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(issuer) : Strings.AnIssuerWithoutAName;
 
     internal static bool IsExpiringOrExpired(X509Certificate2 certificate, DateTimeOffset now) =>
         certificate.NotAfter.ToUniversalTime() - now.UtcDateTime < Soon;
@@ -36,9 +36,9 @@ internal static class CertificateText
     {
         var left = certificate.NotAfter.ToUniversalTime() - now.UtcDateTime;
         var days = (int)Math.Ceiling(left.TotalDays);
-        return left < TimeSpan.Zero ? string.Create(CultureInfo.CurrentCulture, $"expired {certificate.NotAfter:d}")
-            : left >= Soon ? string.Create(CultureInfo.CurrentCulture, $"expires {certificate.NotAfter:d}")
-            : string.Create(CultureInfo.CurrentCulture, $"expires {certificate.NotAfter:d}, in {days} {(days == 1 ? "day" : "days")}");
+        return left < TimeSpan.Zero ? UiText.Format(Strings.Expired2, certificate.NotAfter)
+            : left >= Soon ? UiText.Format(Strings.Expires, certificate.NotAfter)
+            : UiText.Plural(nameof(Strings.ExpiresInDays_Other), days, certificate.NotAfter);
     }
 
     /// <summary>Whether it may issue certificates for others.</summary>

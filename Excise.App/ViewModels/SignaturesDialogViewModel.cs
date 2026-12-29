@@ -60,7 +60,13 @@ internal sealed class SavedSignatureItem : ReactiveObject
         }
     }
 
-    public string KindText => (IsInitials ? "Initials" : "Signature") + (IsUsual ? ", the usual one" : "");
+    public string KindText => (IsInitials, IsUsual) switch
+    {
+        (true, true) => Strings.InitialsTheUsualOne,
+        (true, false) => Strings.Initials,
+        (false, true) => Strings.SignatureTheUsualOne,
+        _ => Strings.Signature,
+    };
 
     private bool _isConfirmingDelete;
 
@@ -161,7 +167,7 @@ internal sealed class SignaturesDialogViewModel : ReactiveObject
 
     private bool Report(bool saved)
     {
-        Problem = saved ? null : "The change could not be saved. Check that your disk is not full.";
+        Problem = saved ? null : Strings.TheChangeCouldNotBeSaved;
         this.RaisePropertyChanged(nameof(Problem));
         return saved;
     }

@@ -51,10 +51,10 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         ClickedCommand = ViewerEventCommand.Create<StickyNoteClickedEventArgs>(
             e => ReopenStickyNote(e.PageNumber, e.Rect));
         PlacementRequestedCommand = ViewerEventCommand.CreateFromTask<StickyNotePlacementRequestedEventArgs>(
-            toastService, "Adding the note", e => PlaceStickyNoteAsync(e.PageNumber, e.PdfX, e.PdfY));
+            toastService, Strings.AddingTheNote, e => PlaceStickyNoteAsync(e.PageNumber, e.PdfX, e.PdfY));
         HoveredCommand = ViewerEventCommand.Create<StickyNoteHoveredEventArgs>(OnStickyNoteHovered);
         MovedCommand = ViewerEventCommand.CreateFromTask<StickyNoteMovedEventArgs>(
-            toastService, "Moving the note", e => MoveStickyNoteAsync(e.PageNumber, e.IconRect, e.NewIconRect, e.NewCardRect));
+            toastService, Strings.MovingTheNote, e => MoveStickyNoteAsync(e.PageNumber, e.IconRect, e.NewIconRect, e.NewCardRect));
     }
 
     // The viewer's sticky-note events, bound in MainWindow.axaml (#2431).
@@ -155,7 +155,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         // already checked this on entry, but the flag could arm before a
         // document loaded or permissions could be re-evaluated; re-check here
         // for the same reason every other Add* method does.
-        if (!_host.EnsureDocumentPermission(DocumentAction.Annotate, "Adding a sticky note"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.AddingAStickyNote))
         {
             return Task.CompletedTask;
         }
@@ -273,7 +273,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
     /// </summary>
     internal bool MayResizeOpenCard() =>
         StickyNotePopup is { CanResize: true } &&
-        _host.EnsureDocumentPermission(DocumentAction.Annotate, "Resizing a sticky note");
+        _host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.ResizingAStickyNote);
 
     /// <summary>
     /// The only mutation an open card ever causes: ONE write on collapse (click-away or Escape),
@@ -327,7 +327,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error writing sticky-note annotation");
-            _toastService.ShowError(popup.IsNew ? "Failed to add sticky note" : "Failed to update sticky note", ex.Message);
+            _toastService.ShowError(popup.IsNew ? Strings.FailedToAddStickyNote : Strings.FailedToUpdateStickyNote, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -374,7 +374,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
             return;
 
         // #642: /P bit 6 gates adding/modifying annotations.
-        if (!_host.EnsureDocumentPermission(DocumentAction.Annotate, "Moving a sticky note"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.MovingAStickyNote))
         {
             return;
         }
@@ -385,7 +385,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
             document.GetPage(pageNumber).GetAnnotations()
                 .Any(a => a.Subtype == PdfAnnotationSubtype.Text && a.Rect.Equals(iconRect) && a.IsLocked))
         {
-            _toastService.ShowWarning("This note is locked", "Its author locked it, so it can't be moved.");
+            _toastService.ShowWarning(Strings.ThisNoteIsLocked, Strings.ItsAuthorLockedItSoIt);
             await _host.RefreshAfterDocumentMutationAsync();
             return;
         }
@@ -397,7 +397,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
             _host.MarkAnnotationEdited();
             // #1810: undo puts the note, and its card, back where they were.
             var oldPopupRect = before?.PopupRect ?? iconRect;
-            _history.Push("Move sticky note",
+            _history.Push(Strings.MoveStickyNote,
                 () => ApplyStickyNoteMoveAsync(pageNumber, newIconRect, iconRect, oldPopupRect, dirtyDelta: -1),
                 () => ApplyStickyNoteMoveAsync(pageNumber, iconRect, newIconRect, newPopupRect, dirtyDelta: +1));
             await _host.RefreshAfterDocumentMutationAsync();
@@ -406,7 +406,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error moving sticky-note annotation");
-            _toastService.ShowError("Failed to move sticky note", ex.Message);
+            _toastService.ShowError(Strings.FailedToMoveStickyNote, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -503,7 +503,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
     {
         var resized = card is not null;
         (string Contents, bool Open)? oldText = text is null ? null : (before.Contents, before.Open);
-        _history.Push(text is null ? "Resize sticky note" : "Edit sticky note",
+        _history.Push(text is null ? Strings.ResizeStickyNote : Strings.EditStickyNote,
             () => ApplyStickyNoteEditAsync(pageNumber, rect, oldText, resized, before.PopupRect, dirtyDelta: -1),
             () => ApplyStickyNoteEditAsync(pageNumber, rect, text, resized, card, dirtyDelta: +1));
     }

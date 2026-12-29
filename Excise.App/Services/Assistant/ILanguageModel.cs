@@ -23,7 +23,7 @@ internal sealed class NoLanguageModels : ILanguageModels
     public bool IsSupported => false;
 
     public Task<ILanguageModel> CreateAsync(AssistantSettings settings, CancellationToken cancellationToken) =>
-        throw new LanguageModelException(LanguageModelProblem.NotSetUp, "This version of Excise has no assistant.");
+        throw new LanguageModelException(LanguageModelProblem.NotSetUp, Strings.ThisVersionOfExciseHasNo);
 }
 
 /// <summary>

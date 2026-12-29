@@ -17,9 +17,10 @@ public class PublicApiApprovalTests
     {
         // The Avalonia XAML compiler emits CompiledAvaloniaXaml.!XamlLoader and
         // !AvaloniaResources public and has no visibility switch; they are not our types.
+        // XAML's x:Static reads only public members, so the generated class of the texts is public.
         var publics = typeof(Excise.App.Services.PdfDocumentService).Assembly
             .GetExportedTypes()
-            .Where(t => t.Namespace != "CompiledAvaloniaXaml")
+            .Where(t => t.Namespace != "CompiledAvaloniaXaml" && t != typeof(Excise.App.Localization.Strings))
             .Select(t => t.FullName);
         publics.Should().BeEmpty(
             "Excise.App is internal-only by design: public surface on an executable is API " +

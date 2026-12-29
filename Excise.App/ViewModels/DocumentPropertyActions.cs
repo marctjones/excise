@@ -56,7 +56,7 @@ internal sealed class DocumentPropertyActions
         ApplyDocumentDescription(dialog.Edited, dialog.Original, +1);
         var before = dialog.Original;
         var after = dialog.Edited;
-        _history.Push("Document properties",
+        _history.Push(Strings.DocumentProperties2,
             undo: () => ApplyDocumentDescription(before, after, -1),
             redo: () => ApplyDocumentDescription(after, before, +1));
         _logger.LogInformation("Document properties changed");
@@ -65,7 +65,7 @@ internal sealed class DocumentPropertyActions
     private void ApplyDocumentDescription(DocumentDescription target, DocumentDescription current, int direction)
     {
         var document = _documentService.GetCurrentDocument()
-            ?? throw new InvalidOperationException("No document is open.");
+            ?? throw new InvalidOperationException(Strings.NoDocumentIsOpen);
         target.ApplyTo(document, current);
         _document.FileState.PageEditsCount = Math.Max(0, _document.FileState.PageEditsCount + direction);
         _document.RaiseEditsChanged();

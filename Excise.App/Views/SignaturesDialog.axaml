@@ -1,11 +1,12 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
         x:Class="Excise.App.Views.SignaturesDialog"
         x:DataType="vm:SignaturesDialogViewModel"
         x:Name="Root"
-        Title="Signatures"
+        Title="{x:Static l:Strings.Signatures}"
         Width="560" Height="440" MinWidth="480" MinHeight="320"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
@@ -13,13 +14,13 @@
     <Grid RowDefinitions="*,Auto">
       <Grid Classes="dialog-body" RowDefinitions="Auto,*,Auto" RowSpacing="12">
         <TextBlock Classes="help"
-                   Text="Pictures of your signature and initials, saved in your user account. They are not certificate signatures."/>
+                   Text="{x:Static l:Strings.PicturesOfYourSignatureAndInitialsSavedIn}"/>
 
-        <TextBlock Grid.Row="1" x:Name="SignaturesEmpty" Text="No saved signatures yet." IsVisible="{Binding IsEmpty}"
+        <TextBlock Grid.Row="1" x:Name="SignaturesEmpty" Text="{x:Static l:Strings.NoSavedSignaturesYet}" IsVisible="{Binding IsEmpty}"
                    HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
 
         <ScrollViewer Grid.Row="1" IsVisible="{Binding !IsEmpty}">
-          <ItemsControl x:Name="SignaturesList" ItemsSource="{Binding Items}" AutomationProperties.Name="Saved signatures">
+          <ItemsControl x:Name="SignaturesList" ItemsSource="{Binding Items}" AutomationProperties.Name="{x:Static l:Strings.SavedSignatures}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><StackPanel Spacing="8"/></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
@@ -32,22 +33,22 @@
                              AutomationProperties.Name="{Binding Name}"/>
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="4">
-                      <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Name"/>
+                      <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{x:Static l:Strings.Name}"/>
                       <TextBlock Classes="help" Text="{Binding KindText}"/>
                       <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsConfirmingDelete}">
-                        <Button Content="Place" Command="{Binding PlaceCommand}"
+                        <Button Content="{x:Static l:Strings.Place}" Command="{Binding PlaceCommand}"
                                 IsEnabled="{Binding #Root.((vm:SignaturesDialogViewModel)DataContext).CanPlace}"
-                                AutomationProperties.Name="{Binding Name, StringFormat='Place {0}'}"/>
-                        <Button Content="Make Usual" Command="{Binding MakeUsualCommand}" IsEnabled="{Binding !IsUsual}"
-                                AutomationProperties.Name="{Binding Name, StringFormat='Make {0} the usual one'}"/>
-                        <Button Content="Delete" Command="{Binding AskDeleteCommand}"
-                                AutomationProperties.Name="{Binding Name, StringFormat='Delete {0}'}"/>
+                                AutomationProperties.Name="{Binding Name, StringFormat={x:Static l:Strings.Place2}}"/>
+                        <Button Content="{x:Static l:Strings.MakeUsual}" Command="{Binding MakeUsualCommand}" IsEnabled="{Binding !IsUsual}"
+                                AutomationProperties.Name="{Binding Name, StringFormat={x:Static l:Strings.MakeTheUsualOne}}"/>
+                        <Button Content="{x:Static l:Strings.Delete}" Command="{Binding AskDeleteCommand}"
+                                AutomationProperties.Name="{Binding Name, StringFormat={x:Static l:Strings.Delete2}}"/>
                       </StackPanel>
                       <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsConfirmingDelete}">
-                        <TextBlock Text="Delete for good?" VerticalAlignment="Center"/>
-                        <Button Content="Delete" Classes="danger" Command="{Binding DeleteCommand}"
-                                AutomationProperties.Name="{Binding Name, StringFormat='Delete {0} for good'}"/>
-                        <Button Content="Keep" Command="{Binding KeepCommand}"/>
+                        <TextBlock Text="{x:Static l:Strings.DeleteForGood}" VerticalAlignment="Center"/>
+                        <Button Content="{x:Static l:Strings.Delete}" Classes="danger" Command="{Binding DeleteCommand}"
+                                AutomationProperties.Name="{Binding Name, StringFormat={x:Static l:Strings.DeleteForGood2}}"/>
+                        <Button Content="{x:Static l:Strings.Keep}" Command="{Binding KeepCommand}"/>
                       </StackPanel>
                     </StackPanel>
                   </Grid>
@@ -64,12 +65,12 @@
 
     <Border Grid.Row="1" Classes="dialog-footer">
       <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
-        <Button x:Name="SignaturesAddSignatureButton" Content="Add Signature..." Classes="dialog-button"
+        <Button x:Name="SignaturesAddSignatureButton" Content="{x:Static l:Strings.AddSignature}" Classes="dialog-button"
                 Command="{Binding AddSignatureCommand}"/>
-        <Button x:Name="SignaturesAddInitialsButton" Grid.Column="1" Content="Add Initials..." Classes="dialog-button"
+        <Button x:Name="SignaturesAddInitialsButton" Grid.Column="1" Content="{x:Static l:Strings.AddInitials}" Classes="dialog-button"
                 Command="{Binding AddInitialsCommand}"/>
         <ctl:DialogButtonPanel Grid.Column="2">
-            <Button ctl:DialogButtonPanel.Role="Primary" x:Name="SignaturesCloseButton" Content="Close"
+            <Button ctl:DialogButtonPanel.Role="Primary" x:Name="SignaturesCloseButton" Content="{x:Static l:Strings.Close}"
                     Classes="dialog-button accent"
                     IsDefault="True" IsCancel="True" Command="{Binding CloseCommand}"/>
         </ctl:DialogButtonPanel>

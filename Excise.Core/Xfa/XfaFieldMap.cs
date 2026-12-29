@@ -203,19 +203,19 @@ internal sealed record XfaFieldInfo
         {
             var reasons = new List<string>();
             if (XmlSignature)
-                reasons.Add("the form is digitally signed");
+                reasons.Add(Messages.TheFormIsDigitallySigned);
             if (Access != XfaAccess.Open)
-                reasons.Add("the form keeps this field locked");
+                reasons.Add(Messages.TheFormKeepsThisFieldLocked);
             if (UiKind is "button" or "barcode" or "signature" or "imageEdit")
-                return [.. reasons, "this field takes no typed value"];
+                return [.. reasons, Messages.ThisFieldTakesNoTypedValue];
             if (CalculateBlocksUserValue)
-                reasons.Add("the form works this value out itself");
+                reasons.Add(Messages.TheFormWorksThisValueOut);
             if (InPageArea)
-                reasons.Add("it is part of the page's header or footer");
+                reasons.Add(Messages.ItIsPartOfThePages);
             else if (Binding == XfaBindingKind.None)
-                reasons.Add("the form has no place to save a value for it");
+                reasons.Add(Messages.TheFormHasNoPlaceTo);
             if (HasBindPicture && BindPicture == null)
-                reasons.Add("excise doesn't know the format the form saves it in");
+                reasons.Add(Messages.ExciseDoesntKnowTheFormatThe);
             return reasons;
         }
     }
@@ -229,13 +229,13 @@ internal sealed record XfaFieldInfo
                 .Where(e => e.AttrOr("activity", "") == "click" && e.AttrOr("ref", "$") is "" or "$").ToList();
             return this switch
             {
-                { UiKind: not "button" } => "it is not a button",
-                { XmlSignature: true } => "the form is digitally signed",
-                { Access: XfaAccess.Protected or XfaAccess.NonInteractive } => "the form keeps this button locked",
-                _ when clicks.Exists(e => e.Child("submit") != null) => "it sends the form, which excise never does",
-                _ when clicks.Exists(e => e.Child("execute") != null) => "it goes online, which a form can't do in excise",
-                { InPageArea: true } => "excise doesn't run buttons in a page's header or footer",
-                _ when !clicks.Exists(e => XfaScripts.ClientSource(e.Child("script")) != null) => "it has no script that excise runs",
+                { UiKind: not "button" } => Messages.ItIsNotAButton,
+                { XmlSignature: true } => Messages.TheFormIsDigitallySigned,
+                { Access: XfaAccess.Protected or XfaAccess.NonInteractive } => Messages.TheFormKeepsThisButtonLocked,
+                _ when clicks.Exists(e => e.Child("submit") != null) => Messages.ItSendsTheFormWhichExcise,
+                _ when clicks.Exists(e => e.Child("execute") != null) => Messages.ItGoesOnlineWhichAForm,
+                { InPageArea: true } => Messages.ExciseDoesntRunButtonsInA,
+                _ when !clicks.Exists(e => XfaScripts.ClientSource(e.Child("script")) != null) => Messages.ItHasNoScriptThatExcise,
                 _ => null,
             };
         }

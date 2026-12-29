@@ -62,7 +62,7 @@ internal sealed class PageImageExportActions
             return;
         }
 
-        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, "Exporting the page as an image"))
+        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, Strings.ExportingThePageAsAnImage))
         {
             return;
         }
@@ -76,7 +76,7 @@ internal sealed class PageImageExportActions
 
         var exportPath = await _filePicker.SaveFileAsync(new SaveFileRequest
         {
-            Title = "Export Current Page",
+            Title = Strings.ExportCurrentPage,
             SuggestedFileName = suggestedFileName,
             Filters = new[] { FilePickerFilters.Png, FilePickerFilters.Jpeg },
             DefaultExtension = "png",
@@ -105,7 +105,7 @@ internal sealed class PageImageExportActions
 
         // Public entry point (also scripting-reachable) — gate here too so
         // no caller path bypasses the /P bit 5 check (#642).
-        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, "Exporting the page as an image"))
+        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, Strings.ExportingThePageAsAnImage))
         {
             return;
         }
@@ -126,18 +126,18 @@ internal sealed class PageImageExportActions
                 new PageImageExportRequest(copy.Document, pageIndex, outputPath, dpi));
             if (!result.WasWritten)
             {
-                _toastService.ShowError("Failed to export the page", $"Page {pageIndex + 1} could not be drawn.");
+                _toastService.ShowError(Strings.FailedToExportThePage, UiText.Format(Strings.PageCouldNotBeDrawn, pageIndex + 1));
                 return;
             }
 
-            _toastService.ShowSuccess($"Exported page {pageIndex + 1} to {Path.GetFileName(outputPath)}");
+            _toastService.ShowSuccess(UiText.Format(Strings.ExportedPageTo, pageIndex + 1, Path.GetFileName(outputPath)));
             await _outgoing.ReportAsync(copy, outputPath);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error exporting current page");
-            _toastService.ShowError("Failed to export the page", ex.Message);
+            _toastService.ShowError(Strings.FailedToExportThePage, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -152,7 +152,7 @@ internal sealed class PageImageExportActions
             return;
         }
 
-        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, "Exporting pages as images"))
+        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, Strings.ExportingPagesAsImages))
         {
             return;
         }
@@ -161,7 +161,7 @@ internal sealed class PageImageExportActions
         if (marked == MarkedAreasDecision.Cancel)
             return;
 
-        var folderPath = await _filePicker.PickFolderAsync("Select Folder for Exported Images");
+        var folderPath = await _filePicker.PickFolderAsync(Strings.SelectFolderForExportedImages);
         if (folderPath == null)
         {
             _logger.LogInformation("Export dialog cancelled");
@@ -182,7 +182,7 @@ internal sealed class PageImageExportActions
             return;
         }
 
-        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, "Exporting pages as images"))
+        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, Strings.ExportingPagesAsImages))
         {
             return;
         }
@@ -218,18 +218,18 @@ internal sealed class PageImageExportActions
                 result.RequestedPageCount);
             var folderName = Path.GetFileName(Path.TrimEndingDirectorySeparator(outputFolder));
             if (result.SkippedPageCount == 0)
-                _toastService.ShowSuccess($"Exported {Pages(result.WrittenPaths.Count)} to {folderName}");
+                _toastService.ShowSuccess(UiText.Format(Strings.ExportedTo2, Pages(result.WrittenPaths.Count), folderName));
             else
                 _toastService.ShowError(
-                    $"Exported {result.WrittenPaths.Count} of {Pages(result.RequestedPageCount)} to {folderName}",
-                    $"{Pages(result.SkippedPageCount)} could not be drawn.");
+                    UiText.Format(Strings.ExportedOfTo, result.WrittenPaths.Count, Pages(result.RequestedPageCount), folderName),
+                    UiText.Format(Strings.CouldNotBeDrawn, Pages(result.SkippedPageCount)));
             await _outgoing.ReportAsync(copy, outputFolder);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error exporting pages");
-            _toastService.ShowError("Failed to export the pages", ex.Message);
+            _toastService.ShowError(Strings.FailedToExportThePages, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -245,10 +245,10 @@ internal sealed class PageImageExportActions
             return true;
 
         var first = Path.GetFileName(existing[0]);
-        return await _dialogService.ShowConfirmAsync("Replace Files", existing.Length == 1
-            ? $"\"{first}\" is already in this folder.\n\nExporting replaces it."
-            : $"\"{first}\" and {existing.Length - 1} more of the images to export are already in this folder.\n\nExporting replaces them.");
+        return await _dialogService.ShowConfirmAsync(Strings.ReplaceFiles, existing.Length == 1
+            ? UiText.Format(Strings.IsAlreadyInThisFolderExporting, first)
+            : UiText.Plural(nameof(Strings.AndMoreOfTheImagesTo_Other), existing.Length - 1, first));
     }
 
-    private static string Pages(int count) => count == 1 ? "1 page" : $"{count} pages";
+    private static string Pages(int count) => UiText.Plural(nameof(Strings.Pages3_Other), count);
 }

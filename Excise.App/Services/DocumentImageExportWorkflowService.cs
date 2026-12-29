@@ -77,7 +77,7 @@ internal sealed class DocumentImageExportWorkflowService
             }
             catch (Exception ex) when (writtenPaths.Count > 0 && ex is not OperationCanceledException)
             {
-                throw new IOException($"{writtenPaths.Count} of {pageCount} pages were exported before this: {ex.Message}", ex);
+                throw new IOException(UiText.Format(Strings.OfPagesWereExportedBeforeThis, writtenPaths.Count, pageCount, ex.Message), ex);
             }
 
             if (result.WasWritten)

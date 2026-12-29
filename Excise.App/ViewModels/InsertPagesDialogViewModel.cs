@@ -59,16 +59,15 @@ internal sealed class InsertPagesDialogViewModel : ReactiveObject
     /// <summary>The line under the title: which file, and how many pages it has.</summary>
     public string SourceSummary => (_sourceNames.Count, SourcePageCount) switch
     {
-        (1, 1) => $"{_sourceNames[0]} has 1 page.",
-        (1, _) => $"{_sourceNames[0]} has {SourcePageCount} pages.",
-        _ => $"{_sourceNames.Count} files with {SourcePageCount} pages.",
+        (1, _) => UiText.Plural(nameof(Strings.HasPages_Other), SourcePageCount, _sourceNames[0]),
+        _ => UiText.Format(Strings.FilesWithPages, _sourceNames.Count, SourcePageCount),
     };
 
-    public string BeforeCurrentLabel => $"Before page {CurrentPageNumber}";
+    public string BeforeCurrentLabel => UiText.Format(Strings.BeforePage2, CurrentPageNumber);
 
-    public string AfterCurrentLabel => $"After page {CurrentPageNumber}";
+    public string AfterCurrentLabel => UiText.Format(Strings.AfterPage2, CurrentPageNumber);
 
-    public string AllPagesLabel => $"All {SourcePageCount} pages";
+    public string AllPagesLabel => UiText.Format(Strings.AllPages2, SourcePageCount);
 
     public InsertPagesPosition Position
     {

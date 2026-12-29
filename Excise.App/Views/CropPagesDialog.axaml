@@ -1,10 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
         x:Class="Excise.App.Views.CropPagesDialog"
         x:DataType="vm:CropPagesDialogViewModel"
-        Title="Crop Pages"
+        Title="{x:Static l:Strings.CropPages}"
         Width="420" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
@@ -15,7 +16,7 @@
       <StackPanel Classes="dialog-body" Spacing="16">
 
         <StackPanel IsVisible="{Binding HasChoice}" Spacing="4">
-          <TextBlock Text="Crop" Classes="field-label"/>
+          <TextBlock Text="{x:Static l:Strings.Crop}" Classes="field-label"/>
           <RadioButton x:Name="CropThisPageRadio" GroupName="CropPagesWhich"
                        Content="{Binding ThisPageLabel}"
                        IsChecked="{Binding CropThisPage}"
@@ -32,19 +33,19 @@
         </StackPanel>
 
         <TextBlock x:Name="CropPagesHiddenNote" Classes="help" TextWrapping="Wrap"
-                   Text="Cropping only hides the rest of the page. It stays in the file, and anyone can bring it back. To remove it, use Redact."/>
+                   Text="{x:Static l:Strings.CroppingOnlyHidesTheRestOf}"/>
       </StackPanel>
 
       <Border Grid.Row="1" Classes="dialog-footer">
           <ctl:DialogButtonPanel>
-              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="CropPagesCancelButton" Content="Cancel"
+              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="CropPagesCancelButton" Content="{x:Static l:Strings.Cancel}"
                       Classes="dialog-button"
                       IsCancel="True" Command="{Binding CancelCommand}"
-                      AutomationProperties.Name="Cancel Crop Pages"/>
-              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="CropPagesConfirmButton" Content="Crop"
+                      AutomationProperties.Name="{x:Static l:Strings.CancelCropPages}"/>
+              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="CropPagesConfirmButton" Content="{x:Static l:Strings.Crop}"
                       Classes="dialog-button accent"
                       IsDefault="True" Command="{Binding ConfirmCommand}"
-                      AutomationProperties.Name="Crop the pages"/>
+                      AutomationProperties.Name="{x:Static l:Strings.CropThePages}"/>
           </ctl:DialogButtonPanel>
       </Border>
     </Grid>

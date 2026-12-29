@@ -117,12 +117,11 @@ internal sealed class UnsavedChangesGuard
             decision = _fileState.SaveRoute switch
             {
                 SaveRoute.AskToReplaceOriginal =>
-                    await _dialogService.AskToSaveOriginalAsync("Unsaved Changes", BuildUnsavedChangesMessage()),
+                    await _dialogService.AskToSaveOriginalAsync(Strings.UnsavedChanges, BuildUnsavedChangesMessage()),
                 SaveRoute.InPlace when _host.CountMarkedAreas() > 0 => // #2617
-                    await _dialogService.AskToSaveMarkedOnCloseAsync("Unsaved Changes", BuildUnsavedChangesMessage()
-                        + " Save Anyway leaves what is under the marked areas in the file."),
+                    await _dialogService.AskToSaveMarkedOnCloseAsync(Strings.UnsavedChanges, UiText.Format(Strings.SaveAnywayLeavesWhatIsUnder, BuildUnsavedChangesMessage())),
                 _ => await _dialogService.ShowUnsavedChangesAsync(
-                    "Unsaved Changes", BuildUnsavedChangesMessage(), _fileState.GetSaveButtonText()),
+                    Strings.UnsavedChanges, BuildUnsavedChangesMessage(), _fileState.GetSaveButtonText()),
             };
         }
 
@@ -198,45 +197,47 @@ internal sealed class UnsavedChangesGuard
     internal string BuildUnsavedChangesMessage()
     {
         var parts = new List<string>();
-        void Add(int count, string singular, string plural)
+        void Add(int count, string text)
         {
             if (count > 0)
-                parts.Add($"{count} {(count == 1 ? singular : plural)}");
+                parts.Add(text);
         }
 
-        Add(_fileState.PendingRedactionsCount, "pending redaction", "pending redactions");
-        Add(_fileState.RemovedPagesCount, "removed page", "removed pages");
-        Add(_fileState.PageEditsCount, "page edit", "page edits");
-        Add(_fileState.FormFieldEditsCount, "form field edit", "form field edits");
+        Add(_fileState.PendingRedactionsCount, UiText.Plural(nameof(Strings.PendingRedactions2_Other), _fileState.PendingRedactionsCount));
+        Add(_fileState.RemovedPagesCount, UiText.Plural(nameof(Strings.RemovedPages_Other), _fileState.RemovedPagesCount));
+        Add(_fileState.PageEditsCount, UiText.Plural(nameof(Strings.PageEdits_Other), _fileState.PageEditsCount));
+        Add(_fileState.FormFieldEditsCount, UiText.Plural(nameof(Strings.FormFieldEdits_Other), _fileState.FormFieldEditsCount));
         // #1989: after a failed save, typed text is counted as drawn into the pages. It is still not in the file.
-        Add(_fileState.TypewriterEditsCount + _fileState.FlattenedTypewriterEditsCount, "typewriter edit", "typewriter edits");
-        Add(_fileState.AnnotationEditsCount, "annotation edit", "annotation edits");
-        Add(_fileState.UndoneSavedEditsCount + _fileState.UndoneSavedAnswersCount, "undone change", "undone changes");
+        var typed = _fileState.TypewriterEditsCount + _fileState.FlattenedTypewriterEditsCount;
+        Add(typed, UiText.Plural(nameof(Strings.TypewriterEdits_Other), typed));
+        Add(_fileState.AnnotationEditsCount, UiText.Plural(nameof(Strings.AnnotationEdits_Other), _fileState.AnnotationEditsCount));
+        var undone = _fileState.UndoneSavedEditsCount + _fileState.UndoneSavedAnswersCount;
+        Add(undone, UiText.Plural(nameof(Strings.UndoneChanges_Other), undone));
 
         // AppliedRedactionsCount (#1501 item 2) can make _fileState.HasUnsavedChanges
         // true with every counter above still at zero, so this fallback is
         // reachable, not just defensive.
         var summary = parts.Count == 0
-            ? "changes"
+            ? Strings.Changes
             : string.Join(", ", parts);
 
-        var name = string.IsNullOrWhiteSpace(_host.DocumentName) ? "This document" : _host.DocumentName;
+        var name = string.IsNullOrWhiteSpace(_host.DocumentName) ? Strings.ThisDocument : _host.DocumentName;
 
         // "that have/has not been saved" needs subject-verb agreement with
         // {summary}, which can be one count, several counts, or the
         // zero-count fallback — sidestep it instead of computing a verb.
-        var message = $"{name} has {summary} not yet saved.";
+        var message = UiText.Format(Strings.HasNotYetSaved, name, summary);
 
         // Say what Save does to the original. A user who believes it silently
         // replaces their only copy will pick Don't Save to protect it, and lose the work.
-        message += _fileState.SaveRoute switch
+        var outcome = _fileState.SaveRoute switch
         {
-            SaveRoute.AskToReplaceOriginal => " Replace Original saves into this file. Save a Copy leaves it as it was.",
-            SaveRoute.RedactedCopy or SaveRoute.SaveAsCopy => " Saving writes a new file; the original is not changed.",
+            SaveRoute.AskToReplaceOriginal => Strings.ReplaceOriginalSavesIntoThisFile,
+            SaveRoute.RedactedCopy or SaveRoute.SaveAsCopy => Strings.SavingWritesANewFileThe,
             _ => "",
         };
 
         // #2486: no closing question; the buttons already say the choices.
-        return message;
+        return outcome.Length > 0 ? $"{message} {outcome}" : message;
     }
 }

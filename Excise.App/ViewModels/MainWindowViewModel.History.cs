@@ -24,22 +24,22 @@ internal partial class MainWindowViewModel
     /// <summary>Menu label including the pending action's description (e.g. "_Undo Rotate page left").</summary>
     public string UndoMenuHeader =>
         _history.CanUndo && !string.IsNullOrEmpty(_history.UndoDescription)
-            ? $"_Undo {_history.UndoDescription}"
-            : "_Undo";
+            ? UiText.Format(Strings.Undo_Menu, _history.UndoDescription)
+            : Strings.Undo2_Menu;
 
     public string RedoMenuHeader =>
         _history.CanRedo && !string.IsNullOrEmpty(_history.RedoDescription)
-            ? $"_Redo {_history.RedoDescription}"
-            : "_Redo";
+            ? UiText.Format(Strings.Redo_Menu, _history.RedoDescription)
+            : Strings.Redo2_Menu;
 
     /// <summary>
     /// #1989: what Undo would do right now ("Undo Add highlight"), for the toolbar
     /// button's accessible name and tooltip. Plain "Undo" when there is nothing to undo.
     /// </summary>
-    public string UndoLabel => EditingStateText.HistoryLabel("Undo", _history.CanUndo, _history.UndoDescription);
+    public string UndoLabel => EditingStateText.HistoryLabel(Strings.Undo, _history.CanUndo, _history.UndoDescription);
 
     /// <summary>The Redo counterpart of <see cref="UndoLabel"/>.</summary>
-    public string RedoLabel => EditingStateText.HistoryLabel("Redo", _history.CanRedo, _history.RedoDescription);
+    public string RedoLabel => EditingStateText.HistoryLabel(Strings.Redo, _history.CanRedo, _history.RedoDescription);
 
     private void OnHistoryChanged(object? sender, EventArgs e)
     {

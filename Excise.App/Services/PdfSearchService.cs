@@ -458,7 +458,7 @@ internal class PdfSearchService
             Y = Math.Min(rect.Bottom, rect.Top),
             Width = Math.Abs(rect.Right - rect.Left),
             Height = Math.Abs(rect.Top - rect.Bottom),
-            Context = $"{context} [in {source}]",
+            Context = UiText.Format(Strings.In, context, source),
             ContextMatchStart = start,
         };
     }

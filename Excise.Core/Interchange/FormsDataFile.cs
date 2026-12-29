@@ -83,7 +83,7 @@ internal sealed class FormsDataFile : IDisposable
             file.Dispose();
             if (ex is FormsDataException || !ExceptionPolicy.IsRecoverable(ex))
                 throw;
-            throw new FormsDataException("The file is damaged and cannot be read.", ex);
+            throw new FormsDataException(Messages.TheFileIsDamagedAndCannot, ex);
         }
     }
 
@@ -99,14 +99,14 @@ internal sealed class FormsDataFile : IDisposable
     internal void AddField(FormsDataField field)
     {
         if (Fields.Count >= MaxFields)
-            throw new FormsDataException("The file has too many form fields.");
+            throw new FormsDataException(Messages.TheFileHasTooManyForm);
         Fields.Add(field);
     }
 
     internal void AddAnnotation(FormsDataAnnotation annotation)
     {
         if (Annotations.Count >= MaxAnnotations)
-            throw new FormsDataException("The file has too many comments.");
+            throw new FormsDataException(Messages.TheFileHasTooManyComments);
         Annotations.Add(annotation);
     }
 
@@ -116,7 +116,7 @@ internal sealed class FormsDataFile : IDisposable
             Notes.Add(note);
     }
 
-    private static FormsDataException TooLarge() => new($"The file is larger than {MaxBytes / (1024 * 1024)} MB.");
+    private static FormsDataException TooLarge() => new(MessageText.Format(Messages.TheFileIsLargerThanMB, MaxBytes / (1024 * 1024)));
 
     public void Dispose() => Objects.Dispose();
 }

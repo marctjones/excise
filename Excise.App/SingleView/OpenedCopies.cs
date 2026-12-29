@@ -130,7 +130,7 @@ internal sealed class OpenedCopies(IContentDocuments documents, ILogger<OpenedCo
     {
         lock (_writing)
         {
-            var source = ReadSource(path) ?? throw new IOException("Nothing says where this file belongs.");
+            var source = ReadSource(path) ?? throw new IOException(Strings.NothingSaysWhereThisFileBelongs);
             var opened = false;
             try
             {
@@ -184,7 +184,7 @@ internal sealed class OpenedCopies(IContentDocuments documents, ILogger<OpenedCo
     {
         lock (_writing)
         {
-            var source = ReadSource(path) ?? throw new IOException("Nothing says where this document came from.");
+            var source = ReadSource(path) ?? throw new IOException(Strings.NothingSaysWhereThisDocumentCame);
             var mark = Beside(path, ".unfinished");
             var wasUnfinished = File.Exists(mark);
             var opened = false;

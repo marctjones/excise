@@ -52,10 +52,10 @@ internal static class XfdfFormat
         }
         catch (XmlException ex)
         {
-            throw new FormsDataException("The file is not an FDF or XFDF file, or it is damaged.", ex);
+            throw new FormsDataException(Messages.TheFileIsNotAnFDF, ex);
         }
         if (root.Name.LocalName != "xfdf")
-            throw new FormsDataException("The file is not an FDF or XFDF file.");
+            throw new FormsDataException(Messages.TheFileIsNotAnFDFOrXFDF);
 
         file.PdfName = Attribute(Child(root, "f"), "href");
         if (Attribute(Child(root, "ids"), "original") is { } id)
@@ -104,7 +104,7 @@ internal static class XfdfFormat
                 case XmlNodeType.Element:
                     // Fields nest inside three other elements at most; rich text a little more.
                     if (open.Count > FormsDataFile.MaxDepth + 8)
-                        throw new FormsDataException("The file is nested too deeply.");
+                        throw new FormsDataException(Messages.TheFileIsNestedTooDeeply);
                     var element = new XElement(XName.Get(reader.LocalName, reader.NamespaceURI));
                     var isEmpty = reader.IsEmptyElement;
                     while (reader.MoveToNextAttribute())
@@ -126,13 +126,13 @@ internal static class XfdfFormat
             }
         }
         while (reader.Read());
-        return root ?? throw new XmlException("No root element.");
+        return root ?? throw new XmlException(Messages.NoRootElement);
     }
 
     private static void ReadFields(FormsDataFile file, XElement parent, string parentName, int depth)
     {
         if (depth > FormsDataFile.MaxDepth)
-            throw new FormsDataException("The form fields in the file are nested too deeply.");
+            throw new FormsDataException(Messages.TheFormFieldsInTheFile);
         foreach (var field in Children(parent, "field"))
         {
             var own = Attribute(field, "name");

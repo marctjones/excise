@@ -78,21 +78,16 @@ internal sealed class LinkActions : ViewModelBase
         {
             _logger.LogWarning("Refusing external link with disallowed/malformed scheme: {Uri}", shownUri);
             await _dialogService.ShowMessageAsync(
-                "Link Blocked",
-                $"excise won't open this link — its scheme isn't one of the ones considered safe to navigate to automatically (http, https, mailto):\n\n{shownUri}");
+                Strings.LinkBlocked,
+                UiText.Format(Strings.ExciseWontOpenThisLinkIts, shownUri));
             return;
         }
 
         var confirmed = await _dialogService.ShowConfirmAsync(
-            "Open Link?",
-            $"This will open the following link in your default browser:\n\n{shownUri}\n\n" +
-            MailtoLink.RecipientsForDisplay(target) +
-            (MailtoLink.AddressesOf(target) is { Count: > 0 } addresses ? LinkSite.ExplainEach(addresses) : LinkSite.Explain(parsed)) +
-            (UnicodeTextSafety.ContainsBidiControl(uri)
-                ? "\u26a0 This link contains text-direction control characters, which can make " +
-                  "a URL display differently from where it actually leads. Treat it as untrusted.\n\n"
-                : "") +
-            "Only continue if you trust this destination — PDFs are a common phishing vector.");
+            Strings.OpenLink,
+            UiText.Format(Strings.ThisWillOpenTheFollowingLink, shownUri, MailtoLink.RecipientsForDisplay(target), MailtoLink.AddressesOf(target) is { Count: > 0 } addresses ? LinkSite.ExplainEach(addresses) : LinkSite.Explain(parsed), UnicodeTextSafety.ContainsBidiControl(uri)
+                ? (Strings.ThisLinkContainsTextDirectionControl) + "\n\n"
+                : ""));
         if (!confirmed)
         {
             _logger.LogInformation("User declined to open external link: {Uri}", shownUri);
@@ -115,21 +110,20 @@ internal sealed class LinkActions : ViewModelBase
     {
         _logger.LogWarning("Refused dangerous link action: {ActionType}",
             UnicodeTextSafety.EscapeForDisplay(actionType));
-        var reason = actionType switch
+        var message = actionType switch
         {
-            "Launch" => "it launches an external application or file",
-            "GoToE" => "it navigates into an embedded file",
-            "GoToR" => "it navigates into a remote file",
+            "Launch" => Strings.ExciseBlockedThisLinkBecauseIt,
+            "GoToE" => Strings.ExciseBlockedThisLinkBecauseItNavigatesInto,
+            "GoToR" => Strings.ExciseBlockedThisLinkBecauseItNavigatesIntoARemoteFile,
             // #1205: this substring is cut from the raw document URI, so it can
             // carry controls exactly as the whole URL can.
             _ when actionType.StartsWith("URI:", StringComparison.Ordinal) =>
-                $"its link scheme ('{UnicodeTextSafety.EscapeForDisplay(actionType["URI:".Length..])}') " +
-                "isn't one excise considers safe to open automatically",
-            _ => "it's a link action type excise doesn't run automatically",
+                UiText.Format(Strings.ExciseBlockedThisLinkBecauseIts, UnicodeTextSafety.EscapeForDisplay(actionType["URI:".Length..])),
+            _ => Strings.ExciseBlockedThisLinkBecauseItsALink,
         };
         await _dialogService.ShowMessageAsync(
-            "Link Blocked",
-            $"excise blocked this link because {reason}. This kind of action is a common malware vector in PDFs.");
+            Strings.LinkBlocked,
+            message);
     }
 
     /// <summary>Status-bar hover feedback for the link under the pointer, or null when not hovering one (#625).</summary>

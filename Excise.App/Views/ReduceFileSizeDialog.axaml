@@ -1,10 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
         x:Class="Excise.App.Views.ReduceFileSizeDialog"
         x:DataType="vm:ReduceFileSizeDialogViewModel"
-        Title="Reduce File Size"
+        Title="{x:Static l:Strings.ReduceFileSize}"
         Width="460" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
@@ -14,11 +15,11 @@
       <StackPanel Classes="dialog-body" Spacing="16">
         <StackPanel Spacing="8">
 
-          <TextBlock Text="Save a smaller copy of this document."
+          <TextBlock Text="{x:Static l:Strings.SaveASmallerCopyOfThisDocument}"
                      Classes="dialog-title"/>
 
           <TextBlock Classes="help"
-                     Text="You choose where the copy goes next. Your original file is never changed."/>
+                     Text="{x:Static l:Strings.YouChooseWhereTheCopyGoes}"/>
         </StackPanel>
 
         <StackPanel Spacing="8">
@@ -26,7 +27,7 @@
                     HorizontalAlignment="Stretch"
                     ItemsSource="{x:Static vm:ReduceFileSizeDialogViewModel.Choices}"
                     SelectedItem="{Binding Selected}"
-                    AutomationProperties.Name="Reduce file size preset"/>
+                    AutomationProperties.Name="{x:Static l:Strings.ReduceFileSizePreset}"/>
 
           <TextBlock x:Name="ReduceFileSizePresetDescription"
                      TextWrapping="Wrap"
@@ -37,14 +38,14 @@
 
     <Border Grid.Row="1" Classes="dialog-footer">
         <ctl:DialogButtonPanel>
-            <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="ReduceFileSizeCancelButton" Content="Cancel"
+            <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="ReduceFileSizeCancelButton" Content="{x:Static l:Strings.Cancel}"
                     Classes="dialog-button"
                     IsCancel="True" Command="{Binding CancelCommand}"
-                    AutomationProperties.Name="Cancel Reduce File Size"/>
-            <Button ctl:DialogButtonPanel.Role="Primary" x:Name="ReduceFileSizeContinueButton" Content="Choose Location..."
+                    AutomationProperties.Name="{x:Static l:Strings.CancelReduceFileSize}"/>
+            <Button ctl:DialogButtonPanel.Role="Primary" x:Name="ReduceFileSizeContinueButton" Content="{x:Static l:Strings.ChooseLocation}"
                     Classes="dialog-button accent"
                     IsDefault="True" Command="{Binding ConfirmCommand}"
-                    AutomationProperties.Name="Choose where to save the smaller copy"/>
+                    AutomationProperties.Name="{x:Static l:Strings.ChooseWhereToSaveTheSmaller}"/>
         </ctl:DialogButtonPanel>
     </Border>
     </Grid>

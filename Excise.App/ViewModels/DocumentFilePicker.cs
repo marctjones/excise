@@ -34,7 +34,7 @@ internal sealed class DocumentFilePicker
     public Task<IReadOnlyList<string>> PickDocumentsToOpenAsync(bool allowMultiple) =>
         _filePicker.OpenFilesAsync(new OpenFilesRequest
         {
-            Title = "Open",
+            Title = Strings.Open,
             AllowMultiple = allowMultiple,
             Filters = [FilePickerFilters.Openable],
         });

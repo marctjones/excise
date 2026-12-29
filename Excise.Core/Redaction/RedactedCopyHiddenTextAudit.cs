@@ -20,7 +20,7 @@ internal static class RedactedCopyHiddenTextAudit
             if (work.HiddenTextFindingCount > 0)
             {
                 work.Warnings.Add(
-                    $"{work.HiddenTextFindingCount} structurally hidden text finding(s) remain for manual review.");
+                    MessageText.Format(Messages.StructurallyHiddenTextFindingSRemain, work.HiddenTextFindingCount));
                 work.HiddenTextStatus = RedactedContentVerificationStatus.Warning;
                 return;
             }
@@ -31,7 +31,7 @@ internal static class RedactedCopyHiddenTextAudit
         {
             work.AddFailure(
                 RedactedCopySafetyFailureStage.HiddenTextAudit,
-                "Hidden-text audit could not be completed.");
+                Messages.HiddenTextAuditCouldNotBe);
             work.HiddenTextStatus = RedactedContentVerificationStatus.Warning;
         }
     }

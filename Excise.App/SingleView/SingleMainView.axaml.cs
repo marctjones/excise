@@ -136,7 +136,7 @@ internal partial class SingleMainView : UserControl
     {
         var count = Session?.Documents.Count ?? 1;
         DocumentCount.Text = SideDocumentCount.Text = TabletDocumentCount.Text = count.ToString(CultureInfo.CurrentCulture);
-        var name = count == 1 ? "1 open document" : $"{count} open documents";
+        var name = UiText.Plural(nameof(Strings.OpenDocuments3_Other), count);
         AutomationProperties.SetName(DocumentsButton, name);
         AutomationProperties.SetName(SideDocumentsButton, name);
         AutomationProperties.SetName(TabletDocumentsButton, name);
@@ -144,7 +144,7 @@ internal partial class SingleMainView : UserControl
         // The start screen has no bars, and documents can be open behind it.
         var others = Session?.Documents.Count(document => document != Session.Current && document.Path != null) ?? 0;
         StartDocumentsButton.IsVisible = others > 0;
-        StartDocumentsButton.Content = others == 1 ? "1 open document" : $"{others} open documents";
+        StartDocumentsButton.Content = UiText.Plural(nameof(Strings.OpenDocuments3_Other), others);
     }
 
     // ── a tablet, or a phone held upright or sideways (#2696) ────────────────────────────────────
@@ -675,7 +675,7 @@ internal partial class SingleMainView : UserControl
 
         _ = viewModel.FinishTypingOnPage(); // so the list knows of it
         Action close = () => { };
-        var sheet = Panels.CreateSheet("Open Documents", new OpenDocumentsSheet(session, next =>
+        var sheet = Panels.CreateSheet(Strings.OpenDocuments, new OpenDocumentsSheet(session, next =>
         {
             close();
             _ = next();
@@ -717,7 +717,7 @@ internal partial class SingleMainView : UserControl
             jump();
             HideBars(); // or they would cover the top and bottom of the page gone to
         });
-        var sheet = Panels.CreateSheet("Pages", pages, tall: true);
+        var sheet = Panels.CreateSheet(Strings.Pages, pages, tall: true);
         _pagesSheet = (sheet, pages);
         close = () => sheet.Close();
         _ = ShowAsync();
@@ -738,7 +738,7 @@ internal partial class SingleMainView : UserControl
             return;
 
         Action close = () => { };
-        var sheet = Panels.CreateSheet("More", new MoreSheet(viewModel, choice =>
+        var sheet = Panels.CreateSheet(Strings.More, new MoreSheet(viewModel, choice =>
         {
             close();
             Choose(viewModel, choice);
@@ -791,7 +791,7 @@ internal partial class SingleMainView : UserControl
     private void ShowFormsData(MainWindowViewModel viewModel)
     {
         Action close = () => { };
-        var sheet = Panels.CreateSheet("Comments and Form Data", new FormsDataSheet(choice =>
+        var sheet = Panels.CreateSheet(Strings.CommentsAndFormData, new FormsDataSheet(choice =>
         {
             close();
             ICommand command = choice switch
@@ -810,11 +810,11 @@ internal partial class SingleMainView : UserControl
     internal void ShowSettings()
     {
         if (_connected is { } viewModel)
-            _ = Panels.CreateSheet("Settings", new SettingsSheet(viewModel)).ShowAsync<object?>();
+            _ = Panels.CreateSheet(Strings.Settings, new SettingsSheet(viewModel)).ShowAsync<object?>();
     }
 
     internal void ShowHelp() =>
-        _ = Panels.CreateSheet("Help", new HelpSheet(OpenHelpPage), tall: true).ShowAsync<object?>();
+        _ = Panels.CreateSheet(Strings.Help, new HelpSheet(OpenHelpPage), tall: true).ShowAsync<object?>();
 
     internal void GoToPage()
     {
@@ -828,7 +828,7 @@ internal partial class SingleMainView : UserControl
     private async Task GoToPageAsync(MainWindowViewModel viewModel)
     {
         var panel = new GoToPagePanel(viewModel.Navigation, viewModel.TotalPages);
-        var dialog = Panels.CreateDialog("Go to Page", panel);
+        var dialog = Panels.CreateDialog(Strings.GoToPage, panel);
         panel.Finished += (_, page) => dialog.Close(page);
         dialog.Opened += (_, _) => panel.FocusText();
         if (await dialog.ShowAsync<int?>() is not { } index)

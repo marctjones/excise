@@ -43,50 +43,50 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
             lifecycle.Closing += (_, _) => ClearXfaNotice();
     }
 
-    internal const string DynamicXfaNoticeTitle = "This PDF is a dynamic XFA form.";
-    internal const string DynamicXfaNoticeMessage =
-        "excise can't display this kind of form yet. Open it in Adobe Acrobat Reader or Firefox to see and fill it.";
+    internal static string DynamicXfaNoticeTitle => Strings.ThisPDFIsADynamicXFA;
+    internal static string DynamicXfaNoticeMessage =>
+        Strings.ExciseCantDisplayThisKindOf;
     /// <summary>#2630: the layout ran out of time, which another application may still manage.</summary>
-    internal const string TooSlowXfaNoticeMessage =
-        "This form took too long to lay out, so excise stopped. Open it in Adobe Acrobat Reader or Firefox to see and fill it.";
-    internal const string LaidOutXfaNoticeTitle = "This PDF is a dynamic XFA form.";
-    private const string LaidOutXfaNoticeBase =
-        "excise shows the form's layout and runs its calculations and scripts, within limits. Layout is experimental: content may be missing or moved between pages. Verify the complete form in Adobe Acrobat Reader or Firefox.";
-    private const string IncompleteXfaNoticeBase =
-        "excise detected layout omissions or failed calculations. Content may be missing, clipped, or moved between pages. Do not rely on this view as the complete form; verify it in Adobe Acrobat Reader or Firefox.";
+    internal static string TooSlowXfaNoticeMessage =>
+        Strings.ThisFormTookTooLongTo;
+    internal static string LaidOutXfaNoticeTitle => Strings.ThisPDFIsADynamicXFA;
+    private static string LaidOutXfaNoticeBase =>
+        Strings.ExciseShowsTheFormsLayoutAnd;
+    private static string IncompleteXfaNoticeBase =>
+        Strings.ExciseDetectedLayoutOmissionsOrFailed;
     /// <summary>#2030 (S3): the form was laid out in this session, so its fields can be filled.</summary>
-    internal const string FillableXfaNoticeSentence =
-        " You can fill its fields here. Its buttons don't work, and excise can't run every script, so check totals and barcodes before you rely on them.";
+    internal static string FillableXfaNoticeSentence =>
+        " " + Strings.YouCanFillItsFieldsHere;
     /// <summary>
     /// #2031: a form excise saved reopens fillable; this is for one that could not be made fillable again
     /// (pages added or removed since, an older excise laid it out). The field tooltips say why.
     /// </summary>
-    internal const string SavedCopyXfaNoticeSentence =
-        " excise saved this copy of the form and can't fill it again here, because its pages or layout changed since. Its fields are read-only; the field tooltips say why. Its scripts don't run.";
+    internal static string SavedCopyXfaNoticeSentence =>
+        " " + Strings.ExciseSavedThisCopyOfThe;
     /// <summary>#2640: the form cannot be finished here, however much of it can be typed in.</summary>
-    internal const string CannotCompleteXfaNoticeTitle = "This form can't be completed in excise.";
-    internal const string MissingSectionsXfaNoticeSentence =
-        "The form's scripts add sections or rows when it opens, which excise doesn't do yet, so parts of it are probably missing here.";
-    private const string CompleteInAcrobatSentence =
-        " Use Adobe Acrobat Reader to complete it.";
-    internal const string LaidOutXfaNoticeMessage = LaidOutXfaNoticeBase + FillableXfaNoticeSentence;
-    internal const string LaidOutSavedCopyXfaNoticeMessage = LaidOutXfaNoticeBase + SavedCopyXfaNoticeSentence;
-    internal const string IncompleteXfaNoticeTitle = "This XFA form may be incomplete.";
-    internal const string IncompleteXfaNoticeMessage = IncompleteXfaNoticeBase + FillableXfaNoticeSentence;
+    internal static string CannotCompleteXfaNoticeTitle => Strings.ThisFormCantBeCompletedIn;
+    internal static string MissingSectionsXfaNoticeSentence =>
+        Strings.TheFormsScriptsAddSectionsOr;
+    private static string CompleteInAcrobatSentence =>
+        " " + Strings.UseAdobeAcrobatReaderToComplete;
+    internal static string LaidOutXfaNoticeMessage => LaidOutXfaNoticeBase + FillableXfaNoticeSentence;
+    internal static string LaidOutSavedCopyXfaNoticeMessage => LaidOutXfaNoticeBase + SavedCopyXfaNoticeSentence;
+    internal static string IncompleteXfaNoticeTitle => Strings.ThisXFAFormMayBeIncomplete;
+    internal static string IncompleteXfaNoticeMessage => IncompleteXfaNoticeBase + FillableXfaNoticeSentence;
     /// <summary>#2024: appended when the laid-out form is certified; every save removes the certification.</summary>
-    internal const string CertifiedXfaNoticeSuffix =
-        " This form is certified by its author. A copy excise saves is a new file that can't keep that certification or the Adobe Reader features it enables, so saving removes them.";
+    internal static string CertifiedXfaNoticeSuffix =>
+        " " + Strings.ThisFormIsCertifiedByIts;
     /// <summary>#2024: the toast after a save that removed a certification.</summary>
-    internal const string CertificationRemovedToastTitle = "Certification removed from the saved copy";
+    internal static string CertificationRemovedToastTitle => Strings.CertificationRemovedFromTheSavedCopy;
     /// <summary>#2385: the document could not be classified, so no banner explains a placeholder page.</summary>
-    internal const string XfaDetectionFailedToastTitle = "Couldn't check whether this PDF is an XFA form";
-    internal const string XfaDetectionFailedToastMessage =
-        "If it shows only a \"Please wait\" page, it is a dynamic XFA form excise couldn't read. Open it in Adobe Acrobat Reader or Firefox.";
-    internal const string StaticXfaNoticeTitle = "This form also contains XFA data.";
-    internal const string StaticXfaNoticeMessage =
-        "excise fills the standard form fields and keeps the form's XFA copy of each value in step. Fields it can't match are listed when you save.";
+    internal static string XfaDetectionFailedToastTitle => Strings.CouldntCheckWhetherThisPDFIs;
+    internal static string XfaDetectionFailedToastMessage =>
+        Strings.IfItShowsOnlyAPlease;
+    internal static string StaticXfaNoticeTitle => Strings.ThisFormAlsoContainsXFAData;
+    internal static string StaticXfaNoticeMessage =>
+        Strings.ExciseFillsTheStandardFormFields;
 
-    internal const string StaleAnswersToastTitle = "The form's XFA copy may still hold older answers";
+    internal static string StaleAnswersToastTitle => Strings.TheFormsXFACopyMayStill;
 
     private PdfXfaFormKind _xfaFormKind;
     private bool _isXfaFormLaidOut;
@@ -238,8 +238,8 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
         // Forms people do fill keep up to half their fields locked until an answer opens them.
         var locked = open * 10 < fields.Count
             ? open == 0
-                ? "None of the form's fields can be filled here."
-                : $"Only {open} of the form's {fields.Count} fields can be filled here."
+                ? Strings.NoneOfTheFormsFieldsCan
+                : UiText.Format(Strings.OnlyOfTheFormsFieldsCan, open, fields.Count)
             : null;
         return layout.ScriptsAddSections
             ? locked is null ? MissingSectionsXfaNoticeSentence : MissingSectionsXfaNoticeSentence + " " + locked
@@ -269,7 +269,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
         if (notes.Count == 0)
             return;
         _logger.LogWarning("The XFA copy of some answers was not updated: {Notes}", string.Join("; ", notes));
-        var lines = notes.Count > shown ? notes.Take(shown).Append($"and {notes.Count - shown} more") : notes;
+        var lines = notes.Count > shown ? notes.Take(shown).Append(UiText.Format(Strings.AndMore2, notes.Count - shown)) : notes;
         _toastService.ShowWarning(StaleAnswersToastTitle, string.Join(Environment.NewLine, lines));
     }
 

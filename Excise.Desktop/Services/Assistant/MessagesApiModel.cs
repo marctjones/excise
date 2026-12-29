@@ -103,7 +103,7 @@ internal sealed class MessagesApiModel : ILanguageModel
     {
         ArgumentNullException.ThrowIfNull(question);
         if (string.IsNullOrWhiteSpace(_model))
-            throw new LanguageModelException(LanguageModelProblem.NotSetUp, "Choose a model in Preferences first.");
+            throw new LanguageModelException(LanguageModelProblem.NotSetUp, Strings.ChooseAModelInPreferencesFirst);
 
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         await using var events = ReadEventsAsync(question, waiting).GetAsyncEnumerator(waiting.Token);
@@ -151,7 +151,7 @@ internal sealed class MessagesApiModel : ILanguageModel
             "end_turn" or "stop_sequence" => ReplyEnding.Finished,
             "refusal" => ReplyEnding.Declined,
             // A stream that just stops must not pass for a whole answer.
-            null => throw new LanguageModelException(LanguageModelProblem.Unreachable, "The connection closed before the answer was complete."),
+            null => throw new LanguageModelException(LanguageModelProblem.Unreachable, Strings.TheConnectionClosedBeforeTheAnswer),
             _ => ReplyEnding.CutShort,
         }, input, output);
     }
@@ -252,25 +252,25 @@ internal sealed class MessagesApiModel : ILanguageModel
             reason = error.ValueKind == JsonValueKind.String ? error.GetString() : Text(error, "message");
         }
 
-        var who = IsClaude ? "Claude" : "The model server";
+        var who = IsClaude ? "Claude" : Strings.TheModelServer;
         return (int)status switch
         {
             401 or 403 => new(LanguageModelProblem.KeyRefused, IsClaude
-                ? "Claude did not accept the API key."
-                : "The model server wants a password, which Excise can't give it."),
-            402 => new(LanguageModelProblem.NoCredit, "Your Claude API account has no credit left."),
+                ? Strings.ClaudeDidNotAcceptTheAPI
+                : Strings.TheModelServerWantsAPassword),
+            402 => new(LanguageModelProblem.NoCredit, Strings.YourClaudeAPIAccountHasNo),
             404 => new(LanguageModelProblem.ModelNotFound, IsClaude
-                ? $"Your Claude account has no model called {_model}."
-                : $"The model server has no model called {_model}, or is too old to take Excise's questions."),
-            413 => new(LanguageModelProblem.TooLong, "The document is too long to send."),
+                ? UiText.Format(Strings.YourClaudeAccountHasNoModel, _model)
+                : UiText.Format(Strings.TheModelServerHasNoModel, _model)),
+            413 => new(LanguageModelProblem.TooLong, Strings.TheDocumentIsTooLongTo),
             429 or 529 => Busy(),
             _ when type is "overloaded_error" or "rate_limit_error" => Busy(),
             _ => new(LanguageModelProblem.Other, string.IsNullOrWhiteSpace(reason)
-                ? $"{who} could not answer (error {(int)status})."
-                : $"{who} could not answer: {reason}"),
+                ? UiText.Format(Strings.CouldNotAnswerError, who, (int)status)
+                : UiText.Format(Strings.CouldNotAnswer, who, reason)),
         };
 
-        LanguageModelException Busy() => new(LanguageModelProblem.Busy, $"{who} is busy. Try again in a minute.");
+        LanguageModelException Busy() => new(LanguageModelProblem.Busy, UiText.Format(Strings.IsBusyTryAgainInA, who));
     }
 
     /// <summary>The failure in words, or null for one that is in words already, a cancelled question or a fault of Excise's.</summary>
@@ -278,10 +278,10 @@ internal sealed class MessagesApiModel : ILanguageModel
     {
         OperationCanceledException when cancellationToken.IsCancellationRequested => null,
         OperationCanceledException or HttpRequestException or IOException => new(LanguageModelProblem.Unreachable, IsClaude
-            ? "Excise could not reach Claude. Check your internet connection."
-            : "Excise could not reach the model server. Check that it is running.", exception),
+            ? Strings.ExciseCouldNotReachClaudeCheck
+            : Strings.ExciseCouldNotReachTheModel, exception),
         JsonException or KeyNotFoundException or InvalidOperationException => new(LanguageModelProblem.Other,
-            $"{(IsClaude ? "Claude" : "The model server")} sent an answer Excise can't read.", exception),
+            UiText.Format(Strings.SentAnAnswerExciseCantRead, IsClaude ? "Claude" : Strings.TheModelServer), exception),
         _ => null,
     };
 

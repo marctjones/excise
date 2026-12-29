@@ -234,7 +234,7 @@ internal sealed class PdfPageTextAutomationPeer : PdfSyntheticAutomationPeer
     private protected override PeerPlacement Placement => PeerPlacement.Page(_viewer);
 
     protected override string? GetNameCore() =>
-        _viewer.Document == null ? "No document" : $"Page {_viewer.CurrentPage}";
+        _viewer.Document == null ? Messages.NoDocument : MessageText.Format(Messages.Page2, _viewer.CurrentPage);
 
     protected override AutomationControlType GetAutomationControlTypeCore() =>
         AutomationControlType.Group;
@@ -243,7 +243,7 @@ internal sealed class PdfPageTextAutomationPeer : PdfSyntheticAutomationPeer
 
     protected override string GetAutomationIdCore() => "PdfPageTextContent";
 
-    protected override string GetLocalizedControlTypeCore() => "page text";
+    protected override string GetLocalizedControlTypeCore() => Messages.PageText;
 
     protected override IReadOnlyList<AutomationPeer> GetOrCreateChildrenCore()
     {
@@ -385,9 +385,9 @@ internal sealed class PdfCommentAutomationPeer : PdfSyntheticAutomationPeer
 
     protected override string? GetHelpTextCore() => Comment.Subtype switch
     {
-        PdfAnnotationSubtype.Text => "Note",
-        PdfAnnotationSubtype.FreeText => "Text box",
-        PdfAnnotationSubtype.StrikeOut => "Strikethrough",
+        PdfAnnotationSubtype.Text => Messages.Kind_Note,
+        PdfAnnotationSubtype.FreeText => Messages.Kind_TextBox,
+        PdfAnnotationSubtype.StrikeOut => Messages.Kind_Strikethrough,
         var other => other.ToString(),
     };
 
@@ -398,7 +398,7 @@ internal sealed class PdfCommentAutomationPeer : PdfSyntheticAutomationPeer
 
     protected override string GetAutomationIdCore() => $"PdfComment{_index}";
 
-    protected override string GetLocalizedControlTypeCore() => "comment";
+    protected override string GetLocalizedControlTypeCore() => Messages.Comment;
 }
 
 /// <summary>
@@ -417,8 +417,8 @@ internal sealed class PdfSelectionAutomationPeer : PdfSyntheticAutomationPeer
         string trimmed = string.Join(" ",
             (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         string name = trimmed.Length == 0 ? string.Empty
-            : trimmed.Length <= MaxAnnouncedLength ? $"Selected: {trimmed}"
-            : $"Selected: {trimmed[..MaxAnnouncedLength]}…";
+            : trimmed.Length <= MaxAnnouncedLength ? MessageText.Format(Messages.Selected, trimmed)
+            : MessageText.Format(Messages.Selected2, trimmed[..MaxAnnouncedLength]);
         if (name == _name)
             return;
         string old = _name;
@@ -437,7 +437,7 @@ internal sealed class PdfSelectionAutomationPeer : PdfSyntheticAutomationPeer
 
     protected override string GetAutomationIdCore() => "PdfSelection";
 
-    protected override string GetLocalizedControlTypeCore() => "selection";
+    protected override string GetLocalizedControlTypeCore() => Messages.Selection;
 }
 
 /// <summary>
@@ -484,7 +484,7 @@ internal sealed class PdfAltTextAutomationPeer : PdfStructTextAutomationPeer
 
     protected override string GetAutomationIdCore() => $"PdfFigureAltText{_index}";
 
-    protected override string GetLocalizedControlTypeCore() => "figure description";
+    protected override string GetLocalizedControlTypeCore() => Messages.FigureDescription;
 }
 
 /// <summary>
@@ -515,7 +515,7 @@ internal sealed class PdfActualTextAutomationPeer : PdfStructTextAutomationPeer
 
     protected override string GetAutomationIdCore() => $"PdfActualText{_index}";
 
-    protected override string GetLocalizedControlTypeCore() => "replacement text";
+    protected override string GetLocalizedControlTypeCore() => Messages.ReplacementText;
 }
 
 /// <summary>
@@ -595,14 +595,14 @@ internal sealed class PdfStructRoleAutomationPeer : PdfSyntheticAutomationPeer
         _node.Role switch
         {
             AccessibleStructRole.Heading =>
-                _node.HeadingLevel >= 1 ? $"heading level {_node.HeadingLevel}" : "heading",
-            AccessibleStructRole.List => "list",
-            AccessibleStructRole.ListItem => "list item",
-            AccessibleStructRole.Table => "table",
-            AccessibleStructRole.TableRow => "table row",
-            AccessibleStructRole.TableHeaderCell => "table header cell",
-            AccessibleStructRole.TableCell => "table cell",
-            _ => "content",
+                _node.HeadingLevel >= 1 ? MessageText.Format(Messages.HeadingLevel, _node.HeadingLevel) : Messages.Heading,
+            AccessibleStructRole.List => Messages.List,
+            AccessibleStructRole.ListItem => Messages.ListItem,
+            AccessibleStructRole.Table => Messages.Table,
+            AccessibleStructRole.TableRow => Messages.TableRow,
+            AccessibleStructRole.TableHeaderCell => Messages.TableHeaderCell,
+            AccessibleStructRole.TableCell => Messages.TableCell,
+            _ => Messages.Content,
         };
 
     // A bare /H has no level, and platforms read level 0 as "not a heading",

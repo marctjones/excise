@@ -61,12 +61,12 @@ internal sealed class FormsDataActions
     }
 
     internal Task ExportCommentsAsync() => ExportAsync(
-        "Export Comments", "Exporting comments", "_comments", FormsDataExport.Comments, file => file.Annotations.Count,
-        "This PDF has no comments to export.");
+        Strings.ExportComments, Strings.ExportingComments, "_comments", FormsDataExport.Comments, file => file.Annotations.Count,
+        Strings.ThisPDFHasNoCommentsTo);
 
     internal Task ExportFormDataAsync() => ExportAsync(
-        "Export Form Data", "Exporting form data", "_data", FormsDataExport.FormValues, file => file.Fields.Count,
-        "This PDF has no form fields.");
+        Strings.ExportFormData, Strings.ExportingFormData, "_data", FormsDataExport.FormValues, file => file.Fields.Count,
+        Strings.ThisPDFHasNoFormFields);
 
     private async Task ExportAsync(
         string title, string action, string suffix, Func<PdfDocument, string, FormsDataFile> read, Func<FormsDataFile, int> count, string nothing)
@@ -116,7 +116,7 @@ internal sealed class FormsDataActions
         catch (Exception ex)
         {
             _logger.LogError(ex, "{Title} failed", title);
-            _toastService.ShowError("The file was not exported", ex.Message);
+            _toastService.ShowError(Strings.TheFileWasNotExported, ex.Message);
         }
 #pragma warning restore CA1031
 
@@ -130,7 +130,7 @@ internal sealed class FormsDataActions
             await Task.Run(() => AtomicFileReplace.Write(path, stream => stream.Write(bytes)));
             await _filePicker.DeliverAsync(path);
             _logger.LogInformation("{Title}: wrote {Count} item(s)", title, count(file));
-            _toastService.ShowSuccess($"Exported to {Path.GetFileName(path)}", file.Notes.Count > 0 ? Lines(file.Notes) : null);
+            _toastService.ShowSuccess(UiText.Format(Strings.ExportedTo, Path.GetFileName(path)), file.Notes.Count > 0 ? Lines(file.Notes) : null);
             await _outgoing.ReportAsync(copy, path);
             return true;
         }
@@ -142,7 +142,7 @@ internal sealed class FormsDataActions
             return;
         var picked = await _filePicker.OpenFilesAsync(new OpenFilesRequest
         {
-            Title = "Import Comments or Form Data",
+            Title = Strings.ImportCommentsOrFormData,
             Filters = [FilePickerFilters.FormsData],
         });
         if (picked.Count > 0)
@@ -165,15 +165,15 @@ internal sealed class FormsDataActions
             if (findOpen(file) is { } open)
                 return open;
 
-            var named = name == null ? "" : $" It was made for “{name}”, which is not in the same folder.";
-            if (!await _dialogService.ShowConfirmAsync("Choose the PDF",
-                    $"“{Path.GetFileName(path)}” has only comments or form data, not the PDF they belong to.{named}\n\nChoose the PDF now?"))
+            var named = name == null ? "" : (" " + UiText.Format(Strings.ItWasMadeForWhichIs, name));
+            if (!await _dialogService.ShowConfirmAsync(Strings.ChooseThePDF,
+                    UiText.Format(Strings.HasOnlyCommentsOrFormData, Path.GetFileName(path), named)))
             {
                 return null;
             }
             var picked = await _filePicker.OpenFilesAsync(new OpenFilesRequest
             {
-                Title = "Choose the PDF",
+                Title = Strings.ChooseThePDF,
                 Filters = [FilePickerFilters.Pdf],
             });
             return picked.Count > 0 ? picked[0] : null;
@@ -182,7 +182,7 @@ internal sealed class FormsDataActions
         catch (Exception ex)
         {
             _logger.LogError(ex, "Opening a data file failed");
-            await _dialogService.ShowMessageAsync("Cannot Open", $"“{Path.GetFileName(path)}” couldn't be opened. {ex.Message}");
+            await _dialogService.ShowMessageAsync(Strings.CannotOpen, UiText.Format(Strings.CouldntBeOpened, Path.GetFileName(path), ex.Message));
             return null;
         }
 #pragma warning restore CA1031
@@ -215,7 +215,7 @@ internal sealed class FormsDataActions
         catch (Exception ex)
         {
             _logger.LogError(ex, "Importing a data file failed");
-            await _dialogService.ShowMessageAsync("Cannot Import", $"“{Path.GetFileName(path)}” was not imported. {ex.Message}");
+            await _dialogService.ShowMessageAsync(Strings.CannotImport, UiText.Format(Strings.WasNotImported, Path.GetFileName(path), ex.Message));
         }
 #pragma warning restore CA1031
     }
@@ -232,21 +232,21 @@ internal sealed class FormsDataActions
     {
         if (file.Fields.Count == 0 && file.Annotations.Count == 0)
         {
-            await _dialogService.ShowMessageAsync("Nothing to Import", Lines(["The file has no comments and no form data.", .. file.Notes]));
+            await _dialogService.ShowMessageAsync(Strings.NothingToImport, Lines([Strings.TheFileHasNoCommentsAnd, .. file.Notes]));
             return;
         }
-        var withFields = file.Fields.Count > 0 && _host.EnsureDocumentPermission(DocumentAction.FillForms, "Importing form data");
-        var withComments = file.Annotations.Count > 0 && _host.EnsureDocumentPermission(DocumentAction.Annotate, "Importing comments");
+        var withFields = file.Fields.Count > 0 && _host.EnsureDocumentPermission(DocumentAction.FillForms, Strings.ImportingFormData);
+        var withComments = file.Annotations.Count > 0 && _host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.ImportingComments);
         if (!withFields && !withComments)
             return;
         if (withComments && file.BelongsTo(_documentService.GetCurrentDocument()!) == false
-            && !await _dialogService.ShowConfirmAsync("Comments from Another PDF",
-                "These comments were made on a different PDF, so they may land in the wrong places.\n\nImport them anyway?"))
+            && !await _dialogService.ShowConfirmAsync(Strings.CommentsFromAnotherPDF,
+                Strings.TheseCommentsWereMadeOnA))
         {
             return;
         }
 
-        var (form, comments) = await _open.WhileBusyAsync("Importing…", _host, async Task<(FormImportResult?, CommentImportResult?)> () =>
+        var (form, comments) = await _open.WhileBusyAsync(Strings.Importing, _host, async Task<(FormImportResult?, CommentImportResult?)> () =>
         {
             // The question may have been open while the document was closed.
             if (_documentService.GetCurrentDocument() is not { } document)
@@ -290,8 +290,7 @@ internal sealed class FormsDataActions
 
     private void Record(byte[] data, IReadOnlyList<FieldChange> fields, IReadOnlyList<CommentPlace> added)
     {
-        var what = fields.Count == 0 ? "Comments" : added.Count == 0 ? "Form Data" : "Comments and Form Data";
-        _history.Push($"Import {what}",
+        _history.Push(fields.Count == 0 ? Strings.ImportComments : added.Count == 0 ? Strings.ImportFormData : Strings.ImportCommentsAndFormData,
             undo: () => ReplayAsync(document =>
             {
                 CommentImport.Remove(document, added);
@@ -331,22 +330,21 @@ internal sealed class FormsDataActions
     {
         var done = new List<string>();
         if (form.Filled > 0)
-            done.Add(form.Filled == 1 ? "1 field" : $"{form.Filled} fields");
+            done.Add(UiText.Plural(nameof(Strings.Fields_Other), form.Filled));
         if (comments.Comments > 0)
-            done.Add(comments.Comments == 1 ? "1 comment" : $"{comments.Comments} comments");
-        var summary = done.Count > 0 ? $"Imported {string.Join(" and ", done)}" : "Nothing new was imported";
+            done.Add(UiText.Plural(nameof(Strings.Comments3_Other), comments.Comments));
+        var summary = done.Count > 0 ? UiText.Format(Strings.Imported, UiText.List(done)) : Strings.NothingNewWasImported;
         var there = comments.AlreadyThere switch
         {
             0 => null,
-            1 => "1 comment was already in the PDF.",
-            _ => $"{comments.AlreadyThere} comments were already in the PDF.",
+            _ => UiText.Plural(nameof(Strings.CommentsWereAlreadyInThePDF_Other), comments.AlreadyThere),
         };
         if (leftOut.Count == 0)
         {
             _toastService.ShowSuccess(summary, there);
             return;
         }
-        await _dialogService.ShowMessageAsync("Not Everything Was Imported",
+        await _dialogService.ShowMessageAsync(Strings.NotEverythingWasImported,
             $"{summary}.\n\n" + Lines(there == null ? leftOut : [there, .. leftOut]));
     }
 
@@ -355,6 +353,6 @@ internal sealed class FormsDataActions
     {
         const int longest = 400;
         var shown = lines.Take(MaxLinesShown).Select(l => l.Length > longest ? l[..longest] + "…" : l);
-        return string.Join('\n', lines.Count > MaxLinesShown ? shown.Append($"and {lines.Count - MaxLinesShown} more") : shown);
+        return string.Join('\n', lines.Count > MaxLinesShown ? shown.Append(UiText.Format(Strings.AndMore2, lines.Count - MaxLinesShown)) : shown);
     }
 }

@@ -173,7 +173,7 @@ internal sealed class BookmarksPaneViewModel : ViewModelBase
         if (OnPage(page) is { } existing)
         {
             Remove(existing);
-            _toastService.ShowInfo($"Bookmark removed: {existing.Heading}");
+            _toastService.ShowInfo(UiText.Format(Strings.BookmarkRemoved, existing.Heading));
             return;
         }
 
@@ -181,7 +181,7 @@ internal sealed class BookmarksPaneViewModel : ViewModelBase
         _all.Add(added);
         Refresh();
         if (Store())
-            _toastService.ShowSuccess($"{added.Heading} bookmarked");
+            _toastService.ShowSuccess(UiText.Format(Strings.Bookmarked, added.Heading));
     }
 
     private void BeginRename()
@@ -220,7 +220,7 @@ internal sealed class BookmarksPaneViewModel : ViewModelBase
             .ToList();
         if (_store.Save(filePath ?? _document.FilePath, stored))
             return true;
-        _toastService.ShowError("Could not save the bookmarks", "They will be gone when this document closes.");
+        _toastService.ShowError(Strings.CouldNotSaveTheBookmarks, Strings.TheyWillBeGoneWhenThis);
         return false;
     }
 

@@ -42,14 +42,14 @@ internal partial class MainWindowViewModel
     /// <summary>What the active tool does, at the start of the context strip.</summary>
     public string ToolContextHint => ActiveTool switch
     {
-        ActiveTool.Typewriter => "Add Text: click the page to add a text box, or click a box to edit it.",
-        ActiveTool.Redaction => "Redact: drag over an area to mark it. Marked areas are removed only when you apply redactions.",
-        ActiveTool.FormAuthoring => "Form: drag on the page to add a field of this type.",
-        ActiveTool.Crop => "Crop: drag over the part of the page to keep. Press Esc to stop.",
+        ActiveTool.Typewriter => Strings.AddTextClickThePageTo,
+        ActiveTool.Redaction => Strings.RedactDragOverAnAreaTo,
+        ActiveTool.FormAuthoring => Strings.FormDragOnThePageTo,
+        ActiveTool.Crop => Strings.CropDragOverThePartOf,
         ActiveTool.PathAnnotation when IsPathDrawnByClicks => PathAnnotationKind == PathAnnotationKind.Polygon
-            ? "Polygon: click each corner. Double-click, press Enter or click the first corner to finish, Esc to start over."
-            : "Polyline: click each point. Double-click or press Enter to finish, Esc to start over.",
-        ActiveTool.CopyArea => "Copy Area: drag over the part of the page to copy as an image. Press Esc to stop.",
+            ? Strings.PolygonClickEachCornerDoubleClick
+            : Strings.PolylineClickEachPointDoubleClick,
+        ActiveTool.CopyArea => Strings.CopyAreaDragOverThePart,
         _ => string.Empty,
     };
 

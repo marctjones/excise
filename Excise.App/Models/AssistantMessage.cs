@@ -12,7 +12,7 @@ internal sealed class AssistantMessage(bool isQuestion, string text = "") : Reac
 
     public bool IsQuestion { get; } = isQuestion;
 
-    public string Author => IsQuestion ? "You" : "Assistant";
+    public string Author => IsQuestion ? Strings.You : Strings.Assistant;
 
     /// <summary>The text with hidden direction controls spelled out: it may repeat the document's (#1205).</summary>
     public string Text

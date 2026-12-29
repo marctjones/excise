@@ -281,7 +281,7 @@ internal partial class MainWindowViewModel
     {
         RedactionDrawnCommand = ViewerEventCommand.Create<RedactionDrawnEventArgs>(e => OnRedactionAreaDrawn(e.PageArea));
         TextSelectedCommand = ViewerEventCommand.CreateFromTask<TextSelectedEventArgs>(
-            _toastService, "Text selection", e => OnTextSelectedAsync(e.PageArea, e.LineRectangles, e.Text, e.Format));
+            _toastService, Strings.TextSelection, e => OnTextSelectedAsync(e.PageArea, e.LineRectangles, e.Text, e.Format));
         // Confirmation and navigation stay in OpenExternalLinkCommand (#625).
         ExternalLinkClickedCommand = ViewerEventCommand.Create<ExternalLinkClickedEventArgs>(
             e => OpenExternalLinkCommand.Execute(e.Uri).Subscribe());
@@ -291,11 +291,11 @@ internal partial class MainWindowViewModel
         AnnotationHoveredCommand = ViewerEventCommand.Create<AnnotationHoveredEventArgs>(
             e => Links.SetHoveredAnnotationInfo(e.DisplayText));
         AnnotationPathDrawnCommand = ViewerEventCommand.CreateFromTask<AnnotationPathDrawnEventArgs>(
-            _toastService, "Adding the annotation", e => OnAnnotationPathDrawnAsync(e.Strokes, e.PageNumber));
+            _toastService, Strings.AddingTheAnnotation, e => OnAnnotationPathDrawnAsync(e.Strokes, e.PageNumber));
         CropRectDrawnCommand = ViewerEventCommand.CreateFromTask<CropRectDrawnEventArgs>(
-            _toastService, "Cropping", e => OnCropRectDrawnAsync(e.Rect, e.PageNumber));
+            _toastService, Strings.Cropping, e => OnCropRectDrawnAsync(e.Rect, e.PageNumber));
         ShapeAnnotationRectDrawnCommand = ViewerEventCommand.CreateFromTask<ShapeAnnotationRectDrawnEventArgs>(
-            _toastService, "Adding the annotation", e => OnShapeAnnotationRectDrawnAsync(e.Rect, e.PageNumber));
+            _toastService, Strings.AddingTheAnnotation, e => OnShapeAnnotationRectDrawnAsync(e.Rect, e.PageNumber));
     }
 
     private void InitializeFileAndPageCommands()
@@ -329,7 +329,7 @@ internal partial class MainWindowViewModel
         {
             // #642, #1829: creating or modifying form fields needs /P bits 4 and 6 (Table 22).
             // Block on entering the mode; leaving it is free.
-            if (!IsFormAuthoringMode && !EnsureDocumentPermission(DocumentAction.CreateFormField, "Form authoring"))
+            if (!IsFormAuthoringMode && !EnsureDocumentPermission(DocumentAction.CreateFormField, Strings.FormAuthoring2))
             {
                 return;
             }
@@ -435,17 +435,17 @@ internal partial class MainWindowViewModel
         SaveSelectedAttachmentCommand.ThrownExceptions.Subscribe(ex =>
         {
             _logger.LogError(ex, "SaveSelectedAttachmentCommand threw exception");
-            _toastService.ShowError("Could not save attachment", ex.Message);
+            _toastService.ShowError(Strings.CouldNotSaveAttachment, ex.Message);
         });
         SaveAllAttachmentsCommand.ThrownExceptions.Subscribe(ex =>
         {
             _logger.LogError(ex, "SaveAllAttachmentsCommand threw exception");
-            _toastService.ShowError("Could not save attachments", ex.Message);
+            _toastService.ShowError(Strings.CouldNotSaveAttachments, ex.Message);
         });
         RemoveAllAttachmentsCommand.ThrownExceptions.Subscribe(ex =>
         {
             _logger.LogError(ex, "RemoveAllAttachmentsCommand threw exception");
-            _toastService.ShowError("Could not remove attachments", ex.Message);
+            _toastService.ShowError(Strings.CouldNotRemoveAttachments, ex.Message);
         });
         BatesNumberingCommand = ReactiveCommand.CreateFromTask(ApplyBatesNumberingAsync);
         DocumentPropertiesCommand = ReactiveCommand.CreateFromTask(ShowDocumentPropertiesAsync);
@@ -460,7 +460,7 @@ internal partial class MainWindowViewModel
         RemoveRestrictionsCommand.ThrownExceptions.Subscribe(ex =>
         {
             _logger.LogError(ex, "RemoveRestrictionsCommand threw exception");
-            _toastService.ShowError("Could not remove restrictions", ex.Message);
+            _toastService.ShowError(Strings.CouldNotRemoveRestrictions, ex.Message);
         });
         AutoDetectFieldsCommand = ReactiveCommand.CreateFromTask(AutoDetectAndApplyFormFieldsAsync);
         SaveFlattenedFormCopyCommand = ReactiveCommand.CreateFromTask(SaveFlattenedFormCopyAsync);

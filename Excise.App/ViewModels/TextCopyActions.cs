@@ -65,7 +65,7 @@ internal sealed class TextCopyActions
         // annotations and search); what /P bit 5 gates is putting the text
         // on the OS clipboard (#642).
         _selection.Text = text;
-        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, "Copying selected text"))
+        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, Strings.CopyingSelectedText))
         {
             return;
         }
@@ -90,7 +90,7 @@ internal sealed class TextCopyActions
     /// </summary>
     internal CopiedText? TextToDrag() =>
         !string.IsNullOrEmpty(_selection.Text) &&
-        _permissions.EnsureDocumentPermission(DocumentAction.Extract, "Dragging text to another app")
+        _permissions.EnsureDocumentPermission(DocumentAction.Extract, Strings.DraggingTextToAnotherApp)
             ? Copied(_selection.Text)
             : null;
 
@@ -113,13 +113,13 @@ internal sealed class TextCopyActions
     internal void ReportDragFailed(Exception ex)
     {
         _logger.LogError(ex, "Dragging the selected text failed");
-        _toastService.ShowError("Couldn't drag the text", ex.Message);
+        _toastService.ShowError(Strings.CouldntDragTheText, ex.Message);
     }
 
     /// <summary>The Copy History pane's Copy Again (#2540): the entry's text, under the same permission as the first copy.</summary>
     internal async Task CopyAgainAsync(CopyHistoryEntry entry)
     {
-        if (_permissions.EnsureDocumentPermission(DocumentAction.Extract, "Copying text"))
+        if (_permissions.EnsureDocumentPermission(DocumentAction.Extract, Strings.CopyingText))
             await PublishToClipboardAsync(new CopiedText(entry.Text, null), entry.PageNumber);
     }
 
@@ -135,7 +135,7 @@ internal sealed class TextCopyActions
 
         // #642: user-initiated copy is gated on /P bit 5. Internal
         // extraction (search, accessibility tree) is deliberately not.
-        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, "Copying text"))
+        if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, Strings.CopyingText))
         {
             return;
         }
@@ -176,7 +176,7 @@ internal sealed class TextCopyActions
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error copying text");
-            _toastService.ShowError("Failed to copy text", ex.Message);
+            _toastService.ShowError(Strings.FailedToCopyText, ex.Message);
         }
 #pragma warning restore CA1031
     }

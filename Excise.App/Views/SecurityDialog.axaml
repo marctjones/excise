@@ -1,11 +1,12 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
         xmlns:access="using:Excise.App.Automation"
         x:Class="Excise.App.Views.SecurityDialog"
         x:DataType="vm:SecurityDialogViewModel"
-        Title="Document Security"
+        Title="{x:Static l:Strings.DocumentSecurity}"
         Width="480"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
@@ -18,7 +19,7 @@
 
             <!-- Header -->
             <StackPanel Spacing="4">
-                <TextBlock Text="Set, change, or remove password protection and permissions. Saving writes a new file — the currently open document is not modified in place."
+                <TextBlock Text="{x:Static l:Strings.SetChangeOrRemovePasswordProtectionAndPermissions}"
                            Classes="help"/>
                 <!-- #2086: what the open document restricts, before anything is changed. -->
                 <TextBlock x:Name="RestrictionSummaryText"
@@ -32,15 +33,15 @@
             <StackPanel Spacing="4" IsVisible="{Binding ShowCurrentPassword}" IsEnabled="{Binding CanEditOptions}">
                 <Label Target="{Binding #CurrentPasswordBox}" Classes="field-label">
                     <Label.Content>
-                        <OnPlatform x:TypeArguments="x:String" Default="Current password" Windows="_Current password"/>
+                        <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.CurrentPassword2}" Windows="{x:Static l:Strings.CurrentPassword_Menu}"/>
                     </Label.Content>
                 </Label>
                 <TextBox x:Name="CurrentPasswordBox"
                          Text="{Binding CurrentPassword}"
                          PasswordChar="{Binding PasswordMaskChar}"
-                         PlaceholderText="Required to change or remove protection"
-                         AutomationProperties.Name="Current Password"
-                         access:FieldAccessibility.HelpText="The password that currently protects this document. Required before applying any change."/>
+                         PlaceholderText="{x:Static l:Strings.RequiredToChangeOrRemoveProtection}"
+                         AutomationProperties.Name="{x:Static l:Strings.CurrentPassword}"
+                         access:FieldAccessibility.HelpText="{x:Static l:Strings.ThePasswordThatCurrentlyProtectsThis}"/>
             </StackPanel>
 
             <!-- New passwords -->
@@ -48,96 +49,96 @@
                 <StackPanel Spacing="4">
                     <Label Target="{Binding #NewUserPasswordBox}" Classes="field-label">
                         <Label.Content>
-                            <OnPlatform x:TypeArguments="x:String" Default="Password to open the copy" Windows="Password to _open the copy"/>
+                            <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.PasswordToOpenTheCopy}" Windows="{x:Static l:Strings.PasswordToOpenTheCopy_Menu}"/>
                         </Label.Content>
                     </Label>
                     <TextBox x:Name="NewUserPasswordBox"
                              Text="{Binding NewUserPassword}"
                              PasswordChar="{Binding PasswordMaskChar}"
-                             PlaceholderText="Leave blank so anyone can open it"
-                             AutomationProperties.Name="Password to Open"
-                             AutomationProperties.HelpText="Password required to open the document. Leave blank for none."/>
+                             PlaceholderText="{x:Static l:Strings.LeaveBlankSoAnyoneCanOpen}"
+                             AutomationProperties.Name="{x:Static l:Strings.PasswordToOpen}"
+                             AutomationProperties.HelpText="{x:Static l:Strings.PasswordRequiredToOpenTheDocument}"/>
                 </StackPanel>
                 <StackPanel Spacing="4">
                     <Label Target="{Binding #ConfirmNewUserPasswordBox}" Classes="field-label">
                         <Label.Content>
-                            <OnPlatform x:TypeArguments="x:String" Default="Confirm the password to open" Windows="Co_nfirm the password to open"/>
+                            <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.ConfirmThePasswordToOpen}" Windows="{x:Static l:Strings.ConfirmThePasswordToOpen_Menu}"/>
                         </Label.Content>
                     </Label>
                     <TextBox x:Name="ConfirmNewUserPasswordBox"
                              Text="{Binding ConfirmNewUserPassword}"
                              PasswordChar="{Binding PasswordMaskChar}"
-                             PlaceholderText="Type the password to open again"
-                             AutomationProperties.Name="Confirm Password to Open"
-                             access:FieldAccessibility.HelpText="The password to open again. Apply stays disabled until both entries match."/>
+                             PlaceholderText="{x:Static l:Strings.TypeThePasswordToOpenAgain}"
+                             AutomationProperties.Name="{x:Static l:Strings.ConfirmPasswordToOpen}"
+                             access:FieldAccessibility.HelpText="{x:Static l:Strings.ThePasswordToOpenAgainApply}"/>
                 </StackPanel>
                 <StackPanel Spacing="4">
                     <Label Target="{Binding #NewOwnerPasswordBox}" Classes="field-label">
                         <Label.Content>
-                            <OnPlatform x:TypeArguments="x:String" Default="Password to change permissions" Windows="Password to change _permissions"/>
+                            <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.PasswordToChangePermissions2}" Windows="{x:Static l:Strings.PasswordToChangePermissions_Menu}"/>
                         </Label.Content>
                     </Label>
                     <TextBox x:Name="NewOwnerPasswordBox"
                              Text="{Binding NewOwnerPassword}"
                              PasswordChar="{Binding PasswordMaskChar}"
-                             PlaceholderText="Leave blank for none"
-                             AutomationProperties.Name="Password to Change Permissions"
-                             AutomationProperties.HelpText="Password required to change permissions. Leave blank for none."/>
+                             PlaceholderText="{x:Static l:Strings.LeaveBlankForNone}"
+                             AutomationProperties.Name="{x:Static l:Strings.PasswordToChangePermissions}"
+                             AutomationProperties.HelpText="{x:Static l:Strings.PasswordRequiredToChangePermissionsLeave}"/>
                 </StackPanel>
                 <CheckBox x:Name="RevealPasswordsCheckBox"
-                          Content="Show passwords"
+                          Content="{x:Static l:Strings.ShowPasswords}"
                           IsChecked="{Binding RevealPasswords}"
-                          AutomationProperties.Name="Show Passwords"
-                          AutomationProperties.HelpText="Show the typed passwords instead of bullets."/>
+                          AutomationProperties.Name="{x:Static l:Strings.ShowPasswords2}"
+                          AutomationProperties.HelpText="{x:Static l:Strings.ShowTheTypedPasswordsInsteadOf}"/>
 
                 <!-- Permissions (#2086): start at the document's own /P; Apply keeps it bit for bit
                      unless a box is changed. -->
                 <StackPanel Spacing="4">
-                    <TextBlock Text="Permissions" Classes="field-label"/>
+                    <TextBlock Text="{x:Static l:Strings.Permissions}" Classes="field-label"/>
                     <Grid x:Name="PermissionGrid" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto">
                         <CheckBox x:Name="AllowPrintCheckBox" Grid.Row="0" Grid.Column="0"
-                                  Content="Print" IsChecked="{Binding AllowPrint}"
-                                  AutomationProperties.Name="Allow Printing"
-                                  AutomationProperties.HelpText="Let readers print the copy."/>
+                                  Content="{x:Static l:Strings.Print}" IsChecked="{Binding AllowPrint}"
+                                  AutomationProperties.Name="{x:Static l:Strings.AllowPrinting}"
+                                  AutomationProperties.HelpText="{x:Static l:Strings.LetReadersPrintTheCopy}"/>
                         <CheckBox x:Name="AllowPrintHighQualityCheckBox" Grid.Row="0" Grid.Column="1"
-                                  Content="Print at high quality" IsChecked="{Binding AllowPrintHighQuality}"
+                                  Content="{x:Static l:Strings.PrintAtHighQuality}" IsChecked="{Binding AllowPrintHighQuality}"
                                   IsEnabled="{Binding AllowPrint}"
-                                  AutomationProperties.Name="Allow High-Quality Printing"
-                                  AutomationProperties.HelpText="Let readers print at full resolution. Without it, readers may print a low-resolution image."/>
+                                  AutomationProperties.Name="{x:Static l:Strings.AllowHighQualityPrinting}"
+                                  AutomationProperties.HelpText="{x:Static l:Strings.LetReadersPrintAtFullResolution}"/>
                         <CheckBox x:Name="AllowCopyCheckBox" Grid.Row="1" Grid.Column="0"
-                                  Content="Copy text and images" IsChecked="{Binding AllowCopy}"
-                                  AutomationProperties.Name="Allow Copying"
-                                  AutomationProperties.HelpText="Let readers copy or extract text and images."/>
+                                  Content="{x:Static l:Strings.CopyTextAndImages}" IsChecked="{Binding AllowCopy}"
+                                  AutomationProperties.Name="{x:Static l:Strings.AllowCopying}"
+                                  AutomationProperties.HelpText="{x:Static l:Strings.LetReadersCopyOrExtractText}"/>
                         <CheckBox x:Name="AllowModifyCheckBox" Grid.Row="1" Grid.Column="1"
-                                  Content="Change the content" IsChecked="{Binding AllowModify}"
-                                  AutomationProperties.Name="Allow Changing the Content"
-                                  AutomationProperties.HelpText="Let readers edit the document's content."/>
+                                  Content="{x:Static l:Strings.ChangeTheContent}" IsChecked="{Binding AllowModify}"
+                                  AutomationProperties.Name="{x:Static l:Strings.AllowChangingTheContent}"
+                                  AutomationProperties.HelpText="{x:Static l:Strings.LetReadersEditTheDocumentsContent}"/>
                         <CheckBox x:Name="AllowAnnotateCheckBox" Grid.Row="2" Grid.Column="0"
-                                  Content="Add comments" IsChecked="{Binding AllowAnnotate}"
-                                  AutomationProperties.Name="Allow Comments"
-                                  AutomationProperties.HelpText="Let readers add or change comments and other annotations. This also lets them fill in forms."/>
+                                  Content="{x:Static l:Strings.AddComments}" IsChecked="{Binding AllowAnnotate}"
+                                  AutomationProperties.Name="{x:Static l:Strings.AllowComments}"
+                                  AutomationProperties.HelpText="{x:Static l:Strings.LetReadersAddOrChangeComments}"/>
                         <CheckBox x:Name="AllowFillFormsCheckBox" Grid.Row="2" Grid.Column="1"
-                                  Content="Fill in forms" IsChecked="{Binding AllowFillForms}"
-                                  AutomationProperties.Name="Allow Filling in Forms"
-                                  AutomationProperties.HelpText="Let readers fill in form fields, even when comments are not allowed."/>
+                                  Content="{x:Static l:Strings.FillInForms}" IsChecked="{Binding AllowFillForms}"
+                                  AutomationProperties.Name="{x:Static l:Strings.AllowFillingInForms}"
+                                  AutomationProperties.HelpText="{x:Static l:Strings.LetReadersFillInFormFields}"/>
                         <CheckBox x:Name="AllowAssembleCheckBox" Grid.Row="3" Grid.Column="0"
-                                  Content="Rearrange pages" IsChecked="{Binding AllowAssemble}"
-                                  AutomationProperties.Name="Allow Rearranging Pages"
-                                  AutomationProperties.HelpText="Let readers insert, rotate and delete pages."/>
+                                  Content="{x:Static l:Strings.RearrangePages}" IsChecked="{Binding AllowAssemble}"
+                                  AutomationProperties.Name="{x:Static l:Strings.AllowRearrangingPages}"
+                                  AutomationProperties.HelpText="{x:Static l:Strings.LetReadersInsertRotateAndDelete}"/>
                     </Grid>
-                    <TextBlock Text="Most PDF readers enforce these limits for anyone who opens the copy without the password to change permissions."
+                    <TextBlock Text="{x:Static l:Strings.MostPDFReadersEnforceTheseLimits}"
                                Classes="help" TextWrapping="Wrap"/>
                 </StackPanel>
             </StackPanel>
 
             <!-- Outcome (#2004) -->
             <ctl:NoticeBar Severity="Success"
-                           Title="Saved"
+                           Title="{x:Static l:Strings.Saved}"
                            Message="{Binding ResultMessage}"
                            IsClosable="False"
                            IsOpen="{Binding ResultMessage, Mode=OneWay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
             <ctl:NoticeBar Severity="Error"
-                           Title="Could not apply"
+                           Title="{x:Static l:Strings.CouldNotApply}"
                            Message="{Binding FooterErrorMessage}"
                            IsClosable="False"
                            IsOpen="{Binding FooterErrorMessage, Mode=OneWay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -155,22 +156,22 @@
                         IsVisible="{Binding IsEncrypted}"
                         Classes="dialog-button"
                         AutomationProperties.Name="{Binding RemoveButtonAutomationName}"
-                        AutomationProperties.HelpText="Explicitly save a copy without protection: with an open password, an unprotected copy; without one, a copy with every permission allowed. Leaving the password fields blank and clicking Apply never drops encryption."/>
+                        AutomationProperties.HelpText="{x:Static l:Strings.ExplicitlySaveACopyWithoutProtection}"/>
 
                 <Button ctl:DialogButtonPanel.Role="Cancel" Content="{Binding CloseButtonText}"
                         Command="{Binding CloseCommand}"
                         IsCancel="True"
                         Classes="dialog-button"
-                        AutomationProperties.Name="Close Security Dialog"
-                        AutomationProperties.HelpText="Close this dialog without further changes."/>
+                        AutomationProperties.Name="{x:Static l:Strings.CloseSecurityDialog}"
+                        AutomationProperties.HelpText="{x:Static l:Strings.CloseThisDialogWithoutFurtherChanges}"/>
 
-                <Button ctl:DialogButtonPanel.Role="Primary" Content="Apply"
+                <Button ctl:DialogButtonPanel.Role="Primary" Content="{x:Static l:Strings.Apply}"
                         Command="{Binding ApplyCommand}"
                         IsEnabled="{Binding CanApply}"
                         Classes="dialog-button accent"
                         IsDefault="True"
-                        AutomationProperties.Name="Apply Security Settings"
-                        AutomationProperties.HelpText="Save a copy of the document with the passwords and permissions above."/>
+                        AutomationProperties.Name="{x:Static l:Strings.ApplySecuritySettings}"
+                        AutomationProperties.HelpText="{x:Static l:Strings.SaveACopyOfTheDocument}"/>
             </ctl:DialogButtonPanel>
         </Border>
     </Grid>

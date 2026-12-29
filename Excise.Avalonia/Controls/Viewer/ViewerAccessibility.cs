@@ -915,7 +915,7 @@ internal sealed class ViewerAccessibility
             {
                 string text = NormalizeWhitespace(a.Contents!);
                 string? author = Clean(a.Author);
-                string name = author != null ? $"Comment by {author}: {text}" : $"Comment: {text}";
+                string name = author != null ? MessageText.Format(Messages.CommentBy, author, text) : MessageText.Format(Messages.Comment2, text);
                 return new AccessibleComment(name, a.Subtype, a.Rect);
             }
 )
@@ -958,7 +958,7 @@ internal sealed class ViewerAccessibility
         if (entry == null)
             return under;
         string number = string.Concat(under.Where(char.IsDigit));
-        return number.Length > 0 ? $"{entry}, page {number}" : entry;
+        return number.Length > 0 ? MessageText.Format(Messages.Page3, entry, number) : entry;
     }
 
 
@@ -1016,9 +1016,9 @@ internal sealed class ViewerAccessibility
 
     internal static string LinkTargetDescription(PdfLink link) => link.Kind switch
     {
-        PdfLinkKind.InternalDestination => $"Go to page {link.DestinationPage}",
-        PdfLinkKind.ExternalUri => link.Uri ?? "External link",
-        _ => $"Blocked link ({link.DangerousActionType})",
+        PdfLinkKind.InternalDestination => MessageText.Format(Messages.GoToPage2, link.DestinationPage),
+        PdfLinkKind.ExternalUri => link.Uri ?? Messages.ExternalLink,
+        _ => MessageText.Format(Messages.BlockedLink, link.DangerousActionType),
     };
 
 

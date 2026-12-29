@@ -1,10 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
         x:Class="Excise.App.Views.DocumentPropertiesDialog"
         x:DataType="vm:DocumentPropertiesDialogViewModel"
-        Title="Document Properties"
+        Title="{x:Static l:Strings.DocumentProperties}"
         Width="500" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
@@ -20,12 +21,12 @@
             </Grid.ColumnDefinitions>
             <Label Grid.Column="0" Target="{Binding #DocumentPropertiesTitleBox}" Classes="form-label">
               <Label.Content>
-                <OnPlatform x:TypeArguments="x:String" Default="Title" Windows="T_itle"/>
+                <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.Title}" Windows="{x:Static l:Strings.Title_Menu}"/>
               </Label.Content>
             </Label>
             <TextBox x:Name="DocumentPropertiesTitleBox" Grid.Column="1"
                      Text="{Binding Title}" IsReadOnly="{Binding IsReadOnly}"
-                     AutomationProperties.Name="Title"/>
+                     AutomationProperties.Name="{x:Static l:Strings.Title}"/>
           </Grid>
           <Grid ColumnSpacing="16">
             <Grid.ColumnDefinitions>
@@ -34,12 +35,12 @@
             </Grid.ColumnDefinitions>
             <Label Grid.Column="0" Target="{Binding #DocumentPropertiesAuthorBox}" Classes="form-label">
               <Label.Content>
-                <OnPlatform x:TypeArguments="x:String" Default="Author" Windows="_Author"/>
+                <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.Author}" Windows="{x:Static l:Strings.Author_Menu}"/>
               </Label.Content>
             </Label>
             <TextBox x:Name="DocumentPropertiesAuthorBox" Grid.Column="1"
                      Text="{Binding Author}" IsReadOnly="{Binding IsReadOnly}"
-                     AutomationProperties.Name="Author"/>
+                     AutomationProperties.Name="{x:Static l:Strings.Author}"/>
           </Grid>
           <Grid ColumnSpacing="16">
             <Grid.ColumnDefinitions>
@@ -48,12 +49,12 @@
             </Grid.ColumnDefinitions>
             <Label Grid.Column="0" Target="{Binding #DocumentPropertiesSubjectBox}" Classes="form-label">
               <Label.Content>
-                <OnPlatform x:TypeArguments="x:String" Default="Subject" Windows="_Subject"/>
+                <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.Subject}" Windows="{x:Static l:Strings.Subject_Menu}"/>
               </Label.Content>
             </Label>
             <TextBox x:Name="DocumentPropertiesSubjectBox" Grid.Column="1"
                      Text="{Binding Subject}" IsReadOnly="{Binding IsReadOnly}"
-                     AutomationProperties.Name="Subject"/>
+                     AutomationProperties.Name="{x:Static l:Strings.Subject}"/>
           </Grid>
           <Grid ColumnSpacing="16">
             <Grid.ColumnDefinitions>
@@ -62,12 +63,12 @@
             </Grid.ColumnDefinitions>
             <Label Grid.Column="0" Target="{Binding #DocumentPropertiesKeywordsBox}" Classes="form-label">
               <Label.Content>
-                <OnPlatform x:TypeArguments="x:String" Default="Keywords" Windows="_Keywords"/>
+                <OnPlatform x:TypeArguments="x:String" Default="{x:Static l:Strings.Keywords}" Windows="{x:Static l:Strings.Keywords_Menu}"/>
               </Label.Content>
             </Label>
             <TextBox x:Name="DocumentPropertiesKeywordsBox" Grid.Column="1"
                      Text="{Binding Keywords}" IsReadOnly="{Binding IsReadOnly}"
-                     AutomationProperties.Name="Keywords"/>
+                     AutomationProperties.Name="{x:Static l:Strings.Keywords}"/>
           </Grid>
 
         <Separator/>
@@ -96,14 +97,14 @@
 
       <Border Grid.Row="1" Classes="dialog-footer">
           <ctl:DialogButtonPanel>
-              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="DocumentPropertiesCancelButton" Content="Cancel"
+              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="DocumentPropertiesCancelButton" Content="{x:Static l:Strings.Cancel}"
                       Classes="dialog-button"
                       IsCancel="True" Command="{Binding CancelCommand}"
-                      AutomationProperties.Name="Cancel Document Properties"/>
-              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="DocumentPropertiesOkButton" Content="OK"
+                      AutomationProperties.Name="{x:Static l:Strings.CancelDocumentProperties}"/>
+              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="DocumentPropertiesOkButton" Content="{x:Static l:Strings.OK}"
                       Classes="dialog-button accent"
                       IsDefault="True" Command="{Binding ConfirmCommand}"
-                      AutomationProperties.Name="Keep these properties"/>
+                      AutomationProperties.Name="{x:Static l:Strings.KeepTheseProperties}"/>
           </ctl:DialogButtonPanel>
       </Border>
     </Grid>

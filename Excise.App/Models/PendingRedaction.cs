@@ -76,12 +76,12 @@ internal class PendingRedaction
     /// User-friendly display text
     /// </summary>
     public string DisplayText =>
-        $"{PageText}: {(string.IsNullOrWhiteSpace(PreviewText) ? "[Area]" : PreviewText)}";
+        $"{PageText}: {(string.IsNullOrWhiteSpace(PreviewText) ? Strings.Area : PreviewText)}";
 
     /// <summary>The words around a search match.</summary>
     public string ContextText => Match?.Context ?? PreviewText;
 
-    public string PageText => IsOnRemovedPage ? "Removed page" : $"Page {PageNumber}";
+    public string PageText => IsOnRemovedPage ? Strings.RemovedPage : UiText.Format(Strings.Page2, PageNumber);
 }
 
 /// <summary>Which match a mark stands for.</summary>

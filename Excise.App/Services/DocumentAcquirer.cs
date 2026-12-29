@@ -64,17 +64,17 @@ internal sealed class DocumentAcquirer
     private async Task<PdfCoreDocument> UnlockAttachmentsAsync(
         PdfCoreDocument document, string filePath, Action<string> reportStatus)
     {
-        var prompt = "The attachments in this PDF are protected. Enter the password to open and save them, or cancel to only read the PDF.";
+        var prompt = Strings.TheAttachmentsInThisPDFAre;
         while (await HasLockedAttachmentsAsync(document))
         {
-            reportStatus("Password required…");
-            var password = await _dialogService.PromptPasswordAsync("Password Required", prompt);
+            reportStatus(Strings.PasswordRequired);
+            var password = await _dialogService.PromptPasswordAsync(Strings.PasswordRequired2, prompt);
             if (password == null)
                 break;
 
-            reportStatus("Opening PDF…");
+            reportStatus(Strings.OpeningPDF);
             document = await LoadAsync(filePath, password);
-            prompt = "That password is incorrect. Try again, or cancel to only read the PDF.";
+            prompt = Strings.ThatPasswordIsIncorrectTryAgain;
         }
         return document;
     }
@@ -106,15 +106,15 @@ internal sealed class DocumentAcquirer
         // #2479: ask until the password opens the file or the user cancels, saying
         // so when the last one was wrong, as Preview and Acrobat do. Cancel is not
         // a failure: the open simply stops.
-        var prompt = "Enter the password to open this PDF.";
+        var prompt = Strings.EnterThePasswordToOpenThis;
         while (true)
         {
-            reportStatus("Password required…");
-            var password = await _dialogService.PromptPasswordAsync("Password Required", prompt);
+            reportStatus(Strings.PasswordRequired);
+            var password = await _dialogService.PromptPasswordAsync(Strings.PasswordRequired2, prompt);
             if (password == null)
                 throw new DocumentOpenCancelledException();
 
-            reportStatus("Opening PDF…");
+            reportStatus(Strings.OpeningPDF);
             try
             {
                 return await LoadAsync(filePath, password);
@@ -122,7 +122,7 @@ internal sealed class DocumentAcquirer
             catch (PdfEncryptionNotSupportedException ex)
                 when (PdfPasswordPrompt.IsPasswordVerificationFailure(ex))
             {
-                prompt = "That password is incorrect. Try again.";
+                prompt = Strings.ThatPasswordIsIncorrectTryAgain2;
             }
         }
     }
@@ -154,25 +154,25 @@ internal sealed class DocumentAcquirer
             || exception.Message.Contains("owner password", StringComparison.OrdinalIgnoreCase)
             || exception.Message.Contains("password is required", StringComparison.OrdinalIgnoreCase))
         {
-            return "This PDF needs a password to open, and the password was not accepted.";
+            return Strings.ThisPDFNeedsAPasswordTo;
         }
 
         if (exception.Message.Contains("encrypted", StringComparison.OrdinalIgnoreCase))
         {
-            return "This PDF is protected with a kind of encryption Excise can't open.";
+            return Strings.ThisPDFIsProtectedWithA;
         }
 
         if (exception is UnauthorizedAccessException)
         {
-            return "You don't have permission to read this file.";
+            return Strings.YouDontHavePermissionToRead;
         }
 
         if (exception is IOException)
         {
-            return "The file couldn't be read. It may be in use by another app or on a disconnected drive.";
+            return Strings.TheFileCouldntBeReadIt;
         }
 
-        return kind != null ? $"The file is damaged or isn't {kind.Noun} Excise can read." : "The file is damaged or isn't a PDF.";
+        return kind != null ? UiText.Format(Strings.TheFileIsDamagedOrIsnt, kind.Noun) : Strings.TheFileIsDamagedOrIsntAPDF;
     }
 }
 
@@ -180,7 +180,7 @@ internal sealed class DocumentAcquirer
 internal sealed class DocumentOpenCancelledException : OperationCanceledException
 {
     public DocumentOpenCancelledException()
-        : base("The user cancelled the password prompt.")
+        : base(Strings.TheUserCancelledThePasswordPrompt)
     {
     }
 }

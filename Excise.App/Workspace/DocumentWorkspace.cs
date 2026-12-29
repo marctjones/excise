@@ -154,7 +154,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
             if (session.IsDisposed)
                 continue;
             var path = session.FilePath;
-            var title = path != null ? Path.GetFileName(path) : "Untitled";
+            var title = path != null ? Path.GetFileName(path) : Strings.Untitled;
             entries.Add(new OpenDocumentEntry(
                 title,
                 path,
@@ -330,7 +330,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
 
                 // #1233: replacing discards the open document's edits.
                 if (!replaceConfirmed &&
-                    !await origin.ViewModel.ConfirmDiscardUnsavedChangesAsync("open a different document"))
+                    !await origin.ViewModel.ConfirmDiscardUnsavedChangesAsync(Strings.OpenADifferentDocument))
                 {
                     _logger.LogInformation("Open of {Path} cancelled at the unsaved-changes prompt", path);
                     return;
@@ -471,7 +471,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
         _quitInProgress = true;
         try
         {
-            if (!await ReviewUnsavedChangesAsync("quit excise"))
+            if (!await ReviewUnsavedChangesAsync(Strings.QuitExcise))
             {
                 _logger.LogInformation("Quit cancelled at an unsaved-changes prompt");
                 return;
@@ -643,7 +643,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
             // LoadDocumentAsync reports its own failures; what reaches here is
             // a path that vanished between the picker and the load.
             _logger.LogError(ex, "Failed to open {Path}", path);
-            session.ViewModel.ToastService.ShowError($"Could not open {Path.GetFileName(path)}", ex.Message);
+            session.ViewModel.ToastService.ShowError(UiText.Format(Strings.CouldNotOpen, Path.GetFileName(path)), ex.Message);
         }
 #pragma warning restore CA1031
         finally

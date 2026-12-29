@@ -481,9 +481,9 @@ internal static class XfaDynamicFill
     private static string LeftMessage(XfaFieldInfo info, string typed, string left)
     {
         var field = info.Label ?? info.Node.Element.AttrOr("name", info.SomPath);
-        return info.UiKind == "passwordEdit" ? $"The form does not accept all you typed in '{Short(field)}'."
-            : left.Length == 0 ? $"The form does not accept \"{Short(typed)}\" in '{Short(field)}'."
-            : $"The form changed \"{Short(typed)}\" in '{Short(field)}' to \"{Short(left)}\".";
+        return info.UiKind == "passwordEdit" ? MessageText.Format(Messages.TheFormDoesNotAcceptAll, Short(field))
+            : left.Length == 0 ? MessageText.Format(Messages.TheFormDoesNotAcceptIn, Short(typed), Short(field))
+            : MessageText.Format(Messages.TheFormChangedInTo, Short(typed), Short(field), Short(left));
     }
 
     private static string LastName(string path) => path[(path.LastIndexOf('.') + 1)..].Replace("[0]", "", StringComparison.Ordinal);

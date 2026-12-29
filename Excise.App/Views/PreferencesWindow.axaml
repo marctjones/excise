@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
@@ -8,7 +9,7 @@
         mc:Ignorable="d" d:DesignWidth="860" d:DesignHeight="640"
         x:Class="Excise.App.Views.PreferencesWindow"
         x:DataType="vm:PreferencesViewModel"
-        Title="{OnPlatform Default=Preferences, macOS=Settings}"
+        Title="{OnPlatform Default={x:Static l:Strings.Preferences}, macOS={x:Static l:Strings.Settings}}"
         Width="860" Height="640"
         MinWidth="680" MinHeight="420"
         WindowStartupLocation="CenterOwner"
@@ -36,14 +37,14 @@
                          Classes="settings-nav"
                          SelectionMode="Single"
                          SelectedIndex="0"
-                         AutomationProperties.Name="Settings Categories"
-                         AutomationProperties.HelpText="Jump to a group of settings.">
-                    <ListBoxItem Tag="SectionGeneral" Content="General"/>
-                    <ListBoxItem Tag="SectionPerformance" Content="Performance"/>
-                    <ListBoxItem Tag="SectionText" Content="Text"/>
-                    <ListBoxItem Tag="SectionRedaction" Content="Redaction"/>
-                    <ListBoxItem Tag="SectionPrinting" Content="Printing"/>
-                    <ListBoxItem Tag="SectionAssistant" Content="Assistant"
+                         AutomationProperties.Name="{x:Static l:Strings.SettingsCategories}"
+                         AutomationProperties.HelpText="{x:Static l:Strings.JumpToAGroupOfSettings}">
+                    <ListBoxItem Tag="SectionGeneral" Content="{x:Static l:Strings.General}"/>
+                    <ListBoxItem Tag="SectionPerformance" Content="{x:Static l:Strings.Performance}"/>
+                    <ListBoxItem Tag="SectionText" Content="{x:Static l:Strings.Text}"/>
+                    <ListBoxItem Tag="SectionRedaction" Content="{x:Static l:Strings.Redaction}"/>
+                    <ListBoxItem Tag="SectionPrinting" Content="{x:Static l:Strings.Printing}"/>
+                    <ListBoxItem Tag="SectionAssistant" Content="{x:Static l:Strings.Assistant}"
                                  IsVisible="{Binding Assistant, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                 </ListBox>
         </Border>
@@ -53,7 +54,7 @@
             <StackPanel Spacing="8">
 
                 <!-- ── General ─────────────────────────────────────────────── -->
-                <TextBlock x:Name="SectionGeneral" Text="General" Classes="settings-section"/>
+                <TextBlock x:Name="SectionGeneral" Text="{x:Static l:Strings.General}" Classes="settings-section"/>
 
                 <Border Classes="settings-group">
                     <StackPanel Classes="settings-group-rows">
@@ -62,15 +63,15 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Appearance" Target="{Binding #AppearanceComboBox}" Classes="field-label"/>
-                                        <TextBlock Text="Light or dark window chrome. Pages always show as the PDF draws them." Classes="help"/>
+                                        <Label Content="{x:Static l:Strings.Appearance}" Target="{Binding #AppearanceComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="{x:Static l:Strings.LightOrDarkWindowChromePages}" Classes="help"/>
                                     </StackPanel>
                                     <ComboBox x:Name="AppearanceComboBox" Grid.Column="1"
                                               Classes="enum-labels"
                                               ItemsSource="{Binding AppearanceOptions}"
                                               SelectedItem="{Binding SelectedAppearance}"
-                                              AutomationProperties.Name="Appearance"
-                                              AutomationProperties.HelpText="Light or dark window chrome. Match system follows the operating system."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.Appearance}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.LightOrDarkWindowChromeMatch}"/>
                                 </Grid>
                             </StackPanel>
                         </Border>
@@ -79,14 +80,14 @@
                         <Border Classes="settings-row">
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel VerticalAlignment="Center">
-                                    <Label Content="Reduce motion" Target="{Binding #ReduceMotionCheckBox}" Classes="field-label"/>
-                                    <TextBlock Text="Show panels and button changes at once, without fading." Classes="help"/>
+                                    <Label Content="{x:Static l:Strings.ReduceMotion}" Target="{Binding #ReduceMotionCheckBox}" Classes="field-label"/>
+                                    <TextBlock Text="{x:Static l:Strings.ShowPanelsAndButtonChangesAt}" Classes="help"/>
                                 </StackPanel>
                                 <CheckBox x:Name="ReduceMotionCheckBox" Grid.Column="1"
                                           VerticalAlignment="Center"
                                           IsChecked="{Binding ReduceMotion}"
-                                          AutomationProperties.Name="Reduce Motion"
-                                          AutomationProperties.HelpText="Show panels and button changes at once, without fading."/>
+                                          AutomationProperties.Name="{x:Static l:Strings.ReduceMotion2}"
+                                          AutomationProperties.HelpText="{x:Static l:Strings.ShowPanelsAndButtonChangesAt}"/>
                             </Grid>
                         </Border>
 
@@ -94,14 +95,14 @@
                         <Border Classes="settings-row" IsVisible="{Binding IsTranslucentSidebarSupported}">
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel VerticalAlignment="Center">
-                                    <Label Content="Translucent sidebar" Target="{Binding #TranslucentSidebarCheckBox}" Classes="field-label"/>
-                                    <TextBlock Text="Let the desktop show softly through the sidebar." Classes="help"/>
+                                    <Label Content="{x:Static l:Strings.TranslucentSidebar}" Target="{Binding #TranslucentSidebarCheckBox}" Classes="field-label"/>
+                                    <TextBlock Text="{x:Static l:Strings.LetTheDesktopShowSoftlyThrough}" Classes="help"/>
                                 </StackPanel>
                                 <CheckBox x:Name="TranslucentSidebarCheckBox" Grid.Column="1"
                                           VerticalAlignment="Center"
                                           IsChecked="{Binding TranslucentSidebar}"
-                                          AutomationProperties.Name="Translucent Sidebar"
-                                          AutomationProperties.HelpText="Let the desktop show softly through the sidebar."/>
+                                          AutomationProperties.Name="{x:Static l:Strings.TranslucentSidebar2}"
+                                          AutomationProperties.HelpText="{x:Static l:Strings.LetTheDesktopShowSoftlyThrough}"/>
                             </Grid>
                         </Border>
 
@@ -110,20 +111,20 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Open documents in" Target="{Binding #DocumentOpenModeComboBox}" Classes="field-label"/>
-                                        <TextBlock Text="Where a document opens when the window already shows one." Classes="help"/>
+                                        <Label Content="{x:Static l:Strings.OpenDocumentsIn}" Target="{Binding #DocumentOpenModeComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="{x:Static l:Strings.WhereADocumentOpensWhenThe}" Classes="help"/>
                                     </StackPanel>
                                     <ComboBox x:Name="DocumentOpenModeComboBox" Grid.Column="1"
                                               Classes="enum-labels"
                                               ItemsSource="{Binding DocumentOpenModeOptions}"
                                               SelectedItem="{Binding SelectedDocumentOpenMode}"
-                                              AutomationProperties.Name="Open Documents In"
-                                              AutomationProperties.HelpText="Where a document opens when the window already shows one."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.OpenDocumentsIn2}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.WhereADocumentOpensWhenThe}"/>
                                 </Grid>
-                                <ToggleButton x:Name="DetailsToggle1" Content="Details" Classes="details-toggle"
-                                              AutomationProperties.Name="Details"
-                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle1.IsChecked}" Text="Automatic opens a new window. A window with no document always takes the file, and a file that is already open comes to the front."
+                                <ToggleButton x:Name="DetailsToggle1" Content="{x:Static l:Strings.Details}" Classes="details-toggle"
+                                              AutomationProperties.Name="{x:Static l:Strings.Details}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowOrHideTheFullExplanation}"/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle1.IsChecked}" Text="{x:Static l:Strings.AutomaticOpensANewWindowA}"
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
@@ -133,19 +134,19 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Keep unsaved work" Target="{Binding #KeepUnsavedWorkCheckBox}" Classes="field-label"/>
-                                        <TextBlock Text="If Excise stops unexpectedly, it offers your unsaved changes the next time it opens." Classes="help"/>
+                                        <Label Content="{x:Static l:Strings.KeepUnsavedWork}" Target="{Binding #KeepUnsavedWorkCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="{x:Static l:Strings.IfExciseStopsUnexpectedlyItOffers}" Classes="help"/>
                                     </StackPanel>
                                     <CheckBox x:Name="KeepUnsavedWorkCheckBox" Grid.Column="1"
                                               VerticalAlignment="Center"
                                               IsChecked="{Binding KeepUnsavedWork}"
-                                              AutomationProperties.Name="Keep Unsaved Work"
-                                              AutomationProperties.HelpText="Offer unsaved changes again if Excise stops unexpectedly. Turning this off deletes everything kept so far."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.KeepUnsavedWork2}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.OfferUnsavedChangesAgainIfExcise}"/>
                                 </Grid>
-                                <ToggleButton x:Name="DetailsToggle20" Content="Details" Classes="details-toggle"
-                                              AutomationProperties.Name="Details"
-                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle20.IsChecked}" Text="The changes stay on this computer, in a folder only your account can open, and go as soon as you save or close the document. For a document with a password they are encrypted. Work you do not recover is deleted after 14 days. Turning this off deletes everything kept so far."
+                                <ToggleButton x:Name="DetailsToggle20" Content="{x:Static l:Strings.Details}" Classes="details-toggle"
+                                              AutomationProperties.Name="{x:Static l:Strings.Details}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowOrHideTheFullExplanation}"/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle20.IsChecked}" Text="{x:Static l:Strings.TheChangesStayOnThisComputer}"
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
@@ -155,19 +156,19 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Run form calculations and scripts" Target="{Binding #RunFormCalcCheckBox}" Classes="field-label"/>
-                                        <TextBlock Text="Dynamic XFA forms compute their totals and show the fields that apply. Their scripts can't reach files, the network or anything else outside the form." Classes="help"/>
+                                        <Label Content="{x:Static l:Strings.RunFormCalculationsAndScripts}" Target="{Binding #RunFormCalcCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="{x:Static l:Strings.DynamicXFAFormsComputeTheirTotals}" Classes="help"/>
                                     </StackPanel>
                                     <CheckBox x:Name="RunFormCalcCheckBox" Grid.Column="1"
                                               VerticalAlignment="Center"
                                               IsChecked="{Binding RunFormCalc}"
-                                              AutomationProperties.Name="Run Form Calculations"
-                                              AutomationProperties.HelpText="Run a dynamic XFA form's calculations and scripts when it opens and when you fill a field. They can't reach files, the network or anything else outside the form."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.RunFormCalculations}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.RunADynamicXFAFormsCalculations}"/>
                                 </Grid>
-                                <ToggleButton x:Name="DetailsToggle2" Content="Details" Classes="details-toggle"
-                                              AutomationProperties.Name="Details"
-                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle2.IsChecked}" Text="Scripts change only the form's own values and visibility, and cannot reach your files or the network. Off shows the values stored in the file."
+                                <ToggleButton x:Name="DetailsToggle2" Content="{x:Static l:Strings.Details}" Classes="details-toggle"
+                                              AutomationProperties.Name="{x:Static l:Strings.Details}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowOrHideTheFullExplanation}"/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle2.IsChecked}" Text="{x:Static l:Strings.ScriptsChangeOnlyTheFormsOwn}"
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
@@ -177,19 +178,19 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Open notes on hover" Target="{Binding #OpenNotesOnHoverCheckBox}" Classes="field-label"/>
-                                        <TextBlock Text="Show a note while the pointer rests on its icon." Classes="help"/>
+                                        <Label Content="{x:Static l:Strings.OpenNotesOnHover}" Target="{Binding #OpenNotesOnHoverCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="{x:Static l:Strings.ShowANoteWhileThePointer}" Classes="help"/>
                                     </StackPanel>
                                     <CheckBox x:Name="OpenNotesOnHoverCheckBox" Grid.Column="1"
                                               VerticalAlignment="Center"
                                               IsChecked="{Binding OpenNotesOnHover}"
-                                              AutomationProperties.Name="Open Notes on Hover"
-                                              AutomationProperties.HelpText="Show a note while the pointer rests on its icon."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.OpenNotesOnHover2}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowANoteWhileThePointer}"/>
                                 </Grid>
-                                <ToggleButton x:Name="DetailsToggle18" Content="Details" Classes="details-toggle"
-                                              AutomationProperties.Name="Details"
-                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle18.IsChecked}" Text="Off (default): click a note's icon to open it. On: the note also opens while the pointer rests on its icon and closes when the pointer leaves, unless you click into it to edit."
+                                <ToggleButton x:Name="DetailsToggle18" Content="{x:Static l:Strings.Details}" Classes="details-toggle"
+                                              AutomationProperties.Name="{x:Static l:Strings.Details}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowOrHideTheFullExplanation}"/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle18.IsChecked}" Text="{x:Static l:Strings.OffDefaultClickANotesIcon}"
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
@@ -198,16 +199,16 @@
                         <Border Classes="settings-row">
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel VerticalAlignment="Center">
-                                    <Label Content="Author name for comments" Target="{Binding #CommentAuthorNameBox}" Classes="field-label"/>
-                                    <TextBlock Text="Saved in the PDF with each note, highlight or reply you add. Leave it blank to add no name." Classes="help"/>
+                                    <Label Content="{x:Static l:Strings.AuthorNameForComments}" Target="{Binding #CommentAuthorNameBox}" Classes="field-label"/>
+                                    <TextBlock Text="{x:Static l:Strings.SavedInThePDFWithEach}" Classes="help"/>
                                 </StackPanel>
                                 <TextBox x:Name="CommentAuthorNameBox" Grid.Column="1"
                                          Width="180" MaxLength="100"
                                          VerticalAlignment="Center"
-                                         PlaceholderText="No name"
+                                         PlaceholderText="{x:Static l:Strings.NoName}"
                                          Text="{Binding CommentAuthorName}"
-                                         AutomationProperties.Name="Author Name for Comments"
-                                         AutomationProperties.HelpText="Saved in the PDF with each note, highlight or reply you add. Leave it blank to add no name."/>
+                                         AutomationProperties.Name="{x:Static l:Strings.AuthorNameForComments2}"
+                                         AutomationProperties.HelpText="{x:Static l:Strings.SavedInThePDFWithEach}"/>
                             </Grid>
                         </Border>
 
@@ -217,19 +218,19 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Enforce document restrictions" Target="{Binding #EnforceDocumentRestrictionsCheckBox}" Classes="field-label"/>
-                                        <TextBlock Text="Refuse printing, copying or editing when a document's author restricted it." Classes="help"/>
+                                        <Label Content="{x:Static l:Strings.EnforceDocumentRestrictions}" Target="{Binding #EnforceDocumentRestrictionsCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="{x:Static l:Strings.RefusePrintingCopyingOrEditingWhen}" Classes="help"/>
                                     </StackPanel>
                                     <CheckBox x:Name="EnforceDocumentRestrictionsCheckBox" Grid.Column="1"
                                               VerticalAlignment="Center"
                                               IsChecked="{Binding EnforceDocumentRestrictions}"
-                                              AutomationProperties.Name="Enforce Document Restrictions"
-                                              AutomationProperties.HelpText="Refuse printing, copying or editing when a document's author restricted it."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.EnforceDocumentRestrictions2}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.RefusePrintingCopyingOrEditingWhen}"/>
                                 </Grid>
-                                <ToggleButton x:Name="DetailsToggle17" Content="Details" Classes="details-toggle"
-                                              AutomationProperties.Name="Details"
-                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle17.IsChecked}" Text="Off (default): restricted actions work and the status bar names each restriction excise is not enforcing. Either way, saving keeps the file's restrictions and password; Document &gt; Enforce Document Restrictions changes this for the current session only."
+                                <ToggleButton x:Name="DetailsToggle17" Content="{x:Static l:Strings.Details}" Classes="details-toggle"
+                                              AutomationProperties.Name="{x:Static l:Strings.Details}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowOrHideTheFullExplanation}"/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle17.IsChecked}" Text="{x:Static l:Strings.OffDefaultRestrictedActionsWorkAnd}"
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
@@ -239,27 +240,27 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Faster page turns" Target="{Binding #FasterPageTurnsCheckBox}" Classes="field-label"/>
-                                        <TextBlock Text="Show the next page without waiting for the screen's next refresh." Classes="help"/>
+                                        <Label Content="{x:Static l:Strings.FasterPageTurns}" Target="{Binding #FasterPageTurnsCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="{x:Static l:Strings.ShowTheNextPageWithoutWaiting}" Classes="help"/>
                                     </StackPanel>
                                     <CheckBox x:Name="FasterPageTurnsCheckBox" Grid.Column="1"
                                               VerticalAlignment="Center"
                                               IsChecked="{Binding FasterPageTurns}"
-                                              AutomationProperties.Name="Faster Page Turns"
-                                              AutomationProperties.HelpText="Show the next page without waiting for the screen's next refresh."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.FasterPageTurns2}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowTheNextPageWithoutWaiting}"/>
                                 </Grid>
-                                <ToggleButton x:Name="DetailsToggle19" Content="Details" Classes="details-toggle"
-                                              AutomationProperties.Name="Details"
-                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle19.IsChecked}" Text="On (default): page turns and key presses appear about one screen refresh sooner. Scrolling and zooming stay synced to the screen either way. Turn it off if you ever see a page drawn half old, half new."
+                                <ToggleButton x:Name="DetailsToggle19" Content="{x:Static l:Strings.Details}" Classes="details-toggle"
+                                              AutomationProperties.Name="{x:Static l:Strings.Details}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowOrHideTheFullExplanation}"/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle19.IsChecked}" Text="{x:Static l:Strings.OnDefaultPageTurnsAndKey}"
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
                 </Border>
 
-                <TextBlock x:Name="SectionPerformance" Text="Performance" Classes="settings-section"/>
-                <TextBlock Text="How hard excise works to keep memory and CPU use down. Changes apply as you make them."
+                <TextBlock x:Name="SectionPerformance" Text="{x:Static l:Strings.Performance}" Classes="settings-section"/>
+                <TextBlock Text="{x:Static l:Strings.HowHardExciseWorksToKeep}"
                            Classes="help"/>
 
                 <!-- #2412: one plain choice. The cache sizes, thread counts and trim timings each
@@ -270,7 +271,7 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Resource use" Target="{Binding #PerformancePresetComboBox}" Classes="field-label"/>
+                                        <Label Content="{x:Static l:Strings.ResourceUse}" Target="{Binding #PerformancePresetComboBox}" Classes="field-label"/>
                                         <TextBlock x:Name="PerformancePresetDescriptionText"
                                                    Text="{Binding PerformancePresetDescription}"
                                                    TextWrapping="Wrap"
@@ -281,8 +282,8 @@
                                               VerticalAlignment="Center"
                                               ItemsSource="{Binding PerformancePresetOptions}"
                                               SelectedItem="{Binding SelectedPerformancePreset}"
-                                              AutomationProperties.Name="Resource Use"
-                                              AutomationProperties.HelpText="Lean uses the least memory and CPU, Responsive the most; Balanced is the default."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.ResourceUse2}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.LeanUsesTheLeastMemoryAnd}"/>
                                 </Grid>
                             </StackPanel>
                         </Border>
@@ -290,8 +291,8 @@
                 </Border>
 
                 <!-- ── Text (#774) ─────────────────────────────────────────── -->
-                <TextBlock x:Name="SectionText" Text="Text" Classes="settings-section"/>
-                <TextBlock Text="How copied text is ordered when you select across the page." Classes="help"/>
+                <TextBlock x:Name="SectionText" Text="{x:Static l:Strings.Text}" Classes="settings-section"/>
+                <TextBlock Text="{x:Static l:Strings.HowCopiedTextIsOrderedWhen}" Classes="help"/>
 
                 <Border Classes="settings-group">
                     <StackPanel Classes="settings-group-rows">
@@ -299,20 +300,20 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Reading order" Target="{Binding #ReadingOrderStrategyComboBox}" Classes="field-label"/>
-                                        <TextBlock Text="The order selected text is copied in." Classes="help"/>
+                                        <Label Content="{x:Static l:Strings.ReadingOrder}" Target="{Binding #ReadingOrderStrategyComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="{x:Static l:Strings.TheOrderSelectedTextIsCopied}" Classes="help"/>
                                     </StackPanel>
                                     <ComboBox x:Name="ReadingOrderStrategyComboBox" Grid.Column="1"
                                               Classes="enum-labels"
                                               ItemsSource="{Binding ReadingOrderStrategyOptions}"
                                               SelectedItem="{Binding SelectedReadingOrderStrategy}"
-                                              AutomationProperties.Name="Reading Order Strategy"
-                                              AutomationProperties.HelpText="How selected text is ordered when copied."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.ReadingOrderStrategy}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.HowSelectedTextIsOrderedWhen}"/>
                                 </Grid>
-                                <ToggleButton x:Name="DetailsToggle4" Content="Details" Classes="details-toggle"
-                                              AutomationProperties.Name="Details"
-                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle4.IsChecked}" Text="Column by column reads each column top to bottom before the next. Top to bottom, left to right interleaves columns; As stored in the file uses the PDF's own order."
+                                <ToggleButton x:Name="DetailsToggle4" Content="{x:Static l:Strings.Details}" Classes="details-toggle"
+                                              AutomationProperties.Name="{x:Static l:Strings.Details}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowOrHideTheFullExplanation}"/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle4.IsChecked}" Text="{x:Static l:Strings.ColumnByColumnReadsEachColumn}"
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
@@ -321,20 +322,20 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Whitespace" Target="{Binding #WhitespaceModeComboBox}" Classes="field-label"/>
-                                        <TextBlock Text="Blank lines and list indentation in copied text." Classes="help"/>
+                                        <Label Content="{x:Static l:Strings.Whitespace}" Target="{Binding #WhitespaceModeComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="{x:Static l:Strings.BlankLinesAndListIndentationIn}" Classes="help"/>
                                     </StackPanel>
                                     <ComboBox x:Name="WhitespaceModeComboBox" Grid.Column="1"
                                               Classes="enum-labels"
                                               ItemsSource="{Binding WhitespaceModeOptions}"
                                               SelectedItem="{Binding SelectedWhitespaceMode}"
-                                              AutomationProperties.Name="Copy Whitespace Mode"
-                                              AutomationProperties.HelpText="How blank lines and list indentation are added to copied text."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.CopyWhitespaceMode}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.HowBlankLinesAndListIndentation}"/>
                                 </Grid>
-                                <ToggleButton x:Name="DetailsToggle5" Content="Details" Classes="details-toggle"
-                                              AutomationProperties.Name="Details"
-                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle5.IsChecked}" Text="Keep paragraphs and lists joins the lines of a paragraph and keeps lists and tables. One line per visual line copies every line as it is on the page."
+                                <ToggleButton x:Name="DetailsToggle5" Content="{x:Static l:Strings.Details}" Classes="details-toggle"
+                                              AutomationProperties.Name="{x:Static l:Strings.Details}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowOrHideTheFullExplanation}"/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle5.IsChecked}" Text="{x:Static l:Strings.KeepParagraphsAndListsJoinsThe}"
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
@@ -342,10 +343,10 @@
                 </Border>
 
                 <!-- ── Redaction (#1188/#1169) ─────────────────────────────── -->
-                <TextBlock x:Name="SectionRedaction" Text="Redaction" Classes="settings-section"/>
+                <TextBlock x:Name="SectionRedaction" Text="{x:Static l:Strings.Redaction}" Classes="settings-section"/>
                 <!-- Kept visible: it explains why the carrier settings below exist. Matching
                      choices are in the Apply Redactions dialog (#2464). -->
-                <TextBlock Text="A PDF repeats page text in places you never see, such as link targets and metadata. Cutting a word out of a known URL can give it away, so these settings decide what happens to those places."
+                <TextBlock Text="{x:Static l:Strings.APDFRepeatsPageTextIn}"
                            Classes="help"/>
 
                 <Border Classes="settings-group">
@@ -354,20 +355,20 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Output profile" Target="{Binding #RedactionProfileComboBox}" Classes="field-label"/>
-                                        <TextBlock Text="How much of the PDF's hidden machinery a redaction removes. Maximum is no longer accessible or interactive." Classes="help"/>
+                                        <Label Content="{x:Static l:Strings.OutputProfile}" Target="{Binding #RedactionProfileComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="{x:Static l:Strings.HowMuchOfThePDFsHidden}" Classes="help"/>
                                     </StackPanel>
                                     <ComboBox x:Name="RedactionProfileComboBox" Grid.Column="1"
                                               Classes="enum-labels"
                                               ItemsSource="{Binding RedactionProfileOptions}"
                                               SelectedItem="{Binding RedactionProfile}"
-                                              AutomationProperties.Name="Redaction Output Profile"
-                                              AutomationProperties.HelpText="How much of the PDF's hidden machinery a redaction removes."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.RedactionOutputProfile}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.HowMuchOfThePDFsHiddenMachineryA}"/>
                                 </Grid>
-                                <ToggleButton x:Name="DetailsToggle6" Content="Details" Classes="details-toggle"
-                                              AutomationProperties.Name="Details"
-                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle6.IsChecked}" Text="Standard removes scripts, risky actions, hidden content and metadata, and cuts the redacted text out of outline entries, links, field names and alternate text. Maximum also drops those items whole, flattens forms, annotations and signatures and closes the removed text's width (unless Covering box width says otherwise), so the result is no longer accessible to a screen reader or interactive."
+                                <ToggleButton x:Name="DetailsToggle6" Content="{x:Static l:Strings.Details}" Classes="details-toggle"
+                                              AutomationProperties.Name="{x:Static l:Strings.Details}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowOrHideTheFullExplanation}"/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle6.IsChecked}" Text="{x:Static l:Strings.StandardRemovesScriptsRiskyActionsHidden}"
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
@@ -376,20 +377,20 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Covering box width" Target="{Binding #RedactionWidthPolicyComboBox}" Classes="field-label"/>
-                                        <TextBlock Text="Whether the removed text's width can be measured from what is left." Classes="help"/>
+                                        <Label Content="{x:Static l:Strings.CoveringBoxWidth}" Target="{Binding #RedactionWidthPolicyComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="{x:Static l:Strings.WhetherTheRemovedTextsWidthCan}" Classes="help"/>
                                     </StackPanel>
                                     <ComboBox x:Name="RedactionWidthPolicyComboBox" Grid.Column="1"
                                               Classes="enum-labels"
                                               ItemsSource="{Binding WidthPolicyOptions}"
                                               SelectedItem="{Binding RedactionWidth}"
-                                              AutomationProperties.Name="Redaction Width Policy"
-                                              AutomationProperties.HelpText="How the removed text's width is handled."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.RedactionWidthPolicy}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.HowTheRemovedTextsWidthIs}"/>
                                 </Grid>
-                                <ToggleButton x:Name="DetailsToggle9" Content="Details" Classes="details-toggle"
-                                              AutomationProperties.Name="Details"
-                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle9.IsChecked}" Text="The default keeps the layout and rounds the box up so its width is not a ruler, but the removed text's width can still be measured from the file. Fixed-size marker (what Maximum uses) and Close the gap remove that width at the cost of moving text on the line; Exact-width box shows exactly how long the removed text was."
+                                <ToggleButton x:Name="DetailsToggle9" Content="{x:Static l:Strings.Details}" Classes="details-toggle"
+                                              AutomationProperties.Name="{x:Static l:Strings.Details}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowOrHideTheFullExplanation}"/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle9.IsChecked}" Text="{x:Static l:Strings.TheDefaultKeepsTheLayoutAnd}"
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
@@ -398,20 +399,20 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Link URLs" Target="{Binding #LinkUriCarrierPolicyComboBox}" Classes="field-label"/>
-                                        <TextBlock Text="A link target that contains the redacted text." Classes="help"/>
+                                        <Label Content="{x:Static l:Strings.LinkURLs}" Target="{Binding #LinkUriCarrierPolicyComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="{x:Static l:Strings.ALinkTargetThatContainsThe}" Classes="help"/>
                                     </StackPanel>
                                     <ComboBox x:Name="LinkUriCarrierPolicyComboBox" Grid.Column="1"
                                               Classes="enum-labels"
                                               ItemsSource="{Binding CarrierScrubModeOptions}"
                                               SelectedItem="{Binding RedactionLinkUriPolicy}"
-                                              AutomationProperties.Name="Link URL Redaction Policy"
-                                              AutomationProperties.HelpText="How a link target containing the redacted text is handled."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.LinkURLRedactionPolicy}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.HowALinkTargetContainingThe}"/>
                                 </Grid>
-                                <ToggleButton x:Name="DetailsToggle10" Content="Details" Classes="details-toggle"
-                                              AutomationProperties.Name="Details"
-                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle10.IsChecked}" Text="Cut out the redacted text leaves the rest of the URL; Remove the whole value drops the link target. Leave it and report it changes nothing and lists the link in the redaction report."
+                                <ToggleButton x:Name="DetailsToggle10" Content="{x:Static l:Strings.Details}" Classes="details-toggle"
+                                              AutomationProperties.Name="{x:Static l:Strings.Details}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowOrHideTheFullExplanation}"/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle10.IsChecked}" Text="{x:Static l:Strings.CutOutTheRedactedTextLeaves}"
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
@@ -420,20 +421,20 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Document metadata" Target="{Binding #MetadataCarrierPolicyComboBox}" Classes="field-label"/>
-                                        <TextBlock Text="The /Info fields (Title, Author, Subject…) and the XMP packet." Classes="help"/>
+                                        <Label Content="{x:Static l:Strings.DocumentMetadata}" Target="{Binding #MetadataCarrierPolicyComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="{x:Static l:Strings.TheInfoFieldsTitleAuthorSubject}" Classes="help"/>
                                     </StackPanel>
                                     <ComboBox x:Name="MetadataCarrierPolicyComboBox" Grid.Column="1"
                                               Classes="enum-labels"
                                               ItemsSource="{Binding CarrierScrubModeOptions}"
                                               SelectedItem="{Binding RedactionMetadataPolicy}"
-                                              AutomationProperties.Name="Metadata Redaction Policy"
-                                              AutomationProperties.HelpText="How document metadata containing the redacted text is handled."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.MetadataRedactionPolicy}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.HowDocumentMetadataContainingTheRedacted}"/>
                                 </Grid>
-                                <ToggleButton x:Name="DetailsToggle11" Content="Details" Classes="details-toggle"
-                                              AutomationProperties.Name="Details"
-                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle11.IsChecked}" Text="Covers Title, Author, Subject and the other /Info fields, and the XMP packet. A templated value can give a removed word away, the same way a known URL does."
+                                <ToggleButton x:Name="DetailsToggle11" Content="{x:Static l:Strings.Details}" Classes="details-toggle"
+                                              AutomationProperties.Name="{x:Static l:Strings.Details}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowOrHideTheFullExplanation}"/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle11.IsChecked}" Text="{x:Static l:Strings.CoversTitleAuthorSubjectAndThe}"
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
@@ -442,11 +443,11 @@
 
                 <!-- Always visible, never behind Details: a data-leak warning. -->
                 <ctl:NoticeBar Severity="Warning" IsClosable="False" IsOpen="True"
-                               Message="If you choose “Leave it and report it”, the redacted text stays in the document. The redaction report lists where; deal with those places before you share the file."/>
+                               Message="{x:Static l:Strings.IfYouChooseLeaveItAnd}"/>
 
                 <!-- ── Printing (#1545) ────────────────────────────────────── -->
-                <TextBlock x:Name="SectionPrinting" Text="Printing" Classes="settings-section"/>
-                <TextBlock Text="File &gt; Print opens the system print dialog with the document as currently edited. Pending redactions are applied to the printed copy."
+                <TextBlock x:Name="SectionPrinting" Text="{x:Static l:Strings.Printing}" Classes="settings-section"/>
+                <TextBlock Text="{x:Static l:Strings.FilePrintOpensTheSystemPrint}"
                            Classes="help"/>
 
                 <Border Classes="settings-group">
@@ -455,60 +456,60 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Page scaling" Target="{Binding #PrintScalingComboBox}" Classes="field-label"/>
-                                        <TextBlock Text="How printed pages are scaled onto the paper." Classes="help"/>
+                                        <Label Content="{x:Static l:Strings.PageScaling}" Target="{Binding #PrintScalingComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="{x:Static l:Strings.HowPrintedPagesAreScaledOnto}" Classes="help"/>
                                     </StackPanel>
                                     <ComboBox x:Name="PrintScalingComboBox" Grid.Column="1"
                                               Classes="enum-labels"
                                               ItemsSource="{Binding PrintScalingOptions}"
                                               SelectedItem="{Binding SelectedPrintScaling}"
-                                              AutomationProperties.Name="Print Page Scaling"
-                                              AutomationProperties.HelpText="How printed pages are scaled onto the paper."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.PrintPageScaling}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.HowPrintedPagesAreScaledOnto}"/>
                                 </Grid>
-                                <ToggleButton x:Name="DetailsToggle12" Content="Details" Classes="details-toggle"
-                                              AutomationProperties.Name="Details"
-                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle12.IsChecked}" Text="Shrink oversized pages scales down only pages larger than the paper; Fit to page scales every page, and Actual size prints at 100%. On macOS the system draws printed pages, so small differences from the viewer are possible."
+                                <ToggleButton x:Name="DetailsToggle12" Content="{x:Static l:Strings.Details}" Classes="details-toggle"
+                                              AutomationProperties.Name="{x:Static l:Strings.Details}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowOrHideTheFullExplanation}"/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle12.IsChecked}" Text="{x:Static l:Strings.ShrinkOversizedPagesScalesDownOnly}"
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
                         <Border Classes="settings-row" IsVisible="{Binding OffersPrintAsImage}">
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel VerticalAlignment="Center">
-                                    <Label Content="Print as image" Target="{Binding #PrintAsImageCheckBox}" Classes="field-label"/>
-                                    <TextBlock Text="For a printer that prints letters or lines wrong. Printing takes longer, and small text is less sharp." Classes="help"/>
+                                    <Label Content="{x:Static l:Strings.PrintAsImage}" Target="{Binding #PrintAsImageCheckBox}" Classes="field-label"/>
+                                    <TextBlock Text="{x:Static l:Strings.ForAPrinterThatPrintsLetters}" Classes="help"/>
                                 </StackPanel>
                                 <CheckBox x:Name="PrintAsImageCheckBox" Grid.Column="1"
                                           VerticalAlignment="Center"
                                           IsChecked="{Binding PrintAsImage}"
-                                          AutomationProperties.Name="Print as Image"
-                                          AutomationProperties.HelpText="For a printer that prints letters or lines wrong. Printing takes longer, and small text is less sharp."/>
+                                          AutomationProperties.Name="{x:Static l:Strings.PrintAsImage2}"
+                                          AutomationProperties.HelpText="{x:Static l:Strings.ForAPrinterThatPrintsLetters}"/>
                             </Grid>
                         </Border>
                     </StackPanel>
                 </Border>
 
                 <!-- ── Assistant ───────────────────────────────────────────── -->
-                <TextBlock x:Name="SectionAssistant" Text="Assistant (experimental)" Classes="settings-section"
+                <TextBlock x:Name="SectionAssistant" Text="{x:Static l:Strings.AssistantExperimental}" Classes="settings-section"
                            IsVisible="{Binding Assistant, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                 <StackPanel Spacing="8" DataContext="{Binding Assistant}"
                             IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <TextBlock Text="Answers questions about the open document in View &gt; Sidebar Panes &gt; Assistant. It is new, and little tested with real models. Off, Excise never goes online. On, it sends a document's text only when you ask a question."
+                    <TextBlock Text="{x:Static l:Strings.AnswersQuestionsAboutTheOpenDocument}"
                                Classes="help"/>
                     <Border Classes="settings-group">
                         <StackPanel Classes="settings-group-rows">
                             <Border Classes="settings-row">
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Answered by" Target="{Binding #AssistantProviderComboBox}" Classes="field-label"/>
-                                        <TextBlock Text="Claude over the internet, or a model server such as Ollama, LM Studio or llama.cpp." Classes="help"/>
+                                        <Label Content="{x:Static l:Strings.AnsweredBy}" Target="{Binding #AssistantProviderComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="{x:Static l:Strings.ClaudeOverTheInternetOrA}" Classes="help"/>
                                     </StackPanel>
                                     <ComboBox x:Name="AssistantProviderComboBox" Grid.Column="1"
                                               Classes="enum-labels"
                                               ItemsSource="{Binding ProviderOptions}"
                                               SelectedItem="{Binding SelectedProvider}"
-                                              AutomationProperties.Name="Assistant Answered By"
-                                              AutomationProperties.HelpText="Off, Claude over the internet, or a model server you run."/>
+                                              AutomationProperties.Name="{x:Static l:Strings.AssistantAnsweredBy}"
+                                              AutomationProperties.HelpText="{x:Static l:Strings.OffClaudeOverTheInternetOr}"/>
                                 </Grid>
                             </Border>
 
@@ -516,35 +517,35 @@
                                 <StackPanel>
                                     <Grid ColumnDefinitions="*,Auto">
                                         <StackPanel VerticalAlignment="Center">
-                                            <Label Content="Claude API key" Target="{Binding #AssistantKeyBox}" Classes="field-label"/>
+                                            <Label Content="{x:Static l:Strings.ClaudeAPIKey}" Target="{Binding #AssistantKeyBox}" Classes="field-label"/>
                                             <TextBlock x:Name="AssistantKeyHint" Text="{Binding KeyHint}" Classes="help"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                             <TextBox x:Name="AssistantKeyBox" Width="180" MaxLength="500" PasswordChar="&#x2022;"
                                                      PlaceholderText="sk-ant-…"
                                                      Text="{Binding Key}"
-                                                     AutomationProperties.Name="Claude API Key">
+                                                     AutomationProperties.Name="{x:Static l:Strings.ClaudeAPIKey2}">
                                                 <TextBox.KeyBindings>
                                                     <KeyBinding Gesture="Enter" Command="{Binding SaveKeyCommand}"/>
                                                 </TextBox.KeyBindings>
                                             </TextBox>
-                                            <Button x:Name="SaveAssistantKeyButton" Content="Save"
+                                            <Button x:Name="SaveAssistantKeyButton" Content="{x:Static l:Strings.Save}"
                                                     Command="{Binding SaveKeyCommand}" IsEnabled="{Binding CanSaveKey}"
-                                                    AutomationProperties.Name="Save API Key"/>
-                                            <Button x:Name="RemoveAssistantKeyButton" Content="Remove"
+                                                    AutomationProperties.Name="{x:Static l:Strings.SaveAPIKey}"/>
+                                            <Button x:Name="RemoveAssistantKeyButton" Content="{x:Static l:Strings.Remove}"
                                                     Command="{Binding RemoveKeyCommand}" IsVisible="{Binding HasKey}"
-                                                    AutomationProperties.Name="Remove Saved API Key"/>
+                                                    AutomationProperties.Name="{x:Static l:Strings.RemoveSavedAPIKey}"/>
                                         </StackPanel>
                                     </Grid>
                                     <TextBlock x:Name="AssistantKeyError" Text="{Binding KeyError}" Classes="error"
                                                IsVisible="{Binding KeyError, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                                     <TextBlock Classes="help"
-                                               Text="Max, Ultra and Team plans include monthly API credit. Claim it in claude.ai under Settings &gt; Billing, then make a key in the organization it is linked to."/>
+                                               Text="{x:Static l:Strings.MaxUltraAndTeamPlansInclude}"/>
                                     <WrapPanel ItemSpacing="8" LineSpacing="4">
-                                        <Button Content="Get a Key…" Command="{Binding ShowKeyPageCommand}"
-                                                ToolTip.Tip="Open platform.claude.com in your browser"/>
-                                        <Button Content="About the Monthly Credit…" Command="{Binding ShowCreditPageCommand}"
-                                                ToolTip.Tip="Open support.claude.com in your browser"/>
+                                        <Button Content="{x:Static l:Strings.GetAKey}" Command="{Binding ShowKeyPageCommand}"
+                                                ToolTip.Tip="{x:Static l:Strings.OpenPlatformClaudeComInYour}"/>
+                                        <Button Content="{x:Static l:Strings.AboutTheMonthlyCredit}" Command="{Binding ShowCreditPageCommand}"
+                                                ToolTip.Tip="{x:Static l:Strings.OpenSupportClaudeComInYour}"/>
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>
@@ -553,16 +554,16 @@
                                 <StackPanel>
                                     <Grid ColumnDefinitions="*,Auto">
                                         <StackPanel VerticalAlignment="Center">
-                                            <Label Content="Server address" Target="{Binding #AssistantAddressBox}" Classes="field-label"/>
-                                            <TextBlock Text="Ollama uses port 11434, LM Studio 1234 and llama.cpp 8080." Classes="help"/>
+                                            <Label Content="{x:Static l:Strings.ServerAddress}" Target="{Binding #AssistantAddressBox}" Classes="field-label"/>
+                                            <TextBlock Text="{x:Static l:Strings.OllamaUsesPort11434LMStudio}" Classes="help"/>
                                         </StackPanel>
                                         <TextBox x:Name="AssistantAddressBox" Grid.Column="1" Width="240" MaxLength="500"
                                                  VerticalAlignment="Center"
                                                  Text="{Binding ServerAddress}"
-                                                 AutomationProperties.Name="Model Server Address"/>
+                                                 AutomationProperties.Name="{x:Static l:Strings.ModelServerAddress}"/>
                                     </Grid>
                                     <TextBlock Classes="error" IsVisible="{Binding HasBadAddress}"
-                                               Text="Start the address with http:// for a server on this computer, or with https:// for any other."/>
+                                               Text="{x:Static l:Strings.StartTheAddressWithHttpFor}"/>
                                 </StackPanel>
                             </Border>
 
@@ -570,24 +571,24 @@
                                 <StackPanel>
                                     <Grid ColumnDefinitions="*,Auto">
                                         <StackPanel VerticalAlignment="Center">
-                                            <Label Content="Model" Target="{Binding #AssistantModelComboBox}" Classes="field-label"/>
-                                            <TextBlock Text="Check the connection to list the models you can choose. That sends no document." Classes="help"/>
+                                            <Label Content="{x:Static l:Strings.Model}" Target="{Binding #AssistantModelComboBox}" Classes="field-label"/>
+                                            <TextBlock Text="{x:Static l:Strings.CheckTheConnectionToListThe}" Classes="help"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
                                             <ComboBox x:Name="AssistantModelComboBox"
                                                       ItemsSource="{Binding Models}"
                                                       SelectedItem="{Binding SelectedModel}"
-                                                      PlaceholderText="None chosen"
+                                                      PlaceholderText="{x:Static l:Strings.NoneChosen}"
                                                       HorizontalAlignment="Stretch"
                                                       MaxWidth="280"
-                                                      AutomationProperties.Name="Assistant Model">
+                                                      AutomationProperties.Name="{x:Static l:Strings.AssistantModel}">
                                                 <ComboBox.ItemTemplate>
                                                     <DataTemplate x:DataType="assistant:LanguageModelInfo">
                                                         <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
                                                     </DataTemplate>
                                                 </ComboBox.ItemTemplate>
                                             </ComboBox>
-                                            <Button x:Name="CheckAssistantButton" Content="Check Connection"
+                                            <Button x:Name="CheckAssistantButton" Content="{x:Static l:Strings.CheckConnection}"
                                                     HorizontalAlignment="Right"
                                                     Command="{Binding CheckCommand}" IsEnabled="{Binding CanCheck}"/>
                                         </StackPanel>
@@ -601,10 +602,10 @@
                             <Border Classes="settings-row"
                                     IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}">
                                 <StackPanel>
-                                    <TextBlock Text="Where your documents go" Classes="field-label"/>
+                                    <TextBlock Text="{x:Static l:Strings.WhereYourDocumentsGo}" Classes="field-label"/>
                                     <TextBlock Text="{Binding Notice.Where}" Classes="help"/>
                                     <TextBlock x:Name="AssistantKeeping" Text="{Binding Notice.Keeping}" Classes="help"/>
-                                    <Button Content="Anthropic's Data Page…" Command="{Binding ShowDetailsCommand}"
+                                    <Button Content="{x:Static l:Strings.AnthropicsDataPage}" Command="{Binding ShowDetailsCommand}"
                                             IsVisible="{Binding Notice.Details, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
                                             ToolTip.Tip="{Binding Notice.Details}"/>
                                 </StackPanel>
@@ -621,19 +622,19 @@
         <Border Grid.Row="1" Grid.Column="1" Classes="dialog-footer" BorderThickness="0,1,0,0" Padding="24,12">
             <ctl:DialogButtonPanel>
                 <Button ctl:DialogButtonPanel.Role="Extra"
-                        Content="Reset to Defaults"
+                        Content="{x:Static l:Strings.ResetToDefaults}"
                         Command="{Binding ResetToDefaultsCommand}"
                         Classes="dialog-button"
-                        AutomationProperties.Name="Reset Preferences to Defaults"
-                        AutomationProperties.HelpText="Restore preference values to their defaults."/>
+                        AutomationProperties.Name="{x:Static l:Strings.ResetPreferencesToDefaults}"
+                        AutomationProperties.HelpText="{x:Static l:Strings.RestorePreferenceValuesToTheirDefaults}"/>
                 <Button ctl:DialogButtonPanel.Role="Cancel"
-                        Content="Close"
+                        Content="{x:Static l:Strings.Close}"
                         Command="{Binding CloseCommand}"
                         Classes="dialog-button"
                         IsCancel="True"
                         IsDefault="True"
-                        AutomationProperties.Name="Close Preferences"
-                        AutomationProperties.HelpText="Close preferences. Changes have already been applied and saved."/>
+                        AutomationProperties.Name="{x:Static l:Strings.ClosePreferences}"
+                        AutomationProperties.HelpText="{x:Static l:Strings.ClosePreferencesChangesHaveAlreadyBeen}"/>
             </ctl:DialogButtonPanel>
         </Border>
     </Grid>

@@ -36,7 +36,7 @@ internal sealed class StampAnnotationActions
             return;
 
         // #642: /P bit 6 gates adding or modifying annotations.
-        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, "Adding a stamp annotation"))
+        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.AddingAStampAnnotation))
         {
             return;
         }
@@ -46,7 +46,7 @@ internal sealed class StampAnnotationActions
 
         if (!_shapes.TryGetCurrentShapeContentRect(out var pageNumber, out var contentRect))
         {
-            _support.Toasts.ShowInfo("Drag a box on the page before adding a stamp.");
+            _support.Toasts.ShowInfo(Strings.DragABoxOnThePageBeforeAddingAStamp);
             return;
         }
 
@@ -57,7 +57,7 @@ internal sealed class StampAnnotationActions
                 pageNumber,
                 contentRect,
                 name),
-            "stamp");
+            Strings.Stamp);
     }
 
     /// <summary>The stamp names the menu offers — Core's standard set (#934).</summary>
@@ -102,9 +102,8 @@ internal sealed class StampAnnotationActions
 
     private Task ShowUnreadableImageAsync(string path) =>
         _support.Dialogs.ShowMessageAsync(
-            "Add Image Stamp",
-            $"“{System.IO.Path.GetFileName(path)}” isn't an image Excise can read. " +
-            "Choose a PNG, JPEG or similar picture.");
+            Strings.AddImageStamp,
+            UiText.Format(Strings.IsntAnImageExciseCanRead, System.IO.Path.GetFileName(path)));
 
     /// <summary>
     /// Image stamp from the drag rectangle plus a file picker (#934 row C) —
@@ -125,14 +124,14 @@ internal sealed class StampAnnotationActions
             return;
 
         // #642: /P bit 6 gates adding or modifying annotations.
-        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, "Adding an image stamp"))
+        if (!_support.Host.EnsureDocumentPermission(DocumentAction.Annotate, Strings.AddingAnImageStamp))
         {
             return;
         }
 
         if (!_shapes.TryGetCurrentShapeContentRect(out var pageNumber, out var contentRect))
         {
-            _support.Toasts.ShowInfo("Drag a box on the page before adding an image stamp.");
+            _support.Toasts.ShowInfo(Strings.DragABoxOnThePageBeforeAddingAnImageStamp);
             return;
         }
 
@@ -151,8 +150,8 @@ internal sealed class StampAnnotationActions
             // A scan or photo of a signature on white paper: offer to drop the paper, keeping the ink.
             if (ImageStampDecoder.LooksLikeInkOnWhite(image) &&
                 await _support.Dialogs.ShowConfirmAsync(
-                    "Add Image Stamp",
-                    "This image has a white background. Make the white transparent so only the ink shows on the page?"))
+                    Strings.AddImageStamp,
+                    Strings.ThisImageHasAWhiteBackground))
             {
                 image = ImageStampDecoder.RemoveLightBackground(image);
             }
@@ -168,15 +167,15 @@ internal sealed class StampAnnotationActions
                 w,
                 h,
                 alphaPixels: alpha);
-            await _support.MarkAnnotationChangedAsync("Image stamp added");
-            _support.Host.RecordAnnotationAdd("Add image stamp", pageNumber, annotation,
+            await _support.MarkAnnotationChangedAsync(Strings.ImageStampAdded);
+            _support.Host.RecordAnnotationAdd(Strings.AddImageStamp2, pageNumber, annotation,
                 () => _support.Workflow.AddImageStamp(pageNumber, placed, rgb, w, h, alphaPixels: alpha));
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _support.Logger.LogError(ex, "Error adding image stamp annotation");
-            _support.Toasts.ShowError("Failed to add image stamp", ex.Message);
+            _support.Toasts.ShowError(Strings.FailedToAddImageStamp, ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -188,7 +187,7 @@ internal sealed class StampAnnotationActions
 
         var files = await _support.FilePicker.OpenFilesAsync(new OpenFilesRequest
         {
-            Title = "Choose a stamp image",
+            Title = Strings.ChooseAStampImage,
             AllowMultiple = false,
             Filters = new[] { FilePickerFilters.Images },
         });

@@ -116,7 +116,7 @@ internal sealed class LinuxPrintPortal(ILogger logger, string? address = null) :
                 int.TryParse(ends[^1], NumberStyles.None, CultureInfo.InvariantCulture, out var to))
                 ranges.Add(new PrintPageRange(from + 1, to + 1));
             else
-                throw new FormatException($"The print dialog returned pages Excise cannot read: {text}");
+                throw new FormatException(UiText.Format(Strings.ThePrintDialogReturnedPagesExcise, text));
         }
         return ranges;
     }
@@ -190,7 +190,7 @@ internal sealed class LinuxPrintPortal(ILogger logger, string? address = null) :
                 cancellationToken);
             return code is Succeeded or Cancelled
                 ? code == Succeeded
-                : throw new IOException("The desktop could not send the pages to the printer.");
+                : throw new IOException(Strings.TheDesktopCouldNotSendThe);
         }
 
         public void Dispose() => connection.Dispose();
@@ -218,7 +218,7 @@ internal sealed class LinuxPrintPortal(ILogger logger, string? address = null) :
                     if (signal.HasValue)
                         answer.TrySetResult(signal.Value);
                     else
-                        answer.TrySetException(signal.Exception ?? new IOException("The print portal went away."));
+                        answer.TrySetException(signal.Exception ?? new IOException(Strings.ThePrintPortalWentAway));
                 },
                 flags: ObserverFlags.EmitOnConnectionFailed | ObserverFlags.EmitOnReaderFailed | ObserverFlags.EmitOnOwnerChanged,
                 emitOnCapturedContext: false);

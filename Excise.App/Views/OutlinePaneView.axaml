@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Excise.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
              xmlns:models="using:Excise.App.Models"
@@ -9,7 +10,7 @@
 
     <Grid RowDefinitions="Auto,*">
         <Border Grid.Row="0" Classes="pane-header">
-            <TextBlock Classes="pane-title" Text="Outline"/>
+            <TextBlock Classes="pane-title" Text="{x:Static l:Strings.Outline}"/>
         </Border>
         <!-- Bind SelectedItem to VM. The setter on
              SelectedOutlineNode jumps the viewer; this is the

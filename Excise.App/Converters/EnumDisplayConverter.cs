@@ -35,93 +35,93 @@ internal sealed class EnumDisplayConverter : IValueConverter
     {
         DocumentOpenMode v => v switch
         {
-            DocumentOpenMode.Automatic => "Automatic (default)",
-            DocumentOpenMode.NewWindow => "New window",
-            DocumentOpenMode.NewTab => "New tab",
-            DocumentOpenMode.ReplaceCurrent => "Replace current document",
+            DocumentOpenMode.Automatic => Strings.AutomaticDefault,
+            DocumentOpenMode.NewWindow => Strings.NewWindow,
+            DocumentOpenMode.NewTab => Strings.NewTab,
+            DocumentOpenMode.ReplaceCurrent => Strings.ReplaceCurrentDocument,
             _ => null,
         },
         // The form-authoring toolbar's field types (#2431); Unknown is never offered.
         Excise.Core.Document.PdfFieldType v => v switch
         {
-            Excise.Core.Document.PdfFieldType.Text => "Text",
-            Excise.Core.Document.PdfFieldType.Button => "Checkbox",
-            Excise.Core.Document.PdfFieldType.Choice => "Choice",
-            Excise.Core.Document.PdfFieldType.Signature => "Signature",
+            Excise.Core.Document.PdfFieldType.Text => Strings.Text,
+            Excise.Core.Document.PdfFieldType.Button => Strings.Checkbox,
+            Excise.Core.Document.PdfFieldType.Choice => Strings.Choice,
+            Excise.Core.Document.PdfFieldType.Signature => Strings.Signature,
             _ => null,
         },
         Excise.App.Services.Assistant.AssistantProvider v => v switch
         {
-            Excise.App.Services.Assistant.AssistantProvider.Off => "Off (default)",
+            Excise.App.Services.Assistant.AssistantProvider.Off => Strings.OffDefault,
             Excise.App.Services.Assistant.AssistantProvider.Claude => "Claude",
-            Excise.App.Services.Assistant.AssistantProvider.LocalServer => "A model server",
+            Excise.App.Services.Assistant.AssistantProvider.LocalServer => Strings.AModelServer,
             _ => null,
         },
         AppearanceMode v => v switch
         {
-            AppearanceMode.System => "Match system (default)",
-            AppearanceMode.Light => "Light",
-            AppearanceMode.Dark => "Dark",
+            AppearanceMode.System => Strings.MatchSystemDefault,
+            AppearanceMode.Light => Strings.Light,
+            AppearanceMode.Dark => Strings.Dark,
             _ => null,
         },
         PerformancePreset v => v switch
         {
-            PerformancePreset.Lean => "Lean",
-            PerformancePreset.Balanced => "Balanced (default)",
-            PerformancePreset.Responsive => "Responsive",
-            PerformancePreset.Custom => "Custom",
+            PerformancePreset.Lean => Strings.Lean,
+            PerformancePreset.Balanced => Strings.BalancedDefault,
+            PerformancePreset.Responsive => Strings.Responsive,
+            PerformancePreset.Custom => Strings.Custom,
             _ => null,
         },
         ReadingOrderStrategy v => v switch
         {
-            ReadingOrderStrategy.ColumnAware => "Column by column (default)",
-            ReadingOrderStrategy.Simple => "Top to bottom, left to right",
-            ReadingOrderStrategy.RawStream => "As stored in the file",
+            ReadingOrderStrategy.ColumnAware => Strings.ColumnByColumnDefault,
+            ReadingOrderStrategy.Simple => Strings.TopToBottomLeftToRight,
+            ReadingOrderStrategy.RawStream => Strings.AsStoredInTheFile,
             _ => null,
         },
         WhitespaceMode v => v switch
         {
-            WhitespaceMode.Smart => "Keep paragraphs and lists (default)",
-            WhitespaceMode.LineFaithful => "One line per visual line",
+            WhitespaceMode.Smart => Strings.KeepParagraphsAndListsDefault,
+            WhitespaceMode.LineFaithful => Strings.OneLinePerVisualLine,
             _ => null,
         },
         CarrierScrubMode v => v switch
         {
-            CarrierScrubMode.Strip => "Cut out the redacted text (default)",
-            CarrierScrubMode.RemoveWhole => "Remove the whole value",
-            CarrierScrubMode.ReportOnly => "Leave it and report it",
+            CarrierScrubMode.Strip => Strings.CutOutTheRedactedTextDefault,
+            CarrierScrubMode.RemoveWhole => Strings.RemoveTheWholeValue,
+            CarrierScrubMode.ReportOnly => Strings.LeaveItAndReportIt,
             _ => null,
         },
         RedactionProfile v => v switch
         {
-            RedactionProfile.Standard => "Standard (default)",
-            RedactionProfile.Maximum => "Maximum",
+            RedactionProfile.Standard => Strings.StandardDefault,
+            RedactionProfile.Maximum => Strings.Maximum,
             _ => null,
         },
         WidthPolicy v => v switch
         {
-            WidthPolicy.FixedMarker => "Fixed-size marker, line reflows",
-            WidthPolicy.CollapsePreserveLayout => "Exact-width box, layout kept",
-            WidthPolicy.OvershootPreserveLayout => "Widened box, layout kept (default)",
-            WidthPolicy.CloseGap => "Close the gap, no box",
-            WidthPolicy.QuantizeGap => "Gap rounded to a whole em, no box",
+            WidthPolicy.FixedMarker => Strings.FixedSizeMarkerLineReflows,
+            WidthPolicy.CollapsePreserveLayout => Strings.ExactWidthBoxLayoutKept,
+            WidthPolicy.OvershootPreserveLayout => Strings.WidenedBoxLayoutKeptDefault,
+            WidthPolicy.CloseGap => Strings.CloseTheGapNoBox,
+            WidthPolicy.QuantizeGap => Strings.GapRoundedToAWholeEm,
             _ => null,
         },
         PrintScalingMode v => v switch
         {
-            PrintScalingMode.ShrinkOversized => "Shrink oversized pages (default)",
-            PrintScalingMode.FitToPage => "Fit to page",
-            PrintScalingMode.ActualSize => "Actual size",
+            PrintScalingMode.ShrinkOversized => Strings.ShrinkOversizedPagesDefault,
+            PrintScalingMode.FitToPage => Strings.FitToPage,
+            PrintScalingMode.ActualSize => Strings.ActualSize,
             _ => null,
         },
         BatesPosition v => v switch
         {
-            BatesPosition.TopLeft => "Top left",
-            BatesPosition.TopCenter => "Top centre",
-            BatesPosition.TopRight => "Top right",
-            BatesPosition.BottomLeft => "Bottom left",
-            BatesPosition.BottomCenter => "Bottom centre",
-            BatesPosition.BottomRight => "Bottom right",
+            BatesPosition.TopLeft => Strings.TopLeft,
+            BatesPosition.TopCenter => Strings.TopCentre,
+            BatesPosition.TopRight => Strings.TopRight,
+            BatesPosition.BottomLeft => Strings.BottomLeft,
+            BatesPosition.BottomCenter => Strings.BottomCentre,
+            BatesPosition.BottomRight => Strings.BottomRight,
             _ => null,
         },
         _ => null,

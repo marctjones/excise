@@ -85,7 +85,7 @@ internal sealed class CommentsPaneViewModel : ViewModelBase
             var shown = Rows.Count(r => !r.IsReply);
             return shown == _threads.Count
                 ? shown.ToString(CultureInfo.CurrentCulture)
-                : string.Create(CultureInfo.CurrentCulture, $"{shown} of {_threads.Count}");
+                : UiText.Format(Strings.Of, shown, _threads.Count);
         }
     }
 
@@ -226,7 +226,7 @@ internal sealed class CommentsPaneViewModel : ViewModelBase
         var text = ReplyText.Trim();
         if (text.Length == 0 || _selected is not { } entry)
             return;
-        if (AddToSelected(entry, "Reply to comment", "Replying to a comment",
+        if (AddToSelected(entry, Strings.ReplyToComment, Strings.ReplyingToAComment,
                 () => _annotationWorkflow.AddReply(entry.Locator, text)))
         {
             ReplyText = string.Empty;
@@ -236,7 +236,7 @@ internal sealed class CommentsPaneViewModel : ViewModelBase
     private void SetState(PdfReviewState state)
     {
         if (_selected is { } entry && entry.State != state)
-            AddToSelected(entry, "Set comment status", "Setting a comment's status",
+            AddToSelected(entry, Strings.SetCommentStatus, Strings.SettingACommentsStatus,
                 () => _annotationWorkflow.SetReviewState(entry.Locator, state));
     }
 
@@ -253,7 +253,7 @@ internal sealed class CommentsPaneViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "{Action} failed", description);
-            _toastService.ShowError("Could not change the comment", ex.Message);
+            _toastService.ShowError(Strings.CouldNotChangeTheComment, ex.Message);
             return false;
         }
 #pragma warning restore CA1031
@@ -267,18 +267,18 @@ internal sealed class CommentsPaneViewModel : ViewModelBase
             : Task.CompletedTask;
 
     private Task CopyTextAsync() =>
-        _selected is { HasText: true } entry ? CopyAsync(entry.Text, "Comment copied") : Task.CompletedTask;
+        _selected is { HasText: true } entry ? CopyAsync(entry.Text, Strings.CommentCopied) : Task.CompletedTask;
 
-    private Task CopyAllAsync() => Rows.Count == 0 ? Task.CompletedTask : CopyAsync(AsText(), "Comments copied");
+    private Task CopyAllAsync() => Rows.Count == 0 ? Task.CompletedTask : CopyAsync(AsText(), Strings.CommentsCopied);
 
     private async Task CopyAsync(string text, string done)
     {
-        if (!_host.EnsureDocumentPermission(DocumentAction.Extract, "Copying comments"))
+        if (!_host.EnsureDocumentPermission(DocumentAction.Extract, Strings.CopyingComments))
             return;
         if (await _clipboard.SetTextAsync(new CopiedText(text, null)))
             _toastService.ShowSuccess(done);
         else
-            _toastService.ShowError("Could not copy", "The clipboard is not available.");
+            _toastService.ShowError(Strings.CouldNotCopy, Strings.TheClipboardIsNotAvailable);
     }
 
     /// <summary>The rows shown, as plain text for an e-mail: a line per comment, its text and replies indented.</summary>
@@ -292,7 +292,7 @@ internal sealed class CommentsPaneViewModel : ViewModelBase
             var indent = row.IsReply ? "    " : string.Empty;
             text.Append(indent);
             if (!row.IsReply)
-                text.Append(CultureInfo.CurrentCulture, $"Page {row.PageNumber}: ");
+                text.Append(UiText.Format(Strings.Page8, row.PageNumber) + " ");
             text.Append(row.Heading);
             if (row.HasDetail)
                 text.Append(CultureInfo.CurrentCulture, $" ({row.DetailText})");

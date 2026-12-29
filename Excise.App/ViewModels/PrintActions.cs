@@ -74,12 +74,12 @@ internal sealed class PrintActions : ViewModelBase
     /// <summary>File ▸ Print to PDF…</summary>
     public ReactiveCommand<Unit, Unit> PrintToPdfCommand { get; }
 
-    internal const string PrintDialogTitle = "Print";
-    internal const string PrintToPdfTitle = "Print to PDF";
-    internal const string PrintNeedsDocumentMessage = "Open a PDF before printing.";
-    internal const string PrintDeniedAction = "Printing";
-    internal const string PrintHighQualityDeniedAction =
-        "Printing (excise prints at full quality and cannot produce the degraded output this document allows)";
+    internal static string PrintDialogTitle => Strings.Print;
+    internal static string PrintToPdfTitle => Strings.PrintToPDF;
+    internal static string PrintNeedsDocumentMessage => Strings.OpenAPDFBeforePrinting;
+    internal static string PrintDeniedAction => Strings.Printing;
+    internal static string PrintHighQualityDeniedAction =>
+        Strings.PrintingExcisePrintsAtFullQuality;
 
     private PrintScalingMode _printScaling = PrintScalingMode.ShrinkOversized;
 
@@ -135,17 +135,17 @@ internal sealed class PrintActions : ViewModelBase
     public string? PrintDisabledReason =>
         !_host.IsDocumentLoaded ? PrintNeedsDocumentMessage
         : CanPrint ? null
-        : "This document's security settings do not allow printing.";
+        : Strings.ThisDocumentsSecuritySettingsDoNotAllowPrinting;
 
     /// <summary>Tooltip for the toolbar Print button: the shortcut, or why it is disabled.</summary>
     public string PrintToolTip =>
         PrintDisabledReason is { } reason
-            ? (_host.IsDocumentLoaded ? reason + " Turn off Document > Enforce Document Restrictions to print anyway." : reason)
-            : (OperatingSystem.IsMacOS() ? "Print (Cmd+P)" : "Print (Ctrl+P)");
+            ? (_host.IsDocumentLoaded ? UiText.Format(Strings.TurnOffDocumentEnforceDocumentRestrictionsToPrint, reason) : reason)
+            : (OperatingSystem.IsMacOS() ? Strings.PrintCmdP : Strings.PrintCtrlP);
 
     /// <summary>Tooltip for Print to PDF: what it leaves out, or why it is disabled.</summary>
     public string PrintToPdfToolTip => PrintToPdfTitle + ": " + (PrintDisabledReason
-        ?? "save a new PDF with only what would be on paper, without covered text, bookmarks, links or attachments.");
+        ?? Strings.SaveANewPDFWithOnly);
 
     /// <summary>A print job is being prepared or sent.</summary>
     internal bool IsPrinting => _printCancellation != null;
@@ -211,7 +211,7 @@ internal sealed class PrintActions : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Printing failed while preparing the print copy");
-            await _dialogService.ShowMessageAsync(PrintDialogTitle, $"Printing failed: {ex.Message}");
+            await _dialogService.ShowMessageAsync(PrintDialogTitle, UiText.Format(Strings.PrintingFailed, ex.Message));
             return;
         }
 #pragma warning restore CA1031
@@ -225,12 +225,12 @@ internal sealed class PrintActions : ViewModelBase
         switch (result.Print.Outcome)
         {
             case DocumentPrintOutcome.Failed:
-                await _dialogService.ShowMessageAsync(PrintDialogTitle, result.Print.Error ?? "Printing failed.");
+                await _dialogService.ShowMessageAsync(PrintDialogTitle, result.Print.Error ?? Strings.PrintingFailed2);
                 break;
             case DocumentPrintOutcome.Printed when _redactionWorkflow.PendingCount > 0:
                 _toastService.ShowInfo(
-                    "Printed with pending redactions applied",
-                    "The printed pages have the marked content removed. The document itself is unchanged until you apply the redactions.");
+                    Strings.PrintedWithPendingRedactionsApplied,
+                    Strings.ThePrintedPagesHaveTheMarked);
                 break;
         }
     }
@@ -256,9 +256,8 @@ internal sealed class PrintActions : ViewModelBase
         if (report is not { HasWarnings: true })
             return;
         _toastService.ShowWarning(
-            "Print copy redaction check",
-            "Pending redactions were applied to the printed copy, but the redaction check reported " +
-            "warnings. Review them with Apply Redactions before sharing the document.");
+            Strings.PrintCopyRedactionCheck,
+            Strings.PendingRedactionsWereAppliedToThe);
     }
 
     /// <summary>File > Print to PDF (#2374): a new file with what would be on paper, and nothing else.</summary>
@@ -305,7 +304,7 @@ internal sealed class PrintActions : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Print to PDF failed");
-            await _dialogService.ShowMessageAsync(PrintToPdfTitle, $"The PDF was not saved: {ex.Message}");
+            await _dialogService.ShowMessageAsync(PrintToPdfTitle, UiText.Format(Strings.ThePDFWasNotSaved, ex.Message));
             return;
         }
 #pragma warning restore CA1031
@@ -316,10 +315,10 @@ internal sealed class PrintActions : ViewModelBase
 
         WarnAboutRedactions(safety);
         _toastService.ShowSuccess(
-            "PDF saved",
+            Strings.PDFSaved,
             _redactionWorkflow.PendingCount > 0
-                ? "The marked content is not in it. This document is unchanged until you apply the redactions."
-                : $"Saved to {Path.GetFileName(path)}. This document is not changed.",
+                ? Strings.TheMarkedContentIsNotIn
+                : UiText.Format(Strings.SavedToThisDocumentIsNot, Path.GetFileName(path)),
             ToastService.ToastAction.Open(path, _host.OpenSavedFileAsync));
     }
 }

@@ -159,7 +159,7 @@ internal sealed class DocumentLoadActions : ViewModelBase
         _editingState.Reset(); // #1989
         _document.RaisePropertyChanged(nameof(OpenDocument.Name));
         _host.RaiseStatusBarText();
-        _host.OperationStatus = "Opening PDF…";
+        _host.OperationStatus = Strings.OpeningPDF;
     }
 
     private async Task ActivateDocumentAsync(
@@ -226,11 +226,11 @@ internal sealed class DocumentLoadActions : ViewModelBase
             firstReport = false;
             lastReport.Restart();
 
-            if (string.IsNullOrEmpty(_host.OperationStatus) || _host.OperationStatus.StartsWith("Indexing", StringComparison.Ordinal))
+            if (string.IsNullOrEmpty(_host.OperationStatus) || UiText.IsLike(_host.OperationStatus, Strings.IndexingForSearch))
             {
                 _host.OperationStatus = isFinal
                     ? string.Empty
-                    : $"Indexing for search… {progress.Done}/{progress.Total}";
+                    : UiText.Format(Strings.IndexingForSearch, progress.Done, progress.Total);
             }
         });
         indexGeneration = _textIndex.Start(_document.Pdf!, indexProgress);
@@ -262,7 +262,7 @@ internal sealed class DocumentLoadActions : ViewModelBase
         await redactCountTask;
         await attachmentsTask;
 
-        if (_host.OperationStatus == "Opening PDF…")
+        if (_host.OperationStatus == Strings.OpeningPDF)
             _host.OperationStatus = string.Empty;
 
         stopwatch.Stop();
@@ -339,7 +339,7 @@ internal sealed class DocumentLoadActions : ViewModelBase
         // and a banner saying the same thing.
         var kind = PageFiles.KindOf(filePath);
         await _host.ShowErrorDialogAsync(
-            $"Cannot Open {(exception is SignedEnvelopeException ? "Signed File" : kind?.Title ?? "PDF")}",
-            $"\u201C{Path.GetFileName(filePath)}\u201D couldn't be opened. {DocumentAcquirer.DescribeFailure(exception, kind)}");
+            exception is SignedEnvelopeException ? Strings.CannotOpenSignedFile : kind?.CannotOpen ?? Strings.CannotOpenPDF,
+            UiText.Format(Strings.CouldntBeOpened, Path.GetFileName(filePath), DocumentAcquirer.DescribeFailure(exception, kind)));
     }
 }

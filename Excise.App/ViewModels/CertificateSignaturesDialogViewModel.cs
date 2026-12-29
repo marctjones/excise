@@ -17,15 +17,15 @@ internal sealed class CertificateSignatureItem
         CheckedSignature signature, string technicalDetails, int? pageNumber, CertificateSignaturesDialogViewModel owner)
     {
         var result = signature.Result;
-        Signer = signature.Signer ?? (result.IsTimestamp ? "Timestamp service" : "Unknown signer");
+        Signer = signature.Signer ?? (result.IsTimestamp ? Strings.TimestampService : Strings.UnknownSigner);
         Result = signature.Sentence;
         IsError = signature.Finding == SignatureFinding.DoesNotMatch;
         IsWarning = !IsError && signature.Finding > SignatureFinding.FilledInUnasked;
         Date = result.ClaimedTime is { } time
-            ? string.Create(CultureInfo.CurrentCulture, $"{(result.IsTimestamp ? "Dated" : result.SealedBy != null ? "Sealed" : "Signed")} {time.ToLocalTime():f}")
+            ? string.Create(CultureInfo.CurrentCulture, $"{(result.IsTimestamp ? Strings.Dated : result.SealedBy != null ? Strings.Sealed : Strings.Signed)} {time.ToLocalTime():f}")
             : null;
         Evidence = string.Join(' ', new[] { SignersRecord(result.SealedBy), OwnDate(result), Timestamp(result), Cancellation(result) }.OfType<string>());
-        Reason = string.IsNullOrWhiteSpace(result.Reason) ? null : $"Reason: {UnicodeTextSafety.EscapeForDisplay(result.Reason)}";
+        Reason = string.IsNullOrWhiteSpace(result.Reason) ? null : UiText.Format(Strings.Reason, UnicodeTextSafety.EscapeForDisplay(result.Reason));
         TechnicalDetails = technicalDetails;
         CanShow = pageNumber != null;
         CanOpenVersion = result is { SignedLength: > 0, CoversWholeDocument: false };
@@ -57,27 +57,27 @@ internal sealed class CertificateSignatureItem
     private static string? SignersRecord(string? service) => service switch
     {
         null => null,
-        Services.PlatformSeals.AcrobatSign => "Its Final Audit Report says who signed. That can be at the end of this file or a separate one.",
-        _ => "Its Certificate of Completion says who signed. That can be at the end of this file or a separate one.",
+        Services.PlatformSeals.AcrobatSign => Strings.ItsFinalAuditReportSaysWho,
+        _ => Strings.ItsCertificateOfCompletionSaysWho,
     };
 
     /// <summary>What the green of a seal with an expired certificate rests on.</summary>
     private static string? OwnDate(Excise.Core.Signatures.SignatureVerificationResult result) =>
         result.ExpiredAfterSealing is not { } expired ? null
-        : string.Create(CultureInfo.CurrentCulture, $"The date is {result.SealedBy}'s own. Its certificate expired later, on {expired.ToLocalTime():d}.");
+        : UiText.Format(Strings.TheDateIsSOwnIts, result.SealedBy, expired.ToLocalTime());
 
     private static string? Timestamp(Excise.Core.Signatures.SignatureVerificationResult result) =>
         result.StampedTime is not { } time ? null
-        : string.Create(CultureInfo.CurrentCulture, $"Dated {time.ToLocalTime():f} by {result.StampedBy ?? "a timestamp service"}")
-            + (result.IsStampTrusted ? "." : ", a timestamp service this computer does not recognise.");
+        : result.IsStampTrusted ? UiText.Format(Strings.DatedBy, time.ToLocalTime(), result.StampedBy ?? Strings.ATimestampService)
+        : UiText.Format(Strings.DatedByATimestampServiceThis, time.ToLocalTime(), result.StampedBy ?? Strings.ATimestampService);
 
     /// <summary>Only for an issuer who is recognised: anyone else's word is worth nothing.</summary>
     private static string? Cancellation(Excise.Core.Signatures.SignatureVerificationResult result) =>
         !result.IsIssuerRecognised || result.Cancellation is not { } answer ? null
         : answer.CancelledOn is { } cancelled
             ? result.IsCertificateCancelled ? null
-                : string.Create(CultureInfo.CurrentCulture, $"The certificate was cancelled on {cancelled.ToLocalTime():d}, after the signature was made.")
-            : string.Create(CultureInfo.CurrentCulture, $"The certificate had not been cancelled on {answer.AsOf.ToLocalTime():d}, according to evidence in the file.");
+                : UiText.Format(Strings.TheCertificateWasCancelledOnAfter, cancelled.ToLocalTime())
+            : UiText.Format(Strings.TheCertificateHadNotBeenCancelled, answer.AsOf.ToLocalTime());
 
     public string? Reason { get; }
 

@@ -104,7 +104,7 @@ internal sealed class PdfDocumentRedactionLedger
     internal IReadOnlyList<string> MarkedLettersLeft => _markedLettersLeft;
 
     internal void RecordMarkedLettersLeft(int page, int count) => _markedLettersLeft.Add(
-        $"{count} marked {(count == 1 ? "character is" : "characters are")} still on page {page}");
+        MessageText.Plural(nameof(Messages.MarkedCharactersStillOnPage_Other), count, page));
 
     private readonly List<Excise.Core.Redaction.CarrierResult> _annotationCutRefusals = new();
 

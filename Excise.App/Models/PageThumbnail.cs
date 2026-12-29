@@ -64,5 +64,5 @@ internal class PageThumbnail : ReactiveObject
     /// list item's selected state (#2472), which the screen reader says itself.
     /// </summary>
     public string AccessibleName =>
-        $"Page {PageNumber}{(IsSelected ? ", current page" : "")}";
+        IsSelected ? UiText.Format(Strings.PageCurrentPage, PageNumber) : UiText.Format(Strings.Page2, PageNumber);
 }

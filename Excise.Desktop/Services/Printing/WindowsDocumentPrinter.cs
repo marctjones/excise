@@ -98,8 +98,8 @@ internal interface IWindowsPrintSpooler
 /// </remarks>
 internal sealed class WindowsDocumentPrinter : IDocumentPrinter
 {
-    internal const string NeedsWindowMessage = "The print dialog needs the excise window, and none was found.";
-    internal const string NoPagesMessage = "The chosen page range contains no pages of this document.";
+    internal static string NeedsWindowMessage => Strings.ThePrintDialogNeedsTheExcise;
+    internal static string NoPagesMessage => Strings.TheChosenPageRangeContainsNo;
 
     private readonly IWindowsPrintDialog _dialog;
     private readonly IWindowsPrintSpooler _spooler;
@@ -137,7 +137,7 @@ internal sealed class WindowsDocumentPrinter : IDocumentPrinter
 
     public string UnsupportedReason => IsSupported
         ? UnsupportedDocumentPrinter.DefaultReason
-        : "Printing needs the 64-bit build of excise on Windows.";
+        : Strings.PrintingNeedsThe64BitBuild;
 
     public bool DrawsPages => true;
 
@@ -173,7 +173,7 @@ internal sealed class WindowsDocumentPrinter : IDocumentPrinter
                 case WindowsPrintDialogOutcome.Cancelled:
                     return DocumentPrintResult.Cancelled;
                 case WindowsPrintDialogOutcome.Failed:
-                    return DocumentPrintResult.Fail(ticket.Error ?? "The Windows print dialog could not be shown.");
+                    return DocumentPrintResult.Fail(ticket.Error ?? Strings.TheWindowsPrintDialogCouldNot);
             }
 
             var sheets = PrintPageSequence.Build(
@@ -201,7 +201,7 @@ internal sealed class WindowsDocumentPrinter : IDocumentPrinter
         catch (Exception ex)
         {
             _logger.LogError(ex, "Windows print failed");
-            return DocumentPrintResult.Fail($"Printing failed: {ex.Message}");
+            return DocumentPrintResult.Fail(UiText.Format(Strings.PrintingFailed, ex.Message));
         }
 #pragma warning restore CA1031
         finally

@@ -95,6 +95,16 @@
     <EmbeddedResource Include="Assets\licenses\*" LogicalName="licenses/%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- The interface's texts (#2946): Localization/Strings.resx is the English, and Strings.fr.resx and the
+       rest are the translations. The build makes the Strings class from the English file, so a text that is
+       missing or misspelt does not compile. -->
+  <ItemGroup>
+    <EmbeddedResource Update="Localization\Strings.resx" StronglyTypedLanguage="CSharp"
+                      StronglyTypedNamespace="Excise.App.Localization" StronglyTypedClassName="Strings" PublicClass="true"
+                      StronglyTypedFileName="$(IntermediateOutputPath)Strings.g.cs" LogicalName="Excise.App.Localization.Strings.resources" />
+    <Using Include="Excise.App.Localization" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
     <ProjectReference Include="..\Excise.Rendering\Excise.Rendering.csproj" />

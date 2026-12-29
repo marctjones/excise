@@ -14,7 +14,7 @@ namespace Excise.App.ViewModels;
 /// </summary>
 internal partial class MainWindowViewModel : IPrintHost
 {
-    internal const string PrintNeedsDocumentMessage = PrintActions.PrintNeedsDocumentMessage;
+    internal static string PrintNeedsDocumentMessage => PrintActions.PrintNeedsDocumentMessage;
 
     /// <summary>Print…, its scaling preference, commands and whether it is enabled.</summary>
     public PrintActions Printing { get; private set; }

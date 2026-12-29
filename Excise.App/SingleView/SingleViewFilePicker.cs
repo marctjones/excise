@@ -41,7 +41,7 @@ internal sealed class SingleViewFilePicker(
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogError(ex, "Could not read the chosen file");
-            toasts.ShowError("The file could not be read");
+            toasts.ShowError(Strings.TheFileCouldNotBeRead);
             return [];
         }
     }
@@ -73,7 +73,7 @@ internal sealed class SingleViewFilePicker(
             var address = file.Path.OriginalString;
             if (request.IsDelivered && copies.IsInUse(address))
             {
-                toasts.ShowError("That is a document you have open", "Choose another name or folder.");
+                toasts.ShowError(Strings.ThatIsADocumentYouHave, Strings.ChooseAnotherNameOrFolder);
                 return null;
             }
             return await copies.NewForAsync(address);
@@ -81,7 +81,7 @@ internal sealed class SingleViewFilePicker(
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             logger.LogError(ex, "Could not use the chosen place");
-            toasts.ShowError("The document could not be saved there");
+            toasts.ShowError(Strings.TheDocumentCouldNotBeSaved);
             return null;
         }
     }
@@ -97,7 +97,7 @@ internal sealed class SingleViewFilePicker(
 
     private Task<string?> NotAvailable()
     {
-        toasts.ShowInfo("This is not available on this device yet");
+        toasts.ShowInfo(Strings.ThisIsNotAvailableOnThis);
         return Task.FromResult<string?>(null);
     }
 }
