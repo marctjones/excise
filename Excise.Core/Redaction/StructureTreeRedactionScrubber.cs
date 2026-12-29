@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
@@ -245,12 +246,7 @@ internal static class StructureTreeRedactionScrubber
     {
         var removed = new HashSet<string>(StringComparer.Ordinal);
 
-        // #2607: both readings. The words are what /ActualText says; the glyphs
-        // may say something else, and a carrier may restate either.
-        // And the words cut at a fixed distance besides: a carrier can hold text the way another program cut it, so one
-        // that spells either is removed.
-        foreach (var word in page.GetWords().Concat(TextExtractor.BuildWords(page.Letters))
-                     .Concat(WordsByDistance(ActualTextReading.Read(page.Letters))).Concat(WordsByDistance(page.Letters)))
+        foreach (var word in page.GetWords().Concat(OtherReadings.GetValue(page.Letters, ReadOtherwise)))
         {
             if (!word.BoundingBox.IntersectsWith(area)) continue;
             if (string.IsNullOrWhiteSpace(word.Text) || word.Text.Length < MinMatchLength) continue;
@@ -259,6 +255,19 @@ internal static class StructureTreeRedactionScrubber
 
         return removed.ToList();
     }
+
+    // Kept with the letters they were read from, because a page is asked once for every area: a word that a book has
+    // thousands of times. When the page changes, it gets new letters.
+    private static readonly ConditionalWeakTable<IReadOnlyList<Letter>, List<Word>> OtherReadings = [];
+
+    /// <summary>The words of a page read in other ways than <see cref="PdfPage.GetWords()"/>.</summary>
+    /// <remarks>
+    /// #2607: both readings. The words are what /ActualText says; the glyphs may say something else, and a carrier may
+    /// restate either. And the words cut at a fixed distance besides: a carrier can hold text the way another program
+    /// cut it, so one that spells either is removed.
+    /// </remarks>
+    private static List<Word> ReadOtherwise(IReadOnlyList<Letter> letters) =>
+        [.. TextExtractor.BuildWords(letters), .. WordsByDistance(ActualTextReading.Read(letters)), .. WordsByDistance(letters)];
 
     private static IReadOnlyList<Word> WordsByDistance(IReadOnlyList<Letter> letters)
     {
