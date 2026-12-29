@@ -1,4 +1,5 @@
 using Excise.Core;
+using Excise.Rendering.Transparency;
 using SkiaSharp;
 using static Excise.Rendering.Images.ImageSizes;
 
@@ -159,9 +160,9 @@ internal static class SoftMaskedImage
         var blue = pixels[offset + 2 - redOffset];
         if (info.AlphaType == SKAlphaType.Premul && alpha != 255)
         {
-            red = RenderContext.UnpremultiplyChannel(red, alpha);
-            green = RenderContext.UnpremultiplyChannel(green, alpha);
-            blue = RenderContext.UnpremultiplyChannel(blue, alpha);
+            red = PremulPixels.Unpremultiply(red, alpha);
+            green = PremulPixels.Unpremultiply(green, alpha);
+            blue = PremulPixels.Unpremultiply(blue, alpha);
         }
         return new SKColor(red, green, blue, alpha);
     }

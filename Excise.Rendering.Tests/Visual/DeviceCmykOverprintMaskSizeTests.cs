@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Rendering.Transparency;
 using SkiaSharp;
 using Xunit;
 
@@ -30,7 +31,7 @@ public sealed class DeviceCmykOverprintMaskSizeTests
     [Fact]
     public void OverprintStroke_MaskStaysBoundedToTheStrokeWindow_NotThePage()
     {
-        RenderContext.RasterizedMaskPeakPixels = 0;
+        PathCoverage.PeakPixels = 0;
 
         using var doc = PdfDocument.Open(
             OverprintRenderingTests.BuildSinglePagePdf(
@@ -43,7 +44,7 @@ public sealed class DeviceCmykOverprintMaskSizeTests
         {
         }
 
-        var peak = RenderContext.RasterizedMaskPeakPixels;
+        var peak = PathCoverage.PeakPixels;
 
         peak.Should().BeGreaterThan(0,
             "the overprint stroke must have engaged the DeviceCMYK direct-write path at all");

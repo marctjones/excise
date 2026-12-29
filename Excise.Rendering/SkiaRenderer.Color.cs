@@ -91,7 +91,7 @@ internal partial class RenderContext
                 return new(RgbToColor(Number(operands, 0), Number(operands, 1), Number(operands, 2)), null, null, null, intent);
             case ColorSettingKind.Device:
                 var cmyk = new DeviceCmykColor(Number(operands, 0), Number(operands, 1), Number(operands, 2), Number(operands, 3));
-                return new(DeviceCmykToColor(cmyk), cmyk, null, null, intent);
+                return new(_cmykColors.ToColor(cmyk), cmyk, null, null, intent);
 
             case ColorSettingKind.Space when IsPatternColorSpace(setting.Space):
                 // §8.6.8 (Table 73): a Pattern space starts with a pattern that paints nothing (#2428).

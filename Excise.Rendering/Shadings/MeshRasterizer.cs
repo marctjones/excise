@@ -1,3 +1,4 @@
+using Excise.Rendering.Transparency;
 using SkiaSharp;
 
 namespace Excise.Rendering.Shadings;
@@ -12,7 +13,7 @@ namespace Excise.Rendering.Shadings;
 /// through native code, once per pixel. On the mesh-shading-type7 bench fixture
 /// that was ~51% of the page (RasterizeMeshTriangle 42.9% exclusive,
 /// SKBitmap.get_Info 6.4%). Stores go through
-/// <see cref="RenderContext.WritePremulRgba"/>, which
+/// <see cref="PremulPixels.Write"/>, which
 /// DeviceCmykBlendPixelContractTests pins byte-for-byte to SetPixel. Unlike
 /// SetPixel, span writes do not bump the bitmap generation: the caller must
 /// call <c>NotifyPixelsChanged</c> once after rasterizing.
@@ -56,7 +57,7 @@ internal readonly unsafe ref struct MeshRasterTarget
     public int RowBytes { get; }
 
     public void Store(int x, int y, SKColor color)
-        => RenderContext.WritePremulRgba(
+        => PremulPixels.Write(
             _pixels,
             (y * RowBytes) + (x * 4),
             color.Red,

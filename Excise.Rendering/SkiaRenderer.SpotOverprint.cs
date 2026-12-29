@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Excise.Core.ColorSpaces;
 using Excise.Core.Primitives;
 using Excise.Rendering.Transparency;
@@ -34,38 +33,8 @@ namespace Excise.Rendering;
 /// </summary>
 internal partial class RenderContext
 {
-    private SpotInkPlane? _spotInkPlane;
     private bool? _pageResourcesOverprint;
     private bool _overprintExtGStateSeen;
-
-    private enum SpotPaintKind
-    {
-        Record,
-        Recompose,
-    }
-
-    private sealed class SpotPaint
-    {
-        public required SpotPaintKind Kind { get; init; }
-        public required int Left { get; init; }
-        public required int Top { get; init; }
-        public required int Right { get; init; }
-        public required int Bottom { get; init; }
-        public required SKMatrix Matrix { get; init; }
-        public required StrokeSettings? Stroke { get; init; }
-        public float Alpha { get; init; } = 1;
-
-        // Record: the shares of the paint and the pixel it draws at full coverage.
-        public DeviceCmykColor Process { get; init; }
-        public DeviceCmykColor Spot { get; init; }
-        public uint ExpectedPixel { get; init; }
-
-        // Recompose: the source's process colour, which process colourants it marks,
-        // and the valid records under the paint, read before it drew.
-        public DeviceCmykColor Source { get; init; }
-        public bool[] Marked { get; init; } = [];
-        public List<(int X, int Y, uint Before, DeviceCmykColor Process, DeviceCmykColor Spot)> Records { get; init; } = [];
-    }
 
     /// <summary>Called by ApplyExtGState: a page that turns overprint on mid-stream still records.</summary>
     private void NoteOverprintExtGState(bool strokeOverprint, bool fillOverprint)
@@ -104,8 +73,9 @@ internal partial class RenderContext
     /// <summary>
     /// Decides, before a fill or stroke draws, whether it records a spot or recomposes
     /// over one. Returns null for every other paint, which then costs nothing more.
+    /// <see cref="RgbPageOverprint.End"/> completes it.
     /// </summary>
-    private SpotPaint? BeginSpotOverprintPaint(SKPath path, StrokeSettings? stroke)
+    private RgbPageOverprint.SpotPaint? BeginSpotOverprintPaint(SKPath path, StrokeSettings? stroke)
     {
         var isStroke = stroke != null;
         if (_canvas.IsCollecting && !_canvas.Page.HasSpotInk)
@@ -116,206 +86,32 @@ internal partial class RenderContext
                 isStroke).Kind == SourceKind.SpotShares;
         }
 
-        if (_rootBitmap == null ||
-            _rootBitmap.ColorType != SKColorType.Rgba8888 ||
+        if (!_rgbOverprint.CanKeepSpots ||
+            _pixels.KeepsCmyk ||
             CurrentSoftMask != null ||
             CurrentBlendMode != SKBlendMode.SrcOver ||
-            _deviceCmyk.IsInTransparencyGroup ||
-            _deviceCmyk.IsInKnockoutGroup ||
+            (isStroke ? CurrentStrokePatternName : CurrentFillPatternName) != null ||
             !PageMayOverprint())
         {
             return null;
         }
 
-        var colorSpaceName = isStroke ? CurrentStrokeColorSpace : CurrentFillColorSpace;
-        var patternName = isStroke ? CurrentStrokePatternName : CurrentFillPatternName;
-        if (patternName != null)
-            return null;
-
         var alpha = isStroke ? CurrentStrokeAlpha : CurrentFillAlpha;
-        var overprint = isStroke ? CurrentStrokeOverprint : CurrentFillOverprint;
-        var deviceCmyk = isStroke ? CurrentStrokeDeviceCmyk : CurrentFillDeviceCmyk;
-
-        var source = DescribeSpotOverprintSource(colorSpaceName, deviceCmyk, isStroke);
-        if (source.Kind == SourceKind.Other)
-            return null;
-
-        if (source.Kind == SourceKind.SpotShares && alpha < 1)
-            return null;
-
-        if (source.Kind != SourceKind.SpotShares && (!overprint || _spotInkPlane == null))
-            return null;
-
-        var matrix = _canvas.TotalMatrix;
-        var bounds = GetDeviceCmykPaintBounds(path, matrix, stroke);
-        var left = Math.Clamp((int)Math.Floor(bounds.Left) - 1, 0, _rootBitmap.Width);
-        var top = Math.Clamp((int)Math.Floor(bounds.Top) - 1, 0, _rootBitmap.Height);
-        var right = Math.Clamp((int)Math.Ceiling(bounds.Right) + 1, 0, _rootBitmap.Width);
-        var bottom = Math.Clamp((int)Math.Ceiling(bounds.Bottom) + 1, 0, _rootBitmap.Height);
-        if (right <= left || bottom <= top)
-            return null;
-
-        if (source.Kind == SourceKind.SpotShares)
+        var source = DescribeSpotOverprintSource(
+            isStroke ? CurrentStrokeColorSpace : CurrentFillColorSpace,
+            isStroke ? CurrentStrokeDeviceCmyk : CurrentFillDeviceCmyk,
+            isStroke);
+        switch (source.Kind)
         {
-            var color = isStroke ? CurrentStrokeColor : CurrentFillColor;
-            return new SpotPaint
-            {
-                Kind = SpotPaintKind.Record,
-                Left = left,
-                Top = top,
-                Right = right,
-                Bottom = bottom,
-                Matrix = matrix,
-                Stroke = stroke,
-                Process = source.Process,
-                Spot = source.Spot,
-                ExpectedPixel = PackPixel(color.Red, color.Green, color.Blue, 255),
-            };
+            case SourceKind.SpotShares when alpha >= 1:
+                return _rgbOverprint.BeginRecording(
+                    path, stroke, source.Process, source.Spot, isStroke ? CurrentStrokeColor : CurrentFillColor);
+            case SourceKind.Process when _rgbOverprint.HasSpots &&
+                    (isStroke ? CurrentStrokeOverprint : CurrentFillOverprint):
+                return _rgbOverprint.BeginOverSpots(path, stroke, source.Process, source.Marked, alpha);
+            default:
+                return null;
         }
-
-        if (!_spotInkPlane!.AnyTileIn(left, top, right, bottom))
-            return null;
-
-        _canvas.Flush();
-        var pixels = GetRootPixelSpan();
-        var rowBytes = _rootBitmap.RowBytes;
-        var records = new List<(int, int, uint, DeviceCmykColor, DeviceCmykColor)>();
-        for (var y = top; y < bottom; y++)
-        {
-            for (var x = left; x < right; x++)
-            {
-                var before = MemoryMarshal.Read<uint>(pixels[((y * rowBytes) + (x * 4))..]);
-                if (_spotInkPlane.TryGet(x, y, before, out var process, out var spot))
-                    records.Add((x, y, before, process, spot));
-            }
-        }
-
-        if (records.Count == 0)
-            return null;
-
-        return new SpotPaint
-        {
-            Kind = SpotPaintKind.Recompose,
-            Left = left,
-            Top = top,
-            Right = right,
-            Bottom = bottom,
-            Matrix = matrix,
-            Stroke = stroke,
-            Alpha = alpha,
-            Source = source.Process,
-            Marked = source.Marked,
-            Records = records,
-        };
-    }
-
-    /// <summary>Completes a paint that <see cref="BeginSpotOverprintPaint"/> took on.</summary>
-    private void EndSpotOverprintPaint(SKPath path, SpotPaint? paint)
-    {
-        if (paint == null || _rootBitmap == null)
-            return;
-
-        _canvas.Flush();
-        var (mask, maskOriginX, maskOriginY) = RasterizeDeviceCmykCoverageMask(
-            path, paint.Matrix, paint.Left, paint.Top, paint.Right, paint.Bottom, paint.Stroke);
-        var maskPixels = mask.GetPixelSpan();
-        var maskRowBytes = mask.RowBytes;
-        var pixels = GetRootPixelSpan();
-        var rowBytes = _rootBitmap.RowBytes;
-
-        if (paint.Kind == SpotPaintKind.Record)
-        {
-            _spotInkPlane ??= new SpotInkPlane(_rootBitmap.Width, _rootBitmap.Height);
-            for (var y = paint.Top; y < paint.Bottom; y++)
-            {
-                var maskRow = (y - maskOriginY) * maskRowBytes;
-                for (var x = paint.Left; x < paint.Right; x++)
-                {
-                    if (maskPixels[maskRow + ((x - maskOriginX) * 4) + 3] != 255)
-                        continue;
-
-                    // The pixel holds exactly the paint's colour only where the paint
-                    // reached it: a clipped-out pixel is not recorded.
-                    var current = MemoryMarshal.Read<uint>(pixels[((y * rowBytes) + (x * 4))..]);
-                    if (current == paint.ExpectedPixel)
-                        _spotInkPlane.Set(x, y, current, paint.Process, paint.Spot);
-                }
-            }
-
-            return;
-        }
-
-        var changed = false;
-        foreach (var (x, y, before, recordedProcess, spot) in paint.Records)
-        {
-            var offset = (y * rowBytes) + (x * 4);
-            var current = MemoryMarshal.Read<uint>(pixels[offset..]);
-            if (current == before)
-                continue; // the paint did not reach this pixel (clip, or outside the shape)
-
-            var coverage = maskPixels[((y - maskOriginY) * maskRowBytes) + ((x - maskOriginX) * 4) + 3] / 255.0;
-            var effective = Math.Clamp(paint.Alpha * coverage, 0, 1);
-            if (effective <= 0)
-            {
-                _spotInkPlane!.Clear(x, y);
-                continue;
-            }
-
-            var process = new DeviceCmykColor(
-                paint.Marked[0] ? paint.Source.C : recordedProcess.C,
-                paint.Marked[1] ? paint.Source.M : recordedProcess.M,
-                paint.Marked[2] ? paint.Source.Y : recordedProcess.Y,
-                paint.Marked[3] ? paint.Source.K : recordedProcess.K);
-
-            // A record's stamp is opaque, so its bytes are the unpremultiplied colour.
-            var br = (before & 0xFF) / 255.0;
-            var bg = ((before >> 8) & 0xFF) / 255.0;
-            var bb = ((before >> 16) & 0xFF) / 255.0;
-
-            // Unchanged process colourants leave the pixel exactly as it was: the
-            // overprint is invisible there (GWG030's X). Converting the same colour
-            // again could differ from the original paint's conversion by a level.
-            double r, g, b;
-            if (SpotInkPlane.Quantise(process) == recordedProcess)
-            {
-                (r, g, b) = (br, bg, bb);
-            }
-            else
-            {
-                (r, g, b) = DeviceCmykToRgb(CombineInks(process, spot));
-            }
-
-            r = (r * effective) + (br * (1 - effective));
-            g = (g * effective) + (bg * (1 - effective));
-            b = (b * effective) + (bb * (1 - effective));
-            WritePremulRgba(pixels, offset, ToByte(r), ToByte(g), ToByte(b), 255);
-            changed = true;
-
-            if (effective >= 1)
-                _spotInkPlane!.Set(x, y, MemoryMarshal.Read<uint>(pixels[offset..]), process, spot);
-            else
-                _spotInkPlane!.Clear(x, y);
-        }
-
-        if (changed)
-            _rootBitmap.NotifyPixelsChanged();
-    }
-
-    /// <summary>
-    /// Two inks on one pixel, one colourant at a time: what is not covered by either.
-    /// The same rule the multiplicative tint transforms of real DeviceN spaces use.
-    /// </summary>
-    private static DeviceCmykColor CombineInks(DeviceCmykColor a, DeviceCmykColor b)
-        => new(
-            1 - ((1 - a.C) * (1 - b.C)),
-            1 - ((1 - a.M) * (1 - b.M)),
-            1 - ((1 - a.Y) * (1 - b.Y)),
-            1 - ((1 - a.K) * (1 - b.K)));
-
-    private static uint PackPixel(byte r, byte g, byte b, byte a)
-    {
-        Span<byte> bytes = [r, g, b, a];
-        return MemoryMarshal.Read<uint>(bytes);
     }
 
     private enum SourceKind

@@ -76,7 +76,7 @@ internal partial class RenderContext
     {
         if (!_canvas.IsCollecting || sourceCmyk is not { } source || CurrentSoftMask != null)
             return false;
-        var mixesInk = IsOverprintActive(StyleOf(stroke)) && HasZeroCmykComponent(source);
+        var mixesInk = IsOverprintActive(StyleOf(stroke)) && CmykBlending.HasZeroComponent(source);
         var keepsSpots = _canvas.Page.HasSpotInk &&
             (stroke != null ? CurrentStrokeOverprint : CurrentFillOverprint);
         if (!mixesInk && !keepsSpots)

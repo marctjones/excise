@@ -18,7 +18,7 @@ namespace Excise.Rendering.Tests.Differential.Overprint;
 /// <para><b>Why the flavour of the sync is the whole question.</b> The two
 /// backdrop syncs store the same colour and the same alpha at bitmap alpha 255;
 /// they differ ONLY where alpha is below 255. The page-flavoured sync
-/// (<c>SyncDeviceCmykBackdropFromRootBitmap</c>) resolves partial alpha against
+/// (<c>PagePixels.SyncPageCmyk</c>) resolves partial alpha against
 /// paper and records a zero-alpha pixel as zero ink at alpha 0 — right for the
 /// page bitmap, which a DeviceCMYK-group page clears to the paper colour. The
 /// group-flavoured sync keeps straight colour at the pixel's own alpha and skips
@@ -81,7 +81,7 @@ public class DeviceCmykExplicitGroupBackdropSyncTests : IDisposable
 
     /// <summary>
     /// A loose per-channel bound kept alongside the luminance one so a gross hue
-    /// shift still fails. Measured: 13 with the fix (the RgbToDeviceCmyk round
+    /// shift still fails. Measured: 13 with the fix (the CmykConverter.FromRgb round
     /// trip on a neutral grey), 62 without it.
     /// </summary>
     private const int PatchHueGuard = 25;
@@ -215,7 +215,7 @@ public class DeviceCmykExplicitGroupBackdropSyncTests : IDisposable
     /// dirty mark.
     ///
     /// <para>The page-flavoured sync resolved the group bitmap's alpha 127
-    /// against paper, halving the ink, and <c>CompositeDeviceCmykGroupBitmap</c>
+    /// against paper, halving the ink, and <c>PagePixels.CompositeGroup</c>
     /// then applied the same alpha again — a half-opacity result reached the page
     /// at about a quarter strength. MEASURED on this fixture: the object read
     /// L=193.9 against a calibration patch of L=132.6, i.e. 61.3 luminance
@@ -232,7 +232,7 @@ public class DeviceCmykExplicitGroupBackdropSyncTests : IDisposable
     /// <para><b>Luminance, not per-channel max</b>, because the two pixels reach
     /// RGB by different routes: the patch through
     /// <c>TryPaintDeviceCmykBlendPath</c>, the object through Skia and a
-    /// <c>RgbToDeviceCmyk</c> round trip that does not return a neutral grey
+    /// <c>CmykConverter.FromRgb</c> round trip that does not return a neutral grey
     /// neutral — measured, excise puts the object 13 levels high on RED while
     /// its luminance is 4.3 off. Ink DENSITY is what the calibration is about
     /// and what the doubled alpha changes (61.3 levels), so a per-channel
@@ -278,7 +278,7 @@ public class DeviceCmykExplicitGroupBackdropSyncTests : IDisposable
         DistanceToCalibrationPatch(excise, out var exciseObjectRgb, out var excisePatchRgb)
             .Should().BeLessThanOrEqualTo(PatchHueGuard,
                 $"and the hue must not have drifted grossly either ({exciseObjectRgb} vs "
-                + $"{excisePatchRgb}); measured 13, which is the RgbToDeviceCmyk round trip on a "
+                + $"{excisePatchRgb}); measured 13, which is the CmykConverter.FromRgb round trip on a "
                 + "neutral grey and not the doubled alpha (that is 62 on this metric)");
     }
 
@@ -347,7 +347,7 @@ public class DeviceCmykExplicitGroupBackdropSyncTests : IDisposable
     /// #1511 — the <c>sh</c> operator never called
     /// <c>MarkBackdropDirtyFromRgbPaint</c>, so inside the pre-#1395 entry,
     /// whose fold is dirty-flag gated, an <c>sh</c> was never folded into the
-    /// child's retained CMYK backdrop. <c>CompositeDeviceCmykGroupBitmap</c>
+    /// child's retained CMYK backdrop. <c>PagePixels.CompositeGroup</c>
     /// takes the group's ALPHA from the group bitmap (which the shading painted)
     /// and its COLOUR from that backdrop (which it did not), so the shading
     /// composited as whatever the backdrop held — here the page wash, i.e.
@@ -394,9 +394,9 @@ public class DeviceCmykExplicitGroupBackdropSyncTests : IDisposable
     ///
     /// <para>Deliberately a comparison and not a tolerance. The two pixels reach
     /// RGB by different routes — the reference patch through
-    /// <c>TryPaintDeviceCmykBlendPath</c>'s <c>DeviceCmykToRgb</c>, the shading
+    /// <c>TryPaintDeviceCmykBlendPath</c>'s <c>CmykConverter.ToRgb</c>, the shading
     /// through <c>ComponentsToSkColor</c>, Skia, then
-    /// <c>RgbToDeviceCmyk</c>/<c>Set</c>/<c>DeviceCmykToRgb</c> — and #1505
+    /// <c>CmykConverter.FromRgb</c>/<c>Set</c>/<c>CmykConverter.ToRgb</c> — and #1505
     /// already recorded that round trip moving a yellow component from 0.1 to 0.
     /// Requiring the two within a few levels would make this row a colour-
     /// conversion test; "which of the two is it closer to" is a 140-level gap

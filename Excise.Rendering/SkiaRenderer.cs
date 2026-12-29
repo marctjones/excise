@@ -126,22 +126,22 @@ public partial class SkiaRenderer
         // evaluated to white (#890).
         //
         // NO SaveLayer. That is the obvious implementation and it is wrong
-        // here: _rootBitmap is read directly by the overprint, blend-window and
+        // here: the bitmap is read directly by the overprint, blend-window and
         // DeviceCMYK-backdrop paths (SkiaRenderer.Paths.cs, .Images.cs,
         // .XObjects.cs, including a raw pixel span in RootPixels()), and inside
         // a layer those would all sample stale white. Clearing to transparent
-        // and filling the paper underneath at the end leaves _rootBitmap as the
+        // and filling the paper underneath at the end leaves this bitmap as the
         // real page bitmap throughout, so every one of those readers keeps
         // seeing real content.
         //
         // EXCEPT for a page that STARTS in a DeviceCMYK transparency group.
         // There, excise emulates group compositing itself, and
-        // SyncDeviceCmykBackdropFromRootBitmap reads _rootBitmap.GetPixel AS
+        // PagePixels reads the bitmap's pixels AS
         // THE BACKDROP — so it needs the paper actually present in the bitmap.
         // The retained CMYK backdrop still starts TRANSPARENT (α0 = 0, as
         // §11.4.7 requires, so blend modes see no white); the paper is applied
         // where the CMYK paths write the page bitmap, per pixel, by
-        // DeviceCmykBackdropToBitmapRgb. Until #2172 those writes dropped the
+        // PagePixels.ShownRgb. Until #2172 those writes dropped the
         // group alpha, so half-alpha yellow on white was drawn solid
         // (DeviceCmykBlendPathRenderTests pinned (255,242,0) at (267,293);
         // mutool and pdftocairo draw about (255,248,127)).
@@ -364,11 +364,13 @@ internal partial class RenderContext : IDisposable
         foreach (var font in _embeddedFonts.Values)
             font.Typeface.Dispose();
         _embeddedFonts.Clear();
-        _deviceCmyk.Dispose();
+        _pixels.Dispose();
     }
 
     private readonly PageCanvas _canvas;
-    private readonly SKBitmap? _rootBitmap;
+    private readonly PagePixels _pixels;
+    private readonly RgbPageOverprint _rgbOverprint;
+    private readonly CmykConverter _cmykColors;
     private readonly PdfPage _page;
     private readonly RenderOptions _options;
     private readonly Stack<GraphicsState> _stateStack;
@@ -489,14 +491,6 @@ internal partial class RenderContext : IDisposable
     // both readings hide it.
     private readonly Stack<bool> _unscopedVisibilityStack = new();
     private int _unscopedHiddenDepth;
-    private readonly DeviceCmykExecutionState _deviceCmyk;
-    private ImageColorConverter? _cmykPreviewConverter;
-    private DeviceCmykInverse? _cmykInverse;
-    private bool _cmykPreviewConverterResolved;
-    private long _lastCmykC, _lastCmykM, _lastCmykY, _lastCmykK;
-    private (double R, double G, double B) _lastCmykRgb;
-    private bool _lastCmykMemoValid;
-
     private readonly HashSet<Excise.Core.Primitives.PdfStream> _type3GlyphStack = new();
     // wx metric declared by each CharProc's leading d0/d1 operator, peeked
     // once per stream (see PeekType3CharProcWx). Reference-keyed like the
@@ -530,16 +524,6 @@ internal partial class RenderContext : IDisposable
     internal static long GlyphOutlineCacheHits;
     [ThreadStatic]
     internal static long GlyphOutlineCacheMisses;
-    // Largest DeviceCMYK overprint coverage mask (width * height, in pixels)
-    // requested by RasterizeDeviceCmykCoverageMask on the current thread.
-    // #1924: a stroke (or a dashed fill) used to always request a
-    // _rootBitmap-sized mask regardless of the painted geometry's actual
-    // extent; this tracks what's actually requested so a test can assert the
-    // request stays bounded to the geometry instead of the whole page.
-    // Thread-static for the same reason as the counters above; reset by
-    // whoever begins measuring (see DeviceCmykOverprintMaskSizeTests).
-    [ThreadStatic]
-    internal static long RasterizedMaskPeakPixels;
     // Per-page native assets are owned outside the context so every nested
     // context can borrow them without participating in disposal policy.
     private readonly RenderResourceScope _resourceScope;
@@ -564,16 +548,19 @@ internal partial class RenderContext : IDisposable
         PaperPage? paper = null)
     {
         _canvas = new PageCanvas(canvas, paper);
-        _rootBitmap = rootBitmap;
-        _isDeviceCmykGroupBitmap = rootBitmapIsTransparencyGroupBitmap;
         _page = page;
         _options = options;
         _resourceScope = resourceScope;
         _cancellationToken = cancellationToken;
-        _deviceCmyk = new DeviceCmykExecutionState(
-            PdfColorSpace.Parse(PdfName.DeviceCMYK, page.Document),
+        _cmykColors = new CmykConverter(PdfColorSpace.Parse(PdfName.DeviceCMYK, page.Document));
+        _pixels = new PagePixels(
+            _canvas,
             rootBitmap,
-            startsInDeviceCmykTransparencyGroup);
+            isGroup: rootBitmapIsTransparencyGroupBitmap,
+            keepsCmyk: startsInDeviceCmykTransparencyGroup,
+            _cmykColors,
+            options.BackgroundColor,
+            options.AntiAlias);
         _resources = new ActiveResources(page, _resourcesStack);
         _shadings = new Shadings.ShadingPainter(
             _canvas, page.Document, options, resourceScope, _resources, cancellationToken);
@@ -583,7 +570,8 @@ internal partial class RenderContext : IDisposable
         _images = new ImagePainter(
             _canvas, page.Document, options, resourceScope, _imageColorSpaces,
             new ImageDecoder(page.Document, options, resourceScope, _imageColorSpaces, _jpxImages, cancellationToken),
-            _softMasks, _softMaskReuse, cmyk: this);
+            _softMasks, _softMaskReuse, cmyk: _pixels);
+        _rgbOverprint = new RgbPageOverprint(_canvas, _pixels, _cmykColors, _images);
         _stateStack = new Stack<GraphicsState>();
         _state = new GraphicsState();
         _textState = new TextState();
@@ -1249,20 +1237,6 @@ internal partial class RenderContext : IDisposable
         _canvas.Concat(in matrix);
     }
 
-    private static SKMatrix Concat(SKMatrix first, SKMatrix second)
-    {
-        return new SKMatrix(
-            first.ScaleX * second.ScaleX + first.SkewX * second.SkewY,
-            first.ScaleX * second.SkewX + first.SkewX * second.ScaleY,
-            first.ScaleX * second.TransX + first.SkewX * second.TransY + first.TransX,
-            first.SkewY * second.ScaleX + first.ScaleY * second.SkewY,
-            first.SkewY * second.SkewX + first.ScaleY * second.ScaleY,
-            first.SkewY * second.TransX + first.ScaleY * second.TransY + first.TransY,
-            0,
-            0,
-            1);
-    }
-
     private const float MatrixComponentMax = PathCoordinateMax;
     private static float ClampMatrix(double v)
     {
@@ -1288,98 +1262,6 @@ internal partial class RenderContext : IDisposable
             (byte)Math.Clamp(r * 255, 0, 255),
             (byte)Math.Clamp(g * 255, 0, 255),
             (byte)Math.Clamp(b * 255, 0, 255));
-    }
-
-    private SKColor DeviceCmykToColor(DeviceCmykColor color, byte alpha = 255)
-    {
-        var (r, g, b) = DeviceCmykToRgb(color);
-        return new SKColor(
-            (byte)Math.Clamp(r * 255, 0, 255),
-            (byte)Math.Clamp(g * 255, 0, 255),
-            (byte)Math.Clamp(b * 255, 0, 255),
-            alpha);
-    }
-
-    /// <summary>
-    /// #1425: routes through the same cached interpolation lattice the
-    /// image-decode path already uses (Excise.Rendering/ImageColorConverter,
-    /// #1350/#949) instead of calling PreviewColorSpace.ToRgb -- and, for an
-    /// ICC-backed (OutputIntent) preview space, PdfIccProfile.ToRgb -- fresh
-    /// per pixel. Called from every DeviceCMYK transparency-group composite
-    /// and blend-mode paint pixel (see SkiaRenderer.XObjects.cs and
-    /// SkiaRenderer.Paths.cs call sites). #949 only audited the image paths;
-    /// this closes the gap it left on the vector side. Falls back to the
-    /// original per-call path when no lattice is available (PreviewColorSpace
-    /// is never Lab-PCS or an unusual component count in practice -- DeviceCMYK
-    /// is always 4 components -- but the fallback keeps this correct either way).
-    /// </summary>
-    private (double R, double G, double B) DeviceCmykToRgb(DeviceCmykColor color)
-    {
-        // The preview space never changes for a context, so resolve its converter once
-        // instead of a ConditionalWeakTable lookup for every pixel of every group sync.
-        if (!_cmykPreviewConverterResolved)
-        {
-            _cmykPreviewConverter = ImageColorConverter.For(_deviceCmyk.PreviewColorSpace);
-            _cmykPreviewConverterResolved = true;
-        }
-
-        var converter = _cmykPreviewConverter;
-        if (converter != null)
-        {
-            // A group sync converts the retained backdrop pixel by pixel, and most
-            // neighbours are the same ink (paper, a flat fill). Reuse the last result
-            // when all four components are bit-identical, so the answer is exactly what
-            // the lattice would return, never an approximation of it.
-            var cBits = BitConverter.DoubleToInt64Bits(color.C);
-            var mBits = BitConverter.DoubleToInt64Bits(color.M);
-            var yBits = BitConverter.DoubleToInt64Bits(color.Y);
-            var kBits = BitConverter.DoubleToInt64Bits(color.K);
-            if (_lastCmykMemoValid &&
-                cBits == _lastCmykC && mBits == _lastCmykM && yBits == _lastCmykY && kBits == _lastCmykK)
-            {
-                return _lastCmykRgb;
-            }
-
-            Span<double> values = stackalloc double[4] { color.C, color.M, color.Y, color.K };
-            var (r, g, b) = converter.ToRgb(values);
-            _lastCmykRgb = (r / 255.0, g / 255.0, b / 255.0);
-            _lastCmykC = cBits;
-            _lastCmykM = mBits;
-            _lastCmykY = yBits;
-            _lastCmykK = kBits;
-            _lastCmykMemoValid = true;
-            return _lastCmykRgb;
-        }
-
-        return _deviceCmyk.PreviewColorSpace.ToRgb(new[] { color.C, color.M, color.Y, color.K });
-    }
-
-    /// <summary>
-    /// The colour a retained DeviceCMYK backdrop pixel shows in THIS context's
-    /// bitmap. A group bitmap stores the group's own colour and alpha, so the
-    /// colour is written as it is and the alpha travels in the pixel (the
-    /// enclosing composite applies it). The page bitmap is opaque paper, so
-    /// there the page group's result has to be composited with the paper here,
-    /// in the group's blending space (ISO 32000-2 §11.4.7):
-    /// <c>C = (1 - αg) × W + αg × Cg</c>, where the page group itself starts
-    /// from a TRANSPARENT backdrop (α0 = 0), which is why an unpainted backdrop
-    /// pixel has alpha 0. Writing <c>Cg</c> without <c>αg</c> drew a
-    /// <c>/ca 0.5</c> black fill as solid black on every DeviceCMYK page group
-    /// (#2172).
-    /// </summary>
-    private (double R, double G, double B) DeviceCmykBackdropToBitmapRgb(DeviceCmykColor color, double alpha)
-    {
-        if (_isDeviceCmykGroupBitmap || alpha >= 1)
-            return DeviceCmykToRgb(color);
-
-        var a = Math.Clamp(alpha, 0, 1);
-        var paper = _options.BackgroundColor;
-        var w = RgbToDeviceCmyk(paper.Red / 255.0, paper.Green / 255.0, paper.Blue / 255.0);
-        return DeviceCmykToRgb(new DeviceCmykColor(
-            (a * color.C) + ((1 - a) * w.C),
-            (a * color.M) + ((1 - a) * w.M),
-            (a * color.Y) + ((1 - a) * w.Y),
-            (a * color.K) + ((1 - a) * w.K)));
     }
 
     internal static SKColor CmykToColor(double c, double m, double y, double k)

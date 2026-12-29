@@ -13,7 +13,7 @@ namespace Excise.Rendering.Tests.Graphics;
 /// Ghostscript", which a sign error compensated for elsewhere could also say.
 /// This says "the arithmetic is the clause's arithmetic".</para>
 ///
-/// <para><c>RenderContext.RemoveNonIsolatedGroupInitialBackdrop</c>'s doc
+/// <para><c>CmykBlending.RemoveInitialBackdrop</c>'s doc
 /// comment cites this file by name. Keep the name in sync.</para>
 /// </summary>
 [Trait("Kind", "Unit")]
@@ -55,7 +55,7 @@ public sealed class NonIsolatedGroupBackdropRemovalTests
         var accumulated = CompositeOneElementPerClause(initial, a0, sourceColour, groupAlpha);
         var accumulatedAlpha = Union(a0, groupAlpha);
 
-        var removed = RenderContext.RemoveNonIsolatedGroupInitialBackdrop(
+        var removed = CmykBlending.RemoveInitialBackdrop(
             accumulated, accumulatedAlpha, groupAlpha, initial);
 
         removed.C.Should().BeApproximately(cs, 1e-9,
@@ -106,7 +106,7 @@ public sealed class NonIsolatedGroupBackdropRemovalTests
             (accumulated.K - (phi * initial.K)) / (1 - phi),
         };
 
-        var removed = RenderContext.RemoveNonIsolatedGroupInitialBackdrop(
+        var removed = CmykBlending.RemoveInitialBackdrop(
             accumulated, accumulatedAlpha, groupAlpha, initial);
 
         // Clamped to the gamut by the implementation, so compare clamped.
@@ -120,7 +120,7 @@ public sealed class NonIsolatedGroupBackdropRemovalTests
     /// The <c>a0</c> derivation, on inputs where <c>an</c> is NOT
     /// <c>Union(a0, agn)</c> for the <c>a0</c> that produced the colour — which
     /// is exactly the situation the derivation exists for, since
-    /// <c>SyncDeviceCmykGroupBackdropFromGroupBitmap</c> can leave a child
+    /// <c>SyncGroupCmyk</c> can leave a child
     /// backdrop pixel at any <c>an</c> between <c>agn</c> and 1.
     ///
     /// <para>The implementation is given only <c>(Cn, an, agn, C0)</c>, so the
@@ -152,7 +152,7 @@ public sealed class NonIsolatedGroupBackdropRemovalTests
         var union = impliedBackdropAlpha + groupAlpha - (impliedBackdropAlpha * groupAlpha);
         var phi = (1 - groupAlpha) * impliedBackdropAlpha / union;
 
-        var removed = RenderContext.RemoveNonIsolatedGroupInitialBackdrop(
+        var removed = CmykBlending.RemoveInitialBackdrop(
             accumulated, accumulatedAlpha, groupAlpha, initial);
 
         removed.C.Should().BeApproximately(
@@ -181,14 +181,14 @@ public sealed class NonIsolatedGroupBackdropRemovalTests
         var accumulated = new DeviceCmykColor(0.7, 0.2, 0.9, 0.05);
         var initial = new DeviceCmykColor(0.1, 0.6, 0.3, 0.5);
 
-        var removed = RenderContext.RemoveNonIsolatedGroupInitialBackdrop(
+        var removed = CmykBlending.RemoveInitialBackdrop(
             accumulated, Union(a0, groupAlpha), groupAlpha, initial);
 
         removed.Should().Be(accumulated, why);
     }
 
     /// <summary>
-    /// The pixels <c>SyncDeviceCmykGroupBackdropFromGroupBitmap</c> rewrites
+    /// The pixels <c>SyncGroupCmyk</c> rewrites
     /// (Skia-RGB paint inside the child group) end up in the child backdrop at
     /// the group bitmap's OWN alpha, with a colour that never included the
     /// seed. Removal must leave those alone, and it does because the derived a0
@@ -205,7 +205,7 @@ public sealed class NonIsolatedGroupBackdropRemovalTests
         var accumulated = new DeviceCmykColor(0.33, 0.44, 0.55, 0.66);
         var initial = new DeviceCmykColor(0.9, 0.1, 0.9, 0.1);
 
-        var removed = RenderContext.RemoveNonIsolatedGroupInitialBackdrop(
+        var removed = CmykBlending.RemoveInitialBackdrop(
             accumulated, groupAlpha, groupAlpha, initial);
 
         removed.Should().Be(accumulated,
@@ -223,7 +223,7 @@ public sealed class NonIsolatedGroupBackdropRemovalTests
         var accumulated = new DeviceCmykColor(0.5, 0.5, 0.5, 0.5);
         var initial = new DeviceCmykColor(0.0, 0.0, 0.0, 0.0);
 
-        var removed = RenderContext.RemoveNonIsolatedGroupInitialBackdrop(
+        var removed = CmykBlending.RemoveInitialBackdrop(
             accumulated, accumulatedAlpha: 0.49, groupAlpha: 0.50, initial);
 
         removed.Should().Be(accumulated,
@@ -241,7 +241,7 @@ public sealed class NonIsolatedGroupBackdropRemovalTests
         var accumulated = new DeviceCmykColor(0.5, 0.5, 0.5, 0.5);
         var initial = new DeviceCmykColor(1.0, 0.0, 1.0, 0.0);
 
-        var removed = RenderContext.RemoveNonIsolatedGroupInitialBackdrop(
+        var removed = CmykBlending.RemoveInitialBackdrop(
             accumulated, accumulatedAlpha: 1.0, groupAlpha: 0.05, initial);
 
         foreach (var component in new[] { removed.C, removed.M, removed.Y, removed.K })
@@ -271,11 +271,11 @@ public sealed class NonIsolatedGroupBackdropRemovalTests
         // What the byte-plane backdrop can actually hold for that colour.
         var quantised = Uniform(Math.Round(exact.C * 255) / 255.0);
 
-        var removed = RenderContext.RemoveNonIsolatedGroupInitialBackdrop(
+        var removed = CmykBlending.RemoveInitialBackdrop(
             quantised, Union(a0, groupAlpha), groupAlpha, initial);
 
         // Composite the removed colour over the backdrop at the group alpha,
-        // which is what CompositeDeviceCmykGroupBitmap does next, and compare
+        // which is what CompositeGroup does next, and compare
         // with compositing the true source the same way.
         var onPage = (removed.C * groupAlpha) + (initial.C * (1 - groupAlpha));
         var ideal = (trueSource.C * groupAlpha) + (initial.C * (1 - groupAlpha));

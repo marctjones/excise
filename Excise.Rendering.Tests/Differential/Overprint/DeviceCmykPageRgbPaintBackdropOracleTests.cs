@@ -69,7 +69,7 @@ public sealed class DeviceCmykPageRgbPaintBackdropOracleTests
     private const int ReferenceRow = 88;
 
     // The seam was 240 levels. What is left (up to 46, on saturated blue) is the
-    // RGB -> CMYK -> RGB round trip of the folded-in paint: RgbToDeviceCmyk is
+    // RGB -> CMYK -> RGB round trip of the folded-in paint: CmykConverter.FromRgb is
     // the naive k = 1 - max, not the inverse of the SWOP table DeviceCmykToRgb
     // uses (#2193, parked).
     private const int Tolerance = 64;
