@@ -406,7 +406,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         ClipboardEdit.PropertyChanged += OnClipboardEditPropertyChanged;
         FormsData = new FormsDataActions(
             _logger, _documentService, _filePicker, OutgoingCopies, _history, FileState, AnnotationEdits,
-            _dialogService, _toastService, this);
+            _dialogService, _toastService, this, Document);
         var undoPastSave = new UndoPastSaveActions(
             Document, _documentService, _history, Typewriter, RedactionWorkflow, BookmarksPane, Navigation, DocumentReload);
         var writer = new DocumentWriteActions(

@@ -462,7 +462,7 @@ internal partial class MainWindowViewModel
             _logger.LogError(ex, "RemoveRestrictionsCommand threw exception");
             _toastService.ShowError("Could not remove restrictions", ex.Message);
         });
-        AutoDetectFieldsCommand = ReactiveCommand.Create(() => AutoDetectAndApplyFormFields());
+        AutoDetectFieldsCommand = ReactiveCommand.CreateFromTask(AutoDetectAndApplyFormFieldsAsync);
         SaveFlattenedFormCopyCommand = ReactiveCommand.CreateFromTask(SaveFlattenedFormCopyAsync);
         AddXfaRowCommand = ReactiveCommand.CreateFromTask<Excise.App.Models.XfaRowSection>(section => FormFields.AddXfaRowAsync(section));
         RemoveXfaRowCommand = ReactiveCommand.CreateFromTask<Excise.App.Models.XfaRow>(row => FormFields.RemoveXfaRowAsync(row));

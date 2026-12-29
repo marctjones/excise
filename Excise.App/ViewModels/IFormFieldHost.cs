@@ -11,8 +11,11 @@ namespace Excise.App.ViewModels;
 /// rebuilding the view after an undo or redo, and the save steps a flattened copy shares with
 /// every other save.
 /// </summary>
-internal interface IFormFieldHost
+internal interface IFormFieldHost : IOperationStatus
 {
+    /// <summary>Done when no save or import works on the document.</summary>
+    Task DocumentReadyAsync();
+
     PdfDocument? PdfCoreDocument { get; }
 
     /// <summary>The 0-based page shown.</summary>

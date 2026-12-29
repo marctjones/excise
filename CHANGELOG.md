@@ -72,6 +72,7 @@ semantic versioning.
 - **The Mac, Windows and Linux offer Excise for DjVu, XPS, FDF and XFDF files** (#2923, #2931), so a double-click can open them. Excise does not take over as the default for them.
 - **Switching between one and two pages side by side keeps the page you are on** (#2936), also when the window or tablet becomes too narrow for two pages.
 - **The window stays usable while a document is saved** (#2890), which shows on a slow or network drive and with large files. Scrolling works meanwhile; editing and closing wait for the save.
+- **The window stays usable during a large import of comments or form data, and while Auto-detect Form Fields reads the pages** (#2896).
 
 ## [3.39.0] - 2026-12-28
 

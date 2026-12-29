@@ -640,11 +640,12 @@ internal sealed class FormFieldActions : ViewModelBase
     }
 
     /// <summary>
-    /// Run the auto-detector on the current document and apply suggestions.
+    /// Run the auto-detector on the current document and apply suggestions. Every page is read beside the
+    /// window (#2896), and read again when the document changed meanwhile.
     /// </summary>
-    public int AutoDetectAndApplyFormFields()
+    public async Task<int> AutoDetectAndApplyFormFieldsAsync()
     {
-        if (_host.PdfCoreDocument == null) return 0;
+        if (_host.PdfCoreDocument is not { } document) return 0;
 
         // #642, #1829: creating form fields needs /P bits 4 and 6 (Table 22).
         if (!_host.EnsureDocumentPermission(DocumentAction.CreateFormField, "Adding auto-detected form fields"))
@@ -652,11 +653,11 @@ internal sealed class FormFieldActions : ViewModelBase
             return 0;
         }
 
-        var suggestions = PdfFormAutoDetector.Scan(_host.PdfCoreDocument);
+        var suggestions = await FindFieldsAsync(document);
         if (suggestions.Count == 0) return 0;
 
-        var namesBefore = FieldNames(_host.PdfCoreDocument);
-        var count = PdfFormAutoDetector.Apply(_host.PdfCoreDocument, suggestions);
+        var namesBefore = FieldNames(document);
+        var count = PdfFormAutoDetector.Apply(document, suggestions);
         if (count > 0)
         {
             _fileState.FormFieldEditsCount += count;
@@ -664,7 +665,7 @@ internal sealed class FormFieldActions : ViewModelBase
             NotifyFormDirtyStateChanged();
 
             // #1811: the fields the detector added are the names that were not there before.
-            var added = FieldNames(_host.PdfCoreDocument).Except(namesBefore, StringComparer.Ordinal).ToArray();
+            var added = FieldNames(document).Except(namesBefore, StringComparer.Ordinal).ToArray();
             if (added.Length > 0)
             {
                 _history.Push($"Auto-detect {added.Length} form field(s)",
@@ -675,6 +676,32 @@ internal sealed class FormFieldActions : ViewModelBase
         }
 
         return count;
+    }
+
+    /// <summary>What the detector finds in the document as it is when this returns.</summary>
+    private async Task<IReadOnlyList<SuggestedField>> FindFieldsAsync(PdfDocument document)
+    {
+        const string looking = "Looking for form fields…";
+        _host.OperationStatus = looking;
+        try
+        {
+            while (true)
+            {
+                await _host.DocumentReadyAsync();
+                if (!ReferenceEquals(document, _host.PdfCoreDocument))
+                    return []; // closed, or saved and opened again
+                var revision = _fileState.Revision;
+                var suggestions = await Task.Run(() => PdfFormAutoDetector.Scan(document));
+                await _host.DocumentReadyAsync(); // a save can have started
+                if (revision == _fileState.Revision && ReferenceEquals(document, _host.PdfCoreDocument))
+                    return suggestions;
+            }
+        }
+        finally
+        {
+            if (_host.OperationStatus == looking)
+                _host.OperationStatus = string.Empty;
+        }
     }
 
     private static string[] FieldNames(PdfDocument document) =>
