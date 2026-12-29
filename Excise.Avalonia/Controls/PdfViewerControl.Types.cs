@@ -69,12 +69,18 @@ public class TextSelectedEventArgs : EventArgs
 
 /// <summary>
 /// Event arguments for an internal-document link click. Carries the
-/// 1-based page number of the destination.
+/// 1-based page number of the destination, and the place on that page if the link names one.
 /// </summary>
 public class LinkClickedEventArgs : EventArgs
 {
     public int PageNumber { get; }
     public LinkClickedEventArgs(int pageNumber) { PageNumber = pageNumber; }
+
+    /// <summary>How far from the left of the page the link leads, for <see cref="PdfViewerControl.GoToPlace"/>; null when it does not say.</summary>
+    public double? Left { get; init; }
+
+    /// <summary>How far up the page the link leads, for <see cref="PdfViewerControl.GoToPlace"/>; null when it does not say.</summary>
+    public double? Top { get; init; }
 }
 
 /// <summary>Event arguments for an external (http/https/mailto) link click (#625).</summary>

@@ -30,7 +30,11 @@ internal sealed class ViewerLinkPointer
         switch (link.Kind)
         {
             case PdfLinkKind.InternalDestination:
-                _viewer.RaiseLinkClicked(new LinkClickedEventArgs(link.DestinationPage));
+                _viewer.RaiseLinkClicked(new LinkClickedEventArgs(link.DestinationPage)
+                {
+                    Left = link.DestinationLeft,
+                    Top = link.DestinationTop,
+                });
                 break;
             case PdfLinkKind.ExternalUri:
                 _viewer.RaiseExternalLinkClicked(new ExternalLinkClickedEventArgs(link.Uri!));
@@ -55,15 +59,17 @@ internal sealed class ViewerLinkPointer
 
 
 
-    /// <summary>Rect containment over a page's link annotations, in PDF content points.</summary>
+    /// <summary>The link with a box at a point of its page, in PDF content points: a link over two lines has two.</summary>
     internal static PdfLink? FindLinkAt(IReadOnlyList<PdfLink> links, double pdfX, double pdfY)
     {
         foreach (var link in links)
         {
-            var r = link.Rect;
-            if (pdfX >= r.Left && pdfX <= r.Right &&
-                pdfY >= r.Bottom && pdfY <= r.Top)
-                return link;
+            foreach (var r in link.Boxes)
+            {
+                if (pdfX >= r.Left && pdfX <= r.Right &&
+                    pdfY >= r.Bottom && pdfY <= r.Top)
+                    return link;
+            }
         }
         return null;
     }

@@ -104,7 +104,9 @@ namespace Excise.Avalonia.Controls
     public class LinkClickedEventArgs : System.EventArgs
     {
         public LinkClickedEventArgs(int pageNumber) { }
+        public double? Left { get; init; }
         public int PageNumber { get; }
+        public double? Top { get; init; }
     }
     public class LinkHoveredEventArgs : System.EventArgs
     {
@@ -317,6 +319,7 @@ namespace Excise.Avalonia.Controls
         public Avalonia.Rect? GetViewerPositionForPageRect(int pageNumber, Excise.Core.Primitives.PdfRectangle rect) { }
         public Excise.Avalonia.Controls.PdfViewerViewportDiagnostics GetViewportDiagnostics() { }
         public Avalonia.Size GetVisibleViewportSize() { }
+        public void GoToPlace(int pageNumber, double? left, double? top) { }
         [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
         public void InitializeComponent(bool loadXaml = true) { }
         public void InvalidatePageCache() { }

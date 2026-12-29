@@ -77,6 +77,10 @@ internal sealed class ViewerConnection
         _viewModel.PreserveReadingPositionRequested += preserveReadingPosition;
         remember(() => _viewModel.PreserveReadingPositionRequested -= preserveReadingPosition);
 
+        EventHandler<PagePlace> goToPlace = (_, place) => _viewer.GoToPlace(place.PageNumber, place.Left, place.Top);
+        _viewModel.Navigation.PlaceRequested += goToPlace;
+        remember(() => _viewModel.Navigation.PlaceRequested -= goToPlace);
+
         EventHandler<PdfDocument> keepPagesOnScreen = (_, reopened) => _viewer.KeepPagesOnScreenUntilRendered(reopened);
         _viewModel.KeepPagesOnScreenRequested += keepPagesOnScreen;
         remember(() => _viewModel.KeepPagesOnScreenRequested -= keepPagesOnScreen);

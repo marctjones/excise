@@ -15,6 +15,12 @@ internal sealed class OutlineNode
     public string Title { get; }
     public int? PageNumber { get; }
     public ObservableCollection<OutlineNode> Children { get; }
+
+    /// <summary>With <see cref="DestinationTop"/>, the place on the page, in its own units; null when the file does not say (#2781).</summary>
+    public double? DestinationLeft { get; init; }
+
+    public double? DestinationTop { get; init; }
+
     /// <summary>
     /// Display string for the row, with page-number suffix when known.
     /// </summary>
@@ -43,6 +49,10 @@ internal sealed class OutlineNode
     {
         var children = new ObservableCollection<OutlineNode>();
         foreach (var c in item.Children) children.Add(From(c));
-        return new OutlineNode(item.Title, item.PageNumber, children);
+        return new OutlineNode(item.Title, item.PageNumber, children)
+        {
+            DestinationLeft = item.DestinationLeft,
+            DestinationTop = item.DestinationTop,
+        };
     }
 }

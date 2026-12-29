@@ -763,6 +763,19 @@ internal sealed class ContinuousPageView : TemplatedControl, IDisposable
             Position.GoTo(pageNumber, intraPageFraction);
     }
 
+    /// <summary>Go to a place in a page's own units (#2781). A missing part is the page's top left corner as shown.</summary>
+    internal void GoToPlace(int pageNumber, double? left, double? top)
+    {
+        if (Document is not { } doc || pageNumber < 1 || pageNumber > doc.PageCount)
+            return;
+        var page = _state.ShownPage(doc, pageNumber);
+        var corner = PdfCoordinateMapper.ToContentPoints(page, PdfPageRect.VisualPoints(pageNumber, 0, 0, 0, 0));
+        var place = new PdfPageRect(pageNumber, left ?? corner.X, top ?? corner.Y, 0, 0, PdfCoordinateSpace.ContentPoints);
+        var fraction = PdfCoordinateMapper.ToVisualPoints(page, _state.FromDocumentPage(place)).Y / page.VisualHeight;
+        // The foot of the page at the top of the view shows another page: some files say 0 where they mean nothing.
+        ScrollToPageContinuous(pageNumber, fraction is > 0 and < 0.99 ? fraction : 0);
+    }
+
     internal void RenderVisibleContinuousTiles() => Pipeline.RenderVisibleContinuousTiles();
     internal int MostVisiblePage => Position.MostVisiblePage;
     internal void RecomposeSlot(PdfPageSlot slot) => Pipeline.RecomposeSlot(slot);
