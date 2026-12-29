@@ -21,7 +21,9 @@
 # zips.
 #
 # Usage:
-#   scripts/build-macos-app.sh --version 2.4.1 [--rid osx-arm64] [--output dist] [--aot]
+#   scripts/build-macos-app.sh --version 2.4.1 [--rid osx-arm64] [--output dist] [--aot] [--perf-scenarios]
+#
+# --perf-scenarios adds tools/Excise.PerfScenarios, which bench/run-gui-perf-scenarios.sh drives. Never for a release.
 
 set -euo pipefail
 
@@ -33,12 +35,14 @@ RID="osx-arm64"
 OUT="$ROOT/dist"
 AOT=0
 SYMBOLS_OUT=""
+PERF_SCENARIOS=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --version) VERSION="$2"; shift 2 ;;
         --rid)     RID="$2"; shift 2 ;;
         --output)  OUT="$2"; shift 2 ;;
         --aot)     AOT=1; shift ;;
+        --perf-scenarios) PERF_SCENARIOS=1; shift ;;
         --symbols-output) SYMBOLS_OUT="$2"; shift 2 ;;
         --help|-h) sed -n '2,12p' "$0"; exit 0 ;;
         *) echo "Unknown arg: $1" >&2; exit 2 ;;
@@ -79,6 +83,9 @@ PUBLISH_ARGS=(
     -p:Version="$VERSION"
     -o "$PUBLISH_DIR"
 )
+if [ "$PERF_SCENARIOS" = "1" ]; then
+    PUBLISH_ARGS+=(-p:PerfScenarios=true)
+fi
 if [ "$AOT" = "1" ]; then
     PUBLISH_ARGS+=(
         -p:PublishAot=true

@@ -156,23 +156,17 @@ jobs:
           PDF=Excise.App.Tests/Resources/sample-pdfs/birth-certificate-request-scrambled.pdf
           set +e
           HOME="$APP_HOME" \
-          EXCISE_PERF_SCENARIO=tests/gui-perf-scenarios.json \
-          EXCISE_PERF_SCENARIO_ID=null \
-          EXCISE_PERF_SCENARIO_OUT="$OUT" \
-          EXCISE_PERF_SCENARIO_SAMPLE_MS=250 \
+          EXCISE_LAUNCH_CHECK="$OUT/launch-check.json" \
             timeout 180 xvfb-run -a "$EXE" "$PDF" > "$OUT/app.log" 2>&1
           RC=$?
           set -e
           echo "--- app log ---"; cat "$OUT/app.log" || true
           echo "--- exit $RC ---"
-          test -f "$OUT/scenario-result.json" || {
-            echo "no scenario-result.json — the app died before the runner finished"; exit 1; }
-          cat "$OUT/scenario-result.json"
-          STEPS=$(grep -o '"steps": *[0-9]*' "$OUT/scenario-result.json" | grep -o '[0-9][0-9]*' || true)
-          FAILURES=$(grep -o '"failures": *[0-9]*' "$OUT/scenario-result.json" | grep -o '[0-9][0-9]*' || true)
-          [ "${STEPS:-0}" -ge 1 ] || { echo "the scenario ran no steps"; exit 1; }
-          [ "${FAILURES:-1}" -eq 0 ] || { echo "$FAILURES scenario step(s) failed"; exit 1; }
-          [ "$RC" -eq 0 ] || { echo "the app exited $RC after a clean scenario"; exit 1; }
+          test -f "$OUT/launch-check.json" || {
+            echo "no launch-check.json: the app died before the check finished"; exit 1; }
+          cat "$OUT/launch-check.json"
+          grep -q '"documentOpened": true' "$OUT/launch-check.json" || { echo "the PDF did not open"; exit 1; }
+          [ "$RC" -eq 0 ] || { echo "the app exited $RC after a clean check"; exit 1; }
 
       - name: Upload trx and logs
         if: always()

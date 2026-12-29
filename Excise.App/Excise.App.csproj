@@ -28,6 +28,7 @@
     <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
     <InternalsVisibleTo Include="Excise.App.Scripts" />
     <InternalsVisibleTo Include="Excise.MacPrint" />
+    <InternalsVisibleTo Include="Excise.PerfScenarios" />
     <InternalsVisibleTo Include="Excise.Fuzz" />
   </ItemGroup>
 

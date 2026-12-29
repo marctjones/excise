@@ -75,7 +75,7 @@ fi
 
 if [ "$BUILD" = "1" ]; then
   echo "==> building Excise.App (Debug)"
-  dotnet build Excise.Desktop -c Debug --nologo -v q || { echo "build failed"; exit 1; }
+  dotnet build Excise.Desktop -c Debug -p:PerfScenarios=true --nologo -v q || { echo "build failed"; exit 1; }
 fi
 
 LOG="$OUT/app.log"
