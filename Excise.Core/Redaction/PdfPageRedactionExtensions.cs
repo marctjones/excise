@@ -188,10 +188,6 @@ public static class PdfPageRedactionExtensions
         this PdfPage page, PdfRectangle area, RedactionOptions options)
         => page.RedactAreasWithReport(new[] { area }, options);
 
-    internal static RedactionReport RedactAreaWithReport(
-        this PdfPage page, PdfRectangle area, RedactionOptions options, bool listUnexamined)
-        => page.RedactAreasWithReport(new[] { area }, options, listUnexamined);
-
     /// <summary>
     /// Redact multiple areas in one glyph-reconstruction pass.
     /// </summary>
@@ -531,7 +527,7 @@ internal static class AreaRedactionBatch
             foreach (var mark in marks)
                 reports.Add(mark.IsTextSelection
                     ? mark.Page.RedactTextRunsWithReport(new[] { mark.Area }, perMark, listUnexamined: false)
-                    : mark.Page.RedactAreaWithReport(mark.Area, perMark, listUnexamined: false));
+                    : mark.Page.RedactAreasWithReport(new[] { mark.Area }, perMark, listUnexamined: false));
         }
         var fontRefusals = fontUsageBefore != null
             ? PdfPageRedactionExtensions.ScrubFontGlyphs(document, fontUsageBefore)
