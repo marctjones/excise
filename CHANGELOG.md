@@ -89,6 +89,7 @@ There are no versions 3.40.0 to 3.47.0. What was planned for them is in this ver
 
 ### Fixed
 
+- **Redaction writes a removed word as one gap,** however the page drew the word. By default nothing else on the page moves. With Maximum, `--fixed-marker`, `--quantize-gap` or `--close-width`, wide spaces inside the removed text now close with it. `docs/REDACTION_BASELINE.md` lists what the layout of a redacted page can still tell.
 - **Redaction removes text that a damaged command shows** (#2943). Some damaged files show text with a command whose spacing values are missing or are not numbers. Excise found a word there, left it in the file and said so. It now removes the word and keeps the text beside it. If such a command ever can't be taken apart, all of its text goes.
 - **A no-break space no longer turns into a euro sign** (#2891) in text that Excise writes: comments, bookmarks, document titles, form fields, attachment names, and what redaction leaves of them.
 - **`PdfDocumentBuilder` in `Excise.Core` writes every part of a document where it belongs** (#2945).

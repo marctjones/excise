@@ -25,13 +25,14 @@ pick the word out of a list. Use the Maximum profile, or redact the whole line.
 | The width of the removed text, from the gap it leaves | **Does not** by default; **does** with `--profile maximum`, `--fixed-marker` or `--close-width` | Measured below. The default keeps every other letter where it was |
 | The width of the covering box | **Does** | The box is rounded up to a whole em, or has one fixed size under Maximum |
 | The number of characters, in a fixed-width font or a number | As the first line | There the width is the count |
+| How the page drew the removed text: in how many pieces, and the kerning or spacing of each | **Does** | A removed word leaves one move at most, which is the width in the first line. In a tagged PDF that tags the pieces one by one, the empty tags stay |
 | Small shifts of the letters that remain on the line, which some programs make depend on the removed text | **Does not** | Kept as they are in every mode, Maximum included. Redact the whole line where this matters |
 | The width of a word covered in a scanned page | **Does not** | The area you mark is blanked in the picture. Mark more than the word |
 | Neighbouring words that give away the removed one | **Cannot** | The choice of what to redact is yours |
 
 ### Measurement
 
-Measured on 2026-12-26. 40 first names, each in the same sentence in 12-point Times and redacted on its own, then
+Measured on 2026-12-26. 40 first names, each in the same sentence in 12-point Times, drawn in one string and redacted on its own, then
 examined with `excise unredact --mode residue --tolerance 0.02`. The list was the 700 most common first names of women
 and of men in the US census of 1990, 1,355 different ones.
 

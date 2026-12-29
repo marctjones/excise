@@ -24,6 +24,10 @@ internal sealed class TextObjectWriter
     private readonly bool _blankInPlace;
     private readonly List<ContentOperator> _output;
     private readonly ICollection<string> _notes;
+    /// <summary>What stands in the output for each text object that lost all its text.</summary>
+    private readonly HashSet<ContentOperator> _emptied = new(ReferenceEqualityComparer.Instance);
+    /// <summary>The text matrices in the output that moved text to close a gap.</summary>
+    private readonly HashSet<ContentOperator> _moved = new(ReferenceEqualityComparer.Instance);
 
     /// <param name="operations">The content stream's operators.</param>
     /// <param name="selection">The glyphs to remove from them.</param>
@@ -53,6 +57,13 @@ internal sealed class TextObjectWriter
         _notes = notes;
     }
 
+    /// <summary>After the last operator: take out what is left around text objects that lost all their text.</summary>
+    public void Finish()
+    {
+        CutText.RemoveEmptyGroups(_output, _emptied);
+        CutText.JoinOffsets(_output, _moved);
+    }
+
     /// <summary>Write the operator at <paramref name="index"/>, which is outside every text block.</summary>
     public void WriteOutside(int index) => _output.Add(WithNewWordSpacing(index));
 
@@ -68,10 +79,9 @@ internal sealed class TextObjectWriter
         // Keep the original block minus intersecting text. Even when every text
         // op was removed, its Tf/Tc/Tw/Tz state operators must survive: text
         // state persists across BT/ET and later blocks may inherit it (#942).
-        // Empty BT/ET plus positioning operators draw nothing and retain no
-        // secret bytes, while preserving those downstream semantics.
+        // Positions are different: those of the removed text go with it.
         var toRebuild = new List<GlyphRemoval>();
-        var pen = new TextPen(_ledger, _output, _notes);
+        var pen = new TextPen(_ledger, _output, _notes, _moved);
         for (int idx = block.BtIndex; idx <= block.EtIndex; idx++)
         {
             var op = _operations[idx];
@@ -80,7 +90,7 @@ internal sealed class TextObjectWriter
             else if (_selection.At(idx) is { } removal)
             {
                 if (EditedInPlace(block, removal) is { } edited)
-                    pen.Show(idx, op, edited);
+                    pen.Show(idx, op, edited, cut: true);
                 else
                 {
                     // #758: a removed text-op's pen advance (and, for '/",
@@ -95,9 +105,18 @@ internal sealed class TextObjectWriter
             }
             else if (op.Category == OperatorCategory.TextShowing)
                 pen.Show(idx, op, new[] { op });
+            else if (op.Name == "ET")
+            {
+                pen.End();
+                var standIn = new ContentOperator("BT");
+                if (pen.TryRemoveBlock(standIn)) _emptied.Add(standIn);
+                else _output.Add(op);
+            }
             else
                 _output.Add(WithNewWordSpacing(idx));
         }
+
+        if (block.ImplicitEnd) pen.End();
 
         if (toRebuild.Count == 0) return;
 
@@ -133,7 +152,7 @@ internal sealed class TextObjectWriter
             _output.AddRange(splitQuote);
         else
             // Under a policy that closes gaps the advance isn't replayed: it would state the removed width.
-            new TextPen(null, _output, _notes).Skip(index, orphan, advanceMatters: _ledger == null);
+            new TextPen(null, _output, _notes, _moved).Skip(index, orphan, advanceMatters: _ledger == null);
     }
 
     /// <summary>
