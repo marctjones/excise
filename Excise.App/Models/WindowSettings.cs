@@ -38,6 +38,12 @@ internal class WindowSettings
     /// <summary>On a phone, page width leaves the blank margins off the screen (#2695).</summary>
     public bool CropMargins { get; set; } = true;
 
+    /// <summary>On a tablet, whether Pages is open beside the page.</summary>
+    public bool TabletPaneOpen { get; set; }
+
+    /// <summary>On a tablet, the width given to the panel beside the page. Null until it is dragged.</summary>
+    public double? TabletPaneWidth { get; set; }
+
     /// <summary>Whether the left sidebar is open when a document is (#2452). Open by default.</summary>
     public bool SidebarOpen { get; set; } = true;
 

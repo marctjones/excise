@@ -42,7 +42,8 @@ internal sealed class ExciseApplication(IntPtr handle, JniHandleOwnership owners
 [Activity(Label = "Excise", MainLauncher = true, Theme = "@style/Theme.AppCompat.DayNight.NoActionBar",
     LaunchMode = LaunchMode.SingleTask, Exported = true,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.SmallestScreenSize
-        | ConfigChanges.ScreenLayout | ConfigChanges.UiMode | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden)]
+        | ConfigChanges.ScreenLayout | ConfigChanges.UiMode | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden
+        | ConfigChanges.Navigation | ConfigChanges.Touchscreen)]
 [IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault, Intent.CategoryBrowsable],
     DataScheme = "content", DataMimeType = "application/pdf")]
 [IntentFilter([Intent.ActionSend], Categories = [Intent.CategoryDefault], DataMimeType = "application/pdf")]

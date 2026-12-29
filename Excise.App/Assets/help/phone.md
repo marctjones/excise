@@ -1,4 +1,4 @@
-<!-- More > Help on a phone (#2695), written as guide.md is, but there are no menus and no shortcuts here. -->
+<!-- More > Help on a phone (#2695), written as guide.md is, but there are no menus here. -->
 
 # Read a document
 
@@ -8,7 +8,8 @@
 - Tap the page to hide the bars, and again to bring them back.
 - Tap twice to go closer, and twice again to come back to page width.
 - Turn a phone sideways for larger text. The buttons are then at the right, and **Pages** and **Find** stay open beside the page.
-- On a tablet, all the buttons are in one bar at the top that stays, and **Pages** and **Find** open beside the page.
+- On a tablet, all the buttons are in one bar at the top that stays, and **Pages** and **Find** open beside the page. **Pages** stays open for the next document. Drag the edge of the panel to make it wider or narrower.
+- On a tablet, **Two Pages** in **More** shows two pages side by side, where there is room for both.
 - The number at the top right is how many documents are open. Tap it to change to another, or to open one more.
 
 ## Find your way
@@ -30,6 +31,18 @@ Tap **Find** and type. Every match is marked on the page and listed. Tap one to 
 To copy, press a word until it is selected, drag the handles to take more, and tap **Copy**.
 
 A scan is a picture of a page, so Find cannot read the words on it.
+
+# Use a keyboard and mouse
+
+With a keyboard, the shortcuts are those of Excise on a computer:
+
+- {key:app.open} opens a document, {key:app.save} saves it, {key:document.print} prints it and {key:app.closeDocument} closes it.
+- {key:search.open} finds text, and {key:search.next} goes to the next match.
+- {key:view.goToPage} takes a page number, and {key:view.bookmarkPage} marks the page.
+- {key:view.zoomIn} and {key:view.zoomOut} zoom, and {key:view.zoomFitWidth} fits the width.
+- Esc closes what is open over the page.
+
+With a mouse, drag over text to select it, and press the right button to copy it. Hold Ctrl and turn the wheel to zoom.
 
 # Fill in a form
 

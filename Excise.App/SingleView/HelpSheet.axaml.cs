@@ -19,13 +19,13 @@ internal partial class HelpSheet : UserControl
     public HelpSheet(Action<string, Control> open)
     {
         InitializeComponent();
-        // No keyboard, so the guide names no shortcuts.
-        var guide = UserGuide.Load(
-            id => throw new InvalidOperationException($"The phone's guide names a shortcut: {id}"), GuideResource);
+        var guide = Guide();
         foreach (var topic in guide.Topics)
             Topics.Children.Add(Row(topic.Title, () => open(topic.Title, Page(topic.Title, [.. UserGuidePage.Build(topic)]))));
         Topics.Children.Add(Row("About Excise", () => open("About Excise", About(open))));
     }
+
+    internal static UserGuide Guide() => HelpActions.Guide(mac: false, GuideResource);
 
     private static ScrollViewer About(Action<string, Control> open)
     {

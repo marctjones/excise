@@ -122,7 +122,7 @@ public sealed class SingleMainViewMoreTests : IDisposable
         await StartAsync(Text("lease"));
         await OpenMoreAsync();
         await TapAsync("Help");
-        var guide = UserGuide.Load(id => throw new InvalidOperationException(id), HelpSheet.GuideResource);
+        var guide = HelpSheet.Guide();
         guide.Topics.Should().HaveCountGreaterThan(4);
         foreach (var topic in guide.Topics)
         {
