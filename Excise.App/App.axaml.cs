@@ -20,7 +20,6 @@ namespace Excise.App;
 
 internal partial class App : Application
 {
-    private IServiceProvider? _serviceProvider;
 
     /// <summary>Adds what the app needs from the system it runs on. Set by the program that starts it.</summary>
     internal Action<IServiceCollection>? AddSystemServices { get; init; }
@@ -45,6 +44,10 @@ internal partial class App : Application
     private Workspace.DocumentWorkspace? _workspace;
     private SingleView.SingleViewSession? _singleView;
 
+    /// <summary>The first document's view model. Null until there is somewhere to open a file.</summary>
+    private MainWindowViewModel? _firstViewModel;
+    private readonly List<string> _pendingActivationPaths = [];
+
     /// <summary>Set before the app starts, on a system whose documents have no paths (#2679).</summary>
     internal static SingleView.IContentDocuments? ContentDocuments { get; set; }
 
@@ -65,19 +68,8 @@ internal partial class App : Application
         // RxUI-23 + ReactiveUI.Avalonia-12 replacement for the old
         // RxApp.MainThreadScheduler = AvaloniaScheduler.Instance assignment.
 
-        // Configure dependency injection and logging
-        var services = new ServiceCollection();
-        ConfigureServices(services);
-        AddSystemServices?.Invoke(services);
-        if (HasOneView)
-            services.UseSingleView(ContentDocuments, CreatePrinter);
-        _serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
-        {
-            ValidateOnBuild = true,
-            ValidateScopes = true,
-        });
-
-        var logger = _serviceProvider.GetRequiredService<ILogger<App>>();
+        var provider = BuildServiceProvider();
+        var logger = provider.GetRequiredService<ILogger<App>>();
         logger.LogInformation("Dependency injection container configured and validated");
         logger.LogInformation("=================================================");
         logger.LogInformation("PDF Editor Application Starting");
@@ -92,234 +84,260 @@ internal partial class App : Application
         // before the main window so the first document open is captured.
         _metricsSink = MetricsJsonlSink.TryStartFromEnvironment(logger);
 
-        MainWindowViewModel? mainViewModel = null;
-        var pendingActivationPaths = new List<string>();
-
-        void OpenOrQueueActivatedPaths(IReadOnlyList<string> paths)
-        {
-            if (mainViewModel != null)
-            {
-                // Where there is one screen, the first document may have been closed since (#2694).
-                OpenPathsOnUiThread(_singleView?.ViewModel ?? mainViewModel, paths, logger);
-                return;
-            }
-
-            logger.LogInformation("Queued {Count} activated PDF(s) until the main window is ready", paths.Count);
-            pendingActivationPaths.AddRange(paths);
-        }
-
         // Register this before building the main window. macOS Launch Services
         // may deliver document-open activation while the Avalonia lifetime is
         // still starting, and queueing here avoids dropping that early event.
         if (ResolveActivatableLifetime(this) is { } activatable)
-            SubscribeFileActivation(activatable, OpenOrQueueActivatedPaths);
+            SubscribeFileActivation(activatable, paths => OpenOrQueueActivatedPaths(paths, logger));
         else if (OperatingSystem.IsMacOS())
             logger.LogWarning("No activatable lifetime: files opened from Finder will not reach excise");
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-        {
-            logger.LogInformation("Creating main window");
-
-            if (_metricsSink != null)
-                desktop.Exit += (_, _) => _metricsSink.Dispose();
-
-            // #1551: every document window, the first included, comes from the
-            // workspace: one DI scope and one view model per document.
-            var workspace = _serviceProvider.GetRequiredService<Workspace.DocumentWorkspace>();
-            _workspace = workspace;
-            var reclaimer = _serviceProvider.GetRequiredService<ReleasedMemoryReclaimer>();
-            var cacheTrims = new Dictionary<MainWindow, ViewerCacheTrimCoordinator>();
-            // One tile budget and one idle reclaim for the whole app, however
-            // many document windows are open (#1551 follow-up).
-            var tileBudget = new Excise.Avalonia.Controls.PdfViewerTileBudget(
-                Models.PerformanceSettings.Balanced.TileCacheBudgetMb * 1024L * 1024L);
-            var idleReclaimGate = new IdleReclaimGate();
-            workspace.WindowCreated += window =>
-            {
-                AttachSharedTileBudget(window, tileBudget);
-                var coordinator = AttachCacheTrim(window, workspace, reclaimer, idleReclaimGate, logger);
-                if (coordinator != null)
-                {
-                    cacheTrims[window] = coordinator;
-                    window.Closed += (_, _) => cacheTrims.Remove(window);
-                }
-            };
-            desktop.Exit += (_, _) =>
-            {
-                foreach (var coordinator in cacheTrims.Values.ToArray())
-                    coordinator.Dispose();
-                cacheTrims.Clear();
-            };
-
-            // #1463: Cmd+Q and every other platform quit review ALL open
-            // documents first. An approved quit (File > Exit, or this handler's
-            // own retry) passes straight through.
-            desktop.ShutdownRequested += (_, e) =>
-            {
-                if (workspace.QuitApproved)
-                    return;
-                workspace.FinishTyping();
-                if (!workspace.HasUnsavedChanges)
-                    return;
-                e.Cancel = true;
-                _ = workspace.RequestQuitAsync();
-            };
-
-            // #2517: macOS frames reach the screen one refresh sooner.
-            Services.MacMetalPresent.Install();
-
-            var session = workspace.CreateSession();
-            var vm = session.ViewModel;
-            mainViewModel = vm;
-            var mainWindow = workspace.ShowInNewWindow(session);
-            desktop.MainWindow = mainWindow;
-
-            // #2476: the Dock icon's menu lists the recent documents. Choosing one opens it
-            // as a Finder open does: routed by the open-mode preference, its window to the front.
-            if (OperatingSystem.IsMacOS())
-            {
-                NativeDock.SetMenu(this, Views.MacDockMenu.Create(vm.RecentFiles, path =>
-                {
-                    if (CurrentMainViewModel is { } current)
-                        OpenForwardedPaths(current, [path], activationToken: null, logger);
-                }));
-            }
-
-            // #1553: documents a second launch hands over (Windows, Linux).
-            if (Workspace.SingleInstanceChannel.IsEnabled)
-            {
-#pragma warning disable CA2000 // #2363: disposed on desktop.Exit below
-                var channel = Workspace.SingleInstanceChannel.Server.TryStart(
-#pragma warning restore CA2000
-                    Workspace.SingleInstanceChannel.DefaultPipeName(),
-                    (paths, activationToken) => Dispatcher.UIThread.Post(
-                        () => OpenForwardedPaths(vm, paths, activationToken, logger)),
-                    logger);
-                if (channel != null)
-                    desktop.Exit += (_, _) => channel.Dispose();
-            }
-
-            logger.LogInformation("Main window created successfully");
-
-            // #1497: the performance-scenario runner drives a trim in process
-            // instead of asking a human for `sudo memory_pressure`, so it needs
-            // the first window's live coordinator.
-            cacheTrims.TryGetValue(mainWindow, out var scenarioCacheTrim);
-            var (_, trimPolicy) = mainWindow.CacheTrimTarget();
-
-            // Open a PDF that was passed on the command line (Windows/Linux
-            // "Open With", `excise file.pdf`, demos). Avalonia's Window.Opened
-            // event is not a reliable handoff point for every backend, so post
-            // the load directly to the dispatcher after the VM/window exist.
-            // On macOS
-            // a double-clicked file does NOT arrive as a command-line arg — it
-            // comes through the activation event wired up below.
-            var processArgs = Environment.GetCommandLineArgs().Skip(1).ToArray();
-            var responsivenessReportPath = StartupDocumentResolver.ResolveResponsivenessReportPath(
-                desktop.Args,
-                processArgs)
-                ?? ResponsivenessReportWriter.ConsumeOneShotReportRequest(logger);
-            if (!string.IsNullOrWhiteSpace(responsivenessReportPath))
-            {
-                Environment.SetEnvironmentVariable(
-                    ResponsivenessReportWriter.ReportPathEnvironmentVariable,
-                    responsivenessReportPath);
-                logger.LogInformation("Configured responsiveness report from startup args: {Path}",
-                    responsivenessReportPath);
-            }
-
-            // #1463: every PDF on the command line opens; the first in the
-            // initial window, the rest by the open-mode preference.
-            var startupPaths = StartupDocumentResolver.ResolveAll(
-                desktop.Args,
-                processArgs);
-            var path = startupPaths.Count > 0 ? startupPaths[0] : null;
-
-            if (path != null)
-            {
-                logger.LogInformation("Opening {Count} startup PDF(s), first: {Path}", startupPaths.Count, path);
-                desktop.Startup += (_, _) => PostStartupOpen(vm, startupPaths, logger);
-
-                // #846/#695: live visual-stability trace. Gated behind
-                // EXCISE_VISUAL_TRACE_OUT — a no-op in normal use. Runs a
-                // page-mutation in the REAL app (compositor drives the continuous
-                // re-render the headless host cannot) and records the ink-centroid
-                // trajectory so the shell harness can detect the post-mutation bounce.
-                if (Automation.VisualTraceRunner.IsRequested)
-                {
-                    logger.LogInformation("Visual trace requested; running after document load");
-                    desktop.Startup += (_, _) =>
-                    {
-#pragma warning disable CA2025 // #2363: automation harness only; it runs for the app's lifetime
-                        DispatcherTimer.RunOnce(
-                            () => _ = Automation.VisualTraceRunner.RunAsync(desktop.MainWindow!, vm),
-                            TimeSpan.FromMilliseconds(1200),
-                            DispatcherPriority.Background);
-#pragma warning restore CA2025
-                    };
-                }
-            }
-
-            // #1497: the in-app performance-scenario runner. Deliberately wired
-            // OUTSIDE the `path != null` block above, unlike VisualTraceRunner:
-            // a scenario opens (and closes, and replaces) its own documents, and
-            // the calibration baseline is a launch with NO document at all — so
-            // gating it on a startup argument would make the null scenario and
-            // every open-from-scratch measurement impossible. A no-op unless
-            // EXCISE_PERF_SCENARIO names a scenario file.
-            if (Automation.PerfScenarioOptions.IsRequested)
-            {
-                logger.LogInformation("Performance scenario requested; running after startup");
-                var trimForScenario = scenarioCacheTrim;
-                desktop.Startup += (_, _) =>
-                {
-#pragma warning disable CA2025 // #2363: automation harness only; it runs for the app's lifetime
-                    DispatcherTimer.RunOnce(
-                        () => _ = Automation.PerfScenarioHost.RunAsync(
-                            desktop.MainWindow!, vm, trimForScenario, trimPolicy, logger,
-                            workspace,
-                            scenarioWindow => cacheTrims.TryGetValue(scenarioWindow, out var scenarioTrim) ? scenarioTrim : null),
-                        TimeSpan.FromMilliseconds(1200),
-                        DispatcherPriority.Background);
-#pragma warning restore CA2025
-                };
-            }
-
-            if (pendingActivationPaths.Count > 0)
-            {
-                var pathsToOpen = pendingActivationPaths.ToArray();
-                pendingActivationPaths.Clear();
-                logger.LogInformation("Opening {Count} queued activated PDF(s)", pathsToOpen.Length);
-                desktop.Startup += (_, _) => PostStartupOpen(vm, pathsToOpen, logger);
-            }
-        }
+            StartWithWindows(desktop, provider, logger);
         else if (HasOneView)
-        {
-            var session = _singleView = new SingleView.SingleViewSession(_serviceProvider, logger);
-            mainViewModel = session.ViewModel;
-            if (ResolveActivatableLifetime(this) is { } background)
-            {
-                background.Deactivated += (_, e) =>
-                {
-                    if (e.Kind == ActivationKind.Background)
-                        session.SavePlaces();
-                };
-                background.Activated += (_, e) =>
-                {
-                    // Not Uri.ToString(), which undoes the escaping the address depends on.
-                    if (e is FileActivatedEventArgs { Files: [{ Path: { Scheme: "content" } address }, ..] })
-                        session.Open(address.OriginalString);
-                };
-            }
-
-            // Android makes a new activity, and asks for a new view, while the app keeps running.
-            if (ApplicationLifetime is IActivityApplicationLifetime activities)
-                activities.MainViewFactory = session.CreateView;
-            else if (ApplicationLifetime is ISingleViewApplicationLifetime single)
-                single.MainView = session.CreateView();
-        }
+            StartWithOneView(provider, logger);
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private ServiceProvider BuildServiceProvider()
+    {
+        var services = new ServiceCollection();
+        ConfigureServices(services);
+        AddSystemServices?.Invoke(services);
+        if (HasOneView)
+            services.UseSingleView(ContentDocuments, CreatePrinter);
+        return services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        });
+    }
+
+    private void OpenOrQueueActivatedPaths(IReadOnlyList<string> paths, ILogger logger)
+    {
+        if (_firstViewModel != null)
+        {
+            // Where there is one screen, the first document may have been closed since (#2694).
+            OpenPathsOnUiThread(_singleView?.ViewModel ?? _firstViewModel, paths, logger);
+            return;
+        }
+
+        logger.LogInformation("Queued {Count} activated PDF(s) until the main window is ready", paths.Count);
+        _pendingActivationPaths.AddRange(paths);
+    }
+
+    /// <summary>
+    /// Start on Windows, Linux or macOS. The order matters: handlers of
+    /// <c>Startup</c> and <c>Exit</c> run in the order they are added here.
+    /// </summary>
+    private void StartWithWindows(
+        IClassicDesktopStyleApplicationLifetime desktop, ServiceProvider provider, ILogger logger)
+    {
+        logger.LogInformation("Creating main window");
+
+        if (_metricsSink != null)
+            desktop.Exit += (_, _) => _metricsSink.Dispose();
+
+        // #1551: every document window, the first included, comes from the
+        // workspace: one DI scope and one view model per document.
+        var workspace = _workspace = provider.GetRequiredService<Workspace.DocumentWorkspace>();
+        var windowMemory = new Workspace.WindowMemory(
+            workspace, provider.GetRequiredService<ReleasedMemoryReclaimer>(), logger);
+        desktop.Exit += (_, _) => windowMemory.StopTrimming();
+        ReviewUnsavedDocumentsBeforeQuit(desktop, workspace);
+
+        // #2517: macOS frames reach the screen one refresh sooner.
+        Services.MacMetalPresent.Install();
+
+        var session = workspace.CreateSession();
+        var vm = _firstViewModel = session.ViewModel;
+        var mainWindow = workspace.ShowInNewWindow(session);
+        desktop.MainWindow = mainWindow;
+
+        if (OperatingSystem.IsMacOS())
+            SetDockMenu(vm, logger);
+        ReceiveFilesFromSecondLaunch(desktop, vm, logger);
+        logger.LogInformation("Main window created successfully");
+
+        var processArgs = Environment.GetCommandLineArgs().Skip(1).ToArray();
+        ConfigureResponsivenessReport(desktop.Args, processArgs, logger);
+        OpenStartupDocuments(desktop, vm, processArgs, logger);
+        RunRequestedPerfScenario(desktop, vm, mainWindow, workspace, windowMemory, logger);
+        OpenQueuedActivations(desktop, vm, logger);
+    }
+
+    /// <summary>
+    /// #1463: Cmd+Q and every other platform quit review ALL open documents
+    /// first. An approved quit (File > Exit, or this handler's own retry)
+    /// passes straight through.
+    /// </summary>
+    private static void ReviewUnsavedDocumentsBeforeQuit(
+        IClassicDesktopStyleApplicationLifetime desktop, Workspace.DocumentWorkspace workspace) =>
+        desktop.ShutdownRequested += (_, e) =>
+        {
+            if (workspace.QuitApproved)
+                return;
+            workspace.FinishTyping();
+            if (!workspace.HasUnsavedChanges)
+                return;
+            e.Cancel = true;
+            _ = workspace.RequestQuitAsync();
+        };
+
+    /// <summary>
+    /// #2476: the Dock icon's menu lists the recent documents. Choosing one opens it as a
+    /// Finder open does: routed by the open-mode preference, its window to the front.
+    /// </summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("macos")]
+    private void SetDockMenu(MainWindowViewModel vm, ILogger logger) =>
+        NativeDock.SetMenu(this, Views.MacDockMenu.Create(vm.RecentFiles, path =>
+        {
+            if (CurrentMainViewModel is { } current)
+                OpenForwardedPaths(current, [path], activationToken: null, logger);
+        }));
+
+    /// <summary>#1553: documents a second launch hands over (Windows, Linux).</summary>
+    private void ReceiveFilesFromSecondLaunch(
+        IClassicDesktopStyleApplicationLifetime desktop, MainWindowViewModel vm, ILogger logger)
+    {
+        if (!Workspace.SingleInstanceChannel.IsEnabled)
+            return;
+
+#pragma warning disable CA2000 // #2363: disposed on desktop.Exit below
+        var channel = Workspace.SingleInstanceChannel.Server.TryStart(
+#pragma warning restore CA2000
+            Workspace.SingleInstanceChannel.DefaultPipeName(),
+            (paths, activationToken) => Dispatcher.UIThread.Post(
+                () => OpenForwardedPaths(vm, paths, activationToken, logger)),
+            logger);
+        if (channel != null)
+            desktop.Exit += (_, _) => channel.Dispose();
+    }
+
+    private static void ConfigureResponsivenessReport(string[]? args, string[] processArgs, ILogger logger)
+    {
+        var reportPath = StartupDocumentResolver.ResolveResponsivenessReportPath(args, processArgs)
+            ?? ResponsivenessReportWriter.ConsumeOneShotReportRequest(logger);
+        if (string.IsNullOrWhiteSpace(reportPath))
+            return;
+
+        Environment.SetEnvironmentVariable(ResponsivenessReportWriter.ReportPathEnvironmentVariable, reportPath);
+        logger.LogInformation("Configured responsiveness report from startup args: {Path}", reportPath);
+    }
+
+    /// <summary>
+    /// Open the PDFs that were passed on the command line (Windows/Linux "Open
+    /// With", `excise file.pdf`, demos). Avalonia's Window.Opened event is not a
+    /// reliable handoff point for every backend, so the load is posted to the
+    /// dispatcher after the VM/window exist. On macOS a double-clicked file does
+    /// NOT arrive as a command-line arg — it comes through file activation.
+    /// #1463: every PDF opens; the first in the initial window, the rest by the
+    /// open-mode preference.
+    /// </summary>
+    private void OpenStartupDocuments(
+        IClassicDesktopStyleApplicationLifetime desktop, MainWindowViewModel vm, string[] processArgs, ILogger logger)
+    {
+        var paths = StartupDocumentResolver.ResolveAll(desktop.Args, processArgs);
+        if (paths.Count == 0)
+            return;
+
+        logger.LogInformation("Opening {Count} startup PDF(s), first: {Path}", paths.Count, paths[0]);
+        desktop.Startup += (_, _) => PostStartupOpen(vm, paths, logger);
+
+        // #846/#695: live visual-stability trace. Gated behind
+        // EXCISE_VISUAL_TRACE_OUT — a no-op in normal use. Runs a
+        // page-mutation in the REAL app (compositor drives the continuous
+        // re-render the headless host cannot) and records the ink-centroid
+        // trajectory so the shell harness can detect the post-mutation bounce.
+        if (!Automation.VisualTraceRunner.IsRequested)
+            return;
+        logger.LogInformation("Visual trace requested; running after document load");
+        desktop.Startup += (_, _) =>
+        {
+#pragma warning disable CA2025 // #2363: automation harness only; it runs for the app's lifetime
+            DispatcherTimer.RunOnce(
+                () => _ = Automation.VisualTraceRunner.RunAsync(desktop.MainWindow!, vm),
+                TimeSpan.FromMilliseconds(1200),
+                DispatcherPriority.Background);
+#pragma warning restore CA2025
+        };
+    }
+
+    /// <summary>
+    /// #1497: the in-app performance-scenario runner. Deliberately independent of
+    /// the startup documents, unlike VisualTraceRunner: a scenario opens (and
+    /// closes, and replaces) its own documents, and the calibration baseline is a
+    /// launch with NO document at all — so gating it on a startup argument would
+    /// make the null scenario and every open-from-scratch measurement impossible.
+    /// A no-op unless EXCISE_PERF_SCENARIO names a scenario file.
+    /// </summary>
+    private static void RunRequestedPerfScenario(
+        IClassicDesktopStyleApplicationLifetime desktop,
+        MainWindowViewModel vm,
+        MainWindow mainWindow,
+        Workspace.DocumentWorkspace workspace,
+        Workspace.WindowMemory windowMemory,
+        ILogger logger)
+    {
+        if (!Automation.PerfScenarioOptions.IsRequested)
+            return;
+
+        logger.LogInformation("Performance scenario requested; running after startup");
+        // The runner drives a trim in process instead of asking a human for
+        // `sudo memory_pressure`, so it needs the first window's live coordinator.
+        var cacheTrim = windowMemory.CacheTrimOf(mainWindow);
+        var (_, trimPolicy) = mainWindow.CacheTrimTarget();
+        desktop.Startup += (_, _) =>
+        {
+#pragma warning disable CA2025 // #2363: automation harness only; it runs for the app's lifetime
+            DispatcherTimer.RunOnce(
+                () => _ = Automation.PerfScenarioHost.RunAsync(
+                    desktop.MainWindow!, vm, cacheTrim, trimPolicy, logger, workspace, windowMemory.CacheTrimOf),
+                TimeSpan.FromMilliseconds(1200),
+                DispatcherPriority.Background);
+#pragma warning restore CA2025
+        };
+    }
+
+    /// <summary>Open the files the system handed over before the first window existed.</summary>
+    private void OpenQueuedActivations(
+        IClassicDesktopStyleApplicationLifetime desktop, MainWindowViewModel vm, ILogger logger)
+    {
+        if (_pendingActivationPaths.Count == 0)
+            return;
+
+        var paths = _pendingActivationPaths.ToArray();
+        _pendingActivationPaths.Clear();
+        logger.LogInformation("Opening {Count} queued activated PDF(s)", paths.Length);
+        desktop.Startup += (_, _) => PostStartupOpen(vm, paths, logger);
+    }
+
+    /// <summary>Start where the system gives the app one screen to fill (Android).</summary>
+    private void StartWithOneView(ServiceProvider provider, ILogger logger)
+    {
+        var session = _singleView = new SingleView.SingleViewSession(provider, logger);
+        _firstViewModel = session.ViewModel;
+        if (ResolveActivatableLifetime(this) is { } background)
+        {
+            background.Deactivated += (_, e) =>
+            {
+                if (e.Kind == ActivationKind.Background)
+                    session.SavePlaces();
+            };
+            background.Activated += (_, e) =>
+            {
+                // Not Uri.ToString(), which undoes the escaping the address depends on.
+                if (e is FileActivatedEventArgs { Files: [{ Path: { Scheme: "content" } address }, ..] })
+                    session.Open(address.OriginalString);
+            };
+        }
+
+        // Android makes a new activity, and asks for a new view, while the app keeps running.
+        if (ApplicationLifetime is IActivityApplicationLifetime activities)
+            activities.MainViewFactory = session.CreateView;
+        else if (ApplicationLifetime is ISingleViewApplicationLifetime single)
+            single.MainView = session.CreateView();
     }
 
     /// <summary>The system gives the app one screen to fill and no windows (#2678).</summary>
@@ -331,73 +349,6 @@ internal partial class App : Application
     /// </summary>
     private MainWindowViewModel ActiveViewModel(MainWindowViewModel fallback) =>
         _workspace?.ActiveSession?.ViewModel ?? fallback;
-
-    /// <summary>
-    /// #1478: release a document window's viewer and thumbnail caches under OS
-    /// memory pressure, and (opt-in) in the background or idle. Wired here, in
-    /// the real application only: headless tests build their windows under
-    /// TestApp, so no test installs a live OS pressure source. One coordinator
-    /// per window, because each window has its own viewer (#1551).
-    /// </summary>
-    private static ViewerCacheTrimCoordinator? AttachCacheTrim(
-        MainWindow window,
-        Workspace.DocumentWorkspace workspace,
-        ReleasedMemoryReclaimer reclaimer,
-        IdleReclaimGate idleReclaimGate,
-        ILogger logger)
-    {
-        var (trimViewer, trimPolicy) = window.CacheTrimTarget();
-        if (trimViewer == null)
-            return null;
-
-        // #1481: the reclaimer every session uses for close/replace, so a trim
-        // and a close coalesce into one GC. The thumbnail tier trimmed is that
-        // of every session this window hosts.
-        var cacheTrim = ViewerCacheTrimCoordinator.Attach(
-            window, trimViewer, trimPolicy, logger,
-            level =>
-            {
-                // #1554: a tab nobody is looking at gives up its thumbnails
-                // entirely; the shown one keeps what the level allows.
-                var shown = workspace.SessionShownIn(window);
-                foreach (var session in workspace.SessionsIn(window))
-                {
-                    session.ViewModel.TrimThumbnailCaches(
-                        ReferenceEquals(session, shown) || level == Excise.Avalonia.Controls.PdfViewerCacheTrimLevel.Background
-                            ? level
-                            : Excise.Avalonia.Controls.PdfViewerCacheTrimLevel.Critical);
-                }
-            },
-            reclaimer,
-            idleReclaimGate);
-        // Preferences → Performance changes soft trims live (#1478).
-        window.CacheTrimPolicyChanged += cacheTrim.UpdatePolicy;
-        window.Closed += (_, _) => cacheTrim.Dispose();
-        return cacheTrim;
-    }
-
-    /// <summary>
-    /// #1551 follow-up: every document window's viewer draws on ONE tile
-    /// budget, so N windows hold one Preferences → Performance budget rather
-    /// than N. The focused window is the budget's foreground: its tiles are
-    /// the last to go, and background windows give way first.
-    /// </summary>
-    private static void AttachSharedTileBudget(MainWindow window, Excise.Avalonia.Controls.PdfViewerTileBudget budget)
-    {
-        window.UseSharedTileBudget(budget);
-        var (viewer, _) = window.CacheTrimTarget();
-        if (viewer == null)
-            return;
-        window.Activated += (_, _) => budget.Foreground = viewer;
-        window.Deactivated += (_, _) =>
-        {
-            if (ReferenceEquals(budget.Foreground, viewer))
-                budget.Foreground = null;
-        };
-        window.Closed += (_, _) => window.UseSharedTileBudget(null);
-        if (window.IsActive)
-            budget.Foreground = viewer;
-    }
 
     /// <summary>
     /// Open the PDFs a launch was given once the first window has been laid out and
