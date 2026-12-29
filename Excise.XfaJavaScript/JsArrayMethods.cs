@@ -165,7 +165,7 @@ internal sealed class JsArrayMethods(JsConvert convert, JsBudget budget)
     /// <summary>Sorts as text, as JavaScript does without a comparing function. <c>undefined</c> goes last.</summary>
     private JsArrayValue Sort(JsArrayValue array, object? comparer)
     {
-        if (comparer is not JsUndefined) throw new JsRefuseException("function");
+        if (comparer is not JsUndefined) throw new JsRefuseException("sort with a function");
         var keyed = new List<(string Key, object? Value)>(array.Count);
         foreach (var value in array)
         {

@@ -59,6 +59,19 @@ public interface IJsHost
     /// Assign to a name the script never declared. False makes it a variable of this script run.
     /// </summary>
     bool TrySetGlobal(string name, object? value) => false;
+
+    /// <summary>A global name used inside <paramref name="library"/>, which may see others than the script does.</summary>
+    bool TryGetGlobal(string name, JsLibrary library, out object? value) => TryGetGlobal(name, out value);
+
+    /// <summary>
+    /// All that a script can read from the host and that this script can have changed, kept so that
+    /// <see cref="IsInState"/> can compare it later. Null when the host cannot tell: a loop that uses the host is then
+    /// ended by the other limits only.
+    /// </summary>
+    object? CaptureState() => null;
+
+    /// <summary>Whether everything is exactly as it was when <see cref="CaptureState"/> gave <paramref name="state"/>.</summary>
+    bool IsInState(object state) => false;
 }
 
 /// <summary>The JavaScript value <c>undefined</c>, which is not the same as <c>null</c>.</summary>

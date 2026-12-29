@@ -25,6 +25,12 @@ internal sealed class JsThrownException(object? value) : Exception("throw")
 /// <summary>A script array. Holes read as <c>undefined</c>.</summary>
 internal sealed class JsArrayValue : List<object?>
 {
+    /// <summary>What a script stored under names that are not indexes: <c>texts["title"] = "x"</c>.</summary>
+    public Dictionary<string, object?>? Named { get; set; }
+
+    /// <inheritdoc cref="JsScope.Kept"/>
+    public bool Kept { get; set; }
+
     public JsArrayValue() { }
     public JsArrayValue(IEnumerable<object?> items) : base(items) { }
 }
@@ -33,6 +39,9 @@ internal sealed class JsArrayValue : List<object?>
 internal class JsPlainObject : Dictionary<string, object?>
 {
     public JsPlainObject() : base(StringComparer.Ordinal) { }
+
+    /// <inheritdoc cref="JsScope.Kept"/>
+    public bool Kept { get; set; }
 }
 
 /// <summary>An error made by the library or with <c>new Error()</c>.</summary>

@@ -10,7 +10,12 @@ internal sealed class JsInterpreter
     private readonly JsConvert _convert;
     private readonly JsGlobals _globals;
     private readonly JsMembers _members;
-    private readonly Dictionary<string, object?> _variables = new(StringComparer.Ordinal);
+    private readonly JsLibraries _libraries;
+    private JsScope _scope = new(null);
+    /// <summary>Null in a function that was not called on an object.</summary>
+    private object? _this;
+    private int _callDepth;
+    private object? _returned;
     private object? _last = JsUndefined.Value;
 
     public JsInterpreter(IJsHost? host, JsBudget budget)
@@ -19,11 +24,12 @@ internal sealed class JsInterpreter
         _budget = budget;
         _convert = new JsConvert(budget);
         _globals = new JsGlobals(_convert, budget);
-        _members = new JsMembers(_convert, budget, _globals);
+        _members = new JsMembers(_convert, budget, _globals) { Open = OpenLibrary };
+        _libraries = new JsLibraries(budget, _members.Changed);
     }
 
     /// <summary>How a statement ended.</summary>
-    private enum Flow { Next, Break }
+    private enum Flow { Next, Break, Continue, Return }
 
     /// <summary>Runs the script and gives the value of its last expression statement.</summary>
     /// <remarks>
@@ -32,17 +38,97 @@ internal sealed class JsInterpreter
     /// </remarks>
     public object? Run(JsScript script)
     {
-        // JavaScript declares every var before the first statement.
-        foreach (var name in script.Variables) _variables[name] = JsUndefined.Value;
-        ExecAll(script.Body);
-        _budget.CheckTime();
-        return JsConvert.ToHost(_last);
+        return Whole(() =>
+        {
+            _this = _host == null ? JsUndefined.Value : _convert.FromHost(_host.This);
+            Declare(script);
+            ExecAll(script.Body);
+            _budget.CheckTime();
+            return JsConvert.ToHost(_last);
+        });
+    }
+
+    /// <summary>Start a library and do nothing else.</summary>
+    public object? Start(JsLibrary library) => Whole(() =>
+    {
+        OpenLibrary(library);
+        return JsUndefined.Value;
+    });
+
+    private object? Whole(Func<object?> run)
+    {
+        var finished = false;
+        try
+        {
+            var value = run();
+            _libraries.Commit();
+            finished = true;
+            return value;
+        }
+        finally
+        {
+            if (!finished) _libraries.Abandon();
+        }
+    }
+
+    /// <summary>JavaScript declares every function and every var before the first statement.</summary>
+    private void Declare(JsScript script)
+    {
+        foreach (var code in script.Functions) _scope.Variables[code.Name] = Close(code);
+        foreach (var name in script.Variables) _scope.Variables.TryAdd(name, JsUndefined.Value);
+    }
+
+    private JsClosure Close(JsFunctionCode code)
+    {
+        _budget.ReserveObjects(1);
+        return new JsClosure(code, _scope);
+    }
+
+    private JsScope OpenLibrary(JsLibrary library) => _libraries.Open(library, (opened, scope) =>
+        Inside(scope, opened, () =>
+        {
+            Declare(opened.Script!);
+            ExecAll(opened.Script!.Body);
+        }));
+
+    private object? Invoke(JsClosure function, object? self, List<object?> args)
+    {
+        var code = function.Code;
+        _budget.Call(code, _callDepth + 1);
+        var scope = new JsScope(function.Scope);
+        if (code is { IsExpression: true, Name.Length: > 0 }) scope.Variables[code.Name] = function;
+        for (var i = 0; i < code.Parameters.Count; i++)
+            scope.Variables[code.Parameters[i]] = i < args.Count ? args[i] : JsUndefined.Value;
+
+        object? result = JsUndefined.Value;
+        Inside(scope, self, () =>
+        {
+            Declare(code.Script);
+            if (ExecAll(code.Script.Body) == Flow.Return) result = _returned;
+        });
+        return result;
+    }
+
+    private void Inside(JsScope scope, object? self, Action run)
+    {
+        var (outer, outerThis, last) = (_scope, _this, _last);
+        (_scope, _this) = (scope, self);
+        _callDepth++;
+        try
+        {
+            run();
+        }
+        finally
+        {
+            (_scope, _this, _last) = (outer, outerThis, last);
+            _callDepth--;
+        }
     }
 
     private Flow ExecAll(IReadOnlyList<JsStmt> body)
     {
         foreach (var stmt in body)
-            if (Exec(stmt) == Flow.Break) return Flow.Break;
+            if (Exec(stmt) is var flow and not Flow.Next) return flow;
         return Flow.Next;
     }
 
@@ -59,7 +145,7 @@ internal sealed class JsInterpreter
                 return Flow.Next;
             case JsVar v:
                 foreach (var (name, init) in v.Bindings)
-                    if (init != null) _variables[name] = Eval(init);
+                    if (init != null) Write(new Target(false, null, name), Eval(init));
                 return Flow.Next;
             case JsBlock b:
                 return ExecAll(b.Body);
@@ -68,20 +154,64 @@ internal sealed class JsInterpreter
                     if (JsConvert.ToBoolean(Eval(test))) return Exec(then);
                 return i.Else == null ? Flow.Next : Exec(i.Else);
             case JsSwitch s:
-                ExecSwitch(s);
-                return Flow.Next;
+                return ExecSwitch(s);
+            case JsLoop l:
+                return ExecLoop(l);
+            case JsForIn f:
+                return ExecForIn(f);
             case JsTry t:
                 return ExecTry(t);
             case JsThrow t:
                 throw new JsThrownException(Eval(t.Value));
             case JsBreak:
                 return Flow.Break;
+            case JsContinue:
+                return Flow.Continue;
+            case JsReturn r:
+                _returned = r.Value == null ? JsUndefined.Value : Eval(r.Value);
+                return Flow.Return;
             default:
                 throw new InvalidOperationException($"No statement {stmt.GetType().Name}");
         }
     }
 
-    private void ExecSwitch(JsSwitch s)
+    private Flow ExecLoop(JsLoop loop)
+    {
+        if (loop.Init != null) Exec(loop.Init);
+        var watch = new JsLoopWatch(loop.Place, _budget);
+        var visible = Visible;
+        for (var first = true; ; first = false)
+        {
+            _budget.Step();
+            watch.Round(visible, _host);
+            if (!first && loop.Step != null) Eval(loop.Step);
+            if ((loop.TestFirst || !first) && loop.Test != null && !JsConvert.ToBoolean(Eval(loop.Test))) return Flow.Next;
+            var flow = Exec(loop.Body);
+            if (flow == Flow.Break) return Flow.Next;
+            if (flow == Flow.Return) return flow;
+        }
+    }
+
+    /// <summary>All that the code running now can reach, but for the host.</summary>
+    private IEnumerable<object?> Visible() => [_scope, _this, .. _libraries.Scopes];
+
+    private Flow ExecForIn(JsForIn loop)
+    {
+        if (loop.Declare != null) Exec(loop.Declare);
+        var over = Eval(loop.Over);
+        foreach (var name in _members.Names(over))
+        {
+            _budget.Step();
+            if (over is JsArrayValue && !_members.Has(over, name)) continue; // gone since
+            Write(Resolve(loop.Target), name);
+            var flow = Exec(loop.Body);
+            if (flow == Flow.Break) return Flow.Next;
+            if (flow == Flow.Return) return flow;
+        }
+        return Flow.Next;
+    }
+
+    private Flow ExecSwitch(JsSwitch s)
     {
         var value = Eval(s.Test);
         // Every case is tried before default, wherever default stands.
@@ -90,10 +220,15 @@ internal sealed class JsInterpreter
             if (s.Cases[i].Test is { } test && JsConvert.StrictEquals(value, Eval(test))) start = i;
         for (var i = 0; i < s.Cases.Count && start < 0; i++)
             if (s.Cases[i].Test == null) start = i;
-        if (start < 0) return;
+        if (start < 0) return Flow.Next;
 
         for (var i = start; i < s.Cases.Count; i++)
-            if (ExecAll(s.Cases[i].Body) == Flow.Break) return;
+        {
+            var flow = ExecAll(s.Cases[i].Body);
+            if (flow == Flow.Break) return Flow.Next;
+            if (flow != Flow.Next) return flow;
+        }
+        return Flow.Next;
     }
 
     /// <summary>Only the script's own errors are caught. A limit or a missing part stops the script past any catch or finally.</summary>
@@ -124,29 +259,35 @@ internal sealed class JsInterpreter
             }
         }
 
-        // A break in finally replaces an error on its way out.
-        if (t.Finally != null && Exec(t.Finally) == Flow.Break) return Flow.Break;
+        // A way out in finally replaces the error or the value on its way out.
+        if (t.Finally != null)
+        {
+            var returned = _returned;
+            if (Exec(t.Finally) is var last and not Flow.Next) return last;
+            _returned = returned;
+        }
         return pending == null ? flow : throw pending;
     }
 
     private Flow ExecCatch(string? name, object? thrown, JsStmt body)
     {
         if (name == null) return Exec(body);
-        var existed = _variables.TryGetValue(name, out var outer);
-        _variables[name] = thrown;
+        var outer = _scope;
+        _scope = new JsScope(outer);
+        _scope.Variables[name] = thrown;
         try
         {
             return Exec(body);
         }
         finally
         {
-            if (existed) _variables[name] = outer;
-            else _variables.Remove(name);
+            _scope = outer;
         }
     }
 
     private object? Eval(JsExpr expr)
     {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         _budget.Step();
         RuntimeHelpers.EnsureSufficientExecutionStack();
         switch (expr)
@@ -154,7 +295,9 @@ internal sealed class JsInterpreter
             case JsNumber n: return n.Value;
             case JsString s: return s.Value;
             case JsLiteral l: return l.Value;
-            case JsThis: return _host == null ? JsUndefined.Value : _convert.FromHost(_host.This);
+            case JsThis: return _this ?? throw new JsRefuseException("'this' in a function that was not called on an object");
+            case JsFunctionExpr f: return Close(f.Code);
+            case JsLeftOut l: throw new JsRefuseException(l.Construct);
             case JsName or JsMember or JsIndex: return Read(Resolve(expr));
             case JsUnary u: return EvalUnary(u);
             case JsUpdate u: return EvalUpdate(u);
@@ -293,9 +436,13 @@ internal sealed class JsInterpreter
         {
             var target = Resolve(call.Callee);
             if (JsConvert.IsNullish(target.Object)) return Read(target);
+            if (target.Object is JsLibrary or JsPlainObject or JsArrayValue { Named: not null }
+                && _members.Get(target.Object, target.Name) is JsClosure method)
+                return Invoke(method, target.Object, EvalAll(call.Arguments));
             return _members.Call(target.Object, target.Name, EvalAll(call.Arguments));
         }
         var callee = Eval(call.Callee);
+        if (callee is JsClosure function) return Invoke(function, null, EvalAll(call.Arguments));
         return _members.CallValue(callee, call.Callee is JsName n ? n.Name : "", EvalAll(call.Arguments));
     }
 
@@ -303,7 +450,9 @@ internal sealed class JsInterpreter
     {
         var callee = Eval(n.Callee);
         var args = EvalAll(n.Arguments);
+        if (callee is JsClosure) throw new JsRefuseException("new with a function of the script");
         if (callee is JsFunctionValue function) return _globals.Construct(function, args);
+        if (callee is IJsObject) _budget.HostUses++;
         if (callee is IJsObject host && host.TryConstruct(args.Select(JsConvert.ToHost).ToList(), out var made))
         {
             _budget.ReserveObjects(1);
@@ -355,20 +504,40 @@ internal sealed class JsInterpreter
             _members.Set(target.Object, target.Name, value);
             return;
         }
-        if (!_variables.ContainsKey(target.Name))
+        for (var scope = _scope; scope != null; scope = scope.Parent)
         {
-            if (target.Name is "NaN" or "Infinity") return; // JavaScript ignores this.
-            if (JsGlobals.TryGet(target.Name, out _))
-                throw new JsRefuseException($"assigning to '{target.Name}'");
-            if (_host != null && _host.TrySetGlobal(target.Name, JsConvert.ToHost(value))) return;
+            if (!scope.Variables.ContainsKey(target.Name)) continue;
+            // The variables of a library itself are compared when the script ends.
+            if (scope is { Kept: true, Parent: not null }) _members.Changed.Add(scope);
+            scope.Variables[target.Name] = value;
+            return;
         }
-        _variables[target.Name] = value;
+
+        if (target.Name is "NaN" or "Infinity") return; // JavaScript ignores this.
+        if (JsGlobals.TryGet(target.Name, out _))
+            throw new JsRefuseException($"assigning to '{target.Name}'");
+        if (_host != null && value is not (JsClosure or JsLibrary))
+        {
+            _budget.HostUses++;
+            if (_host.TrySetGlobal(target.Name, JsConvert.ToHost(value))) return;
+        }
+        _scope.Outermost.Variables[target.Name] = value;
     }
 
     private bool TryReadName(string name, out object? value)
     {
-        if (_variables.TryGetValue(name, out value) || JsGlobals.TryGet(name, out value)) return true;
-        if (_host == null || !_host.TryGetGlobal(name, out value)) return false;
+        for (var scope = _scope; scope != null; scope = scope.Parent)
+        {
+            if (!scope.Variables.TryGetValue(name, out value)) continue;
+            JsMembers.Known(value, name, scope.Library);
+            return true;
+        }
+        if (JsGlobals.TryGet(name, out value)) return true;
+        if (JsGlobals.IsLeftOut(name)) throw new JsRefuseException(name);
+        if (_host == null) return false;
+        _budget.HostUses++;
+        if (!(_scope.Library is { } library ? _host.TryGetGlobal(name, library, out value) : _host.TryGetGlobal(name, out value))) return false;
+        if (value is JsLibrary) _budget.HostUses--; // always the same one
         value = _convert.FromHost(value);
         return true;
     }

@@ -11,6 +11,7 @@ internal sealed class JsStringMethods(JsConvert convert, JsBudget budget)
 
     public object? Call(string s, string name, IReadOnlyList<object?> args)
     {
+        budget.Work(s.Length);
         object? Arg(int i) => i < args.Count ? args[i] : JsUndefined.Value;
         int At(int i, int whenMissing) => Arg(i) is JsUndefined ? whenMissing : Clamp(convert.ToWhole(Arg(i)), s.Length);
 

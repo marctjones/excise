@@ -33,7 +33,8 @@ public class JsCorpusTests
             var outcome = JsEngine.Run(source, host);
             if (check.Ran)
             {
-                if (!outcome.Ran)
+                // A library of the form, which this host does not have, or a left-out part that a function reaches.
+                if (outcome.Status == JsStatus.Refused)
                     failures.Add($"{file}: stage 1 script refused: {outcome.Reason}");
                 else ran++;
             }

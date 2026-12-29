@@ -30,7 +30,7 @@ internal sealed class JsConvert(JsBudget budget)
         bool => "boolean",
         double => "number",
         string => "string",
-        JsFunctionValue => "function",
+        JsFunctionValue or JsClosure => "function",
         _ => "object",
     };
 
@@ -52,7 +52,7 @@ internal sealed class JsConvert(JsBudget budget)
                 return "[object Object]";
             case JsMathObject:
                 return "[object Math]";
-            case JsFunctionValue:
+            case JsFunctionValue or JsClosure or JsLibrary:
                 throw new JsRefuseException("text of a function");
             case IJsObject host:
                 return HostPrimitive(host, preferText ? "toString" : "valueOf")
@@ -147,7 +147,7 @@ internal sealed class JsConvert(JsBudget budget)
         switch (value)
         {
             case null or JsUndefined or bool or double or IJsObject:
-            case JsArrayValue or JsPlainObject:
+            case JsArrayValue or JsPlainObject or JsLibrary:
                 return value;
             case string s:
                 budget.ReserveString(s.Length);
@@ -163,12 +163,13 @@ internal sealed class JsConvert(JsBudget budget)
     public static object? ToHost(object? value) => value switch
     {
         JsBoxedValue boxed => boxed.Value,
-        JsFunctionValue or JsMathObject => throw new JsRefuseException("function as a value"),
+        JsFunctionValue or JsMathObject or JsClosure or JsLibrary => throw new JsRefuseException("function as a value"),
         _ => value,
     };
 
     private object? HostPrimitive(IJsObject host, string method)
     {
+        budget.HostUses++;
         if (!host.TryCall(method, [], out var raw)) return null;
         var value = FromHost(raw);
         return IsPrimitive(value) ? value : null;

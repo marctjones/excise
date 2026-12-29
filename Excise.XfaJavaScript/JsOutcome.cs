@@ -6,7 +6,7 @@ public enum JsStatus
     /// <summary>The script finished.</summary>
     Completed,
 
-    /// <summary>The script is outside stage 1 or is not JavaScript. None of it ran.</summary>
+    /// <summary>The script is outside what the library runs or is not JavaScript. None of it ran.</summary>
     Refused,
 
     /// <summary>
@@ -20,8 +20,9 @@ public enum JsStatus
 /// <summary>The result of checking or running one script.</summary>
 public sealed class JsOutcome
 {
-    private JsOutcome(JsStatus status, object? value, string? reason)
+    private JsOutcome(JsStatus status, object? value, string? reason, JsLimit limit = JsLimit.None)
     {
+        Limit = limit;
         Status = status;
         Value = value;
         Reason = reason;
@@ -45,9 +46,12 @@ public sealed class JsOutcome
     /// </summary>
     public string? Reason { get; }
 
+    /// <summary>The bound that ended a <see cref="JsStatus.Stopped"/> script, when one did.</summary>
+    public JsLimit Limit { get; }
+
     internal static JsOutcome Completed(object? value) => new(JsStatus.Completed, value, null);
 
     internal static JsOutcome Refused(string reason) => new(JsStatus.Refused, null, reason);
 
-    internal static JsOutcome Stopped(string reason) => new(JsStatus.Stopped, null, reason);
+    internal static JsOutcome Stopped(string reason, JsLimit limit = JsLimit.None) => new(JsStatus.Stopped, null, reason, limit);
 }
