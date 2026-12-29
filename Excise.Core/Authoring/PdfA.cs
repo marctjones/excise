@@ -109,11 +109,8 @@ internal static class PdfAWriter
         // the page annotations matters because `visited` gates the /Kids descent
         // — a merged field/widget dictionary reached first as a page annotation
         // would stop the walk from descending into its children.
-        if (document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary acroForm
-            && document.Resolve(acroForm.GetOptional("Fields") ?? PdfNull.Instance) is PdfArray fields)
-        {
-            StripFieldTree(document, fields, visited, depth: 0);
-        }
+        foreach (var (field, _, _) in FieldTree.Walk(document))
+            StripAllActions(field, visited);
 
         // Pages and their annotations.
         for (var pageNumber = 1; pageNumber <= document.PageCount; pageNumber++)
@@ -138,22 +135,6 @@ internal static class PdfAWriter
     }
 
     private static bool IsWidget(PdfDictionary dict) => dict.GetNameOrNull("Subtype") == "Widget";
-
-    private static void StripFieldTree(PdfDocument document, PdfArray nodes, HashSet<PdfDictionary> visited, int depth)
-    {
-        // A /Kids cycle in a malformed file must not become a stack overflow;
-        // `visited` already stops re-entry, and the bound stops a pathological
-        // but acyclic tree.
-        if (depth > 64) return;
-
-        foreach (var nodeObj in nodes)
-        {
-            if (document.Resolve(nodeObj) is not PdfDictionary node) continue;
-            if (!StripAllActions(node, visited)) continue;   // already walked
-            if (document.Resolve(node.GetOptional("Kids") ?? PdfNull.Instance) is PdfArray kids)
-                StripFieldTree(document, kids, visited, depth + 1);
-        }
-    }
 
     /// <summary>
     /// A field or widget dictionary: <c>/AA</c> and <c>/A</c> both go, whatever

@@ -353,7 +353,7 @@ public class XfaCertificationStripTests
             "xfa-real corpus (scripts/download-xfa-real-corpus.sh)", "test-pdfs/xfa-real/imm5257e.pdf"));
         using var document = PdfDocument.Open(File.ReadAllBytes(source!));
 
-        SignedFieldDetector.Fields(document).Should().Contain(f => f.FullName == "form1[0].SignatureField4[0]",
+        FieldTree.Walk(document).Should().Contain(f => f.FullName == "form1[0].SignatureField4[0]",
             "fixture sanity: Designer filed the DocMDP field under form1[0]");
         SignedFieldDetector.HasSignedField(document).Should().BeTrue("#2025: the signed field is a kid, not a top-level field");
     }

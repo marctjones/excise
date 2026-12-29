@@ -221,7 +221,7 @@ public class SignatureVerificationService
             // #2590: the whole field tree, with /FT inherited, so this checks every field
             // SignedFieldDetector.HasSignedField counts.
             var evidence = SignatureEvidence.Of(document);
-            foreach (var (field, fullName, _) in SignedFieldDetector.Fields(document))
+            foreach (var (field, fullName, _) in FieldTree.Walk(document))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (SignedFieldDetector.IsSignatureField(document, field))

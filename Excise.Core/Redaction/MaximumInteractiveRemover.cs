@@ -80,31 +80,12 @@ internal static class MaximumInteractiveRemover
     /// </remarks>
     internal static int RemoveFieldNames(PdfDocument document)
     {
-        if (RedactionObjectGraph.Resolve(document, document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance)
-            is not PdfDictionary acroForm) return 0;
-
-        // A worklist, not recursion with a depth cap: the cap (64, arrays
-        // included) left every name below 32 field levels in place, unreported.
-        // The seen set is the cycle guard, for arrays as well as fields.
         var removed = 0;
-        var seen = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
-        var pending = new Stack<PdfObject>();
-        if (acroForm.GetOptional("Fields") is { } fields) pending.Push(fields);
-        while (pending.TryPop(out var node))
+        PdfObject Resolve(PdfObject obj) => RedactionObjectGraph.Resolve(document, obj);
+        foreach (var (field, _, _) in FieldTree.Walk(Resolve, FieldTree.FormEntry(document, "Fields", Resolve)))
         {
-            var resolved = RedactionObjectGraph.Resolve(document, node);
-            if (resolved is not (PdfArray or PdfDictionary) || !seen.Add(resolved)) continue;
-            switch (resolved)
-            {
-                case PdfArray array:
-                    foreach (var item in array) pending.Push(item);
-                    break;
-                case PdfDictionary field:
-                    if (field.Remove("T")) removed++;
-                    if (field.Remove("TU")) removed++;
-                    if (field.GetOptional("Kids") is { } kids) pending.Push(kids);
-                    break;
-            }
+            if (field.Remove("T")) removed++;
+            if (field.Remove("TU")) removed++;
         }
         return removed;
     }
@@ -142,7 +123,7 @@ internal static class MaximumInteractiveRemover
             {
                 if (RedactionObjectGraph.Resolve(document, item) is PdfDictionary annot && annot.GetNameOrNull("Subtype") == "Widget")
                 {
-                    if (FieldType(document, annot) == "Sig") signatures++;
+                    if (FieldTree.TypeOf(o => RedactionObjectGraph.Resolve(document, o), annot) == "Sig") signatures++;
                     else unpainted++;
                     continue;
                 }
@@ -155,17 +136,5 @@ internal static class MaximumInteractiveRemover
         }
         return (flattened, signatures, unpainted,
             RedactionObjectGraph.Resolve(document, document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary);
-    }
-
-    /// <summary>§12.7.4.1: <c>/FT</c> is inheritable, so a widget kid finds it on an ancestor.</summary>
-    internal static string? FieldType(PdfDocument document, PdfDictionary field)
-    {
-        PdfDictionary? node = field;
-        for (var depth = 0; node != null && depth < 32; depth++)
-        {
-            if (node.GetNameOrNull("FT") is { } type) return type;
-            node = RedactionObjectGraph.Resolve(document, node.GetOptional("Parent") ?? PdfNull.Instance) as PdfDictionary;
-        }
-        return null;
     }
 }
