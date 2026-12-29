@@ -8,7 +8,7 @@ semantic versioning.
 
 ### Fixed
 
-- **Fonts after a redaction look as if the removed letters had never been in them**: the lists of widths and characters are written again in one plain form.
+- **Fonts after a redaction look as if the removed letters had never been in them**: the lists of widths and characters are written again in one plain form, and a font whose letters were numbered in the order of the text gets them numbered by the alphabet. The page looks and copies as before.
 
 ## [3.51.0] - 2026-12-29
 

@@ -146,6 +146,15 @@ internal static class ToUnicodeCMapEditor
         return output;
     }
 
+    /// <summary>A CMap that maps each code to its text.</summary>
+    public static byte[] Write(IEnumerable<KeyValuePair<int, string>> map, int bytesPerCode)
+    {
+        var digits = 2 * bytesPerCode;
+        return Emit([(new string('0', digits), new string('F', digits))],
+            [map.OrderBy(entry => entry.Key).Select(entry => (Entry)new CharEntry(Hex(entry.Key, digits),
+                new Token(TokenType.HexString, Convert.ToHexString(Encoding.BigEndianUnicode.GetBytes(entry.Value))))).ToList()]);
+    }
+
     private static List<List<Entry>> OnePerCode(List<List<Entry>> blocks)
     {
         var chars = new Dictionary<(int Length, int Code), CharEntry>();   // a later entry overrides an earlier one

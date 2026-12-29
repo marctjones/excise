@@ -9,7 +9,11 @@ internal static class TrueTypeGlyphData
     private const int StandardNames = 258, PostHeaderLength = 32;
 
     /// <summary>The glyphs a combined glyph is put together from. None for any other glyph.</summary>
-    public static IEnumerable<int> Parts(byte[] font, int offset, int length)
+    public static IEnumerable<int> Parts(byte[] font, int offset, int length) =>
+        PartPlaces(font, offset, length).Select(part => part.Glyph);
+
+    /// <summary>As <see cref="Parts"/>, with where each number stands.</summary>
+    public static IEnumerable<(int At, int Glyph)> PartPlaces(byte[] font, int offset, int length)
     {
         const int argumentsAreWords = 0x0001, hasScale = 0x0008, moreParts = 0x0020, hasTwoScales = 0x0040, hasMatrix = 0x0080;
         // The number of outlines, negative for a combined glyph, and the glyph's box.
@@ -18,7 +22,7 @@ internal static class TrueTypeGlyphData
         while (p + 4 <= offset + length)
         {
             int flags = BinaryPrimitives.ReadUInt16BigEndian(font.AsSpan(p));
-            yield return BinaryPrimitives.ReadUInt16BigEndian(font.AsSpan(p + 2));
+            yield return (p + 2, BinaryPrimitives.ReadUInt16BigEndian(font.AsSpan(p + 2)));
             p += 4;
             p += (flags & argumentsAreWords) != 0 ? 4 : 2;
             if ((flags & hasScale) != 0) p += 2;

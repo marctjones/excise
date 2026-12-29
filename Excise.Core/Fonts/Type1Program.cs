@@ -92,6 +92,30 @@ internal sealed class Type1Program
         Changed(_data.AsSpan(0, _sections.ClearEnd), _sections.ClearStart,
             entries.Select(entry => (entry.Start, SkipLineEnd(_data, entry.End), Array.Empty<byte>())));
 
+    /// <summary>The private section with its glyphs in the order of <paramref name="order"/>, which names each once.</summary>
+    internal byte[] PrivateInOrder(IReadOnlyList<Glyph> order)
+    {
+        var changes = Glyphs.Zip(order, (slot, glyph) => (slot.Start, slot.End, With: Private[glyph.Start..glyph.End])).ToList();
+        // The room the dictionary was made with is the number of glyphs there once were.
+        var reader = new Reader(Private);
+        reader.P = Private.AsSpan(0, Glyphs[0].Start).LastIndexOf("/CharStrings"u8) + "/CharStrings".Length;
+        reader.SkipWhite();
+        var count = reader.P;
+        if (reader.Int(out _)) changes.Insert(0, (count, reader.P, Ascii(Glyphs.Count)));
+        return Changed(Private.AsSpan(), 0, changes);
+    }
+
+    /// <summary>The cleartext with other lines in the place of those of the built-in encoding.</summary>
+    internal byte[] ClearTextWithEncoding(IEnumerable<(int Code, string Name)> encoding)
+    {
+        var lines = Encoding.Zip(encoding, (slot, entry) =>
+            (slot.Start, slot.End, System.Text.Encoding.Latin1.GetBytes(string.Create(CultureInfo.InvariantCulture, $"dup {entry.Code} /{entry.Name} put"))));
+        return Changed(_data.AsSpan(0, _sections.ClearEnd), _sections.ClearStart, lines);
+    }
+
+    private static byte[] Ascii(int number) =>
+        System.Text.Encoding.ASCII.GetBytes(number.ToString(CultureInfo.InvariantCulture));
+
     /// <summary>The program with these two sections, encrypted and framed as it was; what follows them is copied.</summary>
     internal File Write(byte[] clearText, byte[] privateSection)
     {

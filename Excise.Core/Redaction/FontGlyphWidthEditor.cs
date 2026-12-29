@@ -36,11 +36,18 @@ internal static class FontGlyphWidthEditor
 
     internal static FontWidthEdit? EditW(PdfDocument document, FontGlyphInfo plan)
     {
-        if (plan.CidFont == null || plan.CidFont.ResolveArray(document, "W") is not { } w || plan.RemovedCids.Count == 0)
+        if (plan.CidFont == null || plan.RemovedCids.Count == 0 || ReadW(document, plan.CidFont) is not { } widths
+            || !plan.RemovedCids.Any(widths.ContainsKey) || !SfntGlyphEditor.TracksUsage(widths.Keys, plan.CidsBefore))
             return null;
+        var kept = Kept(plan, widths.Keys, plan.CidsKept, plan.RemovedCids);
+        return new FontWidthEdit(plan.CidFont, WriteW(widths.Where(entry => kept.Contains(entry.Key))));
+    }
 
-        // [c [w1 w2 ...]] runs and [c1 c2 w] ranges; each width object stays the original.
-        var widths = new SortedDictionary<int, PdfObject>();
+    /// <summary>The width of each CID that /W lists, as it stands there; null when there is no /W or it can't be read.</summary>
+    internal static Dictionary<int, PdfObject>? ReadW(PdfDocument document, PdfDictionary cidFont)
+    {
+        if (cidFont.ResolveArray(document, "W") is not { } w) return null;
+        var widths = new Dictionary<int, PdfObject>();
         for (var i = 0; i < w.Count;)
         {
             if (!document.Resolve(w[i]).TryGetNumber(out var a)) return null;
@@ -56,14 +63,16 @@ internal static class FontGlyphWidthEditor
             }
             else return null;
         }
-        if (!plan.RemovedCids.Any(widths.ContainsKey) || !SfntGlyphEditor.TracksUsage(widths.Keys, plan.CidsBefore))
-            return null;
+        return widths;
+    }
 
-        var kept = Kept(plan, widths.Keys, plan.CidsKept, plan.RemovedCids);
+    /// <summary>A /W of one run for each row of CIDs without a gap.</summary>
+    internal static PdfArray WriteW(IEnumerable<KeyValuePair<int, PdfObject>> widths)
+    {
         var output = new PdfArray();
         PdfArray? current = null;
         var next = -1;
-        foreach (var (cid, width) in widths.Where(entry => kept.Contains(entry.Key)))
+        foreach (var (cid, width) in widths.OrderBy(entry => entry.Key))
         {
             if (current == null || cid != next)
             {
@@ -73,7 +82,7 @@ internal static class FontGlyphWidthEditor
             current.Add(width);
             next = cid + 1;
         }
-        return new FontWidthEdit(plan.CidFont, output);
+        return output;
     }
 
     /// <summary>

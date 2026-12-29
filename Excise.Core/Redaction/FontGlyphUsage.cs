@@ -53,6 +53,23 @@ internal sealed class FontGlyphUsage
 
         /// <summary>The CID each code shown selected.</summary>
         public Dictionary<int, int> CodeToCid { get; } = new();
+
+        /// <summary>How many characters are shown with this font.</summary>
+        public int Shown { get; set; }
+    }
+
+    /// <summary>
+    /// Where a document shows text, for writing its codes again: for each page or stream, the font of each operator that
+    /// shows text, by the offset at which the operator ends.
+    /// </summary>
+    internal sealed class TextShows
+    {
+        /// <summary>By <see cref="PdfPage"/> or <see cref="PdfStream"/>.</summary>
+        public Dictionary<object, Dictionary<int, object>> Places { get; } = new(ReferenceEqualityComparer.Instance);
+
+        /// <summary>Fonts whose codes can't be changed: a stream takes its font from more than one place, or a word space
+        /// hangs on the code 32.</summary>
+        public HashSet<object> Fixed { get; } = [];
     }
 
     private const int MaxFormDepth = 64;
@@ -65,6 +82,10 @@ internal sealed class FontGlyphUsage
     private readonly HashSet<PdfStream> _appearancesSeen = new(ReferenceEqualityComparer.Instance);
     private readonly List<(PdfStream Stream, PdfDictionary? Scope, PdfDictionary? Extra)> _nested = new();
     private PdfPage? _page;
+    private readonly TextShows? _shows;
+
+    /// <summary>The page or stream being walked, and whether its font names always mean the same fonts.</summary>
+    private (object Place, bool OwnFonts) _walking;
 
     /// <summary>Usage by font key (object number, or the direct dictionary).</summary>
     public Dictionary<object, FontUse> Fonts { get; } = new();
@@ -79,9 +100,10 @@ internal sealed class FontGlyphUsage
     /// </summary>
     public Dictionary<object, HashSet<int>> FieldText { get; } = new();
 
-    private FontGlyphUsage(PdfDocument document, CancellationToken cancellationToken)
+    private FontGlyphUsage(PdfDocument document, TextShows? shows, CancellationToken cancellationToken)
     {
         _document = document;
+        _shows = shows;
         _cancellationToken = cancellationToken;
     }
 
@@ -112,7 +134,15 @@ internal sealed class FontGlyphUsage
     /// <summary>Walk the whole document.</summary>
     public static FontGlyphUsage Collect(PdfDocument document, CancellationToken cancellationToken = default)
     {
-        var usage = new FontGlyphUsage(document, cancellationToken);
+        var usage = new FontGlyphUsage(document, null, cancellationToken);
+        usage.Run();
+        return usage;
+    }
+
+    /// <summary>As <see cref="Collect"/>, and note where the text is.</summary>
+    public static FontGlyphUsage CollectWithPlaces(PdfDocument document, out TextShows shows)
+    {
+        var usage = new FontGlyphUsage(document, shows = new TextShows(), CancellationToken.None);
         usage.Run();
         return usage;
     }
@@ -162,6 +192,7 @@ internal sealed class FontGlyphUsage
             return;
         }
 
+        _walking = (page, true);
         var walker = new ContentStreamWalker(content, page);
         if (resources != null) walker.PushResources(resources);
         var sink = new UsageSink(this, walker);
@@ -273,10 +304,25 @@ internal sealed class FontGlyphUsage
         var key = KeyFor(font, walker, glyph.FontName);
         if (!Fonts.TryGetValue(key, out var use)) Fonts[key] = use = new FontUse(font);
         use.Font = font;
+        use.Shown++;
         use.Codes.Add(glyph.CharCode);
         use.Cids.Add(glyph.Cid);
         use.Unicode.TryAdd(glyph.CharCode, glyph.Unicode);
         use.CodeToCid.TryAdd(glyph.CharCode, glyph.Cid);
+        if (_shows != null) NotePlace(_shows, key, walker, in glyph);
+    }
+
+    private void NotePlace(TextShows shows, object key, ContentStreamWalker walker, in WalkedGlyph glyph)
+    {
+        if (!shows.Places.TryGetValue(_walking.Place, out var places)) shows.Places[_walking.Place] = places = [];
+        if (!places.TryAdd(walker.SourcePosition, key) && !places[walker.SourcePosition].Equals(key))
+        {
+            shows.Fixed.Add(key);
+            shows.Fixed.Add(places[walker.SourcePosition]);
+        }
+        if (!_walking.OwnFonts
+            || glyph is { ByteLength: 1, CharCode: 32 } && glyph.Unicode != " " && walker.TextParameters.WordSpacing != 0)
+            shows.Fixed.Add(key);
     }
 
     private void OnOperator(string name, List<PdfObject> operands, ContentStreamWalker walker)
@@ -343,6 +389,7 @@ internal sealed class FontGlyphUsage
         var resources = stream.ResolveDictionary(_document, "Resources");
         if (_formPath.Count >= MaxFormDepth || !_formPath.Add(stream))
             return;
+        var around = _walking;
         try
         {
             if (stream.IsFiltered && !stream.TryEnsureDecoded())
@@ -351,6 +398,7 @@ internal sealed class FontGlyphUsage
                 foreach (var scope in walker.ActiveResources) MarkUncertain(scope);
                 return;
             }
+            _walking = (stream, resources != null);
             var sink = new UsageSink(this, walker);
             walker.RunNested(stream.DecodedData, resources, null, fromIdentityCtm, ref sink);
         }
@@ -361,6 +409,7 @@ internal sealed class FontGlyphUsage
         }
         finally
         {
+            _walking = around;
             _formPath.Remove(stream);
         }
     }
