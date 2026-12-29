@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Sockets;
 using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -32,20 +30,18 @@ public class UnsafeFeatureTests : IDisposable
 
     private readonly ShownWindowTracker _windows = new();
     private readonly string _folder = Directory.CreateTempSubdirectory("excise-unsafe-").FullName;
-    private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+    private readonly WatchedAddress _web = new();
     private readonly RecordingDialogs _dialogs = new();
     private readonly RecordingDocumentPrinter _printer = new();
-
-    public UnsafeFeatureTests() => _listener.Start();
 
     public void Dispose()
     {
         _windows.Dispose();
-        _listener.Dispose();
+        _web.Dispose();
         Directory.Delete(_folder, recursive: true);
     }
 
-    private string Web => $"http://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}";
+    private string Web => _web.Url;
 
     [FixedAvaloniaFact(Timeout = 180000)]
     public async Task NothingRunsByItself()
@@ -78,7 +74,7 @@ public class UnsafeFeatureTests : IDisposable
             await PumpAsync(window);
             _dialogs.Shown.Should().BeEmpty();
             _dialogs.Shown.Clear();
-            _listener.Pending().Should().BeFalse("nothing contacts an address");
+            _web.TakeVisits().Should().BeEmpty("nothing contacts an address");
         }
     }
 
@@ -122,7 +118,7 @@ public class UnsafeFeatureTests : IDisposable
             vm.CurrentPageIndex.Should().Be(1, "the jump itself works");
             _printer.Requests.Should().BeEmpty();
             FieldValue(vm).Should().Be(UnsafeFeatureFixtures.FieldValue);
-            _listener.Pending().Should().BeFalse("nothing contacts an address");
+            _web.TakeVisits().Should().BeEmpty("nothing contacts an address");
 
             await vm.CloseDocumentCommand.Execute();
             _dialogs.Shown.Should().BeEmpty("no click changed the document");
@@ -178,7 +174,7 @@ public class UnsafeFeatureTests : IDisposable
             _dialogs.Shown.Clear();
             await vm.CloseDocumentCommand.Execute();
             await PumpAsync(window);
-            _listener.Pending().Should().BeFalse("nothing contacts an address");
+            _web.TakeVisits().Should().BeEmpty("nothing contacts an address");
         }
     }
 

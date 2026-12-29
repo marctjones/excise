@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Sockets;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Operations;
@@ -119,10 +117,8 @@ public class AlteredEncryptedFileTests
     [MemberData(nameof(Names))]
     public void OpeningReadingAndSaving_SendsNothing(string name)
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        var web = $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}";
-        var bytes = AlteredEncryptedFixtures.All(web).Single(f => f.Name == name).Bytes;
+        using var web = new WatchedAddress();
+        var bytes = AlteredEncryptedFixtures.All(web.Url).Single(f => f.Name == name).Bytes;
 
         using var document = PdfDocument.Open(bytes, new PdfOpenOptions { UserPassword = AlteredEncryptedFixtures.Password });
         document.GetPage(1).Text.Should().Contain(AlteredEncryptedFixtures.PageText, "the password opens it");
@@ -139,7 +135,7 @@ public class AlteredEncryptedFileTests
             // A string that never ends is an error in Excise, not an address.
         }
 
-        listener.Pending().Should().BeFalse("nothing in a PDF makes Excise contact an address");
+        web.TakeVisits().Should().BeEmpty("nothing in a PDF makes Excise contact an address");
     }
 
     [Fact]

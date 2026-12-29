@@ -75,6 +75,9 @@ semantic versioning.
 - **Signature blocks that stand side by side copy one after the other** (#2926), as at the end of EU acts and contracts. The names and titles of the two sides were mixed row by row.
 - **A numbered paragraph with a wide space after its number copies whole** (#2797), as orders of the Federal Communications Commission and many contracts set them. Its first line was cut off.
 - **A first letter that a PDF draws on its own is copied with its word** (#2928). In a tagged table turned on its side, "Expand" was pasted as "xpand", with the E on a line below the table. Rows of unreadable signs that stand for dots between the cells are left out too.
+- **Scrolling right after a document opens stays where you scrolled** (#2937). The page jumped back to its top.
+- **Text in Symbol and in unknown fonts shows on systems without a matching font** (#2829). On some Linux systems it was blank.
+- **The page no longer moves by a pixel when the status bar shows a change** (#2831, #2832), as it did with some system fonts.
 - **Paging through a document no longer adds the drawing instructions of every page to memory** (#2919). The scrolling view kept them until the document closed, up to 8 MB a page in one contract. Single page also keeps the finished pictures of four pages at most, and stops drawing a page you have already turned past.
 - **Deleting a page from some damaged tagged PDFs no longer hangs when the file is saved** (#2881). A part of the document structure that names itself as its own child made the save go round forever.
 - **The page program says when it can't draw text for want of a font** (#2940). The answer to `draw` names the fonts in `missing-fonts`, and standard error names each once. Before, Japanese text in a PDF without its font was blank on a system without fonts, and nothing said so.

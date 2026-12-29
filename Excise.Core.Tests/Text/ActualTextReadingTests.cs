@@ -38,7 +38,11 @@ public class ActualTextReadingTests
             "redaction must still see what the glyphs say (#1191)");
         page.PaintedText.Should().Be("The KqzTw flies");
         if (MutoolTextOracle.IsAvailable)
-            MutoolTextOracle.ExtractAllPages(ContentStreamFixture.Build(SplitWord)).Should().Contain("The KESTREL flies");
+        {
+            var read = MutoolTextOracle.ExtractAllPages(ContentStreamFixture.Build(SplitWord));
+            MutoolTextOracle.SkipIfItLacks("reads the glyphs, not /ActualText", read.Contains("The KqzTw flies"));
+            read.Should().Contain("The KESTREL flies");
+        }
     }
 
     [Fact]

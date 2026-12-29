@@ -15,6 +15,22 @@ internal static class MutoolTextOracle
 
     public static bool IsAvailable => Executable is not null;
 
+    private static readonly Lazy<string> InstalledVersion = new(() =>
+    {
+        using var process = Process.Start(new ProcessStartInfo(Executable!, "-v") { RedirectStandardError = true, RedirectStandardOutput = true })!;
+        var output = process.StandardOutput.ReadToEndAsync();
+        var banner = process.StandardError.ReadToEnd() + output.Result; // "mutool version 1.23.10"
+        process.WaitForExit(30_000);
+        return banner.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(w => char.IsDigit(w[0])) ?? "of an unknown version";
+    });
+
+    /// <summary>
+    /// Skips where this mutool read a file in the way of a version that lacks what the test compares with (#2828).
+    /// Only for that one reading: any other must fail. Call it after everything the test asserts about Excise.
+    /// </summary>
+    public static void SkipIfItLacks(string what, bool readAsWithoutIt) =>
+        Xunit.Assert.SkipWhen(readAsWithoutIt, $"mutool {InstalledVersion.Value} {what}");
+
     public static string ExtractAllPages(byte[] pdf, string? password = null) => Extract(pdf, page: null, password);
 
     /// <summary>Text of one page (1-based).</summary>
