@@ -65,6 +65,7 @@ semantic versioning.
   - Lines show their arrowheads and other endings. Dashed borders are dashed, and a border of width 0 is not drawn.
   - A see-through highlight leaves the text dark, and marks on text that runs upwards or upside down follow the text.
   - An imported note keeps its color.
+- **Settings survive an interrupted save** (#2894). A settings file that was cut off or damaged was silently replaced by the defaults at the next change, redaction settings included. Settings are now written to a new file that then takes the place of the old one, and a damaged file is kept beside it as `window.json.damaged`. When the file can't be read for the moment, it is left as it is.
 
 ## [3.39.0] - 2026-12-28
 

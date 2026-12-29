@@ -79,6 +79,53 @@ public class StatePersistenceTests
         reloaded.IsMaximized.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("{\"Width\": 1400, \"Redact")]
+    [InlineData("null")]
+    [InlineData("{\"DocumentStates\": null}")]
+    public void ADamagedSettingsFile_IsSetAside_BeforeTheNextChangeWritesDefaults(string damaged)
+    {
+        File.WriteAllText(AppPaths.WindowSettingsPath, damaged);
+        var aside = AppPaths.WindowSettingsPath + ".damaged";
+        try
+        {
+            WindowSettings.Update(s => s.DarkPages = true);
+
+            File.ReadAllText(aside).Should().Be(damaged);
+            var reloaded = WindowSettings.Load();
+            reloaded.DarkPages.Should().BeTrue();
+            reloaded.Width.Should().Be(1200);
+        }
+        finally
+        {
+            File.Delete(aside);
+        }
+    }
+
+    [Fact]
+    public void ASettingsFileThatCannotBeRead_IsNotReplaced()
+    {
+        new WindowSettings { Width = 1400 }.Save();
+        using (new FileStream(AppPaths.WindowSettingsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            WindowSettings.Update(s => s.DarkPages = true);
+
+        var reloaded = WindowSettings.Load();
+        reloaded.Width.Should().Be(1400);
+        reloaded.DarkPages.Should().BeFalse("the change is given up, not every other setting");
+    }
+
+    [Fact]
+    public void AFailedSave_KeepsTheOldFile()
+    {
+        new WindowSettings { Width = 1400 }.Save();
+        var before = File.ReadAllText(AppPaths.WindowSettingsPath);
+
+        new WindowSettings { Width = double.NaN }.Save(); // JSON has no NaN, so writing stops part way
+
+        File.ReadAllText(AppPaths.WindowSettingsPath).Should().Be(before);
+    }
+
     [Fact]
     public void WindowSettings_GetOrCreateDocumentState_CreatesNew()
     {

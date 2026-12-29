@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using Excise.App.Models;
+using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Services.Host;
 
@@ -58,13 +59,13 @@ internal interface ISettingsStore
 /// and the tests that call those statics directly still observe what the app
 /// writes.
 /// </remarks>
-internal sealed class FileSettingsStore : ISettingsStore
+internal sealed class FileSettingsStore(ILogger<FileSettingsStore>? logger = null) : ISettingsStore
 {
     /// <inheritdoc />
-    public WindowSettings Load() => WindowSettings.Load();
+    public WindowSettings Load() => WindowSettings.Load(logger);
 
     /// <inheritdoc />
-    public void Update(Action<WindowSettings> mutate) => WindowSettings.Update(mutate);
+    public void Update(Action<WindowSettings> mutate) => WindowSettings.Update(mutate, logger);
 
     /// <inheritdoc />
     public double? LoadZoom()

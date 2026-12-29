@@ -4,8 +4,10 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Excise.App.Services;
+using Excise.Core.IO;
 using Excise.Core.Operations;
 using Excise.Core.Redaction;
+using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Models;
 
@@ -237,15 +239,18 @@ internal class WindowSettings
     /// changes only the fields it owns, so the window-close writer cannot
     /// revert a Preferences save and the document-state writer cannot revert
     /// either (before this, each saved a whole snapshot and the last one won).
+    /// When the file is there but cannot be read, nothing is changed: saving would
+    /// replace every other setting with its default (#2894).
     /// </summary>
-    public static void Update(Action<WindowSettings> mutate)
+    public static void Update(Action<WindowSettings> mutate, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(mutate);
         lock (StoreLock)
         {
-            var settings = Load();
+            if (Read(logger) is not { } settings)
+                return;
             mutate(settings);
-            settings.Save();
+            settings.Save(logger);
         }
     }
 
@@ -270,46 +275,67 @@ internal class WindowSettings
     private static string SettingsPath => AppPaths.WindowSettingsPath;
 
     /// <summary>
-    /// Load settings from disk, or return default settings if not found.
+    /// Load settings from disk, or return default settings if there are none or they cannot be read.
+    /// A damaged file is set aside first.
     /// </summary>
-    public static WindowSettings Load()
+    public static WindowSettings Load(ILogger? logger = null)
+    {
+        lock (StoreLock)
+            return Read(logger) ?? new WindowSettings();
+    }
+
+    /// <summary>The settings on disk, defaults when there is no usable file, or null when there is one that must not be replaced.</summary>
+    private static WindowSettings? Read(ILogger? logger)
     {
         try
         {
-            if (File.Exists(SettingsPath))
+            if (!File.Exists(SettingsPath))
+                return new WindowSettings();
+
+            var json = File.ReadAllText(SettingsPath);
+            WindowSettings settings;
+            try
             {
-                var json = File.ReadAllText(SettingsPath);
-                var settings = JsonSerializer.Deserialize(json, ExciseJsonContext.Default.WindowSettings);
-                if (settings != null)
-                {
-                    using var document = JsonDocument.Parse(json);
-                    if (!document.RootElement.TryGetProperty(nameof(Redaction), out _))
-                        settings.Redaction = ReadFlatRedactionKeys(document.RootElement);
-
-                    if (MigrateToCurrent(settings))
-                        settings.Save();
-
-                    // Drop document states whose file is gone. A stale entry
-                    // pointing at a deleted /tmp/... fixture from an earlier
-                    // test run could otherwise drive the GUI's
-                    // restore/recent-file logic into a hot loop the next time
-                    // the user launches.
-                    if (settings.DocumentStates.Count > 0)
-                    {
-                        settings.DocumentStates.RemoveAll(d =>
-                            string.IsNullOrEmpty(d.FilePath) ||
-                            !File.Exists(d.FilePath));
-                    }
-                    return settings;
-                }
+                settings = Parse(json);
             }
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            {
+                logger?.LogWarning(ex, "The settings file is damaged; keeping it aside and starting with the defaults");
+                File.Move(SettingsPath, SettingsPath + ".damaged", overwrite: true);
+                return new WindowSettings();
+            }
+
+            if (MigrateToCurrent(settings))
+                settings.Save(logger);
+
+            // Drop document states whose file is gone. A stale entry
+            // pointing at a deleted /tmp/... fixture from an earlier
+            // test run could otherwise drive the GUI's
+            // restore/recent-file logic into a hot loop the next time
+            // the user launches.
+            settings.DocumentStates.RemoveAll(d =>
+                string.IsNullOrEmpty(d.FilePath) ||
+                !File.Exists(d.FilePath));
+            return settings;
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
-            // Ignore errors, use defaults
+            logger?.LogWarning(ex, "Could not read the settings");
+            return null;
         }
+    }
 
-        return new WindowSettings();
+    private static WindowSettings Parse(string json)
+    {
+        var settings = JsonSerializer.Deserialize(json, ExciseJsonContext.Default.WindowSettings);
+        // An explicit null is not something Save writes, and every reader counts on these being there.
+        if (settings is not { Redaction: not null, DocumentStates: not null, OpenDocuments: not null, Assistant: not null })
+            throw new JsonException("The settings file has null where settings belong.");
+
+        using var document = JsonDocument.Parse(json);
+        if (!document.RootElement.TryGetProperty(nameof(Redaction), out _))
+            settings.Redaction = ReadFlatRedactionKeys(document.RootElement);
+        return settings;
     }
 
     /// <summary>
@@ -359,21 +385,21 @@ internal class WindowSettings
     }
 
     /// <summary>
-    /// Save settings to disk.
+    /// Save settings to disk. An interrupted or failed save leaves the old file (#2894).
     /// </summary>
-    public void Save()
+    public void Save(ILogger? logger = null)
     {
         try
         {
             // AppPaths.ConfigDir ensures directory exists. WriteIndented comes
             // from ExciseJsonContext's [JsonSourceGenerationOptions].
             SettingsVersion = CurrentSettingsVersion;
-            var json = JsonSerializer.Serialize(this, ExciseJsonContext.Default.WindowSettings);
-            File.WriteAllText(SettingsPath, json);
+            AtomicFileReplace.Write(SettingsPath, stream =>
+                JsonSerializer.Serialize(stream, this, ExciseJsonContext.Default.WindowSettings));
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
-            // Ignore save errors
+            logger?.LogWarning(ex, "Could not save the settings");
         }
     }
 
