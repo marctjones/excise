@@ -19,6 +19,7 @@ using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.ViewModels;
+using Excise.App.Views;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 
@@ -311,8 +312,6 @@ internal partial class SingleMainView : UserControl
                 _signing.ShowPlacement(viewModel);
             else if (e.PropertyName == nameof(MainWindowViewModel.IsSearchVisible))
                 _find.ShowFind(viewModel.IsSearchVisible);
-            else if (e.PropertyName == nameof(MainWindowViewModel.DisplayPageNumber))
-                _find.UpdateSinglePageMarks(viewModel);
             else if (e.PropertyName == nameof(MainWindowViewModel.OperationStatus))
                 _print.ShowPrintStatus(viewModel);
         };
@@ -320,14 +319,6 @@ internal partial class SingleMainView : UserControl
         _disconnect.Add(() => viewModel.PropertyChanged -= propertyChanged);
 
         // #2664: what is being typed is unsaved work too.
-        Func<IReadOnlyList<(PdfField Field, string Text)>> typing = Viewer.UncommittedFormFieldText;
-        viewModel.ReadUncommittedFormFieldText = typing;
-        _disconnect.Add(() =>
-        {
-            // A new activity's view may have come first.
-            if (viewModel.ReadUncommittedFormFieldText == typing)
-                viewModel.ReadUncommittedFormFieldText = null;
-        });
         EventHandler<TextChangedEventArgs> typed = (_, _) => viewModel.NoteTyping();
         AddHandler(TextBox.TextChangedEvent, typed);
         _disconnect.Add(() => RemoveHandler(TextBox.TextChangedEvent, typed));
@@ -343,7 +334,7 @@ internal partial class SingleMainView : UserControl
 
         _print.ShowPrintStatus(viewModel);
         ConnectViewer(viewModel);
-        _find.ConnectMarks(viewModel);
+        _find.Connect(viewModel);
         _signing.ConnectPlacement(viewModel);
         ConnectMargins(viewModel);
         _find.ShowFind(viewModel.IsSearchVisible);
@@ -385,61 +376,23 @@ internal partial class SingleMainView : UserControl
 
     private void ConnectViewer(MainWindowViewModel viewModel)
     {
-        Viewer.DocumentWorkTracker = viewModel.DocumentWork;
-        Viewer.FormFieldRefusal = viewModel.RefusalToFill;
+        _ = new ViewerConnection(Viewer, viewModel, () => viewModel.CommentsPane.SelectedArea, _disconnect.Add);
 
-        Func<int?> mostVisiblePage = () => Viewer.MostVisiblePage;
-        viewModel.ViewerMostVisiblePageProvider = mostVisiblePage;
-        _disconnect.Add(() =>
+        EventHandler<Size> viewportChanged = (_, _) =>
         {
-            // The next activity's view may already have taken over.
-            if (viewModel.ViewerMostVisiblePageProvider == mostVisiblePage)
-                viewModel.ViewerMostVisiblePageProvider = null;
-        });
-
-        void SetViewport(Size size)
-        {
-            viewModel.ViewportWidth = size.Width;
-            viewModel.ViewportHeight = size.Height;
-        }
-        EventHandler<Size> viewportChanged = (_, size) =>
-        {
-            SetViewport(size);
             if (FormBar.IsVisible) // the keyboard came up, or the phone was turned
                 Dispatcher.UIThread.Post(() => Viewer.ShowFocusedFormField(), DispatcherPriority.Background);
         };
-        SetViewport(Viewer.GetVisibleViewportSize());
         Viewer.VisibleViewportChanged += viewportChanged;
         _disconnect.Add(() => Viewer.VisibleViewportChanged -= viewportChanged);
-
-        EventHandler preservePosition = (_, _) => Viewer.PreserveContinuousReadingPositionOnNextRebuild();
-        viewModel.PreserveReadingPositionRequested += preservePosition;
-        _disconnect.Add(() => viewModel.PreserveReadingPositionRequested -= preservePosition);
-
-        EventHandler<PdfDocument> keepPages = (_, reopened) => Viewer.KeepPagesOnScreenUntilRendered(reopened);
-        viewModel.KeepPagesOnScreenRequested += keepPages;
-        _disconnect.Add(() => viewModel.KeepPagesOnScreenRequested -= keepPages);
-
-        // Text typed in a field and not yet committed counts before a save or a close.
-        EventHandler commitTyping = (_, _) => Viewer.CommitFormFieldTyping();
-        viewModel.PageTyping.CommitFormFieldTypingRequested += commitTyping;
-        _disconnect.Add(() => viewModel.PageTyping.CommitFormFieldTypingRequested -= commitTyping);
 
         EventHandler selectAll = (_, _) => Viewer.SelectAllText();
         viewModel.ClipboardEdit.SelectAllTextRequested += selectAll;
         _disconnect.Add(() => viewModel.ClipboardEdit.SelectAllTextRequested -= selectAll);
-
-        EventHandler structureChanged = (_, _) => Viewer.RefreshAfterStructureChange();
-        viewModel.DocumentStructureChanged += structureChanged;
-        _disconnect.Add(() => viewModel.DocumentStructureChanged -= structureChanged);
     }
 
-    private void OnPerformanceSettingsApplied(object? sender, PerformanceSettings settings)
-    {
-        Viewer.ContinuousTileCacheByteBudget = settings.TileCacheBudgetBytes;
-        Viewer.SinglePageCacheCapacity = settings.SinglePageCachedPages;
-        Viewer.ContinuousRenderConcurrency = settings.RenderThreads;
-    }
+    private void OnPerformanceSettingsApplied(object? sender, PerformanceSettings settings) =>
+        ViewerConnection.ApplyPerformance(Viewer, settings);
 
     private void OnPageChanged(object? sender, PageChangedEventArgs e)
     {

@@ -101,33 +101,11 @@ internal sealed class MainWindowSessionBinding
         viewModel.PropertyChanged += _window.OnViewingModeChanged;
         _viewModelUnsubscribers.Add(() => viewModel.PropertyChanged -= _window.OnViewingModeChanged);
 
-        // #1650: the page a "current page" command acts on, which is the page
-        // filling the viewport rather than the one owning its top edge.
-        viewModel.ViewerMostVisiblePageProvider = _window.MostVisibleViewerPage;
+        _window.ViewerConnection.Connect(viewModel);
         _window.NativeMenu.ScheduleConfigure();
 
-        // Push the viewer's *visible* viewport (inside-the-scrollbars)
-        // into the VM so Fit Width / Fit Page fit against what the user
-        // actually sees, not the outer control bounds. Using outer
-        // bounds gave a result ~16-20 DIPs too big — exactly the strip
-        // a vertical scrollbar reserves — which made Fit Width pop a
-        // horizontal scrollbar that then stole more space and broke
-        // the fit recursively.
-        if (_window.Viewer is { } viewer)
-        {
-            var initial = viewer.GetVisibleViewportSize();
-            viewModel.ViewportWidth = initial.Width;
-            viewModel.ViewportHeight = initial.Height;
-        }
-
         if (rebinding)
-        {
-            // The overlays and the toast belonged to the session shown before.
-            _window.CloseToast();
-            _window.ViewerConnection.UpdateContinuousSearchHighlights();
-            _window.ViewerConnection.UpdateSearchHighlightsCanvas();
-            _window.ViewerConnection.UpdateRedactionOverlays();
-        }
+            _window.CloseToast(); // it belonged to the session shown before
     }
 
     internal void UnbindViewModel()
@@ -140,10 +118,6 @@ internal sealed class MainWindowSessionBinding
         foreach (var unsubscribe in _viewModelUnsubscribers)
             unsubscribe();
         _viewModelUnsubscribers.Clear();
-
-        // Only clear the provider if it is still this window's.
-        if (viewModel.ViewerMostVisiblePageProvider == (Func<int?>)_window.MostVisibleViewerPage)
-            viewModel.ViewerMostVisiblePageProvider = null;
     }
 
     private void OnDocumentTabsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

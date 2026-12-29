@@ -171,6 +171,26 @@ public sealed class SingleMainViewPagesAndFindTests : IDisposable
         }
     }
 
+    /// <summary>The single-page view lays its marks out once, so they are made again for the turned page.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task TurningTheView_TurnsTheMarkOnTheMatch()
+    {
+        var (window, view, vm) = await SingleMainViewTests.OpenAsync(
+            path => TestPdfGenerator.CreateTextOnlyPdf(path, "The tenant pays the consideration"));
+        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.SearchText = "consideration";
+        vm.FindNow();
+        var layer = view.Viewer.SinglePagePart.SearchHighlightsLayer!;
+        (await UiWait.UntilAsync(() => layer.Highlights.Count == 1, window)).Should().BeTrue();
+        layer.Highlights[0].Width.Should().BeGreaterThan(layer.Highlights[0].Height);
+
+        await vm.RotateViewRightCommand.Execute();
+
+        (await UiWait.UntilAsync(() => layer.Highlights[0].Height > layer.Highlights[0].Width, window))
+            .Should().BeTrue("the word runs down the page now");
+        window.Close();
+    }
+
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task FindInTheSelectionMenu_LooksForTheSelectedWord()
     {
