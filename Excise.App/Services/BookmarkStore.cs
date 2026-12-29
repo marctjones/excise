@@ -1,10 +1,7 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using Excise.App.ViewModels;
-using Excise.Core.IO;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Services;
@@ -32,61 +29,27 @@ internal sealed record StoredBookmark(int Page, string Name);
 /// <remarks>Failures are logged and never stop an open; a file that cannot be read is set aside, not overwritten.</remarks>
 internal sealed class BookmarkStore(ILogger<BookmarkStore> logger)
 {
-    private static readonly object StoreLock = new();
-
-    private static string FilePath => AppPaths.BookmarksPath;
+    private readonly SavedList<BookmarkFile, BookmarkedDocument> _list = new(
+        "the bookmarks", () => AppPaths.BookmarksPath, ExciseJsonContext.Default.BookmarkFile,
+        file => file.Documents, logger);
 
     /// <summary>The bookmarks of the PDF at <paramref name="documentPath"/>, or none.</summary>
-    public IReadOnlyList<StoredBookmark> Load(string documentPath)
-    {
-        lock (StoreLock)
-            return Find(Read(), documentPath)?.Bookmarks ?? [];
-    }
+    public IReadOnlyList<StoredBookmark> Load(string documentPath) =>
+        Find(_list.Read(), documentPath)?.Bookmarks ?? [];
 
     /// <summary>Replace the bookmarks of the PDF at <paramref name="documentPath"/>. False when they could not be written.</summary>
-    public bool Save(string documentPath, IReadOnlyList<StoredBookmark> bookmarks)
+    public bool Save(string documentPath, IReadOnlyList<StoredBookmark> bookmarks) => _list.Change(documents =>
     {
-        try
-        {
-            lock (StoreLock)
-            {
-                var file = Read();
-                var document = Find(file, documentPath);
-                if (document == null && bookmarks.Count == 0)
-                    return true;
-                if (document != null)
-                    file.Documents.Remove(document);
-                if (bookmarks.Count > 0)
-                    file.Documents.Add(new BookmarkedDocument { Path = Path.GetFullPath(documentPath), Bookmarks = [.. bookmarks] });
-                AtomicFileReplace.Write(FilePath, stream =>
-                    JsonSerializer.Serialize(stream, file, ExciseJsonContext.Default.BookmarkFile));
-            }
-            return true;
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            logger.LogWarning(ex, "Could not save the bookmarks");
+        var document = Find(documents, documentPath);
+        if (document == null && bookmarks.Count == 0)
             return false;
-        }
-    }
+        if (document != null)
+            documents.Remove(document);
+        if (bookmarks.Count > 0)
+            documents.Add(new BookmarkedDocument { Path = Path.GetFullPath(documentPath), Bookmarks = [.. bookmarks] });
+        return true;
+    });
 
-    private static BookmarkedDocument? Find(BookmarkFile file, string documentPath) =>
-        file.Documents.FirstOrDefault(d => EditingStateText.SamePath(d.Path, documentPath));
-
-    private BookmarkFile Read()
-    {
-        if (!File.Exists(FilePath))
-            return new BookmarkFile();
-        try
-        {
-            using var stream = File.OpenRead(FilePath);
-            return JsonSerializer.Deserialize(stream, ExciseJsonContext.Default.BookmarkFile) ?? new BookmarkFile();
-        }
-        catch (JsonException ex)
-        {
-            logger.LogWarning(ex, "The bookmarks file is damaged; keeping it aside");
-            File.Move(FilePath, FilePath + ".damaged", overwrite: true);
-            return new BookmarkFile();
-        }
-    }
+    private static BookmarkedDocument? Find(IReadOnlyList<BookmarkedDocument> documents, string documentPath) =>
+        documents.FirstOrDefault(d => EditingStateText.SamePath(d.Path, documentPath));
 }

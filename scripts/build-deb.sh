@@ -9,6 +9,7 @@
 #   /usr/lib/excise/excise               CLI binary
 #   /usr/bin/excise                    symlink → /usr/lib/excise/excise
 #   /usr/share/applications/excise.desktop
+#   /usr/share/mime/packages/excise.xml
 #   /usr/share/icons/hicolor/<size>/apps/excise.png
 #   /usr/share/icons/hicolor/scalable/apps/excise.svg
 #   /usr/share/icons/hicolor/symbolic/apps/excise-symbolic.svg
@@ -153,6 +154,7 @@ mkdir -p "$STAGE/DEBIAN"
 mkdir -p "$STAGE/usr/lib/excise"
 mkdir -p "$STAGE/usr/bin"
 mkdir -p "$STAGE/usr/share/applications"
+mkdir -p "$STAGE/usr/share/mime/packages"
 mkdir -p "$STAGE/usr/share/doc/excise"
 for s in 16 24 32 48 64 128 256; do
     mkdir -p "$STAGE/usr/share/icons/hicolor/${s}x${s}/apps"
@@ -172,6 +174,8 @@ ln -sf "/usr/lib/excise/excise" "$STAGE/usr/bin/excise"
 # Desktop entry, icons, docs.
 install -m 0644 "$ROOT/packaging/deb/excise.desktop" \
     "$STAGE/usr/share/applications/excise.desktop"
+install -m 0644 "$ROOT/packaging/deb/excise-mime.xml" \
+    "$STAGE/usr/share/mime/packages/excise.xml"
 install -m 0644 "$ROOT/Excise.App/Assets/excise_logo.svg" \
     "$STAGE/usr/share/icons/hicolor/scalable/apps/excise.svg"
 install -m 0644 "$ROOT/Excise.App/Assets/icon-src/excise-symbolic.svg" \
@@ -222,6 +226,9 @@ EOF
 cat > "$STAGE/DEBIAN/postinst" <<'EOF'
 #!/bin/sh
 set -e
+if [ -x /usr/bin/update-mime-database ]; then
+    update-mime-database /usr/share/mime || true
+fi
 if [ -x /usr/bin/update-desktop-database ]; then
     update-desktop-database -q /usr/share/applications || true
 fi
@@ -235,6 +242,9 @@ cat > "$STAGE/DEBIAN/postrm" <<'EOF'
 #!/bin/sh
 set -e
 if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+    if [ -x /usr/bin/update-mime-database ]; then
+        update-mime-database /usr/share/mime || true
+    fi
     if [ -x /usr/bin/update-desktop-database ]; then
         update-desktop-database -q /usr/share/applications || true
     fi

@@ -566,17 +566,20 @@ public class PdfViewerControlTests
         var control = new PdfViewerControl { Document = PdfCoreDocument.Open(bytes) };
         control.ViewMode = PdfViewMode.Continuous;
         control.PageSpread = PdfPageSpread.TwoPages;
+        Dispatcher.UIThread.RunJobs();
 
         var rows = control.ContinuousPart.ContinuousItems!.ItemsSource!.Cast<PdfSpreadRow>().ToArray();
         rows.Select(r => (r.Left?.PageNumber, r.Right?.PageNumber)).Should().Equal(
             ((int?)1, (int?)2), (3, 4), (5, null));
 
         control.PageSpread = PdfPageSpread.TwoPagesWithCover;
+        Dispatcher.UIThread.RunJobs();
         rows = control.ContinuousPart.ContinuousItems!.ItemsSource!.Cast<PdfSpreadRow>().ToArray();
         rows.Select(r => (r.Left?.PageNumber, r.Right?.PageNumber)).Should().Equal(
             ((int?)null, (int?)1), (2, 3), (4, 5));
 
         control.PageSpread = PdfPageSpread.Single;
+        Dispatcher.UIThread.RunJobs();
         control.ContinuousPart.ContinuousItems!.ItemsSource!.Cast<PdfPageSlot>().Should().HaveCount(5);
     }
 

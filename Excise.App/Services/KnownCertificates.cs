@@ -1,11 +1,7 @@
-using Excise.Core.IO;
 using Excise.Core.Signatures;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Excise.App.Services;
@@ -52,71 +48,23 @@ internal sealed record KnownCertificate
 /// <remarks>Failures are logged and reported as false or an empty list; a damaged file is set aside.</remarks>
 internal sealed class KnownCertificates(ILogger<KnownCertificates> logger)
 {
-    private static readonly object StoreLock = new();
+    private readonly SavedList<CertificateFile, KnownCertificate> _list = new(
+        "the certificates", () => AppPaths.CertificatesPath, ExciseJsonContext.Default.CertificateFile,
+        file => file.Certificates, logger);
 
-    public IReadOnlyList<KnownCertificate> List()
-    {
-        lock (StoreLock)
-            return Try(Read, "read the certificates") ?? [];
-    }
+    public IReadOnlyList<KnownCertificate> List() => _list.Read();
 
     /// <summary>Keep one, in place of the same certificate in the same role.</summary>
-    public bool Add(KnownCertificate added) => Change(certificates =>
+    public bool Add(KnownCertificate added) => _list.Change(certificates =>
     {
         certificates.RemoveAll(c => IsSame(c, added));
         certificates.Add(added);
     });
 
     /// <summary>Forget one. Nothing else is deleted: not its file, and not an installed copy.</summary>
-    public bool Remove(KnownCertificate removed) => Change(certificates => certificates.RemoveAll(c => IsSame(c, removed)));
+    public bool Remove(KnownCertificate removed) =>
+        _list.Change(certificates => { certificates.RemoveAll(c => IsSame(c, removed)); });
 
     private static bool IsSame(KnownCertificate one, KnownCertificate other) =>
         one.Role == other.Role && one.Certificate.AsSpan().SequenceEqual(other.Certificate);
-
-    private bool Change(Action<List<KnownCertificate>> change)
-    {
-        lock (StoreLock)
-        {
-            return Try(() =>
-            {
-                var certificates = Read();
-                change(certificates);
-                var file = new CertificateFile { Certificates = certificates };
-                AtomicFileReplace.Write(AppPaths.CertificatesPath, stream =>
-                    JsonSerializer.Serialize(stream, file, ExciseJsonContext.Default.CertificateFile));
-                return true;
-            }, "save the certificates");
-        }
-    }
-
-    private List<KnownCertificate> Read()
-    {
-        var path = AppPaths.CertificatesPath;
-        if (!File.Exists(path))
-            return [];
-        try
-        {
-            using var stream = File.OpenRead(path);
-            return JsonSerializer.Deserialize(stream, ExciseJsonContext.Default.CertificateFile)?.Certificates ?? [];
-        }
-        catch (JsonException ex)
-        {
-            logger.LogWarning(ex, "The list of certificates is damaged; starting a new one");
-            File.Move(path, path + ".damaged", overwrite: true);
-            return [];
-        }
-    }
-
-    private T? Try<T>(Func<T> action, string what)
-    {
-        try
-        {
-            return action();
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            logger.LogWarning(ex, "Could not {What}", what);
-            return default;
-        }
-    }
 }

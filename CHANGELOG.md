@@ -83,6 +83,8 @@ semantic versioning.
 - **On the Mac, Finder offers Excise for DjVu, XPS, FDF and XFDF files** (#2923), so they can be opened from there. Excise does not take over as the default for them.
 - **A page made to unpack to gigabytes is refused early** (#2908). A test file of 16 MB took 30 seconds and 7.7 GB of memory to draw, and now takes less than 2 seconds and 1.4 GB.
 - **JPEG pictures with stray bytes between their parts work everywhere** (#2906). Pages drew them, but dynamic XFA forms left them out, and hidden camera data in them could not be removed.
+- **The Mac, Windows and Linux offer Excise for DjVu, XPS, FDF and XFDF files** (#2923, #2931), so a double-click can open them. Excise does not take over as the default for them.
+- **Switching between one and two pages side by side keeps the page you are on** (#2936), also when the window or tablet becomes too narrow for two pages.
 
 ## [3.39.0] - 2026-12-28
 

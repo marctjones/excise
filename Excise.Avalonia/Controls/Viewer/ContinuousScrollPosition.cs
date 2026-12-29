@@ -45,6 +45,13 @@ internal sealed class ContinuousScrollPosition
     internal int? PendingPage => _pendingPage;
     private int? _pendingPage;
 
+    /// <summary>Hold the reader's page while the pages are laid out anew. The caller goes to it afterwards.</summary>
+    internal void Await(int page)
+    {
+        _pendingPage = page;
+        _pendingAttempts = 0;
+    }
+
     /// <summary>
     /// The page last gone to and the offset that landed at. Until the reader scrolls, it is the reader's page when
     /// it is as wholly in view as any other: where two short pages show together at the end of a document, going to
