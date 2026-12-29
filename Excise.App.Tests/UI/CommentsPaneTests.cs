@@ -256,8 +256,8 @@ public sealed class CommentsPaneTests : IDisposable
         vm.CommentAuthorName.Should().BeEmpty("no name is filled in from the computer's user");
 
         vm.CommentAuthorName = setting;
-        workflow.AddRect(new AnnotationRectRequest(
-            AnnotationRectKind.TextNote, 1, Box, Value: "a note"));
+        workflow.AddRect(new StickyNoteRequest(
+            1, Box, "a note"));
         var note = PdfCommentInventory.Read(service.GetCurrentDocument()!).Comments.Single();
         workflow.AddReply(note.Locator, "a reply");
         workflow.SetReviewState(note.Locator, PdfReviewState.Accepted);

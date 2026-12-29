@@ -52,11 +52,7 @@ internal sealed class StampAnnotationActions
 
         var name = stampName.Trim();
         await _support.CommitRectAnnotationAsync(
-            new AnnotationRectRequest(
-                AnnotationRectKind.Stamp,
-                pageNumber,
-                contentRect,
-                name),
+            new StampRequest(pageNumber, contentRect, name),
             Strings.Stamp);
     }
 
