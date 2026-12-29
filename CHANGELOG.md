@@ -69,6 +69,7 @@ semantic versioning.
 - **A document on an unplugged drive keeps its page and zoom** (#2902). Excise looked for each of the last 50 documents whenever it read a setting, and forgot those it did not find. A network folder that did not answer could also hold up the window.
 - **A failed export no longer damages the file it was to replace** (#2903). Saving an attachment, the content of a signed file, form data, comments or a page as a picture wrote straight over a file with that name, so a full disk left a cut-off file.
 - **The window stays usable while a protected, unprotected, unrestricted or flattened copy is written** (#2895), and the status bar says that it is being written. Changes made meanwhile do not reach the copy.
+- **On the Mac, Finder offers Excise for DjVu, XPS, FDF and XFDF files** (#2923), so they can be opened from there. Excise does not take over as the default for them.
 
 ## [3.39.0] - 2026-12-28
 
