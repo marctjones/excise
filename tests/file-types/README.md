@@ -41,7 +41,7 @@ To add a file, put it in `files/`, add its line, and say below where it comes fr
 
 The made files come from other programs, never from Excise: Ghostscript, Cairo, MuPDF, Chromium, LibreOffice and qpdf for
 PDF, DjVuLibre, libtiff, libjpeg-turbo, Pillow, OpenSSL for signed files, ofdrw for OFD, PDFBox for FDF and XFDF. The XPS files
-with text are written part by part in `make.py`, because no free program writes them; Ghostscript turns text into shapes.
+with text, and the TIFFs with old-style JPEG, are written part by part in `make.py`, because no free program writes them; Ghostscript turns an XPS file's text into shapes.
 The certificate of the signed files is made on the spot and its key thrown away. Running `make.py` again gives files with other
 bytes, so run it only for a file you want to change: `make.py pictures`, `pdfs`, `xps`, `djvu`, `signed` or `java`
 (OFD and forms).
@@ -51,6 +51,7 @@ bytes, so run it only for a file you want to change: `make.py pictures`, `pdfs`,
 - XPS files that Windows' own XPS printer and Microsoft Office wrote, and signed .p7m files with an XML invoice inside, from Apache Tika
   (Apache-2.0). They stay out of the repository because Microsoft's fonts, names and certificates are in them.
 - DjVu books, scans and letters from DjVuLibre (GPL).
+- TIFFs with old-style JPEG, which a Kofax program wrote, and with CMYK JPEG, from Pillow (HPND).
 
 Without them, those tests are skipped. No real OFD file is used, because the ones there are hold personal data.
 

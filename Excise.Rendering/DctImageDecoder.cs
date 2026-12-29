@@ -550,6 +550,51 @@ internal static class DctImageDecoder
     }
 
     /// <summary>
+    /// The JPEG's components as they are stored, one byte each and with no colour transform, for a caller
+    /// that knows what they mean. Null for a JPEG that cannot be decoded or has another number of them.
+    /// </summary>
+    /// <exception cref="Excise.Core.Parsing.PdfParseException">Past the decode ceiling.</exception>
+    internal static (byte[] Samples, int Width, int Height)? DecodeSamples(byte[] jpeg, int components)
+    {
+        var decompressor = new jpeg_decompress_struct();
+        try
+        {
+            using var input = new MemoryStream(jpeg, writable: false);
+            decompressor.jpeg_stdio_src(input);
+            decompressor.jpeg_read_header(true);
+            if (decompressor.Num_components != components)
+                return null;
+            ThrowIfOverDecodeCeiling(decompressor, StreamDecodeLimits.MaxDecompressedBytes);
+            if (decompressor.jpeg_has_multiple_scans())
+                LibJpegGuard.ThrowIfTooManyScans(jpeg);
+
+            decompressor.Jpeg_color_space = J_COLOR_SPACE.JCS_UNKNOWN;
+            decompressor.Out_color_space = J_COLOR_SPACE.JCS_UNKNOWN;
+            LibJpegGuard.Prepare(decompressor, CancellationToken.None);
+            decompressor.jpeg_start_decompress();
+            int width = decompressor.Output_width, height = decompressor.Output_height;
+            var samples = ReadSampleStream(
+                decompressor, width * components, checked(width * height * components), CancellationToken.None);
+            return (samples, width, height);
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
+        {
+            return null;
+        }
+        finally
+        {
+            try
+            {
+                decompressor.jpeg_destroy();
+            }
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+            {
+                // Malformed JPEG data can also make cleanup fail.
+            }
+        }
+    }
+
+    /// <summary>
     /// The decoded byte stream, read sequentially: only the first
     /// <paramref name="needed"/> bytes are samples, and reading stops once
     /// they are in hand. A short stream returns what it held.

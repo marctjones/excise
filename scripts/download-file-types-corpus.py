@@ -3,7 +3,7 @@
 
 XPS files that Windows and Microsoft Office wrote and signed .p7m files come from the source archive of Apache
 Tika 3.2.3 (Apache-2.0), of which only those files are fetched. DjVu books and letters come from DjVuLibre
-3.5.28 (GPL-2.0-or-later). Each file is pinned by SHA-256. Output: test-pdfs/file-types/ (gitignored).
+3.5.28 (GPL-2.0-or-later). TIFFs with JPEG inside, one from a Kofax program, come from Pillow 10.2.0 (HPND). Each file is pinned by SHA-256. Output: test-pdfs/file-types/ (gitignored).
 """
 import hashlib, io, sys, tarfile, urllib.request, zipfile
 from pathlib import Path
@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEST = ROOT / "test-pdfs/file-types"
 TIKA = "https://archive.apache.org/dist/tika/3.2.3/tika-3.2.3-src.zip"
 DJVU = "https://downloads.sourceforge.net/project/djvu/DjVuLibre/3.5.28/djvulibre-3.5.28.tar.gz"
+PILLOW = "https://files.pythonhosted.org/packages/f8/3e/32cbd0129a28686621434cbf17bb64bf1458bfb838f1f668262fefce145c/pillow-10.2.0.tar.gz"
 FILES = {
     "xps/testXPSWithDataDescriptor.xps": "d885c51b09f46749c8dbd7d231f2fa9404a4c311a0d8c0352add54562d6c6389",
     "xps/testPPT.xps": "b2813d3f6494617c2885feb3e9e739d71fe2bc36f98f766a17ec0bcc3ee37b92",
@@ -27,6 +28,10 @@ FILES = {
     "djvu/djvulibre-book-en.djvu": "64dfdc4e7dc75f0b1be50e25b21a1c725136fc144a5beb9003ea74b8c1495933",
     "djvu/lizard2002.djvu": "ec39e6a3017eda55ea5b55712b1c12f982178e82cdd22ef95bb304acb2fc438a",
     "djvu/lizard2003-navm.djvu": "aec189aa8a165580a87725f291e0da5ba9a16e25295b4e1e4aea162115d2d084",
+    "tiff/old-style-jpeg-compression-no-samplesperpixel.tif": "1e220caf5759dbb8384510d01322023b63bd98962ca224b30eba67ab1b2dc123",
+    "tiff/old-style-jpeg-compression.tif": "058d757030255eb21d4c42bf3ee7b79cb5527f25307cd6c140c0d799c65a817b",
+    "tiff/tiff_strip_cmyk_jpeg.tif": "a5fd8b842c1b6b4811fae7a67b96e62ba72dba269e837754540ba8aa7a33a3c3",
+    "tiff/tiff_tiled_cmyk_jpeg.tif": "07d4fa00a0db0fd7a8dc5fc17fd97e3055e308f7f1c4683a3d4652410dd85de2",
 }
 
 
@@ -72,13 +77,21 @@ def tika(names):
             yield name, archive.read(inside[Path(name).name])
 
 
-def djvu(names):
-    with urllib.request.urlopen(DJVU, timeout=120) as reply:
+def tarball(url, folder, names):
+    with urllib.request.urlopen(url, timeout=120) as reply:
         data = reply.read()
     with tarfile.open(fileobj=io.BytesIO(data)) as archive:
-        inside = {Path(entry).name: entry for entry in archive.getnames() if "/doc/" in entry}
+        inside = {Path(entry).name: entry for entry in archive.getnames() if folder in entry}
         for name in names:
             yield name, archive.extractfile(inside[Path(name).name]).read()
+
+
+def djvu(names):
+    return tarball(DJVU, "/doc/", names)
+
+
+def pillow(names):
+    return tarball(PILLOW, "/Tests/images/", names)
 
 
 def missing(folders):
@@ -89,7 +102,7 @@ def missing(folders):
 
 
 failed = 0
-for fetch, folders in ((tika, ("xps/", "signed/")), (djvu, ("djvu/",))):
+for fetch, folders in ((tika, ("xps/", "signed/")), (djvu, ("djvu/",)), (pillow, ("tiff/",))):
     names = list(missing(folders))
     if not names:
         continue
