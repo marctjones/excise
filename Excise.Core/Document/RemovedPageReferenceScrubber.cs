@@ -227,53 +227,28 @@ internal static class RemovedPageReferenceScrubber
     private static HashSet<int> FieldsLeftWithoutWidgets(PdfDocument document, HashSet<PdfArray> shrunk, HashSet<int> edited, ReferenceCutLog undo)
     {
         var pruned = new HashSet<int>();
-        if (shrunk.Count == 0
-            || document.Catalog.GetOptional("AcroForm") is not { } acroFormRaw
-            || Resolve(document, acroFormRaw) is not PdfDictionary acroForm
-            || acroForm.GetOptional("Fields") is not { } fieldsRaw)
-        {
+        if (shrunk.Count == 0)
             return pruned;
-        }
 
-        var visited = new HashSet<int>();
-        int? Owner(PdfObject raw, int? fallback) => raw is PdfReference r ? r.ObjectNum : fallback;
-        // An inline /AcroForm lives in the catalog.
-        var acroFormOwner = Owner(acroFormRaw, document.Trailer.GetReferenceOrNull("Root")?.ObjectNum);
-
-        void Prune(PdfArray kids, int? kidsOwner)
+        // Kids first: a field can lose its last kid here.
+        PdfObject? ResolveOrNull(PdfObject obj) => Resolve(document, obj);
+        foreach (var field in FieldTree.WalkWithOwners(document, ResolveOrNull).Reverse().ToList())
         {
-            for (var i = kids.Count - 1; i >= 0; i--)
+            if (FieldTree.Kids(ResolveOrNull, field.Field) is not { Count: 0 } kids || !shrunk.Contains(kids))
+                continue;
+            if (field.Entry is PdfReference reference)
             {
-                var kidRaw = kids[i];
-                if (kidRaw is PdfReference r && !visited.Add(r.ObjectNum))
-                    continue;
-                if (Resolve(document, kidRaw) is not PdfDictionary field
-                    || field.GetOptional("Kids") is not { } childRaw
-                    || Resolve(document, childRaw) is not PdfArray children)
-                {
-                    continue;
-                }
-
-                Prune(children, Owner(childRaw, Owner(kidRaw, kidsOwner)));
-                if (children.Count != 0 || !shrunk.Contains(children))
-                    continue;
-                if (kidRaw is PdfReference fieldRef)
-                {
-                    pruned.Add(fieldRef.ObjectNum);
-                }
-                else
-                {
-                    undo.BeforeChanging(kids);
-                    kids.RemoveAt(i);
-                    shrunk.Add(kids);
-                    if (kidsOwner is { } number)
-                        edited.Add(number);
-                }
+                pruned.Add(reference.ObjectNum);
+            }
+            else if (field.List is { } list)
+            {
+                undo.BeforeChanging(list);
+                list.Remove(field.Entry);
+                shrunk.Add(list);
+                if (field.ListOwner is { } number)
+                    edited.Add(number);
             }
         }
-
-        if (Resolve(document, fieldsRaw) is PdfArray fields)
-            Prune(fields, Owner(fieldsRaw, acroFormOwner));
         return pruned;
     }
 

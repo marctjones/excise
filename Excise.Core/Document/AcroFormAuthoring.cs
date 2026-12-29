@@ -617,32 +617,18 @@ public static class AcroFormAuthoring
         if (removed && document.GetReferenceTo(field.RawDictionary) is { } fieldRef)
             document.Pages.RecordRemovedAnnotation(fieldRef.ObjectNum);
 
-        if (document.Catalog.GetOptional("AcroForm") is { } acroFormObj &&
-            document.Resolve(acroFormObj) is PdfDictionary acroForm)
+        // Not the field's own list of boxes: it goes with the field.
+        foreach (var (items, _, owner) in FieldTree.Lists(document, "Fields").ToList())
         {
-            removed |= RemoveFromFieldTree(document, acroForm.GetOptional("Fields"), targets, depth: 0);
-        }
-
-        return removed;
-    }
-
-    private static bool RemoveFromFieldTree(
-        PdfDocument document, PdfObject? node, HashSet<PdfDictionary> targets, int depth)
-    {
-        if (node == null || depth > 64 || document.Resolve(node) is not PdfArray array) return false;
-
-        var removed = false;
-        for (var i = array.Count - 1; i >= 0; i--)
-        {
-            if (document.Resolve(array[i]) is not PdfDictionary d) continue;
-            if (targets.Contains(d))
+            if (owner != null && targets.Contains(owner)) continue;
+            for (var i = items.Count - 1; i >= 0; i--)
             {
-                array.RemoveAt(i);
+                if (document.Resolve(items[i]) is not PdfDictionary d || !targets.Contains(d)) continue;
+                items.RemoveAt(i);
                 removed = true;
-                continue;
             }
-            removed |= RemoveFromFieldTree(document, d.GetOptional("Kids"), targets, depth + 1);
         }
+
         return removed;
     }
 
@@ -905,29 +891,8 @@ public static class AcroFormAuthoring
     /// /T values joined by '.') of a field in the form. Reads names only, so a
     /// builder adding many fields does not re-parse the whole form per field.
     /// </summary>
-    private static bool FieldNameExists(PdfDocument document, string fullName)
-    {
-        if (document.Catalog.GetOptional("AcroForm") is not { } formObj
-            || document.Resolve(formObj) is not PdfDictionary form
-            || form.GetOptional("Fields") is not { } fieldsObj
-            || document.Resolve(fieldsObj) is not PdfArray fields)
-            return false;
-        var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-        var pending = new Stack<(PdfObject Node, string Prefix)>();
-        foreach (var item in fields) pending.Push((item, ""));
-        while (pending.Count > 0)
-        {
-            var (node, prefix) = pending.Pop();
-            if (document.Resolve(node) is not PdfDictionary dict || !seen.Add(dict)) continue;
-            // As PdfAcroFormParser names fields, so this agrees with FindField.
-            var partial = dict.GetStringOrNull("T");
-            var name = partial == null ? prefix : prefix.Length == 0 ? partial : prefix + "." + partial;
-            if (partial != null && name == fullName) return true;
-            if (dict.GetOptional("Kids") is { } kidsObj && document.Resolve(kidsObj) is PdfArray kids)
-                foreach (var kid in kids) pending.Push((kid, name));
-        }
-        return false;
-    }
+    private static bool FieldNameExists(PdfDocument document, string fullName) =>
+        FieldTree.Walk(document).Any(node => node.PartialName != null && node.FullName == fullName);
 
     /// <param name="allowInvisible">
     /// A signature field may be invisible: its widget is the rectangle [0 0 0 0]

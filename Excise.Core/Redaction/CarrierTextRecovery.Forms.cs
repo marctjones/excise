@@ -24,31 +24,24 @@ public static partial class CarrierTextRecovery
         var acro = doc.Resolve(doc.Catalog?.GetOptional("AcroForm") ?? PdfNull.Instance) as PdfDictionary;
         var pageOf = PageIndexByDictionary(doc);
         var dr = doc.Resolve(acro?.GetOptional("DR") ?? PdfNull.Instance) as PdfDictionary;
-        var visited = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-        var stack = new Stack<(PdfObject Node, string ParentName)>();
 
         // A widget no /Fields entry reaches still carries its field's values
         // (§12.7.3.1 merged field/widget, #670), and is what a Maximum flatten
-        // leaves when it cannot flatten a field (#1857). Pushed first, so the
+        // leaves when it cannot flatten a field (#1857). Last, so the
         // /Fields walk visits, and names, every widget it does reach.
+        var widgets = new List<PdfObject>();
         for (var p = 1; p <= doc.PageCount; p++)
             if (doc.Resolve(doc.GetPage(p).Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots)
                 foreach (var item in annots)
-                    if (doc.Resolve(item) is PdfDictionary annot && annot.GetNameOrNull("Subtype") == "Widget")
-                        stack.Push((item, ""));
-        if (doc.Resolve(acro?.GetOptional("Fields") ?? PdfNull.Instance) is PdfArray fields)
-            for (var i = fields.Count - 1; i >= 0; i--) stack.Push((fields[i], ""));
+                    if (doc.Resolve(item) is PdfDictionary annot && FieldTree.IsBox(annot))
+                        widgets.Add(item);
+        widgets.Reverse();
 
-        var guard = 0;
-        while (stack.Count > 0 && guard++ < WalkGuard)
+        foreach (var found in FieldTree.Walk(doc.Resolve, [acro?.GetOptional("Fields"), .. widgets]).Take(WalkGuard))
         {
             c.Token.ThrowIfCancellationRequested();
-            var (raw, parentName) = stack.Pop();
-            if (Deref(doc, raw, out var objNum) is not PdfDictionary node || !visited.Add(node)) continue;
-
-            var partial = ReadText(doc, node, "T");
-            var name = string.IsNullOrEmpty(partial) ? parentName
-                : parentName.Length == 0 ? partial! : parentName + "." + partial;
+            var (node, name, _) = found;
+            var objNum = (found.Entry as PdfReference)?.ObjectNum ?? 0;
             var page = PageOf(doc, node, pageOf);
             var location = name.Length == 0 ? null : $"field '{name}'";
             var area = RectOf(doc, node) ?? KidsArea(doc, node);
@@ -77,9 +70,6 @@ public static partial class CarrierTextRecovery
                 var host = doc.GetPage(page > 0 ? page : 1);
                 ScanAppearance(doc, host, node, dr, c, page, objNum, "widget", "unlisted widget");
             }
-
-            if (doc.Resolve(node.GetOptional("Kids") ?? PdfNull.Instance) is PdfArray kids)
-                for (var i = kids.Count - 1; i >= 0; i--) stack.Push((kids[i], name));
         }
     }
 

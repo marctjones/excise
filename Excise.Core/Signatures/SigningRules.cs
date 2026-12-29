@@ -102,7 +102,7 @@ internal sealed class SigningRules
     {
         var signers = new List<string>();
         var empty = new List<string>();
-        foreach (var (field, name, _) in SignedFieldDetector.Fields(document))
+        foreach (var (field, name, _) in FieldTree.Walk(document))
         {
             _fieldNames.Add(name);
             if (!SignedFieldDetector.IsSignatureField(document, field) || field.GetOptional("T") == null)
@@ -192,7 +192,7 @@ internal sealed class SigningRules
         if (Dictionary(document, signatureField, "Lock") is not { } parameters || ReadLock(document, parameters, null) is not { } fieldLock)
             return [];
         var earlier = For(document);
-        return SignedFieldDetector.Fields(document)
+        return FieldTree.Walk(document)
             .Where(f => !ReferenceEquals(f.Field, signatureField) && f.Field.ContainsKey("T")
                 && !(SignedFieldDetector.IsSignatureField(document, f.Field) && f.Field.ContainsKey("V"))
                 && fieldLock.Covers(f.FullName) && earlier.RefusalToFill(f.FullName) == null)

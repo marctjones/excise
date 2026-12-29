@@ -9,10 +9,6 @@ namespace Excise.Core.Document;
 /// </summary>
 internal static class PdfAcroFormParser
 {
-    // A node reached twice (a /Kids cycle) or deeper than this is skipped: recursing
-    // into one is an uncatchable stack overflow (#1864, the #1833 guard).
-    private const int MaxDepth = 64;
-
     /// <summary>
     /// Parse an AcroForm dictionary and return a structured PdfAcroForm object.
     /// </summary>
@@ -42,82 +38,25 @@ internal static class PdfAcroFormParser
 
         // Parse the /Fields array (top-level fields)
         var fields = new List<PdfField>();
-        var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-        var fieldsObj = acroFormDict.GetOptional("Fields");
-        if (fieldsObj != null && reads.Resolve(fieldsObj) is PdfArray fieldsArray)
+        foreach (var node in FieldTree.Walk(reads.Resolve, acroFormDict.GetOptional("Fields")))
         {
-            foreach (var fieldRef in fieldsArray)
-            {
-                ParseFieldTree(reads, fieldRef, parentName: "", depth: 0, seen, fields, widgetToPage);
-            }
+            if (FieldTree.Kids(reads.Resolve, node.Field) is { } kids && !kids.All(IsOnlyABox))
+                continue;
+            // Its kids are only boxes, which the field itself holds.
+            node.SkipKids = true;
+            fields.Add(ExtractField(reads, node.Field, node.FullName, node.PartialName ?? "", widgetToPage));
         }
 
         return new PdfAcroForm(fields.AsReadOnly(), needsAppearances);
-    }
 
-    /// <summary>
-    /// Recursively walk a field tree, collecting all fields (both branches and leaves).
-    /// A "leaf" field is one with no /Kids array, or whose /Kids are Widget annotations.
-    /// </summary>
-    private static void ParseFieldTree(
-        FormReads reads,
-        PdfObject? fieldObj,
-        string parentName,
-        int depth,
-        HashSet<PdfDictionary> seen,
-        List<PdfField> outputFields,
-        Dictionary<PdfDictionary, int> widgetToPage)
-    {
-        // Resolve indirect reference
-        if (fieldObj == null || reads.Resolve(fieldObj) is not PdfDictionary fieldDict
-            || depth > MaxDepth || !seen.Add(fieldDict))
-            return;
-
-        // /T is optional (ISO 32000-1 Table 220): a field without one takes its
-        // parent's full name, which is empty at the top (§12.7.3.2, #1864).
-        string? partialName = fieldDict.GetStringOrNull("T");
-        string fullName = partialName == null ? parentName
-            : string.IsNullOrEmpty(parentName) ? partialName : $"{parentName}.{partialName}";
-
-        // Check if this field has kids (subsidiary fields)
-        var kidsObj = fieldDict.GetOptional("Kids");
-        bool hasKids = kidsObj != null && reads.Resolve(kidsObj) is PdfArray;
-
-        if (hasKids && kidsObj != null)
-        {
-            if (reads.Resolve(kidsObj) is PdfArray kidsArray)
-            {
-                // If all kids are pure Widget annotations (no /T name), treat current node as a leaf.
-                // Widget kids WITH /T are sub-fields that happen to also be widgets — recurse into them.
-                bool allPureWidgets = kidsArray.All(k =>
-                    reads.Resolve(k) is PdfDictionary d && FieldTree.IsBox(d) && FieldTree.PartialName(reads.Resolve, d) == null);
-
-                if (allPureWidgets)
-                {
-                    var field = ExtractField(reads, fieldDict, fullName, partialName ?? "", widgetToPage);
-                    if (field != null)
-                        outputFields.Add(field);
-                }
-                else
-                {
-                    foreach (var kidRef in kidsArray)
-                        ParseFieldTree(reads, kidRef, fullName, depth + 1, seen, outputFields, widgetToPage);
-                }
-            }
-        }
-        else
-        {
-            // Terminal field (leaf). Extract its properties and create a PdfField.
-            var field = ExtractField(reads, fieldDict, fullName, partialName ?? "", widgetToPage);
-            if (field != null)
-                outputFields.Add(field);
-        }
+        bool IsOnlyABox(PdfObject kid) =>
+            reads.Resolve(kid) is PdfDictionary box && FieldTree.IsBox(box) && FieldTree.PartialName(reads.Resolve, box) == null;
     }
 
     /// <summary>
     /// Extract a single terminal field from its dictionary and create a PdfField object.
     /// </summary>
-    private static PdfField? ExtractField(
+    private static PdfField ExtractField(
         FormReads reads,
         PdfDictionary fieldDict,
         string fullName,
@@ -301,8 +240,7 @@ internal static class PdfAcroFormParser
             var field = ExtractField(
                 reads, widget, fullName: partialName, partialName: partialName,
                 widgetToPage: widgetToPage, consultP: false);
-            if (field != null)
-                (result ??= new List<PdfField>()).Add(field);
+            (result ??= new List<PdfField>()).Add(field);
         }
 
         return (IReadOnlyList<PdfField>?)result ?? Array.Empty<PdfField>();

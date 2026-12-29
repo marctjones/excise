@@ -22,7 +22,7 @@ internal static class VoidedSignatures
     /// <param name="refusals">Gets what the file still reaches.</param>
     internal static int Remove(PdfDocument document, bool keepsBoxes, ICollection<CarrierResult> refusals)
     {
-        var signed = SignedFieldDetector.Fields(document)
+        var signed = FieldTree.Walk(document)
             .Where(f => f.Field.GetOptional("V") != null && SignedFieldDetector.IsSignatureField(document, f.Field))
             .Select(f => f.Field).ToList();
         var dictionaries = RedactionFeatureStripper.SignatureDictionaries(document).Count;

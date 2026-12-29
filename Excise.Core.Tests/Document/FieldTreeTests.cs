@@ -64,6 +64,45 @@ public class FieldTreeTests
         FieldTree.TypeOf(document.Resolve, (PdfDictionary)document.GetObject(6)).Should().BeNull();
     }
 
+    [Fact]
+    public void Walk_ReachesFieldsAtAnyDepth_AndEachOnce()
+    {
+        // A redaction has to clear the names of all of them. The last field lists the first one again.
+        const int levels = 3000;
+        var objects = new List<string>
+        {
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [3 0 R] >> >>",
+            "<< /Type /Pages /Kids [] /Count 0 >>",
+        };
+        for (var number = 3; number < levels + 2; number++)
+            objects.Add($"<< /T (L) /Kids [{number + 1} 0 R] >>");
+        objects.Add("<< /T (Last) /Kids [3 0 R] >>");
+        using var document = PdfDocument.Open(RawPdf.FromObjects(objects));
+
+        var fields = FieldTree.Walk(document).ToList();
+
+        fields.Should().HaveCount(levels);
+        fields[^1].PartialName.Should().Be("Last");
+        fields[2].FullName.Should().Be("L.L.L");
+        fields[^1].FullName.Length.Should().BeLessThan(200, "the name must not grow with every level");
+    }
+
+    [Fact]
+    public void Walk_GivesParentsBeforeKids_InTheOrderOfTheFile()
+    {
+        using var document = Form("<< /T (F) /Kids [8 0 R 6 0 R << /T (Inline) >>] >>");
+
+        FieldTree.Walk(document).Select(node => node.FullName).Should().Equal("F", "F.Own", "F", "F.Inline");
+    }
+
+    [Fact]
+    public void Lists_KnowTheObjectTheyAreWrittenIn()
+    {
+        using var document = Form("<< /T (F) /Kids [<< /T (Inline) /Kids [6 0 R] >> << /T (List) /Kids 9 0 R >>] >>");
+
+        FieldTree.Lists(document, "Fields").Select(list => list.Owner).Should().Equal(1, 5, 5, 9);
+    }
+
     private static PdfDocument Form(string field) => PdfDocument.Open(RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

@@ -138,11 +138,12 @@ internal sealed class FontGlyphUsage
         }
 
         // Widgets no page lists still hold appearances a viewer may show.
-        if (acroForm != null && _document.Resolve(acroForm.GetOptional("Fields") ?? PdfNull.Instance) is PdfArray fields)
+        var fonts = new Dictionary<PdfDictionary, PdfObject?>(ReferenceEqualityComparer.Instance);
+        foreach (var (field, _, parent) in FieldTree.Walk(_document))
         {
-            var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-            foreach (var field in fields)
-                WalkField(field, acroForm, defaultResources, inheritedDa: null, seen, depth: 0);
+            var da = field.GetOptional("DA") ?? (parent != null ? fonts[parent] : null) ?? acroForm?.GetOptional("DA");
+            fonts[field] = da;
+            WalkField(field, da, defaultResources);
         }
     }
 
@@ -211,11 +212,8 @@ internal sealed class FontGlyphUsage
         DrainNested();
     }
 
-    private void WalkField(PdfObject fieldObj, PdfDictionary acroForm, PdfDictionary? defaultResources,
-        PdfObject? inheritedDa, HashSet<PdfDictionary> seen, int depth)
+    private void WalkField(PdfDictionary field, PdfObject? da, PdfDictionary? defaultResources)
     {
-        if (depth > 64 || _document.Resolve(fieldObj) is not PdfDictionary field || !seen.Add(field)) return;
-        var da = field.GetOptional("DA") ?? inheritedDa ?? acroForm.GetOptional("DA");
         var fieldResources = _document.Resolve(field.GetOptional("DR") ?? PdfNull.Instance) as PdfDictionary
             ?? defaultResources;
 
@@ -227,10 +225,6 @@ internal sealed class FontGlyphUsage
         if (_document.Resolve(field.GetOptional("MK") ?? PdfNull.Instance) is PdfDictionary mk)
             foreach (var key in new[] { "CA", "RC", "AC" })
                 RecordFieldText(da, defaultResources, fieldResources, mk.GetOptional(key));
-
-        if (_document.Resolve(field.GetOptional("Kids") ?? PdfNull.Instance) is PdfArray kids)
-            foreach (var kid in kids)
-                WalkField(kid, acroForm, defaultResources, da, seen, depth + 1);
     }
 
     private void WalkAnnotationAppearanceOnly(PdfDictionary widget, PdfDictionary? defaultResources)

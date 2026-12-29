@@ -63,19 +63,13 @@ internal static class FormFieldCarrierScrubber
         // Fields outside that tree are walked too: extracting or merging pages leaves
         // widgets on a page with no /AcroForm, and viewers still show their tooltips.
         var changed = false;
-        var visited = new HashSet<PdfDictionary>();
-        var stack = new Stack<PdfObject>(
-            Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
-                .Where(Excise.Core.Redaction.RedactionFeatureStripper.IsFormObject));
-        if (document.Resolve(document.Catalog?.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary acro
-            && document.Resolve(acro.GetOptional("Fields") ?? PdfNull.Instance) is PdfArray rootFields)
-            foreach (var f in rootFields) stack.Push(f);
+        var starts = Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
+            .Where(Excise.Core.Redaction.RedactionFeatureStripper.IsFormObject).ToList<PdfObject>();
+        if (FieldTree.FormEntry(document, "Fields") is { } fields)
+            starts.Add(fields);
 
-        while (stack.Count > 0)
+        foreach (var node in FieldTree.Connected(document.Resolve, starts))
         {
-            if (document.Resolve(stack.Pop()) is not PdfDictionary node || !visited.Add(node))
-                continue;
-
             // /T, /TU are labels — trailing residue after a cut is noise, so trim.
             foreach (var key in new[] { "T", "TU" })
             {
@@ -113,10 +107,6 @@ internal static class FormFieldCarrierScrubber
 
             // Again for the fields no page lists; the annotation scrub sees only those on a page.
             if (!keptField) changed |= FormFieldCarrierScrubber.ScrubCaptionsAndOptions(document, node, scrub);
-
-            if (node.GetOptional("Parent") is { } parent) stack.Push(parent);
-            if (document.Resolve(node.GetOptional("Kids") ?? PdfNull.Instance) is PdfArray kids)
-                foreach (var k in kids) stack.Push(k);
         }
         return changed;
     }

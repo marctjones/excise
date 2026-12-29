@@ -189,7 +189,7 @@ internal static class CertificationStripper
     private static IEnumerable<string> UnsignFields(
         PdfDocument document, HashSet<PdfDictionary> signatures, HashSet<int> signatureObjects)
     {
-        var fields = SignedFieldDetector.Fields(document).ToList();
+        var fields = FieldTree.Walk(document).ToList();
         var lines = new List<string>();
         foreach (var (field, fullName, parent) in fields)
         {

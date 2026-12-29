@@ -92,21 +92,10 @@ internal static class ActionUriCarrierScrubber
 
         // AcroForm fields — a non-terminal field carries no widget on a page, so
         // the annotation walk above does not reach it. Walk /Fields and /Kids.
-        if (document.Resolve(catalog?.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary acro
-            && document.Resolve(acro.GetOptional("Fields") ?? PdfNull.Instance) is PdfArray fields)
+        foreach (var (field, _, _) in FieldTree.Walk(document))
         {
-            var fieldStack = new Stack<PdfObject>();
-            foreach (var f in fields) fieldStack.Push(f);
-            var visitedFields = new HashSet<PdfDictionary>();
-            var guard = 0;
-            while (fieldStack.Count > 0 && guard++ < 100_000)
-            {
-                if (document.Resolve(fieldStack.Pop()) is not PdfDictionary field || !visitedFields.Add(field)) continue;
-                changed |= ScrubUriAction(document, field.GetOptional("A"), scrub);
-                changed |= ScrubAdditionalActions(document, field.GetOptional("AA"), scrub);
-                if (document.Resolve(field.GetOptional("Kids") ?? PdfNull.Instance) is PdfArray kids)
-                    foreach (var k in kids) fieldStack.Push(k);
-            }
+            changed |= ScrubUriAction(document, field.GetOptional("A"), scrub);
+            changed |= ScrubAdditionalActions(document, field.GetOptional("AA"), scrub);
         }
 
         // Outline items — /A can be a URI action; ScrubOutlines only touches /Title.

@@ -124,13 +124,13 @@ internal sealed class SignedVersionComparer
     private void FindAnswers()
     {
         var later = new Dictionary<string, PdfDictionary>(StringComparer.Ordinal);
-        foreach (var (field, name, _) in SignedFieldDetector.Fields(_later))
+        foreach (var (field, name, _) in FieldTree.Walk(_later))
         {
             if (field.ContainsKey("T"))
                 later.TryAdd(name, field);
         }
 
-        foreach (var (field, name, _) in SignedFieldDetector.Fields(_earlier))
+        foreach (var (field, name, _) in FieldTree.Walk(_earlier))
         {
             var type = FieldTree.TypeOf(_earlier.Resolve, field);
             if (!field.ContainsKey("T") || !later.Remove(name, out var now)

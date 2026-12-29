@@ -41,37 +41,14 @@ internal sealed class FieldTreeLinkSnapshot
 
         var chain = FieldTree.SelfAndAbove(document.Resolve, annotation)
             .Select(document.GetReferenceTo).OfType<PdfReference>().Select(reference => reference.ObjectNum).ToHashSet();
-        if (chain.Count == 0
-            || document.Catalog.GetOptional("AcroForm") is not { } acroFormRaw
-            || document.Resolve(acroFormRaw) is not PdfDictionary acroForm)
-        {
+        if (chain.Count == 0)
             return snapshot;
-        }
 
-        var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-        var acroFormOwner = acroFormRaw is PdfReference afRef
-            ? afRef.ObjectNum
-            : document.Trailer.GetReferenceOrNull("Root")?.ObjectNum;
-
-        void Visit(PdfObject? raw, int? holder, int depth)
+        foreach (var (items, owner, _) in FieldTree.Lists(document, "Fields", "CO"))
         {
-            if (raw == null || depth > 64 || document.Resolve(raw) is not PdfArray array)
-                return;
-            var owner = raw is PdfReference r ? r.ObjectNum : holder;
-            if (array.Any(item => item is PdfReference ir && chain.Contains(ir.ObjectNum)))
-                lists.Add((array, owner, array.ToArray()));
-            foreach (var item in array)
-            {
-                if (document.Resolve(item) is PdfDictionary field && seen.Add(field))
-                {
-                    var fieldOwner = item is PdfReference fr ? fr.ObjectNum : owner;
-                    Visit(field.GetOptional("Kids"), fieldOwner, depth + 1);
-                }
-            }
+            if (items.Any(item => item is PdfReference reference && chain.Contains(reference.ObjectNum)))
+                lists.Add((items, owner, items.ToArray()));
         }
-
-        Visit(acroForm.GetOptional("Fields"), acroFormOwner, 0);
-        Visit(acroForm.GetOptional("CO"), acroFormOwner, 0);
         return snapshot;
     }
 
