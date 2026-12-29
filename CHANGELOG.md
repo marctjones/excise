@@ -24,6 +24,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Text that relies on a font chosen earlier is drawn in that font** (#2813). In a see-through group it was missing or in another font; in a repeating pattern or a soft mask it could take a later font. A form field without a font of its own took the last font of the page, and now takes Helvetica.
 - **Going to a far page no longer shows a white page** in a document whose pages differ in size, such as one with a few landscape pages. The page box, bookmarks, search results and the scroll bar could all stop at the white part of another page in continuous view. This was already so in 3.36.0.
 - **A form answer keeps its non-breaking spaces.** They were stored as a euro sign.
 - **A filled shape no longer shows through its own see-through outline** (#2867). The inner half of the outline had a different color from the outer half; it now has one color, as the PDF standard asks.

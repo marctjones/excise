@@ -120,11 +120,8 @@ public class ResolvedRenderFontTests
     /// <summary>
     /// Records are immutable by construction (init-only positional
     /// properties) — `with` always produces a NEW instance rather than
-    /// mutating the original. This is the property the save/restore sites
-    /// collapsed to `var saved = _currentFont; ...; _currentFont = saved;`
-    /// depend on: `saved` must still describe the pre-nested-execution font
-    /// after nested content runs, which only holds if nothing mutates the
-    /// instance `saved` points at.
+    /// mutating the original. One instance is shared by every use of its font
+    /// dictionary, so nothing may mutate it.
     /// </summary>
     [Fact]
     public void With_ProducesANewInstance_OriginalIsUnaffected()

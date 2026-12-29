@@ -36,20 +36,37 @@ internal partial class RenderContext
         _inTextBlock = false;
     }
 
-    private void SetFont(string fontName)
+    /// <summary>
+    /// The resolved font to draw with: the walker's current one, so <c>q</c>/<c>Q</c>, <c>gs</c>,
+    /// forms, groups, masks and pattern cells select it as they do for text extraction (#2813),
+    /// or the one a <c>/DA</c> string set. Null before the first <c>Tf</c>, when nothing is drawn.
+    /// </summary>
+    private ResolvedRenderFont? CurrentFont
     {
-        // Remove leading / if present
-        if (fontName.StartsWith('/'))
-            fontName = fontName.Substring(1);
+        get
+        {
+            if (_walker is not { } w)
+                return _appearance?.Font;
 
-        _fontName = fontName;
+            var dictionary = w.CurrentFont;
+            var name = w.CurrentFontName;
+            if (dictionary == null && name == null)
+                return null;
+            if (_drawnFont is not { } drawn || !ReferenceEquals(drawn.Dictionary, dictionary) ||
+                (dictionary == null && drawn.Name != name))
+            {
+                _drawnFont = drawn = (dictionary, name, ResolveKeptRenderFont(name ?? "", dictionary));
+            }
 
-        // Try to get the font from the active resources (innermost Form
-        // XObject's /Resources, falling back to the page) to determine the
-        // base font and encoding.
-        var fontDict = _resources.Font(fontName);
-        _currentFont = ResolveKeptRenderFont(fontName, fontDict);
+            return drawn.Font;
+        }
     }
+
+    // The last answer of CurrentFont, which is read for every glyph.
+    private (PdfDictionary? Dictionary, string? Name, ResolvedRenderFont Font)? _drawnFont;
+
+    // Resolves the font a Tf or gs selected, so that its notes are reported even if no text follows.
+    private void ReportCurrentFont() => _ = CurrentFont;
 
     /// <summary>
     /// <see cref="ResolveRenderFont"/> through the fonts kept across renders
@@ -60,10 +77,19 @@ internal partial class RenderContext
     /// </summary>
     private Fonts.ResolvedRenderFont ResolveKeptRenderFont(string fontName, Excise.Core.Primitives.PdfDictionary? fontDict)
     {
+        ResolvedRenderFont? font;
         if (fontDict == null)
-            return ResolveRenderFont(fontName, fontDict);
-        if (_fontsThisRender.TryGetValue(fontDict, out var font))
+        {
+            if (!_missingFonts.TryGetValue(fontName, out font))
+                _missingFonts[fontName] = font = ResolveRenderFont(fontName, fontDict);
             return font;
+        }
+
+        for (var context = this; context != null; context = context._invoker)
+        {
+            if (context._fontsThisRender.TryGetValue(fontDict, out font))
+                return font;
+        }
 
         var document = _page.Document;
         if (Fonts.RenderFontCache.TryGet(document, fontDict) is { } kept)
@@ -295,9 +321,9 @@ internal partial class RenderContext
         _walkedGlyphOffsets = TakeWalkedRun(bytes.Length);
         try
         {
-            if (_currentFont?.IsType3 == true)
+            if (CurrentFont?.IsType3 == true)
                 RenderType3Bytes(bytes);
-            else if (_currentFont?.IsType0 == true)
+            else if (CurrentFont?.IsType0 == true)
                 RenderCidBytes(bytes);
             else
                 RenderText(DecodeTextBytes(bytes), bytes);
@@ -463,7 +489,7 @@ internal partial class RenderContext
             return;
         }
 
-        if (_currentFont?.HasRawType1Program == true)
+        if (CurrentFont?.HasRawType1Program == true)
         {
             RenderWithCurrentSoftMask(fallbackDraw, fillPaint);
             return;
@@ -490,7 +516,7 @@ internal partial class RenderContext
     /// </summary>
     internal void StrokeTextUsingGlyphPath(SKPath? glyphRunPath, SKPaint strokePaint, Action fallbackDraw)
     {
-        var strokesOutline = _currentFont?.HasRawType1Program != true && glyphRunPath is { IsEmpty: false };
+        var strokesOutline = CurrentFont?.HasRawType1Program != true && glyphRunPath is { IsEmpty: false };
         RenderWithCurrentSoftMask(
             strokesOutline ? () => _canvas.DrawPath(glyphRunPath!, strokePaint) : fallbackDraw,
             strokePaint);
@@ -813,9 +839,9 @@ internal partial class RenderContext
 
     private void RenderType3Bytes(byte[] bytes)
     {
-        if (!_inTextBlock || _currentFont?.Dictionary == null || bytes.Length == 0)
+        if (!_inTextBlock || CurrentFont?.Dictionary == null || bytes.Length == 0)
             return;
-        var fontDict = _currentFont.Dictionary;
+        var fontDict = CurrentFont.Dictionary;
 
         var charProcs = ResolveDict(fontDict, "CharProcs");
         var fontResources = ResolveDict(fontDict, "Resources");
@@ -886,11 +912,11 @@ internal partial class RenderContext
 
     private string? GetGlyphNameForCode(byte code)
     {
-        var glyphName = _currentFont?.CodeToGlyphName?[code];
+        var glyphName = CurrentFont?.CodeToGlyphName?[code];
         if (!string.IsNullOrEmpty(glyphName))
             return glyphName;
 
-        var unicode = FontEncodingMaps.GetUnicodeForCode(code, _currentFont?.CodeToUnicode, _currentFont?.EncodingName ?? "WinAnsiEncoding");
+        var unicode = FontEncodingMaps.GetUnicodeForCode(code, CurrentFont?.CodeToUnicode, CurrentFont?.EncodingName ?? "WinAnsiEncoding");
         return unicode != '\0' && AdobeGlyphList.TryGetName(unicode, out var name)
             ? name
             : null;
@@ -945,18 +971,18 @@ internal partial class RenderContext
     private float GetType3TextSpaceAdvance(byte code, PdfStream? charProc, SKMatrix fontMatrix)
     {
         float rawWidth;
-        var widths = _currentFont?.Widths;
-        var index = code - (_currentFont?.FirstChar ?? 0);
+        var widths = CurrentFont?.Widths;
+        var index = code - (CurrentFont?.FirstChar ?? 0);
         // §9.2.4: a font WITH /Widths gives a code outside it /MissingWidth (default 0), as
         // the walker does and as mutool and pdftocairo draw (Ghostscript takes the d0/d1 wx,
         // #2434). Only a font with no /Widths at all, where the references disagree, falls
         // back to the glyph's declared wx.
         if (widths is { Length: > 0 })
-            rawWidth = index >= 0 && index < widths.Length ? widths[index] : _currentFont?.MissingWidth ?? 0f;
+            rawWidth = index >= 0 && index < widths.Length ? widths[index] : CurrentFont?.MissingWidth ?? 0f;
         else if (charProc != null && PeekType3CharProcWx(charProc) is { } wx)
             rawWidth = wx;
         else
-            rawWidth = _currentFont?.MissingWidth ?? 0f;
+            rawWidth = CurrentFont?.MissingWidth ?? 0f;
 
         return MapType3GlyphSpaceAdvance(rawWidth, fontMatrix);
     }
@@ -1009,10 +1035,8 @@ internal partial class RenderContext
             return;
 
         var savedCanvasCount = _canvas.SaveCount;
-        var savedStateStack = SnapshotGraphicsStateStack();
+        var savedStates = _savedStates;
         var savedStackFloor = EnterNestedStateStackFloor();
-        var savedState = _state.Clone();
-        var savedFont = _currentFont;
         var savedInTextBlock = _inTextBlock;
         var savedCurrentPath = _currentPath;
         var savedPendingClipEvenOdd = _pendingClipEvenOdd;
@@ -1069,10 +1093,8 @@ internal partial class RenderContext
         {
             _currentPath?.Dispose();
             _pendingTextClipPath?.Dispose();
-            RestoreGraphicsStateStack(savedStateStack);
-            _stateStackFloor = savedStackFloor;
-            _state = savedState;
-            _currentFont = savedFont;
+            _savedStates = savedStates;
+            _savedStatesFloor = savedStackFloor;
             _inTextBlock = savedInTextBlock;
             _currentPath = savedCurrentPath;
             _pendingClipEvenOdd = savedPendingClipEvenOdd;
@@ -1184,14 +1206,14 @@ internal partial class RenderContext
         => cid is >= 0 and <= ushort.MaxValue ? (ushort)cid : (ushort)0;
 
     internal float GetCidWidthThousandths(int cid)
-        => (float)(_currentFont?.CidMetrics?.GetWidth(cid)
+        => (float)(CurrentFont?.CidMetrics?.GetWidth(cid)
             ?? Excise.Core.Fonts.CidFontWidths.SpecDefaultWidth);
 
     // Vertical metrics for a CID (§9.7.4.3): the /W2 entry, else the spec
     // defaults — w1y from /DW2 (default −1000, down the page) and position
     // vector v = (w0/2, DW2[0]). #515
     internal Excise.Core.Fonts.CidVerticalMetrics GetCidVerticalMetrics(int cid)
-        => _currentFont?.CidMetrics?.GetVerticalMetrics(cid)
+        => CurrentFont?.CidMetrics?.GetVerticalMetrics(cid)
             ?? new Excise.Core.Fonts.CidVerticalMetrics(
                 Excise.Core.Fonts.CidFontWidths.SpecDefaultVerticalDisplacement,
                 GetCidWidthThousandths(cid) / 2.0,
@@ -1204,8 +1226,8 @@ internal partial class RenderContext
         // subset fonts (which remap codes like 3 → "N", 4 → "A" via
         // /Differences) decode as control characters and render invisibly.
         // No font set yet (no Tf seen) defaults to WinAnsiEncoding.
-        var codeToUnicode = _currentFont?.CodeToUnicode;
-        var encodingName = _currentFont?.EncodingName ?? "WinAnsiEncoding";
+        var codeToUnicode = CurrentFont?.CodeToUnicode;
+        var encodingName = CurrentFont?.EncodingName ?? "WinAnsiEncoding";
 
         // A /Differences map and ZapfDingbats leave codes unmapped ('\0'), and
         // those are dropped; WinAnsi and MacRoman map every byte, 0 included.

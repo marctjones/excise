@@ -13,23 +13,14 @@ namespace Excise.Rendering.Fonts;
 /// maps, and CID width/encoding data.
 ///
 /// Replaces the 18 separate <c>_current*</c> fields that used to be set
-/// together in <c>SetFont</c> and read individually all over
+/// together at each <c>Tf</c> and read individually all over
 /// <c>SkiaRenderer.Text.cs</c> (#513). Covers all three font classes the
 /// renderer draws: simple fonts, Type0/CID fonts, and Type3.
 ///
-/// <b>Must stay immutable.</b> Nested content execution (Form XObjects,
-/// tiling patterns, Type3 glyph procs) saves the active instance by
-/// reference and restores it afterwards
-/// (<c>_currentFont = saved</c>) — that only works as a snapshot if nothing
-/// mutates a <see cref="ResolvedRenderFont"/> after it's built. Always
+/// <b>Must stay immutable.</b> One instance serves every use of its font
+/// dictionary: later <c>Tf</c>s, nested content and other renders
+/// (<see cref="RenderFontCache"/>). Always
 /// construct a new instance in the resolver; never add mutable members.
-///
-/// Deliberately NOT cached per font dictionary across <c>Tf</c> calls (unlike
-/// <see cref="Typeface"/>/<see cref="ByteToGlyph"/>/<see cref="CffCidToGlyph"/>,
-/// which reference the renderer's existing per-dict caches). Caching the
-/// whole resolved object would change both the timing of encoding/width-map
-/// construction and who owns the <see cref="SKTypeface"/> disposal lifecycle
-/// — a different risk class from this field-collapse. Left as a follow-up.
 /// </summary>
 internal sealed record ResolvedRenderFont(
     ResolvedPdfFont Pdf,
@@ -58,8 +49,8 @@ internal sealed record ResolvedRenderFont(
     bool FitGlyphsToWidths = false)
 {
     // Flat forwarding properties onto the wrapped ResolvedPdfFont, so call
-    // sites read _currentFont.Widths / .Dictionary / .IsType0 / etc. directly
-    // instead of _currentFont.Pdf.Widths — matching the old flat _current*
+    // sites read CurrentFont.Widths / .Dictionary / .IsType0 / etc. directly
+    // instead of CurrentFont.Pdf.Widths — matching the old flat _current*
     // access pattern call sites already use, to keep the port mechanical.
     public Excise.Core.Primitives.PdfDictionary? Dictionary => Pdf.Dictionary;
     public float[]? Widths => Pdf.Widths;

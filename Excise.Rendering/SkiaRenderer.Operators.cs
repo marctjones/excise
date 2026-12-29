@@ -267,8 +267,7 @@ internal partial class RenderContext
                 EndText();
                 break;
             case ContentOperatorKind.SetTextFont:
-                if (operands.Count >= 2)
-                    SetFont(Name(operands, 0));
+                ReportCurrentFont();
                 break;
             case ContentOperatorKind.ShowText:
             case ContentOperatorKind.MoveToNextLineAndShowText:
@@ -287,10 +286,7 @@ internal partial class RenderContext
     {
         switch (kind)
         {
-            case ContentOperatorKind.ApplyExtendedGraphicsState:
-                if (operands.Count >= 1)
-                    ApplyExtGState(Name(operands, 0));
-                break;
+            // gs is the walker's (#2386 step 6); ExecuteWalked reads what it set.
             case ContentOperatorKind.PaintShading:
                 if (operands.Count >= 1)
                     RenderShading(Name(operands, 0));

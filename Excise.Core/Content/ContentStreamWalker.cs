@@ -236,7 +236,8 @@ internal sealed partial class ContentStreamWalker
 
     // Text state tracking
     private double _fontSize = 12;
-    private string _fontName = "";
+    // Null before the first Tf; empty after a Tf whose first operand is no name.
+    private string? _fontName;
     // #1485: one string per distinct Tf font name for this walk. The tokenizer
     // allocates a fresh name string for every Tf operand, and the letter model
     // retains FontName per glyph for the document's lifetime (36,084 copies of
@@ -469,6 +470,9 @@ internal sealed partial class ContentStreamWalker
 
     /// <summary>The font dictionary the text state selects now (<c>Tf</c> or <c>gs /Font</c>).</summary>
     public PdfDictionary? CurrentFont => _currentFont;
+
+    /// <summary>The resource name the last <c>Tf</c> gave, null before the first and empty when it was no name; a <c>gs /Font</c> leaves it.</summary>
+    internal string? CurrentFontName => _fontName;
 
     private PdfDictionary? ResolveFont(string fontName)
     {

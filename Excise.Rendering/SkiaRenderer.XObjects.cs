@@ -757,19 +757,8 @@ internal partial class RenderContext
             return;
 
         var savedCanvasCount = _canvas.SaveCount;
-        var savedStateStack = SnapshotGraphicsStateStack();
+        var savedStates = _savedStates;
         var savedStackFloor = EnterNestedStateStackFloor();
-        var savedState = _state.Clone();
-        // §8.10.1: a form XObject's execution is bracketed by an implicit
-        // q/Q, so the font it selects must not survive the `Do` — and the
-        // RESOLVED font is the font, not the name (#986). This site saved the
-        // name and size and not the resolved font, which is the incoherent
-        // middle: after a form set `/F2 24 Tf`, the page's next unstyled run
-        // reported F1@24 while drawing out of F2's typeface, widths and
-        // encoding. MEASURED at 72 dpi on a Helvetica page whose form selects
-        // Courier: excise drew the post-`Do` `(MMMM)` run 58 px wide where
-        // mutool, pdftocairo and Ghostscript all draw it 78 px wide.
-        var savedFont = _currentFont;
         var savedInTextBlock = _inTextBlock;
         var savedCurrentPath = _currentPath;
         var savedPendingClipEvenOdd = _pendingClipEvenOdd;
@@ -849,10 +838,8 @@ internal partial class RenderContext
             _markedContentFloor = savedMarkedContentFloor;
             _currentPath?.Dispose();
             _pendingTextClipPath?.Dispose();
-            RestoreGraphicsStateStack(savedStateStack);
-            _stateStackFloor = savedStackFloor;
-            _state = savedState;
-            _currentFont = savedFont;
+            _savedStates = savedStates;
+            _savedStatesFloor = savedStackFloor;
             _inTextBlock = savedInTextBlock;
             _currentPath = savedCurrentPath;
             _pendingClipEvenOdd = savedPendingClipEvenOdd;
@@ -860,21 +847,6 @@ internal partial class RenderContext
             _resourcesStack.Pop();
             _canvas.RestoreToCount(savedCanvasCount);
         }
-    }
-
-    private GraphicsState[] SnapshotGraphicsStateStack()
-    {
-        var snapshot = _stateStack.ToArray();
-        for (var i = 0; i < snapshot.Length; i++)
-            snapshot[i] = snapshot[i].Clone();
-        return snapshot;
-    }
-
-    private void RestoreGraphicsStateStack(GraphicsState[] snapshot)
-    {
-        _stateStack.Clear();
-        for (var i = snapshot.Length - 1; i >= 0; i--)
-            _stateStack.Push(snapshot[i]);
     }
 
     #endregion
