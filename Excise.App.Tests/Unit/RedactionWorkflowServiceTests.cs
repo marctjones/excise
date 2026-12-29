@@ -133,7 +133,6 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
                 TextSelectionEngine.HitTest(letters, area.Left, midY)!,
                 TextSelectionEngine.HitTest(letters, area.Right, midY)!,
                 TextSelectionEngine.EstimateColumnGap(reading)).Text;
-
         }
         viewerText.Should().Be(term, "sanity: a drag across the area selects the whole term");
         var before = RemoteCarriers(sourcePath);
@@ -206,36 +205,20 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
             "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend";
         static string Utf16(string s) =>
             "<FEFF" + Convert.ToHexString(System.Text.Encoding.BigEndianUnicode.GetBytes(s)) + ">";
-
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R /Outlines 7 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>",
             "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Annots [10 0 R] " +
                 "/Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>",
-            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
+            RawPdf.Stream(content),
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 11 0 R >>",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
             "<< /Type /Outlines /First 8 0 R /Last 9 0 R /Count 2 >>",
             $"<< /Title {Utf16("سلام chapter")} /Parent 7 0 R /Next 9 0 R >>",
             "<< /Title (KESTREL briefing) /Parent 7 0 R /Prev 8 0 R >>",
             $"<< /Type /Annot /Subtype /Text /Rect [100 100 120 120] /Contents {Utf16("KESTREL and سلام")} >>",
-            $"<< /Length {cmap.Length} >>\nstream\n{cmap}\nendstream",
-        };
-
-        var sb = new System.Text.StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return System.Text.Encoding.Latin1.GetBytes(sb.ToString());
+            RawPdf.Stream(cmap)
+        ]);
     }
 
     [Fact]

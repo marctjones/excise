@@ -115,30 +115,14 @@ public sealed class WholeWordSearchRedactionParityTests : IDisposable
         for (var i = 0; i < PageLines.Length; i++)
             content.Append($"BT /F1 12 Tf 72 {700 - 24 * i} Td ({PageLines[i]}) Tj ET\n");
         var body = content.ToString();
-
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>",
             "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Annots [6 0 R] " +
                 "/Resources << /Font << /F1 5 0 R >> >> >>",
-            $"<< /Length {body.Length} >>\nstream\n{body}endstream",
+            RawPdf.Stream(body),
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-            $"<< /Type /Annot /Subtype /Text /Rect [500 100 520 120] /Contents ({AnnotationText}) >>",
-        };
-
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+            $"<< /Type /Annot /Subtype /Text /Rect [500 100 520 120] /Contents ({AnnotationText}) >>"
+        ]);
     }
 }

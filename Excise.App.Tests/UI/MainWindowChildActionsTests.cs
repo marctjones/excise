@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.App.Services;
@@ -302,20 +301,7 @@ public sealed class MainWindowChildActionsTests : IDisposable
         };
         for (var i = 0; i < count; i++)
             objects.Add($"<< /Type /Annot /Subtype /Redact /Rect [{72 + i * 10} 700 {200 + i * 10} 720] >>");
-
-        var pdf = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets.Add(pdf.Length);
-            pdf.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        var xref = pdf.Length;
-        pdf.Append($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            pdf.Append($"{offset:D10} 00000 n \n");
-        pdf.Append($"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(pdf.ToString());
+        return RawPdf.FromObjects(objects);
     }
 
     private sealed class ThrowingClipboard : ITextClipboard

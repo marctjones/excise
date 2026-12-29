@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.Core.Operations;
@@ -29,27 +28,13 @@ public sealed class RedactionPreferencesReachTheEngineTests : IDisposable
 
     private static byte[] Pdf(string pageContent, string catalogExtra = "")
     {
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             $"<< /Type /Catalog /Pages 2 0 R {catalogExtra} >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>",
             $"<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-            $"<< /Length {pageContent.Length} >>\nstream\n{pageContent}endstream",
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-        };
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+            RawPdf.Stream(pageContent),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
+        ]);
     }
 
     private byte[] Redact(byte[] input, string term, RedactionPreferences preferences)
@@ -95,28 +80,14 @@ public sealed class RedactionPreferencesReachTheEngineTests : IDisposable
     {
         // A page with one Link annotation (object 6) whose address holds the term.
         const string content = "BT /F1 12 Tf 72 700 Td (the visible SECRETNAME line) Tj ET\n";
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>",
             "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> /Annots [6 0 R] >>",
-            $"<< /Length {content.Length} >>\nstream\n{content}endstream",
+            RawPdf.Stream(content),
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-            "<< /Type /Annot /Subtype /Link /Rect [72 500 300 520] /Border [0 0 0] /A << /S /URI /URI (https://example.org/SECRETNAME/profile) >> >>",
-        };
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+            "<< /Type /Annot /Subtype /Link /Rect [72 500 300 520] /Border [0 0 0] /A << /S /URI /URI (https://example.org/SECRETNAME/profile) >> >>"
+        ]);
     }
 
     [Fact]
@@ -134,19 +105,7 @@ public sealed class RedactionPreferencesReachTheEngineTests : IDisposable
             "<< /Type /Filespec /F (notes.txt) /UF (notes.txt) /EF << /F 7 0 R >> >>",
             $"<< /Type /EmbeddedFile /Subtype /text#2Fplain /Length {attachment.Length} >>\nstream\n{attachment}\nendstream",
         };
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        var input = Encoding.Latin1.GetBytes(sb.ToString());
+        var input = RawPdf.FromObjects(objects);
 
         SavedPdfLeakScanner.FindTerm(input, "nothing else").Should().NotBeEmpty("the control: the fixture carries the attachment");
         var removed = Redact(input, "SECRETNAME", new RedactionPreferences { KeepAttachments = false });

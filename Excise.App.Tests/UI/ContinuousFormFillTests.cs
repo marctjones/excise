@@ -35,7 +35,6 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public class ContinuousFormFillTests
 {
-
     private static string WriteFormPdf(int pages)
     {
         var path = Path.Combine(Path.GetTempPath(), $"excise-contform-{Guid.NewGuid():N}.pdf");
@@ -571,21 +570,9 @@ public class ContinuousFormFillTests
             "<< /Type /Annot /Subtype /Widget /Parent 7 0 R /TU (first) /Rect [72 600 300 620] /P 3 0 R >>",
             "<< /Type /Annot /Subtype /Widget /Parent 8 0 R /TU (second) /Rect [72 500 300 520] /P 3 0 R >>",
         };
-        var sb = new System.Text.StringBuilder("%PDF-1.7\n");
-        var offsets = new long[objects.Length];
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets[i] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            sb.Append($"{offset:D10} 00000 n \n");
-        sb.Append($"trailer << /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
 
         var path = Path.Combine(Path.GetTempPath(), $"excise-contform-names-{Guid.NewGuid():N}.pdf");
-        File.WriteAllBytes(path, System.Text.Encoding.Latin1.GetBytes(sb.ToString()));
+        File.WriteAllBytes(path, RawPdf.FromObjects(objects));
         return path;
     }
 

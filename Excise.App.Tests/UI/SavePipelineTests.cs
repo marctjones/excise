@@ -202,14 +202,7 @@ public sealed class SavePipelineTests : IDisposable
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 200] >>",
             "[ /Lab 4< /WhitePoint [1 1 1] >> ]",
         ];
-        var text = "%PDF-1.7\n";
-        var table = "xref\n0 5\n0000000000 65535 f \n";
-        for (var i = 0; i < objects.Length; i++)
-        {
-            table += $"{text.Length:D10} 00000 n \n";
-            text += $"{i + 1} 0 obj\n{objects[i]}\nendobj\n";
-        }
-        File.WriteAllText(source, $"{text}{table}trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n{text.Length}\n%%EOF\n");
+        File.WriteAllBytes(source, RawPdf.FromObjects(objects));
         var dialog = new ConfirmDialog(saveAnyway);
         var vm = MainWindowViewModelTestFactory.Create(dialogService: dialog, thumbnailPrewarmEnabled: false);
         await vm.LoadDocumentAsync(source);

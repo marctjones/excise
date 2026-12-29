@@ -43,49 +43,25 @@ public class RedactionServiceMultiStreamContentsTests
     private static byte[] BuildMultiStreamPdf(params string[] streamContents)
     {
         var bodies = streamContents.Select(Encoding.Latin1.GetBytes).ToArray();
-        using var ms = new System.IO.MemoryStream();
-        void W(string s) => ms.Write(Encoding.Latin1.GetBytes(s));
-
-        W("%PDF-1.7\n");
-
-        var offset1 = ms.Position;
-        W("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        var offset2 = ms.Position;
-        W("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+        List<string> objects =
+        [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        ];
 
         const int firstStreamObj = 4;
         var fontObj = firstStreamObj + bodies.Length;
         var streamRefs = string.Join(" ",
             System.Linq.Enumerable.Range(0, bodies.Length).Select(i => $"{firstStreamObj + i} 0 R"));
-
-        var offset3 = ms.Position;
-        W($"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
-          + $"/Contents [{streamRefs}] /Resources << /Font << /F1 {fontObj} 0 R >> >> >>\nendobj\n");
-
-        var streamOffsets = new long[bodies.Length];
+        objects.Add($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents [{streamRefs}] /Resources << "
+            + $"/Font << /F1 {fontObj} 0 R >> >> >>");
         for (int i = 0; i < bodies.Length; i++)
         {
-            streamOffsets[i] = ms.Position;
-            W($"{firstStreamObj + i} 0 obj\n<< /Length {bodies[i].Length} >>\nstream\n");
-            ms.Write(bodies[i]);
-            W("\nendstream\nendobj\n");
+            objects.Add(RawPdf.Stream(bodies[i]));
         }
+        objects.Add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
 
-        var fontOffset = ms.Position;
-        W($"{fontObj} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
-
-        var size = fontObj + 1;
-        var xref = ms.Position;
-        W($"xref\n0 {size}\n0000000000 65535 f \n");
-        W($"{offset1:D10} 00000 n \n");
-        W($"{offset2:D10} 00000 n \n");
-        W($"{offset3:D10} 00000 n \n");
-        foreach (var so in streamOffsets)
-            W($"{so:D10} 00000 n \n");
-        W($"{fontOffset:D10} 00000 n \n");
-        W($"trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-
-        return ms.ToArray();
+        return RawPdf.FromObjects(objects);
     }
 
     [Fact]

@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.Core.Document;
@@ -148,26 +147,6 @@ public class RevealHiddenTextTests : IDisposable
     /// </summary>
     internal static byte[] BuildBadRedactionPdf(string secretText)
     {
-        using var ms = new MemoryStream();
-        using var w = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true) { NewLine = "\n" };
-
-        w.WriteLine("%PDF-1.4");
-        w.Flush();
-
-        var offsets = new long[6];
-        offsets[1] = ms.Position;
-        w.WriteLine("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj");
-        w.Flush();
-
-        offsets[2] = ms.Position;
-        w.WriteLine("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
-        w.Flush();
-
-        offsets[3] = ms.Position;
-        w.WriteLine("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                    "/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj");
-        w.Flush();
-
         double textX = 100, textY = 700;
         double rectLeft = textX - 4;
         double rectBottom = textY - 4;
@@ -183,28 +162,13 @@ public class RevealHiddenTextTests : IDisposable
             $"BT /F1 14 Tf {textX} {textY} Td ({secretText}) Tj ET\n" +
             $"q 0 0 0 rg {rectLeft} {rectBottom} {rectWidth} {rectHeight} re f Q";
 
-        offsets[4] = ms.Position;
-        w.WriteLine($"4 0 obj\n<< /Length {body.Length} >>\nstream");
-        w.Write(body);
-        w.WriteLine();
-        w.WriteLine("endstream\nendobj");
-        w.Flush();
-
-        offsets[5] = ms.Position;
-        w.WriteLine("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica " +
-                    "/Encoding /WinAnsiEncoding >>\nendobj");
-        w.Flush();
-
-        long xref = ms.Position;
-        w.WriteLine("xref");
-        w.WriteLine("0 6");
-        w.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            w.WriteLine($"{offsets[i]:D10} 00000 n ");
-        w.Flush();
-        w.WriteLine($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xref}\n%%EOF");
-        w.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(body),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 }

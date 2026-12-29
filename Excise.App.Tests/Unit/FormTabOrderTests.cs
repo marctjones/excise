@@ -18,27 +18,13 @@ public class FormTabOrderTests
     /// <summary>Two text fields on one visual row; the RIGHT one's top edge is 0.04pt higher.</summary>
     private static byte[] TwoFieldsOnOneRow()
     {
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R 5 0 R] >> >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>",
             "<< /Type /Page /Parent 2 0 R /Annots [4 0 R 5 0 R] >>",
             "<< /Type /Annot /Subtype /Widget /FT /Tx /T (First) /Rect [72 620 250 633.8] /P 3 0 R >>",
-            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Middle) /Rect [338 620.04 480 633.84] /P 3 0 R >>",
-        };
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Middle) /Rect [338 620.04 480 633.84] /P 3 0 R >>"
+        ]);
     }
 
     [Fact]

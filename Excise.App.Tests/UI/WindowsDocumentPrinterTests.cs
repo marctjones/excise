@@ -176,28 +176,13 @@ public class WindowsDocumentPrinterTests : IDisposable
         var refs = string.Join(" ", annots.Select((_, i) => $"{4 + i} 0 R"));
         var objects = new[]
         {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>\nendobj\n",
-            $"3 0 obj\n<< /Type /Page /Parent 2 0 R /Annots [{refs}] >>\nendobj\n",
-        }.Concat(annots.Select((a, i) => $"{4 + i} 0 obj\n<< /Type /Annot {a} >>\nendobj\n")).ToArray();
-
-        var sb = new System.Text.StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        foreach (var o in objects)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(o);
-        }
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>",
+            $"<< /Type /Page /Parent 2 0 R /Annots [{refs}] >>",
+        }.Concat(annots.Select(a => $"<< /Type /Annot {a} >>"));
 
         var path = Path.Combine(_dir, name);
-        File.WriteAllBytes(path, System.Text.Encoding.Latin1.GetBytes(sb.ToString()));
+        File.WriteAllBytes(path, RawPdf.FromObjects(objects));
         return path;
     }
 

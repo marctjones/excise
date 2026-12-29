@@ -239,21 +239,18 @@ public class GuiClickSafetySweepTests
     /// enough pages that remove/navigate commands never empty the document.</summary>
     private static byte[] BuildDenseMultiPagePdf(int pageCount)
     {
-        var sb = new System.Text.StringBuilder();
-        var offsets = new List<int>();
-        void Obj(string s) { offsets.Add(sb.Length); sb.Append(s); }
-
-        sb.Append("%PDF-1.7\n");
-
         // #1019: was 1 + 1 + pageCount * 2, which collides with the LAST page's
         // content stream. Per-page objects run 3..(2 + pageCount*2), so the last
         // content stream IS 2 + pageCount*2 — the same number. At pageCount 3 the
         // font and page 3's content were both object 8, and page 3 extracted empty.
         int fontObj = 3 + pageCount * 2; // catalog(1) pages(2) then per page: page+content
-        Obj("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+        List<string> objects =
+        [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+        ];
 
         var kids = string.Join(" ", Enumerable.Range(0, pageCount).Select(i => $"{3 + i * 2} 0 R"));
-        Obj($"2 0 obj\n<< /Type /Pages /Kids [{kids}] /Count {pageCount} >>\nendobj\n");
+        objects.Add($"<< /Type /Pages /Kids [{kids}] /Count {pageCount} >>");
 
         for (int i = 0; i < pageCount; i++)
         {
@@ -265,20 +262,13 @@ public class GuiClickSafetySweepTests
                 "0 -26 Td (0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ) Tj " +
                 "0 -26 Td (FOURTH LINE OF BODY TEXT FOR INK MASS) Tj " +
                 "0 -26 Td (FIFTH LINE KEEPS THE PAGE WELL INKED) Tj ET";
-            Obj($"{pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                $"/Resources << /Font << /F1 {fontObj} 0 R >> >> /Contents {contentId} 0 R >>\nendobj\n");
-            Obj($"{contentId} 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n");
+            objects.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << "
+                + $"/F1 {fontObj} 0 R >> >> /Contents {contentId} 0 R >>");
+            objects.Add(RawPdf.Stream(content));
         }
+        objects.Add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
 
-        Obj($"{fontObj} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
-
-        int total = fontObj + 1;
-        int xref = sb.Length;
-        sb.Append($"xref\n0 {total}\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append($"trailer\n<< /Size {total} /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-
-        return System.Text.Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 
     // ── capture + ink (mirrors ModeSwitchVisualTests' helpers) ──────────────────

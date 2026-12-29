@@ -312,28 +312,15 @@ public class InPageLinkClickTests
     private static byte[] BuildTwoLinkPagesPdf(PdfRectangle onPage1, PdfRectangle onPage2)
     {
         static string R(PdfRectangle r) => $"[{r.Left} {r.Bottom} {r.Right} {r.Top}]";
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Annots [7 0 R] >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Annots [8 0 R] >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R >>",
-            "<< /Length 0 >>\nstream\n\nendstream",
+            RawPdf.Stream(""),
             $"<< /Type /Annot /Subtype /Link /Rect {R(onPage1)} /Border [0 0 0] /Dest [5 0 R /XYZ 0 792 0] >>",
-            $"<< /Type /Annot /Subtype /Link /Rect {R(onPage2)} /Border [0 0 0] /Dest [3 0 R /XYZ 0 792 0] >>",
-        };
-        var sb = new System.Text.StringBuilder("%PDF-1.7\n");
-        var offsets = new long[objects.Length];
-        for (int i = 0; i < objects.Length; i++)
-        {
-            offsets[i] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        long xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append($"{offset:D10} 00000 n \n");
-        sb.Append($"trailer << /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return System.Text.Encoding.Latin1.GetBytes(sb.ToString());
+            $"<< /Type /Annot /Subtype /Link /Rect {R(onPage2)} /Border [0 0 0] /Dest [3 0 R /XYZ 0 792 0] >>"
+        ]);
     }
 }

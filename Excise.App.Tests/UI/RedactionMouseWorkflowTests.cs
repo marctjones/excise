@@ -288,7 +288,7 @@ public class RedactionMouseWorkflowTests
 
     private static void CreateFormXObjectPdf(string path)
     {
-        File.WriteAllBytes(path, BuildPdf(
+        File.WriteAllBytes(path, RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
@@ -298,12 +298,12 @@ public class RedactionMouseWorkflowTests
             PdfStream("/Type /XObject /Subtype /Form /BBox [0 0 612 792] " +
                       "/Resources << /Font << /F1 5 0 R >> >>",
                       "BT /F1 12 Tf 100 700 Td (FORMSECRET) Tj ET " +
-                      "BT /F1 12 Tf 100 600 Td (FORMOUTSIDE) Tj ET")));
+                      "BT /F1 12 Tf 100 600 Td (FORMOUTSIDE) Tj ET")], version: "1.4"));
     }
 
     private static void CreateImageXObjectPdf(string path)
     {
-        File.WriteAllBytes(path, BuildPdf(
+        File.WriteAllBytes(path, RawPdf.FromObjects([
             Obj("<< /Type /Catalog /Pages 2 0 R >>"),
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
@@ -313,7 +313,7 @@ public class RedactionMouseWorkflowTests
             Obj(HelveticaFont),
             PdfStream("/Type /XObject /Subtype /Image /Width 2 /Height 2 " +
                       "/ColorSpace /DeviceGray /BitsPerComponent 8",
-                      new byte[] { 0x00, 0x80, 0x80, 0xFF })));
+                      new byte[] { 0x00, 0x80, 0x80, 0xFF })], version: "1.4"));
     }
 
     private static (Point Start, Point End) ToWindowDragPoints(
@@ -373,35 +373,5 @@ public class RedactionMouseWorkflowTests
         var head = Encoding.Latin1.GetBytes($"<< {dictExtra} /Length {data.Length} >>\nstream\n");
         var tail = Encoding.Latin1.GetBytes("\nendstream");
         return head.Concat(data).Concat(tail).ToArray();
-    }
-
-    private static byte[] BuildPdf(params byte[][] objects)
-    {
-        using var ms = new MemoryStream();
-        void Write(string s)
-        {
-            var bytes = Encoding.Latin1.GetBytes(s);
-            ms.Write(bytes, 0, bytes.Length);
-        }
-
-        Write("%PDF-1.4\n");
-        var offsets = new long[objects.Length + 1];
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets[i + 1] = ms.Position;
-            Write($"{i + 1} 0 obj\n");
-            ms.Write(objects[i], 0, objects[i].Length);
-            Write("\nendobj\n");
-        }
-
-        var xref = ms.Position;
-        Write($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= objects.Length; i++)
-        {
-            Write($"{offsets[i]:D10} 00000 n \n");
-        }
-
-        Write($"trailer\n<< /Root 1 0 R /Size {objects.Length + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
     }
 }

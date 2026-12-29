@@ -100,63 +100,16 @@ internal static class RawPdfFixtures
             $"{bfcharCount} beginbfchar\n{bfcharEntries}endbfchar\n" +
             "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend";
 
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, Encoding.Latin1, leaveOpen: true) { NewLine = "\n" };
-        writer.WriteLine("%PDF-1.7");
-        var offsets = new long[7];
-        long Flush() { writer.Flush(); return ms.Position; }
-
-        offsets[1] = Flush();
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-
-        offsets[2] = Flush();
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-
-        offsets[3] = Flush();
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                          "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>");
-        writer.WriteLine("endobj");
-
-        offsets[4] = Flush();
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine($"<< /Length {content.Length} >>");
-        writer.WriteLine("stream");
-        writer.WriteLine(content);
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-
-        offsets[5] = Flush();
-        writer.WriteLine("5 0 obj");
-        writer.WriteLine("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica " +
-                          "/FirstChar 32 /LastChar 254 /ToUnicode 6 0 R >>");
-        writer.WriteLine("endobj");
-
-        offsets[6] = Flush();
-        writer.WriteLine("6 0 obj");
-        writer.WriteLine($"<< /Length {cmap.Length} >>");
-        writer.WriteLine("stream");
-        writer.WriteLine(cmap);
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-
-        long xrefPos = Flush();
-        writer.WriteLine("xref");
-        writer.WriteLine("0 7");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 6; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 7 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+                + "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica "
+                + "/FirstChar 32 /LastChar 254 /ToUnicode 6 0 R >>",
+            RawPdf.Stream(cmap),
+        ]);
     }
 
     /// <summary>
@@ -190,27 +143,13 @@ internal static class RawPdfFixtures
 
     private static byte[] BuildType0Pdf(string content)
     {
-        var sb = new StringBuilder();
-        var offsets = new long[6];
-        void Obj(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.7\n");
-        Obj(1); sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj\n");
-        Obj(2); sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-        Obj(3); sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]" +
-                          "/Resources<</Font<</F0 4 0 R>>>>/Contents 5 0 R>> endobj\n");
-        Obj(4); sb.Append("4 0 obj <</Type/Font/Subtype/Type0/BaseFont/Test" +
-                          "/Encoding/Identity-V/ToUnicode/Identity-H" +
-                          "/DescendantFonts[<</Type/Font/Subtype/CIDFontType2/BaseFont/Test" +
-                          "/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>" +
-                          "/DW 1000>>]>> endobj\n");
-        Obj(5); sb.Append($"5 0 obj <</Length {content.Length}>>\nstream\n{content}\nendstream endobj\n");
-
-        var xref = sb.Length;
-        sb.Append("xref\n0 6\n0000000000 65535 f \n");
-        for (int i = 1; i <= 5; i++)
-            sb.Append(offsets[i].ToString("D10") + " 00000 n \n");
-        sb.Append($"trailer <</Size 6/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F0 4 0 R>>>>/Contents 5 0 R>>",
+            "<</Type/Font/Subtype/Type0/BaseFont/Test/Encoding/Identity-V/ToUnicode/Identity-H/DescendantFonts[<</Type/Font/Subtype/CIDFontType2/BaseFont/Test/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement "
+                + "0>>/DW 1000>>]>>",
+            RawPdf.Stream(content),
+        ]);
     }
 }
