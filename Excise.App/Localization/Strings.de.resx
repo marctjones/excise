@@ -5138,6 +5138,9 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="RedactionAudit_AttachmentsAndSmallPicturesOfPages" xml:space="preserve">
     <value>Anhänge und kleine Seitenbilder</value>
   </data>
+  <data name="RedactionAudit_Bookmark" xml:space="preserve">
+    <value>Lesezeichen</value>
+  </data>
   <data name="RedactionAudit_BoxesTitle" xml:space="preserve">
     <value>Balken und Markierungen</value>
   </data>

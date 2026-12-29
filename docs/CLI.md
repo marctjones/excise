@@ -190,6 +190,11 @@ also occur in files that nobody redacted, so a break alone never sets the status
 word that also fits the width of a mark sets **4**. A long list of suggestions fits almost any
 mark by chance. In the JSON output this is the channel `broken-text`.
 
+**Bookmarks.** A bookmark often repeats a heading or the start of a paragraph. When it has words
+where the page has a mark, and agrees with the page beside that mark, the report lists those words
+as read, and the status is **3**. Other bookmarks aren't listed. In the JSON output this is the
+channel `bookmark`.
+
 ### Which words fit a gap
 
 A redaction that keeps the layout keeps the width of the text it removed. For each mark,

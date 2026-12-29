@@ -5138,6 +5138,9 @@ La division le remplace.</value>
   <data name="RedactionAudit_AttachmentsAndSmallPicturesOfPages" xml:space="preserve">
     <value>pièces jointes et petites images des pages</value>
   </data>
+  <data name="RedactionAudit_Bookmark" xml:space="preserve">
+    <value>signet</value>
+  </data>
   <data name="RedactionAudit_BoxesTitle" xml:space="preserve">
     <value>Zones noires et marques</value>
   </data>

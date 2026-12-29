@@ -5138,6 +5138,9 @@ Al dividir se reemplaza.</value>
   <data name="RedactionAudit_AttachmentsAndSmallPicturesOfPages" xml:space="preserve">
     <value>adjuntos e imágenes pequeñas de las páginas</value>
   </data>
+  <data name="RedactionAudit_Bookmark" xml:space="preserve">
+    <value>marcador</value>
+  </data>
   <data name="RedactionAudit_BoxesTitle" xml:space="preserve">
     <value>Recuadros y marcas</value>
   </data>

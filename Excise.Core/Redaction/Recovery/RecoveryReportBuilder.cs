@@ -113,8 +113,8 @@ public sealed class RecoveryReportBuilder
                 continue;
             }
 
-            var parts = PartsOf(marks, finding);
-            if (parts.Count > 1)
+            var parts = finding.Parts.Count > 0 ? finding.Parts : PartsOf(marks, finding);
+            if (parts.Count > 1 || finding.Parts.Count > 0)
             {
                 var passage = finding.LinkedTo(parts[0].MarkId) with { Parts = parts, Words = [] };
                 foreach (var part in parts) byMark[part.MarkId].Add(passage);

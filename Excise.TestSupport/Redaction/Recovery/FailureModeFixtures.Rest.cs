@@ -159,6 +159,29 @@ internal static partial class FailureModeFixtures
         return pdf.Build();
     }
 
+    // ── bookmark-repeats-redacted-words ─────────────────────────────────────
+    // Parameter: how much of the bookmark's text is left on the page.
+
+    internal static byte[] BookmarkOfANumberedHeading() => WithBookmark("4.2 Payments to Example Corp",
+        "BT /F1 12 Tf 72 700 Td (4.2) Tj 0 -30 Td (The parties agree.) Tj ET 0 g 95 697 140 13 re f\n");
+
+    internal static byte[] BookmarkOfACoveredHeading() => WithBookmark("Payments to Example Corp",
+        "BT /F1 12 Tf 72 670 Td (The parties agree.) Tj ET 0 g 70 697 140 13 re f\n");
+
+    internal static byte[] BookmarkOfAParagraph() => WithBookmark("The buyer pays within thirty days of delivery.",
+        "BT /F1 12 Tf 72 700 Td (The buyer pays within) Tj 180 0 Td (of delivery.) Tj ET 0 g 188 697 60 13 re f\n");
+
+    /// <summary>A bookmark that leads to just above the first line, at 700.</summary>
+    public static byte[] WithBookmark(string title, string content)
+    {
+        var pdf = new RawPdf();
+        pdf.SetStream(5, "", content);
+        pdf.Set(1, "<< /Type /Catalog /Pages 2 0 R /Outlines 7 0 R >>");
+        pdf.Set(7, "<< /Type /Outlines /First 8 0 R /Last 8 0 R /Count 1 >>");
+        pdf.Set(8, $"<< /Title ({title}) /Parent 7 0 R /Dest [3 0 R /XYZ 72 720 0] >>");
+        return pdf.Build();
+    }
+
     // ── letter-shifts-on-a-redacted-line ────────────────────────────────────
     // Parameter: what the spacing says, and how it is written.
 

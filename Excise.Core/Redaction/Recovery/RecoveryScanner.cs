@@ -56,6 +56,7 @@ public static class RecoveryScanner
         public const string Spacing = "spacing";
         public const string BrokenText = "broken-text";
         public const string ScanBox = "scan-box";
+        public const string Bookmark = "bookmark";
 
         /// <summary>
         /// Every channel name this assembly knows, so a caller declaring what
@@ -70,7 +71,7 @@ public static class RecoveryScanner
         {
             HiddenText, Carrier, MarkedContent, CoveredImage, CoveredVector,
             ImageLayer, FormField, Residue, OcrDifferential, PriorRevision,
-            MarkRegion, Thumbnail, Attachment, Xfa, Spacing, BrokenText, ScanBox,
+            MarkRegion, Thumbnail, Attachment, Xfa, Spacing, BrokenText, ScanBox, Bookmark,
         };
     }
 
@@ -139,6 +140,7 @@ public static class RecoveryScanner
         AddMarkFits(document, marks, builder, dictionary, options, cancellationToken);
         AddSpacing(document, marks, builder, cancellationToken, steps.Next(2));
         AddBrokenText(document, marks, builder, cancellationToken);
+        AddBookmarks(document, marks, builder, cancellationToken);
         AddScanBoxes(document, marks, ScanPagesOf(hiddenText), options.DrawPage, builder, cancellationToken, steps.Next(Steps.Drawing));
         steps.Next(10);
         AddPriorRevision(pdfBytes, builder, cancellationToken);
@@ -502,6 +504,19 @@ public static class RecoveryScanner
                     ? RecoveredFinding.Candidate(Channels.BrokenText, text.Describe(), text.Words, Math.Log2(text.Words.Count), location: null)
                     : RecoveredFinding.PresentOnly(Channels.BrokenText, text.Describe(), location: null));
         }
+    }
+
+    /// <summary>#3009: words that a bookmark has where the page has a box.</summary>
+    private static void AddBookmarks(
+        PdfDocument document, IReadOnlyList<RedactionMark> marks, RecoveryReportBuilder builder, CancellationToken cancellationToken)
+    {
+        builder.ChannelRan(Channels.Bookmark);
+        foreach (var hit in BookmarkRecovery.Scan(
+                     document, marks, reason => builder.ChannelSkipped(Channels.Bookmark + " (partial)", reason), cancellationToken))
+            builder.AddFinding(RecoveredFinding.Certain(
+                Channels.Bookmark, $"bookmark to page {hit.PageNumber}", hit.Words,
+                new RecoveryLocation(hit.PageNumber, hit.Parts[0].Rect, "beside the words that the bookmark shares with the page")) with
+            { Parts = hit.Parts });
     }
 
     /// <summary>

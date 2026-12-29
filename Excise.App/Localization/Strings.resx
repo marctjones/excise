@@ -5138,6 +5138,9 @@ Splitting replaces it.</value>
   <data name="RedactionAudit_AttachmentsAndSmallPicturesOfPages" xml:space="preserve">
     <value>attachments and small pictures of pages</value>
   </data>
+  <data name="RedactionAudit_Bookmark" xml:space="preserve">
+    <value>bookmark</value>
+  </data>
   <data name="RedactionAudit_BoxesTitle" xml:space="preserve">
     <value>Boxes and marks</value>
   </data>
