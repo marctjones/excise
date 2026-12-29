@@ -66,7 +66,7 @@ public class XfaScriptDeadlineTests
         { Value = "original" };
         root.Children.Add(field);
         var budget = new XfaBudget(TimeSpan.FromTicks(-1), CancellationToken.None);
-        var act = () => XfaScripts.Run(root, budget, new XfaReport());
+        var act = () => XfaScripts.Run(root, new XfaLibraries(), budget, new XfaReport());
         act.Should().Throw<XfaLayoutException>().WithMessage("*time limit*");
         field.Value.Should().Be("original");
     }

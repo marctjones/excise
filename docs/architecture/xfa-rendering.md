@@ -232,6 +232,11 @@ named below), not to this page.
       reading, `xfa.layout.page` and `pageCount`, and `xfa.host.messageBox`, whose text becomes a notice. A
       script can set a value, `presence`, `access`, `mandatory` and a text color. Any other name ends the script; nothing
       reads as blank. A message box with a choice of buttons ends it too, because nobody answers.
+    - *The form's own functions.* A `script` in `variables` is a library (`XfaLibraries`) that scripts reach by its name.
+      Its variables last while the form is open: text and numbers a script leaves there are kept, and a changed list or
+      object is not, so a later script that needs it is stopped and named. Every layout runs the opening scripts again. They get fresh
+      libraries, so they can't reset what later scripts left. Names inside a library are looked for from where it is in the form;
+      `$` and `resolveNode` mean the object whose script called, as forms that pass `"this"` rely on.
     - *Failure.* A script that ends early is undone and named, like a formula. A value it should have worked
       out is not guessed.
     - *Not run.* Buttons, `enter`, `full`, `docReady`, and every event for printing, saving, submitting and signing.
@@ -244,6 +249,12 @@ named below), not to this page.
       also ends. Then nothing the scripts changed is kept, the entry is, and the form shows the results from before,
       with a notice that they may be out of date. The next entry runs them again. Calculations that set each other off stop as soon
       as their values repeat.
+    - *Endless loops.* Each loop counts its rounds and each function its calls (`JsLimits`). After 1,000 rounds a loop is
+      also compared with an earlier round, saved again each time the count doubles (Brent's method). When all it can reach is the same,
+      the form included, it can never end and is stopped. The whole state is compared, not a hash, so a loop that would end is
+      never stopped for this. The comparing costs nothing below 1,000 rounds and may use a quarter of the loop's own steps after that:
+      90,000 rounds took 34 to 63 % longer, 12 to 22 ms, on 2026-12-29. The message says whether a script repeated itself, went round
+      too often, used too much memory or took too long.
 17. **Redacting a filled dynamic form flattens the generated fields first.** Generated hidden
     and duplicate widgets can hold a value that an area redaction removed from a visible field,
     so the generated fields are baked into the page content, then the normal parse, filter,
@@ -520,11 +531,11 @@ The result lists what the rendition leaves out, and the banner summarises it:
   plus descent. The cached runs say nothing about grown boxes. pdf.js then adds two things excise
   does not: the width of a border whose `presence` is `hidden`, and the field's margins a second
   time. It also gives an empty field no width, where excise keeps the `minW` the form asks for. So
-  the page counts of a long form differ: Luxembourg's RESA journal of 2017-01-31 takes 100 pages here
+  the page counts of a long form differ: Luxembourg's RESA journal of 2017-01-31 takes 82 pages here
   and 119 in pdf.js, with the same 685 entries in both (#2669). Every denomination, RCS number and
   deposit reference of those entries is on Excise's pages. A publication whose reference is a link
-  keeps that number in a hidden field; the visible caption is filled by JavaScript that excise does not
-  run, so the caption stays the template's `RESA_YYYY_NNNN-P`. The rest of that form's JavaScript would hide its empty fields and so make it shorter than either.
+  keeps that number in a hidden field; the visible caption is filled by JavaScript that sets a caption, which excise does not
+  let it, so the caption stays the template's `RESA_YYYY_NNNN-P`. The form's own scripts hide its empty lines; without them it takes 100 pages here.
 - A word may overhang its line by 0.05 em before it wraps or breaks.
 
 ### Speed

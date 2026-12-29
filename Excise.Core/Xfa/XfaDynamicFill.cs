@@ -48,6 +48,9 @@ internal sealed class XfaFillSession
     /// </summary>
     public IReadOnlyDictionary<string, string> Presence { get; set; } = new Dictionary<string, string>();
 
+    /// <summary>#2878: the form's own JavaScript functions and variables, as the latest scripts left them.</summary>
+    public XfaLibraries Libraries { get; set; } = new();
+
     /// <summary>#2689: why a calculated value of the latest layout may be wrong; empty when all formulas ran.</summary>
     public IReadOnlyList<string> CalculationProblems { get; set; } = [];
 
@@ -63,6 +66,7 @@ internal sealed class XfaFillSession
         Copy = copy,
         Scripts = scripts,
         Presence = Presence,
+        Libraries = Libraries.Copy(),
         CalculationProblems = CalculationProblems,
     };
 
@@ -70,6 +74,7 @@ internal sealed class XfaFillSession
     public void Adopt(XfaFillSession worked)
     {
         Presence = worked.Presence;
+        Libraries = worked.Libraries;
         LastCheckProblems = worked.LastCheckProblems;
         foreach (var problem in worked._toldEventProblems)
             EventFailed(problem);
@@ -339,7 +344,7 @@ internal static class XfaDynamicFill
             try
             {
                 form ??= PdfXfaLayout.MergeForEvents(document, session, budget);
-                var run = XfaScripts.RunEvent(form, script, data, info.Value, budget);
+                var run = XfaScripts.RunEvent(form, session.Libraries, script, data, info.Value, budget);
                 if (run.Failure != null)
                     session.EventFailed(run.Failure);
                 if (!run.ChangedAnything)
@@ -439,7 +444,7 @@ internal static class XfaDynamicFill
                 break;
             try
             {
-                if (!XfaScripts.RunCheck(session.Form, script, data, budget, out var run))
+                if (!XfaScripts.RunCheck(session.Form, session.Libraries, script, data, budget, out var run))
                     problems.Add(message);
                 session.TellMessages(run.Messages);
                 if (run.Failure != null)
@@ -873,7 +878,7 @@ internal static class XfaDynamicFill
     /// puts the data back exactly (a removed row's values and its place), which adding a row again
     /// could not.
     /// </summary>
-    public static XfaDataSnapshot CaptureData(PdfDocument document) => new(CarrierUndo.Capture(document), document.XfaFillSession?.Presence);
+    public static XfaDataSnapshot CaptureData(PdfDocument document) => new(CarrierUndo.Capture(document), document.XfaFillSession?.Presence, document.XfaFillSession?.Libraries);
 
     /// <summary>
     /// #2032: put the XFA packets back as <paramref name="snapshot"/> holds them and lay the form out
@@ -1097,11 +1102,13 @@ internal sealed class XfaDataSnapshot
 {
     private readonly XfaDynamicFill.CarrierUndo _carrier;
     private readonly IReadOnlyDictionary<string, string>? _presence;
+    private readonly XfaLibraries? _libraries;
 
-    internal XfaDataSnapshot(XfaDynamicFill.CarrierUndo carrier, IReadOnlyDictionary<string, string>? presence)
+    internal XfaDataSnapshot(XfaDynamicFill.CarrierUndo carrier, IReadOnlyDictionary<string, string>? presence, XfaLibraries? libraries)
     {
         _carrier = carrier;
         _presence = presence;
+        _libraries = libraries?.Copy();
     }
 
     /// <summary>Whether the document's form data is still what this holds.</summary>
@@ -1113,7 +1120,10 @@ internal sealed class XfaDataSnapshot
     {
         _carrier.Restore(document);
         if (_presence != null && document.XfaFillSession is { } session)
+        {
             session.Presence = _presence;
+            session.Libraries = _libraries?.Copy() ?? new XfaLibraries();
+        }
     }
 }
 

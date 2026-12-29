@@ -25,10 +25,7 @@ internal static partial class XfaScripts
     /// </summary>
     private static object? RunJavaScript(ScriptModel model, ScriptNode node, string source, XfaScriptClock scripts)
     {
-        var limits = new JsLimits();
-        if (scripts.Remaining < limits.TimeLimit)
-            limits = new JsLimits { TimeLimit = scripts.Remaining };
-        var outcome = JsEngine.Run(source, new JavaScriptHost(model, node), limits, scripts.Stop);
+        var outcome = JsEngine.Run(source, new JavaScriptHost(model, node), LimitsFor(scripts), scripts.Stop);
         scripts.Stop.ThrowIfCancellationRequested();
         model.CheckDeadline();
         return outcome.Status switch
@@ -37,15 +34,38 @@ internal static partial class XfaScripts
             JsStatus.Refused when outcome.Reason!.StartsWith("syntax:", StringComparison.Ordinal) =>
                 throw new FormCalcRuntimeException($"excise can't read its JavaScript ({outcome.Reason["syntax:".Length..].Trim()})."),
             JsStatus.Refused => throw new FormCalcRuntimeException($"it uses JavaScript excise doesn't run ({outcome.Reason})."),
-            _ => throw new FormCalcRuntimeException($"its JavaScript stopped ({outcome.Reason})."),
+            _ => throw new FormCalcRuntimeException(outcome.Limit switch
+            {
+                JsLimit.Repeats => $"it was stopped: {outcome.Reason}.",
+                JsLimit.Rounds => $"it was stopped after too many rounds: {outcome.Reason}.",
+                JsLimit.Memory => $"it was stopped for using too much memory ({outcome.Reason}).",
+                JsLimit.Time => $"it was stopped for taking too long ({outcome.Reason}).",
+                _ => $"its JavaScript stopped ({outcome.Reason}).",
+            }),
         };
+    }
+
+    private static JsLimits LimitsFor(XfaScriptClock scripts)
+    {
+        var limits = new JsLimits();
+        return scripts.Remaining < limits.TimeLimit ? new JsLimits { TimeLimit = scripts.Remaining } : limits;
     }
 
     private sealed class JavaScriptHost(ScriptModel model, ScriptNode context) : IJsHost
     {
         public object? This => context;
 
-        public bool TryGetGlobal(string name, out object? value)
+        public bool TryGetGlobal(string name, out object? value) => TryGet(context, name, out value);
+
+        public bool TryGetGlobal(string name, JsLibrary library, out object? value) => TryGet(model.OwnerOf(library), name, out value);
+
+        public object CaptureState() => model.CaptureState();
+
+        public bool IsInState(object state) => model.IsInState((ScriptModel.Moment)state);
+
+        /// <param name="from">Where a plain name is looked for: the script's object, or the one a library belongs to.
+        /// <c>$</c> and <c>resolveNode</c> mean the script's own object in both, as forms that pass "this" on rely on.</param>
+        private bool TryGet(ScriptNode from, string name, out object? value)
         {
             value = name switch
             {
@@ -54,7 +74,8 @@ internal static partial class XfaScripts
                 "event" => throw NotAvailable(name),
                 "$" => context,
                 _ when name.StartsWith('$') => model.Root(name),
-                _ => model.Search(context, name),
+                "resolveNode" or "resolveNodes" => new JsPart(name, call: (_, args) => model.ResolveCall(context, name, args)),
+                _ => model.Search(from, name),
             };
             return value != null;
         }
@@ -63,7 +84,55 @@ internal static partial class XfaScripts
     /// <summary>The objects JavaScript reaches by name, made once so that a script can compare them.</summary>
     private sealed partial class ScriptModel
     {
+        private readonly Dictionary<(ScriptNode, string), string> _places = new();
+        private readonly Dictionary<JsLibrary, ScriptNode> _owners = new();
+        private readonly Dictionary<JsLibrary, object?> _libraryUndo = new();
+        private int _recordWrites;
         private int _visits;
+
+        /// <summary>The form's own functions and variables (#2878).</summary>
+        public required XfaLibraries Libraries { get; set; }
+
+        /// <summary>All that the running script can have changed, at one moment.</summary>
+        public sealed record Moment(Dictionary<ScriptNode, XfaNodeState> Written, Dictionary<(ScriptNode, string), object?> Unshown,
+            int RecordWrites, int Messages, int Notes);
+
+        public Moment CaptureState() => new(
+            _undo.ToDictionary(u => u.Node, u => XfaNodeState.Of(u.Node.Form!)), new(_unshown), _recordWrites, _messages.Count, _notes.Count);
+
+        public bool IsInState(Moment then) => then.RecordWrites == _recordWrites && then.Messages == _messages.Count
+            && then.Notes == _notes.Count && then.Written.Count == _undo.Count && then.Unshown.Count == _unshown.Count
+            && then.Written.All(w => XfaNodeState.Of(w.Key.Form!) == w.Value)
+            && then.Unshown.All(u => _unshown.TryGetValue(u.Key, out var now) && Equals(now, u.Value));
+
+        /// <summary>The object in whose <c>variables</c> a library is: names inside it are looked for from there.</summary>
+        public ScriptNode OwnerOf(JsLibrary library) => _owners[library];
+
+        /// <summary>The library <paramref name="script"/> is, for this instance of the object it belongs to.</summary>
+        public JsLibrary Library(ScriptNode owner, XElement script)
+        {
+            var name = script.AttrOr("name", "");
+            if (!_places.TryGetValue((owner, name), out var place))
+                _places[(owner, name)] = place = PlaceOf(owner) + "#" + name;
+            var library = Libraries.Get(place, name, script.Value);
+            _owners[library] = owner;
+            _libraryUndo.TryAdd(library, library.Remembered);
+            return library;
+        }
+
+        /// <summary>Where an object is: its element's place in the template, and which instance it is, if not the first.</summary>
+        private static string PlaceOf(ScriptNode owner)
+        {
+            var place = string.Join('.', (owner.Form?.Element ?? owner.Body!).AncestorsAndSelf().Select(e => e.ElementsBeforeSelf().Count()));
+            var depth = 0;
+            for (var node = owner; node?.Form != null; node = node.Parent as ScriptNode, depth++)
+            {
+                var before = node.Parent!.Children.TakeWhile(c => c != node).Count(c => c is ScriptNode { Form: { } form } && form.Element == node.Form.Element);
+                if (before > 0)
+                    place += $"/{depth}:{before}";
+            }
+            return place;
+        }
 
         public Action CheckDeadline { get; init; } = static () => { };
 
@@ -101,6 +170,7 @@ internal static partial class XfaScripts
             {
                 "newText" => _event.ShownText,
                 "prevText" => _event.PrevText,
+                "target" => _event.Target,
                 _ => null,
             });
 
@@ -191,12 +261,19 @@ internal static partial class XfaScripts
                 return instances;
             if (scope.Form is { } form && HasSubformSet(form.Element, name))
                 return new JsPart(name, inner => Member(scope, inner), call: (method, args) => ResolveCall(scope, method, args));
+            if (name == "variables" && scope.Form is { Kind: XfaNodeKind.Subform })
+                return new JsPart(name, inner => VariableOf(scope, inner));
+            return VariableOf(scope, name);
+        }
+
+        private object? VariableOf(ScriptNode scope, string name)
+        {
             var variable = (scope.Form?.Element ?? scope.Body)?.Child("variables")?.Elements().FirstOrDefault(v => v.Attr("name") == name);
             return variable switch
             {
                 null => null,
-                { Name.LocalName: "script" } => throw new FormCalcRuntimeException(
-                    $"it calls JavaScript functions of the form itself ('{name}'), which excise doesn't run."),
+                { Name.LocalName: "script" } => ClientSource(variable) is { JavaScript: true } ? Library(scope, variable) : throw new FormCalcRuntimeException(
+                    $"it uses the form's own script '{name}', which excise doesn't run."),
                 _ => new JsPart(name, property => property == "value" ? variable.Value : null),
             };
         }
@@ -388,7 +465,7 @@ internal static partial class XfaScripts
                     return (double)Items.FindIndex(i => i.Save == Form.Value);
                 case "length" when IsChoiceList: return (double)Items.Count;
                 case "fontColor": return Color;
-                case "caption" or "value" or "font" or "assist": return Part(name);
+                case "caption" or "value" or "font" or "assist" or "border": return Part(name);
                 default: return _model.ReadUnshown(this, name);
             }
         }
@@ -496,11 +573,12 @@ internal static partial class XfaScripts
         private object? Step(string path) => path switch
         {
             "caption.value" or "caption.value.text" or "caption.font" or "caption.font.fill" or "caption.font.fill.color"
-                or "value.text" or "font.fill" or "font.fill.color" or "assist.toolTip" => Part(path),
+                or "border.fill" or "border.fill.color" or "border.edge" or "border.edge.color" or "value.text" or "font.fill" or "font.fill.color" or "assist.toolTip" => Part(path),
             "caption.value.text.value" => Template!.Child("caption")?.Child("value")?.Child("text")?.Value ?? "",
             "value.text.value" => Form!.Value ?? "",
             "font.fill.color.value" => Color,
-            "caption.font.fill.color.value" => _model.ReadUnshown(this, path),
+            "caption.font.fill.color.value" or "border.fill.color.value" or "border.edge.color.value" or "border.presence"
+                or "border.fill.presence" or "border.edge.presence" or "border.edge.thickness" => _model.ReadUnshown(this, path),
             "assist.toolTip.value" => Form!.ToolTipOverride ?? Template!.Child("assist")?.Child("toolTip")?.Value ?? "",
             _ => null,
         };
@@ -508,7 +586,8 @@ internal static partial class XfaScripts
         private bool SetStep(string path, object? value) => path switch
         {
             "font.fill.color.value" => SetColor(value),
-            "caption.font.fill.color.value" => _model.WriteUnshown(this, path, value),
+            "caption.font.fill.color.value" or "border.fill.color.value" or "border.edge.color.value" or "border.presence"
+                or "border.fill.presence" or "border.edge.presence" or "border.edge.thickness" => _model.WriteUnshown(this, path, value),
             "assist.toolTip.value" when _model.ForEvents => _model.WriteUnshown(this, path, value),
             "assist.toolTip.value" => value is string text && _model.Change(this, Form!.ToolTipOverride == text, f => f.ToolTipOverride = text),
             _ => false,

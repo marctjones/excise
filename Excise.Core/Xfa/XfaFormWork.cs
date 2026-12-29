@@ -43,6 +43,7 @@ internal sealed class XfaFormWork
         try
         {
             Presence = _session.Presence;
+            Libraries = _session.Libraries.Copy();
             _copyXfa = CopyPackets();
         }
         finally
@@ -56,6 +57,8 @@ internal sealed class XfaFormWork
     }
 
     private IReadOnlyDictionary<string, string> Presence { get; }
+
+    private XfaLibraries Libraries { get; }
 
     /// <summary>Give the field named <paramref name="fieldName"/> a value, as <see cref="PdfField.SetValue(string?)"/> does.</summary>
     public static XfaFormWork Fill(PdfDocument document, string fieldName, string? value, bool held = false) =>
@@ -92,6 +95,7 @@ internal sealed class XfaFormWork
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(stopScripts, cancellation);
         var worked = _session.ForCopy(_facts, new XfaScriptClock(stop.Token));
         worked.Presence = Presence;
+        worked.Libraries = Libraries;
         _copy.XfaFillSession = worked;
         _change(_copy, worked, cancellation);
         cancellation.ThrowIfCancellationRequested();

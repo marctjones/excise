@@ -1,0 +1,41 @@
+using Excise.XfaJavaScript;
+
+namespace Excise.Core.Xfa;
+
+/// <summary>
+/// The form's own JavaScript functions and variables (#2878): each <c>variables</c> element's <c>script</c>, by where it
+/// is in the form. They last as long as the form is open: a value one script leaves is there for the next one, and
+/// for those a later entry sets off. A saved form starts with fresh ones, as it does in Acrobat.
+/// </summary>
+internal sealed class XfaLibraries
+{
+    private readonly Dictionary<string, (string Source, JsLibrary Library)> _libraries;
+
+    public XfaLibraries() => _libraries = new(StringComparer.Ordinal);
+
+    private XfaLibraries(XfaLibraries other, bool fresh)
+    {
+        _libraries = new(StringComparer.Ordinal);
+        foreach (var (key, (source, library)) in other._libraries)
+            _libraries.Add(key, (source, fresh ? library.Fresh() : library.Copy()));
+        HasOpened = other.HasOpened;
+    }
+
+    /// <summary>The scripts of the form's opening have run with these.</summary>
+    public bool HasOpened { get; set; }
+
+    /// <summary>The same as they are now, for work that may be dropped, or to go back to.</summary>
+    public XfaLibraries Copy() => new(this, fresh: false);
+
+    /// <summary>The same as they were before any script ran. Each layout runs the opening scripts again, and those must not see what came later.</summary>
+    public XfaLibraries Fresh() => new(this, fresh: true);
+
+    public JsLibrary Get(string place, string name, string source)
+    {
+        if (_libraries.TryGetValue(place, out var known) && known.Source == source)
+            return known.Library;
+        var library = JsLibrary.Read(name, source);
+        _libraries[place] = (source, library);
+        return library;
+    }
+}
