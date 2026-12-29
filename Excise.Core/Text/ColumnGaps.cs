@@ -15,7 +15,7 @@ internal static class ColumnGaps
     {
         var tables = new List<(List<Rule> Across, List<Rule> Down)>();
         if (across.Count < 3 || glyphs.Count == 0) return tables;
-        var size = glyphs.Select(g => g.Box.Height).Order().ElementAt(glyphs.Count / 2);
+        var size = Glyph.SizeOf(glyphs);
         foreach (var rules in across.GroupBy(rule => across.First(other => HaveSameEnds(other, rule))))
         {
             var lines = rules.OrderByDescending(rule => rule.At).ToList();

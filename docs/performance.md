@@ -150,6 +150,28 @@ machine and with the same program as "The engine".
 
 The peak memory went from 212 to 215 MB.
 
+### Copying documents with many tables, faster again (3.49.0)
+
+#2921 wins most of the time back that reading tables without tags cost. The drawn lines of a page are read
+without loading its fonts, and a page with too few lines or dots for a table is not looked at further. The
+pasted text is the same: 15,883 selections from 816 PDFs were compared.
+
+First 8 pages with formatting, fastest of 40 passes in one cloud container, the three versions taking turns, in
+milliseconds. The container is a different one from the table above, so compare only within a table.
+
+| Document | 3.44.0 | 3.47.0 | with #2921 |
+|---|---|---|---|
+| Court ruling | 79 | 97 | 84 |
+| European Commission report | 152 | 165 | 135 |
+| Testimony with tables | 140 | 151 | 149 |
+| IRS Publication 509 | 397 | 404 | 403 |
+| Public law | 127 | 134 | 127 |
+| Foss primer | 1222 | 1228 | 1228 |
+| All six | 2117 | 2179 | 2126 |
+
+Single values vary by about a tenth between runs here. In the testimony, finding the tables itself took about 29 ms
+before and takes about 8 ms now.
+
 ### Not measured
 
 macOS and Windows, frames as a screen shows them, Android, and the Altona and IRS files of

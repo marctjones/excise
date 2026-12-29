@@ -51,6 +51,10 @@ internal static partial class CopiedFormatting
         return cells;
     }
 
+    /// <summary>Whether the page's tags say where its tables are, so that nothing is read from lines and dots.</summary>
+    internal static bool HasTaggedTables(PdfPage page) =>
+        page.Letters.Any(letter => letter.MarkedContentId != null) && new TaggedCells(page).Read().Count > 0;
+
     private static GridCell?[]? PlacesInTaggedTables(PdfPage page, string text, Letter?[] owners)
     {
         if (!owners.Any(l => l?.MarkedContentId != null)) return null;
@@ -63,28 +67,22 @@ internal static partial class CopiedFormatting
         return cells;
     }
 
-    /// <summary>For a page without tagged tables: those that <see cref="RuledTables"/> and <see cref="LeaderTables"/> find.</summary>
+    /// <summary>For a page without tagged tables: those that <see cref="DrawnTables"/> finds.</summary>
     private static GridCell?[]? PlacesInDrawnTables(PdfPage page, string text, Letter?[] owners)
     {
         var places = new Dictionary<(double X, double Y), GridCell>();
-        var glyphs = Glyph.Of(page.Letters);
-        foreach (var table in RuledTables.Find(PageRules.On(page), glyphs)) AddTable(table);
-        // Lines tell more than dots.
-        glyphs.RemoveAll(g => places.ContainsKey((g.Letter.StartX, g.Letter.StartY)));
-        foreach (var table in LeaderTables.Find(glyphs)) AddTable(table);
-        return places.Count == 0 ? null
-            : PlaceOf(text, owners, letter => places.GetValueOrDefault((letter.StartX, letter.StartY)));
-
-        void AddTable(List<(Glyph Glyph, TablePlace Place)> table)
+        foreach (var table in DrawnTables.On(page))
         {
             var grid = new TableGrid { IsDrawn = true };
             foreach (var cell in table.GroupBy(letter => letter.Place))
             {
                 var place = new GridCell(grid, cell.Key.Row, cell.Key.Column, cell.Key.RowSpan, cell.Key.ColumnSpan);
                 grid.Cells.Add(place);
-                foreach (var (glyph, _) in cell) places.TryAdd((glyph.Letter.StartX, glyph.Letter.StartY), place);
+                foreach (var (glyph, _) in cell) places.TryAdd(DrawnTables.PlaceOf(glyph.Letter), place);
             }
         }
+        return places.Count == 0 ? null
+            : PlaceOf(text, owners, letter => places.GetValueOrDefault(DrawnTables.PlaceOf(letter)));
     }
 
     private static GridCell?[] PlaceOf(string text, Letter?[] owners, Func<Letter, GridCell?> cellOf)
@@ -184,6 +182,7 @@ internal static partial class CopiedFormatting
         var firstColumn = characters.Keys.Min(c => c.Column);
         var columns = characters.Keys.Max(c => c.Column + c.ColumnSpan) - firstColumn;
 
+        var columnRights = grid.IsDrawn ? ColumnRights(characters, owners) : null;
         var places = rows.Select(_ => new Cell?[columns]).ToList();
         foreach (var cell in grid.Cells)
         {
@@ -192,17 +191,13 @@ internal static partial class CopiedFormatting
             var span = Math.Min(cell.Column + cell.ColumnSpan - firstColumn, columns) - left;
             if (top < 0 || rows[top] >= cell.Row + cell.RowSpan || span < 1) continue;
             var height = rows.Skip(top).TakeWhile(r => r < cell.Row + cell.RowSpan).Count();
-            var runs = characters.TryGetValue(cell, out var own) ? CellRuns(own, text, owners, styles, grid.IsDrawn ? RightOf(cell) : null) : [];
+            var runs = characters.TryGetValue(cell, out var own) ? CellRuns(own, text, owners, styles, columnRights?[cell.Column + cell.ColumnSpan]) : [];
             for (var r = 0; r < height; r++)
                 places[top + r][left] ??= new Cell(left, height, span, Covered: r > 0, r > 0 ? [] : runs);
         }
 
         var (ends, rightToLeft) = Columns(characters, owners, firstColumn, columns);
         return new Table(places.Select(Row).ToList(), ends, rightToLeft, afterGap);
-
-        double RightOf(GridCell cell) => characters
-            .Where(other => other.Key.Column + other.Key.ColumnSpan == cell.Column + cell.ColumnSpan)
-            .Max(other => other.Value.Select(c => (owners[c]?.GlyphRectangle ?? default).Normalize().Right).DefaultIfEmpty().Max());
 
         // Every place is filled, by a cell of its own where the tags leave one out.
         List<Cell> Row(Cell?[] place)
@@ -216,6 +211,20 @@ internal static partial class CopiedFormatting
             }
             return row;
         }
+    }
+
+    /// <summary>How far the text of the cells reaches that end with each column, by the column after it.</summary>
+    private static Dictionary<int, double> ColumnRights(Dictionary<GridCell, List<int>> characters, Letter?[] owners)
+    {
+        var rights = new Dictionary<int, double>();
+        foreach (var (cell, own) in characters)
+        {
+            var right = own.Count == 0 ? 0 : double.MinValue;
+            foreach (var c in own) right = Math.Max(right, (owners[c]?.GlyphRectangle ?? default).Normalize().Right);
+            var end = cell.Column + cell.ColumnSpan;
+            rights[end] = rights.TryGetValue(end, out var other) ? Math.Max(other, right) : right;
+        }
+        return rights;
     }
 
     /// <summary>

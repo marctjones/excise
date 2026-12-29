@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.text">
+  <office:font-face-decls>
+    <style:font-face style:name="Liberation Serif" svg:font-family="'Liberation Serif'" style:font-family-generic="roman"/>
+    <style:font-face style:name="Liberation Sans" svg:font-family="'Liberation Sans'" style:font-family-generic="swiss"/>
+  </office:font-face-decls>
+  <office:styles>
+    <style:default-style style:family="paragraph">
+      <style:paragraph-properties fo:margin-bottom="0.09in"/>
+      <style:text-properties style:font-name="Liberation Serif" fo:font-size="11pt" fo:language="en" fo:country="US"/>
+    </style:default-style>
+    <style:style style:name="Standard" style:family="paragraph" style:class="text"/>
+    <style:style style:name="Heading_20_1" style:display-name="Heading 1" style:family="paragraph" style:parent-style-name="Standard" style:default-outline-level="1">
+      <style:paragraph-properties fo:margin-top="0.16in" fo:margin-bottom="0.08in" fo:keep-with-next="always"/>
+      <style:text-properties style:font-name="Liberation Sans" fo:font-size="15pt" fo:font-weight="bold"/>
+    </style:style>
+    <style:style style:name="Header" style:family="paragraph" style:parent-style-name="Standard"/>
+    <style:style style:name="Footer" style:family="paragraph" style:parent-style-name="Standard"/>
+    <style:style style:name="Footnote" style:family="paragraph" style:parent-style-name="Standard">
+      <style:text-properties fo:font-size="9pt"/>
+    </style:style>
+    <style:style style:name="Footnote_20_anchor" style:display-name="Footnote anchor" style:family="text">
+      <style:text-properties style:text-position="super 58%"/>
+    </style:style>
+    <text:notes-configuration text:note-class="footnote" text:default-style-name="Footnote" text:citation-body-style-name="Footnote_20_anchor" style:num-format="1" text:start-value="0" text:footnotes-position="page" text:start-numbering-at="document"/>
+  </office:styles>
+  <office:automatic-styles>
+    <style:style style:name="B" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>
+    <style:style style:name="I" style:family="text"><style:text-properties fo:font-style="italic"/></style:style>
+    <text:list-style style:name="Clauses">
+      <text:list-level-style-number text:level="1" style:num-format="1" style:num-prefix="" style:num-suffix="."><style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="0.35in" fo:text-indent="-0.3in" fo:margin-left="0.35in"/></style:list-level-properties></text:list-level-style-number>
+      <text:list-level-style-number text:level="2" style:num-format="a" style:num-prefix="" style:num-suffix="."><style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="0.7in" fo:text-indent="-0.3in" fo:margin-left="0.7in"/></style:list-level-properties></text:list-level-style-number>
+      <text:list-level-style-number text:level="3" style:num-format="i" style:num-prefix="" style:num-suffix="."><style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="1.05in" fo:text-indent="-0.3in" fo:margin-left="1.05in"/></style:list-level-properties></text:list-level-style-number>
+    </text:list-style>
+    <text:list-style style:name="Lettered">
+      <text:list-level-style-number text:level="1" style:num-format="a" style:num-prefix="(" style:num-suffix=")"><style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="0.35in" fo:text-indent="-0.3in" fo:margin-left="0.35in"/></style:list-level-properties></text:list-level-style-number>
+    </text:list-style>
+    <style:page-layout style:name="Letter">
+      <style:page-layout-properties fo:page-width="8.5in" fo:page-height="11in" fo:margin-top="1in" fo:margin-bottom="1in" fo:margin-left="1in" fo:margin-right="1in"/>
+      <style:header-style><style:header-footer-properties fo:min-height="0.3in" fo:margin-bottom="0.2in"/></style:header-style>
+      <style:footer-style><style:header-footer-properties fo:min-height="0.3in" fo:margin-top="0.2in"/></style:footer-style>
+    </style:page-layout>
+  </office:automatic-styles>
+  <office:master-styles>
+    <style:master-page style:name="Standard" style:page-layout-name="Letter"><style:header><text:p text:style-name="Header">Harbor Lane Consulting and Northfield Public Library</text:p></style:header><style:footer><text:p text:style-name="Footer">Page <text:page-number text:select-page="current">1</text:page-number> of <text:page-count>2</text:page-count></text:p></style:footer></style:master-page>
+  </office:master-styles>
+  <office:body>
+    <office:text>
+      <text:h text:style-name="Heading_20_1" text:outline-level="1">Services Agreement</text:h>
+      <text:p text:style-name="Standard">This agreement is made on 4 March 2026 between Harbor Lane Consulting LLC (the <text:span text:style-name="B">Consultant</text:span>) and Northfield Public Library (the <text:span text:style-name="B">Client</text:span>). The words in bold keep the same meaning in every clause that follows, whether they are used in the singular or in the plural.</text:p>
+      <text:h text:style-name="Heading_20_1" text:outline-level="1">Services and fees</text:h>
+      <text:list text:style-name="Clauses">
+        <text:list-item><text:p text:style-name="Standard">The Consultant provides these services:</text:p>
+          <text:list>
+            <text:list-item><text:p text:style-name="Standard">a written review of the catalog system and the way staff use it from day to day;</text:p></text:list-item>
+            <text:list-item><text:p text:style-name="Standard">training for the staff of the Client, which covers</text:p>
+              <text:list>
+                <text:list-item><text:p text:style-name="Standard">searching the catalog, and</text:p></text:list-item>
+                <text:list-item><text:p text:style-name="Standard">keeping the records of loans up to date; and</text:p></text:list-item>
+              </text:list>
+            </text:list-item>
+            <text:list-item><text:p text:style-name="Standard">a final report within thirty days after the last training day.</text:p></text:list-item>
+          </text:list>
+        </text:list-item>
+        <text:list-item><text:p text:style-name="Standard">The Client pays a fixed fee of $18,400.00 in two equal parts. The first part is due when this agreement is signed and the second when the Client <text:span text:style-name="I">accepts the final report</text:span> in writing.</text:p></text:list-item>
+        <text:list-item><text:p text:style-name="Standard">Travel costs are paid only if</text:p>
+          <text:list>
+            <text:list-item><text:p text:style-name="Standard">the Client approved them before the journey, and</text:p></text:list-item>
+            <text:list-item><text:p text:style-name="Standard">the Consultant sends the receipts within sixty days.</text:p></text:list-item>
+          </text:list>
+        </text:list-item>
+      </text:list>
+      <text:h text:style-name="Heading_20_1" text:outline-level="1">Confidential information</text:h>
+      <text:p text:style-name="Standard">Each party keeps the other party’s confidential information secret. It may share the information with an employee or an adviser who needs it for this agreement and who has promised to keep it secret. This duty does not cover information that</text:p>
+      <text:list text:style-name="Lettered">
+        <text:list-item><text:p text:style-name="Standard">was public before it was shared, or became public later without a breach of this agreement;</text:p></text:list-item>
+        <text:list-item><text:p text:style-name="Standard">the receiving party already knew; or</text:p></text:list-item>
+        <text:list-item><text:p text:style-name="Standard">a court orders the receiving party to disclose.</text:p></text:list-item>
+      </text:list>
+      <text:h text:style-name="Heading_20_1" text:outline-level="1">Term and end</text:h>
+      <text:p text:style-name="Standard">This agreement starts on the date above and runs for <text:span text:style-name="B">twelve months</text:span>. Either party may end it earlier by giving the other party thirty days’ written notice. If the Client ends the agreement early, it pays for the work done up to the end of the notice period, and the Consultant hands over all drafts, notes and working papers that belong to that work.</text:p>
+      <text:p text:style-name="Standard">A party that breaks an important duty has fourteen days to put it right after the other party describes the problem in writing. If the duty is still broken after that time, the other party may end the agreement at once. The clauses on confidential information, on payment and on disputes stay in force after the agreement ends, for as long as either party still holds papers that it received from the other.</text:p>
+      <text:h text:style-name="Heading_20_1" text:outline-level="1">Disputes</text:h>
+      <text:p text:style-name="Standard">The parties first try to settle a dispute by talking to each other. If that fails within thirty days, they use the mediation rules at <text:a xlink:type="simple" xlink:href="https://example.org/mediation-rules">the mediation service’s website</text:a>. Only after mediation has failed may either party go to court, and only to the courts of the county where the Client has its main office.</text:p>
+      <text:h text:style-name="Heading_20_1" text:outline-level="1">Notices</text:h>
+      <text:p text:style-name="Standard">A notice under this agreement is sent to these addresses:</text:p>
+      <text:p text:style-name="Standard">Harbor Lane Consulting LLC<text:line-break/>210 Harbor Lane, Suite 4<text:line-break/>Portland, Maine 04101</text:p>
+      <text:p text:style-name="Standard">Northfield Public Library<text:line-break/>15 Bridge Street<text:line-break/>Northfield, Vermont 05663</text:p>
+      <text:p text:style-name="Standard">A notice counts as received on the day it is handed over, or three working days after it was posted. Notices by email count only when the other party confirms them. A party that moves tells the other party its new address within ten days, and until then notices to the old address are good.</text:p>
+    </office:text>
+  </office:body>
+</office:document>

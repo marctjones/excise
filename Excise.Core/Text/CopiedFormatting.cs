@@ -153,6 +153,7 @@ internal static partial class CopiedFormatting
         var content = new SelectedLines(part, owners, styles, readLayout).Read(body, keepsRunningLine);
         TakeRunningLinesOutOfText(content, body, isOnlyPage);
         if (readLayout) LiftUntaggedTables(content, text, owners, styles, TextSelectionEngine.EstimateColumnGap(part.Page.Letters));
+        if (readLayout) SeparateSignatureBlocks(content, text, owners);
         var lines = content.OfType<Line>().ToList();
         if (readLayout)
         {
@@ -227,9 +228,14 @@ internal static partial class CopiedFormatting
             HasRaised = letters.Any(IsRaised),
         };
 
-        // Words side by side, as in the signature blocks of two parties. After its first word a line may have a tab.
-        bool HasColumns() => letters.Zip(letters.Skip(1), (a, b) =>
-            b.GlyphRectangle.Normalize().Left - Math.Max(a.GlyphRectangle.Normalize().Right, wordRight)).Any(gap => gap > 2.5 * size);
+        // Words side by side, as in the signature blocks of two parties. After its number a paragraph may have a wide tab (#2797).
+        bool HasColumns()
+        {
+            const int runningText = 20; // letters: less is an entry of a table or a drawing
+            var afterNumber = end - word > runningText && ParagraphNumber().IsMatch(text[start..word]) ? wordRight : double.NegativeInfinity;
+            return letters.Zip(letters.Skip(1), (a, b) => (From: Math.Max(a.GlyphRectangle.Normalize().Right, wordRight), To: b.GlyphRectangle.Normalize().Left))
+                .Any(gap => gap.To - gap.From > 2.5 * size && gap.From > afterNumber);
+        }
 
         bool IsRaised(Letter l) => l.GlyphRectangle.Normalize().Height < 0.9 * size && l.StartY > baseline + 0.1 * size;
     }

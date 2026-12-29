@@ -1,0 +1,58 @@
+# Partial selections of the copying benchmark (#2768). The selection starts with the first letter of
+# "from" and ends with the last letter of "to"; spaces and hyphens in them do not matter. Each must occur once in
+# the source. The right answer is everything between them in the source's own order, so a drag from one
+# column into the next means the rest of the first column and the start of the second. "marker" is the
+# number, letter or bullet of the list item that "from" begins, or "-". The drag starts at it where the
+# page has it as text.
+# source	name	kind	marker	from	to
+agreement	half-paragraph	part of a paragraph	-	keep the same meaning	or in the plural.
+agreement	mid-lines	part of a paragraph	-	notice. If the Client ends	hands over all drafts,
+agreement	nested-list	part of a list	b	training for the staff	after the last training day.
+agreement	list-end	part of a list	2	The Client pays a fixed fee	receipts within sixty days.
+agreement	lettered-clauses	part of a list	a	was public before	party to disclose.
+agreement	across-pages	across a page break	-	A party that breaks an important	received from the other.
+newsletter	one-column	one column	-	Winter work starts	The tasks are
+newsletter	second-column	one column	-	People who would rather	before noon.
+newsletter	column-to-column	from one column to the next	•	clearing the drains	no longer exists.
+budget	table-rows	rows of a table	-	Books and journals	10,450
+budget	cells-in-row	cells within a row	-	2,600	1,900
+budget	over-table	from above a table to below it	-	The board approved	move with the market.
+budget	over-open-table	from above a table to below it	-	These people answer	Ask before 1 March.
+price-list	rows	rows of a table	-	Letter	$0.55
+price-list	over-table	from above a table to below it	-	Prices from	Tax is included.
+office	table-rows	rows of a table	-	Common area	none
+office	half-quote	part of a paragraph	-	agreement, and no waiver	of any other.”
+license	definitions	part of a list	1.1	“Affiliate” means an entity	listed in Schedule B.
+license	nested-clauses	part of a list	a	sell, rent, lease	prior written notice;
+license	half-clause	part of a paragraph	-	If Licensee receives a request	breach of this Agreement.
+license	capitals	part of a list	5.1	NEITHER PARTY IS LIABLE	BEFORE THE CLAIM AROSE.
+license	across-pages	across a page break	4.1	Licensor warrants that	NON-INFRINGEMENT.
+license	fee-rows	rows of a table	-	Annual support, including	$1,800.00
+license	signatures	rows of a table	-	TIDEWATER MAPPING, INC.	9 January 2026
+bridges	recommendations	part of a list	1	fund the replacement	by ordinance.
+bridges	bullets	part of a list	•	scour, which is	built before 1950.
+bridges	half-paragraph	part of a paragraph	-	An overlay costs about	bridge of this age in service.
+bridges	table-rows	rows of a table	-	Miller Creek Road	spring of 2028
+bridges	over-table	from above a table to below it	-	The two replacements would cost	told directly.
+eu-software	recitals	from one column to the next	2	The development of computer programs requires	merits of the program should be applied.
+eu-software	article	part of a list	1	Subject to the provisions of Articles 5 and 6	computer program or of copies thereof.
+eu-software	half-paragraph	part of a paragraph	-	by the rightholder or with his consent	distribution right within the Community of that copy,
+us-fair-use	section	a whole section	-	Limitations on exclusive rights: Fair use	Oct. 24, 1992, 106 Stat. 3145.)
+us-safe-harbor	transitory	part of a list	-	TRANSITORY DIGITAL NETWORK	without modification of its content.
+us-safe-harbor	caching	part of a list	b	SYSTEM CACHING	set forth in paragraph (2) are met.
+us-safe-harbor	section	a whole section	-	Limitations on liability relating to material online	under any other such subsection.
+us-safe-harbor	half-clause	part of a paragraph	-	Whether a service provider qualifies	criteria in that subsection,
+court-order	third-paragraph	part of a paragraph	-	The Unreal Engine 4, the current	and medical training.
+court-order	over-footnote	across a page break	-	Apple is a ubiquitous	marketing campaign against Apple.
+court-order	section	a whole section	-	LEGAL STANDARD	(citations and quotations omitted).
+court-opinion	half-paragraph	part of a paragraph	-	The court otherwise affirmed, holding	Section 3 to attach;
+court-opinion	quotation	a whole section	-	Their theory turns on	1–4–1204 (2023).
+court-opinion	across-pages	across a page break	-	Former President Trump challenges	ineligible to serve as President again.
+court-opinion	section	a whole section	-	Proposed by Congress in 1866	statement of Sen. Trumbull).
+court-scan	over-footnote	across a page break	-	Defendant in error, an administrator	repugnant to the Fourteenth Amendment.”
+court-scan	half-paragraph	part of a paragraph	-	The Supreme Court of Alabama has repeatedly	act or omission.
+court-scan	across-pages	across a page break	-	The legislation now challenged	3 Fed. (2d) 794.
+tax-publication	lists	a whole section	-	What does this publication contain?	online IRS Tax Calendar is also available in Spanish and Chinese.
+tax-publication	column-to-column	from one column to the next	-	What are the advantages	Nonresident aliens.
+tax-publication	half-paragraph	part of a paragraph	-	Tax deposits are figured	covered by the return.
+tax-publication	table	rows of a table	-	IF you’re...	Pub. 510, Excise Taxes.
