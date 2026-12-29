@@ -429,6 +429,24 @@ public class CopiedFormattingTests
     public void AHyphenOfTheWordItself_IsKeptAtALineEnd(string first, string second, string expected) =>
         Copy(Lines((72, 700, first), (72, 686, second))).Text.Should().Contain(expected);
 
+    [Theory]
+    [InlineData(true)] // read in the order it is drawn
+    [InlineData(false)]
+    public void AFirstLetterDrawnOutsideTheTags_IsCopiedWithItsWord(bool turned) // #2928
+    {
+        const string e = "8.004"; // the width of E
+        string Cell(int mcid, int row, int column, string text)
+        {
+            var matrix = turned ? $"0 1 -1 0 {80 + 20 * row} {100 + 150 * column} Tm" : $"1 0 0 1 {80 + 150 * column} {700 - 20 * row} Tm";
+            return $"/TD <</MCID {mcid}>> BDC {matrix} {text} EMC ";
+        }
+        var content = "BT /F1 12 Tf " + Cell(0, 0, 0, "(Item) Tj") + Cell(1, 0, 1, "(Amount) Tj") + Cell(2, 1, 0, $"{e} 0 Td (xpand access) Tj")
+            + $"/Span <</ActualText (E)>> BDC -{e} 0 Td (E) Tj EMC /Span <</ActualText <FEFFFFFDFFFD>>> BDC 90 0 Td (..) Tj EMC " + Cell(3, 1, 1, "(500) Tj") + Cell(4, 2, 0, "(Other) Tj")
+            + Cell(5, 2, 1, "(60) Tj") + Cell(6, 2, 2, "(7) Tj") + "ET";
+
+        Copy(content, Tag).Text.Should().Contain("Expand access\t").And.NotContain("\nE").And.NotContain("\uFFFD");
+    }
+
     private static string Lines(params (int X, int Y, string Text)[] lines) =>
         "BT /F1 12 Tf " + string.Concat(lines.Select(l => $"1 0 0 1 {l.X} {l.Y} Tm ({l.Text}) Tj ")) + "ET";
 

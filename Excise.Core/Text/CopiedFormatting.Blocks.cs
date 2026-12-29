@@ -69,7 +69,7 @@ internal static partial class CopiedFormatting
         private void AddLine(int start, int end, Body body, Func<string, bool>? keepsRunningLine)
         {
             var from = AfterLineNumber(start, end);
-            if (from == end) return;
+            if (from == end || (_cells != null && IsUnreadable(start, end))) return;
             var table = UntaggedTableOf(start, end);
             var line = Measure(_text, _owners, from, end) with
             {
@@ -81,6 +81,9 @@ internal static partial class CopiedFormatting
             else if (keepsRunningLine?.Invoke(_text[line.Start..line.End]) == true) _content.Add(line with { IsRunning = true });
             (_afterGap, _afterTable) = (false, false);
         }
+
+        /// <summary>Dots that lead to the next cell, outside the tags, with signs in their place that stand for no character.</summary>
+        private bool IsUnreadable(int start, int end) => !_text.AsSpan(start, end - start).ContainsAnyExcept("\uFFFD \t\r");
 
         /// <summary>Where the words start behind the number of the line, as bills print it.</summary>
         private int AfterLineNumber(int start, int end)
