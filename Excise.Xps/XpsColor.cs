@@ -69,7 +69,8 @@ internal readonly record struct XpsColor(double R, double G, double B, double Al
         return new XpsColor(Part(from.R, to.R), Part(from.G, to.G), Part(from.B, to.B), from.Alpha + (to.Alpha - from.Alpha) * t);
     }
 
-    private static double ToGamma(double linear)
+    /// <summary>What sRGB stores for an amount of light, both from 0 to 1.</summary>
+    internal static double ToGamma(double linear)
     {
         linear = Math.Clamp(linear, 0, 1);
         return linear <= 0.0031308 ? linear * 12.92 : 1.055 * Math.Pow(linear, 1 / 2.4) - 0.055;

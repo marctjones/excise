@@ -196,7 +196,7 @@ public sealed class XpsDocumentTests
             .Part("/Resources/broken.ttf", new byte[500])
             .Page(Picture("/Resources/a.wdp")).Page(Picture("/Resources/missing.png")).Page(Glyphs("Readable", font: "/Resources/broken.ttf"));
         using var document = file.ToPdf();
-        document.GetPage(1).Text.ReplaceLineEndings(" ").Should().Contain("JPEG XR format");
+        document.GetPage(1).Text.Should().Contain("Excise can't show this picture.");
         document.GetPage(2).Text.Should().Contain("Excise can't show this picture.");
         document.GetPage(3).Text.Trim().Should().Be("Readable");
     }

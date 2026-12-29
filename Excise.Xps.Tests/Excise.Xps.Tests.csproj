@@ -18,4 +18,8 @@
     <ProjectReference Include="..\Excise.TestSupport\Excise.TestSupport.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="JpegXr\*.jxr" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

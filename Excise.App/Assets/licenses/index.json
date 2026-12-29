@@ -475,6 +475,21 @@
       "version": "8.3.1.5"
     },
     {
+      "copyright": "Copyright (c) Microsoft Corp. All rights reserved.",
+      "description": "The decoder for JPEG XR pictures, translated to C# and changed for Excise.",
+      "id": "jxrlib",
+      "licenseName": "BSD 2-Clause License",
+      "spdx": "BSD-2-Clause",
+      "texts": [
+        {
+          "file": "jxrlib-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/4creators/jxrlib",
+      "version": "commit f752187"
+    },
+    {
       "copyright": "Digitized data copyright (c) 2010 Google Corporation. Copyright (c) 2012 Red Hat, Inc.",
       "description": "Draws the standard PDF fonts when neither the document nor the computer has them.",
       "id": "Liberation fonts",
