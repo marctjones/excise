@@ -11,29 +11,38 @@ internal static class PageMarks
     internal static Message Answer(PageProgram program, PageQuestion asked)
     {
         var page = program.Page(asked);
+        var marks = program.File.Marks.On(page.PageNumber - 1)
+            .Select(mark => (mark.Name, mark.Annotation, Boxes: Places(page, mark.Annotation)
+                .Select(place => PageShown.Shown(page, place)).OfType<PageShown.Box>().Take(PageProgram.MaxLinkBoxes).ToList()))
+            .Where(mark => mark.Boxes.Count > 0)
+            .Take(PageProgram.MaxMarks)
+            .ToList();
+        // Only marks in this answer can be named, and a file may list an answer before the mark it is for.
+        var names = new Dictionary<PdfDictionary, string>(ReferenceEqualityComparer.Instance);
+        foreach (var (name, annotation, _) in marks)
+            names[annotation.RawDictionary] = name;
         return PageProgram.Ok(json =>
         {
             json.WriteStartArray("marks");
-            var count = 0;
-            foreach (var (name, annotation) in program.File.Marks.On(page.PageNumber - 1))
+            foreach (var (name, annotation, boxes) in marks)
             {
-                var boxes = Places(page, annotation).Select(place => PageShown.Shown(page, place)).OfType<PageShown.Box>()
-                    .Take(PageProgram.MaxLinkBoxes).ToList();
-                if (boxes.Count == 0)
-                    continue;
-                if (++count > PageProgram.MaxMarks || json.BytesCommitted + json.BytesPending > PageProgram.MaxListBytes)
+                if (json.BytesCommitted + json.BytesPending > PageProgram.MaxListBytes)
                     break;
-                Write(json, name, annotation, boxes);
+                var answered = annotation.RawDictionary.ResolveDictionary(program.Document, "IRT") is { } other
+                    ? names.GetValueOrDefault(other) : null;
+                Write(json, name, annotation, boxes, answered == name ? null : answered);
             }
             json.WriteEndArray();
         });
     }
 
-    private static void Write(Utf8JsonWriter json, string name, PdfAnnotation annotation, List<PageShown.Box> boxes)
+    private static void Write(Utf8JsonWriter json, string name, PdfAnnotation annotation, List<PageShown.Box> boxes, string? answered)
     {
         json.WriteStartObject();
         json.WriteString("mark", name);
         json.WriteString("kind", Marks.KindOf(annotation));
+        if (answered != null)
+            json.WriteString("reply-to", answered);
         PageShown.WriteBoxes(json, boxes);
         if (annotation.Color is var (red, green, blue))
             json.WriteString("color", string.Create(CultureInfo.InvariantCulture, $"#{Part(red):x2}{Part(green):x2}{Part(blue):x2}"));

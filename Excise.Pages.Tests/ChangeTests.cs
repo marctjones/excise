@@ -201,6 +201,39 @@ public class ChangeTests
     }
 
     [Fact]
+    public void AnAnswer_NamesTheMarkItIsFor()
+    {
+        using var program = Conversation.About(WithMarks());
+        string?[] Answered() => [.. program.Marks()["marks"].EnumerateArray()
+            .Select(mark => mark.TryGetProperty("reply-to", out var other) ? other.GetString() : null)];
+
+        Answered().Should().Equal(null, null, "9-0", null, null, null);
+
+        program.Change("""{"do":"remove-mark","mark":"10-0"}""").Error.Should().BeNull(program.Log);
+        Answered().Should().AllBe(null);
+    }
+
+    [Theory]
+    [InlineData("/IRT 9 0 R", null)]
+    [InlineData("/IRT 10 0 R", "10-0")]
+    [InlineData("/IRT 13 0 R", null)]
+    [InlineData("/IRT (some name)", null)]
+    public void AnAnswerToWhatIsNotListed_IsAMarkLikeAnyOther(string entry, string? expected)
+    {
+        var pdf = new RawPdf();
+        pdf.Set(3, RawPdf.Page("/Annots [9 0 R 10 0 R 13 0 R]"));
+        pdf.Set(9, $"<< /Type /Annot /Subtype /Text /Rect [300 700 318 718] {entry} /Contents (An answer) >>");
+        pdf.Set(10, "<< /Type /Annot /Subtype /Text /Rect [300 700 318 718] /Contents (Listed after its answer) >>");
+        pdf.Set(13, "<< /Type /Annot /Subtype /Text /F 2 /Rect [72 300 90 318] /Contents (Hidden) >>");
+        using var program = Conversation.About(pdf.Build());
+
+        var first = program.Marks()["marks"][0];
+
+        first.GetProperty("mark").GetString().Should().Be("9-0");
+        (first.TryGetProperty("reply-to", out var other) ? other.GetString() : null).Should().Be(expected);
+    }
+
+    [Fact]
     public void AMarkThatIsTakenOut_TakesItsAnswersWithIt_AndLeavesNoWordsBehind()
     {
         using var program = Conversation.About(WithMarks());
