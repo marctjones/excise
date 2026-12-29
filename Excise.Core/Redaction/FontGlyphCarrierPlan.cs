@@ -20,7 +20,7 @@ internal sealed class FontGlyphCarrierPlan
     internal required Dictionary<PdfStream, Type1GlyphEditor.Edit> Type1Edits { get; init; }
     internal required Dictionary<PdfStream, List<(PdfStream CidSet, byte[] Data)>> CidSetEdits { get; init; }
     internal required Dictionary<PdfStream, byte[]> CidToGidEdits { get; init; }
-    internal required Dictionary<PdfDictionary, HashSet<string>> CharProcEdits { get; init; }
+    internal required Dictionary<PdfDictionary, (HashSet<string> Names, FontGlyphType3Drawings.Cut Drawings)> CharProcEdits { get; init; }
     internal required Dictionary<PdfDictionary, PdfArray> DifferencesEdits { get; init; }
 
     internal static FontGlyphCarrierPlan? Compute(
@@ -47,7 +47,7 @@ internal sealed class FontGlyphCarrierPlan
         var type1Edits = new Dictionary<PdfStream, Type1GlyphEditor.Edit>(ReferenceEqualityComparer.Instance);
         var cidSetEdits = new Dictionary<PdfStream, List<(PdfStream CidSet, byte[] Data)>>(ReferenceEqualityComparer.Instance);
         var cidToGidEdits = new Dictionary<PdfStream, byte[]>(ReferenceEqualityComparer.Instance);
-        var charProcEdits = new Dictionary<PdfDictionary, HashSet<string>>(ReferenceEqualityComparer.Instance);
+        var charProcEdits = new Dictionary<PdfDictionary, (HashSet<string> Names, FontGlyphType3Drawings.Cut Drawings)>(ReferenceEqualityComparer.Instance);
         var differencesEdits = new Dictionary<PdfDictionary, PdfArray>(ReferenceEqualityComparer.Instance);
 
         FontGlyphProgramPlan.Plan(document, plans, infos, fieldOnly, refused, programEdits, type1Edits, cidSetEdits);

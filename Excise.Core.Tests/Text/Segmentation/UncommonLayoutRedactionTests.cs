@@ -182,7 +182,7 @@ public class UncommonLayoutRedactionTests
     }
 
     [Fact]
-    public void ATypeThreeGlyphThatMeansAndDrawsTheTerm_LosesItsDrawing_AndTheFontIsReported()
+    public void ATypeThreeGlyphThatMeansAndDrawsTheTerm_LeavesNeitherItsDrawingNorItsMeaning()
     {
         var pdf = ContentStreamFixture.Build(
             "BT /F1 12 Tf 50 700 Td (Intro) Tj ET BT /T3 1 Tf 50 600 Td (a) Tj ET",
@@ -200,9 +200,11 @@ public class UncommonLayoutRedactionTests
         report.MatchesLocated.Should().Be(1);
         // MuPDF no longer shows the glyph either way, so only the bytes tell.
         SavedPdfLeakScanner.StreamBodies(saved).Should().NotContain(b => b.Contains("SECRETNAME"));
-        // #1920: the font keeps its map from the code to the term, and the report says so.
-        report.Carriers.Should().Contain(c => !c.Scrubbed && c.Carrier.StartsWith("font") && c.RefusedReason!.Contains("/ToUnicode"));
-        report.IsCleanSuccess.Should().BeFalse();
+        // #2944: the font's map from the code to the term goes with the glyph.
+        SavedPdfLeakScanner.StreamBodies(saved).Should().NotContain(b => b.Contains("005300450043005200450054"))
+            .And.Contain(b => b.Contains("begincodespacerange"), "control: the map is still there");
+        report.Carriers.Should().NotContain(c => c.Carrier.StartsWith("font"));
+        report.IsCleanSuccess.Should().BeTrue();
     }
 
     [Fact]

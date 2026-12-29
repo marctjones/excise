@@ -44,9 +44,10 @@ internal static class FontGlyphCommit
                 plan.CidToGidMap.DecodedData = gidMap;
                 FontGlyphSupport.Register(document, plan.CidToGidMap);
             }
-            if (plan.CharProcs != null && planned.CharProcEdits.Remove(plan.CharProcs, out var procNames))
+            if (plan.CharProcs != null && planned.CharProcEdits.Remove(plan.CharProcs, out var procEdit))
             {
-                foreach (var name in procNames) plan.CharProcs.Remove(name);
+                FontGlyphType3Drawings.Commit(document, procEdit.Drawings);
+                foreach (var name in procEdit.Names) plan.CharProcs.Remove(name);
                 if (plan.CharProcs.IsIndirect) FontGlyphSupport.Register(document, plan.CharProcs);
                 else document.ReplaceIndirectObject((int)plan.Key, plan.Font);
             }

@@ -13,11 +13,13 @@ internal static readonly System.Text.RegularExpressions.Regex DrawsElsewhere =
 
 /// <summary>
 /// #2167: the names in a Type3 font's <paramref name="procs"/> that no code
-/// still drawn selects. Empty when the font lists mostly glyphs never drawn.
+/// still drawn selects, and what goes with them. Empty when the font lists mostly glyphs never drawn.
 /// </summary>
-internal static HashSet<string> RemovedCharProcs(PdfDocument document, PdfDictionary procs, List<FontGlyphInfo> users, out string? refusal)
+internal static HashSet<string> RemovedCharProcs(PdfDocument document, PdfDictionary procs, List<FontGlyphInfo> users,
+    out FontGlyphType3Drawings.Cut? drawings, out string? refusal)
 {
     refusal = null;
+    drawings = null;
     HashSet<string> Names(Func<FontGlyphInfo, IEnumerable<int>> codes) =>
         users.SelectMany(u => codes(u).Select(u.ProcName!)).OfType<string>().Where(procs.ContainsKey).ToHashSet(StringComparer.Ordinal);
 
@@ -26,15 +28,7 @@ internal static HashSet<string> RemovedCharProcs(PdfDocument document, PdfDictio
     if (drop.Count == 0) return drop;
     var drawn = Names(u => u.CodesBefore);
     if (procs.Count - drawn.Count > drawn.Count) return new HashSet<string>();
-    foreach (var name in drop)
-    {
-        if (document.Resolve(procs.GetOptional(name)!) is not PdfStream proc) continue;
-        if (!FontGlyphSupport.Decoded(proc, out var data))
-            refusal = "one of its Type3 glyph procedures could not be decoded";
-        else if (DrawsElsewhere.IsMatch(System.Text.Encoding.Latin1.GetString(data)))
-            refusal = "one of its Type3 glyph procedures draws an XObject or text in another font";
-        if (refusal != null) break;
-    }
+    drawings = FontGlyphType3Drawings.Plan(document, procs, drop, users, out refusal);
     return drop;
 }
 }
