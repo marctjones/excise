@@ -67,6 +67,7 @@
 #   --baseline FILE     compare against a previous run.json
 #   --out DIR           output dir (default logs/gui-perf_<stamp>)
 #   --app PATH          use an existing .app bundle instead of building
+#                       (one built with scripts/build-macos-app.sh --perf-scenarios, or a release up to 3.43.0)
 #   --no-build          reuse the bundle under --out/bundle
 #   --foreground        launch the app directly, as before (it may take keyboard focus). The default launches
 #                       it through LaunchServices with `open -g`, which does not bring it to the foreground, and
@@ -345,7 +346,7 @@ echo "==> load1 at start: $LOAD1"
 if [ "$BUILD" = "1" ]; then
   echo "==> building Release bundle ($([ -n "$BUILD_SHAPE_FLAG" ] && echo NativeAOT || echo ReadyToRun)) from $(git rev-parse --short HEAD)"
   rm -rf "$BUNDLE_DIR"
-  "$ROOT/scripts/build-macos-app.sh" $BUILD_SHAPE_FLAG --version "0.0.0-guiperf" --output "$BUNDLE_DIR" \
+  "$ROOT/scripts/build-macos-app.sh" $BUILD_SHAPE_FLAG --perf-scenarios --version "0.0.0-guiperf" --output "$BUNDLE_DIR" \
     || { echo "build failed" >&2; exit 1; }
 fi
 
@@ -357,6 +358,16 @@ fi
 # Absolute: `open -a` starts the app from "/", and pgrep matches the executable by its full path.
 case "$EXE" in /*) ;; *) EXE="$PWD/$EXE" ;; esac
 APP_DIR="${EXE%/Contents/MacOS/Excise.App}"
+# The app that ships has no scenario runner (#2877): it would open, never quit, and measure nothing.
+# The runner's variable names are UTF-16 text in its DLL, or in the program itself when that is Native AOT.
+python3 - "$EXE" <<'PYEOF' || exit 1
+import pathlib, sys
+exe = pathlib.Path(sys.argv[1])
+if not any(p.exists() and "EXCISE_PERF_SCENARIO_ID".encode("utf-16-le") in p.read_bytes()
+           for p in (exe.with_name("Excise.PerfScenarios.dll"), exe.with_name("Excise.App.Shared.dll"), exe)):
+    sys.exit(f"{exe} was built without the scenario runner; build it with scripts/build-macos-app.sh --perf-scenarios")
+PYEOF
+
 BUILD_SHAPE="$(python3 "$ROOT/bench/bench_build_shape.py" --shape "$APP_DIR" || true)"
 python3 "$ROOT/bench/bench_build_shape.py" "$APP_DIR" || true   # the banner, with a warning when it is not NativeAOT
 GIT_SHA="$(git rev-parse --short HEAD)"

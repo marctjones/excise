@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Excise.App.Automation;
+namespace Excise.PerfScenarios;
 
 /// <summary>
 /// The step-boundary journal and the in-app ↔ outer-harness handshake (#1497).

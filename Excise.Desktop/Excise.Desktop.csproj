@@ -119,6 +119,15 @@
     <ProjectReference Include="..\Excise.App\Excise.App.csproj" />
   </ItemGroup>
 
+  <!-- #2877: a build for measuring, which runs tools/Excise.PerfScenarios when asked through the environment.
+       Every release is built without it. -->
+  <PropertyGroup Condition="'$(PerfScenarios)' == 'true'">
+    <DefineConstants>$(DefineConstants);PERF_SCENARIOS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PerfScenarios)' == 'true'">
+    <ProjectReference Include="..\tools\Excise.PerfScenarios\Excise.PerfScenarios.csproj" />
+  </ItemGroup>
+
   <!-- #2536: every package is built from this project's publish output, so the license texts go in here once, as
        licenses/. scripts/update-licenses.py writes them, and its check keeps them in step with what ships. -->
   <Target Name="AddLicenseNoticesToPublish" AfterTargets="ComputeResolvedFilesToPublishList"

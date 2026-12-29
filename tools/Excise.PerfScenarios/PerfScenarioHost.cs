@@ -15,7 +15,7 @@ using Excise.App.Workspace;
 using Excise.Avalonia.Controls;
 using Microsoft.Extensions.Logging;
 
-namespace Excise.App.Automation;
+namespace Excise.PerfScenarios;
 
 /// <summary>
 /// Entry point for the in-app performance-scenario runner (#1497): reads the

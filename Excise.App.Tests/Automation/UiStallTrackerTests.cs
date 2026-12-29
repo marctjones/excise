@@ -1,6 +1,6 @@
 using System;
 using System.Text.Json;
-using Excise.App.Automation;
+using Excise.PerfScenarios;
 using AwesomeAssertions;
 using Xunit;
 

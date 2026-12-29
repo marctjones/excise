@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Drives the real app through scripted steps for speed and memory measurements (#1497), and the visual
+       trace (#846). Never shipped: Excise.Desktop contains it only with -p:PerfScenarios=true. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks> <!-- MacAppNapOptOut -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Excise.App" /> <!-- Excise.Desktop -->
+    <InternalsVisibleTo Include="Excise.App.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Excise.App\Excise.App.csproj" />
+  </ItemGroup>
+
+</Project>

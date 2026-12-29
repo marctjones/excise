@@ -49,16 +49,9 @@ internal sealed class UnsavedChangesGuard
 
     /// <summary>
     /// An in-process answer to the unsaved-changes prompt, used instead of the
-    /// dialog while it is set. Null (the only value outside the harness) shows
-    /// the dialog.
+    /// dialog while it is set. The app never sets it: only tests and the
+    /// performance scenarios (tools/Excise.PerfScenarios) do.
     /// </summary>
-    /// <remarks>
-    /// Set only by the #1497 performance-scenario runner's quit-review step,
-    /// on every open session for the duration of that step and cleared after
-    /// it, so an unattended run can drive the multi-document quit review
-    /// (#1551) without anyone clicking a dialog. The runner itself runs only
-    /// when <c>EXCISE_PERF_SCENARIO</c> names a scenario file.
-    /// </remarks>
     public Func<UnsavedChangesDecision>? UnsavedChangesAnswer { get; set; }
 
     /// <summary>
@@ -116,7 +109,7 @@ internal sealed class UnsavedChangesGuard
         {
             decision = automatedAnswer();
             _logger.LogInformation(
-                "Unsaved-changes prompt before {Action} answered in process ({Decision}) by the performance-scenario runner",
+                "Unsaved-changes prompt before {Action} answered in process ({Decision})",
                 actionDescription, decision);
         }
         else
