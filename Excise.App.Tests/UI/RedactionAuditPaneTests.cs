@@ -1,5 +1,8 @@
 using System.Reactive.Linq;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Themes.Fluent2;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
@@ -7,10 +10,12 @@ using Excise.App.Models;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
+using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Excise.Core.Redaction;
 using Excise.Core.Redaction.Recovery;
 using Excise.Core.Tests.Redaction.Recovery;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -92,7 +97,8 @@ public sealed class RedactionAuditPaneTests : IDisposable
         var vm = await ReviewAsync();
         Boxes(vm)[0].HasGuess.Should().BeFalse("the text itself came back");
         Boxes(vm)[1].HasText.Should().BeFalse();
-        Boxes(vm)[1].Guess.Should().StartWith("Guess from the width: ").And.EndWith(" characters");
+        Boxes(vm)[1].ResultText.Should().Be("Nothing recovered");
+        Boxes(vm)[1].Guess.Should().StartWith("Guess, these fit: ").And.EndWith("?");
     }
 
     [FixedAvaloniaFact]
@@ -242,11 +248,103 @@ public sealed class RedactionAuditPaneTests : IDisposable
         var pane = window.FindControl<RedactionAuditPaneView>("RedactionAuditPanel")!;
 
         (await UiWait.UntilAsync(() => Shown("“Jane Doe” (covered text)") != null, window)).Should().BeTrue();
-        Shown("Recovered")!.Classes.Should().Contain("error");
+        Shown("Recovered")!.Classes.Should().Contain("success", "read text has the same color on the page");
         Shown("Nothing recovered")!.Classes.Should().Contain("caption").And.NotContain("error");
 
         TextBlock? Shown(string text) => pane.GetVisualDescendants().OfType<TextBlock>()
             .FirstOrDefault(t => t.IsEffectivelyVisible && t.Text == text);
+    }
+
+    // ── On the page ──────────────────────────────────────────────────
+
+    /// <summary>
+    /// A name under a box, and a gap with a box over it that is as wide as "Harper", which stands further down. Made up.
+    /// </summary>
+    private static byte[] ReadAndGuessed()
+    {
+        const double Width = 3.056 * 12;
+        const double Start = 72 + 3.391 * 12;
+        var pdf = new RawPdf();
+        FormattableString content = $"BT /F1 12 Tf 72 740 Td (Jane Doe) Tj ET 0 g 71 737 52 14 re f\nBT /F1 12 Tf 72 700 Td [(Paid to ) {-Width * 1000 / 12:0.###} ( today, as agreed.)] TJ ET\n0 g {Start:0.###} 697 {Width:0.###} 12 re f\n{RawPdf.ShowText("Regards, Harper", 600)}";
+        pdf.SetStream(5, "", FormattableString.Invariant(content));
+        return pdf.Build();
+    }
+
+    [FixedAvaloniaFact]
+    public async Task ReadText_IsShownInItsBox_OnlyWhenAsked()
+    {
+        var vm = await ReviewAsync(ReadAndGuessed());
+        var pane = vm.RedactionAudit;
+        pane.NotesOn(1).Should().BeEmpty("the document looks as it is until the reader asks");
+
+        pane.ShowsReadText = true;
+
+        pane.NotesOn(1).Should().ContainSingle().Which.Should().Match<PageMarkNote>(n =>
+            n.Kind == PageMarkNoteKind.Read && n.Text == "Jane Doe" && n.ToolTip!.Contains("covered text"));
+        await LoadAsync(vm, ReadAndGuessed());
+        pane.ShowsReadText.Should().BeFalse("another document starts without it");
+    }
+
+    [FixedAvaloniaFact]
+    public async Task AGuess_NeverStandsInItsBox_UnlessItIsTriedThere()
+    {
+        var vm = await ReviewAsync(ReadAndGuessed());
+        var pane = vm.RedactionAudit;
+        pane.ShowsReadText = true;
+        pane.MarksGuesses = true;
+
+        var tag = pane.NotesOn(1).Single(n => n.Kind == PageMarkNoteKind.Tag);
+        tag.Text.Should().Contain("fit").And.NotContain("Harper");
+        pane.OpenNote(tag);
+        var guesses = pane.SelectedGuesses!;
+        guesses.Shown.Count.Should().BeLessThanOrEqualTo(RedactionGuessList.ShownFirst);
+        var harper = guesses.Shown.Single(g => g.Word == "Harper");
+        harper.Reasons.Should().Be("Fits the width");
+
+        guesses.Chosen = harper;
+        pane.NotesOn(1).Should().Contain(n => n.Kind == PageMarkNoteKind.Trial && n.Text == "Harper?");
+        pane.NotesOn(1).Should().ContainSingle(n => n.Kind == PageMarkNoteKind.Read, "a guess never becomes read text");
+
+        await guesses.PickCommand.Execute();
+        guesses.Chosen = null;
+        pane.NotesOn(1).Should().Contain(n => n.Kind == PageMarkNoteKind.Tag && n.Text == "Harper?");
+        guesses.Chosen = harper;
+        await guesses.RuleOutCommand.Execute();
+        harper.IsPick.Should().BeFalse();
+        harper.IsRuledOut.Should().BeTrue();
+    }
+
+    [FixedAvaloniaFact]
+    public async Task ATagOnThePage_OpensTheGuesses_AndGoesWithThePane()
+    {
+        var vm = await OpenAsync(ReadAndGuessed());
+        var window = new MainWindow { DataContext = vm, Width = 1300, Height = 900 };
+        window.Styles.Add(new Fluent2Theme());
+        _windows.Show(window);
+        await vm.ReviewRedactionsCommand.Execute();
+        await DoneAsync(vm);
+        vm.RedactionAudit.ShowsReadText = true;
+        vm.RedactionAudit.MarksGuesses = true;
+        var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+        (await UiWait.UntilAsync(() => Layer()?.Notes.Count == 2, window)).Should().BeTrue();
+
+        var layer = Layer()!;
+        var tag = layer.Notes.Single(n => n.Note.Kind == PageMarkNoteKind.Tag);
+        tag.Target.Top.Should().Be(tag.Box.Bottom, "the box itself stays visible");
+        var at = layer.TranslatePoint(tag.Target.Center, window)!.Value;
+        window.MouseMove(at);
+        ToolTip.GetTip(viewer).Should().Be("A guess: words that fit here. Nothing was read from the file.");
+        window.MouseDown(at, MouseButton.Left);
+        window.MouseUp(at, MouseButton.Left);
+
+        vm.RedactionAudit.SelectedGuesses.Should().NotBeNull();
+        var pane = window.FindControl<RedactionAuditPaneView>("RedactionAuditPanel")!;
+        pane.FindControl<Border>("RedactionGuessPanel")!.IsVisible.Should().BeTrue();
+
+        vm.SelectSidebarPane(SidebarPane.Thumbnails);
+        (await UiWait.UntilAsync(() => Layer()!.Notes.Count == 0, window)).Should().BeTrue();
+
+        MarkNoteLayer? Layer() => viewer.GetVisualDescendants().OfType<MarkNoteLayer>().FirstOrDefault();
     }
 
     [Fact]

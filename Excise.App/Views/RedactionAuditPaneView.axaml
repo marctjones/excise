@@ -10,7 +10,7 @@
 
     <!-- #2962: Redactions pane, opened by Tools > Audit > Review Redactions. Its texts are in
          Strings and RedactionAuditWords. What was read is upright, what is only a guess is in italics. -->
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
         <Border Grid.Row="0" Classes="pane-header">
             <DockPanel>
                 <TextBlock Classes="pane-title" Text="{x:Static l:Strings.RedactionAudit_Title}"/>
@@ -60,6 +60,22 @@
             <TextBlock x:Name="RedactionAuditLimit" Classes="caption" TextWrapping="Wrap"
                        Text="{x:Static l:Strings.RedactionAudit_Limit}"
                        IsVisible="{Binding RedactionAudit.HasResult}"/>
+            <CheckBox x:Name="ShowReadTextBox" MinWidth="0" MinHeight="0"
+                      IsVisible="{Binding RedactionAudit.HasReadText}"
+                      IsChecked="{Binding RedactionAudit.ShowsReadText}"
+                      ToolTip.Tip="{x:Static l:Strings.RedactionAudit_ShowReadTextToolTip}"
+                      AutomationProperties.Name="{x:Static l:Strings.RedactionAudit_ShowReadText}">
+                <TextBlock Classes="pane-text" TextWrapping="Wrap"
+                           Text="{x:Static l:Strings.RedactionAudit_ShowReadText}"/>
+            </CheckBox>
+            <CheckBox x:Name="MarkGuessesBox" MinWidth="0" MinHeight="0"
+                      IsVisible="{Binding RedactionAudit.HasGuesses}"
+                      IsChecked="{Binding RedactionAudit.MarksGuesses}"
+                      ToolTip.Tip="{x:Static l:Strings.RedactionAudit_MarkGuessesToolTip}"
+                      AutomationProperties.Name="{x:Static l:Strings.RedactionAudit_MarkGuesses}">
+                <TextBlock Classes="pane-text" TextWrapping="Wrap"
+                           Text="{x:Static l:Strings.RedactionAudit_MarkGuesses}"/>
+            </CheckBox>
             <CheckBox x:Name="OnlyWithFindingsBox" MinWidth="0" MinHeight="0"
                       IsVisible="{Binding RedactionAudit.CanFilter}"
                       IsChecked="{Binding RedactionAudit.OnlyWithFindings}"
@@ -93,7 +109,7 @@
                             <TextBlock DockPanel.Dock="Right" Classes="caption accent-text" Text="{Binding PageText}"/>
                             <TextBlock Classes="pane-text" Text="{Binding Title}" TextWrapping="Wrap"/>
                         </DockPanel>
-                        <TextBlock Classes.error="{Binding IsRecovered}"
+                        <TextBlock Classes.success="{Binding IsRecovered}"
                                    Classes.warning="{Binding IsUnclear}"
                                    Classes.caption="{Binding IsNothing}"
                                    Text="{Binding ResultText}" IsVisible="{Binding HasResult}"/>
@@ -106,7 +122,50 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+        <!-- The words that could have stood in the chosen box. All of them are slanted, as every guess here. -->
+        <Border x:Name="RedactionGuessPanel" Grid.Row="3" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                Padding="8" DataContext="{Binding RedactionAudit.SelectedGuesses}" x:DataType="vm:RedactionGuessList"
+                IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel Spacing="8">
+                <TextBlock x:Name="RedactionGuessSummary" Classes="pane-text" TextWrapping="Wrap" Text="{Binding Summary}"/>
+                <ListBox x:Name="RedactionGuessList" Classes="pane-list" MaxHeight="200"
+                         ItemsSource="{Binding Shown}"
+                         SelectedItem="{Binding Chosen, Mode=TwoWay}"
+                         SelectionMode="Single,Toggle"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         Background="Transparent" BorderThickness="0"
+                         AutomationProperties.Name="{Binding Summary}">
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem" x:DataType="vm:RedactionGuess">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RedactionGuess">
+                            <StackPanel Spacing="2">
+                                <DockPanel HorizontalSpacing="8">
+                                    <TextBlock DockPanel.Dock="Right" Classes="caption accent-text" Text="{Binding State}"/>
+                                    <TextBlock Classes="pane-text" FontStyle="Italic" Text="{Binding WordText}" TextWrapping="Wrap"/>
+                                </DockPanel>
+                                <TextBlock Classes="caption" Text="{Binding Reasons}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Classes="caption" TextWrapping="Wrap" Text="{x:Static l:Strings.RedactionAudit_TryInTheBox}"
+                           IsVisible="{Binding !HasChosen}"/>
+                <WrapPanel ItemSpacing="4" LineSpacing="4">
+                    <Button x:Name="PickGuessButton" Classes="compact" Content="{Binding PickText}"
+                            Command="{Binding PickCommand}" IsVisible="{Binding HasChosen}"/>
+                    <Button x:Name="RuleOutGuessButton" Classes="compact" Content="{Binding RuleOutText}"
+                            Command="{Binding RuleOutCommand}" IsVisible="{Binding HasChosen}"/>
+                    <Button x:Name="MoreGuessesButton" Classes="compact" Content="{Binding MoreText}"
+                            Command="{Binding ShowAllCommand}" IsVisible="{Binding HasMore}"/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
                 Padding="8" IsVisible="{Binding RedactionAudit.HasResult}">
             <StackPanel Spacing="8">
                 <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding RedactionAudit.CanStep}">

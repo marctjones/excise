@@ -5159,8 +5159,14 @@ La division le remplace.</value>
   <data name="RedactionAudit_BoxesTitle" xml:space="preserve">
     <value>Zones noires et marques</value>
   </data>
+  <data name="RedactionAudit_BringBack" xml:space="preserve">
+    <value>Rétablir</value>
+  </data>
+  <data name="RedactionAudit_BrokenText" xml:space="preserve">
+    <value>texte coupé</value>
+  </data>
   <data name="RedactionAudit_CandidatesOnly" xml:space="preserve">
-    <value>Pistes seulement</value>
+    <value>Suppositions seulement</value>
   </data>
   <data name="RedactionAudit_Check" xml:space="preserve">
     <value>Vérifier</value>
@@ -5173,6 +5179,12 @@ La division le remplace.</value>
   </data>
   <data name="RedactionAudit_Checking" xml:space="preserve">
     <value>Vérification des caviardages…</value>
+  </data>
+  <data name="RedactionAudit_ClueFoundIn" xml:space="preserve">
+    <value>dans {0}</value>
+  </data>
+  <data name="RedactionAudit_ClueWidth" xml:space="preserve">
+    <value>correspond à la largeur</value>
   </data>
   <data name="RedactionAudit_Comment" xml:space="preserve">
     <value>commentaire</value>
@@ -5225,6 +5237,9 @@ La division le remplace.</value>
   <data name="RedactionAudit_GapInTheText" xml:space="preserve">
     <value>Vide dans le texte</value>
   </data>
+  <data name="RedactionAudit_Guess" xml:space="preserve">
+    <value>{0} ?</value>
+  </data>
   <data name="RedactionAudit_GuessedLength_One" xml:space="preserve">
     <value>Estimation d'après la largeur : {0} caractère</value>
   </data>
@@ -5236,6 +5251,9 @@ La division le remplace.</value>
   </data>
   <data name="RedactionAudit_GuessedWords" xml:space="preserve">
     <value>Suppositions qui conviennent : {0}</value>
+  </data>
+  <data name="RedactionAudit_GuessToolTip" xml:space="preserve">
+    <value>Une supposition : des mots qui conviennent ici. Rien n'a été lu dans le fichier.</value>
   </data>
   <data name="RedactionAudit_HiddenContent" xml:space="preserve">
     <value>Examiner le contenu masqué</value>
@@ -5261,6 +5279,12 @@ La division le remplace.</value>
   <data name="RedactionAudit_Link" xml:space="preserve">
     <value>lien</value>
   </data>
+  <data name="RedactionAudit_MarkGuesses" xml:space="preserve">
+    <value>Marquer les zones avec des suppositions</value>
+  </data>
+  <data name="RedactionAudit_MarkGuessesToolTip" xml:space="preserve">
+    <value>Indiquer près de chaque zone combien de mots conviendraient. La zone reste telle quelle.</value>
+  </data>
   <data name="RedactionAudit_MenuItem" xml:space="preserve">
     <value>Examiner les _caviardages</value>
   </data>
@@ -5272,6 +5296,9 @@ La division le remplace.</value>
   </data>
   <data name="RedactionAudit_More_Other" xml:space="preserve">
     <value>{0} de plus</value>
+  </data>
+  <data name="RedactionAudit_MyPick" xml:space="preserve">
+    <value>Mon choix</value>
   </data>
   <data name="RedactionAudit_Next" xml:space="preserve">
     <value>Suivant</value>
@@ -5321,6 +5348,12 @@ La division le remplace.</value>
   <data name="RedactionAudit_RedactionMarkNotApplied" xml:space="preserve">
     <value>Marque de caviardage, non appliquée</value>
   </data>
+  <data name="RedactionAudit_RuledOut" xml:space="preserve">
+    <value>Écarté</value>
+  </data>
+  <data name="RedactionAudit_RuleOut" xml:space="preserve">
+    <value>Écarter</value>
+  </data>
   <data name="RedactionAudit_ScanText" xml:space="preserve">
     <value>Texte interrogeable des numérisations</value>
   </data>
@@ -5332,6 +5365,12 @@ La division le remplace.</value>
   </data>
   <data name="RedactionAudit_Script" xml:space="preserve">
     <value>script</value>
+  </data>
+  <data name="RedactionAudit_ShowReadText" xml:space="preserve">
+    <value>Afficher le texte récupéré dans les zones</value>
+  </data>
+  <data name="RedactionAudit_ShowReadTextToolTip" xml:space="preserve">
+    <value>Seulement à l'écran. Le document n'est pas modifié.</value>
   </data>
   <data name="RedactionAudit_SmallPictureOfThePage" xml:space="preserve">
     <value>petite image de la page</value>
@@ -5357,11 +5396,32 @@ La division le remplace.</value>
   <data name="RedactionAudit_Title" xml:space="preserve">
     <value>Caviardages</value>
   </data>
+  <data name="RedactionAudit_TryInTheBox" xml:space="preserve">
+    <value>Choisissez un mot pour l'essayer dans la zone.</value>
+  </data>
+  <data name="RedactionAudit_UndoPick" xml:space="preserve">
+    <value>Annuler le choix</value>
+  </data>
   <data name="RedactionAudit_VisibleTextThatASearchCannot" xml:space="preserve">
     <value>texte visible qu'une recherche ne trouve pas</value>
   </data>
   <data name="RedactionAudit_WidthsOfTheRemovedPieces" xml:space="preserve">
     <value>largeurs des morceaux supprimés</value>
+  </data>
+  <data name="RedactionAudit_WordsFit_One" xml:space="preserve">
+    <value>{0} mot convient</value>
+  </data>
+  <data name="RedactionAudit_WordsFit_Other" xml:space="preserve">
+    <value>{0} mots conviennent</value>
+  </data>
+  <data name="RedactionAudit_WordsFitOf_One" xml:space="preserve">
+    <value>{0} des {1:N0} mots de ce fichier convient. C'est une supposition : rien n'a été lu sous la zone.</value>
+  </data>
+  <data name="RedactionAudit_WordsFitOf_Other" xml:space="preserve">
+    <value>{0} des {1:N0} mots de ce fichier conviennent. Ce sont des suppositions : rien n'a été lu sous la zone.</value>
+  </data>
+  <data name="RedactionAudit_YourPick" xml:space="preserve">
+    <value>Votre choix</value>
   </data>
   <data name="RedactionMode" xml:space="preserve">
     <value>Mode Caviardage</value>

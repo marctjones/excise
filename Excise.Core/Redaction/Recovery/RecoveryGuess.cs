@@ -18,8 +18,9 @@ internal enum GuessClueKind
 }
 
 /// <param name="Detail">The finding's carrier, or the name of the file or list. Empty for the width.</param>
+/// <param name="Finding">For <see cref="GuessClueKind.Finding"/>, the finding.</param>
 /// <param name="Files">For <see cref="GuessClueKind.FoundIn"/>, how many files have the word.</param>
-internal sealed record GuessClue(GuessClueKind Kind, string Detail = "", int Files = 0);
+internal sealed record GuessClue(GuessClueKind Kind, string Detail = "", int Files = 0, RecoveredFinding? Finding = null);
 
 /// <summary>A word that could have stood under a mark. It was not read from the file, however much speaks for it.</summary>
 internal sealed record RecoveryGuess(string Word, IReadOnlyList<GuessClue> Clues)
@@ -52,7 +53,7 @@ internal sealed record MarkGuesses(IReadOnlyList<RecoveryGuess> Guesses, int Fit
             if (isWidth && finding.Candidates.Count > 0)
                 fitting = Math.Max(fitting, (int)Math.Round(Math.Pow(2, finding.ResidualBits)));
             foreach (var word in finding.Candidates)
-                Add(word, isWidth ? new GuessClue(GuessClueKind.Width) : new GuessClue(GuessClueKind.Finding, finding.Carrier));
+                Add(word, isWidth ? new GuessClue(GuessClueKind.Width) : new GuessClue(GuessClueKind.Finding, finding.Carrier, Finding: finding));
         }
         foreach (var candidate in summary.Fit?.Candidates ?? [])
         {

@@ -5159,8 +5159,14 @@ La divisione lo sostituisce.</value>
   <data name="RedactionAudit_BoxesTitle" xml:space="preserve">
     <value>Riquadri e contrassegni</value>
   </data>
+  <data name="RedactionAudit_BringBack" xml:space="preserve">
+    <value>Ripristina</value>
+  </data>
+  <data name="RedactionAudit_BrokenText" xml:space="preserve">
+    <value>testo tagliato</value>
+  </data>
   <data name="RedactionAudit_CandidatesOnly" xml:space="preserve">
-    <value>Solo indizi</value>
+    <value>Solo ipotesi</value>
   </data>
   <data name="RedactionAudit_Check" xml:space="preserve">
     <value>Controlla</value>
@@ -5173,6 +5179,12 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="RedactionAudit_Checking" xml:space="preserve">
     <value>Controllo degli oscuramenti…</value>
+  </data>
+  <data name="RedactionAudit_ClueFoundIn" xml:space="preserve">
+    <value>in {0}</value>
+  </data>
+  <data name="RedactionAudit_ClueWidth" xml:space="preserve">
+    <value>corrisponde alla larghezza</value>
   </data>
   <data name="RedactionAudit_Comment" xml:space="preserve">
     <value>commento</value>
@@ -5225,6 +5237,9 @@ La divisione lo sostituisce.</value>
   <data name="RedactionAudit_GapInTheText" xml:space="preserve">
     <value>Spazio vuoto nel testo</value>
   </data>
+  <data name="RedactionAudit_Guess" xml:space="preserve">
+    <value>{0}?</value>
+  </data>
   <data name="RedactionAudit_GuessedLength_One" xml:space="preserve">
     <value>Stima dalla larghezza: {0} carattere</value>
   </data>
@@ -5236,6 +5251,9 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="RedactionAudit_GuessedWords" xml:space="preserve">
     <value>Ipotesi compatibili: {0}</value>
+  </data>
+  <data name="RedactionAudit_GuessToolTip" xml:space="preserve">
+    <value>Un'ipotesi: parole compatibili con questo spazio. Dal file non è stato letto nulla.</value>
   </data>
   <data name="RedactionAudit_HiddenContent" xml:space="preserve">
     <value>Esamina contenuto nascosto</value>
@@ -5261,6 +5279,12 @@ La divisione lo sostituisce.</value>
   <data name="RedactionAudit_Link" xml:space="preserve">
     <value>link</value>
   </data>
+  <data name="RedactionAudit_MarkGuesses" xml:space="preserve">
+    <value>Segna i riquadri con ipotesi</value>
+  </data>
+  <data name="RedactionAudit_MarkGuessesToolTip" xml:space="preserve">
+    <value>Mostra accanto a ogni riquadro quante parole sono compatibili. Il riquadro resta com'è.</value>
+  </data>
   <data name="RedactionAudit_MenuItem" xml:space="preserve">
     <value>Esamina _oscuramenti</value>
   </data>
@@ -5272,6 +5296,9 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="RedactionAudit_More_Other" xml:space="preserve">
     <value>{0} altri</value>
+  </data>
+  <data name="RedactionAudit_MyPick" xml:space="preserve">
+    <value>La mia scelta</value>
   </data>
   <data name="RedactionAudit_Next" xml:space="preserve">
     <value>Avanti</value>
@@ -5321,6 +5348,12 @@ La divisione lo sostituisce.</value>
   <data name="RedactionAudit_RedactionMarkNotApplied" xml:space="preserve">
     <value>Contrassegno di oscuramento, non applicato</value>
   </data>
+  <data name="RedactionAudit_RuledOut" xml:space="preserve">
+    <value>Esclusa</value>
+  </data>
+  <data name="RedactionAudit_RuleOut" xml:space="preserve">
+    <value>Escludi</value>
+  </data>
   <data name="RedactionAudit_ScanText" xml:space="preserve">
     <value>Testo ricercabile delle scansioni</value>
   </data>
@@ -5332,6 +5365,12 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="RedactionAudit_Script" xml:space="preserve">
     <value>script</value>
+  </data>
+  <data name="RedactionAudit_ShowReadText" xml:space="preserve">
+    <value>Mostra il testo recuperato nei riquadri</value>
+  </data>
+  <data name="RedactionAudit_ShowReadTextToolTip" xml:space="preserve">
+    <value>Solo sullo schermo. Il documento non viene modificato.</value>
   </data>
   <data name="RedactionAudit_SmallPictureOfThePage" xml:space="preserve">
     <value>piccola immagine della pagina</value>
@@ -5357,11 +5396,32 @@ La divisione lo sostituisce.</value>
   <data name="RedactionAudit_Title" xml:space="preserve">
     <value>Oscuramenti</value>
   </data>
+  <data name="RedactionAudit_TryInTheBox" xml:space="preserve">
+    <value>Scegli una parola per provarla nel riquadro.</value>
+  </data>
+  <data name="RedactionAudit_UndoPick" xml:space="preserve">
+    <value>Annulla scelta</value>
+  </data>
   <data name="RedactionAudit_VisibleTextThatASearchCannot" xml:space="preserve">
     <value>testo visibile che una ricerca non trova</value>
   </data>
   <data name="RedactionAudit_WidthsOfTheRemovedPieces" xml:space="preserve">
     <value>larghezze dei pezzi rimossi</value>
+  </data>
+  <data name="RedactionAudit_WordsFit_One" xml:space="preserve">
+    <value>{0} parola compatibile</value>
+  </data>
+  <data name="RedactionAudit_WordsFit_Other" xml:space="preserve">
+    <value>{0} parole compatibili</value>
+  </data>
+  <data name="RedactionAudit_WordsFitOf_One" xml:space="preserve">
+    <value>{0} delle {1:N0} parole di questo file è compatibile. È un'ipotesi: sotto il riquadro non è stato letto nulla.</value>
+  </data>
+  <data name="RedactionAudit_WordsFitOf_Other" xml:space="preserve">
+    <value>{0} delle {1:N0} parole di questo file sono compatibili. Sono ipotesi: sotto il riquadro non è stato letto nulla.</value>
+  </data>
+  <data name="RedactionAudit_YourPick" xml:space="preserve">
+    <value>La tua scelta</value>
   </data>
   <data name="RedactionMode" xml:space="preserve">
     <value>Modalità Oscuramento</value>

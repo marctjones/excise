@@ -5159,8 +5159,14 @@ Splitting replaces it.</value>
   <data name="RedactionAudit_BoxesTitle" xml:space="preserve">
     <value>Boxes and marks</value>
   </data>
+  <data name="RedactionAudit_BringBack" xml:space="preserve">
+    <value>Bring Back</value>
+  </data>
+  <data name="RedactionAudit_BrokenText" xml:space="preserve">
+    <value>text that was cut</value>
+  </data>
   <data name="RedactionAudit_CandidatesOnly" xml:space="preserve">
-    <value>Candidates only</value>
+    <value>Guesses only</value>
   </data>
   <data name="RedactionAudit_Check" xml:space="preserve">
     <value>Check</value>
@@ -5173,6 +5179,12 @@ Splitting replaces it.</value>
   </data>
   <data name="RedactionAudit_Checking" xml:space="preserve">
     <value>Checking the redactions…</value>
+  </data>
+  <data name="RedactionAudit_ClueFoundIn" xml:space="preserve">
+    <value>in {0}</value>
+  </data>
+  <data name="RedactionAudit_ClueWidth" xml:space="preserve">
+    <value>fits the width</value>
   </data>
   <data name="RedactionAudit_Comment" xml:space="preserve">
     <value>comment</value>
@@ -5225,6 +5237,9 @@ Splitting replaces it.</value>
   <data name="RedactionAudit_GapInTheText" xml:space="preserve">
     <value>Gap in the text</value>
   </data>
+  <data name="RedactionAudit_Guess" xml:space="preserve">
+    <value>{0}?</value>
+  </data>
   <data name="RedactionAudit_GuessedLength_One" xml:space="preserve">
     <value>Guess from the width: {0} character</value>
   </data>
@@ -5236,6 +5251,9 @@ Splitting replaces it.</value>
   </data>
   <data name="RedactionAudit_GuessedWords" xml:space="preserve">
     <value>Guess, these fit: {0}</value>
+  </data>
+  <data name="RedactionAudit_GuessToolTip" xml:space="preserve">
+    <value>A guess: words that fit here. Nothing was read from the file.</value>
   </data>
   <data name="RedactionAudit_HiddenContent" xml:space="preserve">
     <value>Review Hidden Content</value>
@@ -5261,6 +5279,12 @@ Splitting replaces it.</value>
   <data name="RedactionAudit_Link" xml:space="preserve">
     <value>link</value>
   </data>
+  <data name="RedactionAudit_MarkGuesses" xml:space="preserve">
+    <value>Mark boxes that have guesses</value>
+  </data>
+  <data name="RedactionAudit_MarkGuessesToolTip" xml:space="preserve">
+    <value>Show at each box how many words would fit. The box itself stays as it is.</value>
+  </data>
   <data name="RedactionAudit_MenuItem" xml:space="preserve">
     <value>Review _Redactions</value>
   </data>
@@ -5272,6 +5296,9 @@ Splitting replaces it.</value>
   </data>
   <data name="RedactionAudit_More_Other" xml:space="preserve">
     <value>{0} more</value>
+  </data>
+  <data name="RedactionAudit_MyPick" xml:space="preserve">
+    <value>My Pick</value>
   </data>
   <data name="RedactionAudit_Next" xml:space="preserve">
     <value>Next</value>
@@ -5321,6 +5348,12 @@ Splitting replaces it.</value>
   <data name="RedactionAudit_RedactionMarkNotApplied" xml:space="preserve">
     <value>Redaction mark, not applied</value>
   </data>
+  <data name="RedactionAudit_RuledOut" xml:space="preserve">
+    <value>Ruled out</value>
+  </data>
+  <data name="RedactionAudit_RuleOut" xml:space="preserve">
+    <value>Rule Out</value>
+  </data>
   <data name="RedactionAudit_ScanText" xml:space="preserve">
     <value>Searchable text of scans</value>
   </data>
@@ -5332,6 +5365,12 @@ Splitting replaces it.</value>
   </data>
   <data name="RedactionAudit_Script" xml:space="preserve">
     <value>script</value>
+  </data>
+  <data name="RedactionAudit_ShowReadText" xml:space="preserve">
+    <value>Show recovered text in its boxes</value>
+  </data>
+  <data name="RedactionAudit_ShowReadTextToolTip" xml:space="preserve">
+    <value>Only on the screen. The document is not changed.</value>
   </data>
   <data name="RedactionAudit_SmallPictureOfThePage" xml:space="preserve">
     <value>small picture of the page</value>
@@ -5357,11 +5396,32 @@ Splitting replaces it.</value>
   <data name="RedactionAudit_Title" xml:space="preserve">
     <value>Redactions</value>
   </data>
+  <data name="RedactionAudit_TryInTheBox" xml:space="preserve">
+    <value>Choose a word to try it in the box.</value>
+  </data>
+  <data name="RedactionAudit_UndoPick" xml:space="preserve">
+    <value>Undo Pick</value>
+  </data>
   <data name="RedactionAudit_VisibleTextThatASearchCannot" xml:space="preserve">
     <value>visible text that a search cannot find</value>
   </data>
   <data name="RedactionAudit_WidthsOfTheRemovedPieces" xml:space="preserve">
     <value>widths of the removed pieces</value>
+  </data>
+  <data name="RedactionAudit_WordsFit_One" xml:space="preserve">
+    <value>{0} word fits</value>
+  </data>
+  <data name="RedactionAudit_WordsFit_Other" xml:space="preserve">
+    <value>{0} words fit</value>
+  </data>
+  <data name="RedactionAudit_WordsFitOf_One" xml:space="preserve">
+    <value>{0} of the {1:N0} words in this file fits. It is a guess: nothing was read under the box.</value>
+  </data>
+  <data name="RedactionAudit_WordsFitOf_Other" xml:space="preserve">
+    <value>{0} of the {1:N0} words in this file fit. They are guesses: nothing was read under the box.</value>
+  </data>
+  <data name="RedactionAudit_YourPick" xml:space="preserve">
+    <value>Your pick</value>
   </data>
   <data name="RedactionMode" xml:space="preserve">
     <value>Redaction Mode</value>

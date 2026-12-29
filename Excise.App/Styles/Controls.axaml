@@ -171,6 +171,13 @@
         <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}"/>
     </Style>
 
+    <!-- Text that was read from the file, in the color of its frame on the page. -->
+    <Style Selector="TextBlock.success">
+        <Setter Property="FontSize" Value="{DynamicResource HelpFontSize}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}"/>
+    </Style>
+
     <Style Selector="TextBlock.error">
         <Setter Property="FontSize" Value="{DynamicResource HelpFontSize}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>

@@ -5159,8 +5159,14 @@ Al dividir se reemplaza.</value>
   <data name="RedactionAudit_BoxesTitle" xml:space="preserve">
     <value>Recuadros y marcas</value>
   </data>
+  <data name="RedactionAudit_BringBack" xml:space="preserve">
+    <value>Recuperar</value>
+  </data>
+  <data name="RedactionAudit_BrokenText" xml:space="preserve">
+    <value>texto cortado</value>
+  </data>
   <data name="RedactionAudit_CandidatesOnly" xml:space="preserve">
-    <value>Solo indicios</value>
+    <value>Solo suposiciones</value>
   </data>
   <data name="RedactionAudit_Check" xml:space="preserve">
     <value>Comprobar</value>
@@ -5173,6 +5179,12 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="RedactionAudit_Checking" xml:space="preserve">
     <value>Comprobando las censuras…</value>
+  </data>
+  <data name="RedactionAudit_ClueFoundIn" xml:space="preserve">
+    <value>en {0}</value>
+  </data>
+  <data name="RedactionAudit_ClueWidth" xml:space="preserve">
+    <value>encaja en el ancho</value>
   </data>
   <data name="RedactionAudit_Comment" xml:space="preserve">
     <value>comentario</value>
@@ -5225,6 +5237,9 @@ Al dividir se reemplaza.</value>
   <data name="RedactionAudit_GapInTheText" xml:space="preserve">
     <value>Hueco en el texto</value>
   </data>
+  <data name="RedactionAudit_Guess" xml:space="preserve">
+    <value>¿{0}?</value>
+  </data>
   <data name="RedactionAudit_GuessedLength_One" xml:space="preserve">
     <value>Estimación por el ancho: {0} carácter</value>
   </data>
@@ -5236,6 +5251,9 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="RedactionAudit_GuessedWords" xml:space="preserve">
     <value>Suposición, estos encajan: {0}</value>
+  </data>
+  <data name="RedactionAudit_GuessToolTip" xml:space="preserve">
+    <value>Una suposición: palabras que encajan aquí. No se leyó nada del archivo.</value>
   </data>
   <data name="RedactionAudit_HiddenContent" xml:space="preserve">
     <value>Revisar contenido oculto</value>
@@ -5261,6 +5279,12 @@ Al dividir se reemplaza.</value>
   <data name="RedactionAudit_Link" xml:space="preserve">
     <value>enlace</value>
   </data>
+  <data name="RedactionAudit_MarkGuesses" xml:space="preserve">
+    <value>Marcar los recuadros con suposiciones</value>
+  </data>
+  <data name="RedactionAudit_MarkGuessesToolTip" xml:space="preserve">
+    <value>Mostrar junto a cada recuadro cuántas palabras encajarían. El recuadro queda como está.</value>
+  </data>
   <data name="RedactionAudit_MenuItem" xml:space="preserve">
     <value>Revisar _censuras</value>
   </data>
@@ -5272,6 +5296,9 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="RedactionAudit_More_Other" xml:space="preserve">
     <value>{0} más</value>
+  </data>
+  <data name="RedactionAudit_MyPick" xml:space="preserve">
+    <value>Mi elección</value>
   </data>
   <data name="RedactionAudit_Next" xml:space="preserve">
     <value>Siguiente</value>
@@ -5321,6 +5348,12 @@ Al dividir se reemplaza.</value>
   <data name="RedactionAudit_RedactionMarkNotApplied" xml:space="preserve">
     <value>Marca de censura, sin aplicar</value>
   </data>
+  <data name="RedactionAudit_RuledOut" xml:space="preserve">
+    <value>Descartada</value>
+  </data>
+  <data name="RedactionAudit_RuleOut" xml:space="preserve">
+    <value>Descartar</value>
+  </data>
   <data name="RedactionAudit_ScanText" xml:space="preserve">
     <value>Texto de documentos escaneados que se puede buscar</value>
   </data>
@@ -5332,6 +5365,12 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="RedactionAudit_Script" xml:space="preserve">
     <value>script</value>
+  </data>
+  <data name="RedactionAudit_ShowReadText" xml:space="preserve">
+    <value>Mostrar el texto recuperado en sus recuadros</value>
+  </data>
+  <data name="RedactionAudit_ShowReadTextToolTip" xml:space="preserve">
+    <value>Solo en la pantalla. El documento no cambia.</value>
   </data>
   <data name="RedactionAudit_SmallPictureOfThePage" xml:space="preserve">
     <value>imagen pequeña de la página</value>
@@ -5357,11 +5396,32 @@ Al dividir se reemplaza.</value>
   <data name="RedactionAudit_Title" xml:space="preserve">
     <value>Censuras</value>
   </data>
+  <data name="RedactionAudit_TryInTheBox" xml:space="preserve">
+    <value>Elija una palabra para probarla en el recuadro.</value>
+  </data>
+  <data name="RedactionAudit_UndoPick" xml:space="preserve">
+    <value>Quitar elección</value>
+  </data>
   <data name="RedactionAudit_VisibleTextThatASearchCannot" xml:space="preserve">
     <value>texto visible que una búsqueda no encuentra</value>
   </data>
   <data name="RedactionAudit_WidthsOfTheRemovedPieces" xml:space="preserve">
     <value>anchos de los fragmentos eliminados</value>
+  </data>
+  <data name="RedactionAudit_WordsFit_One" xml:space="preserve">
+    <value>{0} palabra encaja</value>
+  </data>
+  <data name="RedactionAudit_WordsFit_Other" xml:space="preserve">
+    <value>{0} palabras encajan</value>
+  </data>
+  <data name="RedactionAudit_WordsFitOf_One" xml:space="preserve">
+    <value>{0} de las {1:N0} palabras de este archivo encaja. Es una suposición: no se leyó nada bajo el recuadro.</value>
+  </data>
+  <data name="RedactionAudit_WordsFitOf_Other" xml:space="preserve">
+    <value>{0} de las {1:N0} palabras de este archivo encajan. Son suposiciones: no se leyó nada bajo el recuadro.</value>
+  </data>
+  <data name="RedactionAudit_YourPick" xml:space="preserve">
+    <value>Su elección</value>
   </data>
   <data name="RedactionMode" xml:space="preserve">
     <value>Modo Censura</value>

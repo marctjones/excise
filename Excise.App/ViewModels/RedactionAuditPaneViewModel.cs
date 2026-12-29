@@ -10,6 +10,7 @@ using Excise.App.Localization;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
+using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Excise.Core.Redaction.Recovery;
 using Microsoft.Extensions.Logging;
@@ -59,6 +60,8 @@ internal sealed class RedactionAuditPaneViewModel : ViewModelBase
             Work.Abandon();
             Show(null);
             OnlyWithFindings = false;
+            ShowsReadText = false;
+            MarksGuesses = false;
         };
 
         // Not awaited by the command: it would be disabled until the check ends.
@@ -227,19 +230,25 @@ internal sealed class RedactionAuditPaneViewModel : ViewModelBase
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the scanner reports them as not checked */ }
         var report = RecoveryScanner.ScanInto(
             document, new RecoveryReportBuilder(), cancellationToken, dictionary: null, file,
-            new RecoveryScanOptions { Progress = progress }).Build();
+            new RecoveryScanOptions { Progress = progress, UseOwnWords = true }).Build();
         return (RedactionAuditRow.From(report), RedactionAuditWords.Incomplete(report.ChannelsSkipped.Keys));
     }
 
     private void Show(IReadOnlyList<RedactionAuditRow>? rows, string? notes = null)
     {
+        foreach (var row in _all)
+            if (row.Guesses is { } old) old.Updated -= OnGuessesChanged;
         _all = rows ?? [];
+        foreach (var row in _all)
+            if (row.Guesses is { } guesses) guesses.Updated += OnGuessesChanged;
         Notes = notes;
         HasResult = rows != null;
         ShowRows();
         this.RaisePropertyChanged(nameof(HasNoBoxes));
         this.RaisePropertyChanged(nameof(CountText));
         this.RaisePropertyChanged(nameof(CanFilter));
+        this.RaisePropertyChanged(nameof(HasReadText));
+        this.RaisePropertyChanged(nameof(HasGuesses));
         this.RaisePropertyChanged(nameof(WasStopped));
         IsOutOfDate = false;
         // An edit while the check was running is not in the list.
@@ -252,10 +261,12 @@ internal sealed class RedactionAuditPaneViewModel : ViewModelBase
         if (!OnlyWithFindings)
         {
             Rows = _all;
+            ShowNotes();
             return;
         }
         var boxes = _all.Where(r => r is { HasResult: true, IsNothing: false }).Select(r => r.Under(null));
         Rows = [.. RedactionAuditRow.Group(Strings.RedactionAudit_BoxesTitle, boxes), .. _all.Where(r => !r.HasResult)];
+        ShowNotes();
     }
 
     /// <summary>The document or its undo steps changed.</summary>
@@ -337,5 +348,86 @@ internal sealed class RedactionAuditPaneViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(Selected));
         this.RaisePropertyChanged(nameof(SelectedArea));
         this.RaisePropertyChanged(nameof(PositionText));
+        this.RaisePropertyChanged(nameof(SelectedGuesses));
+        ShowNotes();
+    }
+
+    // ── On the page ──────────────────────────────────────────────────
+
+    private bool _showsReadText;
+    private bool _marksGuesses;
+    private ILookup<int, PageMarkNote> _notesOnPages = Enumerable.Empty<PageMarkNote>().ToLookup(n => n.Area.PageNumber);
+
+    /// <summary>Some text was read, so there is something to show in the boxes.</summary>
+    public bool HasReadText => _all.Any(r => r.ReadText != null);
+
+    /// <summary>Some boxes have words that fit.</summary>
+    public bool HasGuesses => _all.Any(r => r.Guesses != null);
+
+    /// <summary>Show the text that was read in its boxes on the page. The document stays as it is.</summary>
+    public bool ShowsReadText
+    {
+        get => _showsReadText;
+        set
+        {
+            if (value == _showsReadText)
+                return;
+            this.RaiseAndSetIfChanged(ref _showsReadText, value);
+            ShowNotes();
+        }
+    }
+
+    /// <summary>Show at every box how many words fit. The chosen box always says so.</summary>
+    public bool MarksGuesses
+    {
+        get => _marksGuesses;
+        set
+        {
+            if (value == _marksGuesses)
+                return;
+            this.RaiseAndSetIfChanged(ref _marksGuesses, value);
+            ShowNotes();
+        }
+    }
+
+    /// <summary>The guesses for the chosen box; null when it has none.</summary>
+    public RedactionGuessList? SelectedGuesses => _selected?.Guesses;
+
+    /// <summary>What <see cref="NotesOn"/> gives is another.</summary>
+    public event EventHandler? NotesChanged;
+
+    /// <summary>What to show at the boxes of a page, 1-based.</summary>
+    public IReadOnlyList<PageMarkNote> NotesOn(int pageNumber) => [.. _notesOnPages[pageNumber]];
+
+    /// <summary>The tag of a box was pressed: choose the box, which opens its guesses.</summary>
+    public void OpenNote(PageMarkNote note)
+    {
+        if (note.Key is RedactionAuditRow row && Rows.Contains(row))
+            SetSelected(row);
+    }
+
+    private void OnGuessesChanged(object? sender, EventArgs e) => ShowNotes();
+
+    private void ShowNotes()
+    {
+        _notesOnPages = Rows.Select(NoteFor).OfType<PageMarkNote>().ToLookup(n => n.Area.PageNumber);
+        NotesChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Read text goes into the box. A guess doesn't, unless the reader tries one out there.</summary>
+    private PageMarkNote? NoteFor(RedactionAuditRow row)
+    {
+        if (row is not { HasResult: true, Area: { } area })
+            return null;
+        if (row.ReadText is { } text)
+            return ShowsReadText ? new PageMarkNote(area, PageMarkNoteKind.Read, text, row.Text, row) : null;
+        if (row.Guesses is not { } guesses)
+            return null;
+        var isSelected = ReferenceEquals(row, _selected);
+        if (isSelected && guesses.Chosen is { } tried)
+            return new PageMarkNote(area, PageMarkNoteKind.Trial, tried.WordText, Strings.RedactionAudit_GuessToolTip, row);
+        return MarksGuesses || isSelected || guesses.Pick != null
+            ? new PageMarkNote(area, PageMarkNoteKind.Tag, guesses.Pick?.WordText ?? guesses.TagText, Strings.RedactionAudit_GuessToolTip, row)
+            : null;
     }
 }

@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Excise.Core.Document;
 
@@ -46,7 +47,7 @@ internal sealed class ViewerPointerInteraction
         if (e.GetCurrentPoint(_viewer).Properties.IsMiddleButtonPressed)
             return;
 
-        if (TryHandleRightPress(e) || TryHandleLinkPress(e) || Notes.TryPress(e))
+        if (TryHandleRightPress(e) || TryPressMarkNote(e) || TryHandleLinkPress(e) || Notes.TryPress(e))
             return;
 
         if (Selection.TryBeginDrag(e))
@@ -105,6 +106,22 @@ internal sealed class ViewerPointerInteraction
         return true;
     }
 
+    /// <summary>The host's note under the pointer; none while a tool is in use, which draws over them.</summary>
+    internal PageMarkNote? MarkNoteAt(PointerEventArgs e) =>
+        _viewer.InteractionMode is InteractionMode.None or InteractionMode.TextSelection
+        && _viewer.ContinuousPart.TryMapPointToPage(e, out var page, out var point)
+            ? _viewer.ContinuousPart.MarkNotes.At(page, new Point(point.X, point.Y))
+            : null;
+
+    private bool TryPressMarkNote(PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(_viewer).Properties.IsLeftButtonPressed || MarkNoteAt(e) is not { Kind: PageMarkNoteKind.Tag } note)
+            return false;
+        _viewer.RaiseMarkNotePressed(note);
+        e.Handled = true;
+        return true;
+    }
+
     private void PressWithNoTool(PointerPressedEventArgs e)
     {
         // #2320: with no tool active, a left press on text selects it, as in
@@ -126,6 +143,7 @@ internal sealed class ViewerPointerInteraction
         Links.UpdateLinkHoverState(null);
         Annotations.UpdateAnnotationHoverState(null);
         Hover.UpdateHoverCursor(null, null);
+        ShowToolTip(null);
         if (!_viewer.LockBadge.IsPointerOver)
             _viewer.HideLockBadge();
     }
@@ -191,6 +209,10 @@ internal sealed class ViewerPointerInteraction
                 overSelection: Selection.CanStartSelectionDrag && Selection.IsPointerOverSelection(e));
             if (hoveredLink == null && hoveredAnnotation?.Subtype != PdfAnnotationSubtype.Text && _viewer.IsOverMovableAnnotation(e))
                 _viewer.Cursor = _viewer.MoveCursor;
+            var note = MarkNoteAt(e);
+            if (note is { Kind: PageMarkNoteKind.Tag })
+                _viewer.Cursor = Hover.HandCursor;
+            ShowToolTip(note?.ToolTip);
             _viewer.UpdateLockBadge(e);
         }
 #pragma warning disable CA1031 // UI boundary: a pointer handler must not throw into the input system; hover state resets
@@ -201,6 +223,17 @@ internal sealed class ViewerPointerInteraction
             Hover.UpdateHoverCursor(null, null);
         }
 #pragma warning restore CA1031
+    }
+
+    private string? _toolTip;
+
+    /// <summary>The viewer has one tool tip, for the note under the pointer. A host's own is left alone.</summary>
+    private void ShowToolTip(string? text)
+    {
+        if (text == _toolTip)
+            return;
+        _toolTip = text;
+        ToolTip.SetTip(_viewer, text);
     }
 
     internal void OnInteractionLayerPointerReleased(object? sender, PointerReleasedEventArgs e)

@@ -5159,8 +5159,14 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="RedactionAudit_BoxesTitle" xml:space="preserve">
     <value>Balken und Markierungen</value>
   </data>
+  <data name="RedactionAudit_BringBack" xml:space="preserve">
+    <value>Zurückholen</value>
+  </data>
+  <data name="RedactionAudit_BrokenText" xml:space="preserve">
+    <value>abgeschnittener Text</value>
+  </data>
   <data name="RedactionAudit_CandidatesOnly" xml:space="preserve">
-    <value>Nur Anhaltspunkte</value>
+    <value>Nur Vermutungen</value>
   </data>
   <data name="RedactionAudit_Check" xml:space="preserve">
     <value>Prüfen</value>
@@ -5173,6 +5179,12 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="RedactionAudit_Checking" xml:space="preserve">
     <value>Schwärzungen werden geprüft…</value>
+  </data>
+  <data name="RedactionAudit_ClueFoundIn" xml:space="preserve">
+    <value>in {0}</value>
+  </data>
+  <data name="RedactionAudit_ClueWidth" xml:space="preserve">
+    <value>passt in die Breite</value>
   </data>
   <data name="RedactionAudit_Comment" xml:space="preserve">
     <value>Kommentar</value>
@@ -5225,6 +5237,9 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="RedactionAudit_GapInTheText" xml:space="preserve">
     <value>Lücke im Text</value>
   </data>
+  <data name="RedactionAudit_Guess" xml:space="preserve">
+    <value>{0}?</value>
+  </data>
   <data name="RedactionAudit_GuessedLength_One" xml:space="preserve">
     <value>Schätzung nach der Breite: {0} Zeichen</value>
   </data>
@@ -5236,6 +5251,9 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="RedactionAudit_GuessedWords" xml:space="preserve">
     <value>Vermutung, diese passen: {0}</value>
+  </data>
+  <data name="RedactionAudit_GuessToolTip" xml:space="preserve">
+    <value>Eine Vermutung: Wörter, die hier passen. Aus der Datei wurde nichts gelesen.</value>
   </data>
   <data name="RedactionAudit_HiddenContent" xml:space="preserve">
     <value>Verborgene Inhalte prüfen</value>
@@ -5261,6 +5279,12 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="RedactionAudit_Link" xml:space="preserve">
     <value>Link</value>
   </data>
+  <data name="RedactionAudit_MarkGuesses" xml:space="preserve">
+    <value>Balken mit Vermutungen markieren</value>
+  </data>
+  <data name="RedactionAudit_MarkGuessesToolTip" xml:space="preserve">
+    <value>An jedem Balken zeigen, wie viele Wörter passen würden. Der Balken selbst bleibt, wie er ist.</value>
+  </data>
   <data name="RedactionAudit_MenuItem" xml:space="preserve">
     <value>_Schwärzungen prüfen</value>
   </data>
@@ -5272,6 +5296,9 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="RedactionAudit_More_Other" xml:space="preserve">
     <value>{0} weitere Fundstellen</value>
+  </data>
+  <data name="RedactionAudit_MyPick" xml:space="preserve">
+    <value>Meine Wahl</value>
   </data>
   <data name="RedactionAudit_Next" xml:space="preserve">
     <value>Weiter</value>
@@ -5321,6 +5348,12 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="RedactionAudit_RedactionMarkNotApplied" xml:space="preserve">
     <value>Schwärzungsmarkierung, nicht angewendet</value>
   </data>
+  <data name="RedactionAudit_RuledOut" xml:space="preserve">
+    <value>Ausgeschlossen</value>
+  </data>
+  <data name="RedactionAudit_RuleOut" xml:space="preserve">
+    <value>Ausschließen</value>
+  </data>
   <data name="RedactionAudit_ScanText" xml:space="preserve">
     <value>Durchsuchbarer Text von Scans</value>
   </data>
@@ -5332,6 +5365,12 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="RedactionAudit_Script" xml:space="preserve">
     <value>Skript</value>
+  </data>
+  <data name="RedactionAudit_ShowReadText" xml:space="preserve">
+    <value>Wiederhergestellten Text in den Balken zeigen</value>
+  </data>
+  <data name="RedactionAudit_ShowReadTextToolTip" xml:space="preserve">
+    <value>Nur auf dem Bildschirm. Das Dokument wird nicht geändert.</value>
   </data>
   <data name="RedactionAudit_SmallPictureOfThePage" xml:space="preserve">
     <value>kleines Bild der Seite</value>
@@ -5357,11 +5396,32 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="RedactionAudit_Title" xml:space="preserve">
     <value>Schwärzungen</value>
   </data>
+  <data name="RedactionAudit_TryInTheBox" xml:space="preserve">
+    <value>Ein Wort wählen, um es im Balken zu probieren.</value>
+  </data>
+  <data name="RedactionAudit_UndoPick" xml:space="preserve">
+    <value>Wahl aufheben</value>
+  </data>
   <data name="RedactionAudit_VisibleTextThatASearchCannot" xml:space="preserve">
     <value>sichtbarer Text, den eine Suche nicht findet</value>
   </data>
   <data name="RedactionAudit_WidthsOfTheRemovedPieces" xml:space="preserve">
     <value>Breiten der entfernten Teile</value>
+  </data>
+  <data name="RedactionAudit_WordsFit_One" xml:space="preserve">
+    <value>{0} Wort passt</value>
+  </data>
+  <data name="RedactionAudit_WordsFit_Other" xml:space="preserve">
+    <value>{0} Wörter passen</value>
+  </data>
+  <data name="RedactionAudit_WordsFitOf_One" xml:space="preserve">
+    <value>{0} von {1:N0} Wörtern dieser Datei passt. Das ist eine Vermutung: Unter dem Balken wurde nichts gelesen.</value>
+  </data>
+  <data name="RedactionAudit_WordsFitOf_Other" xml:space="preserve">
+    <value>{0} von {1:N0} Wörtern dieser Datei passen. Das sind Vermutungen: Unter dem Balken wurde nichts gelesen.</value>
+  </data>
+  <data name="RedactionAudit_YourPick" xml:space="preserve">
+    <value>Ihre Wahl</value>
   </data>
   <data name="RedactionMode" xml:space="preserve">
     <value>Schwärzungsmodus</value>
