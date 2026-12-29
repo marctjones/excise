@@ -18,10 +18,13 @@ internal static class RuledTables
     private const int MaxRules = 2_000; // a chart or a map
     private const int MaxPlaces = 20_000;
 
+    public static bool MayHaveTables(PageRules rules) =>
+        rules.Across.Count > 1 && rules.Down.Count + rules.Across.Count <= MaxRules && (rules.Down.Count > 0 || rules.Across.Count > 2);
+
     /// <returns>The letters of each table, with the cells they stand in.</returns>
     public static List<List<(Glyph Glyph, TablePlace Place)>> Find(PageRules rules, List<Glyph> glyphs)
     {
-        if (rules.Across.Count < 2 || rules.Down.Count + rules.Across.Count > MaxRules) return [];
+        if (!MayHaveTables(rules)) return [];
         var across = rules.Across.ToList();
         return Groups(across, rules.Down.ToList())
             .Concat(ColumnGaps.Find(across, glyphs))

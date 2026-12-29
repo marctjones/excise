@@ -9,8 +9,21 @@ internal readonly record struct Glyph(Letter Letter, PdfRectangle Box)
     public double X => (Box.Left + Box.Right) / 2;
     public double Y => (Box.Bottom + Box.Top) / 2;
 
-    public static List<Glyph> Of(IEnumerable<Letter> letters) =>
-        letters.Where(l => !string.IsNullOrWhiteSpace(l.Value) && CopiedFormatting.IsUpright(l)).Select(l => new Glyph(l, l.GlyphRectangle.Normalize())).ToList();
+    public static List<Glyph> Of(IReadOnlyList<Letter> letters)
+    {
+        var glyphs = new List<Glyph>(letters.Count);
+        foreach (var letter in letters)
+            if (!string.IsNullOrWhiteSpace(letter.Value) && CopiedFormatting.IsUpright(letter)) glyphs.Add(new Glyph(letter, letter.GlyphRectangle.Normalize()));
+        return glyphs;
+    }
+
+    /// <summary>How high the letters are: the middle of their heights.</summary>
+    public static double SizeOf(List<Glyph> glyphs)
+    {
+        var heights = glyphs.ConvertAll(g => g.Box.Height);
+        heights.Sort();
+        return heights[glyphs.Count / 2];
+    }
 }
 
 /// <summary>
@@ -44,7 +57,7 @@ internal sealed class TextRows
     public TextRows(List<(Glyph Glyph, int Column)> letters)
     {
         _letters = letters;
-        _size = letters.Select(l => l.Glyph.Box.Height).Order().ElementAt(letters.Count / 2);
+        _size = Glyph.SizeOf(letters.ConvertAll(l => l.Glyph));
         _lines = Lines();
         _rights = _lines.SelectMany(line => line.Pieces).GroupBy(p => p.Key).ToDictionary(p => p.Key, p => p.Max(piece => piece.Value.Right));
     }

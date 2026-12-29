@@ -170,6 +170,7 @@ partial class ContentStreamWalker
     {
         if (ExecuteGraphicsStateOperator(name, operands)) return;
         if (ExecuteTextObjectOperator(name)) return;
+        if (!TSink.ObservesText && IsTextOperator(name)) return;
         if (ExecuteTextStateOperator(name, operands)) return;
         if (ExecuteTextPositioningOperator(name, operands)) return;
         if (ExecuteTextShowingOperator(name, operands, ref sink)) return;
@@ -181,6 +182,9 @@ partial class ContentStreamWalker
         }
         ExecuteColorOperator(name, operands);
     }
+
+    /// <summary>Text state, positioning and showing (§9.3.1, §9.4.2, §9.4.3): all start with T, but for two.</summary>
+    private static bool IsTextOperator(string name) => name[0] is 'T' or '\'' or '"';
 
     private bool ExecuteGraphicsStateOperator(string name, OperandView operands)
     {

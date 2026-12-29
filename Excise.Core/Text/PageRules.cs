@@ -176,6 +176,7 @@ internal sealed class PageRules
 
     private readonly struct Sink(PageRules owner) : IContentStreamSink
     {
+        public static bool ObservesText => false;
         public void OnOperator(string name, List<PdfObject> operands) => owner.OnOperator(name, operands);
         public void OnInlineImage(PdfDictionary imageParams, byte[] imageData) { }
         public void OnGlyph(in WalkedGlyph glyph) { }

@@ -102,6 +102,12 @@ internal interface IContentStreamSink
     /// </summary>
     static virtual bool ObservesOperators => true;
 
+    /// <summary>
+    /// Whether this sink needs the text. One that only reads what is drawn beside it returns false, and the
+    /// walker then loads no fonts and shows no glyphs. Paths and the CTM don't depend on either.
+    /// </summary>
+    static virtual bool ObservesText => true;
+
     /// <summary>An inline image (§8.9.7): its normalized parameter dict and raw sample bytes.</summary>
     void OnInlineImage(PdfDictionary imageParams, byte[] imageData);
 

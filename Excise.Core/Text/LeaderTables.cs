@@ -1,4 +1,5 @@
 using System.Globalization;
+using Excise.Core.Graphics;
 
 namespace Excise.Core.Text;
 
@@ -23,8 +24,9 @@ internal static class LeaderTables
     public static List<List<(Glyph Glyph, TablePlace Place)>> Find(List<Glyph> glyphs)
     {
         var tables = new List<List<(Glyph Glyph, TablePlace Place)>>();
-        if (glyphs.Count(g => IsDot(g)) < 2 * MinimumDots) return tables;
-        var size = glyphs.Select(g => g.Box.Height).Order().ElementAt(glyphs.Count / 2);
+        if (glyphs.Count == 0) return tables;
+        var size = Glyph.SizeOf(glyphs);
+        if (!HasLeaders(glyphs, size)) return tables;
         var lines = Lines(glyphs, size);
         var leaders = lines.SelectMany((line, i) => LeadersIn(line, i, size)).ToList();
         foreach (var group in Groups(leaders))
@@ -35,7 +37,33 @@ internal static class LeaderTables
     /// <summary>A dot, or the sign that stands for one where a font doesn't say what it draws.</summary>
     public static bool IsDot(char character) => character is '.' or '…' or '\uFFFD';
 
-    private static bool IsDot(Glyph glyph) => glyph.Letter.Value.Length == 1 && IsDot(glyph.Letter.Value[0]);
+    private static bool IsDot(Glyph glyph) => IsDot(glyph.Letter);
+
+    private static bool IsDot(Letter letter) => letter.Value.Length == 1 && IsDot(letter.Value[0]);
+
+    /// <summary>Whether a page has enough dots for a table. Most don't, and need no closer look.</summary>
+    public static bool MayHaveTables(IReadOnlyList<Letter> letters)
+    {
+        var dots = 0;
+        foreach (var letter in letters)
+            if (IsDot(letter) && ++dots == 2 * MinimumDots) return true;
+        return false;
+    }
+
+    /// <summary>Whether enough dots stand on one line, two times. The dots of sentences are spread over the page.</summary>
+    private static bool HasLeaders(List<Glyph> glyphs, double size)
+    {
+        var heights = glyphs.FindAll(g => IsDot(g)).ConvertAll(g => g.Letter.StartY);
+        heights.Sort();
+        var rows = 0;
+        for (var i = MinimumDots - 1; i < heights.Count; i++)
+        {
+            if (heights[i] - heights[i - MinimumDots + 1] > 0.3 * size + 0.001) continue;
+            if (++rows == 2) return true;
+            i += MinimumDots - 1;
+        }
+        return false;
+    }
 
     private static List<PageLine> Lines(List<Glyph> glyphs, double size)
     {
