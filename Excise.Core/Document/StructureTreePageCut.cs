@@ -169,9 +169,9 @@ internal sealed class StructureTreePageCut
     /// <summary>Takes the cut items out of the <c>/K</c> of <paramref name="holder"/>; false when there are none.</summary>
     private bool CutItems(PdfDictionary holder, IReadOnlyList<StructureTreeContent.Item> items)
     {
-        var kept = items.Where(item => !item.IsCut).Select(item => item.Raw).ToList();
-        if (kept.Count == items.Count)
+        if (!items.Any(item => item.IsCut))
             return false;
+        var kept = items.Where(item => !item.IsCut && !item.WouldHoldItself).Select(item => item.Raw).ToList();
         _undo.BeforeSetting(holder, "K");
         holder["K"] = new PdfArray(kept);
         _cut += items.Count - kept.Count;

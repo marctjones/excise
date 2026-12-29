@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -229,6 +231,28 @@ public sealed class RemovedPageStructureLeakTests
         var saved = RemoveAndSave(F.Build(Back.StructureElement, "1.7"), 1);
         using var reopened = PdfDocument.Open(saved);
         AssertGone(reopened.SaveToBytes(), F.StructActualText, F.StructAlt, F.StructExpansion, F.StructTitle);
+    }
+
+    /// <summary>
+    /// A damaged tree: an element written inside the array that is also its own <c>/K</c>. The cut wrote a new
+    /// <c>/K</c> that held the element itself, and saving never ended.
+    /// </summary>
+    [Fact]
+    public async Task AnElementThatIsItsOwnChild_DoesNotStopTheSave()
+    {
+        var damaged = Tagged(
+            "<< /Type /StructTreeRoot /K 11 0 R /ParentTree 13 0 R >>",
+            $"[<< /S /Sect /Pg {P1} /K 11 0 R /Alt (SECTALTSECRET) >> 12 0 R 0]",
+            $"<< /Type /StructElem /S /P /P 10 0 R /Pg {P2} /K 0 /ActualText (LOOPSECRET) >>",
+            "<< /Nums [1 [12 0 R]] >>");
+
+        var saved = await Task.Run(() => RemoveAndSave(damaged, 1), TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        AssertGone(saved, "LOOPSECRET", "SECTALTSECRET");
+        using var doc = PdfDocument.Open(saved);
+        var section = (PdfDictionary)Resolve(doc, Kids(doc, Root(doc)).OfType<PdfDictionary>().Single());
+        Kids(doc, section).Should().ContainSingle().Which.Should().BeOfType<PdfInteger>("its content on page 1 stays");
     }
 
     // ── Fixture: three tagged pages, MCID 0 on each; objects 10+ are the caller's, 10 the root ──

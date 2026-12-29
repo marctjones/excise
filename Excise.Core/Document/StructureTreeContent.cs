@@ -148,10 +148,14 @@ internal sealed class StructureTreeContent
             if (element.Progress == Progress.Unseen)
             {
                 element.Progress = Progress.ChildrenPending;
-                foreach (var item in element.Items)
+                for (var i = 0; i < element.Items.Count; i++)
                 {
+                    var item = element.Items[i];
                     if (item.Child is { Progress: Progress.Unseen } child)
                         order.Push(child);
+                    // Only an ancestor, or the element itself, is still waiting for its children here.
+                    else if (item.Child is { Progress: Progress.ChildrenPending, Number: null })
+                        element.Items[i] = item with { WouldHoldItself = true };
                 }
                 continue;
             }
@@ -210,5 +214,12 @@ internal sealed class StructureTreeContent
     {
         /// <summary>It leaves the <c>/K</c> that holds it.</summary>
         public bool IsCut => OnRemovedPage || Child is { IsDropped: true };
+
+        /// <summary>
+        /// The child is an ancestor written inside another object, not an object of its own. A damaged file
+        /// can name one through a shared <c>/K</c> array. Written into a new <c>/K</c>, it would hold itself,
+        /// and nothing that walks the document would end.
+        /// </summary>
+        public bool WouldHoldItself { get; init; }
     }
 }
