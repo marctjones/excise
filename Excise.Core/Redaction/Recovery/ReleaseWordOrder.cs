@@ -50,6 +50,9 @@ internal sealed class ReleaseWordOrder
 
     public int DifferentWords { get; private set; }
 
+    /// <summary>Whether the other release has a long passage that is neither reported nor on this page in other words.</summary>
+    public bool HasUnplacedPassage { get; private set; }
+
     public List<OtherReleaseText> Findings { get; } = [];
 
     private ReleaseWordOrder(PdfDocument document, int pageNumber, PdfDocument other, int otherNumber)
@@ -183,6 +186,7 @@ internal sealed class ReleaseWordOrder
                 var onlyHere = Enumerable.Range(last + 1, i - last - 1).Count(index => !_words[index].InMargin);
                 var onlyThere = _other.GetRange(_same[last] + 1, _same[i] - _same[last] - 1).Where(place => !place.InMargin).ToList();
                 if (onlyHere > 0 && onlyThere.Count > 0) DifferentWords += Math.Min(onlyHere, onlyThere.Count);
+                if (onlyHere > 0 && onlyThere.Count - onlyHere >= ReleaseScan.LongPassage) HasUnplacedPassage = true;
                 else if (onlyThere.Count > 0 && i == last + 1) Add(last, i, onlyThere, marks, labels);
             }
             last = i;
@@ -194,7 +198,11 @@ internal sealed class ReleaseWordOrder
         var column = Column(before, after);
         var (place, rect) = PlaceBetween(_words[before].Word.BoundingBox, _words[after].Word.BoundingBox, column, marks, labels);
         var hasWordsAround = HasSameWords(before, -1) && HasSameWords(after, 1);
-        if (place == HiddenPlace.Blank && (!hasWordsAround || hidden.Count > LongestWithoutMark)) return;
+        if (place == HiddenPlace.Blank && (!hasWordsAround || hidden.Count > LongestWithoutMark))
+        {
+            HasUnplacedPassage |= hidden.Count >= ReleaseScan.LongPassage;
+            return;
+        }
 
         var doubts = new List<string> { OnlyWordOrder };
         if (!hasWordsAround) doubts.Add("too few words around it match");

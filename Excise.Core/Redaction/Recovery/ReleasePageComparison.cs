@@ -64,7 +64,11 @@ internal sealed class ReleasePageComparison
     /// <summary>Words of the other page where this one shows something else and has no mark. Stamps in the margins don't count.</summary>
     public int DifferentWords { get; private set; }
 
+    /// <summary>What was found. A page can have findings and still count as not compared, for a passage that has no place.</summary>
     public IReadOnlyList<OtherReleaseText> Findings { get; private set; } = [];
+
+    /// <summary>Only the header and footer show that the two pages belong together.</summary>
+    public bool IsPlacedByMargin { get; }
 
     private ReleasePageComparison(PdfPage page, int pageNumber, IReadOnlyList<Word> otherWords, PageAlignment alignment)
     {
@@ -86,10 +90,10 @@ internal sealed class ReleasePageComparison
     private ReleasePageComparison(ReleaseWordOrder order)
         : this("")
     {
-        NotCompared = null;
         SameWords = order.SameWords;
         DifferentWords = order.DifferentWords;
         Findings = order.Findings;
+        NotCompared = order.HasUnplacedPassage ? ReleaseScan.Unplaced : null;
     }
 
     private ReleasePageComparison(ReleaseScan scan)
@@ -99,6 +103,7 @@ internal sealed class ReleasePageComparison
         SameWords = scan.SameWords;
         DifferentWords = scan.DifferentWords;
         Findings = scan.Findings;
+        IsPlacedByMargin = scan.IsPlacedByMargin;
     }
 
     /// <summary>

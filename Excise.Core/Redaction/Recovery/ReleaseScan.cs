@@ -26,9 +26,6 @@ internal sealed partial class ReleaseScan
 
     private const int WordsAround = 2;
 
-    /// <summary>Shorter findings are mostly specks and lines that only one of the two readings took for letters.</summary>
-    private const int FewestLetters = 3;
-
     /// <summary>
     /// Text recognition reads a black box as a few wide letters, such as "MM", "HEE" or "[i". So this share of the letters
     /// of the other reading, over the same width, is a box and not another word.
@@ -47,8 +44,13 @@ internal sealed partial class ReleaseScan
 
     public string? NotCompared { get; private set; }
     public int SameWords { get; private set; }
+
+    /// <summary>Words that the two pages read differently. Stamps in the margins don't count.</summary>
     public int DifferentWords { get; private set; }
     public List<OtherReleaseText> Findings { get; } = [];
+
+    /// <summary>Only the header and footer show where the pages lie on each other, and files of one court share those.</summary>
+    public bool IsPlacedByMargin { get; }
 
     private ReleaseScan(PdfPage page, int pageNumber, PdfPage other, int otherNumber)
     {
@@ -56,26 +58,37 @@ internal sealed partial class ReleaseScan
         _places = [];
         _states = [];
         var here = page.GetWords().Where(IsReadable).ToList();
-        if (ScanAlignment.Find(_words, here) is not { } alignment)
+        if (ScanAlignment.Find(_words, here, other.CropBox.Normalize(), page.CropBox.Normalize()) is not { } alignment)
         {
             NotCompared = "the text of the two scans doesn't line up";
             return;
         }
 
+        IsPlacedByMargin = alignment.IsByMargin;
+        var matched = new HashSet<Word>();
         var marks = RedactionMarkDetector.DetectPage(page, pageNumber);
         foreach (var word in _words)
         {
             var place = alignment.Apply(word.BoundingBox);
             _places.Add(place);
-            _states.Add(Read(word, place, here, marks));
+            _states.Add(Read(word, place, here, marks, matched));
         }
 
         SameWords = _states.Count(state => state == State.Same);
-        var different = _states.Count(state => state == State.Different);
+        var otherBox = other.CropBox.Normalize();
+        var different = Enumerable.Range(0, _words.Count).Count(index =>
+            _states[index] == State.Different && !RemovedTextLabel.IsInStampMargin(_words[index].BoundingBox, otherBox));
         if (different > (SameWords + different) * MostDifferentWords)
             NotCompared = "the two pages say different things";
         else
-            FindHiddenText(pageNumber, otherNumber, IsScan(page), IsScan(other));
+        {
+            var doubts = new List<string>();
+            if (IsScan(other)) doubts.Add(Misread);
+            if (IsScan(page)) doubts.Add(MayBeMissed);
+            if (IsPlacedByMargin) doubts.Add("only the header and footer of the two pages match");
+            var passages = FindPassages(pageNumber, otherNumber, doubts, here.Where(word => !matched.Contains(word)).ToList());
+            FindHiddenText(pageNumber, otherNumber, doubts, passages);
+        }
         DifferentWords = different > (SameWords + different) * OrdinaryMistakes ? different : 0;
     }
 
@@ -93,7 +106,7 @@ internal sealed partial class ReleaseScan
     private static bool IsReadable(Word word) =>
         RemovedTextLabel.Matches(word.Text) || word.Text.Count(char.IsLetterOrDigit) * 2 >= Math.Max(1, word.Text.Length);
 
-    private static State Read(Word word, PdfRectangle place, List<Word> here, IReadOnlyList<RedactionMark> marks)
+    private static State Read(Word word, PdfRectangle place, List<Word> here, IReadOnlyList<RedactionMark> marks, HashSet<Word> matched)
     {
         if (RemovedTextLabel.Matches(word.Text)) return State.Ignored;
 
@@ -105,7 +118,10 @@ internal sealed partial class ReleaseScan
             .OrderBy(other => other.BoundingBox.Left)
             .ToList();
         if (found.Any(other => IsSimilar(word.Text, other.Text)) || IsSimilar(word.Text, string.Concat(found.Select(other => other.Text))))
+        {
+            matched.UnionWith(found);
             return State.Same;
+        }
         if (marks.Any(mark => RecoveryReportBuilder.OverlapFraction(place, mark.Rect) >= 0.5)) return State.Marked;
         if (found.Count == 0) return State.Missing;
         if (IsBox(found, word.Text, place)) return State.Labelled;
@@ -121,11 +137,11 @@ internal sealed partial class ReleaseScan
             && width > 0.5 * place.Width && width < 1.5 * place.Width;
     }
 
-    private void FindHiddenText(int pageNumber, int otherNumber, bool isScan, bool isOtherScan)
+    private void FindHiddenText(int pageNumber, int otherNumber, List<string> pageDoubts, HashSet<int> passages)
     {
         for (var start = 0; start < _words.Count; start++)
         {
-            if (!IsHidden(start)) continue;
+            if (!IsHidden(start) || passages.Contains(start)) continue;
             var end = start;
             while (end + 1 < _words.Count && IsHidden(end + 1)) end++;
 
@@ -147,17 +163,21 @@ internal sealed partial class ReleaseScan
                 first = last + 1;
                 // An empty place says nothing here: every reading misses some words, above all in drawings.
                 if (place == HiddenPlace.Blank || place == HiddenPlace.Gap && !hasWordsAround) continue;
-                if (LettersOf(text).Length < FewestLetters) continue;
+                if (!HasWord(text)) continue;
 
-                var doubts = new List<string>();
-                if (isOtherScan) doubts.Add(Misread);
-                if (isScan) doubts.Add(MayBeMissed);
+                var doubts = new List<string>(pageDoubts);
                 if (!hasWordsAround) doubts.Add("the words around it don't match");
                 Findings.Add(new OtherReleaseText(pageNumber, rect, text, otherNumber, place, doubts));
             }
             start = end;
         }
     }
+
+    /// <summary>
+    /// Whether a word has three letters or digits in a row and no odd signs among them. Other findings are mostly specks
+    /// and lines that one reading took for letters.
+    /// </summary>
+    private static bool HasWord(string text) => PlainWord().IsMatch(text);
 
     private bool IsHidden(int index) => _states[index] is State.Marked or State.Labelled or State.Missing;
 
@@ -213,6 +233,9 @@ internal sealed partial class ReleaseScan
     /// <summary>What a box is mostly read as.</summary>
     [GeneratedRegex(@"^\W*[MNHEJ]{2,}\W*$", RegexOptions.CultureInvariant)]
     private static partial Regex WideLetters();
+
+    [GeneratedRegex(@"(?<!\S)[^\p{L}\p{Nd}\s]*(?=\S*[\p{L}\p{Nd}]{3})[\p{L}\p{Nd}'’.,:/&@()-]+[^\p{L}\p{Nd}\s]*(?!\S)", RegexOptions.CultureInvariant)]
+    private static partial Regex PlainWord();
 
     /// <summary>The letters to change, add or leave out to get from one word to the other.</summary>
     private static int Distance(string a, string b)

@@ -247,8 +247,10 @@ A shift, a change of size, added pages and another order of pages don't matter. 
 line breaks, or where a gap was closed up, are compared by the order of their words. That gives
 guesses only, and needs four matching words on each side. Scans are compared by their searchable
 text, also with a page that isn't a scan. They may lie a little turned and be misread in places, so
-that gives guesses only as well. Scans without searchable text aren't compared, and the report
-lists them.
+that gives guesses only as well. A long hidden passage is listed line by line, also when few words
+around it match. A stamp or note that only one release has can look like one. A page where a long
+passage differs and can't be placed is listed as not compared, and so are scans without searchable
+text.
 
 ⚠️ **The reconstruction `--restore` writes CONTAINS the recovered text by
 design.** It is watermarked, and it refuses to overwrite the input. Handle it as
