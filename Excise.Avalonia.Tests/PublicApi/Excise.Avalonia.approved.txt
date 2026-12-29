@@ -230,6 +230,7 @@ namespace Excise.Avalonia.Controls
         public System.Windows.Input.ICommand? FormFieldEditedCommand { get; set; }
         public System.Windows.Input.ICommand? FormFieldRectDrawnCommand { get; set; }
         public System.Func<Excise.Core.Document.PdfField, string?>? FormFieldRefusal { get; set; }
+        public System.Func<Excise.Core.Document.PdfField, string?, System.Threading.Tasks.Task?>? FormFieldStore { get; set; }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfField>? FormFields { get; set; }
         public bool HasError { get; }
         public double? HeldLeft { get; set; }

@@ -80,7 +80,6 @@ semantic versioning.
 - **A document on an unplugged drive keeps its page and zoom** (#2902). Excise looked for each of the last 50 documents whenever it read a setting, and forgot those it did not find. A network folder that did not answer could also hold up the window.
 - **A failed export no longer damages the file it was to replace** (#2903). Saving an attachment, the content of a signed file, form data, comments or a page as a picture wrote straight over a file with that name, so a full disk left a cut-off file.
 - **The window stays usable while a protected, unprotected, unrestricted or flattened copy is written** (#2895), and the status bar says that it is being written. Changes made meanwhile do not reach the copy.
-- **On the Mac, Finder offers Excise for DjVu, XPS, FDF and XFDF files** (#2923), so they can be opened from there. Excise does not take over as the default for them.
 - **A page made to unpack to gigabytes is refused early** (#2908). A test file of 16 MB took 30 seconds and 7.7 GB of memory to draw, and now takes less than 2 seconds and 1.4 GB.
 - **JPEG pictures with stray bytes between their parts work everywhere** (#2906). Pages drew them, but dynamic XFA forms left them out, and hidden camera data in them could not be removed.
 - **The Mac, Windows and Linux offer Excise for DjVu, XPS, FDF and XFDF files** (#2923, #2931), so a double-click can open them. Excise does not take over as the default for them.
