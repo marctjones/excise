@@ -248,6 +248,12 @@ public record RenderOptions
     internal ICollection<string>? Diagnostics { get; init; }
 
     /// <summary>
+    /// Optional sink for the names of fonts that are not in the file and whose characters no available
+    /// font has (#2940), once each. Text that is not shown is left out.
+    /// </summary>
+    internal ICollection<string>? MissingFontSink { get; init; }
+
+    /// <summary>
     /// Test seam (#1363): turns off system-font fallback in the synthesised
     /// FreeText typesetter. With it set, only the <c>/DA</c> typeface is tried,
     /// so the "no font covers this script, draw nothing" branch can be tested

@@ -13,12 +13,15 @@ internal sealed class DrawnPages(long maxKeptPixels, long maxWholePagePixels, in
     private const int BytesPerPixel = 4;
 
     private readonly SkiaRenderer _renderer = new();
-    private readonly Dictionary<Key, SKBitmap> _kept = [];
+    private readonly Dictionary<Key, Drawing> _kept = [];
     private readonly LinkedList<Key> _oldestFirst = [];
     private long _keptPixels;
 
     /// <param name="scale">Pixels to a unit of the page's own space.</param>
     private readonly record struct Key(int Page, double Scale, int Turn, SKRectI Area);
+
+    /// <param name="MissingFonts">Fonts the drawing needs and nobody has, by the names the PDF gives them.</param>
+    private readonly record struct Drawing(SKBitmap Bitmap, IReadOnlyCollection<string> MissingFonts);
 
     /// <summary>How many times a page or block was drawn. For tests.</summary>
     internal int Draws { get; private set; }
@@ -27,7 +30,10 @@ internal sealed class DrawnPages(long maxKeptPixels, long maxWholePagePixels, in
     /// The pixels of <paramref name="wanted"/>, in pixels of the whole page: red, green, blue, alpha, row by row
     /// from the top. White outside the page.
     /// </summary>
-    public byte[] Draw(PdfPage page, double scale, SKRectI wanted, CancellationToken cancellationToken, int turn = 0)
+    /// <param name="missingFonts">Gets the names of the fonts whose text is not drawn, for want of a font that has it.
+    /// They are those of the whole page, or of the blocks that were needed.</param>
+    public byte[] Draw(PdfPage page, double scale, SKRectI wanted, CancellationToken cancellationToken, int turn = 0,
+        ISet<string>? missingFonts = null)
     {
         bool quarter = turn is 90 or 270;
         var width = PixelCount((quarter ? page.VisualHeight : page.VisualWidth) * scale);
@@ -47,7 +53,9 @@ internal sealed class DrawnPages(long maxKeptPixels, long maxWholePagePixels, in
             for (var left = onPage.Left / blockWidth * blockWidth; left < onPage.Right; left += blockWidth)
             {
                 var block = new SKRectI(left, top, Math.Min(left + blockWidth, width), Math.Min(top + blockHeight, height));
-                Copy(Get(page, scale, turn, block, cancellationToken), block, pixels, wanted);
+                var drawing = Get(page, scale, turn, block, cancellationToken);
+                Copy(drawing.Bitmap, block, pixels, wanted);
+                missingFonts?.UnionWith(drawing.MissingFonts);
             }
         }
         return pixels;
@@ -56,8 +64,8 @@ internal sealed class DrawnPages(long maxKeptPixels, long maxWholePagePixels, in
     /// <summary>Let go of everything drawn.</summary>
     public void Clear()
     {
-        foreach (var bitmap in _kept.Values)
-            bitmap.Dispose();
+        foreach (var drawing in _kept.Values)
+            drawing.Bitmap.Dispose();
         _kept.Clear();
         _oldestFirst.Clear();
         _keptPixels = 0;
@@ -65,14 +73,14 @@ internal sealed class DrawnPages(long maxKeptPixels, long maxWholePagePixels, in
 
     public void Dispose() => Clear();
 
-    private SKBitmap Get(PdfPage page, double scale, int turn, SKRectI area, CancellationToken cancellationToken)
+    private Drawing Get(PdfPage page, double scale, int turn, SKRectI area, CancellationToken cancellationToken)
     {
         var key = new Key(page.PageNumber, scale, turn, area);
-        if (_kept.TryGetValue(key, out var bitmap))
+        if (_kept.TryGetValue(key, out var drawing))
         {
             _oldestFirst.Remove(key);
             _oldestFirst.AddLast(key);
-            return bitmap;
+            return drawing;
         }
 
         // Before drawing, so that the old drawings and the new one are never held together.
@@ -81,16 +89,18 @@ internal sealed class DrawnPages(long maxKeptPixels, long maxWholePagePixels, in
         {
             _oldestFirst.RemoveFirst();
             _kept.Remove(oldest.Value, out var dropped);
-            dropped?.Dispose();
+            dropped.Bitmap?.Dispose();
             _keptPixels -= (long)oldest.Value.Area.Width * oldest.Value.Area.Height;
         }
 
-        bitmap = _renderer.RenderPage(page, new RenderOptions { Scale = scale, PixelRect = area, Turn = turn }, cancellationToken);
+        var missingFonts = new HashSet<string>();
+        var options = new RenderOptions { Scale = scale, PixelRect = area, Turn = turn, MissingFontSink = missingFonts };
+        drawing = new Drawing(_renderer.RenderPage(page, options, cancellationToken), missingFonts);
         Draws++;
-        _kept.Add(key, bitmap);
+        _kept.Add(key, drawing);
         _oldestFirst.AddLast(key);
         _keptPixels += size;
-        return bitmap;
+        return drawing;
     }
 
     private static void Copy(SKBitmap drawn, SKRectI drawnArea, byte[] pixels, SKRectI wanted)

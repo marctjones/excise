@@ -50,6 +50,8 @@ internal static class TextRunPaint
         // for coverage only — nested text it shows must not mark the page.
         if (ctx.DrawTextMarksPage)
         {
+            if (fillText || strokeText)
+                MissingGlyphs.Report(ctx.DrawOptions.MissingFontSink, currentFont, text, font);
             ctx.DrawCanvas.Save();
             var textMatrix = ctx.CreateTextRenderingMatrix(x, y, th, ySign);
             ctx.DrawCanvas.Concat(in textMatrix);
@@ -103,6 +105,8 @@ internal static class TextRunPaint
         var (x, y) = ctx.PenOriginWithRise();
         if (ctx.DrawTextMarksPage)
         {
+            if (fillText || strokeText)
+                MissingGlyphs.Report(ctx.DrawOptions.MissingFontSink, currentFont, cids, decoded, gids);
             ctx.DrawCanvas.Save();
             var textMatrix = ctx.CreateTextRenderingMatrix(x, y, drawHScale, ySign);
             ctx.DrawCanvas.Concat(in textMatrix);

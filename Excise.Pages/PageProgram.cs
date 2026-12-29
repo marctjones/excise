@@ -44,6 +44,8 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
     internal PdfDocument? DocumentOrNull { get; set; }
     internal bool Opened { get; set; }
 
+    private readonly HashSet<string> _loggedFonts = [];
+
     public Message Answer(Message question)
     {
         try
@@ -118,6 +120,13 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
     {
         if (why != null)
             log.WriteLine($"{what}: {why.GetType().Name}: {why.Message}");
+    }
+
+    /// <summary>Says once of each font that its text is left out of the drawings.</summary>
+    internal void LogMissingFonts(IEnumerable<string> names)
+    {
+        foreach (var name in names.Where(_loggedFonts.Add))
+            log.WriteLine($"missing-font: {string.Concat(name.Where(c => !char.IsControl(c)))}");
     }
 
     internal sealed class TooLargeException(string message) : Exception(message);

@@ -152,6 +152,40 @@ public class DrawTests
         program.Draw(0, 0.0001, 0, 0, 1, 1).Error.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("", "missing-font: HeiseiMin-W3\n")]
+    [InlineData("3 Tr", "")]
+    public void AFontThatNobodyHas_IsNamedOnce_WhenItsTextIsShown(string state, string expected)
+    {
+        var pdf = new RawPdf();
+        pdf.Set(6, "<< /Type /Font /Subtype /Type0 /BaseFont /ABCDEF+HeiseiMin-W3 /Encoding /Identity-H /DescendantFonts [7 0 R] /ToUnicode 8 0 R >>");
+        pdf.Set(7, "<< /Type /Font /Subtype /CIDFontType0 /BaseFont /ABCDEF+HeiseiMin-W3 /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>");
+        // U+10FFFD is for private use, so no system has a letter for it.
+        pdf.SetStream(8, "", """
+            /CIDInit /ProcSet findresource begin 12 dict begin begincmap
+            1 begincodespacerange <0000> <FFFF> endcodespacerange
+            2 beginbfchar <0001> <DBFFDFFD> <0002> <0020> endbfchar
+            endcmap end end
+            """);
+        pdf.SetStream(5, "", $"BT {state} /F1 12 Tf 72 700 Td <00010002> Tj ET");
+        using var program = Conversation.About(pdf.Build());
+
+        program.Draw(0, 1, 0, 0, 200, 200).Error.Should().BeNull();
+        program.Draw(0, 2, 0, 0, 200, 200).Error.Should().BeNull();
+
+        program.Log.ReplaceLineEndings("\n").Should().Be(expected);
+    }
+
+    [Fact]
+    public void OrdinaryText_IsMissingNoFont()
+    {
+        using var program = Conversation.About(Pdf());
+
+        program.Draw(0, 1, 0, 0, 200, 200).Error.Should().BeNull();
+
+        program.Log.Should().BeEmpty();
+    }
+
     private static byte[] Pdf(string entries = "", string contents = "")
     {
         var pdf = new RawPdf();

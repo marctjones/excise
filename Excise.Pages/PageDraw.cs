@@ -18,7 +18,9 @@ internal static class PageDraw
         if ((long)width * height > PageProgram.MaxDrawnPixels || (long)x + width > int.MaxValue || (long)y + height > int.MaxValue)
             return program.Fail("too-large");
 
-        var pixels = program.Drawn.Draw(page, scale * page.UserUnit, SKRectI.Create(x, y, width, height), cancellationToken, turn);
+        var missingFonts = new HashSet<string>();
+        var pixels = program.Drawn.Draw(page, scale * page.UserUnit, SKRectI.Create(x, y, width, height), cancellationToken, turn, missingFonts);
+        program.LogMissingFonts(missingFonts);
         return new Message("{}"u8.ToArray(), pixels);
     }
 }
