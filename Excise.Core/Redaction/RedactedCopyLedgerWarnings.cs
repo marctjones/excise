@@ -34,6 +34,10 @@ internal static class RedactedCopyLedgerWarnings
         foreach (var row in document.RedactionLedger.FontScrubRefusals)
             work.Warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");
 
+        // A pattern, mesh or mask under a marked area that also paints outside it.
+        foreach (var row in document.RedactionLedger.DrawingRefusals)
+            work.Warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");
+
         // #2656: the original of a redacted picture, form or XFA packet that something else still uses.
         foreach (var row in RetainedOriginals.Report(document, document.RedactionLedger.Originals))
             work.Warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");

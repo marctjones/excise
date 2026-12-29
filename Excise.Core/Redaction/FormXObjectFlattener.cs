@@ -96,21 +96,26 @@ internal static class FormXObjectFlattener
         inlinedFormObjects = ctx.InlinedFormObjects;
         if (cutForms != null)
             foreach (var (forms, drawn) in ctx.Inlined)
-                if (DrawsTextOrInlineImageIn(page, drawn, redactionArea))
+                if (DrawsSomethingRemovedIn(page, drawn, redactionArea))
                     cutForms.AddRange(forms);
         return ctx.Changed;
     }
 
     /// <summary>
     /// #2656: whether an inlined form draws something in the area that the redaction removes, so that its
-    /// original still holds it. A letterhead that only spans the area does not. An image XObject is
-    /// recorded by the image pass itself.
+    /// original still holds it: text, an inline image or a drawing. A letterhead that only spans the area
+    /// does not. An image XObject is recorded by the image pass itself.
     /// </summary>
-    private static bool DrawsTextOrInlineImageIn(PdfPage page, List<ContentOperator> drawn, PdfRectangle area)
+    private static bool DrawsSomethingRemovedIn(PdfPage page, List<ContentOperator> drawn, PdfRectangle area)
     {
         var bytes = new ContentStreamWriter().Write(new ContentStream(drawn));
-        return new ContentStreamParser(bytes, page).Parse().Operators.Any(op =>
-            op.Name is "Tj" or "TJ" or "'" or "\"" or "BI" && (op.BoundingBox is not { } box || box.IntersectsWith(area)));
+        var operators = new ContentStreamParser(bytes, page).Parse().Operators;
+        if (operators.Any(op => op.Name is "Tj" or "TJ" or "'" or "\"" or "BI"
+                                && (op.BoundingBox is not { } box || box.IntersectsWith(area))))
+            return true;
+        var drawings = new AreaDrawingRemover(page);
+        drawings.Remove(operators, area);
+        return drawings.Count > 0;
     }
 
     /// <summary>

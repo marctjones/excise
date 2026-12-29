@@ -56,6 +56,20 @@ internal sealed class PageAreaRedaction(
     public IReadOnlyDictionary<int, (double Dx, double Dy)> MarkerShifts { get; private set; } =
         new Dictionary<int, (double Dx, double Dy)>();
 
+    private ILookup<int, PdfRectangle>? _lineMarkers;
+
+    /// <summary>The fixed-size markers of the text selection at <paramref name="index"/>, one for each of its lines.</summary>
+    /// <param name="letters">The page's, before the redaction.</param>
+    public IReadOnlyList<PdfRectangle> FixedMarkersOf(int index, IReadOnlyList<Letter> letters)
+    {
+        if (_lineMarkers?[index].ToList() is { Count: > 0 } markers) return markers;
+        // Text of a form field or a comment is on no line of the page.
+        var area = _glyphAreas[index];
+        return TextSelectionEngine.GroupIntoLines(letters.Where(l => !string.IsNullOrWhiteSpace(l.Value) && Strategy.Selects(l, area)))
+            .Where(line => line.Count > 0)
+            .Select(line => RedactionBoxes.FixedMarkerBoxFor(RedactionBoxes.BoundingBoxOf(line), line)).ToList();
+    }
+
     /// <summary>
     /// The steps, in order. The order matters: a step moved past another can leave text in the saved file or make the
     /// report wrong. The comments in the steps say why.
@@ -81,14 +95,18 @@ internal sealed class PageAreaRedaction(
         // #1905: read before the glyph pass removes them.
         var words = WordsWithDecorations(letters);
         var ledger = RemoveGlyphs(letters);
-        var decorations = RemoveDecorations(words, ledger);
+        var decorations = RemoveWordDecorationsAt(words);
+        var drawings = RemoveDrawings();
+        MoveDecorations(ledger);
         var images = RemoveImages();
 
+        if (drawings != null) _originals.AddRange(drawings.ReleaseResources(ref _working));
         page.SetContentStream(_content.With(_working));
         if (MarkerIsArea && ledger != null)
             RecordMarkedLettersLeft(letters);
 
-        return new ImageRedactionCounts(0, 0, _originals, sharedCarriers, decorations) + images;
+        return new ImageRedactionCounts(0, 0, _originals, sharedCarriers, decorations,
+            drawings?.Count ?? 0, drawings?.Refusals) + images;
     }
 
     private void RemoveDocumentCarriers()
@@ -226,10 +244,8 @@ internal sealed class PageAreaRedaction(
             Width = Width,
             EvenOutLetterShifts = EvenOutLetterShifts,
             PageBox = page.CropBox,
-            // #1725: an area redaction's FixedMarker is the area itself, so the line keeps room up to its right
-            // edge; RedactText's is the fixed-size marker the remover defaults to.
-            MarkerRight = MarkerIsArea ? static (area, _) => area.Normalize().Right : null,
-            MarkerFollowsText = !MarkerIsArea,   // #1904
+            // #1725: a dragged area is its own marker. A text selection is as long as its text, so it isn't.
+            MarkerOf = MarkerIsArea ? area => TextRunAreas.Contains(area) ? AreaMarker.FixedPerLine : AreaMarker.Area : null,
         };
         _working = remover.ProcessOperations(_working, letters, _glyphAreas, Strategy);
 
@@ -237,24 +253,39 @@ internal sealed class PageAreaRedaction(
         foreach (var note in remover.WidthNotes)
             page.Document.RedactionLedger.RecordWidthNote($"page {page.PageNumber}, {note}");
         MarkerShifts = remover.MarkerShifts;
+        _lineMarkers = remover.LineMarkers;
         return remover.Ledger;
     }
 
     /// <summary>#1753: remove the drawn and annotated decorations sized to one of <paramref name="words"/>.</summary>
     /// <returns>How many were removed.</returns>
-    private int RemoveDecorations(IReadOnlyList<PdfRectangle> words, WidthClosureLedger? ledger)
+    private int RemoveWordDecorationsAt(IReadOnlyList<PdfRectangle> words)
     {
-        var removed = 0;
-        if (words.Count > 0)
-        {
-            _working = WordDecorationRemover.Remove(_working, words, out var drawn);
-            removed = drawn + InteractiveRedactionScrubber.RemoveWordSizedAnnotations(page, words);
-        }
+        if (words.Count == 0) return 0;
+        _working = WordDecorationRemover.Remove(_working, words, out var drawn);
+        return drawn + InteractiveRedactionScrubber.RemoveWordSizedAnnotations(page, words);
+    }
 
-        // #1906: what is left of the decorations follows the text it was drawn for.
+    /// <summary>
+    /// Lines, shapes and shadings, for marked areas. Before <see cref="MoveDecorations"/>, because the areas are
+    /// places on the page as it was marked. A term's matches are letters, and leave the drawings around them alone.
+    /// </summary>
+    private AreaDrawingRemover? RemoveDrawings()
+    {
+        if (!MarkerIsArea) return null;
+        var remover = new AreaDrawingRemover(page);
+        var closes = Width is WidthPolicy.CloseGap or WidthPolicy.FixedMarker or WidthPolicy.QuantizeGap;
+        foreach (var area in _glyphAreas)
+            _working = remover.Remove(_working, area.Box,
+                keepWhatSpans: closes && TextRunAreas.Contains(area.Box));
+        return remover;
+    }
+
+    /// <summary>#1906: what is left of the decorations follows the text it was drawn for.</summary>
+    private void MoveDecorations(WidthClosureLedger? ledger)
+    {
         if (ledger != null)
             _working = MovedTextDecorations.Shift(page, _working, ledger);
-        return removed;
     }
 
     /// <summary>

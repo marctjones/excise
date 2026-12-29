@@ -175,9 +175,10 @@ internal sealed class WidthClosureLedger
     private readonly HashSet<string> _notes = new(StringComparer.Ordinal);
     /// <summary>Redaction area → the run its kept gap (and its marker) is anchored at.</summary>
     private readonly Dictionary<int, Run> _anchors = new();
-    /// <summary>#1904: whether the marker is drawn where the ledger moves its run (RedactText's
-    /// fixed-size marker) rather than at a place the caller fixed (an area redaction's rectangle).</summary>
-    private bool _markerFollowsText;
+    /// <summary>The areas whose marker is the caller's own rectangle, at a fixed place (<see cref="AreaMarker.Area"/>).</summary>
+    private readonly HashSet<int> _markedByArea = [];
+    /// <summary>The kept gap of each line of a <see cref="AreaMarker.FixedPerLine"/> area, with the letters removed there.</summary>
+    private readonly List<(int Area, Run First, List<Letter> Removed)> _lineMarkers = [];
     /// <summary>#2062: the gap a policy keeps along a quarter-turned line, given
     /// the area, the glyphs removed in it and their advance; null closes it.</summary>
     private Func<PdfRectangle, IReadOnlyList<Letter>, double, double>? _keepTurned;
@@ -191,11 +192,8 @@ internal sealed class WidthClosureLedger
     /// the area, the glyphs removed in it, where they start and their total
     /// advance (page space); null closes every gap. Kept once per area.</param>
     /// <param name="policy">The width policy, for the rows it reports.</param>
-    /// <param name="markerFollowsText">#1904: under FixedMarker, true when the caller
-    /// moves each marker by <see cref="MarkerShifts"/>, so its line can be re-anchored
-    /// like any other; false when the marker is fixed where the caller drew it (an area
-    /// redaction's own rectangle), so the line keeps its start and its moved edge is
-    /// reported.</param>
+    /// <param name="markerOf">Under FixedMarker, what marks an area; null: <see cref="AreaMarker.Fixed"/>. A line with
+    /// an <see cref="AreaMarker.Area"/> marker keeps its start, and its moved edge is reported (#1904).</param>
     /// <param name="page">The page box, the farthest a growing line may reach.</param>
     /// <param name="lettersOf">The page glyphs a text-showing operator draws.</param>
     /// <param name="keepTurned">#2062: the gap kept along a quarter-turned line, given
@@ -211,13 +209,12 @@ internal sealed class WidthClosureLedger
         WidthPolicy policy,
         PdfRectangle? page,
         Func<ContentOperator, IEnumerable<Letter>> lettersOf,
-        bool markerFollowsText = true,
+        Func<PdfRectangle, AreaMarker>? markerOf = null,
         Func<PdfRectangle, IReadOnlyList<Letter>, double, double>? keepTurned = null)
     {
         var ledger = new WidthClosureLedger
         {
             _policy = policy,
-            _markerFollowsText = markerFollowsText,
             _keepTurned = keepTurned,
             _operations = operations,
             _letters = letters,
@@ -227,7 +224,7 @@ internal sealed class WidthClosureLedger
         foreach (var removal in removals)
             ledger.AddRuns(removal, letters, areas, strategy, page);
         if (keep != null || keepTurned != null)
-            ledger.Keep(areas, keep);
+            ledger.Keep(areas, keep, policy == WidthPolicy.FixedMarker ? markerOf : null);
         foreach (var line in ledger._lines)
             ledger.Align(line);
         ledger.FitKeptGaps();
@@ -242,19 +239,28 @@ internal sealed class WidthClosureLedger
     /// same gap in its own pen chain (see <see cref="Removed"/>).
     /// </summary>
     private void Keep(
-        IReadOnlyList<GlyphArea> areas, Func<PdfRectangle, IReadOnlyList<Letter>, double, double, double>? keep)
+        IReadOnlyList<GlyphArea> areas, Func<PdfRectangle, IReadOnlyList<Letter>, double, double, double>? keep,
+        Func<PdfRectangle, AreaMarker>? markerOf)
     {
+        var markers = areas.Select(a => markerOf?.Invoke(a.Box) ?? AreaMarker.Fixed).ToList();
+        _markedByArea.UnionWith(Enumerable.Range(0, areas.Count).Where(i => markers[i] == AreaMarker.Area));
+        var lineOf = new Dictionary<Run, int>();
+        for (var i = 0; i < _lines.Count; i++)
+            foreach (var run in _lines[i].Runs) lineOf.TryAdd(run, i);
+
         // An area can cover straight and quarter-turned text. Each keeps its own
         // gap: they move along different axes, and a turned run is on no line. The
         // area's marker follows whichever the page draws first.
-        foreach (var group in _runsByOp.Values.SelectMany(r => r).Where(r => r.Area >= 0).GroupBy(r => (r.Area, r.Turned)))
+        foreach (var group in _runsByOp.Values.SelectMany(r => r).Where(r => r.Area >= 0).GroupBy(r => (r.Area, r.Turned, Line: LineIn(r))))
         {
             var area = group.Key.Area;
+            var perLine = markers[area] == AreaMarker.FixedPerLine;
             if (group.Key.Turned)
             {
                 // #2062: the gap is kept at the area's first run, in its own pen chain.
                 var first = group.First();
                 _anchors.TryAdd(area, first);
+                if (perLine) _lineMarkers.Add((area, first, group.SelectMany(r => r.Letters).ToList()));
                 if (_keepTurned != null)
                     first.Reserve = Math.Max(0, _keepTurned(areas[area].Box, group.SelectMany(r => r.Letters).ToList(),
                                                             group.Sum(r => r.Width)));
@@ -263,13 +269,24 @@ internal sealed class WidthClosureLedger
             if (keep == null) continue;
             var runs = group.OrderBy(r => r.StartX).ToList();
             var removed = runs.SelectMany(r => r.Letters).ToList();
-            var width = _lines.Sum(line => Removed(line.Runs.Where(r => r.Area == area)).Sum(span => span.Width));
+            var width = (perLine ? [_lines[(int)group.Key.Line]] : _lines)
+                .Sum(line => Removed(line.Runs.Where(r => r.Area == area)).Sum(span => span.Width));
             var reserve = Math.Max(0, keep(areas[area].Box, removed, runs[0].StartX, width));
             var end = runs[0].StartX + runs[0].Width;
             _anchors.TryAdd(area, runs[0]);
+            if (perLine) _lineMarkers.Add((area, runs[0], removed));
             foreach (var run in _lines.First(line => line.Runs.Contains(runs[0])).Runs)
                 if (ReferenceEquals(run, runs[0]) || (run.Area == area && Overlays(run, end)))
                     run.Reserve = reserve;
+        }
+
+        // Turned lines have no Line: they are told apart by where their baseline is.
+        double LineIn(Run run)
+        {
+            if (markers[run.Area] != AreaMarker.FixedPerLine) return 0;
+            if (!run.Turned) return lineOf[run];
+            var (dx, dy) = Direction(run);
+            return Math.Round(dx * run.First.StartY - dy * run.First.StartX);
         }
     }
 
@@ -314,7 +331,7 @@ internal sealed class WidthClosureLedger
         if (line.Runs.Count == 0 || Math.Abs(closed) < Eps) return;
 
         var alignment = Classify(line);
-        if (_policy == WidthPolicy.FixedMarker && !_markerFollowsText)
+        if (_policy == WidthPolicy.FixedMarker && line.Runs.Exists(run => _markedByArea.Contains(run.Area)))
         {
             // An area redaction's marker is the caller's own rectangle, drawn
             // where the removed text began; moving the text before it would
@@ -761,23 +778,34 @@ internal sealed class WidthClosureLedger
     {
         var result = new Dictionary<int, (double, double)>();
         foreach (var (area, run) in _anchors)
-        {
-            if (run.Turned)
-            {
-                // #2062: a turned run moves only inside its own pen chain, along
-                // its baseline, by the runs before it that closed.
-                if (_runsByOp.Values.FirstOrDefault(r => r.Contains(run)) is not { } chain) continue;
-                var (dx, dy) = Direction(run);
-                var along = TurnedShiftAt(chain, Along(run, dx, dy), dx, dy);
-                if (Math.Abs(along) > Eps) result[area] = (along * dx, along * dy);
-                continue;
-            }
-            var line = _lines.FirstOrDefault(l => l.Runs.Contains(run));
-            if (line == null) continue;
-            var shift = line.ShiftAt(run.StartX);
-            if (Math.Abs(shift) > Eps) result[area] = (shift, 0);
-        }
+            if (ShiftOf(run) is { } shift) result[area] = shift;
         return result;
+    }
+
+    /// <summary>The fixed-size marker of each line of a <see cref="AreaMarker.FixedPerLine"/> area, moved with its line.</summary>
+    internal ILookup<int, PdfRectangle> LineMarkers() => _lineMarkers
+        .Where(marker => marker.Removed.Exists(l => !string.IsNullOrWhiteSpace(l.Value)))
+        .ToLookup(marker => marker.Area, marker =>
+        {
+            var box = RedactionBoxes.FixedMarkerBoxFor(RedactionBoxes.BoundingBoxOf(marker.Removed), marker.Removed);
+            return ShiftOf(marker.First) is var (dx, dy) ? RedactionBoxes.Shifted(box, dx, dy) : box;
+        });
+
+    /// <summary>How far a run's place moved, or null when it did not.</summary>
+    private (double Dx, double Dy)? ShiftOf(Run run)
+    {
+        if (run.Turned)
+        {
+            // #2062: a turned run moves only inside its own pen chain, along
+            // its baseline, by the runs before it that closed.
+            if (_runsByOp.Values.FirstOrDefault(r => r.Contains(run)) is not { } chain) return null;
+            var (dx, dy) = Direction(run);
+            var along = TurnedShiftAt(chain, Along(run, dx, dy), dx, dy);
+            return Math.Abs(along) > Eps ? (along * dx, along * dy) : null;
+        }
+        if (_lines.FirstOrDefault(l => l.Runs.Contains(run)) is not { } line) return null;
+        var shift = line.ShiftAt(run.StartX);
+        return Math.Abs(shift) > Eps ? (shift, 0) : null;
     }
 
     /// <summary>#2062: the page-space direction a turned run's baseline advances along.</summary>
