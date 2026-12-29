@@ -14,8 +14,8 @@ internal static partial class RemovedTextLabel
     public static bool IsInStampMargin(PdfRectangle place, PdfRectangle page) =>
         place.Bottom > page.Top - StampMargin || place.Top < page.Bottom + StampMargin;
 
-    /// <summary>REDACTED, a FOIA exemption such as (b)(6), a row of X, or a row of blocks.</summary>
-    [GeneratedRegex(@"^\W*(redacted|deleted|withheld|(\(?b\)?\s*\(?\d\)?(\([A-Z]\))?[,;/]?)+|x{3,}|\*{3,}|[█■▇▓]+)\W*$",
+    /// <summary>REDACTED, a FOIA exemption such as (b)(6) or b7E, a row of X, or a row of blocks.</summary>
+    [GeneratedRegex(@"^\W*(redacted|deleted|withheld|(\(?b\)?\s*(\(?7\)?\(?[A-F]\)?|\(?\d\)?(\([A-Z]\))?)[,;/]?)+|x{3,}|\*{3,}|[█■▇▓]+)\W*$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Label();
 }

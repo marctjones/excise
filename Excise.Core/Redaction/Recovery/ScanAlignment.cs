@@ -10,7 +10,7 @@ namespace Excise.Core.Redaction.Recovery;
 /// Where a place on one scan of a page is on another scan of it. Paper lies a little turned on the glass, so this is the
 /// best fit of x' = Ax + By + C and y' = Dx + Ey + F through the words that each page has once.
 /// </summary>
-internal readonly record struct ScanAlignment(double A, double B, double C, double D, double E, double F)
+internal readonly record struct ScanAlignment(double A, double B, double C, double D, double E, double F, bool IsByMargin = false)
 {
     private const int FewestWords = 6;
     private const double SmallestShareInPlace = 0.6;
@@ -27,10 +27,48 @@ internal readonly record struct ScanAlignment(double A, double B, double C, doub
         return new PdfRectangle(x - width, y - height, x + width, y + height);
     }
 
-    /// <summary>Null when the words of the two pages don't move together, or too few are the same.</summary>
-    public static ScanAlignment? Find(IReadOnlyList<Word> from, IReadOnlyList<Word> to)
+    /// <summary>A longer number in a stamp moves the words after it by so much.</summary>
+    private const double StampTolerance = 15;
+
+    /// <summary>Words that stand closer together, in points, say too little about the turn and size of the page.</summary>
+    private const double SmallestSpread = 60;
+
+    /// <summary>
+    /// Null when the words of the two pages don't move together, or too few are the same. The text is tried before
+    /// the margins, because each release got its own stamps there.
+    /// </summary>
+    public static ScanAlignment? Find(
+        IReadOnlyList<Word> from, IReadOnlyList<Word> to, PdfRectangle fromPage, PdfRectangle toPage)
     {
-        var pairs = PageAlignment.WordsOnBoth(from, to);
+        var body = PageAlignment.WordsOnBoth(
+            from.Where(word => !RemovedTextLabel.IsInStampMargin(word.BoundingBox, fromPage)).ToList(),
+            to.Where(word => !RemovedTextLabel.IsInStampMargin(word.BoundingBox, toPage)).ToList());
+        if ((Fitted(body) ?? Shifted(body, Tolerances[1])) is { } byText) return byText;
+        var all = PageAlignment.WordsOnBoth(from, to);
+        return Fitted(all) ?? (body.Count < FewestWords ? (Shifted(all, StampTolerance) is { } shifted ? shifted with { IsByMargin = true } : null) : null);
+    }
+
+    /// <summary>A change of place alone, for the few words of a page that is mostly hidden.</summary>
+    private static ScanAlignment? Shifted(List<((double X, double Y) From, (double X, double Y) To)> pairs, double tolerance)
+    {
+        if (pairs.Count < FewestWords) return null;
+        var x = Median(pairs.Select(pair => pair.To.X - pair.From.X));
+        var y = Median(pairs.Select(pair => pair.To.Y - pair.From.Y));
+        var alignment = new ScanAlignment(1, 0, x, 0, 1, y);
+        return pairs.Count(pair => alignment.IsInPlace(pair, tolerance)) >= pairs.Count * SmallestShareInPlace ? alignment : null;
+    }
+
+    private static double Median(IEnumerable<double> values) => values.Order().ElementAt(values.Count() / 2);
+
+    /// <summary>Whether at least two words stand far from two others.</summary>
+    private static bool IsSpread(IEnumerable<double> places)
+    {
+        var sorted = places.Order().ToList();
+        return sorted[^2] - sorted[1] >= SmallestSpread;
+    }
+
+    private static ScanAlignment? Fitted(List<((double X, double Y) From, (double X, double Y) To)> pairs)
+    {
         if (pairs.Count < FewestWords) return null;
 
         var rough = PageAlignment.Roughly(pairs);
@@ -39,6 +77,7 @@ internal readonly record struct ScanAlignment(double A, double B, double C, doub
         {
             var near = pairs.Where(pair => alignment.IsInPlace(pair, tolerance)).ToList();
             if (near.Count < FewestWords
+                || !IsSpread(near.Select(pair => pair.From.X)) || !IsSpread(near.Select(pair => pair.From.Y))
                 || Fit(near, pair => pair.To.X) is not { } x || Fit(near, pair => pair.To.Y) is not { } y)
                 return null;
             alignment = new ScanAlignment(x.A, x.B, x.C, y.A, y.B, y.C);

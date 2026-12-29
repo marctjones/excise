@@ -65,7 +65,7 @@ internal sealed record ReleaseComparison(
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(other);
 
-        var pages = new List<ReleasePageComparison>();
+        var pages = new List<(int Number, ReleasePageComparison Comparison)>();
         var notCompared = new List<UncomparedPage>();
         foreach (var (pageNumber, otherNumber) in ReleasePagePairs.Find(document, other, cancellationToken))
         {
@@ -79,8 +79,7 @@ internal sealed record ReleaseComparison(
             try
             {
                 var page = ReleasePageComparison.Compare(document, pageNumber, other, counterpart);
-                if (page.NotCompared is { } reason) notCompared.Add(new UncomparedPage(pageNumber, reason));
-                else pages.Add(page);
+                pages.Add((pageNumber, page));
             }
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
@@ -88,16 +87,28 @@ internal sealed record ReleaseComparison(
             }
         }
 
-        var different = pages.Sum(page => page.DifferentWords);
-        var words = different + pages.Sum(page => page.SameWords);
+        // Two files of one court have the same header, so a page that has only that needs another page to vouch for the file.
+        var isSameDocument = pages.Any(page => page.Comparison is { NotCompared: null, IsPlacedByMargin: false });
+        var compared = new List<ReleasePageComparison>();
+        foreach (var (number, page) in pages)
+        {
+            var isVouchedFor = isSameDocument || !page.IsPlacedByMargin;
+            var reason = page.NotCompared ?? (isVouchedFor ? null : "only the header and footer of the two pages match");
+            if (reason != null) notCompared.Add(new UncomparedPage(number, reason));
+            if (reason == null || isVouchedFor && page.Findings.Count > 0) compared.Add(page);
+        }
+        notCompared.Sort((a, b) => a.PageNumber.CompareTo(b.PageNumber));
+
+        var different = compared.Sum(page => page.DifferentWords);
+        var words = different + compared.Sum(page => page.SameWords);
         var documentsDiffer = different > words * MostDifferentWords;
-        var findings = pages
+        var findings = compared
             .SelectMany(page => page.Findings.Select(finding =>
                 page.DifferentWords > 0 ? Doubted(finding, "the two pages also differ in other places")
                 : documentsDiffer ? Doubted(finding, "the two files also differ on other pages")
                 : finding))
             .ToList();
-        return new ReleaseComparison(findings, pages.Count, notCompared);
+        return new ReleaseComparison(findings, compared.Count(page => page.NotCompared == null), notCompared);
     }
 
     /// <summary>Puts the findings into the report on the document that hides the text.</summary>

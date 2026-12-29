@@ -224,6 +224,99 @@ public class ReleaseComparisonTests
         Compare(whole, box).Findings.Should().BeEmpty();
     }
 
+    private static readonly string[] Ledger =
+    [
+        "Vera Lundgren signed the second ledger before the auditors arrived.",
+        "Three crates left the warehouse that night without any papers.",
+        "Nobody told the insurers until the following Thursday morning.",
+    ];
+
+    private const string CourtHeader = "Case 22-0833 Document 102 Entered Docket Office Page";
+
+    private static string[] Hidden(IEnumerable<string> lines) => [.. lines.Select(line => $"{{1:{line}}}")];
+
+    private static string[] Shown(IEnumerable<string> lines) => [.. lines.Select(line => line.Replace("{1:", "").Replace("{2:", "").Replace("}", ""))];
+
+    [Fact]
+    public void ALongPassageAtTheTopOfAScan_IsReportedLineByLine()
+    {
+        string[] lines = [.. Hidden(Ledger), .. Shown(Memo)];
+        var comparison = Compare(Pdf(Scan(lines, 1, 0.8, misreadEvery: 9)), Pdf(Scan(lines, 2, -0.4)));
+
+        comparison.Findings.Select(finding => finding.Text).Should().Equal(Ledger);
+        comparison.Findings.Should().OnlyContain(finding => !finding.IsRead);
+        comparison.PagesCompared.Should().Be(1);
+    }
+
+    /// <summary>The edges of a box are read as letters, so the words around the passage don't match.</summary>
+    [Fact]
+    public void StrayLettersInALongPassage_DoNotHideIt()
+    {
+        string[] here = [.. Shown(Memo[..4]), "Ir {1:Lundgren signed the second ledger before the auditors} lj", .. Hidden(Ledger[1..]), .. Shown(Memo[4..])];
+        string[] there = [.. Shown(Memo[..4]), .. Ledger, .. Shown(Memo[4..])];
+
+        Compare(Pdf(Scan(here, 1)), Pdf(Scan(there, 2))).Findings.Select(finding => finding.Text)
+            .Should().Contain(Ledger[1..]).And.Contain(text => text.Contains("signed the second ledger"));
+    }
+
+    [Fact]
+    public void APageWithOnlyItsHeaderLeft_IsReported_WhenAnotherPageShowsThatItIsTheSameDocument()
+    {
+        var first = Pdf(Scan(Memo, 1, stamp: CourtHeader), Scan(Hidden(Ledger), 1, stamp: CourtHeader));
+        var second = Pdf(Scan(Memo, 2, stamp: CourtHeader), Scan(Ledger, 2, stamp: CourtHeader));
+
+        var comparison = Compare(first, second);
+        comparison.Findings.Where(finding => finding.PageNumber == 2).Select(finding => finding.Text).Should().Equal(Ledger);
+        comparison.Findings[^1].Doubts.Should().Contain("only the header and footer of the two pages match");
+    }
+
+    [Fact]
+    public void APageWithOnlyItsHeaderLeft_IsNotCompared_WhenNothingElseMatches()
+    {
+        var comparison = Compare(Pdf(Scan(Hidden(Ledger), 1, stamp: CourtHeader)), Pdf(Scan(Ledger, 2, stamp: CourtHeader)));
+
+        comparison.Findings.Should().BeEmpty();
+        comparison.PagesCompared.Should().Be(0);
+        comparison.NotCompared.Should().ContainSingle().Which.Reason.Should().Be("only the header and footer of the two pages match");
+    }
+
+    [Fact]
+    public void ALongPassageThatIsReadTooDifferently_IsNotCountedAsCompared()
+    {
+        // Every third word is read as something else, so nobody can tell what is hidden and what is misread.
+        string[] here = [.. Shown(Memo), .. Ledger.Select(line => string.Join(' ', line.Split(' ').Select((word, i) => i % 3 == 0 ? new string('q', word.Length) : $"{{1:{word}}}")))];
+        var comparison = Compare(Pdf(Scan(here, 1)), Pdf(Scan([.. Shown(Memo), .. Ledger], 2)));
+
+        comparison.PagesCompared.Should().Be(0);
+        comparison.NotCompared.Should().ContainSingle().Which.Reason.Should().Contain("could not be placed");
+    }
+
+    /// <summary>Each release got its own declassification stamp, in another place.</summary>
+    [Fact]
+    public void AStampThatStandsElsewhereOnTheOtherScan_IsNotHiddenText()
+    {
+        const string Stamp = "ALL INFORMATION CONTAINED HEREIN UNCLASSIFIED EXCEPT WHERE SHOWN OTHERWISE";
+        string[] blank = [" ", " ", " "];
+        var comparison = Compare(
+            Pdf(Scan([.. Shown(Memo), .. blank, Stamp], 1)), Pdf(Scan([.. Shown(Memo), Stamp], 2)));
+
+        comparison.Findings.Should().BeEmpty();
+        comparison.PagesCompared.Should().Be(1);
+    }
+
+    [Fact]
+    public void ALongPassageMissingWithOtherLineBreaks_IsNotCountedAsCompared()
+    {
+        string[] here = [.. Shown(Memo[..4]), "An unrelated remark stands here.", .. Shown(Memo[4..])];
+        string[] there = [.. Shown(Memo[..4]).SelectMany(Halves), .. Ledger, .. Shown(Memo[4..]).SelectMany(Halves)];
+        var comparison = Compare(Pdf(Page(here, 1)), Pdf(Page(there, 2)));
+
+        comparison.PagesCompared.Should().Be(0);
+        comparison.NotCompared.Should().ContainSingle().Which.Reason.Should().Contain("could not be placed");
+    }
+
+    private static IEnumerable<string> Halves(string line) => [line[..line.IndexOf(' ', line.Length / 2)], line[(line.IndexOf(' ', line.Length / 2) + 1)..]];
+
     [Fact]
     public void TwoScansOfOnePage_GiveNothing_WhenBothHideTheSame()
     {
