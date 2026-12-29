@@ -903,6 +903,27 @@ internal sealed class FormFieldActions : ViewModelBase
         using var copy = await _outgoing.PrepareAsync(marked, alwaysCopy: true);
         if (copy == null)
             return;
+        // Read now: the document can be edited or closed while the copy is written.
+        var certification = copy.Original.CertificationRemovals?.ToArray();
+        var keepsMarks = marked == MarkedAreasDecision.Keep && _outgoing.CountMarks() > 0;
+        var signatures = 0;
+        await _outgoing.WriteAsync(() => signatures = FlattenAndSave(copy, filePath));
+        _host.ReportCertificationRemovals(certification);   // #2024
+        // The report is a modal dialog; the message comes after it, so its button can be pressed.
+        await _outgoing.ReportAsync(copy, filePath);
+        // #2589: the document stays open, with its fields to fill and its signatures to move.
+        _toastService.ShowSuccess(
+            "Flattened copy saved",
+            keepsMarks
+                ? "It still contains the marked content."
+                : signatures > 0 ? $"{SignatureText.RemovedFromCopy(signatures)} This document is not changed."
+                : $"Saved to {Path.GetFileName(filePath)}. This document is not changed.",
+            ToastService.ToastAction.Open(filePath, _host.OpenSavedFileAsync));
+    }
+
+    /// <summary>Runs beside the window, on the private copy alone. Returns how many signatures it took out.</summary>
+    private static int FlattenAndSave(OutgoingCopy copy, string filePath)
+    {
         // Marks are applied before the fields are drawn into the page: redaction removes a marked
         // field's whole value, and drawn text clipped by the field's box would outlive an area mark.
         var flattenedCopy = copy.Document;
@@ -920,17 +941,7 @@ internal sealed class FormFieldActions : ViewModelBase
         // same parameters and password. (The in-memory round-trip above is
         // plaintext by design; encryption is re-applied on the final write.)
         flattenedCopy.Save(filePath, copy.Encryption);
-        _host.ReportCertificationRemovals(copy.Original.CertificationRemovals?.ToArray());   // #2024
-        // The report is a modal dialog; the message comes after it, so its button can be pressed.
-        await _outgoing.ReportAsync(copy, filePath);
-        // #2589: the document stays open, with its fields to fill and its signatures to move.
-        _toastService.ShowSuccess(
-            "Flattened copy saved",
-            marked == MarkedAreasDecision.Keep && _outgoing.CountMarks() > 0
-                ? "It still contains the marked content."
-                : signatures > 0 ? $"{SignatureText.RemovedFromCopy(signatures)} This document is not changed."
-                : $"Saved to {Path.GetFileName(filePath)}. This document is not changed.",
-            ToastService.ToastAction.Open(filePath, _host.OpenSavedFileAsync));
+        return signatures;
     }
 
     // #1973: a picker's SuggestedFileName is a bare name; the folder travels in

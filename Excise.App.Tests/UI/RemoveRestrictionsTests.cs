@@ -153,17 +153,17 @@ public sealed class RemoveRestrictionsTests : IDisposable
     // ---- Remove Restrictions on a file with an open password ----------------------------------
 
     [FixedAvaloniaFact]
-    public void RemoveRestrictions_OnAUserPasswordFile_WritesAnUnencryptedCopy_ThatOpensWithoutAPassword_QpdfVerified()
+    public async Task RemoveRestrictions_OnAUserPasswordFile_WritesAnUnencryptedCopy_ThatOpensWithoutAPassword_QpdfVerified()
     {
         var input = CorpusFixture(UserPasswordFixture);
         var password = CorpusPasswords.For(input);
         password.Should().NotBeNullOrEmpty("the manifest records this fixture's user password");
         Qpdf(input, password).Should().Contain("P = -3392", "the source is restricted, read by qpdf");
 
-        var rig = Load(input, password);
-        rig.Actions.CanRemoveRestrictions.Should().BeTrue();
         var output = Path.Combine(_tempDir, "unrestricted-user.pdf");
-        rig.Actions.RemoveRestrictions(output);
+        var rig = Load(input, password, saveAnswer: output);
+        rig.Actions.CanRemoveRestrictions.Should().BeTrue();
+        (await rig.Actions.RemoveRestrictionsWithPickerAsync()).Should().Be(output);
 
         // Marc, 2026-12-18: the copy drops the open password too, so anyone with the file opens it.
         rig.Actions.RemoveRestrictionsMessage(rig.Documents.GetCurrentDocument()!.Permissions)
@@ -180,17 +180,17 @@ public sealed class RemoveRestrictionsTests : IDisposable
     // ---- Remove Restrictions on owner-only files ----------------------------------------------
 
     [FixedAvaloniaFact]
-    public void RemoveRestrictions_OnTheOwnerOnlyCorpusFile_WritesAnUnencryptedCopy_WithoutAPassword_QpdfVerified()
+    public async Task RemoveRestrictions_OnTheOwnerOnlyCorpusFile_WritesAnUnencryptedCopy_WithoutAPassword_QpdfVerified()
     {
         var input = CorpusFixture(OwnerOnlyFixture);
         var password = CorpusPasswords.For(input); // null: it opens with the empty user password
         password.Should().BeNullOrEmpty("the fixture is owner-password-only");
         Qpdf(input, password).Should().Contain("P = -3392");
 
-        var rig = Load(input, password);
-        rig.Actions.HasOpenPassword.Should().BeFalse();
         var output = Path.Combine(_tempDir, "unrestricted-owner-only.pdf");
-        rig.Actions.RemoveRestrictions(output);
+        var rig = Load(input, password, saveAnswer: output);
+        rig.Actions.HasOpenPassword.Should().BeFalse();
+        (await rig.Actions.RemoveRestrictionsWithPickerAsync()).Should().Be(output);
 
         QpdfReferenceTool.IsEncrypted(output).Should().BeFalse(
             "the copy is always saved unencrypted, with no password");

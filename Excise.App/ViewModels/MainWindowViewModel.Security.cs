@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using Excise.Core.Encryption;
 using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
@@ -18,18 +17,6 @@ internal partial class MainWindowViewModel : IDocumentSecurityHost
     private Task ShowSecurityDialogAsync() => Security.ShowSecurityDialogAsync();
 
     private Task RemoveRestrictionsAsync() => Security.RemoveRestrictionsFromMenuAsync();
-
-    /// <inheritdoc cref="DocumentSecurityActions.ApplySecurity"/>
-    internal void ApplySecurity(
-        string outputPath, string? userPassword, string? ownerPassword, PdfEncryptionAlgorithm algorithm,
-        int? permissions = null) =>
-        Security.ApplySecurity(outputPath, userPassword, ownerPassword, algorithm, permissions);
-
-    /// <inheritdoc cref="DocumentSecurityActions.RemoveProtection"/>
-    internal void RemoveProtection(string outputPath) => Security.RemoveProtection(outputPath);
-
-    /// <inheritdoc cref="DocumentSecurityActions.RemoveRestrictions"/>
-    internal void RemoveRestrictions(string outputPath) => Security.RemoveRestrictions(outputPath);
 
     async Task IDocumentSecurityHost.ShowSecurityDialogAsync(SecurityDialogViewModel dialog)
     {

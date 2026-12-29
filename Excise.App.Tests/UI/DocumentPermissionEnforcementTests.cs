@@ -590,7 +590,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
 
         var (vm, _) = await CreateViewModelWithRestrictedFixtureAsync(input);
         var output = Path.Combine(_tempDir, $"applied-{algorithm}-{permissions}.pdf");
-        vm.ApplySecurity(output, "user-1548", "owner-1548", algorithm);
+        vm.PdfCoreDocument!.Save(output, DocumentSecurityActions.Protection(vm.PdfCoreDocument, "user-1548", "owner-1548", algorithm));
 
         var lines = QpdfEncryptionLines(output, "user-1548");
         lines.Should().Contain($"P = {permissions}",
@@ -620,7 +620,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
 
         var (vm, _) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath!);
         var output = Path.Combine(_tempDir, "applied-corpus.pdf");
-        vm.ApplySecurity(output, "user-1548", "owner-1548", Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes256);
+        vm.PdfCoreDocument!.Save(output, DocumentSecurityActions.Protection(vm.PdfCoreDocument, "user-1548", "owner-1548", Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes256));
 
         var lines = QpdfEncryptionLines(output, "user-1548");
         lines.Should().Contain("P = -3392");
@@ -673,7 +673,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
 
         var (vm, _) = await CreateViewModelWithRestrictedFixtureAsync(input);
         var output = Path.Combine(_tempDir, $"applied-meta-{sourceKeyBits}-{sourceEncryptMetadata}-{algorithm}.pdf");
-        vm.ApplySecurity(output, "user-2085", "owner-2085", algorithm);
+        vm.PdfCoreDocument!.Save(output, DocumentSecurityActions.Protection(vm.PdfCoreDocument, "user-2085", "owner-2085", algorithm));
 
         QpdfReferenceTool.EncryptMetadata(output, "user-2085").Should().Be(sourceEncryptMetadata,
             "Apply changes the passwords, not whether the document's metadata is encrypted");
@@ -695,7 +695,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
 
         var (vm, _) = await CreateViewModelWithRestrictedFixtureAsync(input);
         var output = Path.Combine(_tempDir, "applied-meta-control.pdf");
-        vm.ApplySecurity(output, "user-2085", "owner-2085", Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes256);
+        vm.PdfCoreDocument!.Save(output, DocumentSecurityActions.Protection(vm.PdfCoreDocument, "user-2085", "owner-2085", Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes256));
 
         QpdfReferenceTool.EncryptMetadata(output, "user-2085").Should().BeTrue();
     }
@@ -707,10 +707,18 @@ public class DocumentPermissionEnforcementTests : IDisposable
         Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var input = QpdfEncryptedFixture(128, cleartextMetadata: true);
 
-        var (vm, _) = await CreateViewModelWithRestrictedFixtureAsync(input);
         var output = Path.Combine(_tempDir, "removed-meta.pdf");
-        vm.RemoveProtection(output);
+        var vm = MainWindowViewModelTestFactory.Create(
+            dialogService: new YesDialogs(), filePicker: new RecordingFilePicker().WillSave(output));
+        await vm.LoadDocumentHeadlessAsync(input);
+        (await vm.Security.RemoveProtectionWithPickerAsync()).Should().Be(output);
 
         QpdfReferenceTool.IsEncrypted(output).Should().BeFalse();
+    }
+
+    private sealed class YesDialogs : IUserDialogService
+    {
+        public Task ShowMessageAsync(string title, string message) => Task.CompletedTask;
+        public Task<bool> ShowConfirmAsync(string title, string message) => Task.FromResult(true);
     }
 }
