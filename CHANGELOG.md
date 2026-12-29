@@ -19,6 +19,7 @@ semantic versioning.
   - Chinese text whose font isn't in the file needs a Chinese font on the computer.
 - **Print as image** in Preferences, under Printing, sends whole pages to the printer as pictures (#2374), for a printer that prints letters or lines wrong. On the Mac and Linux; Windows always prints pictures.
 - **Comments and form data go in and out on Android too** (#2933), as FDF and XFDF files, under Comments and Form Data in More.
+- **`excise unredact` looks at the spacing on redacted lines** (#1689). It lists lines on which the remaining letters have small shifts of their own, which some programs work out from the whole line, the removed text included. It also lists a gap that is made of several numbers, one for each piece of text a redaction took out. A gap like that under a mark sets exit code 5; the shifts set none. In 892 test PDFs it lists shifts in 13 and such gaps in none.
 
 ### Changed
 
@@ -27,9 +28,13 @@ semantic versioning.
 - **Long DjVu books show their first page at once** (#2922). A dictionary of 1,702 pages opens in about 1 second; it took 16. The other pages are prepared in the background, and one you go to comes first. The status bar shows how far it is. Search looks through the whole book, and saving, printing, sharing and signing wait until every page is ready, while the window keeps working. Closing the book stops the work. It also takes about a third less memory for that dictionary.
 - **A DjVu book with a damaged page opens without that page** (#2922). Before, it didn't open at all. Excise says which pages are empty, and asks before it saves the book without them.
 - **Copying documents with many tables is faster** (#2921). Most of the time that reading tables without tags took in 3.48.0 is won back, and what is pasted is the same.
+- **The Maximum profile gives the letters that remain in a redacted line even distances** (#1689). The kerning in that line is lost. The other settings keep every distance as it was. For programs that use `Excise.Core`, the option is `RedactionOptions.EvenOutLetterShifts`.
 
 ### Fixed
 
+- **A letter that is a drawing goes completely** (#2944). In a Type 3 font each letter is a small drawing, which can show a picture or text of its own. When a redaction took such a letter out, Excise left the font as it was and said so, and the font's character table could still spell the word. Now the letter goes with its entry in that table, and with the pictures and letters of other fonts that only it drew.
+- **Redaction cleans more kinds of embedded fonts** (#2167). A font keeps the shape and name of each letter it was made with, so Excise takes out the letters that only the redacted text used. It now also does that in compact (CFF) fonts that store their codes as ranges, that build accented letters from two others, that carry an old hint, or that are made of several fonts, as Asian ones are. In 892 test PDFs that leaves about 35 of 1,620 fonts, and the report still names a font that Excise can't clean.
+- **`excise unredact` has fewer false alarms** (#1669). It no longer counts what programs write into files that nobody redacted: soft hyphens and joiners between letters, the file name and author of a placed picture, Acrobat's marks in an empty signature, the settings file that Distiller attaches, the settings and metadata of an XFA form, and a link described by its own address. Of 29 published documents, 13 still end with 3 and 27 did before 3.48.0. What is left is text that the page really doesn't show, such as the description of a picture.
 - **Detailed map pages get ready for printing in about 40% less time** (#2941). A map page that took 12 seconds takes 7, and needs a third less memory. Only the parts that have to go in as pictures are drawn as pictures, and large CMYK areas are drawn on all processors, on screen too.
 - **TIFF pictures that store their bits in reverse order show the right shades** (#2964). Only black and white ones did, such as faxes. A BigTIFF file still doesn't open, but the message now says that this is why.
 - **Selecting in a table without tags goes cell by cell** (#2927). A cell with several lines is highlighted whole before the next one, as copying pastes it. The highlight ran through each line of the row before.

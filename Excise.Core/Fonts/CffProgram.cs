@@ -175,6 +175,9 @@ internal sealed class CffProgram
         return result;
     }
 
+    /// <summary>Whether every offset is stored in five bytes, so that it can take any other value.</summary>
+    internal bool OffsetsCanMove => Offsets().All(offset => offset.Length == 5);
+
     /// <summary>Every operand that is an offset from the start of the font. The values 0 and 1 name predefined tables.</summary>
     private IEnumerable<CffPositionedDict.Operand> Offsets() =>
         new[] { OpCharset, OpEncoding, OpCharStrings, OpFdArray, OpFdSelect }.Select(Top.First)
@@ -364,11 +367,12 @@ internal sealed class CffProgram
         return items;
     }
 
-    internal static byte[] BuildIndex(IReadOnlyList<byte[]> items)
+    internal static byte[] BuildIndex(IReadOnlyList<byte[]> items, int minOffSize = 1)
     {
+        if (items.Count == 0) return [0, 0];   // only its count (§5)
         long total = 1;
         foreach (var item in items) total += item.Length;
-        var offSize = total <= 0xFF ? 1 : total <= 0xFFFF ? 2 : total <= 0xFFFFFF ? 3 : 4;
+        var offSize = Math.Max(minOffSize, total <= 0xFF ? 1 : total <= 0xFFFF ? 2 : total <= 0xFFFFFF ? 3 : 4);
         var output = new byte[3 + (items.Count + 1) * offSize + (total - 1)];
         output[0] = (byte)(items.Count >> 8);
         output[1] = (byte)items.Count;

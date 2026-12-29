@@ -186,7 +186,7 @@ internal static class UnredactCommandHandler
                 carrier.PageNumber, carrier.Text, carrier.Carrier, 0, 0,
                 Object: obj, Location: carrier.Location, Proximity: proximity,
                 Class: RecoveryFindingClassifier.Classify(
-                    RecoveryScanner.Channels.Carrier, carrier.Carrier, isLinkedToAMark: false))
+                    RecoveryScanner.Channels.Carrier, carrier.Carrier, isLinkedToAMark: false, text: carrier.Text))
             {
                 FromCarrier = true,
             };

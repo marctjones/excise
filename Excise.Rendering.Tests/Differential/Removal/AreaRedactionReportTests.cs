@@ -145,6 +145,13 @@ public class AreaRedactionReportTests : IDisposable
 
         var saved = RedactArea(source, area, out var report);
 
+        if (carrier == "type3-charproc")
+        {
+            SavedPdfLeakScanner.FindTerm(saved, term).Should().BeEmpty("the letter that draws it was removed, and its drawing with it (#2944)");
+            report.IsCleanSuccess.Should().BeTrue(report.ToString());
+            return;
+        }
+
         SavedPdfLeakScanner.FindTerm(saved, term).Should().NotBeEmpty($"the {kind} is kept in the saved file");
         report.IsCleanSuccess.Should().BeFalse(report.ToString());
         report.Carriers.Should().Contain(c => c.RefusedReason != null && c.Carrier.Contains(kind) &&

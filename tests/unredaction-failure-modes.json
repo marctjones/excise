@@ -137,6 +137,18 @@
       "note": "The WIDTH budget is implemented (two-anchor gaps and the #1140 box width). The NEIGHBOUR-SHIFT half of Bland et al. is not; it lands in #1589."
     },
     {
+      "id": "letter-shifts-on-a-redacted-line",
+      "description": "Small shifts between the letters that remain, which the program that wrote the page worked out from the whole line, and gaps that state the width of each removed piece.",
+      "producers": [
+        "word processors that round letter positions",
+        "width-preserving redactors"
+      ],
+      "channel": "spacing",
+      "status": "partial",
+      "evidence": "LetterShiftsTests",
+      "note": "Reported as present. The text that would give such shifts is not worked out."
+    },
+    {
       "id": "image-covered-only",
       "description": "A box drawn over an image; the image XObject is intact underneath.",
       "producers": [

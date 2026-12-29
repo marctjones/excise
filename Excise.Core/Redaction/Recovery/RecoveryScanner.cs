@@ -53,6 +53,7 @@ public static class RecoveryScanner
         public const string Thumbnail = "thumbnail";
         public const string Attachment = "attachment";
         public const string Xfa = "xfa";
+        public const string Spacing = "spacing";
 
         /// <summary>
         /// Every channel name this assembly knows, so a caller declaring what
@@ -67,7 +68,7 @@ public static class RecoveryScanner
         {
             HiddenText, Carrier, MarkedContent, CoveredImage, CoveredVector,
             ImageLayer, FormField, Residue, OcrDifferential, PriorRevision,
-            MarkRegion, Thumbnail, Attachment, Xfa,
+            MarkRegion, Thumbnail, Attachment, Xfa, Spacing,
         };
     }
 
@@ -111,6 +112,7 @@ public static class RecoveryScanner
         AddXfaValues(document, builder, cancellationToken);
         AddImageLayerLeaks(document, builder, cancellationToken, options);
         AddMarkFits(document, marks, builder, dictionary, cancellationToken);
+        AddSpacing(document, marks, builder, cancellationToken);
         AddPriorRevision(pdfBytes, builder, cancellationToken);
 
         // #2413: no OCR engine, so text inside images is never checked. Declared
@@ -366,6 +368,21 @@ public static class RecoveryScanner
         }
     }
 
+    /// <summary>#1689 — what the spacing on a redacted line can tell about the removed text.</summary>
+    private static void AddSpacing(
+        PdfDocument document, IReadOnlyList<RedactionMark> marks, RecoveryReportBuilder builder, CancellationToken cancellationToken)
+    {
+        builder.ChannelRan(Channels.Spacing);
+        foreach (var finding in LineSpacingRecovery.Scan(
+                     document, marks, reason => builder.ChannelSkipped(Channels.Spacing + " (partial)", reason)))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            builder.AddFinding(RecoveredFinding.PresentOnly(
+                Channels.Spacing, finding.Description,
+                finding.Rect is { } rect ? new RecoveryLocation(finding.PageNumber, rect, "the line's text") : null));
+        }
+    }
+
     /// <summary>
     /// #1609 — XFA field values. The read mirror of XfaXmlCarrier's scrub:
     /// every carrier the scrub side knows about needs one, or the audit
@@ -399,7 +416,7 @@ public static class RecoveryScanner
             // layout can supply one, and inventing a position would be worse
             // than admitting there is none.
             builder.AddFinding(RecoveredFinding.Certain(
-                Channels.Xfa, $"XFA field {value.FieldPath}", value.Value, location: null));
+                Channels.Xfa, $"XFA {(value.IsMetadata ? "metadata" : "field")} {value.FieldPath}", value.Value, location: null));
         }
     }
 

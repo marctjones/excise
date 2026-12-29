@@ -16,7 +16,7 @@ internal static class FontGlyphMapPlan
         List<FontGlyphInfo> fieldOnly,
         Dictionary<FontGlyphInfo, string> refused,
         Dictionary<PdfStream, byte[]> cidToGidEdits,
-        Dictionary<PdfDictionary, HashSet<string>> charProcEdits,
+        Dictionary<PdfDictionary, (HashSet<string> Names, FontGlyphType3Drawings.Cut Drawings)> charProcEdits,
         Dictionary<FontGlyphInfo, (PdfDictionary Owner, string Key, PdfArray Value)> widthEdits,
         Dictionary<PdfDictionary, PdfArray> differencesEdits)
     {
@@ -35,9 +35,10 @@ internal static class FontGlyphMapPlan
         {
             var users = infos.Values.Where(i => ReferenceEquals(i.CharProcs, procs)).ToList();
             var why = FontGlyphSupport.SharedCarrierRefusal(users, fieldOnly.Any(f => ReferenceEquals(f.CharProcs, procs)), "/CharProcs");
-            var names = why == null ? FontGlyphCharProcsEditor.RemovedCharProcs(document, procs, users, out why) : null;
+            FontGlyphType3Drawings.Cut? drawings = null;
+            var names = why == null ? FontGlyphCharProcsEditor.RemovedCharProcs(document, procs, users, out drawings, out why) : null;
             if (why != null) { FontGlyphSupport.RefuseUsers(users, plans, refused, why); continue; }
-            if (names!.Count > 0) charProcEdits[procs] = names;
+            if (names!.Count > 0) charProcEdits[procs] = (names, drawings!);
         }
 
         foreach (var plan in plans.Where(p => !refused.ContainsKey(p)))

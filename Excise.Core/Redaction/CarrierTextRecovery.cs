@@ -576,8 +576,9 @@ public static partial class CarrierTextRecovery
                 {
                     // A link has no author, and a popup's would repeat its comment's.
                     if (key == AnnotationText.Author && subtype is ("Link" or "Popup")) continue;
-                    c.Text(key == AnnotationText.Author ? "annotation /T (author)" : $"annotation /{key}",
-                        ReadText(doc, annot, key), i, objNum, subtype is null ? null : $"/{subtype}", area);
+                    var text = ReadText(doc, annot, key);
+                    if (subtype == "Link" && key == "Contents" && text == LinkAddress(doc, annot)) continue; // reported as the action
+                    c.Text(key == AnnotationText.Author ? "annotation /T (author)" : $"annotation /{key}", text, i, objNum, subtype is null ? null : $"/{subtype}", area);
                 }
 
                 if (index.AnnotationsWithAppearanceScanned.Add(annot))
@@ -585,6 +586,10 @@ public static partial class CarrierTextRecovery
             }
         }
     }
+
+    /// <summary>The address a link opens, or null when it does something else.</summary>
+    private static string? LinkAddress(PdfDocument doc, PdfDictionary annot) =>
+        doc.Resolve(annot.GetOptional("A") ?? PdfNull.Instance) is PdfDictionary action ? ReadText(doc, action, "URI") : null;
 
     /// <summary>An annotation's normalised /Rect, or null.</summary>
     private static PdfRectangle? RectOf(PdfDocument doc, PdfDictionary annot)

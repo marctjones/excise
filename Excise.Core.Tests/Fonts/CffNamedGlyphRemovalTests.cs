@@ -29,7 +29,7 @@ public sealed class CffNamedGlyphRemovalTests
     {
         var cff = Build([SidA, FirstCustomSid, SidC], [65, 66, 67], [Notdef, Shape(10), Shape(20), Shape(30)], "secretglyph", "keptstring");
 
-        var edit = CffGlyphEditor.RemoveNamedGlyphs(cff, new HashSet<int> { 2 }, out var refusal);
+        var edit = CffGlyphEditor.RemoveNamedGlyphs(cff, new HashSet<int> { 2 }, new HashSet<int>(), out var refusal);
 
         refusal.Should().BeNull();
         edit!.RemovedNames.Should().Equal("secretglyph");
@@ -44,15 +44,38 @@ public sealed class CffNamedGlyphRemovalTests
         bytes.Should().Contain(Encoding.Latin1.GetString(Shape(10))).And.Contain(Encoding.Latin1.GetString(Shape(30)));
     }
 
-    [Fact]
-    public void AnAccentedGlyphDrawnFromTwoOthers_IsRefused()
+    [Theory]
+    [InlineData(new[] { 1 }, new int[0], "A B C D")]          // C is drawn from A and B, so A stays with it
+    [InlineData(new[] { 3 }, new int[0], "D")]                // nothing else uses them, so they go with C
+    [InlineData(new[] { 3 }, new[] { 1 }, "A D")]             // A is still drawn by itself
+    [InlineData(new[] { 1, 3, 4 }, new int[0], "")]
+    public void AnAccentedGlyphKeepsWhatItIsDrawnFrom_AndTakesItAlong(int[] remove, int[] keep, string left)
     {
         // endchar with adx ady bchar achar (Technical Note #5177, appendix C).
         byte[] accented = [139, 139, 139 + 65, 139 + 66, 14];
-        var cff = Build([SidA, SidB, SidC], [65, 66, 67], [Notdef, Shape(10), Shape(20), accented]);
+        var cff = Build([SidA, SidB, SidC, SidC + 1], [65, 66, 67, 68], [Notdef, Shape(10), Shape(20), accented, Shape(40)]);
 
-        CffGlyphEditor.RemoveNamedGlyphs(cff, new HashSet<int> { 1 }, out var refusal).Should().BeNull();
-        refusal.Should().Contain("drawn from other glyphs");
+        var edit = CffGlyphEditor.RemoveNamedGlyphs(cff, remove.ToHashSet(), keep.ToHashSet(), out var refusal);
+
+        refusal.Should().BeNull();
+        string.Join(' ', CffParser.Parse(edit?.Data ?? cff)!.GlyphNames.Skip(1)).Should().Be(left);
+    }
+
+    [Theory]
+    [InlineData(new byte[] { 1, 1, 65, 2 }, new byte[] { 1, 2, 65, 0, 67, 0 })]                                   // one range, split
+    [InlineData(new byte[] { 1, 2, 65, 1, 70, 0 }, new byte[] { 1, 2, 65, 0, 70, 0 })]
+    [InlineData(new byte[] { 0x81, 1, 65, 2, 2, 90, 0, SidB, 91, 0, SidC }, new byte[] { 0x81, 2, 65, 0, 67, 0, 1, 91, 0, SidC })]
+    [InlineData(new byte[] { 0x80, 3, 65, 66, 67, 1, 90, 0, SidB }, new byte[] { 0x80, 2, 65, 67, 0 })]
+    public void EveryFormOfTheEncoding_LosesTheCodesOfTheRemovedGlyph(byte[] encoding, byte[] expected)
+    {
+        var cff = BuildWithEncoding([SidA, SidB, SidC], encoding, [Notdef, Shape(10), Shape(20), Shape(30)]);
+        CffParser.Parse(cff)!.BuiltInEncodingNames!.Should().Contain("B", "control");
+
+        var edit = CffGlyphEditor.RemoveNamedGlyphs(cff, new HashSet<int> { 2 }, new HashSet<int>(), out var refusal);
+
+        refusal.Should().BeNull();
+        CffParser.Parse(edit!.Data)!.BuiltInEncodingNames!.Where(n => n != null).Distinct().Should().BeEquivalentTo("A", "C");
+        edit.Data.AsSpan().IndexOf(expected).Should().BePositive();
     }
 
     [Fact]
@@ -64,11 +87,20 @@ public sealed class CffNamedGlyphRemovalTests
         var cff = BuildWithGlobalSubrs([SidA, SidB, SidC], [65, 66, 67],
             [Notdef, Shape(10), calls, Shape(30)], [fragment]);
 
-        var edit = CffGlyphEditor.RemoveNamedGlyphs(cff, new HashSet<int> { 2 }, out var refusal);
+        var edit = CffGlyphEditor.RemoveNamedGlyphs(cff, new HashSet<int> { 2 }, new HashSet<int>(), out var refusal);
 
         refusal.Should().BeNull();
         Encoding.Latin1.GetString(edit!.Data).Should().NotContain(Encoding.Latin1.GetString(fragment));
         CffParser.Parse(edit.Data)!.GlyphNames.Should().Equal(".notdef", "A", "C");
+    }
+
+    [Fact]
+    public void AnOldHintThatDoesNothing_DoesNotStopTheRemoval()
+    {
+        byte[] dotted = [12, 0, .. Shape(10)];
+        var cff = Build([SidA, SidB, SidC], [65, 66, 67], [Notdef, dotted, Shape(20), Shape(30)]);
+
+        CffGlyphEditor.RemoveNamedGlyphs(cff, new HashSet<int> { 2 }, new HashSet<int>(), out var refusal).Should().NotBeNull(refusal);
     }
 
     [Fact]
@@ -79,7 +111,7 @@ public sealed class CffNamedGlyphRemovalTests
         var cff = BuildWithGlobalSubrs([SidA, SidB, SidC], [65, 66, 67],
             [Notdef, calls, Shape(20), calls], [fragment]);
 
-        var edit = CffGlyphEditor.RemoveNamedGlyphs(cff, new HashSet<int> { 2 }, out var refusal);
+        var edit = CffGlyphEditor.RemoveNamedGlyphs(cff, new HashSet<int> { 2 }, new HashSet<int>(), out var refusal);
 
         refusal.Should().BeNull();
         Encoding.Latin1.GetString(edit!.Data).Should().Contain(Encoding.Latin1.GetString(fragment));
@@ -149,7 +181,7 @@ public sealed class CffNamedGlyphRemovalTests
         remove.Should().HaveCount(2);
         CffGlyphEditor.OutlineGids(cff).Should().Contain(remove);
 
-        var edit = CffGlyphEditor.RemoveNamedGlyphs(cff, remove, out var refusal);
+        var edit = CffGlyphEditor.RemoveNamedGlyphs(cff, remove, new HashSet<int>(), out var refusal);
 
         refusal.Should().BeNull();
         CffParser.Parse(edit!.Data)!.GlyphNames.Should().NotContain("G").And.NotContain("m")
@@ -202,14 +234,16 @@ public sealed class CffNamedGlyphRemovalTests
     // ---- a CFF writer ----------------------------------------------------------
 
     /// <summary>A program with a format 0 charset and encoding for glyphs 1.., and an empty Private DICT.</summary>
-    private static byte[] Build(int[] sids, byte[] codes, byte[][] charStrings, params string[] strings)
+    private static byte[] Build(int[] sids, byte[] codes, byte[][] charStrings, params string[] strings) =>
+        BuildWithEncoding(sids, [0, (byte)codes.Length, .. codes], charStrings, strings);
+
+    private static byte[] BuildWithEncoding(int[] sids, byte[] encoding, byte[][] charStrings, params string[] strings)
     {
         byte[] header = [1, 0, 4, 1];
         var name = Index(Encoding.ASCII.GetBytes("ABCDEF+Test"));
         var stringIndex = Index(strings.Select(Encoding.ASCII.GetBytes).ToArray());
         byte[] globalSubrs = [0, 0];
         byte[] charset = [0, .. sids.SelectMany(s => new[] { (byte)(s >> 8), (byte)s })];
-        byte[] encoding = [0, (byte)codes.Length, .. codes];
         var glyphs = Index(charStrings);
 
         byte[] Top(int charsetAt) => Index([

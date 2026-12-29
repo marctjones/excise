@@ -46,8 +46,15 @@ internal static class XfaValueRecovery
         "xmpmeta", "RDF", "Description", "sourceSet", "connectionSet",
     };
 
+    /// <summary>Settings of the program that made the form, and the names of months and days: never data (#1669).</summary>
+    private static readonly HashSet<string> Settings = new(StringComparer.Ordinal) { "config", "localeSet" };
+
+    /// <summary>Who made the form with what and when: the XMP packet, and the notes a template keeps about a part of it.</summary>
+    private static readonly HashSet<string> Metadata = new(StringComparer.Ordinal) { "xmpmeta", "desc" };
+
     /// <param name="FieldPath">Dotted path to the value, e.g. "form1.personal.ssn".</param>
-    public readonly record struct XfaValue(string FieldPath, string Value);
+    /// <param name="IsMetadata">It describes the form and isn't part of it.</param>
+    public readonly record struct XfaValue(string FieldPath, string Value, bool IsMetadata);
 
     /// <param name="PacketsExamined">XFA streams successfully parsed.</param>
     /// <param name="PacketsUnexamined">
@@ -104,20 +111,23 @@ internal static class XfaValueRecovery
     /// ancestor's concatenated text is every descendant's value run together,
     /// which is noise rather than a finding.
     /// </summary>
-    private static void Collect(XElement? root, List<XfaValue> values, string prefix = "", int depth = 0)
+    private static void Collect(XElement? root, List<XfaValue> values, string prefix = "", int depth = 0, bool isMetadata = false)
     {
         if (root == null || depth > 64) return;
 
         foreach (var element in root.Elements())
         {
             var name = element.Name.LocalName;
+            if (Settings.Contains(name) && element.Name.NamespaceName.StartsWith("http://www.xfa.org/schema/", StringComparison.Ordinal))
+                continue;
+            var describes = isMetadata || Metadata.Contains(name) && !IsData(element);
             var path = StructuralElements.Contains(name) || string.IsNullOrEmpty(name)
                 ? prefix
                 : string.IsNullOrEmpty(prefix) ? name : $"{prefix}.{name}";
 
             if (element.HasElements)
             {
-                Collect(element, values, path, depth + 1);
+                Collect(element, values, path, depth + 1, describes);
                 continue;
             }
 
@@ -125,7 +135,11 @@ internal static class XfaValueRecovery
             if (string.IsNullOrWhiteSpace(text)) continue;
             values.Add(new XfaValue(
                 string.IsNullOrEmpty(path) ? name : path,
-                text.Trim()));
+                text.Trim(), describes));
         }
     }
+
+    /// <summary>What the user filled in may use any name, also one of <see cref="Metadata"/>.</summary>
+    private static bool IsData(XElement element) =>
+        element.Ancestors().Any(a => a.Name.LocalName == "datasets");
 }

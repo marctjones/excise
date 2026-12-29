@@ -10,8 +10,8 @@ security failure.
 
 Removal is necessary, not sufficient. The positions of the text that remains leak too: the default keeps
 the layout, so the removed text's width can be measured from the gap, and small shifts on the letters
-that remain are kept in every mode. `docs/REDACTION_BASELINE.md` lists the published attacks, what the
-engine does about each, and the measurement. Never describe glyph removal alone as complete.
+that remain are kept in every mode but Maximum, which evens them out.
+`docs/REDACTION_BASELINE.md` lists the published attacks, what the engine does about each, and the measurement. Never describe glyph removal alone as complete.
 
 - Keep the pipeline: parse, filter, rebuild, replace, draw. Never replace it with drawing a box.
 - Select by real bounding-box intersection, not by an operator's start position.

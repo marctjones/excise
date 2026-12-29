@@ -164,6 +164,12 @@ internal static partial class FailureModeFixtures
             new Variant("…: OCR layer over an image", null),
             new Variant("…: OCR layer under a box", null),
         },
+        ["letter-shifts-on-a-redacted-line"] = new[]
+        {
+            new Variant(nameof(ShiftsBesideABox), () => ShiftsBesideABox()),
+            new Variant(nameof(GapInPiecesInOneArray), () => GapInPiecesInOneArray()),
+            new Variant(nameof(GapInPiecesLetterByLetter), () => GapInPiecesLetterByLetter()),
+        },
         ["partial-glyph-removal-kerning"] = new[]
         {
             new Variant("residue band B1 (width-preserving)", null),

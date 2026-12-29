@@ -154,6 +154,7 @@ internal static class UnredactionTierABench
         "box-inside-form-xobject" => null,          // #1606
         "box-light-or-low-contrast" => null,
         "ocr-layer-left-in-place" => null,          // needs a raster + tesseract
+        "letter-shifts-on-a-redacted-line" => null, // reported as present, with no text
         "partial-glyph-removal-kerning" => null,    // needs the residue engine; #1589
         "image-covered-only" => null,               // covered, but the fixture asserts presence not text
         "vector-covered-only" => null,

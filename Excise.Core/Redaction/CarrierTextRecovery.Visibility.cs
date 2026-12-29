@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
@@ -87,7 +88,8 @@ public static partial class CarrierTextRecovery
         var sb = new StringBuilder(text.Length);
         foreach (var ch in text)
         {
-            if (char.IsWhiteSpace(ch) || char.IsControl(ch) || ch is '\u200B' or '\uFEFF') continue;
+            // Format characters are the soft hyphen, the word joiner and the like, which show nothing (#1669).
+            if (char.IsWhiteSpace(ch) || char.IsControl(ch) || char.GetUnicodeCategory(ch) == UnicodeCategory.Format) continue;
             sb.Append(char.ToLowerInvariant(ch));
         }
         return sb.ToString();

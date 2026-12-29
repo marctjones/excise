@@ -87,10 +87,10 @@ public static class RecoveryFindingClassifier
     /// Classify one finding. <paramref name="isLinkedToAMark"/> is what
     /// separates an OCR layer from invisible text used to hide something: the
     /// same carrier means different things depending on whether somebody drew
-    /// a redaction over it.
+    /// a redaction over it. <paramref name="text"/> is what was found, where the caller has it.
     /// </summary>
     public static RecoveryFindingClass Classify(
-        string channel, string carrier, bool isLinkedToAMark, bool isScanText = false)
+        string channel, string carrier, bool isLinkedToAMark, bool isScanText = false, string? text = null)
     {
         ArgumentNullException.ThrowIfNull(channel);
         ArgumentNullException.ThrowIfNull(carrier);
@@ -106,6 +106,9 @@ public static class RecoveryFindingClassifier
         if (carrier.StartsWith("name-tree key", StringComparison.Ordinal)) return RecoveryFindingClass.DocumentFurniture;
         if (carrier.StartsWith("signature ", StringComparison.Ordinal)) return RecoveryFindingClass.DocumentFurniture;
         if (carrier.StartsWith("layer ", StringComparison.Ordinal)) return RecoveryFindingClass.DocumentFurniture;
+        if (carrier.StartsWith("XFA metadata", StringComparison.Ordinal)) return RecoveryFindingClass.DocumentFurniture;
+        if (PictureMetadata.Any(key => carrier.StartsWith(key, StringComparison.Ordinal))) return RecoveryFindingClass.DocumentFurniture;
+        if (text != null && IsNoContent(channel, carrier, text)) return RecoveryFindingClass.DocumentFurniture;
 
         return channel switch
         {
@@ -116,6 +119,7 @@ public static class RecoveryFindingClassifier
             RecoveryScanner.Channels.CoveredImage => RecoveryFindingClass.RedactionResidue,
             RecoveryScanner.Channels.CoveredVector => RecoveryFindingClass.RedactionResidue,
             RecoveryScanner.Channels.Residue => RecoveryFindingClass.RedactionResidue,
+            RecoveryScanner.Channels.Spacing => RecoveryFindingClass.RedactionResidue,
 
             // Restates page content, so a leak when the page was redacted.
             RecoveryScanner.Channels.Carrier => RecoveryFindingClass.ContentCarrier,
@@ -157,8 +161,24 @@ public static class RecoveryFindingClassifier
     public static RecoveryFindingClass Classify(RecoveredFinding finding)
     {
         ArgumentNullException.ThrowIfNull(finding);
-        return Classify(finding.Channel, finding.Carrier, finding.MarkId != null, finding.IsScanText);
+        return Classify(finding.Channel, finding.Carrier, finding.MarkId != null, finding.IsScanText, finding.Text);
     }
+
+    /// <summary>What drawing programs write around a placed picture or a layer: its file name, author and program (#1669).</summary>
+    private static readonly string[] PictureMetadata =
+        ["marked-content /Title", "marked-content /Author", "marked-content /Creator", "marked-content /Producer"];
+
+    /// <summary>
+    /// Whether <paramref name="text"/> says nothing that a redaction could have been meant to hide: a replacement text
+    /// without a letter or digit, which is mostly the soft hyphen of a word broken over two lines, or the name of the
+    /// settings file that Acrobat Distiller attaches to its documents (#1669).
+    /// </summary>
+    private static bool IsNoContent(string channel, string carrier, string text) =>
+        channel is RecoveryScanner.Channels.Carrier or RecoveryScanner.Channels.MarkedContent
+        && (carrier.EndsWith("/ActualText", StringComparison.Ordinal) || carrier.Contains("/ActualText (", StringComparison.Ordinal)
+                ? !text.Any(char.IsLetterOrDigit)
+                : carrier is "attachment name" or "attachment /F" or "attachment /UF"
+                    && text.EndsWith(".joboptions", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Does this class mean a redaction failed? The top-line verdict counts

@@ -133,7 +133,7 @@ internal static byte[]? EditType1Program(byte[] data, List<FontGlyphInfo> users,
     if (!SfntGlyphEditor.TracksUsage(outlines, drawnBefore)) return null;
 
     var edit = users[0].ProgramIsBareCff
-        ? CffGlyphEditor.RemoveNamedGlyphs(data, candidates, out refusal)
+        ? CffGlyphEditor.RemoveNamedGlyphs(data, candidates, keep, out refusal)
         : Type1GlyphEditor.RemoveGlyphs(data, users[0].Length1, users[0].Length2, candidates, keep, drawnBefore, out refusal);
     if (edit == null) return null;
     blanked = edit.Removed;

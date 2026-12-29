@@ -35,6 +35,9 @@ internal sealed class PageAreaRedaction(
 
     public required WidthPolicy Width { get; init; }
 
+    /// <summary>#1689: <see cref="RedactionOptions.EvenOutLetterShifts"/>.</summary>
+    public bool EvenOutLetterShifts { get; init; }
+
     /// <summary>Strip /Info and XMP whole (#897). A term redaction does it by term instead, at its end.</summary>
     public bool ScrubDocumentCarriers { get; init; }
 
@@ -221,6 +224,7 @@ internal sealed class PageAreaRedaction(
         var remover = new GlyphRemover
         {
             Width = Width,
+            EvenOutLetterShifts = EvenOutLetterShifts,
             PageBox = page.CropBox,
             // #1725: an area redaction's FixedMarker is the area itself, so the line keeps room up to its right
             // edge; RedactText's is the fixed-size marker the remover defaults to.

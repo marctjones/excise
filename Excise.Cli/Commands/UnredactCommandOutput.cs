@@ -394,6 +394,17 @@ internal static class UnredactCommandOutput
                 $"  … plus {recovery.DocumentLevel.Count} document-level finding(s) with no page location.");
         }
 
+        // #1689: these have no text that another part of the report would show.
+        const int MostSpacing = 20;
+        var spacing = recovery.Linked.Concat(recovery.Unlinked).Concat(recovery.DocumentLevel)
+            .Where(f => f.Channel == RecoveryScanner.Channels.Spacing).ToList();
+        if (spacing.Count > 0)
+            output.WriteLine("  spacing on redacted lines:");
+        foreach (var finding in spacing.Take(MostSpacing))
+            output.WriteLine($"      {(finding.Page is { } page ? $"page {page}: " : "")}{finding.Carrier}");
+        if (spacing.Count > MostSpacing)
+            output.WriteLine($"      … and {spacing.Count - MostSpacing} more (--json lists them)");
+
         output.WriteLine($"  channels run: {string.Join(", ", recovery.ChannelsRun)}");
         if (recovery.ChannelsSkipped.Count > 0)
         {

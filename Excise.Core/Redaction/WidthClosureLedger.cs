@@ -537,6 +537,10 @@ internal sealed class WidthClosureLedger
         return true;
     }
 
+    /// <summary>The line that <paramref name="op"/> shows text on, when text was removed from it; null otherwise.</summary>
+    internal object? LineThatLostText(ContentOperator op) =>
+        _lines.FirstOrDefault(line => line.Runs.Count > 0 && OnLine(op, line));
+
     private static bool OnLine(ContentOperator op, Line line)
     {
         if (op.BoundingBox is not { } box || UnitOf(op) is null) return false;

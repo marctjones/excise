@@ -26,8 +26,13 @@ internal sealed class TextObjectWriter
     private readonly ICollection<string> _notes;
     /// <summary>What stands in the output for each text object that lost all its text.</summary>
     private readonly HashSet<ContentOperator> _emptied = new(ReferenceEqualityComparer.Instance);
+    /// <summary>The line of each show in the output that is on a line which lost text.</summary>
+    private readonly Dictionary<ContentOperator, object> _shownOn = new(ReferenceEqualityComparer.Instance);
     /// <summary>The text matrices in the output that moved text to close a gap.</summary>
     private readonly HashSet<ContentOperator> _moved = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>#1689: <see cref="RedactionOptions.EvenOutLetterShifts"/>.</summary>
+    public bool EvenOutLetterShifts { get; init; }
 
     /// <param name="operations">The content stream's operators.</param>
     /// <param name="selection">The glyphs to remove from them.</param>
@@ -62,6 +67,7 @@ internal sealed class TextObjectWriter
     {
         CutText.RemoveEmptyGroups(_output, _emptied);
         CutText.JoinOffsets(_output, _moved);
+        CutText.EvenOut(_output, _shownOn);
     }
 
     /// <summary>Write the operator at <paramref name="index"/>, which is outside every text block.</summary>
@@ -90,7 +96,10 @@ internal sealed class TextObjectWriter
             else if (_selection.At(idx) is { } removal)
             {
                 if (EditedInPlace(block, removal) is { } edited)
+                    {
                     pen.Show(idx, op, edited, cut: true);
+                    NoteLine(op, pen);
+                }
                 else
                 {
                     // #758: a removed text-op's pen advance (and, for '/",
@@ -104,7 +113,10 @@ internal sealed class TextObjectWriter
                 }
             }
             else if (op.Category == OperatorCategory.TextShowing)
-                pen.Show(idx, op, new[] { op });
+            {
+                pen.Show(idx, op, [op]);
+                NoteLine(op, pen);
+            }
             else if (op.Name == "ET")
             {
                 pen.End();
@@ -277,6 +289,13 @@ internal sealed class TextObjectWriter
                              .OrderBy(h => h)
                              .ToList();
         return heights.Count == 0 ? 0 : heights[heights.Count / 2];
+    }
+
+    /// <summary>Remember the show just written, if its line lost text and is to be evened out.</summary>
+    private void NoteLine(ContentOperator source, TextPen pen)
+    {
+        if (EvenOutLetterShifts && pen.LastShow is { } show && _ledger?.LineThatLostText(source) is { } line)
+            _shownOn[show] = line;
     }
 
     /// <summary>The operator at <paramref name="index"/>; #1752: a Tw the ledger rewrote to re-justify its line.</summary>

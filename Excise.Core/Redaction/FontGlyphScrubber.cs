@@ -31,8 +31,9 @@ namespace Excise.Core.Redaction;
 /// finds each glyph through it, and loses the removed CIDs' entries (they
 /// become 0, .notdef) unless the map lists mostly CIDs never drawn.</para>
 /// <para><b>Type3 (#2167).</b> A removed glyph's /CharProcs entry goes, with its
-/// /Differences name and width; the procedure is then in no object the save writes.</para>
-/// <para><b>Report, never skip.</b> A font this cannot edit safely (a Type3 glyph that draws an XObject or another font's text,
+/// /Differences name and width; the procedure is then in no object the save writes. So do the pictures and the letters of other fonts that only it drew
+/// (<see cref="FontGlyphType3Drawings"/>, #2944).</para>
+/// <para><b>Report, never skip.</b> A font this cannot edit safely (a Type3 glyph that draws a picture other content may use,
 /// a CFF whose charstrings cannot be followed, an unknown sfnt table, a font some unreadable stream
 /// may draw with...) is returned as a refused carrier and left entirely
 /// unedited. A CFF subroutine only the removed glyphs call is emptied with them (#2167).</para>
@@ -61,8 +62,21 @@ internal static class FontGlyphScrubber
     /// </summary>
     public static List<CarrierResult> Scrub(PdfDocument document, FontGlyphUsage before, FontGlyphUsage after)
     {
-        var infos = FontGlyphDelta.Collect(document, before, after);
-        var planned = FontGlyphCarrierPlan.Compute(document, before, after, infos);
-        return planned == null ? [] : FontGlyphCommit.Apply(document, planned);
+        while (true)
+        {
+            var infos = FontGlyphDelta.Collect(document, before, after);
+            var planned = FontGlyphCarrierPlan.Compute(document, before, after, infos);
+            if (planned == null) return [];
+            var again = planned.CharProcEdits.Values.Any(edit => edit.Drawings.DrawsElsewhere);
+            var refused = FontGlyphCommit.Apply(document, planned);
+            if (!again) return refused;
+
+            // #2944: a removed Type3 glyph drew text in another font, which may now have letters that nothing draws.
+            var now = FontGlyphUsage.Collect(document);
+            if (CodesDrawn(now) >= CodesDrawn(after)) return refused;
+            after = now;
+        }
     }
+
+    private static int CodesDrawn(FontGlyphUsage usage) => usage.Fonts.Values.Sum(font => font.Codes.Count);
 }

@@ -45,15 +45,21 @@ internal sealed class CffSubroutines
     }
 
     /// <summary>
-    /// Whether every glyph can be followed and draws its outline alone. An accented glyph can be drawn from two
-    /// others, named in its endchar (Technical Note #5177, appendix C); deleting either would break it.
+    /// The accented glyphs that are drawn from two others, and the codes in the standard encoding of the letter and the
+    /// accent, which their endchar names (Technical Note #5177, appendix C). Refused when a glyph cannot be followed.
     /// </summary>
-    internal static bool EveryGlyphDrawsAlone(CffProgram program)
+    internal static Dictionary<int, (int Base, int Accent)> Accented(CffProgram program)
     {
         var subroutines = new CffSubroutines(program);
         var calls = subroutines.NoCalls();
-        return Enumerable.Range(0, program.CharStrings.Count)
-            .All(gid => subroutines.Follow(gid, calls) is { DrawnFromOthers: false });
+        var accented = new Dictionary<int, (int, int)>();
+        for (var gid = 0; gid < program.CharStrings.Count; gid++)
+        {
+            var walk = subroutines.Follow(gid, calls)
+                ?? throw new FontEditRefusedException("its CFF program has a charstring that could not be followed");
+            if (walk.DrawnFrom is { } parts) accented[gid] = parts;
+        }
+        return accented;
     }
 
     private static bool HasLocal(CffProgram program) =>
@@ -86,7 +92,7 @@ internal sealed class CffSubroutines
         // A later reader stops at the return; the bytes after it are never run.
         static byte[] Emptied(byte[] body)
         {
-            var emptied = new byte[Math.Max(1, body.Length)];
+            var emptied = new byte[body.Length];
             Array.Fill(emptied, (byte)11);
             return emptied;
         }
@@ -100,17 +106,21 @@ internal sealed class CffSubroutines
 
         var replacements = new List<(int Start, int End, byte[] With)>
         {
-            (_program.GlobalSubrsStart, _program.GlobalSubrsEnd, CffProgram.BuildIndex(global)),
+            (_program.GlobalSubrsStart, _program.GlobalSubrsEnd, IndexAsBefore(_program.GlobalSubrsStart, global)),
         };
         for (var i = 0; i < local.Count; i++)
         {
             if (_program.LocalSubrsStart(_program.SubroutineOwners[i]) is not { } start) continue;
             CffProgram.ReadIndex(_program.Data, start, out var end);
-            replacements.Add((start, end, CffProgram.BuildIndex(local[i])));
+            replacements.Add((start, end, IndexAsBefore(start, local[i])));
         }
         return CffProgram.Read(_program.Replace(replacements, "a subroutine INDEX", refuseInside: true))
             ?? throw new FontEditRefusedException("its CFF program did not read back after emptying subroutines");
     }
+
+    /// <summary>With offsets as wide as in the INDEX it replaces, so nothing behind it moves.</summary>
+    private byte[] IndexAsBefore(int start, List<byte[]> bodies) =>
+        CffProgram.BuildIndex(bodies, bodies.Count == 0 ? 0 : _program.Data[start + 2]);
 
     /// <summary>Where one glyph's walk notes its calls.</summary>
     private readonly record struct Called(HashSet<int> Local, HashSet<int> Global);
@@ -125,8 +135,8 @@ internal sealed class CffSubroutines
         private int _stems, _steps;
         private bool _ended;
 
-        /// <summary>The glyph is an accented one, drawn from a base and an accent.</summary>
-        internal bool DrawnFromOthers { get; private set; }
+        /// <summary>For an accented glyph drawn from a letter and an accent, their codes in the standard encoding.</summary>
+        internal (int Base, int Accent)? DrawnFrom { get; private set; }
 
         /// <summary>False when the charstring cannot be followed.</summary>
         internal bool Run(ReadOnlySpan<byte> code, int depth)
@@ -182,7 +192,7 @@ internal sealed class CffSubroutines
                     case 11:
                         return true;
                     case 14:
-                        if (stack.Count >= 4) DrawnFromOthers = true;
+                        if (stack.Count >= 4) DrawnFrom = ((int)stack[^2], (int)stack[^1]);
                         _ended = true;
                         return true;
                     case 4 or 5 or 6 or 7 or 8 or 21 or 22 or 24 or 25 or 26 or 27 or 30 or 31:
@@ -217,7 +227,7 @@ internal sealed class CffSubroutines
         {
             switch (op)
             {
-                case 34 or 35 or 36 or 37: // flex
+                case 0 or 34 or 35 or 36 or 37: // dotsection, a hint of old fonts that does nothing, and flex
                     stack.Clear();
                     return true;
                 case 3 or 4 or 10 or 11 or 12 or 15 or 24: // and or add sub div eq mul

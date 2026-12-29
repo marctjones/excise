@@ -125,7 +125,10 @@ internal static class CffGlyphEditor
     {
         var empty = EmptyCharString(p, targets, drawnCids);
         var charStrings = p.CharStrings.Select((item, g) => targets.Contains(g) ? empty : p.Bytes(item)).ToList();
-        var result = p.Replace([(p.CharStringsStart, p.CharStringsEnd, CffProgram.BuildIndex(charStrings))], "the CharStrings", refuseInside: false);
+        var index = CffProgram.BuildIndex(charStrings);
+        // Zeros behind the INDEX, which nothing reads, keep what follows it in its place where an offset can't change.
+        if (!p.OffsetsCanMove) Array.Resize(ref index, Math.Max(index.Length, p.CharStringsEnd - p.CharStringsStart));
+        var result = p.Replace([(p.CharStringsStart, p.CharStringsEnd, index)], "the CharStrings", refuseInside: false);
 
         // Read the result back: every kept charstring and the charset unchanged.
         return CffProgram.Read(result) is { GidToCid: { } cids } check && cids.AsSpan().SequenceEqual(p.GidToCid)
@@ -155,10 +158,10 @@ internal static class CffGlyphEditor
         var fontDictOfGlyph = CffProgram.ReadFdSelect(p.Data, select.Value, p.CharStrings.Count, out var fdSelectFormat);
         var charsetFormat = p.Data[p.Top.First(CffProgram.OpCharset)!.Value];
         // The shapes a real font has needed so far (#2167 corpus: charset 0 or 1,
-        // FDSelect 0 or 3, one FD). Another is refused until a font needs it and
-        // a test covers it.
-        if (charsetFormat is not (0 or 1) || fdSelectFormat is not (0 or 3) || p.FontDicts.Count != 1)
-            throw new FontEditRefusedException($"its CFF charset format {charsetFormat}, FDSelect format {fdSelectFormat} with {p.FontDicts.Count} font dictionaries is not one the editor deletes glyphs from");
+        // FDSelect 0 or 3, up to 15 FDs). Another is refused until a font needs it
+        // and a test covers it.
+        if (charsetFormat is not (0 or 1) || fdSelectFormat is not (0 or 3))
+            throw new FontEditRefusedException($"its CFF charset format {charsetFormat}, FDSelect format {fdSelectFormat} is not one the editor deletes glyphs from");
 
         var kept = KeptGlyphs(p, targets);
         var cids = kept.Select(g => p.GidToCid![g]).ToArray();
@@ -207,10 +210,14 @@ internal static class CffGlyphEditor
     /// §9.6.5.2). Every byte that describes a kept glyph is copied, and the result
     /// is read back.
     /// </summary>
-    public static Type1GlyphEditor.Edit? RemoveNamedGlyphs(byte[] cff, IReadOnlySet<int> remove, out string? refusal) =>
-        Try(() => RemoveNamed(cff, remove), out refusal);
+    /// <param name="keep">
+    /// The glyphs something still draws. An accented letter can be drawn from two others: those go with it unless they
+    /// are here, and stay while any glyph that stays is drawn from them.
+    /// </param>
+    public static Type1GlyphEditor.Edit? RemoveNamedGlyphs(byte[] cff, IReadOnlySet<int> remove, IReadOnlySet<int> keep, out string? refusal) =>
+        Try(() => RemoveNamed(cff, remove, keep), out refusal);
 
-    private static Type1GlyphEditor.Edit? RemoveNamed(byte[] cff, IReadOnlySet<int> remove)
+    private static Type1GlyphEditor.Edit? RemoveNamed(byte[] cff, IReadOnlySet<int> remove, IReadOnlySet<int> keep)
     {
         var p = CffProgram.Read(cff);
         if (p is not { GidToCid: null } || CffParser.Parse(cff) is not { } font
@@ -224,9 +231,9 @@ internal static class CffGlyphEditor
         // An FDArray belongs to a CID-keyed program, and nothing here would keep its FDSelect right.
         if (p.FontDicts.Count > 0)
             throw new FontEditRefusedException("its CFF program is name-keyed but has an FDArray");
+        removed = WithComponents(removed, keep, CffSubroutines.Accented(p), font.GlyphNames);
+        if (removed.Count == 0) return null;
         p = CffSubroutines.EmptyExclusive(p, removed);
-        if (!CffSubroutines.EveryGlyphDrawsAlone(p))
-            throw new FontEditRefusedException("its CFF program has a glyph drawn from other glyphs, or one that could not be read");
 
         var charsetOffset = p.Top.First(CffProgram.OpCharset)?.Value ?? 0;
         if (charsetOffset <= 2 || p.Data[charsetOffset] is not (0 or 1))
@@ -234,7 +241,7 @@ internal static class CffGlyphEditor
         var sids = CffProgram.ReadCharset(p.Data, charsetOffset, p.CharStrings.Count);
         var kept = KeptGlyphs(p, removed);
         var charStrings = kept.Select(g => p.CharString(g).ToArray()).ToList();
-        var encoding = EncodingWithout(p, removed);
+        var encoding = EncodingWithout(p, removed, sids);
 
         var tables = new List<(int, byte[])>
         {
@@ -257,18 +264,71 @@ internal static class CffGlyphEditor
         return new Type1GlyphEditor.Edit(result, 0, 0, 0, removed, removedNames.ToList(), []);
     }
 
+    /// <summary>The glyphs to remove, once the letters and accents that accented glyphs are drawn from are counted.</summary>
+    private static HashSet<int> WithComponents(HashSet<int> remove, IReadOnlySet<int> keep,
+        IReadOnlyDictionary<int, (int Base, int Accent)> accented, IReadOnlyList<string?> names)
+    {
+        if (accented.Count == 0) return remove;
+        var indexOf = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var g = 0; g < names.Count; g++)
+            if (names[g] is { } name) indexOf.TryAdd(name, g);
+        var parts = accented.ToDictionary(a => a.Key, a => new[] { a.Value.Base, a.Value.Accent }
+            .Select(code => code is >= 0 and < 256 && StandardEncoding.Names[code] is { } name ? indexOf.GetValueOrDefault(name) : 0)
+            .Where(g => g > 0).ToArray());
+
+        var removed = remove.Concat(remove.SelectMany(g => parts.GetValueOrDefault(g) ?? [])).Where(g => !keep.Contains(g)).ToHashSet();
+        // What stays keeps its parts, and one of those can be an accented glyph itself.
+        while (parts.Where(a => !removed.Contains(a.Key)).SelectMany(a => a.Value).Where(removed.Contains).ToList() is { Count: > 0 } needed)
+            removed.ExceptWith(needed);
+        return removed;
+    }
+
     /// <summary>
-    /// The program's own encoding without the removed glyphs. It lists the codes of glyphs 1, 2, ... (§12).
-    /// Null for a predefined one, 0 or 1, which stays.
+    /// The program's own encoding without the removed glyphs. It gives the codes of glyphs 1, 2, ... (§12), one by one
+    /// or in ranges, and then further codes by glyph name. Null for a predefined one, 0 or 1, which stays.
     /// </summary>
-    private static byte[]? EncodingWithout(CffProgram p, HashSet<int> removed)
+    private static byte[]? EncodingWithout(CffProgram p, HashSet<int> removed, int[] sids)
     {
         if (p.Top.First(CffProgram.OpEncoding) is not { Value: > 1 and var offset }) return null;
-        if (p.Data[offset] != 0)
-            throw new FontEditRefusedException($"its CFF encoding format {p.Data[offset]} is not one the editor deletes glyphs from");
-        var coded = p.Data[offset + 1];
-        var codes = KeptGlyphs(p, removed).Where(g => g > 0 && g <= coded).Select(g => p.Data[offset + 1 + g]).ToArray();
-        return [0, (byte)codes.Length, .. codes];
+        var format = p.Data[offset];
+        var count = p.Data[offset + 1];
+        var at = offset + 2;
+        var codes = new List<int>();   // of glyph 1, 2, ...
+        switch (format & 0x7F)
+        {
+            case 0:
+                for (var i = 0; i < count; i++) codes.Add(p.Data[at++]);
+                break;
+            case 1:
+                for (var i = 0; i < count; i++, at += 2) codes.AddRange(Enumerable.Range(p.Data[at], p.Data[at + 1] + 1));
+                break;
+            default:
+                throw new FontEditRefusedException($"its CFF encoding format {format} is not one the editor deletes glyphs from");
+        }
+        var kept = codes.Where((_, i) => !removed.Contains(i + 1)).ToList();
+        var output = new List<byte> { format };
+        if ((format & 0x7F) == 0)
+        {
+            output.Add((byte)kept.Count);
+            output.AddRange(kept.Select(code => (byte)code));
+        }
+        else
+        {
+            var ranges = new List<(int First, int Left)>();
+            foreach (var code in kept)
+                if (ranges.Count > 0 && ranges[^1] is var (first, left) && code == first + left + 1) ranges[^1] = (first, left + 1);
+                else ranges.Add((code, 0));
+            if (ranges.Count > 255) throw new FontEditRefusedException("its CFF encoding would need more than 255 ranges");
+            output.Add((byte)ranges.Count);
+            foreach (var (first, left) in ranges) output.AddRange([(byte)first, (byte)left]);
+        }
+        if ((format & 0x80) == 0) return output.ToArray();
+
+        var further = new List<byte>();
+        var removedSids = removed.Select(g => sids[g]).Except(KeptGlyphs(p, removed).Select(g => sids[g])).ToHashSet();
+        for (int i = 0, supplements = p.Data[at++]; i < supplements; i++, at += 3)
+            if (!removedSids.Contains((p.Data[at + 1] << 8) | p.Data[at + 2])) further.AddRange(p.Data.AsSpan(at, 3));
+        return [.. output, (byte)(further.Count / 3), .. further];
     }
 
     /// <summary>

@@ -47,6 +47,9 @@ internal sealed class TextPen
     /// <summary>Whether the block still shows text of its own.</summary>
     public bool Shown { get; private set; }
 
+    /// <summary>What the last <see cref="Show"/> wrote; null when it had no letters left.</summary>
+    public ContentOperator? LastShow { get; private set; }
+
     /// <param name="ledger">Where each run goes when a width policy closes gaps; null moves nothing.</param>
     /// <param name="output">The operators written so far, which the pen adds to.</param>
     /// <param name="notes">Gets a row for each line the pen could not move cleanly.</param>
@@ -127,6 +130,7 @@ internal sealed class TextPen
     private void WriteShow(ContentOperator source, ContentOperator show, bool cut)
     {
         var scale = CutText.Scale.Of(source);
+        LastShow = null;
         if (CutText.IsAdvance(show))
         {
             // Under a policy that closes gaps, a kerning number between removed pieces goes with them.
@@ -153,6 +157,7 @@ internal sealed class TextPen
 
         var after = cut && scale != null ? TakeNumbers(ref show, atEnd: true) : 0;
         _output.Add(show);
+        LastShow = show;
         Shown = true;
         _gapStart = _output.Count;
         _gapIsCut = cut;
