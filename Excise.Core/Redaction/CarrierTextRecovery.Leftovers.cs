@@ -223,7 +223,8 @@ public static partial class CarrierTextRecovery
         {
             c.Token.ThrowIfCancellationRequested();
             foreach (var text in Excise.Core.Redaction.UnexecutedOperandScrubber.DeadStrings(content))
-                c.Text("content-stream string no operator draws", text, 0);
+                if (text.Trim() is not ("DSBlank" or "DSUnknown")) // Acrobat's comments in the empty layers of a signature field (#1669)
+                    c.Text("content-stream string no operator draws", text, 0);
             return null;
         }, out _);
     }

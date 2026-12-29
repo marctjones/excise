@@ -399,7 +399,7 @@ public static class RecoveryScanner
             // layout can supply one, and inventing a position would be worse
             // than admitting there is none.
             builder.AddFinding(RecoveredFinding.Certain(
-                Channels.Xfa, $"XFA field {value.FieldPath}", value.Value, location: null));
+                Channels.Xfa, $"XFA {(value.IsMetadata ? "metadata" : "field")} {value.FieldPath}", value.Value, location: null));
         }
     }
 
