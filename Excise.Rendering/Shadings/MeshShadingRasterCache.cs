@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Excise.Core.Primitives;
 using SkiaSharp;
 
@@ -59,9 +58,7 @@ internal sealed class MeshShadingRaster
 /// bytes array, shading type and colour-space source, so a stream whose bytes
 /// are replaced (a redaction, an edit) misses.</para>
 ///
-/// <para><b>Lifetime.</b> An entry lives no longer than its stream object, and
-/// all entries together are held to <see cref="BudgetBytes"/>, least recently
-/// used first out. A render that releases samples (CLI, thumbnails, print)
+/// <para>A render that releases samples (CLI, thumbnails, print)
 /// neither reads nor fills it.</para>
 /// </remarks>
 internal static class MeshShadingRasterCache
@@ -69,122 +66,31 @@ internal static class MeshShadingRasterCache
     /// <summary>All kept rasters together stay under this (a raster is at most 1024×1024×4 = 4 MB).</summary>
     internal const long BudgetBytes = 64L * 1024 * 1024;
 
-    private static readonly ConditionalWeakTable<PdfStream, Entry> Entries = new();
-    private static readonly LinkedList<Slot> Lru = new();
-    private static readonly object Gate = new();
-    private static long _bytes;
+    private static readonly ShadingRasterCache<(byte[] Data, Key Key)> Cache =
+        new(BudgetBytes, (from, raster) => new Mesh(from.Data, from.Key, raster));
 
     internal readonly record struct Key(int ShadingType, PdfObject? ColorSpaceSource);
 
-    private sealed class Entry
+    private sealed class Mesh(byte[] data, Key key, MeshShadingRaster raster)
+        : KeptShadingRaster<(byte[] Data, Key Key)>(raster, key.ColorSpaceSource)
     {
-        public required WeakReference<byte[]> Data { get; init; }
-        public required int ShadingType { get; init; }
-        public required WeakReference<PdfObject>? ColorSpaceSource { get; init; }
-        public required MeshShadingRaster Raster { get; init; }
-        public LinkedListNode<Slot>? Node { get; set; }
+        private readonly WeakReference<byte[]> _data = new(data);
+        private readonly int _shadingType = key.ShadingType;
+
+        public override bool IsFrom((byte[] Data, Key Key) from) =>
+            _shadingType == from.Key.ShadingType
+            && _data.TryGetTarget(out var own) && ReferenceEquals(own, from.Data)
+            && HasSource(from.Key.ColorSpaceSource);
+
+        /// <summary>One raster per mesh.</summary>
+        public override bool IsReplacedBy((byte[] Data, Key Key) from) => true;
     }
 
-    // The LRU list must not keep a raster alive once its stream is gone, so it
-    // holds the stream weakly and the byte count it charged.
-    private readonly record struct Slot(WeakReference<PdfStream> Owner, long Bytes);
+    /// <inheritdoc cref="ShadingRasterCache{TKey}.ChargedBytes"/>
+    internal static long ChargedBytes => Cache.ChargedBytes;
 
-    /// <summary>Total bytes the cache is charging (tests and diagnostics).</summary>
-    internal static long ChargedBytes
-    {
-        get
-        {
-            lock (Gate)
-                return _bytes;
-        }
-    }
+    public static MeshShadingRaster? TryGet(PdfStream owner, byte[] data, Key key) => Cache.TryGet(owner, (data, key));
 
-    public static MeshShadingRaster? TryGet(PdfStream owner, byte[] data, Key key)
-    {
-        if (!Entries.TryGetValue(owner, out var entry) || !Matches(entry, data, key))
-            return null;
-
-        lock (Gate)
-        {
-            if (entry.Node is { List: not null } node)
-            {
-                Lru.Remove(node);
-                Lru.AddLast(node);
-            }
-        }
-
-        return entry.Raster;
-    }
-
-    public static void Store(PdfStream owner, byte[] data, Key key, MeshShadingRaster raster)
-    {
-        var bytes = raster.Pixels.LongLength;
-        if (bytes > BudgetBytes)
-            return;
-
-        var entry = new Entry
-        {
-            Data = new WeakReference<byte[]>(data),
-            ShadingType = key.ShadingType,
-            ColorSpaceSource = key.ColorSpaceSource is null ? null : new WeakReference<PdfObject>(key.ColorSpaceSource),
-            Raster = raster,
-        };
-
-        lock (Gate)
-        {
-            if (Entries.TryGetValue(owner, out var previous))
-                Unlink(previous);
-
-            Entries.AddOrUpdate(owner, entry);
-            entry.Node = Lru.AddLast(new Slot(new WeakReference<PdfStream>(owner), bytes));
-            _bytes += bytes;
-
-            while (_bytes > BudgetBytes && Lru.First is { } oldest)
-            {
-                Lru.RemoveFirst();
-                _bytes -= oldest.Value.Bytes;
-                if (oldest.Value.Owner.TryGetTarget(out var oldOwner)
-                    && Entries.TryGetValue(oldOwner, out var oldEntry)
-                    && ReferenceEquals(oldEntry.Node, oldest))
-                {
-                    Entries.Remove(oldOwner);
-                }
-            }
-        }
-    }
-
-    /// <summary>Drop every entry (tests).</summary>
-    internal static void Clear()
-    {
-        lock (Gate)
-        {
-            Entries.Clear();
-            Lru.Clear();
-            _bytes = 0;
-        }
-    }
-
-    private static bool Matches(Entry entry, byte[] data, Key key)
-    {
-        if (entry.ShadingType != key.ShadingType
-            || !entry.Data.TryGetTarget(out var cachedData)
-            || !ReferenceEquals(cachedData, data))
-        {
-            return false;
-        }
-
-        if (entry.ColorSpaceSource is null)
-            return key.ColorSpaceSource is null;
-
-        return entry.ColorSpaceSource.TryGetTarget(out var source) && ReferenceEquals(source, key.ColorSpaceSource);
-    }
-
-    private static void Unlink(Entry entry)
-    {
-        if (entry.Node is { List: not null } node)
-        {
-            Lru.Remove(node);
-            _bytes -= node.Value.Bytes;
-        }
-    }
+    public static void Store(PdfStream owner, byte[] data, Key key, MeshShadingRaster raster) =>
+        Cache.Store(owner, (data, key), raster);
 }
