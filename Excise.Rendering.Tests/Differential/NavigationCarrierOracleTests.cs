@@ -136,7 +136,7 @@ public sealed class NavigationCarrierOracleTests : IDisposable
         var leaf = qpdf.Deref(qpdf.Deref(catalog.GetProperty("/Names")).GetProperty("/Dests")).GetProperty("/Names")
             .EnumerateArray().ToList();
         var dests = Enumerable.Range(0, leaf.Count / 2).ToDictionary(i => leaf[2 * i].GetString()!, i => qpdf.Deref(leaf[2 * i + 1]));
-        var expectedKey = "u:" + (maximum ? "[redacted]" : "chapter");
+        const string expectedKey = "u:[redacted]"; // a cut key would show which word it was
         dests.Keys.Should().Equal(new[] { "u:Alpha", "u:Zulu", expectedKey }, "sorted by bytes, and no key keeps the term");
         dests[expectedKey][0].GetString().Should().Be(pages[1], "the renamed destination is still page 2");
         var outline = qpdf.Deref(qpdf.Deref(catalog.GetProperty("/Outlines")).GetProperty("/First"));

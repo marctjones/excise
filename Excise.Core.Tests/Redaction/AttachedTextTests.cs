@@ -29,7 +29,7 @@ public class AttachedTextTests
 
     [Fact]
     public void ACharacterCodeOfTwoUnits_GoesWhole() =>
-        Redact("<n>a&#x1F600;b</n>", "\U0001F600b").Text.Should().Be("<n>a</n>");
+        Redact("<n>a &#x1F600;b</n>", "\U0001F600b").Text.Should().Be("<n>a </n>");
 
     [Theory]
     [InlineData("{\"n\":\"Test GmbH \\u0026 Co. KG\"}", "Test GmbH & Co. KG", "{\"n\":\"\"}")]

@@ -88,7 +88,7 @@ internal class WindowSettings
     public int SettingsVersion { get; set; }
 
     /// <summary>The schema version <see cref="Save"/> writes.</summary>
-    internal const int CurrentSettingsVersion = 1;
+    internal const int CurrentSettingsVersion = 2;
 
     /// <summary>
     /// Print page scaling (#1545). Persisted as a string; parsed back to
@@ -333,6 +333,8 @@ internal class WindowSettings
     /// engine default, but every window.json saved since 2026-09-27 holds the old
     /// default as an explicit choice. Reset it once; every other value is left alone.
     /// A FixedMarker chosen after this runs is saved at the current version and kept.
+    /// Version 2 does the same for link addresses, whose default changed from cutting
+    /// the redacted text out to removing the address: the rest of it can show the word.
     /// </summary>
     /// <returns>True when the settings changed and should be saved.</returns>
     private static bool MigrateToCurrent(WindowSettings settings)
@@ -340,8 +342,10 @@ internal class WindowSettings
         if (settings.SettingsVersion >= CurrentSettingsVersion)
             return false;
 
-        if (settings.Redaction.Width == WidthPolicy.FixedMarker)
+        if (settings.SettingsVersion < 1 && settings.Redaction.Width == WidthPolicy.FixedMarker)
             settings.Redaction.Width = RedactionOptions.Default.Width;
+        if (settings.SettingsVersion < 2 && settings.Redaction.LinkUriPolicy == CarrierScrubMode.Strip)
+            settings.Redaction.LinkUriPolicy = CarrierScrubMode.RemoveWhole;
         settings.SettingsVersion = CurrentSettingsVersion;
         return true;
     }

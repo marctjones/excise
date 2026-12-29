@@ -47,10 +47,11 @@ internal static class RedactCommandOutputOptions
         {
             Description = "How a document-level carrier holding the term is handled: " +
                 "'<carrier>=<mode>', repeatable. Carriers: " + RedactCommand.CarrierNameList + ". " +
-                "Modes: strip (default; cut the term out), remove-whole (drop the entire value), " +
+                "Modes: strip (cut the term out), remove-whole (drop the entire value), " +
                 "report-only (change nothing and report it). " +
-                "Use remove-whole where the surrounding text is KNOWN -- stripping 'your' from " +
-                "https://www.irs.gov/your-account leaves a residue that reveals the removed word (#1169).",
+                "The default is remove-whole for link addresses, internal names and scripts, and strip " +
+                "for the rest: stripping 'your' from https://www.irs.gov/your-account leaves a residue " +
+                "that reveals the removed word (#1169).",
             Arity = ArgumentArity.ZeroOrMore,
             AllowMultipleArgumentsPerToken = true,
         };
@@ -58,7 +59,7 @@ internal static class RedactCommandOutputOptions
         {
             Description = "Keep the PDF's embedded files. By default every attachment is removed " +
                 "from the output (#1572). With this flag, text attachments (txt, csv, xml, html, " +
-                "json, md) have the term cut out, nested PDFs are redacted with the same options, " +
+                "json, md) lose the term, and a whole entry where the rest of it would show the term; nested PDFs are redacted with the same options, " +
                 "and any other attachment is reported as NOT checked -- it may still contain the term.",
             DefaultValueFactory = _ => false,
         };

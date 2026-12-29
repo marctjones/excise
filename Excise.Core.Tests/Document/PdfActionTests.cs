@@ -302,11 +302,11 @@ public class PdfActionTests
             RedactionCarriers.JavaScript | RedactionCarriers.ActionUris).Should().BeTrue();
 
         doc.OpenAction.Should().NotBeSameAs(openBefore);
-        doc.OpenAction!.JavaScriptSource.Should().Be("();");
+        doc.OpenAction!.JavaScriptSource.Should().BeEmpty("a script goes whole");
         doc.AdditionalActions.Should().NotBeSameAs(additionalBefore);
-        doc.AdditionalActions["WS"].Uri.Should().Be("https://example.com/");
+        doc.AdditionalActions["WS"].Uri.Should().BeNullOrEmpty("an address goes whole");
         doc.DocumentJavaScriptActions.Should().NotBeSameAs(scriptsBefore);
-        doc.DocumentJavaScriptActions["Boot"].JavaScriptSource.Should().Be("Boot();");
+        doc.DocumentJavaScriptActions["Boot"].JavaScriptSource.Should().BeEmpty();
     }
 
     // ─── Round-trip ──────────────────────────────────────────────────────

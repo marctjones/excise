@@ -6,6 +6,16 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **Redaction removes a whole value where the rest of it would show the word.** Cutting "your" out of `irs.gov/your-account` left `irs.gov/-account`, which is easy to complete. The redaction report now lists each of these by its place:
+  - **Link addresses** go whole, so such a link stays on the page but no longer opens anything. To cut only the word as before, choose it under Link URLs in Preferences, or use `--carrier-policy uri=strip`. If Preferences still had the old default, Excise changes it once to the new one.
+  - **Names inside the file**, of form fields, their buttons' values, comments and places that links jump to, are replaced by neutral ones or removed. Links inside the document and buttons that reset or hide fields still work.
+  - **Kept attachments**: in JSON, XML, HTML and CSV files the whole entry goes when the word is in a key, a tag, an attribute, a code or an address. The file stays valid. In sentences only the word goes.
+  - **Scripts** that a program using the library keeps go whole.
+  - For programs that use the library, `CarrierScrubPolicy.Default` now sets `RemoveWhole` for link addresses, internal names and scripts. `CarrierScrubPolicy.Uniform(CarrierScrubMode.Strip)` gives the old behavior, except for field names. `CarrierScrubResult.RemovedWhole` lists the places.
+  - Sentences, such as bookmark titles, image descriptions, tooltips and comments, still lose only the word.
+
 ## [3.50.0] - 2026-12-29
 
 ### Added

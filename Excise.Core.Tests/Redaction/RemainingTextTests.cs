@@ -62,7 +62,10 @@ public class RemainingTextTests
             $"<< /S /URI /URI (https://example.com/{Term}/a\u00C2\u00A0b) >>",
         ]));
 
-        document.RedactText(Term, RedactionOptions.ForProfile(RedactionProfile.Standard));
+        document.RedactText(Term, RedactionOptions.ForProfile(RedactionProfile.Standard) with
+        {
+            CarrierPolicy = CarrierScrubPolicy.Default.With(RedactionCarriers.ActionUris, CarrierScrubMode.Strip),
+        });
 
         using var reopened = PdfDocument.Open(document.SaveToBytes());
         var link = reopened.GetPage(1).GetAnnotations().Single().RawDictionary;

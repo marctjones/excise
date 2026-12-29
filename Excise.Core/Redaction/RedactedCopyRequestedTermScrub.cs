@@ -17,12 +17,14 @@ internal static class RedactedCopyRequestedTermScrub
         var document = work.Document;
         var redaction = work.Redaction;
         document.RedactionLedger.Kept = work.Request.Reviewed?.AllKept();
+        var outcomes = new List<CarrierScrubOutcome>();
         try
         {
             foreach (var group in work.TermGroups)
             {
                 var outcome = PdfDocumentSanitizer.ScrubTerms(
                     document, group.Terms, group.Rules, redaction.Carriers, redaction.CarrierPolicy);
+                outcomes.Add(outcome);
 
                 // #1169: a carrier the user set to ReportOnly still holds the
                 // term, and a refused mode did nothing at all. Both are the
@@ -44,6 +46,7 @@ internal static class RedactedCopyRequestedTermScrub
         }
         finally
         {
+            work.ProfileRemovals = [.. work.ProfileRemovals, .. WholeValueRows.Of(outcomes)];
             document.RedactionLedger.Kept = null;
         }
     }

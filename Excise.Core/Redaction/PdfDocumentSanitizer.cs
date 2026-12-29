@@ -23,8 +23,9 @@ namespace Excise.Core.Redaction;
 /// text extraction, so a content-stream assertion reports the document clean.
 ///
 /// <para>
-/// Scrubbing is <b>surgical</b>: only the offending substring is excised, and
-/// unrelated values are left alone. The tempting alternative — deleting /Info,
+/// Scrubbing is <b>surgical</b>: only the offending substring is excised, or
+/// the one value that holds it where the rest would show the word (a link
+/// address, an internal name, a script), and unrelated values are left alone. The tempting alternative — deleting /Info,
 /// /Metadata and /Outlines wholesale — would satisfy every leak assertion while
 /// destroying the document's metadata and navigation. Callers that genuinely
 /// want scorched earth should strip those dictionaries explicitly.
@@ -83,9 +84,8 @@ public static class PdfDocumentSanitizer
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <see cref="CarrierScrubPolicy.Default"/> is <see cref="CarrierScrubMode.Strip"/>
-    /// on every carrier, which is byte-for-byte the pre-#1188 behaviour — the
-    /// bool-returning overloads above are this method with that policy.
+    /// The bool-returning overloads above are this method with
+    /// <see cref="CarrierScrubPolicy.Default"/>.
     /// </para>
     /// <para>
     /// ⚠️ The returned rows are the ONLY way a caller can tell a scrubbed
@@ -123,7 +123,8 @@ public static class PdfDocumentSanitizer
         // (#1586). Stripping "of" out of every /Alt in a document corrupts
         // unrelated values for no security benefit — that is what the floor is
         // for, and it stays. RemoveWhole excises no fragment: it drops the
-        // value, which is destruction the caller chose deliberately (it is
+        // value, which is destruction the caller chose deliberately (unless it
+        // is only the default, see CarrierScrubPolicy.ActsOnShortTerms; it is
         // Maximum's mode, and Maximum already declares the output no longer
         // accessible). Applying the floor there instead left a 2-character
         // term sitting in a carrier under the one profile whose whole promise
@@ -132,7 +133,7 @@ public static class PdfDocumentSanitizer
         var belowFloor = present.Count != actionable.Count;
 
         if (present.Count == 0) return CarrierScrubOutcome.Empty;
-        if (actionable.Count == 0 && !AnyCarrierRemovesWhole(carriers, policy))
+        if (actionable.Count == 0 && !AnyCarrierActsOnShortTerms(carriers, policy))
             return CarrierScrubOutcome.Empty;
 
         var changed = false;
@@ -163,7 +164,8 @@ public static class PdfDocumentSanitizer
                 return;
             }
 
-            var stageTerms = mode == CarrierScrubMode.RemoveWhole ? present : actionable;
+            var actsOnShort = policy.ActsOnShortTerms(carrier);
+            var stageTerms = actsOnShort ? present : actionable;
             if (stageTerms.Count == 0)
             {
                 // Every term this caller gave is below the floor and this
@@ -171,7 +173,7 @@ public static class PdfDocumentSanitizer
                 // absent row reads as "nothing to do here".
                 rows.Add(new CarrierScrubResult(carrier, mode, TermFound: false, Modified: false,
                     RefusedReason:
-                        $"every term is under {MinTermLength} characters; the {CarrierScrubMode.Strip} " +
+                        $"every term is under {MinTermLength} characters; the " +
                         $"scrub floor is {MinTermLength}. Use {CarrierScrubMode.RemoveWhole} for this carrier " +
                         "to drop the whole value instead"));
                 return;
@@ -184,10 +186,10 @@ public static class PdfDocumentSanitizer
             rows.Add(new CarrierScrubResult(carrier, mode, scrub.TermFound, stageChanged,
                 // A carrier that DID run, but on a reduced term list, is not a
                 // clean outcome for the terms it could not act on.
-                scrub.Unexamined ?? (belowFloor && mode != CarrierScrubMode.RemoveWhole
+                scrub.Unexamined ?? (belowFloor && !actsOnShort
                     ? $"one or more terms are under {MinTermLength} characters and were not "
-                      + $"scrubbed from this carrier (the {CarrierScrubMode.Strip} floor)"
-                    : null)));
+                      + "scrubbed from this carrier (the scrub floor)"
+                    : null)) { RemovedWhole = scrub.RemovedWhole });
         }
 
         Stage(RedactionCarriers.Info, s => InfoAndXmpCarrierScrubber.ScrubInfo(document, s), PdfDocumentDerivedStateScope.Metadata);
@@ -221,13 +223,11 @@ public static class PdfDocumentSanitizer
     }
 
     /// <summary>
-    /// Whether any in-scope carrier is set to
-    /// <see cref="CarrierScrubMode.RemoveWhole"/> — the one mode the
-    /// <see cref="MinTermLength"/> floor does not apply to.
+    /// Whether the <see cref="MinTermLength"/> floor does not apply to some in-scope carrier.
     /// </summary>
-    private static bool AnyCarrierRemovesWhole(RedactionCarriers carriers, CarrierScrubPolicy policy)
+    internal static bool AnyCarrierActsOnShortTerms(RedactionCarriers carriers, CarrierScrubPolicy policy)
         => CarrierScrubPolicy.AllCarriers.Any(
-            c => (carriers & c) != 0 && policy.ModeFor(c) == CarrierScrubMode.RemoveWhole);
+            c => (carriers & c) != 0 && policy.ActsOnShortTerms(c));
 
     /// <summary>
     /// Every text string in the optional-content tree, with the key that holds it

@@ -53,13 +53,19 @@ public sealed class CarrierScrubPolicyTests
     }
 
     [Fact]
-    public void Strip_IsStillTheDefault_AndLeavesTheRevealingResidue()
+    public void Strip_LeavesTheRevealingResidue_SoALinkGoesWholeByDefault()
     {
-        // The behaviour #1169 was filed about, pinned as a FACT rather than
-        // quietly changed. If a future change flips the default, this test is
-        // where that decision has to be made deliberately.
+        // The behaviour #1169 was filed about. Marc decided on 2026-12-29 that
+        // the default removes the whole address; a caller can still ask for the cut.
+        using var usual = PdfDocument.Open(LinkedPdf());
+        usual.RedactText(Term, RedactionOptions.Default);
+        UriOf(usual).Should().BeNull();
+
         using var doc = PdfDocument.Open(LinkedPdf());
-        doc.RedactText(Term, RedactionOptions.Default);
+        doc.RedactText(Term, RedactionOptions.Default with
+        {
+            CarrierPolicy = CarrierScrubPolicy.Default.With(RedactionCarriers.ActionUris, CarrierScrubMode.Strip),
+        });
 
         UriOf(doc).Should().Be("https://www.irs.gov/-account",
             "Strip cuts the substring out and leaves the surrounding known URL, " +
@@ -309,7 +315,12 @@ public sealed class CarrierScrubPolicyTests
     [Fact]
     public void Policy_HasValueSemantics()
     {
-        CarrierScrubPolicy.Default.Should().Be(CarrierScrubPolicy.Uniform(CarrierScrubMode.Strip));
+        CarrierScrubPolicy.Default.Should().NotBe(CarrierScrubPolicy.Uniform(CarrierScrubMode.Strip));
+        CarrierScrubPolicy.AllCarriers
+            .Where(c => CarrierScrubPolicy.Default.ModeFor(c) == CarrierScrubMode.RemoveWhole)
+            .Should().BeEquivalentTo(
+                [RedactionCarriers.ActionUris, RedactionCarriers.NameTreeKeys, RedactionCarriers.JavaScript],
+                "what is left of these after a cut shows which word it was");
         CarrierScrubPolicy.Default.ModeFor(RedactionCarriers.Info).Should().Be(CarrierScrubMode.Strip);
 
         var one = CarrierScrubPolicy.Default.With(RedactionCarriers.Info, CarrierScrubMode.ReportOnly);

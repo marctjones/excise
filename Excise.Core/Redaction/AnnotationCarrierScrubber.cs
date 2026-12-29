@@ -25,6 +25,8 @@ internal static class AnnotationCarrierScrubber
                 // Rich text is markup and may be a stream, so it is scrubbed on its own, below.
                 foreach (var key in AnnotationText.Keys.Where(key => key != AnnotationText.RichText))
                 {
+                    // A comment's author, but a form field's name, which FormNameScrubber replaces.
+                    if (key == "T" && RedactionFeatureStripper.IsFormObject(annot)) continue;
                     var value = CarrierStringReader.ResolveStringOrNull(document, annot, key);
                     if (!scrub.TryApply(value, out var scrubbed)) continue;
 
@@ -37,6 +39,14 @@ internal static class AnnotationCarrierScrubber
                     changed = true;
                 }
                 changed |= CarrierStringReader.DropRichText(document, annot, AnnotationText.RichText, scrub, contentsCut);
+
+                // The annotation's internal name is optional, and nothing in the file refers to it.
+                if (scrub.MustGoWhole(CarrierStringReader.ResolveStringOrNull(document, annot, "NM")))
+                {
+                    annot.Remove("NM");
+                    scrub.RecordWhole($"page {i}");
+                    changed = true;
+                }
 
                 changed |= RemoveMatchingPreviewCopy(document, annot, scrub);
 
