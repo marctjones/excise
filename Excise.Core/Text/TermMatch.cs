@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -176,6 +177,38 @@ internal static class TermMatch
     }
 
     /// <summary>
+    /// The first place at or after <paramref name="start"/> where <see cref="MatchEnd"/> could find
+    /// <paramref name="needle"/>: every place it passes over holds a plain character before plain text that is not the
+    /// needle's first. The length of the text when there is none.
+    /// </summary>
+    internal static int NextStart(string text, int start, string needle, MatchRules rules)
+    {
+        var at = text.AsSpan(start).IndexOfAnyExcept(PlainCharactersBut(needle[0], rules.CaseSensitive));
+        if (at < 0) return text.Length;
+        // The character before one that is not plain may fold together with it.
+        return at > 0 && !IsPlain(text[start + at]) ? start + at - 1 : start + at;
+    }
+
+    /// <summary>Dashes, curly quotes, bullets and dots: they fold to punctuation, and never together with a character beside them.</summary>
+    private static bool IsPunctuation(char c) => c is >= '\u2010' and <= '\u2027';
+
+    private static bool IsPlain(char c) => char.IsAscii(c) || IsPunctuation(c);
+
+    // One set for each first character of a needle, by whether case counts.
+    private static readonly SearchValues<char>?[] PlainBut = new SearchValues<char>?[2 * 128];
+
+    private static SearchValues<char> PlainCharactersBut(char first, bool caseSensitive)
+    {
+        if (!char.IsAscii(first)) return Ascii;
+        return PlainBut[first + (caseSensitive ? 128 : 0)] ??= SearchValues.Create(
+            [.. Enumerable.Range(0, 0x2028).Select(c => (char)c).Where(c => char.IsAscii(c)
+                ? (caseSensitive ? c : char.ToLowerInvariant(c)) != first
+                : IsPunctuation(c) && char.IsAsciiLetterOrDigit(first))]);
+    }
+
+    private static readonly SearchValues<char> Ascii = SearchValues.Create([.. Enumerable.Range(0, 128).Select(c => (char)c)]);
+
+    /// <summary>
     /// The last index of the shortest span of <paramref name="text"/> from
     /// <paramref name="start"/> whose <see cref="MatchSpace"/> reaches
     /// <paramref name="needle"/> (from <see cref="Needle"/>), with any combining
@@ -199,17 +232,18 @@ internal static class TermMatch
         if (rules.Separators.IgnoreAccents && start > 0 && MatchingKey.IsStrippedAccent(text[start])) return -1;
         // Nor, when separators are left out, on a separator: the span starts at the letter.
         if (rules.Separators.IgnoreSeparators && IsSeparator(text[start])) return -1;
-        // Nearly every position ends here: a plain character before plain text folds to itself,
-        // and so does a plain letter or digit after it. The needle does not start with a space.
+        // Nearly every position ends here (NextStart passes over them together): a plain character before plain text folds to itself,
+        // and so do the plain letters and digits after it. The needle does not start with a space.
         char Folded(int at) => rules.CaseSensitive ? text[at] : char.ToLowerInvariant(text[at]);
-        bool BeforePlain(int at) => at + 1 == text.Length || char.IsAscii(text[at + 1]);
+        bool BeforePlain(int at) => at + 1 == text.Length || IsPlain(text[at + 1]);
+        if (IsPunctuation(text[start]) && char.IsAsciiLetterOrDigit(needle[0])) return -1;
         if (char.IsAscii(text[start]) && BeforePlain(start))
         {
             if (Folded(start) != needle[0]) return -1;
-            if (needle.Length > 1 && start + 1 < text.Length && char.IsAsciiLetterOrDigit(text[start + 1])
-                && BeforePlain(start + 1) && Folded(start + 1) != needle[1]
-                && (rules.Separators.IsExact || !IsSeparator(needle[1])))
-                return -1;
+            // The next letters save folding the text at every place that only starts like the term.
+            for (var n = 1; n < needle.Length && start + n < text.Length && char.IsAsciiLetterOrDigit(text[start + n])
+                 && BeforePlain(start + n) && (rules.Separators.IsExact || !IsSeparator(needle[n])); n++)
+                if (Folded(start + n) != needle[n]) return -1;
         }
         var flexible = IsFlexible(needle, rules.Separators);
 

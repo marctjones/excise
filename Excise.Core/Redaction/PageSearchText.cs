@@ -172,8 +172,11 @@ internal sealed class PageSearchText
     private IEnumerable<(int From, int To)> Locate(TermQuery query, Func<int, int, bool> accept, bool formsCrossLines = false)
     {
         var matchEnd = MatchEnds(query, formsCrossLines);
+        // A word form need not start as the term does.
+        var needle = query.Rules.Separators.WordForms ? "" : TermMatch.Needle(query.Text, query.Rules);
         for (var i = 0; i < Text.Length; i++)
         {
+            if (needle.Length > 0 && (i = TermMatch.NextStart(Text, i, needle, query.Rules)) == Text.Length) yield break;
             var end = matchEnd(i);
             if (end < i || end >= _charToLetter.Length || !accept(i, end)) continue;
             yield return (i, end);
