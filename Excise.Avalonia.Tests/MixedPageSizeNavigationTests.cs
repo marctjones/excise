@@ -48,6 +48,37 @@ public class MixedPageSizeNavigationTests
             bool IsDrawn(int page) => view.RealizedSlots().Any(s => s.PageNumber == page && s.Bitmap != null);
         }, TestContext.Current.CancellationToken);
 
+    /// <summary>#2936: a window that gets narrower takes the second page away while it is being laid out.</summary>
+    [Fact]
+    public async Task APageLayoutChangedDuringALayout_IsShownAfterIt() =>
+        await HeadlessSessionGuard.Session().Dispatch(() =>
+        {
+            using var document = MixedSizes(71);
+            var viewer = new PdfViewerControl { ViewMode = PdfViewMode.Continuous };
+            var window = new Window { Width = 900, Height = 700, Content = viewer };
+            viewer.SizeChanged += (_, e) =>
+                viewer.PageSpread = e.NewSize.Width > 800 ? PdfPageSpread.TwoPages : PdfPageSpread.Single;
+            window.Show();
+            viewer.Document = document;
+            var view = viewer.ContinuousPart;
+            viewer.CurrentPage = 57;
+            RunUntil(window, () => IsDrawn(57));
+            view.RealizedSlots().Should().OnlyContain(s => s.Row != null);
+
+            foreach (var width in new[] { 500, 1000, 600, 900 })
+            {
+                window.Width = width;
+                RunUntil(window, () => IsDrawn(57) && view.RealizedSlots().All(s => s.Row != null == width > 800));
+                view.RealizedSlots().Should().NotBeEmpty().And.OnlyContain(s => s.Row != null == width > 800);
+                viewer.CurrentPage.Should().Be(57);
+                IsDrawn(57).Should().BeTrue();
+            }
+            window.Close();
+            return true;
+
+            bool IsDrawn(int page) => view.RealizedSlots().Any(s => s.PageNumber == page && s.Bitmap != null);
+        }, TestContext.Current.CancellationToken);
+
     /// <summary>Putting the rows back in place must not take the focus from the field being filled in.</summary>
     [Fact]
     public async Task ZoomingOnAFarPage_LeavesTheReaderInTheField() =>

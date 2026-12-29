@@ -211,15 +211,11 @@ internal partial class SingleMainView : UserControl
     /// </summary>
     private bool HasRoomForTwoPages => _tablet && Bounds.Width - Viewer.Margin.Left - Viewer.Margin.Right >= 560;
 
-    /// <summary>
-    /// After the layout that made or took the room: the pages are laid out anew, and their list cannot change
-    /// while a layout is going on.
-    /// </summary>
-    private void ShowPagesThatFit() => Dispatcher.UIThread.Post(() =>
+    private void ShowPagesThatFit()
     {
         if (_connected is { IsDocumentLoaded: true } viewModel)
             viewModel.PageLayout.ApplyPageSpreadPreference(_twoPages && HasRoomForTwoPages, _coverAlone);
-    }, DispatcherPriority.Render);
+    }
 
     /// <summary>
     /// Shows what goes with the way the phone is held and with what the reader is doing, and gives the page the

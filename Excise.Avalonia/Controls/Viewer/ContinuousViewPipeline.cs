@@ -261,6 +261,7 @@ internal sealed class ContinuousViewPipeline
     /// <param name="shown">A page of the list before, to show until the current page is drawn.</param>
     private void LayOut(List<PdfPageSlot> slots, PdfPageSlot? shown = null)
     {
+        _spreadChanged = false;
         foreach (var slot in slots)
             slot.Row = null;
         var current = _view.ViewMode == PdfViewMode.SinglePage && slots.Count > 0
@@ -303,8 +304,8 @@ internal sealed class ContinuousViewPipeline
         _layout.Slots is { } slots && slot.PageNumber <= slots.Count && ReferenceEquals(slots[slot.PageNumber - 1], slot);
 
     /// <summary>
-    /// Another view mode: the same pages in another layout, at the place the reader is at. Their pictures stay, so
-    /// the page on screen is not drawn again.
+    /// Another view mode or page layout across: the same pages in another layout, at the place the reader is at.
+    /// Their pictures stay, so the page on screen is not drawn again.
     /// </summary>
     internal void OnViewModeChanged()
     {
@@ -316,9 +317,12 @@ internal sealed class ContinuousViewPipeline
             : _position.PendingPage is null && (!_goesToCurrentPage || _position.ReadingPage == _view.CurrentPage) ? _position.IntraPageFraction()
             : 0;
         _goesToCurrentPage = false;
+        // A shorter page list moves the scroll position, which must not become the page the reader is on.
+        var page = _view.CurrentPage;
+        _position.Await(page);
         LayOut(slots);
         _view.UpdateLayout();
-        _position.GoTo(_view.CurrentPage, fraction);
+        _position.GoTo(page, fraction);
     }
 
     internal void ClearContinuous()
@@ -586,12 +590,25 @@ internal sealed class ContinuousViewPipeline
         return true;
     }
 
-    /// <summary>The page layout across changed (#2313): rebuild the page list, keeping the current page.</summary>
+    private bool _spreadChanged;
+
+    /// <summary>
+    /// The page layout across changed (#2313): the same pages and pictures, at the place the reader is at. Done after
+    /// the current dispatcher job, because the change can come from a layout, such as a window that became too
+    /// narrow for two pages, and Avalonia cannot take another page list during one (#2936).
+    /// </summary>
     internal void OnPageSpreadChanged()
     {
-        if (_layout.Slots == null || _layout.Only != null || _view.ContinuousItems == null)
+        if (_spreadChanged || _layout.Slots == null || _layout.Only != null || _view.ContinuousItems == null)
             return;
-        RebuildContinuous();
+        _spreadChanged = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            // A document or view mode that changed meanwhile was laid out with the new spread already.
+            if (_spreadChanged && _layout.Only == null)
+                OnViewModeChanged();
+            _spreadChanged = false;
+        }, DispatcherPriority.Render);
     }
 
     /// <summary>
