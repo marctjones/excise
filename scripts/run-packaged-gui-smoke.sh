@@ -67,7 +67,10 @@ LAUNCH_LOG="$OUT/launch.log"
 INPUT_LOG="$OUT/native-input.log"
 SCREENSHOT="$OUT/startup-screen.png"
 APP_RESPONSIVENESS_REPORT="$OUT/app-responsiveness.json"
-RESPONSIVENESS_REQUEST_FILE="$HOME/Library/Application Support/Excise.App/responsiveness-report-request.txt"
+# The app gets an empty home folder of its own, so that a run neither reads nor changes the user's
+# settings, recent files or window state (#2645). It is deleted at the end.
+APP_HOME=""
+RESPONSIVENESS_REQUEST_FILE=""
 : > "$MATRIX_TSV"
 : > "$APP_LOG"
 : > "$LAUNCH_LOG"
@@ -80,7 +83,6 @@ script_start_ms=""
 launch_start_ms=""
 launch_start_epoch=""
 pid_seen_ms=""
-launchctl_env_set=0
 caffeinate_pid=""
 
 now_ms() {
@@ -259,15 +261,14 @@ quit_app() {
 }
 
 clear_launch_environment() {
-    if [ "$launchctl_env_set" = "1" ] && command -v launchctl >/dev/null 2>&1; then
-        launchctl unsetenv EXCISE_RESPONSIVENESS_REPORT >/dev/null 2>&1 || true
-        launchctl_env_set=0
-    fi
     if [ -n "$caffeinate_pid" ] && kill -0 "$caffeinate_pid" 2>/dev/null; then
         kill "$caffeinate_pid" 2>/dev/null || true
         caffeinate_pid=""
     fi
-    rm -f "$RESPONSIVENESS_REQUEST_FILE" 2>/dev/null || true
+    if [ -n "$APP_HOME" ]; then
+        rm -rf "$APP_HOME"
+        APP_HOME=""
+    fi
 }
 
 start_display_wake_assertion() {
@@ -474,6 +475,13 @@ if [ ! -f "$PDF" ]; then
     exit 1
 fi
 
+APP_HOME="$(mktemp -d "${TMPDIR:-/tmp}/excise-gui-smoke.XXXXXX")" || {
+    echo "FAIL: could not make a temporary home folder" >&2
+    exit 1
+}
+trap clear_launch_environment EXIT
+RESPONSIVENESS_REQUEST_FILE="$APP_HOME/Library/Application Support/Excise.App/responsiveness-report-request.txt"
+
 script_start_ms="$(now_ms)"
 start_display_wake_assertion
 register_app_bundle
@@ -483,20 +491,19 @@ mkdir -p "$(dirname "$RESPONSIVENESS_REQUEST_FILE")"
 printf '%s\n' "$APP_RESPONSIVENESS_REPORT" > "$RESPONSIVENESS_REQUEST_FILE"
 case "$MODE" in
     background-open)
-        if command -v launchctl >/dev/null 2>&1; then
-            launchctl setenv EXCISE_RESPONSIVENESS_REPORT "$APP_RESPONSIVENESS_REPORT" >> "$LAUNCH_LOG" 2>&1 && launchctl_env_set=1
-        fi
         {
-            echo "Launching with: open -g -n -a $APP $PDF --args --responsiveness-report $APP_RESPONSIVENESS_REPORT"
-            EXCISE_RESPONSIVENESS_REPORT="$APP_RESPONSIVENESS_REPORT" \
-                open -g -n -a "$APP" "$PDF" --args --responsiveness-report "$APP_RESPONSIVENESS_REPORT"
+            echo "Launching with: open -g -n -a $APP --env HOME=$APP_HOME $PDF --args --responsiveness-report $APP_RESPONSIVENESS_REPORT"
+            # Launch Services does not pass this shell's environment on; --env does.
+            open -g -n -a "$APP" --env "HOME=$APP_HOME" \
+                --env "EXCISE_RESPONSIVENESS_REPORT=$APP_RESPONSIVENESS_REPORT" "$PDF" --args --responsiveness-report "$APP_RESPONSIVENESS_REPORT"
         } > "$LAUNCH_LOG" 2>&1
         launch_rc=$?
         ;;
     direct-exec)
         {
             echo "Launching with: $APP_EXEC --responsiveness-report $APP_RESPONSIVENESS_REPORT $PDF"
-            EXCISE_RESPONSIVENESS_REPORT="$APP_RESPONSIVENESS_REPORT" \
+            # exec, so that app_pid is the app and quit_app ends it, not only the shell around it.
+            HOME="$APP_HOME" EXCISE_RESPONSIVENESS_REPORT="$APP_RESPONSIVENESS_REPORT" exec \
                 "$APP_EXEC" --responsiveness-report "$APP_RESPONSIVENESS_REPORT" "$PDF"
         } > "$APP_LOG" 2>&1 &
         app_pid=$!
@@ -576,7 +583,7 @@ if wait_for_app_report; then
     record_row "app first-page responsiveness report" "$app_report_status" "$MODE" "$APP_RESPONSIVENESS_REPORT" "App emitted measured document-open timing phases." "" "$app_report_elapsed_ms" 8000 25000
 else
     app_report_elapsed_ms=$(( $(now_ms) - launch_start_ms ))
-    report_detail="App did not emit app-responsiveness.json within ${TIMEOUT_SECONDS}s from startup args, launchctl environment, or one-shot request file."
+    report_detail="App did not emit app-responsiveness.json within ${TIMEOUT_SECONDS}s from startup args, environment, or one-shot request file."
     if ! app_is_alive; then
         report_detail="$(process_exit_detail "app-internal responsiveness report")"
     fi
