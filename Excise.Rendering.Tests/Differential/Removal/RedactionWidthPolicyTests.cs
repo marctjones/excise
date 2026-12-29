@@ -70,13 +70,13 @@ public class RedactionWidthPolicyTests : IDisposable
     private static byte[] Fixture(string secret) =>
         FixtureWith($"BT /F1 36 Tf 20 40 Td (Name: {secret} Ref.) Tj ET");
 
-    private static byte[] FixtureWith(string content, int pageWidth = 500) => Build(
+    private static byte[] FixtureWith(string content, int pageWidth = 500) => RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {pageWidth} 120] /Contents 4 0 R " +
         "/Resources << /Font << /F1 5 0 R >> >> >>",
         Stream(content),
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]);
 
     private byte[] Redact(string secret, WidthPolicy width)
     {
@@ -464,14 +464,14 @@ public class RedactionWidthPolicyTests : IDisposable
         // to grow into, overshoot cannot round the width up and the residue is
         // unchanged. A user choosing this policy is choosing a mitigation whose
         // strength depends on the document.
-        byte[] Wedged(string secret) => Build(
+        byte[] Wedged(string secret) => RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 500 120] /Contents 4 0 R " +
             "/Resources << /Font << /F1 5 0 R >> >> >>",
             // No spaces: the neighbours abut the secret on both sides.
             Stream($"BT /F1 36 Tf 20 40 Td (Name:{secret}Ref.) Tj ET"),
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]);
 
         byte[] RedactWedged(string secret, WidthPolicy width)
         {
@@ -561,31 +561,5 @@ public class RedactionWidthPolicyTests : IDisposable
     {
         var bytes = Encoding.Latin1.GetBytes(content);
         return $"<< /Length {bytes.Length} >>\nstream\n{content}\nendstream";
-    }
-
-    private static byte[] Build(params string[] bodies)
-    {
-        using var ms = new MemoryStream();
-        void Write(string value)
-        {
-            var bytes = Encoding.Latin1.GetBytes(value);
-            ms.Write(bytes, 0, bytes.Length);
-        }
-
-        Write("%PDF-1.7\n");
-        var offsets = new long[bodies.Length + 1];
-        for (var i = 0; i < bodies.Length; i++)
-        {
-            offsets[i + 1] = ms.Position;
-            Write($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-
-        var xref = ms.Position;
-        Write($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= bodies.Length; i++)
-            Write($"{offsets[i]:D10} 00000 n \n");
-
-        Write($"trailer\n<< /Root 1 0 R /Size {bodies.Length + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
     }
 }

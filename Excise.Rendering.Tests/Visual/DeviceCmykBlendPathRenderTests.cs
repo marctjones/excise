@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using SkiaSharp;
@@ -207,41 +206,23 @@ public sealed class DeviceCmykBlendPathRenderTests
         string resources,
         (int Number, string Dictionary, string StreamContent)[]? extraObjects)
     {
-        var sb = new StringBuilder();
-        var objectCount = 4 + (extraObjects?.Length ?? 0);
-        var offsets = new long[objectCount + 1];
-        sb.Append("%PDF-1.7\n");
-
-        offsets[1] = sb.Length;
-        sb.Append("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-
-        offsets[2] = sb.Length;
-        sb.Append("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-
-        offsets[3] = sb.Length;
-        sb.Append("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Contents 4 0 R\n");
-        sb.Append("   /Group << /S /Transparency /CS /DeviceCMYK >>\n");
-        sb.Append($"   /Resources << {resources} >>\n>>\nendobj\n");
-
-        offsets[4] = sb.Length;
-        sb.Append($"4 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n");
+        List<string> objects =
+        [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Contents 4 0 R /Group << /S /Transparency "
+                + $"/CS /DeviceCMYK >> /Resources << {resources} >> >>",
+            RawPdf.Stream(content),
+        ];
 
         if (extraObjects != null)
         {
             foreach (var (number, dictionary, streamContent) in extraObjects)
             {
-                offsets[number] = sb.Length;
-                sb.Append($"{number} 0 obj\n<< {dictionary} /Length {streamContent.Length} >>\n");
-                sb.Append($"stream\n{streamContent}\nendstream\nendobj\n");
+                objects.Add(RawPdf.Stream(streamContent, dictionary));
             }
         }
 
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {objectCount + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= objectCount; i++)
-            sb.Append($"{offsets[i]:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Root 1 0 R /Size {objectCount + 1} >>\nstartxref\n{xref}\n%%EOF\n");
-
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 }

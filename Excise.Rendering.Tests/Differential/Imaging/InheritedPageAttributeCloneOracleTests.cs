@@ -68,26 +68,15 @@ public class InheritedPageAttributeCloneOracleTests : IDisposable
     private static byte[] NestedTreeWithInheritedAttributes()
     {
         const string content = "BT /F1 24 Tf 50 100 Td (INHERITEDFONT) Tj ET";
-        var objects = new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-            "3 0 obj\n<< /Type /Pages /Parent 2 0 R /Kids [4 0 R] /Count 1 /MediaBox [0 0 400 300] /Rotate 90 " +
-            "/Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
-            "4 0 obj\n<< /Type /Page /Parent 3 0 R /Contents 6 0 R >>\nendobj\n",
-            "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
-            $"6 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n",
-        };
-
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Pages /Parent 2 0 R /Kids [4 0 R] /Count 1 /MediaBox [0 0 400 300] /Rotate 90 "
+                + "/Resources << /Font << /F1 5 0 R >> >> >>",
+            "<< /Type /Page /Parent 3 0 R /Contents 6 0 R >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            RawPdf.Stream(content)
+        ]);
     }
 
     private string WriteTemp(byte[] bytes)

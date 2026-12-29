@@ -73,7 +73,7 @@ public class InlineImageCrLfSeparatorTests
             "q 100 0 0 50 20 120 cm\n" +
             "BI /W 2 /H 1 /CS /G /BPC 8 ID \n" + Encoding.Latin1.GetString(data) + "\nEI Q";
 
-        var path = WriteTemp(RawPdf(content));
+        var path = WriteTemp(OnePage(content));
         try
         {
             using var doc = PdfDocument.Open(path);
@@ -100,7 +100,7 @@ public class InlineImageCrLfSeparatorTests
             "q 100 0 0 50 20 120 cm\n" +
             "BI /W 8 /H 8 /CS /RGB /BPC 8 /F [/DCT] ID" + separator +
             Encoding.Latin1.GetString(jpeg) + "\nEI Q";
-        return RawPdf(content);
+        return OnePage(content);
     }
 
     private static byte[] EncodeSolidJpeg(int w, int h, SKColor color)
@@ -113,27 +113,14 @@ public class InlineImageCrLfSeparatorTests
         return encoded.ToArray();
     }
 
-    private static byte[] RawPdf(string content)
+    private static byte[] OnePage(string content)
     {
-        var objects = new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n",
-        };
-
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << >> >>",
+            RawPdf.Stream(content)
+        ]);
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

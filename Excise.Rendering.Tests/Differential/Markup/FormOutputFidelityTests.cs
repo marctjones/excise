@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
@@ -217,22 +216,12 @@ public class FormOutputFidelityTests : IDisposable
 
     private static byte[] BlankPdf()
     {
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        void Obj(string s) { offsets.Add(sb.Length); sb.Append(s); }
-
-        sb.Append("%PDF-1.7\n");
-        Obj("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        Obj("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-        Obj("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>\nendobj\n");
-        Obj("4 0 obj\n<< /Length 0 >>\nstream\n\nendstream\nendobj\n");
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 5\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
+            RawPdf.Stream(""),
+        ]);
     }
 
     public void Dispose()

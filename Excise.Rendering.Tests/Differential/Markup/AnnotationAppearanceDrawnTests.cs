@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.ReferenceTools;
@@ -223,16 +222,13 @@ public class AnnotationAppearanceDrawnTests : IDisposable
     {
         const string ap = "0 0 1 rg 50 50 100 100 re f";
         int flags = 4 | (invisible ? 1 : 0) | (hidden ? 2 : 0); // Print + requested
-        return Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            $"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Annots [4 0 R] >>\nendobj\n",
-            $"4 0 obj\n<< /Type /Annot /Subtype {subtype} /F {flags} /Rect [50 50 150 150] " +
-            "/AP << /N 5 0 R >> >>\nendobj\n",
-            $"5 0 obj\n<< /Type /XObject /Subtype /Form /FormType 1 /BBox [50 50 150 150] " +
-            $"/Length {ap.Length} >>\nstream\n{ap}\nendstream\nendobj\n",
-        });
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            $"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>",
+            "<< /Type /Page /Parent 2 0 R /Annots [4 0 R] >>",
+            $"<< /Type /Annot /Subtype {subtype} /F {flags} /Rect [50 50 150 150] /AP << /N 5 0 R >> >>",
+            RawPdf.Stream(ap, "/Type /XObject /Subtype /Form /FormType 1 /BBox [50 50 150 150]"),
+        ]);
     }
 
     // ── original fixtures ────────────────────────────────────────────────────
@@ -241,17 +237,15 @@ public class AnnotationAppearanceDrawnTests : IDisposable
     private static byte[] IndirectBBoxPdf()
     {
         const string ap = "0 0 1 rg 50 50 100 100 re f";
-        return Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            $"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Annots [4 0 R] >>\nendobj\n",
-            "4 0 obj\n<< /Type /Annot /Subtype /Square /F 4 /Rect [50 50 150 150] /AP << /N 5 0 R >> >>\nendobj\n",
-            $"5 0 obj\n<< /Type /XObject /Subtype /Form /FormType 1 /BBox 7 0 R /Length {ap.Length} >>\n" +
-            $"stream\n{ap}\nendstream\nendobj\n",
-            "6 0 obj\n<< >>\nendobj\n",
-            "7 0 obj\n[50 50 150 150]\nendobj\n",
-        });
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            $"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>",
+            "<< /Type /Page /Parent 2 0 R /Annots [4 0 R] >>",
+            "<< /Type /Annot /Subtype /Square /F 4 /Rect [50 50 150 150] /AP << /N 5 0 R >> >>",
+            RawPdf.Stream(ap, "/Type /XObject /Subtype /Form /FormType 1 /BBox 7 0 R"),
+            "<< >>",
+            "[50 50 150 150]",
+        ]);
     }
 
     /// <summary>
@@ -273,15 +267,13 @@ public class AnnotationAppearanceDrawnTests : IDisposable
     private static byte[] MissingBBoxPdf(string annotDict)
     {
         const string ap = "0 0 1 rg 0 0 100 100 re f";
-        return Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            $"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Annots [4 0 R] >>\nendobj\n",
-            $"4 0 obj\n{annotDict}\nendobj\n",
-            $"5 0 obj\n<< /Type /XObject /Subtype /Form /FormType 1 /Length {ap.Length} >>\n" +
-            $"stream\n{ap}\nendstream\nendobj\n",
-        });
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            $"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>",
+            "<< /Type /Page /Parent 2 0 R /Annots [4 0 R] >>",
+            annotDict,
+            RawPdf.Stream(ap, "/Type /XObject /Subtype /Form /FormType 1"),
+        ]);
     }
 
     /// <summary>
@@ -293,31 +285,14 @@ public class AnnotationAppearanceDrawnTests : IDisposable
     {
         const string content = "1 0 0 -1 0 200 cm";
         const string ap = "0 0 1 rg 0 0 60 40 re f";
-        return Assemble(new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            $"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Annots [4 0 R] /Contents 6 0 R >>\nendobj\n",
-            "4 0 obj\n<< /Type /Annot /Subtype /Square /F 4 /Rect [20 20 80 60] /AP << /N 5 0 R >> >>\nendobj\n",
-            $"5 0 obj\n<< /Type /XObject /Subtype /Form /FormType 1 /BBox [0 0 60 40] /Length {ap.Length} >>\n" +
-            $"stream\n{ap}\nendstream\nendobj\n",
-            $"6 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n",
-        });
-    }
-
-    private static byte[] Assemble(string[] objects)
-    {
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            $"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {PageSize} {PageSize}] >>",
+            "<< /Type /Page /Parent 2 0 R /Annots [4 0 R] /Contents 6 0 R >>",
+            "<< /Type /Annot /Subtype /Square /F 4 /Rect [20 20 80 60] /AP << /N 5 0 R >> >>",
+            RawPdf.Stream(ap, "/Type /XObject /Subtype /Form /FormType 1 /BBox [0 0 60 40]"),
+            RawPdf.Stream(content),
+        ]);
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

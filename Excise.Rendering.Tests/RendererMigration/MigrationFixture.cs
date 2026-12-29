@@ -16,16 +16,16 @@ namespace Excise.Rendering.Tests.RendererMigration;
 /// </summary>
 internal sealed class MigrationFixture
 {
-    private readonly List<(string Dict, byte[]? Stream)> _objects = new();
+    private readonly RawPdfObjects _objects = new();
 
     public MigrationFixture(double width = 200, double height = 200)
     {
         Width = width;
         Height = height;
         // 1 catalog, 2 pages, 3 page; the content stream is added last.
-        _objects.Add(("<< /Type /Catalog /Pages 2 0 R >>", null));
-        _objects.Add(("<< /Type /Pages /Kids [3 0 R] /Count 1 >>", null));
-        _objects.Add(("", null));
+        _objects.Add("<< /Type /Catalog /Pages 2 0 R >>");
+        _objects.Add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+        _objects.Add("");
     }
 
     public double Width { get; }
@@ -36,11 +36,7 @@ internal sealed class MigrationFixture
     public double Height { get; }
 
     /// <summary>Adds an object and returns its number.</summary>
-    public int Add(string dict, byte[]? stream = null)
-    {
-        _objects.Add((dict, stream));
-        return _objects.Count;
-    }
+    public int Add(string dict, byte[]? stream = null) => _objects.Add(dict, stream);
 
     public int AddStream(string dict, string content) => Add(dict, Encoding.Latin1.GetBytes(content));
 
@@ -101,46 +97,10 @@ internal sealed class MigrationFixture
     public byte[] Build(string resources, string content, string pageExtra = "")
     {
         var contents = AddStream("<< >>", content);
-        _objects[0] = ($"<< /Type /Catalog /Pages 2 0 R {CatalogExtra} >>", null);
-        _objects[2] = ($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {Num(Width)} {Num(Height)}] " +
-                       $"/Resources << {resources} >> /Contents {contents} 0 R {pageExtra} >>", null);
-
-        using var ms = new MemoryStream();
-        void W(string s)
-        {
-            var b = Encoding.Latin1.GetBytes(s);
-            ms.Write(b, 0, b.Length);
-        }
-
-        W("%PDF-1.7\n");
-        var offsets = new long[_objects.Count + 1];
-        for (var i = 0; i < _objects.Count; i++)
-        {
-            offsets[i + 1] = ms.Position;
-            var (dict, stream) = _objects[i];
-            if (stream != null)
-            {
-                var close = dict.LastIndexOf(">>", StringComparison.Ordinal);
-                dict = dict[..close] + $" /Length {stream.Length} " + dict[close..];
-            }
-
-            W($"{i + 1} 0 obj\n{dict}\n");
-            if (stream != null)
-            {
-                W("stream\n");
-                ms.Write(stream, 0, stream.Length);
-                W("\nendstream\n");
-            }
-
-            W("endobj\n");
-        }
-
-        var xref = ms.Position;
-        W($"xref\n0 {_objects.Count + 1}\n0000000000 65535 f \n");
-        for (var n = 1; n <= _objects.Count; n++)
-            W($"{offsets[n]:D10} 00000 n \n");
-        W($"trailer\n<< /Root 1 0 R /Size {_objects.Count + 1} >>\nstartxref\n{xref}\n%%EOF\n");
-        return ms.ToArray();
+        _objects.Set(1, $"<< /Type /Catalog /Pages 2 0 R {CatalogExtra} >>");
+        _objects.Set(3, $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {Num(Width)} {Num(Height)}] " +
+                        $"/Resources << {resources} >> /Contents {contents} 0 R {pageExtra} >>");
+        return _objects.Build();
     }
 
     /// <summary>A page holding only <paramref name="content"/> and <paramref name="resources"/>.</summary>

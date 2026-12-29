@@ -240,10 +240,10 @@ public sealed class GradientColorsMemoTests
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
             $"/Resources << /Shading << {shadingEntries} >> >> >>",
-            StreamBody("", content.ToString()),
+            RawPdf.Stream(content.ToString()),
         };
         objects.AddRange(bodies);
-        return BuildPdf(objects);
+        return RawPdf.FromObjects(objects, version: "1.4");
     }
 
     /// <summary>
@@ -264,50 +264,14 @@ public sealed class GradientColorsMemoTests
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
             "/Resources << /ColorSpace << /CS0 /DeviceGray >> /Shading << /Sh1 5 0 R >> " +
             "/XObject << /Fm1 6 0 R >> >> >>",
-            StreamBody("", content),
+            RawPdf.Stream(content),
             "<< /ShadingType 2 /ColorSpace /CS0 /Coords [0 0 612 0] /Domain [0 1] " +
             "/Function << /FunctionType 2 /Domain [0 1] /C0 [0] /C1 [1] /N 1 >> /Extend [true true] >>",
-            StreamBody(
-                "/Type /XObject /Subtype /Form /BBox [0 0 612 396] " +
+            RawPdf.Stream(formOp ?? "", "/Type /XObject /Subtype /Form /BBox [0 0 612 396] " +
                 "/Resources << /ColorSpace << /CS0 [/Indexed /DeviceRGB 1 <FF00000000FF>] >> " +
-                "/Shading << /Sh1 5 0 R >> >>",
-                formOp ?? ""),
+                "/Shading << /Sh1 5 0 R >> >>"),
         };
-        return BuildPdf(objects);
+        return RawPdf.FromObjects(objects, version: "1.4");
     }
 
-    private static string StreamBody(string dictionaryEntries, string content)
-        => $"<< {dictionaryEntries} /Length {Encoding.ASCII.GetByteCount(content)} >>\nstream\n{content}\nendstream";
-
-    private static byte[] BuildPdf(IReadOnlyList<string> objectBodies)
-    {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, Encoding.ASCII, leaveOpen: true) { NewLine = "\n" };
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[objectBodies.Count + 1];
-        for (var i = 0; i < objectBodies.Count; i++)
-        {
-            offsets[i + 1] = ms.Position;
-            writer.WriteLine($"{i + 1} 0 obj");
-            writer.WriteLine(objectBodies[i]);
-            writer.WriteLine("endobj");
-            writer.Flush();
-        }
-
-        var xref = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine($"0 {objectBodies.Count + 1}");
-        writer.WriteLine("0000000000 65535 f ");
-        for (var i = 1; i <= objectBodies.Count; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.WriteLine("trailer");
-        writer.WriteLine($"<< /Root 1 0 R /Size {objectBodies.Count + 1} >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xref.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-        return ms.ToArray();
-    }
 }

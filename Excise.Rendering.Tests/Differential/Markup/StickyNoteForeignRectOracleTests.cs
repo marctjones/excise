@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.ReferenceTools;
@@ -78,26 +77,11 @@ public sealed class StickyNoteForeignRectOracleTests
     /// <summary>One letter-size page with a /Text note, no /AP, no /Popup, /Rect the whole page (the shape of the veraPDF fixture).</summary>
     private static byte[] BuildPdf()
     {
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [4 0 R] >>",
-            "<< /Type /Annot /Subtype /Text /Border [0 0 0] /P 3 0 R /Rect [0 0 612 792] /F 68 >>",
-        };
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new long[objects.Length + 1];
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets[i + 1] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= objects.Length; i++)
-            sb.Append($"{offsets[i]:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Root 1 0 R /Size {objects.Length + 1} >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+            "<< /Type /Annot /Subtype /Text /Border [0 0 0] /P 3 0 R /Rect [0 0 612 792] /F 68 >>"
+        ]);
     }
 }

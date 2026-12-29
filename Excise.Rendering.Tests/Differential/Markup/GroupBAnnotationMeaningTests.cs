@@ -520,22 +520,12 @@ public class GroupBAnnotationMeaningTests
 
     private static byte[] BuildSquare(string annotBody)
     {
-        var objs = new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Annots [4 0 R] >>\nendobj\n",
-            $"4 0 obj\n<< /Type /Annot {(annotBody.Contains("/Subtype") ? "" : "/Subtype /Square ")}{annotBody} >>\nendobj\n",
-        };
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offs = new List<int>();
-        foreach (var o in objs) { offs.Add(sb.Length); sb.Append(o); }
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objs.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offs) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objs.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>",
+            "<< /Type /Page /Parent 2 0 R /Annots [4 0 R] >>",
+            $"<< /Type /Annot {(annotBody.Contains("/Subtype") ? "" : "/Subtype /Square ")}{annotBody} >>"
+        ]);
     }
 
     /// <summary>

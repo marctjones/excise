@@ -348,45 +348,24 @@ public class DeviceCmykSoftMaskedGroupTests : IDisposable
         var pageGroup = cmykPage ? " /Group << /S /Transparency /CS /DeviceCMYK >>" : "";
         var page = pageContent.ToString();
 
-        return Assemble(new List<string>
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>\nendobj\n",
-            $"3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R{pageGroup} /Resources "
-                + "<< /ExtGState << /GSm 5 0 R /GSa 9 0 R >> /XObject << /Fm0 7 0 R >> >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {page.Length} >>\nstream\n{page}\nendstream\nendobj\n",
-            "5 0 obj\n<< /Type /ExtGState /SMask << /S /Luminosity /G 6 0 R >> >>\nendobj\n",
-            "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] "
-                + "/Group << /S /Transparency /CS /DeviceGray /I true >> "
-                + $"/Length {maskContent.Length} >>\nstream\n{maskContent}\nendstream\nendobj\n",
-            "7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] "
-                + $"/Group << /S /Transparency{groupSpace} /I false >> "
-                + "/Resources << /ExtGState << /GB 8 0 R >> /XObject << /Im0 10 0 R /Fm1 11 0 R >> >> "
-                + $"/Length {groupContent.Length} >>\nstream\n{groupContent}\nendstream\nendobj\n",
-            "8 0 obj\n<< /Type /ExtGState /BM /Multiply >>\nendobj\n",
-            "9 0 obj\n<< /Type /ExtGState /ca 0.5 /CA 0.5 >>\nendobj\n",
-            "10 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceCMYK "
-                + $"/BitsPerComponent 8 /Filter /ASCIIHexDecode /Length {imageData.Length} >>\n"
-                + $"stream\n{imageData}\nendstream\nendobj\n",
-            "11 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] "
-                + "/Group << /S /Transparency /CS /DeviceCMYK /I true >> "
-                + $"/Length {nestedContent.Length} >>\nstream\n{nestedContent}\nendstream\nendobj\n",
-        });
-    }
-
-    private static byte[] Assemble(List<string> objects)
-    {
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Count + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>",
+            $"<< /Type /Page /Parent 2 0 R /Contents 4 0 R{pageGroup} /Resources << /ExtGState << /GSm 5 0 R "
+                + "/GSa 9 0 R >> /XObject << /Fm0 7 0 R >> >> >>",
+            RawPdf.Stream(page),
+            "<< /Type /ExtGState /SMask << /S /Luminosity /G 6 0 R >> >>",
+            RawPdf.Stream(maskContent, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << /S /Transparency /CS /DeviceGray "
+                + "/I true >>"),
+            RawPdf.Stream(groupContent, $"/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << /S /Transparency{groupSpace} "
+                + "/I false >> /Resources << /ExtGState << /GB 8 0 R >> /XObject << /Im0 10 0 R /Fm1 11 0 R >> >>"),
+            "<< /Type /ExtGState /BM /Multiply >>",
+            "<< /Type /ExtGState /ca 0.5 /CA 0.5 >>",
+            RawPdf.Stream(imageData, "/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceCMYK /BitsPerComponent 8 "
+                + "/Filter /ASCIIHexDecode"),
+            RawPdf.Stream(nestedContent, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << /S /Transparency /CS /DeviceCMYK "
+                + "/I true >>"),
+        ]);
     }
 
     private static SKBitmap RenderWithExcise(string path)

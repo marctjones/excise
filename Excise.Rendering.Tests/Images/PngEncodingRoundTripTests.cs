@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using SkiaSharp;
@@ -126,40 +125,11 @@ public sealed class PngEncodingRoundTripTests
 
     private static byte[] CreatePdf(string content)
     {
-        var bodies = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << >> >>",
-            $"<< /Length {Encoding.ASCII.GetByteCount(content)} >>\nstream\n{content}\nendstream",
-        };
-
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, Encoding.ASCII, leaveOpen: true) { NewLine = "\n" };
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-        var offsets = new long[bodies.Length + 1];
-        for (var i = 0; i < bodies.Length; i++)
-        {
-            offsets[i + 1] = ms.Position;
-            writer.WriteLine($"{i + 1} 0 obj");
-            writer.WriteLine(bodies[i]);
-            writer.WriteLine("endobj");
-            writer.Flush();
-        }
-
-        var xref = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine($"0 {bodies.Length + 1}");
-        writer.WriteLine("0000000000 65535 f ");
-        for (var i = 1; i <= bodies.Length; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.WriteLine("trailer");
-        writer.WriteLine($"<< /Root 1 0 R /Size {bodies.Length + 1} >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xref.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-        return ms.ToArray();
+            RawPdf.Stream(content)
+        ], version: "1.4");
     }
 }

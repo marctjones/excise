@@ -1,4 +1,3 @@
-using System.Text;
 using Excise.Core.Document;
 using SkiaSharp;
 
@@ -78,18 +77,18 @@ public static class NonIsolatedGroupFixtures
                 ? "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R "
                     + "/Resources << /XObject << /F 7 0 R >> /ExtGState << /A 6 0 R >> >> >>"
                 : "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R /Annots [8 0 R] >>",
-            Stream("", invocation == Invocation.Page ? backdrop + " " + invoke : backdrop),
+            RawPdf.Stream(invocation == Invocation.Page ? backdrop + " " + invoke : backdrop),
             "<< /Type /ExtGState /BM /Multiply >>",
             $"<< /Type /ExtGState /ca {alpha} >>",
-            Stream($"/Type /XObject /Subtype /Form /BBox [0 0 200 100] {group} "
-                + "/Resources << /ExtGState << /G 5 0 R >> >>", groupContent),
+            RawPdf.Stream(groupContent, $"/Type /XObject /Subtype /Form /BBox [0 0 200 100] {group} "
+                + "/Resources << /ExtGState << /G 5 0 R >> >>"),
             "<< /Type /Annot /Subtype /Highlight /Rect [0 0 200 100] "
                 + "/QuadPoints [20 70 180 70 20 40 180 40] /C [1 1 0] /AP << /N "
                 + (invocation == Invocation.AnnotationAppearanceIsGroup ? "7" : "9") + " 0 R >> >>",
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] "
-                + "/Resources << /XObject << /F 7 0 R >> /ExtGState << /A 6 0 R >> >>", invoke),
+            RawPdf.Stream(invoke, "/Type /XObject /Subtype /Form /BBox [0 0 200 100] "
+                + "/Resources << /XObject << /F 7 0 R >> /ExtGState << /A 6 0 R >> >>"),
         };
-        return Assemble(objects);
+        return RawPdf.FromObjects(objects);
     }
 
     public enum NestedInvocation
@@ -133,19 +132,19 @@ public static class NonIsolatedGroupFixtures
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R "
                 + "/Resources << /XObject << /O 10 0 R >> >> >>",
-            Stream("", "0.5 0.5 0.5 rg 0 0 100 100 re f /O Do"),
+            RawPdf.Stream("0.5 0.5 0.5 rg 0 0 100 100 re f /O Do"),
             "<< /Type /ExtGState /BM /Multiply >>",
             "<< /Type /ExtGState /ca 0.5 >>",
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> "
-                + "/Resources << /ExtGState << /G 5 0 R >> >>", innerContent),
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] "
-                + "/Group << /S /Transparency /CS /DeviceGray >>", mask),
+            RawPdf.Stream(innerContent, "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> "
+                + "/Resources << /ExtGState << /G 5 0 R >> >>"),
+            RawPdf.Stream(mask, "/Type /XObject /Subtype /Form /BBox [0 0 200 100] "
+                + "/Group << /S /Transparency /CS /DeviceGray >>"),
             "<< /Type /ExtGState /SMask << /Type /Mask /S /Luminosity /G 8 0 R >> >>",
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency /I true >> "
+            RawPdf.Stream(outerContent, "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency /I true >> "
                 + "/Resources << /XObject << /F 7 0 R >> "
-                + "/ExtGState << /A 6 0 R /H 6 0 R /M 9 0 R >> >>", outerContent),
+                + "/ExtGState << /A 6 0 R /H 6 0 R /M 9 0 R >> >>"),
         };
-        return Assemble(objects);
+        return RawPdf.FromObjects(objects);
     }
 
     /// <summary>
@@ -175,16 +174,16 @@ public static class NonIsolatedGroupFixtures
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R "
                 + "/Resources << /XObject << /F 7 0 R >> /ExtGState << /H 6 0 R /M 9 0 R >> >> >>",
-            Stream("", bar + " /M gs /F Do"),
+            RawPdf.Stream(bar + " /M gs /F Do"),
             "<< /Type /ExtGState /BM /Multiply >>",
             "<< /Type /ExtGState /ca 0.5 >>",
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> "
-                + "/Resources << /ExtGState << /G 5 0 R >> >>", groupContent),
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] "
-                + "/Group << /S /Transparency /CS /DeviceGray >>", mask),
+            RawPdf.Stream(groupContent, "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> "
+                + "/Resources << /ExtGState << /G 5 0 R >> >>"),
+            RawPdf.Stream(mask, "/Type /XObject /Subtype /Form /BBox [0 0 200 100] "
+                + "/Group << /S /Transparency /CS /DeviceGray >>"),
             "<< /Type /ExtGState /SMask << /Type /Mask /S /Luminosity /G 8 0 R >> >>",
         };
-        return Assemble(objects);
+        return RawPdf.FromObjects(objects);
     }
 
     /// <summary>
@@ -204,15 +203,15 @@ public static class NonIsolatedGroupFixtures
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R "
                 + "/Resources << /XObject << /F 7 0 R >> /ExtGState << /M 6 0 R >> >> >>",
-            Stream("", "1 1 0 rg 0 0 200 100 re f 0.5 0.5 0.5 rg 20 45 160 20 re f /M gs /F Do"),
+            RawPdf.Stream("1 1 0 rg 0 0 200 100 re f 0.5 0.5 0.5 rg 20 45 160 20 re f /M gs /F Do"),
             screenInside ? "<< /Type /ExtGState /BM /Screen >>" : "<< /Type /ExtGState /ca 0.5 >>",
             "<< /Type /ExtGState /BM /Multiply /SMask << /Type /Mask /S /Luminosity /G 8 0 R >> >>",
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> "
-                + "/Resources << /ExtGState << /G 5 0 R >> >>", groupContent),
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] "
-                + "/Group << /S /Transparency /CS /DeviceGray >>", mask),
+            RawPdf.Stream(groupContent, "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> "
+                + "/Resources << /ExtGState << /G 5 0 R >> >>"),
+            RawPdf.Stream(mask, "/Type /XObject /Subtype /Form /BBox [0 0 200 100] "
+                + "/Group << /S /Transparency /CS /DeviceGray >>"),
         };
-        return Assemble(objects);
+        return RawPdf.FromObjects(objects);
     }
 
     /// <summary>
@@ -233,21 +232,20 @@ public static class NonIsolatedGroupFixtures
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R "
                 + "/Resources << /XObject << /F 7 0 R /W 9 0 R >> /ExtGState << /M 6 0 R >> >> >>",
-            Stream("", nested
+            RawPdf.Stream(nested
                 ? "1 1 0 rg 0 0 200 100 re f /W Do"
                 : "1 1 0 rg 0 0 200 100 re f 0.5 0.5 0.5 rg 20 45 160 20 re f /M gs /F Do"),
             insideGs,
             invocationGs,
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> "
-                + "/Resources << /ExtGState << /G 5 0 R >> >>", "/G gs 0 0 1 rg 20 40 130 30 re f"),
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] "
-                + "/Group << /S /Transparency /CS /DeviceGray >>", "0.5 g 0 0 200 100 re f"),
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency /I true >> "
-                + "/Resources << /XObject << /F 7 0 R >> /ExtGState << /M 6 0 R /H 10 0 R >> >>",
-                "q /H gs 1 0 0 rg 0 0 200 100 re f Q 0.5 0.5 0.5 rg 20 45 160 20 re f /M gs /F Do"),
+            RawPdf.Stream("/G gs 0 0 1 rg 20 40 130 30 re f", "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> "
+                + "/Resources << /ExtGState << /G 5 0 R >> >>"),
+            RawPdf.Stream("0.5 g 0 0 200 100 re f", "/Type /XObject /Subtype /Form /BBox [0 0 200 100] "
+                + "/Group << /S /Transparency /CS /DeviceGray >>"),
+            RawPdf.Stream("q /H gs 1 0 0 rg 0 0 200 100 re f Q 0.5 0.5 0.5 rg 20 45 160 20 re f /M gs /F Do", "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency /I true >> "
+                + "/Resources << /XObject << /F 7 0 R >> /ExtGState << /M 6 0 R /H 10 0 R >> >>"),
             "<< /Type /ExtGState /ca 0.5 >>",
         };
-        return Assemble(objects);
+        return RawPdf.FromObjects(objects);
     }
 
     /// <summary>
@@ -265,21 +263,19 @@ public static class NonIsolatedGroupFixtures
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R "
                 + "/Resources << /XObject << /F 7 0 R >> /ExtGState << /M 5 0 R >> >> >>",
-            Stream("", "0.5 0.5 0.5 rg 0 0 200 100 re f /M gs /F Do"),
+            RawPdf.Stream("0.5 0.5 0.5 rg 0 0 200 100 re f /M gs /F Do"),
             "<< /Type /ExtGState /BM /Multiply >>",
             "<< /Type /ExtGState /BM /Screen >>",
         };
         for (var i = 0; i < depth; i++)
         {
             var last = i == depth - 1;
-            objects.Add(Stream(
-                "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> /Resources << "
-                    + (last ? "" : $"/XObject << /F {8 + i} 0 R >> ") + "/ExtGState << /M 5 0 R /S 6 0 R >> >>",
-                "/S gs 0.2 0.2 0.8 rg 20 20 160 60 re f 0.9 0.4 0.1 rg 40 30 30 40 re f"
-                    + (last ? "" : " /M gs /F Do")));
+            objects.Add(RawPdf.Stream("/S gs 0.2 0.2 0.8 rg 20 20 160 60 re f 0.9 0.4 0.1 rg 40 30 30 40 re f"
+                    + (last ? "" : " /M gs /F Do"), "/Type /XObject /Subtype /Form /BBox [0 0 200 100] /Group << /S /Transparency >> /Resources << "
+                    + (last ? "" : $"/XObject << /F {8 + i} 0 R >> ") + "/ExtGState << /M 5 0 R /S 6 0 R >> >>"));
         }
 
-        return Assemble(objects);
+        return RawPdf.FromObjects(objects);
     }
 
     /// <summary>The luminosity mask of value 0.5 that <see cref="GroupUnderBlendWithBlendInside"/> can name as /G 8 0 R.</summary>
@@ -293,24 +289,4 @@ public static class NonIsolatedGroupFixtures
             new RenderOptions { Dpi = Dpi, AntiAlias = false, BackgroundColor = SKColors.White });
     }
 
-    private static string Stream(string dictionaryEntries, string content)
-        => $"<< {dictionaryEntries} /Length {content.Length} >>\nstream\n{content}\nendstream";
-
-    private static byte[] Assemble(List<string> objects)
-    {
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-
-        var xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Count + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
-    }
 }

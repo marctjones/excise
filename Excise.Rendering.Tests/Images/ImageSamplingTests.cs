@@ -138,30 +138,14 @@ public class ImageSamplingTests
         }
 
         var content = $"q {contentPrefix}{size} 0 0 {size} 0 0 cm /Im1 Do Q\n";
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {size} {size}] /Contents 4 0 R " +
                 "/Resources << /XObject << /Im1 5 0 R >> >> >>",
-            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
+            RawPdf.Stream(content),
             $"<< /Type /XObject /Subtype /Image {imageEntries}{filter} /Length {data.Length} >>\nstream\n" +
-                Encoding.Latin1.GetString(data) + "\nendstream",
-        };
-
-        var sb = new StringBuilder("%PDF-1.4\n");
-        var offsets = new int[objects.Length];
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets[i] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            sb.Append($"{offset:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Root 1 0 R /Size {objects.Length + 1} >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+                Encoding.Latin1.GetString(data) + "\nendstream"
+        ], version: "1.4");
     }
 }

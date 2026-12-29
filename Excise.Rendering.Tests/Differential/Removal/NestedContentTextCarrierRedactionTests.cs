@@ -296,28 +296,7 @@ public class NestedContentTextCarrierRedactionTests : IDisposable
             Helvetica,
         };
         bodies.AddRange(extra);
-
-        using var ms = new MemoryStream();
-        void Write(string value)
-        {
-            var bytes = Encoding.Latin1.GetBytes(value);
-            ms.Write(bytes, 0, bytes.Length);
-        }
-
-        Write("%PDF-1.7\n");
-        var offsets = new long[bodies.Count + 1];
-        for (var i = 0; i < bodies.Count; i++)
-        {
-            offsets[i + 1] = ms.Position;
-            Write($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-
-        var xref = ms.Position;
-        Write($"xref\n0 {bodies.Count + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= bodies.Count; i++)
-            Write($"{offsets[i]:D10} 00000 n \n");
-        Write($"trailer\n<< /Root 1 0 R /Size {bodies.Count + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
+        return RawPdf.FromObjects(bodies);
     }
 
     private static string Stream(string dict, string content)

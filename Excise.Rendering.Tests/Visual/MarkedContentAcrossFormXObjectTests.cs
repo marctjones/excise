@@ -99,7 +99,7 @@ public sealed class MarkedContentAcrossFormXObjectTests
         return n;
     }
 
-    private static byte[] BuildFormOcPdf(string pageContent, string formContent) => Build(
+    private static byte[] BuildFormOcPdf(string pageContent, string formContent) => RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [6 0 R] /D << /OFF [6 0 R] >> >> >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
@@ -108,25 +108,11 @@ public sealed class MarkedContentAcrossFormXObjectTests
         "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
         "<< /Type /OCG /Name (Alpha) >>",
         Stream(formContent, "/Type /XObject /Subtype /Form /BBox [0 0 612 792] " +
-            "/Resources << /Font << /F1 5 0 R >> /Properties << /MC0 6 0 R >> >> "));
+            "/Resources << /Font << /F1 5 0 R >> /Properties << /MC0 6 0 R >> >> ")]);
 
     private static string Stream(string content, string entries = "")
     {
         var length = Encoding.Latin1.GetBytes(content).Length;
         return $"<< {entries}/Length {length} >>\nstream\n{content}\nendstream";
-    }
-
-    private static byte[] Build(params string[] bodies)
-    {
-        using var ms = new MemoryStream();
-        void Write(string value) { var b = Encoding.Latin1.GetBytes(value); ms.Write(b, 0, b.Length); }
-        Write("%PDF-1.7\n");
-        var offsets = new long[bodies.Length + 1];
-        for (var i = 0; i < bodies.Length; i++) { offsets[i + 1] = ms.Position; Write($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n"); }
-        var xref = ms.Position;
-        Write($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= bodies.Length; i++) Write($"{offsets[i]:D10} 00000 n \n");
-        Write($"trailer\n<< /Root 1 0 R /Size {bodies.Length + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
     }
 }

@@ -313,7 +313,7 @@ public class RedactionWordDecorationTests : IDisposable
         // object leaving the file removes it.
         const string Note = "DECORATION-NOTE";
         var quads = "84.46 68 195.6 68 84.46 43 195.6 43";
-        var source = Build(
+        var source = RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R /MarkInfo << /Marked true >> >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 {PageHeight}] /Contents 4 0 R " +
@@ -324,7 +324,7 @@ public class RedactionWordDecorationTests : IDisposable
             $"/Contents ({Note}) /P 3 0 R /Popup 9 0 R >>",
             "<< /Type /StructTreeRoot /K 8 0 R >>",
             "<< /Type /StructElem /S /Annot /P 7 0 R /Pg 3 0 R /K << /Type /OBJR /Obj 6 0 R /Pg 3 0 R >> >>",
-            "<< /Type /Annot /Subtype /Popup /Rect [300 80 390 110] /Parent 6 0 R >>");
+            "<< /Type /Annot /Subtype /Popup /Rect [300 80 390 110] /Parent 6 0 R >>"]);
         SavedPdfLeakScanner.FindTerm(source, Note).Should().NotBeEmpty("fixture sanity");
         using (var before = MutoolReferenceRenderer.RenderPage(WriteTemp(source), 1, Dpi))
             InkFractionIn(before!, new PdfRectangle(84.46, 43, 195.6, 68)).Should().BeGreaterThan(0.01,
@@ -468,7 +468,7 @@ public class RedactionWordDecorationTests : IDisposable
     {
         const string Note = "DECORATION-NOTE";
         var quads = "84.46 42 195.6 42 84.46 40 195.6 40";
-        var source = Build(
+        var source = RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R /MarkInfo << /Marked true >> >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 {PageHeight}] /Contents 4 0 R " +
@@ -479,7 +479,7 @@ public class RedactionWordDecorationTests : IDisposable
             $"/Contents ({Note}) /P 3 0 R /Popup 9 0 R >>",
             "<< /Type /StructTreeRoot /K 8 0 R >>",
             "<< /Type /StructElem /S /Annot /P 7 0 R /Pg 3 0 R /K << /Type /OBJR /Obj 6 0 R /Pg 3 0 R >> >>",
-            "<< /Type /Annot /Subtype /Popup /Rect [300 80 390 110] /Parent 6 0 R >>");
+            "<< /Type /Annot /Subtype /Popup /Rect [300 80 390 110] /Parent 6 0 R >>"]);
         SavedPdfLeakScanner.FindTerm(source, Note).Should().NotBeEmpty("fixture sanity");
 
         var saved = RedactSelection(source, RedactionOptions.Default with { DrawBox = false }, textSelection, out var report);
@@ -548,44 +548,18 @@ public class RedactionWordDecorationTests : IDisposable
         return total == 0 ? 0 : (double)ink / total;
     }
 
-    private static byte[] Fixture(string content, string pageExtra = "") => Build(
+    private static byte[] Fixture(string content, string pageExtra = "") => RawPdf.FromObjects([
         "<< /Type /Catalog /Pages 2 0 R >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 {PageHeight}] /Contents 4 0 R " +
         $"/Resources << /Font << /F1 5 0 R >> >> {pageExtra} >>",
         Stream(content),
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]);
 
     private static string Stream(string content)
     {
         var bytes = Encoding.Latin1.GetBytes(content);
         return $"<< /Length {bytes.Length} >>\nstream\n{content}\nendstream";
-    }
-
-    private static byte[] Build(params string[] bodies)
-    {
-        using var ms = new MemoryStream();
-        void Write(string value)
-        {
-            var bytes = Encoding.Latin1.GetBytes(value);
-            ms.Write(bytes, 0, bytes.Length);
-        }
-
-        Write("%PDF-1.7\n");
-        var offsets = new long[bodies.Length + 1];
-        for (var i = 0; i < bodies.Length; i++)
-        {
-            offsets[i + 1] = ms.Position;
-            Write($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-
-        var xref = ms.Position;
-        Write($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= bodies.Length; i++)
-            Write($"{offsets[i]:D10} 00000 n \n");
-
-        Write($"trailer\n<< /Root 1 0 R /Size {bodies.Length + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
     }
 
     private string WriteTemp(byte[] bytes)

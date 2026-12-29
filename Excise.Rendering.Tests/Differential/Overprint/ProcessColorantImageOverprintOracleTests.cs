@@ -186,19 +186,6 @@ public sealed class ProcessColorantImageOverprintOracleTests
         }
 
         var latin1 = Encoding.Latin1;
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new long[objects.Count + 1];
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets[i + 1] = latin1.GetByteCount(sb.ToString());
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-
-        var xref = latin1.GetByteCount(sb.ToString());
-        sb.Append($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= objects.Count; i++)
-            sb.Append($"{offsets[i]:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Root 1 0 R /Size {objects.Count + 1} >>\nstartxref\n{xref}\n%%EOF\n");
-        return latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 }

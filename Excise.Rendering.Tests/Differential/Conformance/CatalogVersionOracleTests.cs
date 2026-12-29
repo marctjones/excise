@@ -58,29 +58,11 @@ public class CatalogVersionOracleTests
     /// </summary>
     private static byte[] BuildPdf(string headerVersion, string catalogVersionName)
     {
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             $"<< /Type /Catalog /Pages 2 0 R /Version /{catalogVersionName} >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> >>",
-        };
-
-        var sb = new StringBuilder();
-        sb.Append($"%PDF-{headerVersion}\n");
-        var offsets = new int[objects.Length];
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets[i] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            sb.Append($"{offset:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-
-        return Encoding.ASCII.GetBytes(sb.ToString());
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> >>"
+        ], version: headerVersion);
     }
 
     private static string Fixture(string header, string catalog)

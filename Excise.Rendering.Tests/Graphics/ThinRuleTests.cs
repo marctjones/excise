@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using SkiaSharp;
@@ -58,25 +57,12 @@ public sealed class ThinRuleTests
 
     private static SKBitmap Render(string content)
     {
-        var pdf = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        void Obj(string body)
-        {
-            offsets.Add(pdf.Length);
-            pdf.Append($"{offsets.Count} 0 obj\n{body}\nendobj\n");
-        }
-
-        Obj("<< /Type /Catalog /Pages 2 0 R >>");
-        Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R /Resources << >> >>");
-        Obj($"<< /Length {content.Length} >>\nstream\n{content}\nendstream");
-        var xref = pdf.Length;
-        pdf.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            pdf.Append($"{offset:D10} 00000 n \n");
-        pdf.Append($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF");
-
-        using var doc = PdfDocument.Open(Encoding.ASCII.GetBytes(pdf.ToString()));
+        using var doc = PdfDocument.Open(RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R /Resources << >> >>",
+            RawPdf.Stream(content),
+        ]));
         return new SkiaRenderer().RenderPage(doc.GetPage(1), new RenderOptions { Dpi = 72 });
     }
 }

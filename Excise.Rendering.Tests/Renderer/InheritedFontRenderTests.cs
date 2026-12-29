@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using SkiaSharp;
@@ -122,42 +121,24 @@ public class InheritedFontRenderTests
         return count;
     }
 
-    private static string Stream(string entries, string content) =>
-        $"<< {entries} /Length {content.Length} >>\nstream\n{content}\nendstream";
 
     private static string Form(string entries, string content) =>
-        Stream("/Type /XObject /Subtype /Form /BBox [0 0 200 100] " + entries, content);
+        RawPdf.Stream(content, "/Type /XObject /Subtype /Form /BBox [0 0 200 100] " + entries);
 
-    private static string Cell(string content) => Stream(
-        "/PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 200 100] /XStep 200 /YStep 100 /Resources << " + Fonts + " >>", content);
+    private static string Cell(string content) => RawPdf.Stream(content, "/PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 200 100] /XStep 200 /YStep 100 /Resources << " + Fonts + " >>");
 
     private static byte[] Pdf(string page, string content, string resources, string object8 = "null", string object9 = "null", string catalog = "")
     {
-        string[] bodies =
-        [
+        return RawPdf.FromObjects([
             $"<< /Type /Catalog /Pages 2 0 R {catalog} >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R /Resources 5 0 R {page} >>",
-            Stream("", content),
+            RawPdf.Stream(content),
             $"<< {resources} >>",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>",
             object8,
-            object9,
-        ];
-        var pdf = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < bodies.Length; i++)
-        {
-            offsets.Add(pdf.Length);
-            pdf.Append(i + 1).Append(" 0 obj\n").Append(bodies[i]).Append("\nendobj\n");
-        }
-
-        var xref = pdf.Length;
-        pdf.Append("xref\n0 ").Append(bodies.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            pdf.Append(offset.ToString("D10", System.Globalization.CultureInfo.InvariantCulture)).Append(" 00000 n \n");
-        pdf.Append("trailer\n<< /Size ").Append(bodies.Length + 1).Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.Latin1.GetBytes(pdf.ToString());
+            object9
+        ]);
     }
 }

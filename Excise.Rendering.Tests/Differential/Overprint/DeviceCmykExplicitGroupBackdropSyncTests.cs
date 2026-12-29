@@ -534,25 +534,19 @@ public class DeviceCmykExplicitGroupBackdropSyncTests : IDisposable
             pageContent.Append(nested ? "q /Fm0 Do Q\n" : "q /GSs gs /Fm1 Do Q\n");
         var page = pageContent.ToString();
 
-        return Assemble(new List<string>
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R "
-                + "/Group << /S /Transparency /CS /DeviceCMYK >> /Resources "
-                + "<< /ExtGState << /GSs 6 0 R >> /XObject << /Fm0 7 0 R /Fm1 8 0 R >> >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {page.Length} >>\nstream\n{page}\nendstream\nendobj\n",
-            "5 0 obj\n<< /Type /ExtGState >>\nendobj\n",
-            "6 0 obj\n<< /Type /ExtGState /BM /Screen >>\nendobj\n",
-            "7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 400 200] "
-                + "/Group << /S /Transparency /CS /DeviceCMYK /I false >> "
-                + "/Resources << /ExtGState << /GSs 6 0 R >> /XObject << /Fm1 8 0 R >> >> "
-                + $"/Length {outer.Length} >>\nstream\n{outer}\nendstream\nendobj\n",
-            "8 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] "
-                + "/Group << /S /Transparency /I false >> "
-                + "/Resources << >> "
-                + $"/Length {inner.Length} >>\nstream\n{inner}\nendstream\nendobj\n",
-        });
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Group << /S /Transparency /CS /DeviceCMYK >> "
+                + "/Resources << /ExtGState << /GSs 6 0 R >> /XObject << /Fm0 7 0 R /Fm1 8 0 R >> >> >>",
+            RawPdf.Stream(page),
+            "<< /Type /ExtGState >>",
+            "<< /Type /ExtGState /BM /Screen >>",
+            RawPdf.Stream(outer, "/Type /XObject /Subtype /Form /BBox [0 0 400 200] /Group << /S /Transparency /CS /DeviceCMYK "
+                + "/I false >> /Resources << /ExtGState << /GSs 6 0 R >> /XObject << /Fm1 8 0 R >> >>"),
+            RawPdf.Stream(inner, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << /S /Transparency /I false >> "
+                + "/Resources << >>"),
+        ]);
     }
 
     /// <summary>
@@ -572,23 +566,18 @@ public class DeviceCmykExplicitGroupBackdropSyncTests : IDisposable
         pageContent.Append("q /Fm0 Do Q\n");
         var page = pageContent.ToString();
 
-        return Assemble(new List<string>
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R "
-                + "/Group << /S /Transparency /CS /DeviceCMYK >> /Resources "
-                + "<< /XObject << /Fm0 5 0 R >> >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {page.Length} >>\nstream\n{page}\nendstream\nendobj\n",
-            "5 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] "
-                + "/Group << /S /Transparency /CS /DeviceCMYK /I false >> "
-                + "/Resources << /Shading << /Sh0 6 0 R >> >> "
-                + $"/Length {inner.Length} >>\nstream\n{inner}\nendstream\nendobj\n",
-            "6 0 obj\n<< /ShadingType 2 /ColorSpace /DeviceCMYK /Coords [20 0 180 0] "
-                + "/Extend [true true] /Function 7 0 R >>\nendobj\n",
-            "7 0 obj\n<< /FunctionType 2 /Domain [0 1] /C0 [0.9 0.9 0.1 0.8] "
-                + "/C1 [0.9 0.9 0.1 0.8] /N 1 >>\nendobj\n",
-        });
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Group << /S /Transparency /CS /DeviceCMYK >> "
+                + "/Resources << /XObject << /Fm0 5 0 R >> >> >>",
+            RawPdf.Stream(page),
+            RawPdf.Stream(inner, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << /S /Transparency /CS /DeviceCMYK "
+                + "/I false >> /Resources << /Shading << /Sh0 6 0 R >> >>"),
+            "<< /ShadingType 2 /ColorSpace /DeviceCMYK /Coords [20 0 180 0] /Extend [true true] "
+                + "/Function 7 0 R >>",
+            "<< /FunctionType 2 /Domain [0 1] /C0 [0.9 0.9 0.1 0.8] /C1 [0.9 0.9 0.1 0.8] /N 1 >>",
+        ]);
     }
 
     /// <summary>
@@ -612,24 +601,20 @@ public class DeviceCmykExplicitGroupBackdropSyncTests : IDisposable
         pageContent.Append("q /Fm0 Do Q\n");
         var page = pageContent.ToString();
 
-        return Assemble(new List<string>
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R "
-                + "/Group << /S /Transparency /CS /DeviceCMYK >> /Resources "
-                + "<< /XObject << /Fm0 5 0 R >> >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {page.Length} >>\nstream\n{page}\nendstream\nendobj\n",
-            "5 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] "
-                + "/Group << /S /Transparency /CS /DeviceCMYK /I true >> "
-                + "/Resources << /ExtGState << /GSh 6 0 R >> /Pattern << /P0 7 0 R >> >> "
-                + $"/Length {inner.Length} >>\nstream\n{inner}\nendstream\nendobj\n",
-            "6 0 obj\n<< /Type /ExtGState /ca 0.5 /CA 0.5 >>\nendobj\n",
-            "7 0 obj\n<< /PatternType 2 /Shading 8 0 R >>\nendobj\n",
-            "8 0 obj\n<< /ShadingType 2 /ColorSpace /DeviceCMYK /Coords [20 0 180 0] "
-                + "/Extend [true true] /Function 9 0 R >>\nendobj\n",
-            "9 0 obj\n<< /FunctionType 2 /Domain [0 1] /C0 [0 0 0 1] /C1 [0 0 0 1] /N 1 >>\nendobj\n",
-        });
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Group << /S /Transparency /CS /DeviceCMYK >> "
+                + "/Resources << /XObject << /Fm0 5 0 R >> >> >>",
+            RawPdf.Stream(page),
+            RawPdf.Stream(inner, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << /S /Transparency /CS /DeviceCMYK "
+                + "/I true >> /Resources << /ExtGState << /GSh 6 0 R >> /Pattern << /P0 7 0 R >> >>"),
+            "<< /Type /ExtGState /ca 0.5 /CA 0.5 >>",
+            "<< /PatternType 2 /Shading 8 0 R >>",
+            "<< /ShadingType 2 /ColorSpace /DeviceCMYK /Coords [20 0 180 0] /Extend [true true] "
+                + "/Function 9 0 R >>",
+            "<< /FunctionType 2 /Domain [0 1] /C0 [0 0 0 1] /C1 [0 0 0 1] /N 1 >>",
+        ]);
     }
 
     /// <summary>
@@ -652,39 +637,18 @@ public class DeviceCmykExplicitGroupBackdropSyncTests : IDisposable
         pageContent.Append("q /Fm0 Do Q\n");
         var page = pageContent.ToString();
 
-        return Assemble(new List<string>
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R "
-                + "/Group << /S /Transparency /CS /DeviceCMYK >> /Resources "
-                + "<< /XObject << /Fm0 5 0 R >> >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {page.Length} >>\nstream\n{page}\nendstream\nendobj\n",
-            "5 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] "
-                + "/Group << /S /Transparency /CS /DeviceCMYK /I true >> "
-                + "/Resources << /ExtGState << /GSh 6 0 R >> /XObject << /FmRgb 7 0 R >> >> "
-                + $"/Length {inner.Length} >>\nstream\n{inner}\nendstream\nendobj\n",
-            "6 0 obj\n<< /Type /ExtGState /ca 0.5 /CA 0.5 >>\nendobj\n",
-            "7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] "
-                + "/Group << /S /Transparency /CS /DeviceRGB /I true >> "
-                + "/Resources << >> "
-                + $"/Length {rgb.Length} >>\nstream\n{rgb}\nendstream\nendobj\n",
-        });
-    }
-
-    private static byte[] Assemble(List<string> objects)
-    {
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Count + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Group << /S /Transparency /CS /DeviceCMYK >> "
+                + "/Resources << /XObject << /Fm0 5 0 R >> >> >>",
+            RawPdf.Stream(page),
+            RawPdf.Stream(inner, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << /S /Transparency /CS /DeviceCMYK "
+                + "/I true >> /Resources << /ExtGState << /GSh 6 0 R >> /XObject << /FmRgb 7 0 R >> >>"),
+            "<< /Type /ExtGState /ca 0.5 /CA 0.5 >>",
+            RawPdf.Stream(rgb, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << /S /Transparency /CS /DeviceRGB "
+                + "/I true >> /Resources << >>"),
+        ]);
     }
 
     private static SKBitmap RenderWithExcise(string path)

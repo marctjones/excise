@@ -426,48 +426,27 @@ public class DeviceCmykNonIsolatedGroupBackdropRemovalTests : IDisposable
         var groupIsolated = isolated ? " /I true" : " /I false";
         var page = pageContent.ToString();
 
-        return Assemble(new List<string>
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R "
-                + "/Group << /S /Transparency /CS /DeviceCMYK >> /Resources "
-                + "<< /ExtGState << /GSm 5 0 R /GSa 8 0 R /GSb 9 0 R >> "
-                + "/XObject << /Fm0 7 0 R >> >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {page.Length} >>\nstream\n{page}\nendstream\nendobj\n",
-            "5 0 obj\n<< /Type /ExtGState /SMask << /S /Luminosity /G 6 0 R >> >>\nendobj\n",
-            "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] "
-                + "/Group << /S /Transparency /CS /DeviceGray /I true >> "
-                + $"/Length {maskContent.Length} >>\nstream\n{maskContent}\nendstream\nendobj\n",
-            "7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] "
-                + $"/Group << /S /Transparency{groupSpace}{groupIsolated} >> "
-                + "/Resources << /ExtGState << /GSh 10 0 R >> >> "
-                + $"/Length {groupContent.Length} >>\nstream\n{groupContent}\nendstream\nendobj\n",
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Group << /S /Transparency /CS /DeviceCMYK >> "
+                + "/Resources << /ExtGState << /GSm 5 0 R /GSa 8 0 R /GSb 9 0 R >> /XObject << /Fm0 7 0 R >> >> >>",
+            RawPdf.Stream(page),
+            "<< /Type /ExtGState /SMask << /S /Luminosity /G 6 0 R >> >>",
+            RawPdf.Stream(maskContent, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << /S /Transparency /CS /DeviceGray "
+                + "/I true >>"),
+            RawPdf.Stream(groupContent, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << "
+                + $"/S /Transparency{groupSpace}{groupIsolated} >> /Resources << /ExtGState << /GSh 10 0 R >> >>"),
             // The INVOCATION alpha, 0.9 for the same reason the mask is 0.9:
             // it must be below 1 to reach the child path at all, and close to 1
             // so it does not shrink the right-vs-wrong gap.
-            "8 0 obj\n<< /Type /ExtGState /ca 0.9 /CA 0.9 >>\nendobj\n",
-            "9 0 obj\n<< /Type /ExtGState /BM /Multiply >>\nendobj\n",
+            "<< /Type /ExtGState /ca 0.9 /CA 0.9 >>",
+            "<< /Type /ExtGState /BM /Multiply >>",
             // The CONTENT alpha: the group alpha agn, and the whole variable
             // this fixture exists for. 0.5 maximises |right - wrong|, which is
             // agn * (1 - agn) times the other factors.
-            "10 0 obj\n<< /Type /ExtGState /ca 0.5 /CA 0.5 >>\nendobj\n",
-        });
-    }
-
-    private static byte[] Assemble(List<string> objects)
-    {
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Count + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+            "<< /Type /ExtGState /ca 0.5 /CA 0.5 >>",
+        ]);
     }
 
     private static SKBitmap RenderWithExcise(string path)

@@ -539,14 +539,14 @@ public partial class OperatorVerificationParityTests : IDisposable
             : "/Font << " + string.Join(" ", System.Linq.Enumerable.Select(fonts, (f, i) => $"/{f.Name} {4 + i} 0 R")) + " >>";
         var objects = new List<string>
         {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            $"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {w} {h}] >>\nendobj\n",
-            $"3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents {4 + fonts.Length} 0 R "
-                + $"/Resources << {resources} >> >>\nendobj\n",
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            $"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 {w} {h}] >>",
+            $"<< /Type /Page /Parent 2 0 R /Contents {4 + fonts.Length} 0 R "
+                + $"/Resources << {resources} >> >>",
         };
         foreach (var (_, baseFont) in fonts)
-            objects.Add($"{4 + objects.Count - 3} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /{baseFont} >>\nendobj\n");
-        objects.Add($"{4 + fonts.Length} 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n");
+            objects.Add($"<< /Type /Font /Subtype /Type1 /BaseFont /{baseFont} >>");
+        objects.Add($"<< /Length {content.Length} >>\nstream\n{content}\nendstream");
         return Assemble(objects);
     }
 
@@ -564,14 +564,14 @@ public partial class OperatorVerificationParityTests : IDisposable
         const string content = "q 0 0 200 100 re W n /Sh1 sh Q";
         var objects = new List<string>
         {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 100] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 6 0 R "
-                + "/Resources << /Shading << /Sh1 4 0 R >> >> >>\nendobj\n",
-            "4 0 obj\n<< /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 200 0] "
-                + "/Function 5 0 R /Extend [true true] >>\nendobj\n",
-            "5 0 obj\n<< /FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [0 0 1] /N 1 >>\nendobj\n",
-            $"6 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n",
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 100] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 6 0 R "
+                + "/Resources << /Shading << /Sh1 4 0 R >> >> >>",
+            "<< /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 200 0] "
+                + "/Function 5 0 R /Extend [true true] >>",
+            "<< /FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [0 0 1] /N 1 >>",
+            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
         };
         return Assemble(objects);
     }
@@ -634,10 +634,10 @@ public partial class OperatorVerificationParityTests : IDisposable
         var contentBytes = Encoding.ASCII.GetBytes(content);
         var pdf = Assemble(new List<string>
         {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {contentBytes.Length} >>\nstream\n{content}\nendstream\nendobj\n",
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << >> >>",
+            $"<< /Length {contentBytes.Length} >>\nstream\n{content}\nendstream",
         });
 
         var before = WriteTemp(pdf);
@@ -688,17 +688,7 @@ public partial class OperatorVerificationParityTests : IDisposable
 
     private static byte[] Assemble(List<string> objects)
     {
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Count + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 
     // ── helpers ────────────────────────────────────────────────────────────

@@ -1,4 +1,3 @@
-using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.ReferenceTools;
@@ -125,28 +124,12 @@ public sealed class BlendModeArrayOracleTests
     private static byte[] BuildPdf(string blendMode)
     {
         const string content = "0.8 0.4 0.2 rg 0 0 200 100 re f q /G gs 0.2 0.6 0.9 rg 50 25 100 50 re f Q";
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R " +
             $"/Resources << /ExtGState << /G << /BM {blendMode} >> >> >> >>",
-            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
-        };
-
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new long[objects.Length + 1];
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets[i + 1] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        for (var i = 1; i <= objects.Length; i++)
-            sb.Append($"{offsets[i]:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Root 1 0 R /Size {objects.Length + 1} >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+            RawPdf.Stream(content)
+        ]);
     }
 }

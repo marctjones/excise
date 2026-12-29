@@ -285,51 +285,28 @@ public class DeviceCmykNestedNonIsolatedGroupBlendTests : IDisposable
 
         var page = pageContent.ToString();
 
-        return Assemble(new List<string>
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R "
-                + "/Group << /S /Transparency /CS /DeviceCMYK >> /Resources "
-                + "<< /ExtGState << /GSa 5 0 R /GSs 6 0 R >> "
-                + "/XObject << /Fm0 7 0 R /Fm1 8 0 R >> >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {page.Length} >>\nstream\n{page}\nendstream\nendobj\n",
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 200] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Group << /S /Transparency /CS /DeviceCMYK >> "
+                + "/Resources << /ExtGState << /GSa 5 0 R /GSs 6 0 R >> /XObject << /Fm0 7 0 R /Fm1 8 0 R >> >> >>",
+            RawPdf.Stream(page),
             // Near-1 so the outer group reaches #1395's child path (a Normal,
             // unmasked, /ca 1 invocation does not) while staying within a
             // percent of NOTE 5's "composited with Normal blend and opacity 1".
-            "5 0 obj\n<< /Type /ExtGState /ca 0.99 /CA 0.99 >>\nendobj\n",
-            "6 0 obj\n<< /Type /ExtGState /BM /Screen >>\nendobj\n",
-            "7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 400 200] "
-                + "/Group << /S /Transparency /I false >> "
-                + "/Resources << /ExtGState << /GSs 6 0 R >> /XObject << /Fm1 8 0 R >> >> "
-                + $"/Length {outerContent.Length} >>\nstream\n{outerContent}\nendstream\nendobj\n",
-            "8 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] "
-                + "/Group << /S /Transparency /I false >> "
-                + "/Resources << /Shading << /Sh0 9 0 R >> >> "
-                + $"/Length {innerContent.Length} >>\nstream\n{innerContent}\nendstream\nendobj\n",
+            "<< /Type /ExtGState /ca 0.99 /CA 0.99 >>",
+            "<< /Type /ExtGState /BM /Screen >>",
+            RawPdf.Stream(outerContent, "/Type /XObject /Subtype /Form /BBox [0 0 400 200] /Group << /S /Transparency /I false >> "
+                + "/Resources << /ExtGState << /GSs 6 0 R >> /XObject << /Fm1 8 0 R >> >>"),
+            RawPdf.Stream(innerContent, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << /S /Transparency /I false >> "
+                + "/Resources << /Shading << /Sh0 9 0 R >> >>"),
             // Constant across the domain: the row is about the blend, not about
             // gradient interpolation, and a constant keeps the sampled pixel's
             // expected value the same as the CmykFill row's.
-            "9 0 obj\n<< /ShadingType 2 /ColorSpace /DeviceCMYK /Coords [20 0 180 0] "
-                + "/Extend [true true] /Function 10 0 R >>\nendobj\n",
-            "10 0 obj\n<< /FunctionType 2 /Domain [0 1] /C0 [0.9 0.9 0.1 0.8] "
-                + "/C1 [0.9 0.9 0.1 0.8] /N 1 >>\nendobj\n",
-        });
-    }
-
-    private static byte[] Assemble(List<string> objects)
-    {
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Count + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+            "<< /ShadingType 2 /ColorSpace /DeviceCMYK /Coords [20 0 180 0] /Extend [true true] "
+                + "/Function 10 0 R >>",
+            "<< /FunctionType 2 /Domain [0 1] /C0 [0.9 0.9 0.1 0.8] /C1 [0.9 0.9 0.1 0.8] /N 1 >>",
+        ]);
     }
 
     private static SKBitmap RenderWithExcise(string path)

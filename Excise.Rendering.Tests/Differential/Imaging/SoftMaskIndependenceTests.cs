@@ -199,20 +199,16 @@ public class SoftMaskIndependenceTests : IDisposable
         if (invertTransfer) smask.Append(" /TR 7 0 R");
         smask.Append(" >>");
 
-        return Assemble(new List<string>
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources "
-                + "<< /ExtGState << /GS1 5 0 R >> >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {pageContent.Length} >>\nstream\n{pageContent}\nendstream\nendobj\n",
-            "5 0 obj\n<< /Type /ExtGState /BM /Normal "
-                + $"/CA {callerAlpha} /ca {callerAlpha} /SMask {smask} >>\nendobj\n",
-            "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] "
-                + "/Group << /S /Transparency /CS /DeviceGray /I true >> "
-                + $"/Length {maskContent.Length} >>\nstream\n{maskContent}\nendstream\nendobj\n",
-            "7 0 obj\n<< /FunctionType 2 /Domain [0 1] /C0 [1] /C1 [0] /N 1 >>\nendobj\n",
-        });
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /ExtGState << /GS1 5 0 R >> >> >>",
+            RawPdf.Stream(pageContent),
+            $"<< /Type /ExtGState /BM /Normal /CA {callerAlpha} /ca {callerAlpha} /SMask {smask} >>",
+            RawPdf.Stream(maskContent, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << /S /Transparency /CS /DeviceGray "
+                + "/I true >>"),
+            "<< /FunctionType 2 /Domain [0 1] /C0 [1] /C1 [0] /N 1 >>",
+        ]);
     }
 
     /// <summary>Overload used by the blend-mode case.</summary>
@@ -221,34 +217,15 @@ public class SoftMaskIndependenceTests : IDisposable
         const string pageContent = "/GS1 gs 1 0 0 rg 20 20 160 160 re f\n";
         const string maskContent = "0.25 g 0 0 100 200 re f\n";
 
-        return Assemble(new List<string>
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources "
-                + "<< /ExtGState << /GS1 5 0 R >> >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {pageContent.Length} >>\nstream\n{pageContent}\nendstream\nendobj\n",
-            $"5 0 obj\n<< /Type /ExtGState /BM /{callerBlendMode} /CA 1 /ca 1 "
-                + "/SMask << /S /Luminosity /G 6 0 R >> >>\nendobj\n",
-            "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] "
-                + "/Group << /S /Transparency /CS /DeviceGray /I true >> "
-                + $"/Length {maskContent.Length} >>\nstream\n{maskContent}\nendstream\nendobj\n",
-        });
-    }
-
-    private static byte[] Assemble(List<string> objects)
-    {
-        var sb = new StringBuilder();
-        var offsets = new List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objects) { offsets.Add(sb.Length); sb.Append(o); }
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objects.Count + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objects.Count + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 200] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /ExtGState << /GS1 5 0 R >> >> >>",
+            RawPdf.Stream(pageContent),
+            $"<< /Type /ExtGState /BM /{callerBlendMode} /CA 1 /ca 1 /SMask << /S /Luminosity /G 6 0 R >> >>",
+            RawPdf.Stream(maskContent, "/Type /XObject /Subtype /Form /BBox [0 0 200 200] /Group << /S /Transparency /CS /DeviceGray "
+                + "/I true >>"),
+        ]);
     }
 
     private static SKBitmap RenderWithExcise(string path)

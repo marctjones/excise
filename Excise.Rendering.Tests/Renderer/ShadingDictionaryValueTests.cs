@@ -148,24 +148,7 @@ public class ShadingDictionaryValueTests
         }
 
         objects.AddRange(values.Select(Ascii));
-
-        using var pdf = new MemoryStream();
-        var offsets = new List<long>();
-        pdf.Write(Ascii("%PDF-1.7\n"));
-        foreach (var body in objects)
-        {
-            offsets.Add(pdf.Position);
-            pdf.Write(Ascii($"{offsets.Count} 0 obj\n"));
-            pdf.Write(body);
-            pdf.Write(Ascii("\nendobj\n"));
-        }
-
-        var start = pdf.Position;
-        pdf.Write(Ascii($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n"));
-        foreach (var offset in offsets)
-            pdf.Write(Ascii($"{offset:D10} 00000 n \n"));
-        pdf.Write(Ascii($"trailer << /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF"));
-        return pdf.ToArray();
+        return RawPdf.FromObjects(objects);
     }
 
     private static byte[] Stream(string entries, byte[] data)
