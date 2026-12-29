@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.Globalization;
 using Excise.Core.Document;
 using Excise.Core.Operations;
 using Excise.Core.Encryption;
@@ -87,11 +88,9 @@ internal static class SplitCommand
                 return 1;
             }
 
-            var boundaries = ParseBoundaries(boundariesText);
-            if (boundariesText != null && boundaries.Count == 0)
+            if (!TryParseBoundaries(boundariesText, out var boundaries, out var boundariesError))
             {
-                Console.Error.WriteLine(
-                    $"Could not parse any page numbers from --boundaries '{boundariesText}'.");
+                Console.Error.WriteLine($"Invalid --boundaries '{boundariesText}': {boundariesError}.");
                 return 1;
             }
 
@@ -106,6 +105,13 @@ internal static class SplitCommand
                             : SplitDocumentMode.Boundaries;
                 var ignorePermissions = parseResult.GetValue(ignorePermissionsOption);
                 using var document = PdfDocument.Open(input.FullName);
+                if (boundaries.Any(index => index >= document.PageCount))
+                {
+                    Console.Error.WriteLine(
+                        $"Invalid --boundaries '{boundariesText}': page {boundaries.Max() + 1} is past the end, " +
+                        $"the document has {document.PageCount} page(s).");
+                    return 1;
+                }
                 var result = PdfDocumentAssembly.Split(
                     document,
                     userPassword: null,
@@ -140,14 +146,28 @@ internal static class SplitCommand
         return command;
     }
 
-    internal static IReadOnlyList<int> ParseBoundaries(string? value)
+    /// <summary>The 0-based pages that 1-based <paramref name="value"/> names; false when an entry isn't a page number.</summary>
+    internal static bool TryParseBoundaries(string? value, out IReadOnlyList<int> boundaries, out string? error)
     {
+        boundaries = [];
+        error = null;
         if (value == null)
-            return [];
-        return value
-            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(part => int.TryParse(part, out var pageNumber) ? pageNumber - 1 : -1)
-            .Where(index => index >= 0)
-            .ToArray();
+            return true;
+
+        var pages = new List<int>();
+        foreach (var part in value.Split(',', StringSplitOptions.TrimEntries))
+        {
+            if (!int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var page) || page < 1)
+            {
+                error = part.Length == 0
+                    ? "an entry is empty"
+                    : $"'{part}' is not a page number; pages count from 1";
+                return false;
+            }
+            pages.Add(page - 1);
+        }
+
+        boundaries = pages;
+        return true;
     }
 }

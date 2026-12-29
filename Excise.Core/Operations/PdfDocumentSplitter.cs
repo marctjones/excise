@@ -49,6 +49,7 @@ public static class PdfDocumentSplitter
     /// document for the last one. <c>[0]</c> is implied if the first
     /// entry isn't 0.
     /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">An entry is not a page of the document.</exception>
     public static IReadOnlyList<PdfDocument> SplitAtPageBoundaries(PdfDocument source, IReadOnlyList<int> startIndices) =>
         Split(source, new SplitDocumentSpecification(SplitDocumentMode.Boundaries, Boundaries: startIndices));
 
@@ -87,6 +88,12 @@ public static class PdfDocumentSplitter
             case SplitDocumentMode.Boundaries:
                 if (specification.Boundaries is not { Count: > 0 } startIndices)
                     throw new ArgumentException("At least one boundary is required.", nameof(specification));
+                foreach (var index in startIndices)
+                {
+                    if (index < 0 || index >= source.PageCount)
+                        throw new ArgumentOutOfRangeException(
+                            nameof(specification), index, $"A boundary is a 0-based page of the document, 0 to {source.PageCount - 1}.");
+                }
                 return GroupsAt(source, startIndices);
             default:
                 throw new ArgumentOutOfRangeException(nameof(specification));

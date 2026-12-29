@@ -128,6 +128,18 @@ public class PdfDocumentSplitterTests
         fragments.Items[1].PageCount.Should().Be(3);
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(6)]
+    public void SplitAtPageBoundaries_RefusesAPageTheDocumentDoesNotHave(int index)
+    {
+        using var source = PdfDocument.Open(new MemoryStream(BuildDocument(6, [])));
+
+        var split = () => PdfDocumentSplitter.SplitAtPageBoundaries(source, [0, index]);
+
+        split.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
     [Fact]
     public void SplitToSinglePages_BurstsOneDocumentPerPage()
     {
