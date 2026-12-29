@@ -35,5 +35,5 @@ scripts/build-pages.py        # the package for this system, in dist/
 ```
 
 Linux also needs fontconfig, FreeType and ICU from the system, as the app does. Without the system's fonts, text in
-Chinese, Japanese or Korean whose font isn't in the file is not drawn. The program then writes `missing-font: ` and
-the font's name to standard error, once for each font.
+Chinese, Japanese or Korean whose font isn't in the file is not drawn. The answer to `draw`
+then has the names of those fonts in `missing-fonts`, and each is written to standard error once.

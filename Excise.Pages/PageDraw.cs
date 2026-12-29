@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SkiaSharp;
 
 namespace Excise.Pages;
@@ -21,6 +22,20 @@ internal static class PageDraw
         var missingFonts = new HashSet<string>();
         var pixels = program.Drawn.Draw(page, scale * page.UserUnit, SKRectI.Create(x, y, width, height), cancellationToken, turn, missingFonts);
         program.LogMissingFonts(missingFonts);
-        return new Message("{}"u8.ToArray(), pixels);
+        return PageProgram.Ok(json => WriteMissingFonts(json, missingFonts), pixels);
+    }
+
+    /// <summary>The fonts whose text is not drawn, for want of a font that has it. Left out when there are none.</summary>
+    private static void WriteMissingFonts(Utf8JsonWriter json, IEnumerable<string> names)
+    {
+        var told = names
+            .Select(name => string.Concat(name.EnumerateRunes().Take(PageProgram.MaxFontNameLength)))
+            .Distinct().Order(StringComparer.Ordinal).Take(PageProgram.MaxMissingFonts).ToList();
+        if (told.Count == 0)
+            return;
+        json.WriteStartArray("missing-fonts");
+        foreach (var name in told)
+            json.WriteStringValue(name);
+        json.WriteEndArray();
     }
 }

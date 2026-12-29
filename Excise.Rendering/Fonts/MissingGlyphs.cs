@@ -53,8 +53,9 @@ internal static class MissingGlyphs
 
     private static void Add(ICollection<string> sink, ResolvedRenderFont font)
     {
-        var name = SubstituteTypefaces.StripSubsetPrefix(font.Pdf.BaseFont);
-        if (!sink.Contains(name))
+        // Not Pdf.BaseFont, which gives a font without a name Helvetica's.
+        var name = SubstituteTypefaces.StripSubsetPrefix(font.Dictionary?.GetNameOrNull("BaseFont") ?? "");
+        if (name.Length > 0 && !sink.Contains(name))
             sink.Add(name);
     }
 }

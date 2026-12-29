@@ -50,7 +50,7 @@ semantic versioning.
 - **Detailed map pages get ready for printing in about 40% less time** (#2941). A map page that took 12 seconds takes 7, and needs a third less memory. Only the parts that have to go in as pictures are drawn as pictures, and large CMYK areas are drawn on all processors, on screen too.
 - **A no-break space no longer turns into a euro sign** (#2891) in text that Excise writes: comments, bookmarks, document titles, form fields, attachment names, and what redaction leaves of them.
 - **Deleting a page from some damaged tagged PDFs no longer hangs when the file is saved** (#2881). A part of the document structure that names itself as its own child made the save go round forever.
-- **The page program says when it can't draw text for want of a font** (#2940). It writes the font's name to standard error. Before, Japanese text in a PDF without its font was blank on a system without fonts, and nothing said so.
+- **The page program says when it can't draw text for want of a font** (#2940). The answer to `draw` names the fonts in `missing-fonts`, and standard error names each once. Before, Japanese text in a PDF without its font was blank on a system without fonts, and nothing said so.
 - **Opening a PDF with a very large attachment holds the window about half as long** (#2932). With a 200 MB attachment the longest wait was about 0.4 seconds, and is now about 0.2.
 - **Opening a long PDF no longer freezes the window while Excise looks for attached files** (#2886). It looked at every page first: about 3 seconds in a test file with 5,000 pages and 50,000 links.
 - **Ctrl+Enter stores what you typed in a form field with several lines.** It added a line instead.
