@@ -3395,9 +3395,6 @@ Splitting replaces it.</value>
   <data name="LeanUsesTheLeastMemoryAnd" xml:space="preserve">
     <value>Lean uses the least memory and CPU, Responsive the most; Balanced is the default.</value>
   </data>
-  <data name="LeaveBlankForNone" xml:space="preserve">
-    <value>Leave blank for none</value>
-  </data>
   <data name="LeaveBlankSoAnyoneCanOpen" xml:space="preserve">
     <value>Leave blank so anyone can open it</value>
   </data>
@@ -3868,6 +3865,9 @@ Splitting replaces it.</value>
   </data>
   <data name="Navigation_Menu" xml:space="preserve">
     <value>_Navigation</value>
+  </data>
+  <data name="NeededToRestrictPermissions" xml:space="preserve">
+    <value>Needed to restrict permissions</value>
   </data>
   <data name="NeedsManualReviewSeeTheSearched" xml:space="preserve">
     <value>needs manual review; see the searched text above and any warnings</value>
@@ -4667,6 +4667,9 @@ Splitting replaces it.</value>
   <data name="Passed" xml:space="preserve">
     <value>passed</value>
   </data>
+  <data name="PasswordThatLiftsTheRestrictionsNeeded" xml:space="preserve">
+    <value>Password that lifts the restrictions. Needed when the copy doesn't allow everything.</value>
+  </data>
   <data name="Password_Menu" xml:space="preserve">
     <value>_Password</value>
   </data>
@@ -4696,9 +4699,6 @@ Splitting replaces it.</value>
   </data>
   <data name="PasswordRequired2" xml:space="preserve">
     <value>Password Required</value>
-  </data>
-  <data name="PasswordRequiredToChangePermissionsLeave" xml:space="preserve">
-    <value>Password required to change permissions. Leave blank for none.</value>
   </data>
   <data name="PasswordRequiredToOpenTheDocument" xml:space="preserve">
     <value>Password required to open the document. Leave blank for none.</value>
@@ -5611,6 +5611,9 @@ Splitting replaces it.</value>
   </data>
   <data name="Restrictions" xml:space="preserve">
     <value>Restrictions</value>
+  </data>
+  <data name="RestrictionsNeedAPasswordToChange" xml:space="preserve">
+    <value>To restrict what others can do, set a password to change permissions. Without one, anyone who can open the copy can lift the restrictions.</value>
   </data>
   <data name="RestrictionsRemoved" xml:space="preserve">
     <value>Restrictions removed</value>
@@ -7054,6 +7057,9 @@ Splitting replaces it.</value>
   </data>
   <data name="TheModelServerWantsAPassword" xml:space="preserve">
     <value>The model server wants a password, which Excise can't give it.</value>
+  </data>
+  <data name="ThePasswordToChangePermissionsMustDiffer" xml:space="preserve">
+    <value>This must differ from the password to open. Otherwise anyone who can open the copy can lift the restrictions.</value>
   </data>
   <data name="ThenAddedTo" xml:space="preserve">
     <value>{0}, then added to</value>

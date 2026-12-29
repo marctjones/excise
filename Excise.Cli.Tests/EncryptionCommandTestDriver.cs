@@ -10,7 +10,7 @@ internal static class EncryptionCommandTestDriver
         string outputPath,
         string? userPassword,
         string? ownerPassword,
-        long permissions,
+        int permissions,
         PdfEncryptionAlgorithm algorithm,
         bool encryptMetadata)
         => EncryptionCommandHandler.Encrypt(new EncryptCommandRequest(

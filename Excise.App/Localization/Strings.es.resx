@@ -3395,9 +3395,6 @@ Al dividir se reemplaza.</value>
   <data name="LeanUsesTheLeastMemoryAnd" xml:space="preserve">
     <value>Ligero usa la menor memoria y CPU, y Ágil la mayor; Equilibrado es el valor predeterminado.</value>
   </data>
-  <data name="LeaveBlankForNone" xml:space="preserve">
-    <value>Dejar en blanco para ninguna</value>
-  </data>
   <data name="LeaveBlankSoAnyoneCanOpen" xml:space="preserve">
     <value>Dejar en blanco para que cualquiera pueda abrirla</value>
   </data>
@@ -3868,6 +3865,9 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="Navigation_Menu" xml:space="preserve">
     <value>Na_vegación</value>
+  </data>
+  <data name="NeededToRestrictPermissions" xml:space="preserve">
+    <value>Necesaria para restringir permisos</value>
   </data>
   <data name="NeedsManualReviewSeeTheSearched" xml:space="preserve">
     <value>requiere revisión manual; consulte el texto buscado más arriba y las advertencias, si las hay</value>
@@ -4667,6 +4667,9 @@ Al dividir se reemplaza.</value>
   <data name="Passed" xml:space="preserve">
     <value>correcto</value>
   </data>
+  <data name="PasswordThatLiftsTheRestrictionsNeeded" xml:space="preserve">
+    <value>Contraseña que quita las restricciones. Es necesaria cuando la copia no permite todo.</value>
+  </data>
   <data name="Password_Menu" xml:space="preserve">
     <value>_Contraseña</value>
   </data>
@@ -4696,9 +4699,6 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="PasswordRequired2" xml:space="preserve">
     <value>Se necesita contraseña</value>
-  </data>
-  <data name="PasswordRequiredToChangePermissionsLeave" xml:space="preserve">
-    <value>Contraseña necesaria para cambiar los permisos. Deje en blanco para ninguna.</value>
   </data>
   <data name="PasswordRequiredToOpenTheDocument" xml:space="preserve">
     <value>Contraseña necesaria para abrir el documento. Deje en blanco para ninguna.</value>
@@ -5611,6 +5611,9 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="Restrictions" xml:space="preserve">
     <value>Restricciones</value>
+  </data>
+  <data name="RestrictionsNeedAPasswordToChange" xml:space="preserve">
+    <value>Para restringir los permisos, defina una contraseña para cambiar permisos. Sin ella, cualquiera que pueda abrir la copia puede quitar las restricciones.</value>
   </data>
   <data name="RestrictionsRemoved" xml:space="preserve">
     <value>Restricciones quitadas</value>
@@ -7054,6 +7057,9 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="TheModelServerWantsAPassword" xml:space="preserve">
     <value>El servidor de modelos pide una contraseña, y Excise no puede dársela.</value>
+  </data>
+  <data name="ThePasswordToChangePermissionsMustDiffer" xml:space="preserve">
+    <value>Debe ser distinta de la contraseña para abrir. De lo contrario, cualquiera que pueda abrir la copia puede quitar las restricciones.</value>
   </data>
   <data name="ThenAddedTo" xml:space="preserve">
     <value>{0}, con añadidos posteriores</value>

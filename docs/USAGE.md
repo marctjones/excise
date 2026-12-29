@@ -165,7 +165,9 @@ When the dialog closes, **Open** on the message opens the copy.
 - **Permissions.** The check boxes (print, high-quality print, copy, change, comment, fill in forms,
   rearrange pages) start at what the open document allows. Apply keeps exactly those until you
   change a box. Most PDF readers enforce these limits for anyone who opens the copy without the
-  password to change permissions.
+  password to change permissions. If you set permissions or a new password for a copy that restricts
+  something, it needs a password to change permissions, different from the one to open it. Otherwise
+  anyone who can open the copy could lift the restrictions.
 - **Remove Protection** saves an unprotected copy and needs the open password. On a document that
   opens without a password, the button is **Remove Restrictions…** instead.
 

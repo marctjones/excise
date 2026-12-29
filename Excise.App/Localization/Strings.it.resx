@@ -3395,9 +3395,6 @@ La divisione lo sostituisce.</value>
   <data name="LeanUsesTheLeastMemoryAnd" xml:space="preserve">
     <value>Leggero usa meno memoria e CPU, Reattivo ne usa di più; Bilanciato è l'impostazione predefinita.</value>
   </data>
-  <data name="LeaveBlankForNone" xml:space="preserve">
-    <value>Lascia vuoto per nessuna</value>
-  </data>
   <data name="LeaveBlankSoAnyoneCanOpen" xml:space="preserve">
     <value>Lascia vuoto perché chiunque possa aprirlo</value>
   </data>
@@ -3868,6 +3865,9 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="Navigation_Menu" xml:space="preserve">
     <value>_Navigazione</value>
+  </data>
+  <data name="NeededToRestrictPermissions" xml:space="preserve">
+    <value>Necessaria per limitare le autorizzazioni</value>
   </data>
   <data name="NeedsManualReviewSeeTheSearched" xml:space="preserve">
     <value>richiede un controllo manuale; vedi il testo cercato qui sopra ed eventuali avvisi</value>
@@ -4667,6 +4667,9 @@ La divisione lo sostituisce.</value>
   <data name="Passed" xml:space="preserve">
     <value>superato</value>
   </data>
+  <data name="PasswordThatLiftsTheRestrictionsNeeded" xml:space="preserve">
+    <value>Password che rimuove le limitazioni. È necessaria quando la copia non consente tutto.</value>
+  </data>
   <data name="Password_Menu" xml:space="preserve">
     <value>_Password</value>
   </data>
@@ -4696,9 +4699,6 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="PasswordRequired2" xml:space="preserve">
     <value>Password necessaria</value>
-  </data>
-  <data name="PasswordRequiredToChangePermissionsLeave" xml:space="preserve">
-    <value>Password necessaria per modificare le autorizzazioni. Lascia vuoto per nessuna.</value>
   </data>
   <data name="PasswordRequiredToOpenTheDocument" xml:space="preserve">
     <value>Password necessaria per aprire il documento. Lascia vuoto per nessuna.</value>
@@ -5611,6 +5611,9 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="Restrictions" xml:space="preserve">
     <value>Restrizioni</value>
+  </data>
+  <data name="RestrictionsNeedAPasswordToChange" xml:space="preserve">
+    <value>Per limitare le autorizzazioni, imposta una password per modificarle. Senza, chiunque possa aprire la copia può rimuovere le limitazioni.</value>
   </data>
   <data name="RestrictionsRemoved" xml:space="preserve">
     <value>Restrizioni rimosse</value>
@@ -7054,6 +7057,9 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="TheModelServerWantsAPassword" xml:space="preserve">
     <value>Il server di modelli richiede una password, che Excise non può fornire.</value>
+  </data>
+  <data name="ThePasswordToChangePermissionsMustDiffer" xml:space="preserve">
+    <value>Deve essere diversa dalla password di apertura. Altrimenti chiunque possa aprire la copia può rimuovere le limitazioni.</value>
   </data>
   <data name="ThenAddedTo" xml:space="preserve">
     <value>{0}, con aggiunte successive</value>

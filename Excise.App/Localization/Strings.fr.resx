@@ -3395,9 +3395,6 @@ La division le remplace.</value>
   <data name="LeanUsesTheLeastMemoryAnd" xml:space="preserve">
     <value>Économe utilise le moins de mémoire et de processeur, Réactif le plus ; Équilibré est la valeur par défaut.</value>
   </data>
-  <data name="LeaveBlankForNone" xml:space="preserve">
-    <value>Laisser vide pour aucun</value>
-  </data>
   <data name="LeaveBlankSoAnyoneCanOpen" xml:space="preserve">
     <value>Laisser vide pour que tout le monde puisse ouvrir</value>
   </data>
@@ -3868,6 +3865,9 @@ La division le remplace.</value>
   </data>
   <data name="Navigation_Menu" xml:space="preserve">
     <value>_Navigation</value>
+  </data>
+  <data name="NeededToRestrictPermissions" xml:space="preserve">
+    <value>Nécessaire pour restreindre les autorisations</value>
   </data>
   <data name="NeedsManualReviewSeeTheSearched" xml:space="preserve">
     <value>à vérifier manuellement ; voir le texte recherché ci-dessus et les avertissements éventuels</value>
@@ -4667,6 +4667,9 @@ La division le remplace.</value>
   <data name="Passed" xml:space="preserve">
     <value>réussi</value>
   </data>
+  <data name="PasswordThatLiftsTheRestrictionsNeeded" xml:space="preserve">
+    <value>Mot de passe qui lève les restrictions. Nécessaire lorsque la copie n’autorise pas tout.</value>
+  </data>
   <data name="Password_Menu" xml:space="preserve">
     <value>_Mot de passe</value>
   </data>
@@ -4696,9 +4699,6 @@ La division le remplace.</value>
   </data>
   <data name="PasswordRequired2" xml:space="preserve">
     <value>Mot de passe requis</value>
-  </data>
-  <data name="PasswordRequiredToChangePermissionsLeave" xml:space="preserve">
-    <value>Mot de passe requis pour modifier les autorisations. Laisser vide pour aucun.</value>
   </data>
   <data name="PasswordRequiredToOpenTheDocument" xml:space="preserve">
     <value>Mot de passe requis pour ouvrir le document. Laisser vide pour aucun.</value>
@@ -5611,6 +5611,9 @@ La division le remplace.</value>
   </data>
   <data name="Restrictions" xml:space="preserve">
     <value>Restrictions</value>
+  </data>
+  <data name="RestrictionsNeedAPasswordToChange" xml:space="preserve">
+    <value>Pour restreindre les autorisations, définissez un mot de passe pour les modifier. Sans lui, toute personne qui peut ouvrir la copie peut lever les restrictions.</value>
   </data>
   <data name="RestrictionsRemoved" xml:space="preserve">
     <value>Restrictions levées</value>
@@ -7054,6 +7057,9 @@ La division le remplace.</value>
   </data>
   <data name="TheModelServerWantsAPassword" xml:space="preserve">
     <value>Le serveur de modèles demande un mot de passe, qu'Excise ne peut pas lui donner.</value>
+  </data>
+  <data name="ThePasswordToChangePermissionsMustDiffer" xml:space="preserve">
+    <value>Il doit être différent du mot de passe d’ouverture. Sinon, toute personne qui peut ouvrir la copie peut lever les restrictions.</value>
   </data>
   <data name="ThenAddedTo" xml:space="preserve">
     <value>{0}, puis complété</value>

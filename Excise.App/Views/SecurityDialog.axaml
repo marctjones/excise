@@ -81,9 +81,9 @@
                     <TextBox x:Name="NewOwnerPasswordBox"
                              Text="{Binding NewOwnerPassword}"
                              PasswordChar="{Binding PasswordMaskChar}"
-                             PlaceholderText="{x:Static l:Strings.LeaveBlankForNone}"
+                             PlaceholderText="{x:Static l:Strings.NeededToRestrictPermissions}"
                              AutomationProperties.Name="{x:Static l:Strings.PasswordToChangePermissions}"
-                             AutomationProperties.HelpText="{x:Static l:Strings.PasswordRequiredToChangePermissionsLeave}"/>
+                             access:FieldAccessibility.HelpText="{x:Static l:Strings.PasswordThatLiftsTheRestrictionsNeeded}"/>
                 </StackPanel>
                 <CheckBox x:Name="RevealPasswordsCheckBox"
                           Content="{x:Static l:Strings.ShowPasswords}"

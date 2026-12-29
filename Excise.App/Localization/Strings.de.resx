@@ -3395,9 +3395,6 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="LeanUsesTheLeastMemoryAnd" xml:space="preserve">
     <value>„Sparsam“ braucht am wenigsten Speicher und CPU, „Reaktionsschnell“ am meisten; „Ausgewogen“ ist der Standard.</value>
   </data>
-  <data name="LeaveBlankForNone" xml:space="preserve">
-    <value>Für „keine“ leer lassen</value>
-  </data>
   <data name="LeaveBlankSoAnyoneCanOpen" xml:space="preserve">
     <value>Leer lassen, damit alle sie öffnen können</value>
   </data>
@@ -3868,6 +3865,9 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="Navigation_Menu" xml:space="preserve">
     <value>_Navigation</value>
+  </data>
+  <data name="NeededToRestrictPermissions" xml:space="preserve">
+    <value>Nötig, um Rechte einzuschränken</value>
   </data>
   <data name="NeedsManualReviewSeeTheSearched" xml:space="preserve">
     <value>muss von Hand geprüft werden; siehe den gesuchten Text oben und etwaige Warnungen</value>
@@ -4667,6 +4667,9 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="Passed" xml:space="preserve">
     <value>bestanden</value>
   </data>
+  <data name="PasswordThatLiftsTheRestrictionsNeeded" xml:space="preserve">
+    <value>Passwort, das die Einschränkungen aufhebt. Nötig, wenn die Kopie nicht alles erlaubt.</value>
+  </data>
   <data name="Password_Menu" xml:space="preserve">
     <value>_Passwort</value>
   </data>
@@ -4696,9 +4699,6 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="PasswordRequired2" xml:space="preserve">
     <value>Passwort erforderlich</value>
-  </data>
-  <data name="PasswordRequiredToChangePermissionsLeave" xml:space="preserve">
-    <value>Passwort, das zum Ändern der Rechte erforderlich ist. Leer lassen für keines.</value>
   </data>
   <data name="PasswordRequiredToOpenTheDocument" xml:space="preserve">
     <value>Passwort, das zum Öffnen des Dokuments erforderlich ist. Leer lassen für keines.</value>
@@ -5611,6 +5611,9 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="Restrictions" xml:space="preserve">
     <value>Einschränkungen</value>
+  </data>
+  <data name="RestrictionsNeedAPasswordToChange" xml:space="preserve">
+    <value>Um Rechte einzuschränken, legen Sie ein Passwort zum Ändern der Rechte fest. Ohne dieses kann jeder, der die Kopie öffnen kann, die Einschränkungen aufheben.</value>
   </data>
   <data name="RestrictionsRemoved" xml:space="preserve">
     <value>Einschränkungen entfernt</value>
@@ -7054,6 +7057,9 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="TheModelServerWantsAPassword" xml:space="preserve">
     <value>Der Modellserver verlangt ein Passwort, das Excise ihm nicht geben kann.</value>
+  </data>
+  <data name="ThePasswordToChangePermissionsMustDiffer" xml:space="preserve">
+    <value>Dieses Passwort muss sich vom Passwort zum Öffnen unterscheiden. Sonst kann jeder, der die Kopie öffnen kann, die Einschränkungen aufheben.</value>
   </data>
   <data name="ThenAddedTo" xml:space="preserve">
     <value>{0}, danach ergänzt</value>

@@ -103,6 +103,7 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
             this.RaisePropertyChanged(nameof(PasswordMismatchMessage));
             // #2475: the mismatch is shown on the confirmation field, and announced with it.
             SetFieldError(nameof(ConfirmNewUserPassword), PasswordMismatchMessage);
+            SetFieldError(nameof(NewOwnerPassword), OwnerPasswordMessage);
             UpdateCanExecute();
         }
     }
@@ -157,7 +158,26 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
         set
         {
             this.RaiseAndSetIfChanged(ref _newOwnerPassword, value);
+            SetFieldError(nameof(NewOwnerPassword), OwnerPasswordMessage);
             UpdateCanExecute();
+        }
+    }
+
+    /// <summary>
+    /// What is wrong with the password to change permissions, or null. A copy that restricts anything needs
+    /// one of its own: without it the password to open lifts the restrictions too, and with neither anyone
+    /// can. Untouched permissions with no new password are not asked about, because Apply then keeps the
+    /// document's restrictions as they are.
+    /// </summary>
+    public string? OwnerPasswordMessage
+    {
+        get
+        {
+            if (CurrentChoices == PermissionChoices.AllAllowed || !(PermissionsChanged || HasAnyNewPassword))
+                return null;
+            if (string.IsNullOrEmpty(NewOwnerPassword))
+                return Strings.RestrictionsNeedAPasswordToChange;
+            return NewOwnerPassword == NewUserPassword ? Strings.ThePasswordToChangePermissionsMustDiffer : null;
         }
     }
 
@@ -232,6 +252,7 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
     private void OnPermissionChoiceChanged()
     {
         this.RaisePropertyChanged(nameof(PermissionsChanged));
+        SetFieldError(nameof(NewOwnerPassword), OwnerPasswordMessage);
         UpdateCanExecute();
     }
 
@@ -281,7 +302,8 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
     /// command-source wiring.
     /// </summary>
     public bool CanApply =>
-        !IsBusy && !IsDone && (IsEncrypted || HasAnyNewPassword || PermissionsChanged) && UserPasswordsMatch;
+        !IsBusy && !IsDone && (IsEncrypted || HasAnyNewPassword || PermissionsChanged) && UserPasswordsMatch
+        && OwnerPasswordMessage is null;
 
     /// <summary>Only meaningful on an already-encrypted document — nothing to remove otherwise.</summary>
     public bool CanRemove => !IsBusy && !IsDone && IsEncrypted;
@@ -441,6 +463,13 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
         {
             SetFieldError(nameof(ConfirmNewUserPassword), Strings.TheTwoPasswordsToOpenDo);
             ErrorMessage = Strings.TheTwoPasswordsToOpenDo;
+            return;
+        }
+
+        if (OwnerPasswordMessage is { } ownerPasswordProblem)
+        {
+            SetFieldError(nameof(NewOwnerPassword), ownerPasswordProblem);
+            ErrorMessage = ownerPasswordProblem;
             return;
         }
 

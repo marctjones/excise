@@ -23,6 +23,15 @@ internal static class EncryptionCommandHandler
                 "At least one user or owner password is required; otherwise there is nothing to protect.");
         }
 
+        // Without a separate owner password, the password that opens the file also lifts its restrictions.
+        if (PermissionList.Restricts(request.Permissions)
+            && (string.IsNullOrEmpty(request.OwnerPassword) || request.OwnerPassword == request.UserPassword))
+        {
+            throw new ArgumentException(
+                "--permissions needs an --owner-password that differs from the user password; otherwise everyone " +
+                "who can open the file can lift its restrictions.");
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
         var input = new FileInfo(request.InputPath);
         if (!input.Exists)
@@ -103,7 +112,7 @@ internal readonly record struct EncryptCommandRequest(
     string OutputPath,
     string? UserPassword,
     string? OwnerPassword,
-    long Permissions,
+    int Permissions,
     PdfEncryptionAlgorithm Algorithm,
     bool EncryptMetadata);
 
