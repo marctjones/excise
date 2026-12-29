@@ -136,7 +136,20 @@ public class UncommonLayoutRedactionTests
             var (report, saved) = Redact(pdf, "SECRETNAME", new RedactionOptions { Width = width });
 
             AssertRemoved(report, saved, "SECRETNAME");
-            Seen(saved).Should().Contain("Intro").And.Contain("Keep").And.Contain("heremore");
+            Seen(saved).Should().Contain("Intro");
+            var (text, right) = SecondLine(saved);
+            text.Should().Be("Keepheremore");
+            if (width == WidthPolicy.CollapsePreserveLayout)
+                right.Should().BeApproximately(SecondLine(pdf).Right, 0.1, "nothing moved");
+            else
+                right.Should().BeLessThan(SecondLine(pdf).Right - 50, "the gap closed");
+        }
+
+        // Read by place: a rebuilt run follows the block, and mutool versions differ in how they order that.
+        static (string Text, double Right) SecondLine(byte[] pdf)
+        {
+            var line = MutoolStextOracle.Words(pdf, 1, 792).Where(w => w.Top < 700).OrderBy(w => w.Left).ToList();
+            return (string.Concat(line.Select(w => w.Text)), line[^1].Right);
         }
     }
 
