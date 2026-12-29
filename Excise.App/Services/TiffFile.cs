@@ -701,7 +701,7 @@ internal sealed class TiffFile
 
     private static SKBitmap Decode(byte[] jpeg)
     {
-        using var codec = SKCodec.Create(new MemoryStream(jpeg, writable: false));
+        using var codec = ImagePages.OpenCodec(jpeg);
         return (codec == null || (long)codec.Info.Width * codec.Info.Height > ImagePages.MaxDecodedPixels
                 ? null
                 : SKBitmap.Decode(codec))

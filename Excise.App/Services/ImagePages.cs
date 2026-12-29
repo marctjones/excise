@@ -43,7 +43,7 @@ internal static class ImagePages
         var bytes = File.ReadAllBytes(path);
         if (TiffFile.IsTiff(bytes))
             return new TiffFile(bytes).PageCount;
-        using var codec = SKCodec.Create(new MemoryStream(bytes, writable: false)) ?? throw Unreadable(path);
+        using var codec = OpenCodec(bytes) ?? throw Unreadable(path);
         return 1;
     }
 
@@ -86,7 +86,7 @@ internal static class ImagePages
 
     private static (PdfImage Image, SKEncodedOrigin Origin, (double X, double Y)? Dpi) Read(byte[] bytes, string path)
     {
-        using var codec = SKCodec.Create(new MemoryStream(bytes, writable: false)) ?? throw Unreadable(path);
+        using var codec = OpenCodec(bytes) ?? throw Unreadable(path);
         var image = (codec.EncodedFormat == SKEncodedImageFormat.Jpeg ? TryEmbedJpeg(bytes) : null)
             ?? Decode(codec, path);
         return (image, codec.EncodedOrigin, ImageFileDensity.Read(bytes));
@@ -172,6 +172,17 @@ internal static class ImagePages
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Skia's decoder for a picture file, or null when it knows none. Skia gets the bytes and not a .NET stream:
+    /// for a damaged BMP it asks to skip more than two gigabytes, SkiaSharp's stream throws inside Skia, and that
+    /// ends the whole program.
+    /// </summary>
+    internal static SKCodec? OpenCodec(byte[] bytes)
+    {
+        using var data = SKData.CreateCopy(bytes);
+        return SKCodec.Create(data);
     }
 
     private static PdfImage Decode(SKCodec codec, string path)

@@ -24,6 +24,7 @@ semantic versioning.
 - **The text in a form field sits at the same height on every computer.** It moved a little with the fonts that were installed.
 - **A PDF that was cut off while its last changes were being saved opens with those changes, as far as they are in the file.** For some newer files Excise showed the version before.
 - **Choice lists in forms store the answer the form expects** (#2966). Some lists show words but store a code, such as "Canada" for CA. Excise stored the words, so a program that reads the form got an answer it doesn't know. The page still shows the words. `excise fill-form` takes either.
+- **A damaged BMP picture no longer closes Excise.** A file whose header points far beyond its end stopped the whole program when it was opened, inserted, or shown in an XPS or OFD document or a form. It gets the usual message now, or is left out of the page.
 
 ## [3.49.0] - 2026-12-29
 
