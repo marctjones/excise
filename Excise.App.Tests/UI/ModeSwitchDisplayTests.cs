@@ -291,21 +291,14 @@ public class ModeSwitchDisplayTests
             var cont = viewer.ContinuousPart.ContinuousScrollViewer!;
             await PumpUntilAsync(window, () => cont.Extent.Height > cont.Viewport.Height + 100);
 
-            // Scroll mid-document. A page-crossing scroll can settle snapped
-            // to the new page's top, so nudge a second time — WITHOUT
-            // crossing a page — to land mid-page, then read the settled
-            // position.
-            var target = cont.Extent.Height * 0.45;
-            cont.Offset = new global::Avalonia.Vector(cont.Offset.X, target);
-            await Task.Delay(150); window.UpdateLayout();
             // A fifth of the way into page 2: page 2 is both at the top edge and the reader's
             // page, so the carried fraction is into the page the single-page view shows.
             var page2 = viewer.ContinuousPart.ContinuousSlots![1];
-            cont.Offset = new global::Avalonia.Vector(cont.Offset.X, page2.TopDip + (page2.DisplayHeight * 0.2));
-            await Task.Delay(150); window.UpdateLayout();
-            var offBefore = cont.Offset.Y;
+            var offBefore = page2.TopDip + (page2.DisplayHeight * 0.2);
+            cont.Offset = new global::Avalonia.Vector(cont.Offset.X, offBefore);
+            await PumpUntilAsync(window, () => vm.CurrentPageIndex == 1);
+            cont.Offset.Y.Should().BeApproximately(offBefore, 1, "a reader's scroll stays where it was put (#2937)");
             var pageBefore = vm.CurrentPageIndex;
-            offBefore.Should().BeGreaterThan(100, "the test must start scrolled into the document");
 
             vm.ViewMode = PdfViewMode.SinglePage;
             await PumpUntilAsync(window, () => SettledSinglePage(viewer));
