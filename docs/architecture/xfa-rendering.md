@@ -66,8 +66,9 @@ named below), not to this page.
    stubbed). A script reaches the form only through `IFcHost`/`IFcObject`, and can write three
    things: a field's value, in `initialize` and `calculate` a field's or label's text color
    (`font.fill.color.value` or `fontColor`, #2633), and any object's `presence` (kept per instance in
-   `XfaFormNode.PresenceOverride`, never in the template element that repeated instances
-   share). Steps, call depth, string length, list size, `Eval` nesting and wall time are
+   `XfaFormNode.Scripted`, never in the template element that repeated instances
+   share). `XfaScriptProperty` has one row for each property either language can change: its names, the parts that have
+   it, its valid values, and whether a new layout and the file keep it. Steps, call depth, string length, list size, `Eval` nesting and wall time are
    bounded; a nested `Eval` spends its parent's remaining budget. Each script is a
    transaction: a failure undoes its writes, is reported in `XfaLayoutResult.ScriptFailures`,
    and the rest carry on. `initialize` runs first; then `calculate` repeats until the values
@@ -291,8 +292,8 @@ named below), not to this page.
       pattern, years below 50 in the 2000s, null for a text that is no date. A text with digits that doesn't fit the pattern,
       names of months and days, and am or pm when writing end the script, because the reference doesn't say what comes out. So does using a date
       whose pattern leaves out the year, month or day for more than asking whether there is one.
-    - *Choice lists and captions* (#2924). `clearItems`, `addItem`, `deleteItem` and `#items` work on `XfaFormNode.ItemsOverride`, and a caption's text
-      on `CaptionOverride`. Both are kept, undone and saved like a presence. A list holds at most 2,000 items. Another caption font ends
+    - *Choice lists and captions* (#2924). `clearItems`, `addItem`, `deleteItem` and `#items` work on `XfaScriptProperty.Items`, and a caption's text
+      is `XfaScriptProperty.Caption`. Both are kept, undone and saved like a presence. A list holds at most 2,000 items. Another caption font ends
       the script: real forms use it for Hindi text that is only readable in a font of its own.
     - *`this` in a function called on its own* is an object with what the script put in it. Reading anything else from it ends the script,
       because it could be a name of the form.

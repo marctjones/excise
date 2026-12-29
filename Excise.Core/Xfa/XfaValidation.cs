@@ -119,7 +119,7 @@ internal static class XfaValidation
     private static string NullTest(XfaFieldInfo info)
     {
         var element = info.Node.Element;
-        if (info.Node.NullTestOverride is { } scripted)
+        if (info.Node.Scripted[XfaScriptProperty.NullTest] is { } scripted)
             return scripted;
         var test = element.Child("validate").AttrOr("nullTest", "disabled");
         if (test == "disabled")

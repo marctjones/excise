@@ -135,7 +135,7 @@ internal sealed class XfaLeaf
     {
         var e = node.Element;
         var font = XfaFontSpec.From(e.Child("font"), formFonts);
-        if (XfaColor.TryParse(node.TextColorOverride, out var scriptColor))
+        if (XfaColor.TryParse(node.Scripted[XfaScriptProperty.TextColor], out var scriptColor))
             font = font with { Color = scriptColor };
         var para = XfaParaSpec.From(e.Child("para"));
         var widget = e.Child("ui")?.Elements().FirstOrDefault(w => w.Name.LocalName is not ("extras" or "picture"));
@@ -226,7 +226,7 @@ internal sealed class XfaLeaf
             Widget = widget,
             WidgetKind = kind,
             WidgetMargin = XfaInsets.From(widget?.Child("margin")),
-            Caption = CaptionFrom(e.Child("caption"), node.CaptionOverride, font, para, isButton: kind == "button"),
+            Caption = CaptionFrom(e.Child("caption"), node.Scripted[XfaScriptProperty.Caption], font, para, isButton: kind == "button"),
             Wrap = wrap,
             Paragraphs = paragraphs,
             Shape = shape,

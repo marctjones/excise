@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A script of a dynamic XFA form that fails leaves nothing behind.** Colors, borders and messages it had set, which Excise keeps for scripts but doesn't show, could still be read by the form's next script.
+
 ## [3.50.0] - 2026-12-29
 
 ### Added
