@@ -72,6 +72,14 @@
                                   IsHitTestVisible="False" Focusable="False" AutomationProperties.AccessibilityView="Raw"/>
                 </Grid>
             </Button>
+            <Button Classes="toolbar-button sheet-row" x:Name="TwoPages" Click="OnTwoPagesClicked">
+                <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
+                    <Path Classes="line" Data="M2.5,4 H9 V16 H2.5 Z M11,4 H17.5 V16 H11 Z"/>
+                    <TextBlock Grid.Column="1" Text="Two Pages" VerticalAlignment="Center"/>
+                    <ToggleSwitch Grid.Column="2" IsChecked="{Binding IsTwoPageView, Mode=OneWay}" OnContent="" OffContent="" Width="40" Height="40" Margin="0,-4"
+                                  IsHitTestVisible="False" Focusable="False" AutomationProperties.AccessibilityView="Raw"/>
+                </Grid>
+            </Button>
             <Button Classes="toolbar-button sheet-row" x:Name="DarkPages" Click="OnDarkPagesClicked">
                 <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
                     <Path Classes="line" Data="M16.5,11.6 A7,7 0 1 1 8.4,3.5 A5.6,5.6 0 0 0 16.5,11.6 Z"/>

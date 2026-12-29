@@ -63,7 +63,13 @@ internal partial class PagesSheet : UserControl
         };
     }
 
-    internal int SelectedTab => Tabs.SelectedIndex;
+    internal const int ThumbnailsTab = 0, OutlineTab = 1;
+
+    internal int SelectedTab
+    {
+        get => Tabs.SelectedIndex;
+        set => Tabs.SelectedIndex = value;
+    }
 
     private void Fill()
     {

@@ -42,6 +42,7 @@ internal partial class SingleMainView : UserControl
     private readonly SingleMainViewFind _find;
     private readonly SingleMainViewFormFill _formFill;
     private readonly SingleMainViewPrint _print;
+    private readonly SingleMainViewKeyboard _keyboard;
     private ToastService.ToastEventArgs? _shownToast;
     private DispatcherTimer? _toastTimer;
     private bool _closing;
@@ -51,6 +52,9 @@ internal partial class SingleMainView : UserControl
     private bool _sideways; // a phone
     private bool _tablet;
     private bool _startsBelowTopBar;
+    private double _sideWidth, _widthBeforeDrag;
+    private bool _twoPages, _coverAlone;
+    private double? _edgeDragStart;
     private bool _pagesBeside; // the Pages panel stays open beside the page, on a tablet or a phone held sideways
     /// <summary>The least width that has room for a panel, the page and the buttons side by side.</summary>
     private const double LeastSideways = 560;
@@ -64,6 +68,8 @@ internal partial class SingleMainView : UserControl
     /// <summary>Panels open beside the page and not over it.</summary>
     internal bool OpensBeside => _sideways || _tablet;
 
+    internal bool IsTablet => _tablet;
+
     public SingleMainView() : this(new FileSettingsStore())
     {
     }
@@ -75,6 +81,7 @@ internal partial class SingleMainView : UserControl
         _find = new SingleMainViewFind(this);
         _formFill = new SingleMainViewFormFill(this);
         _print = new SingleMainViewPrint(this);
+        _keyboard = new SingleMainViewKeyboard(this);
         InitializeComponent();
         Viewer.FocusHolder = FocusHolder;
         // The buttons at the side stay where they are and the keyboard covers the lower ones: in the room above it
@@ -92,7 +99,27 @@ internal partial class SingleMainView : UserControl
         TopBar.SizeChanged += (_, _) => Arrange();
         Viewer.AddHandler(GotFocusEvent, (_, _) => _formFill.UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
         Viewer.AddHandler(LostFocusEvent, (_, _) => _formFill.UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
+        Viewer.AddHandler(PointerPressedEvent, _keyboard.OnPagePressed, RoutingStrategies.Tunnel);
         Viewer.AddHandler(PointerPressedEvent, OnPagePressed, RoutingStrategies.Tunnel);
+        Viewer.AddHandler(PointerWheelChangedEvent, (_, _) => _keyboard.HideMenu(), RoutingStrategies.Tunnel);
+        SelectionMenu.AddHandler(Button.ClickEvent, (_, _) => _keyboard.HideMenu(), RoutingStrategies.Bubble, handledEventsToo: true);
+        // Measured against this view and not the edge, which moves along only at the next layout.
+        SidePaneEdge.AddHandler(PointerPressedEvent, (_, e) =>
+        {
+            _widthBeforeDrag = _sideWidth;
+            _edgeDragStart = e.GetPosition(this).X;
+        }, handledEventsToo: true);
+        SidePaneEdge.AddHandler(PointerMovedEvent, (_, e) =>
+        {
+            if (_edgeDragStart is { } start)
+                SetSideWidth(_widthBeforeDrag + e.GetPosition(this).X - start);
+        }, handledEventsToo: true);
+        SidePaneEdge.DragCompleted += (_, _) =>
+        {
+            _edgeDragStart = null;
+            if (_sideWidth != _widthBeforeDrag)
+                _settings.Update(settings => settings.TabletPaneWidth = _sideWidth);
+        };
         Viewer.AddHandler(KeyDownEvent, _formFill.OnViewerKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
@@ -133,10 +160,10 @@ internal partial class SingleMainView : UserControl
         if (tablet)
             Bars.IsVisible = true;
         Panels.SheetsUnder = tablet ? TabletBar.Height : null;
-        // The narrowest that has room for three thumbnails, and on a larger phone some more.
-        var beside = Math.Clamp(e.NewSize.Width * 0.4, 312, 360);
-        PagesPane.Width = beside;
-        Find.WidthBeside = OpensBeside ? beside : null;
+        if (turned)
+            ApplyTabletSettings();
+        var chosen = tablet ? _settings.Load().TabletPaneWidth : null;
+        SetSideWidth(chosen ?? Math.Min(e.NewSize.Width * 0.4, 360));
         if (turned && OpensBeside && _pagesSheet is { } open)
         {
             _pagesBeside = true;
@@ -153,6 +180,46 @@ internal partial class SingleMainView : UserControl
         if (turned && Placement is { IsPlaced: true })
             Dispatcher.UIThread.Post(_signing.BringPlacedIntoView, DispatcherPriority.Background);
     }
+
+    /// <summary>
+    /// The width of the panel beside the page. From the narrowest that has room for three thumbnails to half
+    /// the screen.
+    /// </summary>
+    private void SetSideWidth(double width)
+    {
+        const double least = 340; // the names of the four tabs
+        _sideWidth = Math.Clamp(width, least, Math.Max(least, Bounds.Width / 2));
+        PagesPane.Width = _sideWidth;
+        Find.WidthBeside = OpensBeside ? _sideWidth : null;
+        Arrange();
+    }
+
+    /// <summary>What a tablet keeps from one document to the next. A narrow window is a phone's and has neither.</summary>
+    private void ApplyTabletSettings()
+    {
+        if (_connected is not { } viewModel)
+            return;
+        var settings = _settings.Load();
+        if (_tablet && viewModel.IsDocumentLoaded)
+            _pagesBeside = settings.TabletPaneOpen;
+        (_twoPages, _coverAlone) = (settings.TwoPageView, settings.CoverPageAlone);
+        ShowPagesThatFit();
+    }
+
+    /// <summary>
+    /// Two pages need room for both: beside a wide panel on a tablet held upright, they would not fit at the least zoom.
+    /// </summary>
+    private bool HasRoomForTwoPages => _tablet && Bounds.Width - Viewer.Margin.Left - Viewer.Margin.Right >= 560;
+
+    /// <summary>
+    /// After the layout that made or took the room: the pages are laid out anew, and their list cannot change
+    /// while a layout is going on.
+    /// </summary>
+    private void ShowPagesThatFit() => Dispatcher.UIThread.Post(() =>
+    {
+        if (_connected is { IsDocumentLoaded: true } viewModel)
+            viewModel.PageLayout.ApplyPageSpreadPreference(_twoPages && HasRoomForTwoPages, _coverAlone);
+    }, DispatcherPriority.Render);
 
     /// <summary>
     /// Shows what goes with the way the phone is held and with what the reader is doing, and gives the page the
@@ -186,7 +253,10 @@ internal partial class SingleMainView : UserControl
             beside = new Thickness(left, loaded ? TabletBar.Height : 0, 0, bottom);
         }
         PagesPane.Margin = Find.Margin = _tablet ? new Thickness(0, beside.Top, 0, beside.Bottom) : default;
+        SidePaneEdge.IsVisible = _tablet && beside.Left > 0;
+        SidePaneEdge.Margin = new Thickness(beside.Left - (SidePaneEdge.Width / 2), beside.Top, 0, beside.Bottom);
         Viewer.Margin = SideBar.IsVisible ? beside + new Thickness(0, 0, SideBar.Width, 0) : beside;
+        ShowPagesThatFit();
         // Over the page and not over what is beside it.
         PageNumber.Margin = new Thickness(16 + Viewer.Margin.Left, 16, 16 + Viewer.Margin.Right, 16);
         Toast.Margin = PageNumber.Margin + new Thickness(0, _tablet ? beside.Top : 0, 0, 0);
@@ -257,7 +327,12 @@ internal partial class SingleMainView : UserControl
                 insets.SafeAreaChanged += insetsChanged;
                 _disconnect.Add(() => insets.SafeAreaChanged -= insetsChanged);
             }
-            _disconnect.Add(() => topLevel.BackRequested -= OnBackRequested);
+            topLevel.AddHandler(KeyDownEvent, _keyboard.OnKeyDown, RoutingStrategies.Bubble);
+            _disconnect.Add(() =>
+            {
+                topLevel.BackRequested -= OnBackRequested;
+                topLevel.RemoveHandler(KeyDownEvent, _keyboard.OnKeyDown);
+            });
         }
     }
 
@@ -303,6 +378,7 @@ internal partial class SingleMainView : UserControl
             {
                 Bars.IsVisible = true; // a new document starts with its bars on show
                 _pagesBeside = false;
+                ApplyTabletSettings();
                 ArrangeForBars();
                 if (viewModel.IsDocumentLoaded && _shownToast?.Severity == ToastService.ToastSeverity.Error)
                     CloseToast(); // it was about a document that did not open
@@ -337,6 +413,7 @@ internal partial class SingleMainView : UserControl
         _find.Connect(viewModel);
         _signing.ConnectPlacement(viewModel);
         ConnectMargins(viewModel);
+        ApplyTabletSettings();
         _find.ShowFind(viewModel.IsSearchVisible);
         ArrangeForBars();
     }
@@ -487,9 +564,7 @@ internal partial class SingleMainView : UserControl
             return;
         }
 
-        SelectionMenu.IsVisible = true;
-        SelectionMenu.Measure(Size.Infinity);
-        var size = SelectionMenu.DesiredSize;
+        var size = ShowSelectionMenu();
         var y = selection.Bottom + handle + gap;
         if (y + size.Height > bottom)
             y = selection.Top - gap - size.Height;
@@ -499,6 +574,20 @@ internal partial class SingleMainView : UserControl
         Canvas.SetLeft(SelectionMenu, Math.Clamp(
             selection.Center.X - (size.Width / 2),
             Viewer.Bounds.X + gap, Math.Max(Viewer.Bounds.X + gap, Viewer.Bounds.Right - size.Width - gap)));
+    }
+
+    private Size ShowSelectionMenu()
+    {
+        SelectionMenu.IsVisible = true;
+        SelectionMenu.Measure(Size.Infinity);
+        return SelectionMenu.DesiredSize;
+    }
+
+    internal void ShowSelectionMenuAt(Point at)
+    {
+        var size = ShowSelectionMenu();
+        Canvas.SetLeft(SelectionMenu, Math.Clamp(at.X, 0, Math.Max(0, Overlay.Bounds.Width - size.Width)));
+        Canvas.SetTop(SelectionMenu, Math.Clamp(at.Y, 0, Math.Max(0, Overlay.Bounds.Height - size.Height)));
     }
 
     private async void OnCopySelectionClicked(object? sender, RoutedEventArgs e)
@@ -520,35 +609,9 @@ internal partial class SingleMainView : UserControl
     /// </summary>
     private void OnBackRequested(object? sender, RoutedEventArgs e)
     {
-        if (Panels.CloseTop())
+        if (CloseOnTop())
         {
             e.Handled = true;
-        }
-        else if (Placement != null)
-        {
-            e.Handled = true;
-            _connected?.Placing.Cancel();
-        }
-        else if (SelectionMenu.IsVisible)
-        {
-            e.Handled = true;
-            Viewer.ClearTextSelection();
-        }
-        else if (FormBar.IsVisible)
-        {
-            e.Handled = true;
-            FinishFillingIn();
-        }
-        else if (Find.IsVisible)
-        {
-            e.Handled = true;
-            _connected?.CloseSearchCommand?.Execute().Subscribe();
-        }
-        else if (PagesPane.IsVisible)
-        {
-            e.Handled = true;
-            _pagesBeside = false;
-            Arrange();
         }
         else if (_closing || _connected?.IsDocumentLoaded == true)
         {
@@ -556,6 +619,34 @@ internal partial class SingleMainView : UserControl
             _ = CloseDocumentAsync();
         }
     }
+
+    /// <summary>Closes what is over the page or was opened last. False when only the document is left.</summary>
+    internal bool CloseOnTop()
+    {
+        if (Panels.CloseTop())
+            return true;
+        if (Placement != null)
+            _connected?.Placing.Cancel();
+        else if (SelectionMenu.IsVisible)
+        {
+            _keyboard.HideMenu();
+            Viewer.ClearTextSelection();
+        }
+        else if (FormBar.IsVisible)
+            FinishFillingIn();
+        else if (Find.IsVisible)
+            _connected?.CloseSearchCommand?.Execute().Subscribe();
+        else if (PagesPane.IsVisible && !_tablet) // there it is a part of the screen that stays
+        {
+            _pagesBeside = false;
+            Arrange();
+        }
+        else
+            return false;
+        return true;
+    }
+
+    internal void CloseDocument() => _ = CloseDocumentAsync();
 
     private void OnCloseDocumentClicked(object? sender, RoutedEventArgs e)
     {
@@ -596,13 +687,26 @@ internal partial class SingleMainView : UserControl
         _ = sheet.ShowAsync<object?>();
     }
 
-    private void OnPagesClicked(object? sender, RoutedEventArgs e)
+    private void OnPagesClicked(object? sender, RoutedEventArgs e) => TogglePages(tab: null);
+
+    /// <param name="tab">The tab to show, or null for the last one. The one on show closes the panel.</param>
+    internal void TogglePages(int? tab)
     {
         if (_connected is not { } viewModel)
             return;
         if (OpensBeside)
         {
+            if (PagesPane is { IsVisible: true, Child: PagesSheet shown } && tab is { } other && shown.SelectedTab != other)
+            {
+                shown.SelectedTab = other;
+                return;
+            }
             _pagesBeside = !PagesPane.IsVisible;
+            _pagesTab = tab ?? _pagesTab;
+            if (_pagesBeside && PagesPane.Child is PagesSheet behindFind)
+                behindFind.SelectedTab = tab ?? behindFind.SelectedTab;
+            if (_tablet)
+                _settings.Update(settings => settings.TabletPaneOpen = _pagesBeside);
             if (Find.IsVisible)
                 viewModel.CloseSearchCommand?.Execute().Subscribe();
             Arrange();
@@ -610,7 +714,7 @@ internal partial class SingleMainView : UserControl
         }
 
         Action close = () => { };
-        var pages = new PagesSheet(viewModel, _pagesTab, jump =>
+        var pages = new PagesSheet(viewModel, tab ?? _pagesTab, jump =>
         {
             close();
             jump();
@@ -645,7 +749,9 @@ internal partial class SingleMainView : UserControl
         {
             settings.CropMargins = viewModel.Navigation.CropsMargins;
             settings.DarkPages = viewModel.IsDarkPages;
-        })));
+            if (HasRoomForTwoPages)
+                settings.TwoPageView = _twoPages = viewModel.IsTwoPageView;
+        }), HasRoomForTwoPages));
         close = () => sheet.Close();
         _ = sheet.ShowAsync<object?>();
     }
@@ -658,13 +764,13 @@ internal partial class SingleMainView : UserControl
                 _ = viewModel.ShareAsync();
                 break;
             case MoreChoice.GoToPage:
-                _ = GoToPageAsync(viewModel);
+                GoToPage();
                 break;
             case MoreChoice.Settings:
-                _ = Panels.CreateSheet("Settings", new SettingsSheet(viewModel)).ShowAsync<object?>();
+                ShowSettings();
                 break;
             case MoreChoice.Help:
-                _ = Panels.CreateSheet("Help", new HelpSheet(OpenHelpPage), tall: true).ShowAsync<object?>();
+                ShowHelp();
                 break;
             default:
                 ICommand command = choice switch
@@ -680,6 +786,21 @@ internal partial class SingleMainView : UserControl
                 command.Execute(null);
                 break;
         }
+    }
+
+    internal void ShowSettings()
+    {
+        if (_connected is { } viewModel)
+            _ = Panels.CreateSheet("Settings", new SettingsSheet(viewModel)).ShowAsync<object?>();
+    }
+
+    internal void ShowHelp() =>
+        _ = Panels.CreateSheet("Help", new HelpSheet(OpenHelpPage), tall: true).ShowAsync<object?>();
+
+    internal void GoToPage()
+    {
+        if (_connected is { } viewModel)
+            _ = GoToPageAsync(viewModel);
     }
 
     private void OpenHelpPage(string title, Control page) =>

@@ -21,6 +21,7 @@ semantic versioning.
 - **A PDF that another app shares can be sent to Excise on Android.** Before, only apps that offer to open a PDF could.
 - **Help > About on Android lists the libraries that the Android app is made with,** with their licenses. It showed the desktop's list. The app also has an icon in Android's own shape.
 - **On a phone, a document opens with its first lines in view.** They were under the bar at the top until a tap hid it. An error about a file that could not be read also goes when another document opens.
+- **Excise uses the larger screen of an Android tablet** (#2879). Pages, bookmarks and search stay beside the page while you read, and the edge between them can be dragged. Two pages can be shown side by side. With a keyboard, the shortcuts of the desktop app work, such as Ctrl+F and Ctrl+S; with a mouse, a right click opens the menu for the selected text. Attaching either one no longer interrupts reading.
 
 ### Fixed
 

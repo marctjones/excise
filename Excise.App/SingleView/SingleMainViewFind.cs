@@ -35,7 +35,7 @@ internal sealed class SingleMainViewFind
             _view.FinishFillingIn();
         _view.Find.IsVisible = show;
         if (show)
-            _view.PagesBeside = false;
+            _view.PagesBeside &= _view.IsTablet; // there it comes back when Find closes
         else
         {
             _view.Viewer.Focus();

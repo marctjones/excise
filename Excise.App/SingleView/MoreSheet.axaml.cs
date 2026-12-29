@@ -21,7 +21,7 @@ internal enum MoreChoice
     Help,
 }
 
-/// <summary>The More panel (#2695). Made for one showing. Its two switches leave it open.</summary>
+/// <summary>The More panel (#2695). Made for one showing. Its switches leave it open.</summary>
 internal partial class MoreSheet : UserControl
 {
     private readonly MainWindowViewModel _viewModel;
@@ -31,13 +31,15 @@ internal partial class MoreSheet : UserControl
     /// <param name="viewModel">The open document's.</param>
     /// <param name="choose">Is given the row that was tapped, to close the panel first.</param>
     /// <param name="switched">One of the switches was changed.</param>
-    public MoreSheet(MainWindowViewModel viewModel, Action<MoreChoice> choose, Action switched)
+    /// <param name="twoPagesFit">The screen is wide enough for two pages side by side.</param>
+    public MoreSheet(MainWindowViewModel viewModel, Action<MoreChoice> choose, Action switched, bool twoPagesFit = false)
     {
         _viewModel = viewModel;
         _choose = choose;
         _switched = switched;
         DataContext = viewModel;
         InitializeComponent();
+        TwoPages.IsVisible = twoPagesFit;
         BookmarkText.Text = viewModel.BookmarksPane.IsCurrentPageBookmarked ? "Remove Bookmark" : "Bookmark This Page";
         AutomationProperties.SetName(Bookmark, BookmarkText.Text);
         NameSwitches();
@@ -47,6 +49,7 @@ internal partial class MoreSheet : UserControl
     {
         static string State(bool on) => on ? "on" : "off";
         AutomationProperties.SetName(CropMargins, $"Crop Margins, {State(_viewModel.Navigation.CropsMargins)}");
+        AutomationProperties.SetName(TwoPages, $"Two Pages, {State(_viewModel.IsTwoPageView)}");
         AutomationProperties.SetName(DarkPages, $"Dark Pages, {State(_viewModel.IsDarkPages)}");
     }
 
@@ -60,6 +63,14 @@ internal partial class MoreSheet : UserControl
     {
         _viewModel.Navigation.CropsMargins = !_viewModel.Navigation.CropsMargins;
         _viewModel.Navigation.ZoomFitWidth(); // which it is about, so it shows
+        NameSwitches();
+        _switched();
+    }
+
+    private void OnTwoPagesClicked(object? sender, RoutedEventArgs e)
+    {
+        _viewModel.ToggleTwoPageViewCommand.Execute().Subscribe();
+        _viewModel.Navigation.ZoomFitWidth(); // or only a part of the two would show
         NameSwitches();
         _switched();
     }

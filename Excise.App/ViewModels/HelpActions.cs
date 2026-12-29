@@ -104,7 +104,7 @@ internal sealed class HelpActions
         _dialogs.ShowUserGuide(Guide(OperatingSystem.IsMacOS()));
     }
 
-    internal static Models.UserGuide Guide(bool mac) => Models.UserGuide.Load(id =>
+    internal static Models.UserGuide Guide(bool mac, string resource = Models.UserGuide.ResourceName) => Models.UserGuide.Load(id =>
         Services.Input.CommandShortcutPolicy.GetDisplayText(Excise.Core.Automation.PdfCommandRegistry.Get(id), mac)
-        ?? throw new InvalidOperationException($"The guide names a shortcut {id} does not have."));
+        ?? throw new InvalidOperationException($"The guide names a shortcut {id} does not have."), resource);
 }
