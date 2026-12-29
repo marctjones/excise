@@ -218,14 +218,14 @@ public class PdfImagePreservationTests
 
         image.EncodedData.Should().Equal(data, "the writer must not re-decode/re-encode a Flate stream on save");
         image.GetDirectInt("BitsPerComponent").Should().Be(4);
-        image.GetArray("Decode").Select(v => ((PdfInteger)v).Value).Should().Equal(0, 15);
+        image.GetDirectArray("Decode").Select(v => ((PdfInteger)v).Value).Should().Equal(0, 15);
         image.GetDirectBool("Interpolate", false).Should().BeTrue();
         image.GetDirectName("Filter").Should().Be("FlateDecode");
-        var reopenedParms = image.GetDictionary("DecodeParms");
+        var reopenedParms = image.GetDirectDictionary("DecodeParms");
         reopenedParms.GetDirectInt("Predictor").Should().Be(15);
         reopenedParms.GetDirectInt("Colors").Should().Be(1);
         reopenedParms.GetDirectInt("Columns").Should().Be(4);
-        var cs = image.GetArray("ColorSpace");
+        var cs = image.GetDirectArray("ColorSpace");
         cs[0].Should().BeOfType<PdfName>().Which.Value.Should().Be("Indexed");
         cs[1].Should().BeOfType<PdfName>().Which.Value.Should().Be("DeviceRGB");
 
@@ -275,9 +275,9 @@ public class PdfImagePreservationTests
 
         image.EncodedData.Should().Equal(data);
         image.GetDirectName("ColorSpace").Should().Be("DeviceGray");
-        var filters = image.GetArray("Filter");
+        var filters = image.GetDirectArray("Filter");
         filters.Select(f => ((PdfName)f).Value).Should().Equal("ASCII85Decode", "LZWDecode");
-        var parmsArray = image.GetArray("DecodeParms");
+        var parmsArray = image.GetDirectArray("DecodeParms");
         parmsArray[0].Should().BeOfType<PdfNull>();
         var reopenedLzwParms = (PdfDictionary)parmsArray[1];
         reopenedLzwParms.GetDirectInt("EarlyChange").Should().Be(0);
@@ -327,7 +327,7 @@ public class PdfImagePreservationTests
 
         image.EncodedData.Should().Equal(data);
         image.GetDirectName("Filter").Should().Be("CCITTFaxDecode");
-        var reopenedParms = image.GetDictionary("DecodeParms");
+        var reopenedParms = image.GetDirectDictionary("DecodeParms");
         reopenedParms.GetDirectInt("K").Should().Be(-1);
         reopenedParms.GetDirectInt("Columns").Should().Be(1728);
         reopenedParms.GetDirectBool("BlackIs1", false).Should().BeTrue();
@@ -374,8 +374,8 @@ public class PdfImagePreservationTests
         image.EncodedData.Should().Equal(data);
         image.GetDirectName("ColorSpace").Should().Be("DeviceCMYK");
         image.GetDirectName("Filter").Should().Be("DCTDecode");
-        image.GetDictionary("DecodeParms").GetDirectInt("ColorTransform").Should().Be(0);
-        image.GetArray("Mask").Select(v => ((PdfInteger)v).Value).Should().Equal(0, 10, 0, 10, 0, 10, 0, 10);
+        image.GetDirectDictionary("DecodeParms").GetDirectInt("ColorTransform").Should().Be(0);
+        image.GetDirectArray("Mask").Select(v => ((PdfInteger)v).Value).Should().Equal(0, 10, 0, 10, 0, 10, 0, 10);
 
         var qpdf = FindQpdf();
         Excise.TestSupport.OracleTools.Require(qpdf is not null, "qpdf not on PATH");
@@ -417,7 +417,7 @@ public class PdfImagePreservationTests
         var cryptData = new byte[] { 0x42 };
         var cryptRef = AddImageObject(doc, cryptDict, cryptData);
         var page1 = doc.GetPage(1);
-        var xobjects = page1.Resources!.GetDictionary("XObject");
+        var xobjects = page1.Resources!.GetDirectDictionary("XObject");
         xobjects["Im1"] = cryptRef;
 
         var reopened = SaveAndReopen(doc, out var savedBytes);
@@ -429,14 +429,14 @@ public class PdfImagePreservationTests
         // so on reopen the value is the resolved stream itself rather than a
         // PdfReference -- the preserve claim is that the globals DATA is still
         // correctly reachable, not that the reference literal survives.
-        var globalsValue = jbig2.GetDictionary("DecodeParms").GetOptional("JBIG2Globals");
+        var globalsValue = jbig2.GetDirectDictionary("DecodeParms").GetOptional("JBIG2Globals");
         var globals = (globalsValue is PdfReference r ? reopened.Resolve(r) : globalsValue)
             .Should().BeOfType<PdfStream>().Subject;
         globals.EncodedData.Should().Equal(globalsData);
 
         var crypt = reopened.GetPage(1).GetXObject("Im1").Should().BeOfType<PdfStream>().Subject;
         crypt.EncodedData.Should().Equal(cryptData);
-        crypt.GetArray("Filter").Select(f => ((PdfName)f).Value).Should().Equal("Crypt", "FlateDecode");
+        crypt.GetDirectArray("Filter").Select(f => ((PdfName)f).Value).Should().Equal("Crypt", "FlateDecode");
 
         var qpdf = FindQpdf();
         Excise.TestSupport.OracleTools.Require(qpdf is not null, "qpdf not on PATH");
@@ -474,7 +474,7 @@ public class PdfImagePreservationTests
 
         image.EncodedData.Should().Equal(data);
         image.GetDirectName("Filter").Should().Be("JPXDecode");
-        var cs = image.GetArray("ColorSpace");
+        var cs = image.GetDirectArray("ColorSpace");
         cs[0].Should().BeOfType<PdfName>().Which.Value.Should().Be("ICCBased");
         var icc = reopened.Resolve(cs[1]).Should().BeOfType<PdfStream>().Subject;
         icc.EncodedData.Should().Equal(iccData);
@@ -532,14 +532,14 @@ public class PdfImagePreservationTests
         var reopenedPage = reopened.GetPage(1);
 
         var lab = reopenedPage.GetXObject("Lab").Should().BeOfType<PdfStream>().Subject;
-        lab.GetArray("ColorSpace")[0].Should().BeOfType<PdfName>().Which.Value.Should().Be("Lab");
+        lab.GetDirectArray("ColorSpace")[0].Should().BeOfType<PdfName>().Which.Value.Should().Be("Lab");
 
         var sep = reopenedPage.GetXObject("Sep").Should().BeOfType<PdfStream>().Subject;
-        var sepCs = sep.GetArray("ColorSpace");
+        var sepCs = sep.GetDirectArray("ColorSpace");
         sepCs.Select(v => v is PdfName n ? n.Value : null).Should().Equal("Separation", "Spot1", "DeviceCMYK");
 
         var devN = reopenedPage.GetXObject("DevN").Should().BeOfType<PdfStream>().Subject;
-        var devNCs = devN.GetArray("ColorSpace");
+        var devNCs = devN.GetDirectArray("ColorSpace");
         ((PdfName)devNCs[0]).Value.Should().Be("DeviceN");
         ((PdfArray)devNCs[1]).Select(v => ((PdfName)v).Value).Should().Equal("Cyan", "Magenta");
 
@@ -610,7 +610,7 @@ public class PdfImagePreservationTests
 
         var tiff = reopenedPage.GetXObject("Tiff").Should().BeOfType<PdfStream>().Subject;
         tiff.EncodedData.Should().Equal(tiffData);
-        tiff.GetDictionary("DecodeParms").GetDirectInt("Predictor").Should().Be(2);
+        tiff.GetDirectDictionary("DecodeParms").GetDirectInt("Predictor").Should().Be(2);
 
         var qpdf = FindQpdf();
         Excise.TestSupport.OracleTools.Require(qpdf is not null, "qpdf not on PATH");

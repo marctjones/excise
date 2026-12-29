@@ -253,11 +253,11 @@ public sealed class RemovedPageUndoTests
                 PdfOutlineParser.Parse(doc).Single().PageNumber.Should().Be(2, $"{label}: the bookmark goes to page 2");
                 break;
             case Back.NamedDestination:
-                var names = Dict(doc, Dict(doc, catalog["Names"])["Dests"]).GetArray("Names");
+                var names = Dict(doc, Dict(doc, catalog["Names"])["Dests"]).GetDirectArray("Names");
                 FirstRef(doc, names[1]).Should().Be(pageTwo, $"{label}: the named destination names page 2");
                 break;
             case Back.LinkOnKeptPage:
-                var link = Dict(doc, doc.Pages[0].Dictionary.GetArray("Annots")[0]);
+                var link = Dict(doc, doc.Pages[0].Dictionary.GetDirectArray("Annots")[0]);
                 FirstRef(doc, link["Dest"]).Should().Be(pageTwo, $"{label}: the link goes to page 2");
                 break;
             case Back.OpenAction:

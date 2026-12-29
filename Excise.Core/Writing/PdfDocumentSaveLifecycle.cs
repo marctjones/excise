@@ -96,7 +96,7 @@ internal sealed class PdfDocumentSaveSession
         Version = version;
         CatalogReference = trailer.Get<PdfReference>("Root");
         InfoReference = trailer.GetReferenceOrNull("Info");
-        ExistingIdArray = trailer.TryGetArray("ID", out var idArray)
+        ExistingIdArray = trailer.TryGetDirectArray("ID", out var idArray)
             ? idArray
             : null;
     }

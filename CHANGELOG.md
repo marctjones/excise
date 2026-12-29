@@ -42,6 +42,7 @@ semantic versioning.
   - `PdfDocumentSplitter` throws for a boundary that is not a page of the document.
   - The readers of `PdfDictionary` and `PdfArray` that take only a value written in place now say so in their name (#3018): `GetDirectNumber`, `GetDirectInt`, `GetDirectString`, `GetDirectName`, and in `PdfDictionary` also `GetDirectStringOrNull`, `TryGetDirectString`, `GetDirectNameOrNull` and `GetDirectBool`. Before, they had the same names without `Direct`. A PDF may store any value as an object of its own, and to these readers it looks missing.
   - `ResolveNumber`, `ResolveInt`, `ResolveString`, `ResolveName` and `ResolveBool` are new and find such values too (#3018). Use them for a dictionary from a file: `dictionary.ResolveInt(document, "Rotate", 0)`. For an array from a file, use `document.Resolve(array[index])`.
+  - `PdfDictionary.GetArray`, `TryGetArray` and `GetDictionary` are now `GetDirectArray`, `TryGetDirectArray` and `GetDirectDictionary` (#3018), for the same reason. `ResolveArray` and `ResolveDictionary` find values stored separately.
 
 ### Fixed
 

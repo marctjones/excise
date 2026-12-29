@@ -214,9 +214,9 @@ public class PdfDictionary : PdfObject, IDictionary<PdfName, PdfObject>
             : defaultValue;
 
     /// <summary>
-    /// Get an array value.
+    /// The array written in place at <paramref name="key"/>. Does not follow a reference: see <c>ResolveArray</c>.
     /// </summary>
-    public PdfArray GetArray(string key) =>
+    public PdfArray GetDirectArray(string key) =>
         _items.TryGetValue(key, out var value) && value is PdfArray a
             ? a
             : throw new KeyNotFoundException($"Key /{key} not found or not an array");
@@ -236,9 +236,9 @@ public class PdfDictionary : PdfObject, IDictionary<PdfName, PdfObject>
         _items.TryGetValue(key, out var value) && value is PdfArray a ? a : null;
 
     /// <summary>
-    /// Try to get an array value.
+    /// Try to get the array written in place at <paramref name="key"/>. False for a reference: see <c>ResolveArray</c>.
     /// </summary>
-    public bool TryGetArray(string key, out PdfArray value)
+    public bool TryGetDirectArray(string key, out PdfArray value)
     {
         if (_items.TryGetValue(key, out var obj) && obj is PdfArray a)
         {
@@ -251,9 +251,9 @@ public class PdfDictionary : PdfObject, IDictionary<PdfName, PdfObject>
     }
 
     /// <summary>
-    /// Get a dictionary value.
+    /// The dictionary written in place at <paramref name="key"/>. Does not follow a reference: see <c>ResolveDictionary</c>.
     /// </summary>
-    public PdfDictionary GetDictionary(string key) =>
+    public PdfDictionary GetDirectDictionary(string key) =>
         _items.TryGetValue(key, out var value) && value is PdfDictionary d
             ? d
             : throw new KeyNotFoundException($"Key /{key} not found or not a dictionary");

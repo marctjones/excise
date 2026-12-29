@@ -136,27 +136,27 @@ public sealed class XpsDocumentTests
             .Page("<Path Name=\"rent\" Data=\"M 40,100 H 140 V 120 H 40 z\" Fill=\"#000000\"/>");
         using var document = file.ToPdf(linkTargets: "<PageContent.LinkTargets><LinkTarget Name=\"listed\"/></PageContent.LinkTargets>");
 
-        var links = document.GetPage(1).Dictionary.GetArray("Annots").Select(a => (PdfDictionary)document.Resolve(a)).ToList();
+        var links = document.GetPage(1).Dictionary.GetDirectArray("Annots").Select(a => (PdfDictionary)document.Resolve(a)).ToList();
         links.Should().HaveCount(3);
-        links[0].GetDictionary("A").GetDirectString("URI").Should().Be("https://example.com/a?b=c");
-        links[0].GetArray("Rect").ToDoubleArray().Should().Equal(30, 180, 105, 195);
-        links[1].GetArray("Rect").ToDoubleArray().Should().Equal(60, 105, 210, 120);
+        links[0].GetDirectDictionary("A").GetDirectString("URI").Should().Be("https://example.com/a?b=c");
+        links[0].GetDirectArray("Rect").ToDoubleArray().Should().Equal(30, 180, 105, 195);
+        links[1].GetDirectArray("Rect").ToDoubleArray().Should().Equal(60, 105, 210, 120);
         // "rent" is 100 units down a page of 300: 150 points up.
-        ShouldGoTo(links[1].GetArray("Dest"), 2, 150);
-        ShouldGoTo(links[2].GetArray("Dest"), 2, null);
+        ShouldGoTo(links[1].GetDirectArray("Dest"), 2, 150);
+        ShouldGoTo(links[2].GetDirectArray("Dest"), 2, null);
 
         var root = (PdfDictionary)document.Resolve(document.Catalog.GetReference("Outlines"));
         root.GetDirectInt("Count").Should().Be(4);
         var terms = (PdfDictionary)document.Resolve(root.GetReference("First"));
         terms.GetDirectString("Title").Should().Be("Terms");
         terms.GetDirectInt("Count").Should().Be(2);
-        ShouldGoTo(terms.GetArray("Dest"), 1, 225);
+        ShouldGoTo(terms.GetDirectArray("Dest"), 1, 225);
         var rent = (PdfDictionary)document.Resolve(terms.GetReference("First"));
         rent.GetDirectString("Title").Should().Be("Rent");
-        ShouldGoTo(((PdfDictionary)document.Resolve(rent.GetReference("Next"))).GetArray("Dest"), 2, null);
+        ShouldGoTo(((PdfDictionary)document.Resolve(rent.GetReference("Next"))).GetDirectArray("Dest"), 2, null);
         var nowhere = (PdfDictionary)document.Resolve(root.GetReference("Last"));
         nowhere.GetDirectString("Title").Should().Be("Nowhere");
-        ShouldGoTo(nowhere.GetArray("Dest"), 1, null);
+        ShouldGoTo(nowhere.GetDirectArray("Dest"), 1, null);
 
         void ShouldGoTo(PdfArray destination, int page, double? top)
         {
@@ -173,7 +173,7 @@ public sealed class XpsDocumentTests
         using var file = new XpsFile().Page("<Canvas FixedPage.NavigateUri=\"https://example.com/canvas\">"
             + "<Path Data=\"M 0,0 H 200 V 50 H 0 z\" Fill=\"#0000FF\"/><Path Data=\"M 0,0 H 20 V 20 H 0 z\" Fill=\"#FF0000\" FixedPage.NavigateUri=\"https://example.com/inner\"/></Canvas>");
         using var document = file.ToPdf();
-        document.GetPage(1).Dictionary.GetArray("Annots").Select(a => ((PdfDictionary)document.Resolve(a)).GetDictionary("A").GetDirectString("URI"))
+        document.GetPage(1).Dictionary.GetDirectArray("Annots").Select(a => ((PdfDictionary)document.Resolve(a)).GetDirectDictionary("A").GetDirectString("URI"))
             .Should().Equal("https://example.com/canvas", "https://example.com/inner");
     }
 

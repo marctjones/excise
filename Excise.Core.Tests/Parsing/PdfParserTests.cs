@@ -169,7 +169,7 @@ public class PdfParserTests
 
         obj.Should().BeOfType<PdfDictionary>();
         var dict = (PdfDictionary)obj;
-        var inner = dict.GetDictionary("Outer");
+        var inner = dict.GetDirectDictionary("Outer");
         inner.GetDirectName("Inner").Should().Be("Value");
     }
 

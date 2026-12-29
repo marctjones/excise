@@ -51,7 +51,7 @@ public class PdfDocumentWriterEncryptionTests
         var bytes = SaveEncrypted(doc, new PdfEncryptionOptions());
         using var reopened = PdfDocument.Open(bytes, new PdfOpenOptions { AllowEncrypted = true });
 
-        reopened.Trailer.TryGetArray("ID", out var idArray).Should().BeTrue();
+        reopened.Trailer.TryGetDirectArray("ID", out var idArray).Should().BeTrue();
         idArray.Count.Should().Be(2);
     }
 

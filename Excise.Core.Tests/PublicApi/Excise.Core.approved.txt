@@ -1496,10 +1496,10 @@ namespace Excise.Core.Primitives
         public bool ContainsKey(string key) { }
         public T Get<T>(string key)
             where T : Excise.Core.Primitives.PdfObject { }
-        public Excise.Core.Primitives.PdfArray GetArray(string key) { }
-        public Excise.Core.Primitives.PdfDictionary GetDictionary(string key) { }
+        public Excise.Core.Primitives.PdfArray GetDirectArray(string key) { }
         public Excise.Core.Primitives.PdfArray? GetDirectArrayOrNull(string key) { }
         public bool GetDirectBool(string key, bool defaultValue = false) { }
+        public Excise.Core.Primitives.PdfDictionary GetDirectDictionary(string key) { }
         public Excise.Core.Primitives.PdfDictionary? GetDirectDictionaryOrNull(string key) { }
         public int GetDirectInt(string key) { }
         public int GetDirectInt(string key, int defaultValue) { }
@@ -1524,7 +1524,7 @@ namespace Excise.Core.Primitives
         public override string ToString() { }
         public T? TryGet<T>(string key)
             where T : Excise.Core.Primitives.PdfObject { }
-        public bool TryGetArray(string key, out Excise.Core.Primitives.PdfArray value) { }
+        public bool TryGetDirectArray(string key, out Excise.Core.Primitives.PdfArray value) { }
         public bool TryGetDirectString(string key, out string value) { }
         public bool TryGetValue(Excise.Core.Primitives.PdfName key, out Excise.Core.Primitives.PdfObject value) { }
         public bool TryGetValue(string key, out Excise.Core.Primitives.PdfObject value) { }

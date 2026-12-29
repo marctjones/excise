@@ -459,7 +459,7 @@ public class PdfDictionaryTests
         var array = new PdfArray(new PdfInteger(1), new PdfInteger(2));
         dict["Values"] = array;
 
-        var result = dict.GetArray("Values");
+        var result = dict.GetDirectArray("Values");
 
         result.Should().BeSameAs(array);
     }
@@ -469,7 +469,7 @@ public class PdfDictionaryTests
     {
         var dict = new PdfDictionary();
 
-        var action = () => dict.GetArray("Missing");
+        var action = () => dict.GetDirectArray("Missing");
 
         action.Should().Throw<KeyNotFoundException>();
     }
@@ -503,7 +503,7 @@ public class PdfDictionaryTests
         var array = new PdfArray(new PdfInteger(1), new PdfInteger(2));
         dict["Values"] = array;
 
-        var result = dict.TryGetArray("Values", out var value);
+        var result = dict.TryGetDirectArray("Values", out var value);
 
         result.Should().BeTrue();
         value.Should().BeSameAs(array);
@@ -514,7 +514,7 @@ public class PdfDictionaryTests
     {
         var dict = new PdfDictionary();
 
-        var result = dict.TryGetArray("Missing", out var value);
+        var result = dict.TryGetDirectArray("Missing", out var value);
 
         result.Should().BeFalse();
         value.Should().BeNull();
@@ -526,7 +526,7 @@ public class PdfDictionaryTests
         var dict = new PdfDictionary();
         dict["Values"] = new PdfString("NotAnArray");
 
-        var result = dict.TryGetArray("Values", out var value);
+        var result = dict.TryGetDirectArray("Values", out var value);
 
         result.Should().BeFalse();
         value.Should().BeNull();
@@ -539,7 +539,7 @@ public class PdfDictionaryTests
         var innerDict = new PdfDictionary();
         dict["Info"] = innerDict;
 
-        var result = dict.GetDictionary("Info");
+        var result = dict.GetDirectDictionary("Info");
 
         result.Should().BeSameAs(innerDict);
     }
@@ -549,7 +549,7 @@ public class PdfDictionaryTests
     {
         var dict = new PdfDictionary();
 
-        var action = () => dict.GetDictionary("Missing");
+        var action = () => dict.GetDirectDictionary("Missing");
 
         action.Should().Throw<KeyNotFoundException>();
     }

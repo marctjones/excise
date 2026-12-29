@@ -299,7 +299,7 @@ public class PageCollectionNestedTreeTests
             page.Rotation.Should().Be(90,
                 $"{marker}: /Rotate is inherited from the intermediate Pages node, not declared locally");
             page.Resources.Should().NotBeNull($"{marker}: /Resources is inherited from the intermediate Pages node");
-            page.Resources!.GetArray("ProcSet").Select(v => v.ToString()).Should().Contain("/PDF");
+            page.Resources!.GetDirectArray("ProcSet").Select(v => v.ToString()).Should().Contain("/PDF");
         }
 
         // The third leaf sits under a DIFFERENT intermediate node with no
