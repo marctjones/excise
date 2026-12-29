@@ -55,8 +55,12 @@ internal static partial class CopiedFormatting
     {
         if (!owners.Any(l => l?.MarkedContentId != null)) return null;
         var byMcid = new TaggedCells(page).Read();
-        return byMcid.Count == 0 ? null
-            : PlaceOf(text, owners, letter => letter.MarkedContentId is { } mcid ? byMcid.GetValueOrDefault(mcid) : null);
+        if (byMcid.Count == 0) return null;
+        var cells = PlaceOf(text, owners, letter => letter.MarkedContentId is { } mcid ? byMcid.GetValueOrDefault(mcid) : null);
+        // An untagged letter belongs to the word that goes on after it (#2928).
+        for (var i = text.Length - 2; i >= 0; i--)
+            if (cells[i] == null && owners[i] is { MarkedContentId: null } && !char.IsWhiteSpace(text[i])) cells[i] = cells[i + 1];
+        return cells;
     }
 
     /// <summary>For a page without tagged tables: those that <see cref="RuledTables"/> and <see cref="LeaderTables"/> find.</summary>

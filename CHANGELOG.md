@@ -53,6 +53,7 @@ semantic versioning.
   - The numbers of a long list no longer touch the text, a tab no longer joins two words, and an automatic field name no longer collides with one of yours.
   - A fillable table uses the default font for its row labels, so they can hold any script the font has, and passes PDF/UA with cells left empty or without a tooltip.
   - A tagged PDF/A file says that it is PDF/UA too. PDF/A-1b files with an author, subject or keywords conform. Content added after a first save is in the structure of the next one.
+- **A first letter that a PDF draws on its own is copied with its word** (#2928). In a tagged table turned on its side, "Expand" was pasted as "xpand", with the E on a line below the table. Rows of unreadable signs that stand for dots between the cells are left out too.
 - **Deleting a page from some damaged tagged PDFs no longer hangs when the file is saved** (#2881). A part of the document structure that names itself as its own child made the save go round forever.
 - **Opening a long PDF no longer freezes the window while Excise looks for attached files** (#2886). It looked at every page first: about 3 seconds in a test file with 5,000 pages and 50,000 links.
 - **Ctrl+Enter stores what you typed in a form field with several lines.** It added a line instead.

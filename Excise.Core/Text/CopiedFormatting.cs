@@ -70,6 +70,7 @@ internal static partial class CopiedFormatting
 
     private static (string Html, string Rtf, string Text) BuildFormatted(IReadOnlyList<CopiedPart> parts, bool readLayout)
     {
+        parts = parts.Select(WithStrayLettersInPlace).ToList();
         var hyphens = new Hyphens(parts);
         if (!readLayout)
         {
