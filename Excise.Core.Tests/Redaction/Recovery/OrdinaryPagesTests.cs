@@ -39,6 +39,7 @@ public sealed class OrdinaryPagesTests
     [Theory]
     [InlineData("0 g " + Text + WhiteBox)]
     [InlineData("0 g " + Text + "0.96 0.97 0.95 rg 98 696 110 14 re f ")]                                   // nearly white
+    [InlineData("0 g " + Text + WhiteBox + "0 g BT /F1 12 Tf 110 700 Td (\\(b\\)\\(6\\)) Tj ET ")]            // with a label
     public void TextUnderAWhiteBox_IsAFinding_WithItsMark(string content)
     {
         var report = Scan(content);

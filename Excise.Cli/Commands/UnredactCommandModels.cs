@@ -158,7 +158,9 @@ internal sealed record UnredactMarkSummary(
     int Findings,
     int CertainFindings,
     UnredactMarkFit? Fit = null,
-    UnredactMarkGuesses? Guesses = null);
+    UnredactMarkGuesses? Guesses = null,
+    /// <summary>What is printed on the mark to say why it is there, such as "(b)(6)" (#3011).</summary>
+    string? Label = null);
 
 /// <summary>Words that could have stood under a mark. None of them was read from the file.</summary>
 /// <param name="Fitting">How many words fit; the list has the first of them.</param>
@@ -194,7 +196,9 @@ internal sealed record UnredactModelFinding(
     int? Page,
     IReadOnlyList<double>? Rect,
     string? LocationProvenance,
-    string? MarkId);
+    string? MarkId,
+    /// <summary>#2982 — every mark a passage runs over, the first included; null for one mark or none.</summary>
+    IReadOnlyList<string>? MarkIds = null);
 
 /// <summary>
 /// #1587 — the recovery model's view of the document: every mark with its

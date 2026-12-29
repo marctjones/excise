@@ -100,7 +100,7 @@ internal sealed class RedactionAuditRow
         var lines = summary.Findings
             .Select(f => f.Confidence switch
             {
-                RecoveryConfidence.Certain when Clean(f.Text) is { } text => RedactionAuditWords.Found(text, RedactionAuditWords.Where(f)),
+                RecoveryConfidence.Certain when Clean(f.TextUnder(summary.Mark.Id)) is { } text => RedactionAuditWords.Found(text, RedactionAuditWords.Where(f)),
                 RecoveryConfidence.PresentOnly => RedactionAuditWords.NotText(RedactionAuditWords.Where(f)),
                 _ => null,
             })
@@ -108,12 +108,12 @@ internal sealed class RedactionAuditRow
         var guesses = GuessesFor(summary);
         return new RedactionAuditRow
         {
-            Title = RedactionAuditWords.Kind(summary.Mark.Kind),
+            Title = summary.Label is { } label ? $"{RedactionAuditWords.Kind(summary.Mark.Kind)} {Clean(label)}" : RedactionAuditWords.Kind(summary.Mark.Kind),
             PageNumber = summary.Mark.PageNumber,
             Area = PdfPageRect.FromContentPoints(summary.Mark.PageNumber, summary.Mark.Rect),
             Outcome = summary.Outcome,
             Text = lines.Count == 0 ? null : string.Join(Environment.NewLine, lines),
-            ReadText = ReadUnder(summary.Findings),
+            ReadText = ReadUnder(summary),
             Guesses = guesses,
             Guess = guesses != null ? guesses.Preview
                 : summary.Fit is { MaxCharacters: > 0 } fit ? RedactionAuditWords.GuessedLength(fit.MinCharacters, fit.MaxCharacters)
@@ -134,12 +134,12 @@ internal sealed class RedactionAuditRow
     }
 
     /// <summary>The text of one check only: a second one that reads the same place would say it twice.</summary>
-    private static string? ReadUnder(IReadOnlyList<RecoveredFinding> findings)
+    private static string? ReadUnder(MarkSummary summary)
     {
-        var read = findings.Where(f => f.Confidence == RecoveryConfidence.Certain && Clean(f.Text) != null).ToList();
+        var read = summary.Findings.Where(f => f.Confidence == RecoveryConfidence.Certain && Clean(f.Text) != null).ToList();
         return read.Count == 0
             ? null
-            : string.Join(' ', read.Where(f => f.Channel == read[0].Channel).Select(f => Clean(f.Text)).Distinct());
+            : string.Join(' ', read.Where(f => f.Channel == read[0].Channel).Select(f => Clean(f.TextUnder(summary.Mark.Id))).Distinct());
     }
 
     private static IEnumerable<RedactionAuditRow> Elsewhere(RecoveryReport report)
@@ -273,6 +273,8 @@ internal static class RedactionAuditWords
             RecoveryScanner.Channels.FormField => Strings.RedactionAudit_FormField,
             RecoveryScanner.Channels.ScanBox => Strings.RedactionAudit_TextOfAScan,
             RecoveryScanner.Channels.BrokenText => Strings.RedactionAudit_BrokenText,
+            RecoveryScanner.Channels.Bookmark when Starts("document title") => Strings.RedactionAudit_DocumentTitle,
+            RecoveryScanner.Channels.Bookmark => Strings.RedactionAudit_Bookmark,
             RecoveryScanner.Channels.Xfa => Strings.RedactionAudit_FormData,
             RecoveryScanner.Channels.Spacing when finding.Location != null => Strings.RedactionAudit_WidthsOfTheRemovedPieces,
             RecoveryScanner.Channels.Spacing => Strings.RedactionAudit_SmallShiftsBetweenLetters,

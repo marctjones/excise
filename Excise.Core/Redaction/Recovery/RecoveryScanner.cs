@@ -56,6 +56,7 @@ public static class RecoveryScanner
         public const string Spacing = "spacing";
         public const string BrokenText = "broken-text";
         public const string ScanBox = "scan-box";
+        public const string Bookmark = "bookmark";
 
         /// <summary>
         /// Every channel name this assembly knows, so a caller declaring what
@@ -70,7 +71,7 @@ public static class RecoveryScanner
         {
             HiddenText, Carrier, MarkedContent, CoveredImage, CoveredVector,
             ImageLayer, FormField, Residue, OcrDifferential, PriorRevision,
-            MarkRegion, Thumbnail, Attachment, Xfa, Spacing, BrokenText, ScanBox,
+            MarkRegion, Thumbnail, Attachment, Xfa, Spacing, BrokenText, ScanBox, Bookmark,
         };
     }
 
@@ -139,6 +140,7 @@ public static class RecoveryScanner
         AddMarkFits(document, marks, builder, dictionary, options, cancellationToken);
         AddSpacing(document, marks, builder, cancellationToken, steps.Next(2));
         AddBrokenText(document, marks, builder, cancellationToken);
+        AddBookmarks(document, marks, builder, cancellationToken);
         AddScanBoxes(document, marks, ScanPagesOf(hiddenText), options.DrawPage, builder, cancellationToken, steps.Next(Steps.Drawing));
         steps.Next(10);
         AddPriorRevision(pdfBytes, builder, cancellationToken);
@@ -255,18 +257,20 @@ public static class RecoveryScanner
     {
         builder.ChannelRan(Channels.HiddenText);
         var hits = new List<HiddenTextRecord>();
-        foreach (var hit in HiddenTextDetector.ScanForAudit(document, beforePage))
+        var labels = new List<HiddenTextRecord>();
+        foreach (var hit in HiddenTextDetector.ScanForAudit(document, beforePage, labels))
         {
             cancellationToken.ThrowIfCancellationRequested();
             hits.Add(hit);
             builder.AddFinding(
                 RecoveredFinding.Certain(
                     Channels.HiddenText, hit.HiddenBy, hit.Text,
-                    new RecoveryLocation(hit.PageNumber, hit.BoundingBox, "glyph boxes")) with { IsScanText = hit.IsScanText },
+                    new RecoveryLocation(hit.PageNumber, hit.BoundingBox, "glyph boxes")) with { IsScanText = hit.IsScanText, Words = hit.Words },
                 // The detector knows exactly which fill covered this run; the
                 // hint keeps the link exact instead of re-deriving it.
                 hit.ObstructionBox);
         }
+        foreach (var label in labels) builder.AddLabel(label.PageNumber, label.BoundingBox, label.Text);
         return hits;
     }
 
@@ -317,6 +321,11 @@ public static class RecoveryScanner
                      document, marks, reason => builder.ChannelSkipped(Channels.MarkRegion + " (partial)", reason), beforePage))
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (hit.IsLabel)
+            {
+                builder.AddLabel(hit.PageNumber, hit.Rect, hit.Text);
+                continue;
+            }
             builder.AddFinding(RecoveredFinding.Certain(
                 Channels.MarkRegion, hit.Kind, hit.Text,
                 new RecoveryLocation(hit.PageNumber, hit.Rect, "glyph boxes inside the mark")));
@@ -502,6 +511,19 @@ public static class RecoveryScanner
                     ? RecoveredFinding.Candidate(Channels.BrokenText, text.Describe(), text.Words, Math.Log2(text.Words.Count), location: null)
                     : RecoveredFinding.PresentOnly(Channels.BrokenText, text.Describe(), location: null));
         }
+    }
+
+    /// <summary>#3009: words that a bookmark or the document's title has where the page has a box.</summary>
+    private static void AddBookmarks(
+        PdfDocument document, IReadOnlyList<RedactionMark> marks, RecoveryReportBuilder builder, CancellationToken cancellationToken)
+    {
+        builder.ChannelRan(Channels.Bookmark);
+        foreach (var hit in BookmarkRecovery.Scan(
+                     document, marks, reason => builder.ChannelSkipped(Channels.Bookmark + " (partial)", reason), cancellationToken))
+            builder.AddFinding(RecoveredFinding.Certain(
+                Channels.Bookmark, hit.Carrier, hit.Words,
+                new RecoveryLocation(hit.PageNumber, hit.Parts[0].Rect, "beside the words that it shares with the page")) with
+            { Parts = hit.Parts });
     }
 
     /// <summary>

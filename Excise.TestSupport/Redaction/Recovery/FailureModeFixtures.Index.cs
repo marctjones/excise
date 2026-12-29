@@ -176,6 +176,12 @@ internal static partial class FailureModeFixtures
             new Variant(nameof(BrokenScript), () => BrokenScript()),
             new Variant(nameof(BrokenFieldName), () => BrokenFieldName()),
         },
+        ["bookmark-repeats-redacted-words"] = new[]
+        {
+            new Variant(nameof(BookmarkOfANumberedHeading), () => BookmarkOfANumberedHeading()),
+            new Variant(nameof(BookmarkOfACoveredHeading), () => BookmarkOfACoveredHeading()),
+            new Variant(nameof(BookmarkOfAParagraph), () => BookmarkOfAParagraph()),
+        },
         ["partial-glyph-removal-kerning"] = new[]
         {
             new Variant("residue band B1 (width-preserving)", null),

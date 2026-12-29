@@ -39,6 +39,8 @@ public sealed record HiddenTextRecord(
 {
     /// <summary>The searchable text of a scanned page, with no dark box over it (#1669).</summary>
     public bool IsScanText { get; init; }
+
+    internal IReadOnlyList<HiddenContent.HiddenWord> Words { get; init; } = [];
 }
 
 /// <summary>
@@ -79,15 +81,16 @@ public static class HiddenTextDetector
     /// legible box is not hidden, and folding it in broke the #1131 negative
     /// controls. De-redaction AUDITS opt in; a hidden-text query does not.</param>
     public static IReadOnlyList<HiddenTextRecord> Scan(PdfDocument document,
-        bool includeVisibleFailedRedactions = false) => Scan(document, includeVisibleFailedRedactions, beforePage: null);
+        bool includeVisibleFailedRedactions = false) => Scan(document, includeVisibleFailedRedactions, beforePage: null, labels: null);
 
-    private static List<HiddenTextRecord> Scan(PdfDocument document, bool includeVisibleFailedRedactions, Action<int>? beforePage)
+    private static List<HiddenTextRecord> Scan(
+        PdfDocument document, bool includeVisibleFailedRedactions, Action<int>? beforePage, List<HiddenTextRecord>? labels)
     {
         var all = new List<HiddenTextRecord>();
         for (int p = 1; p <= document.PageCount; p++)
         {
             beforePage?.Invoke(p);
-            all.AddRange(ScanPage(document.GetPage(p), includeVisibleFailedRedactions));
+            all.AddRange(ScanPageCore(document.GetPage(p), includeVisibleFailedRedactions, darkBoxes: null, labels));
         }
         return all;
     }
@@ -98,8 +101,10 @@ public static class HiddenTextDetector
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="beforePage">Called with each 1-based page number, for progress and to stop by throwing.</param>
-    internal static IEnumerable<HiddenTextRecord> ScanForAudit(PdfDocument document, Action<int>? beforePage = null) =>
-        Scan(document, includeVisibleFailedRedactions: true, beforePage)
+    /// <param name="labels">Gets the labels on redaction boxes, such as "(b)(6)". They are not text left behind (#3011).</param>
+    internal static IEnumerable<HiddenTextRecord> ScanForAudit(
+        PdfDocument document, Action<int>? beforePage = null, List<HiddenTextRecord>? labels = null) =>
+        Scan(document, includeVisibleFailedRedactions: true, beforePage, labels)
             .Where(hit => !hit.Text.All(c => char.IsPunctuation(c) || char.IsWhiteSpace(c)));
 
     /// <summary>
@@ -122,7 +127,7 @@ public static class HiddenTextDetector
     }
 
     private static IReadOnlyList<HiddenTextRecord> ScanPageCore(PdfPage page,
-        bool includeVisibleFailedRedactions, List<PdfRectangle>? darkBoxes)
+        bool includeVisibleFailedRedactions, List<PdfRectangle>? darkBoxes, List<HiddenTextRecord>? labels = null)
     {
         var pageNumber = page.PageNumber;
         var records = new List<HiddenTextRecord>();
@@ -134,7 +139,7 @@ public static class HiddenTextDetector
         {
             if (string.IsNullOrWhiteSpace(hit.Text))
                 continue;
-            records.Add(new HiddenTextRecord(pageNumber, hit.Text, hit.Area, hit.HiddenBy, hit.ObstructionBox) { IsScanText = hit.IsScanText });
+            records.Add(new HiddenTextRecord(pageNumber, hit.Text, hit.Area, hit.HiddenBy, hit.ObstructionBox) { IsScanText = hit.IsScanText, Words = hit.Words });
         }
 
         if (includeVisibleFailedRedactions)
@@ -146,6 +151,9 @@ public static class HiddenTextDetector
                 records.Add(new HiddenTextRecord(pageNumber, hit.Text, hit.Area, hit.HiddenBy, hit.ObstructionBox));
             }
         }
+
+        labels?.AddRange(walk.Labels.Select(label =>
+            new HiddenTextRecord(pageNumber, label.Text, label.Area, label.HiddenBy, label.ObstructionBox)));
 
         AddSymbolCmapRecords(page, pageNumber, records);
 

@@ -32,6 +32,7 @@ public sealed class RecoveryReportBuilder
 {
     private readonly List<RedactionMark> _marks = new();
     private readonly List<(RecoveredFinding Finding, PdfRectangle? Hint)> _findings = new();
+    private readonly List<(int PageNumber, PdfRectangle Area, string Text)> _labels = new();
     private readonly List<string> _channelsRun = new();
     private readonly Dictionary<string, RedactionFitAnalyzer.FitReport> _fits =
         new(StringComparer.Ordinal);
@@ -66,6 +67,9 @@ public sealed class RecoveryReportBuilder
         _findings.Add((finding, markHint));
         return this;
     }
+
+    /// <summary>Record a label printed on a redaction, such as "(b)(6)". It is shown with its mark and is no finding (#3011).</summary>
+    internal void AddLabel(int pageNumber, PdfRectangle area, string text) => _labels.Add((pageNumber, area, text));
 
     /// <summary>
     /// #1589 — attach a width-budget analysis to a mark. Only meaningful for a
@@ -113,7 +117,15 @@ public sealed class RecoveryReportBuilder
                 continue;
             }
 
-            var mark = ResolveMark(marks, finding, hint);
+            var parts = finding.Parts.Count > 0 ? finding.Parts : PartsOf(marks, finding);
+            if (parts.Count > 1 || finding.Parts.Count > 0)
+            {
+                var passage = finding.LinkedTo(parts[0].MarkId) with { Parts = parts, Words = [] };
+                foreach (var part in parts) byMark[part.MarkId].Add(passage);
+                continue;
+            }
+
+            var mark = parts.Count == 1 ? marks.First(m => m.Id == parts[0].MarkId) : ResolveMark(marks, finding, hint);
             if (mark == null) unlinked.Add(finding);
             else byMark[mark.Id].Add(finding.LinkedTo(mark.Id));
         }
@@ -128,7 +140,7 @@ public sealed class RecoveryReportBuilder
                 var fit = outcome is MarkRecoveryOutcome.Recovered or MarkRecoveryOutcome.PartiallyRecovered
                     ? null
                     : _fits.GetValueOrDefault(m.Id);
-                return new MarkSummary(m, outcome, findings, fit);
+                return new MarkSummary(m, outcome, findings, fit) { Label = LabelOn(m) };
             })
             .ToList();
 
@@ -136,12 +148,21 @@ public sealed class RecoveryReportBuilder
             _channelsRun, _channelsSkipped);
     }
 
+    private string? LabelOn(RedactionMark mark)
+    {
+        var texts = _labels.Where(label => label.PageNumber == mark.PageNumber && OverlapFraction(label.Area, mark.Rect) >= LinkOverlapFraction)
+            .Select(label => string.Join(' ', label.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))).Distinct().ToList();
+        return texts.Count == 0 ? null : string.Join(", ", texts);
+    }
+
     private void SynthesiseMarksFromHints(List<RedactionMark> marks)
     {
         var perPage = marks.GroupBy(m => m.PageNumber)
             .ToDictionary(g => g.Key, g => g.Count());
 
-        foreach (var (finding, hint) in _findings)
+        var hints = _findings.SelectMany(f => f.Finding.Words.Select(word => word.Cover).Append(f.Hint).Distinct()
+            .Select(hint => (f.Finding, hint)));
+        foreach (var (finding, hint) in hints)
         {
             if (hint is not { } rect || finding.Location is not { } location) continue;
             var normalized = rect.Normalize();
@@ -190,6 +211,28 @@ public sealed class RecoveryReportBuilder
             : b.Rect.Top.CompareTo(a.Rect.Top));
     }
 
+    /// <summary>
+    /// The words of a passage by the mark that lies over them, in the order they are read (#2982). A passage often has a
+    /// box on every line, and none of them covers most of it.
+    /// </summary>
+    private static List<RecoveredPart> PartsOf(List<RedactionMark> marks, RecoveredFinding finding)
+    {
+        if (finding.Words.Count == 0) return [];
+        var onPage = marks.Where(m => m.PageNumber == finding.Location!.PageNumber).ToList();
+        return finding.Words
+            .Select(word => (Word: word, Mark: onPage
+                .Select(m => (Mark: m, Score: OverlapFraction(word.Area, m.Rect)))
+                .Where(x => x.Score >= LinkOverlapFraction)
+                .OrderByDescending(x => x.Score)
+                .FirstOrDefault().Mark))
+            .Where(x => x.Mark != null)
+            .GroupBy(x => x.Mark!.Id, StringComparer.Ordinal)
+            .Select(under => new RecoveredPart(under.Key,
+                string.Join(' ', under.Select(x => x.Word.Text)),
+                under.Select(x => x.Word.Area).Aggregate(HiddenContent.PlaceList.Union)))
+            .ToList();
+    }
+
     private static RedactionMark? ResolveMark(
         List<RedactionMark> marks, RecoveredFinding finding, PdfRectangle? hint)
     {
@@ -236,7 +279,7 @@ public sealed class RecoveryReportBuilder
 
         var certain = findings
             .Where(f => f.Confidence == RecoveryConfidence.Certain && f.Location != null)
-            .Select(f => f.Location!.Rect.Normalize())
+            .Select(f => (f.Parts.FirstOrDefault(part => part.MarkId == mark.Id)?.Rect ?? f.Location!.Rect).Normalize())
             .ToList();
         if (certain.Count == 0)
         {

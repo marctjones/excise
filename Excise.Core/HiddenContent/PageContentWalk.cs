@@ -164,6 +164,9 @@ internal sealed class PageContentWalk
     /// <summary>Readable text sitting on a dark box sized to that text: a redaction that did not take.</summary>
     internal List<HiddenTextAuditHit> FailedRedactions { get; } = [];
 
+    /// <summary>What is printed on dark boxes to say why they are there, such as "(b)(6)" (#3011).</summary>
+    internal List<HiddenTextAuditHit> Labels { get; } = [];
+
     /// <summary>The searchable text of a scan; null when the page is not one.</summary>
     public PdfRectangle? ScanText { get; internal set; }
 

@@ -5144,6 +5144,9 @@ Splitting replaces it.</value>
   <data name="RedactionAudit_AttachmentsAndSmallPicturesOfPages" xml:space="preserve">
     <value>attachments and small pictures of pages</value>
   </data>
+  <data name="RedactionAudit_Bookmark" xml:space="preserve">
+    <value>bookmark</value>
+  </data>
   <data name="RedactionAudit_BoxesTitle" xml:space="preserve">
     <value>Boxes and marks</value>
   </data>
@@ -5200,6 +5203,9 @@ Splitting replaces it.</value>
   </data>
   <data name="RedactionAudit_DetailsNote" xml:space="preserve">
     <value>Such as the title, the author and web addresses. Most files have some.</value>
+  </data>
+  <data name="RedactionAudit_DocumentTitle" xml:space="preserve">
+    <value>document title</value>
   </data>
   <data name="RedactionAudit_EarlierVersionOfTheFile" xml:space="preserve">
     <value>earlier version of the file</value>

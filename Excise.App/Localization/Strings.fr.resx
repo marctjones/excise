@@ -5144,6 +5144,9 @@ La division le remplace.</value>
   <data name="RedactionAudit_AttachmentsAndSmallPicturesOfPages" xml:space="preserve">
     <value>pièces jointes et petites images des pages</value>
   </data>
+  <data name="RedactionAudit_Bookmark" xml:space="preserve">
+    <value>signet</value>
+  </data>
   <data name="RedactionAudit_BoxesTitle" xml:space="preserve">
     <value>Zones noires et marques</value>
   </data>
@@ -5200,6 +5203,9 @@ La division le remplace.</value>
   </data>
   <data name="RedactionAudit_DetailsNote" xml:space="preserve">
     <value>Par exemple le titre, l'auteur et des adresses web. La plupart des fichiers en ont.</value>
+  </data>
+  <data name="RedactionAudit_DocumentTitle" xml:space="preserve">
+    <value>titre du document</value>
   </data>
   <data name="RedactionAudit_EarlierVersionOfTheFile" xml:space="preserve">
     <value>version antérieure du fichier</value>

@@ -194,6 +194,19 @@ also occur in files that nobody redacted, so a break alone never sets the status
 word that also fits the width of a mark sets **4**. A long list of suggestions fits almost any
 mark by chance. In the JSON output this is the channel `broken-text`.
 
+**White boxes.** Text under a white or nearly white box is found like text under a black one, when the
+box is about as large as the text and nothing was written on it since. White backgrounds, table cells
+and corrected lines aren't reported. `excise audit` uses the same rule.
+
+**Labels.** A label printed on a redaction to say why it is there, such as `(b)(6)`,
+`5 U.S.C. § 552(b)(7)(C)` or `REDACTED`, is shown with its mark and isn't a finding. Other readable
+text on a box still is.
+
+**Bookmarks.** A bookmark often repeats a heading or the start of a paragraph. When it has words
+where the page has a mark, and agrees with the page beside that mark, the report lists those words
+as read, and the status is **3**. Other bookmarks aren't listed. The document's title is compared in
+the same way, with every page that has a mark. In the JSON output this is the channel `bookmark`.
+
 ### Which words fit a gap
 
 A redaction that keeps the layout keeps the width of the text it removed. For each mark,

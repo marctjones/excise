@@ -2151,6 +2151,7 @@ namespace Excise.Core.Redaction.Recovery
         public MarkSummary(Excise.Core.Redaction.Recovery.RedactionMark Mark, Excise.Core.Redaction.Recovery.MarkRecoveryOutcome Outcome, System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.RecoveredFinding> Findings, Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.FitReport? Fit = null) { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.RecoveredFinding> Findings { get; init; }
         public Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.FitReport? Fit { get; init; }
+        public string? Label { get; init; }
         public Excise.Core.Redaction.Recovery.RedactionMark Mark { get; init; }
         public Excise.Core.Redaction.Recovery.MarkRecoveryOutcome Outcome { get; init; }
     }
@@ -2163,10 +2164,19 @@ namespace Excise.Core.Redaction.Recovery
         public bool IsScanText { get; init; }
         public Excise.Core.Redaction.Recovery.RecoveryLocation? Location { get; init; }
         public string? MarkId { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.RecoveredPart> Parts { get; init; }
         public required double ResidualBits { get; init; }
         public double? Score { get; init; }
         public string? Text { get; init; }
         public Excise.Core.Redaction.Recovery.RecoveredFinding LinkedTo(string markId) { }
+        public string? TextUnder(string markId) { }
+    }
+    public sealed class RecoveredPart : System.IEquatable<Excise.Core.Redaction.Recovery.RecoveredPart>
+    {
+        public RecoveredPart(string MarkId, string Text, Excise.Core.Primitives.PdfRectangle Rect) { }
+        public string MarkId { get; init; }
+        public Excise.Core.Primitives.PdfRectangle Rect { get; init; }
+        public string Text { get; init; }
     }
     public static class RecoveryChannelTiers
     {
@@ -2245,6 +2255,7 @@ namespace Excise.Core.Redaction.Recovery
         public static class Channels
         {
             public const string Attachment = "attachment";
+            public const string Bookmark = "bookmark";
             public const string BrokenText = "broken-text";
             public const string Carrier = "carrier";
             public const string CoveredImage = "covered-image";

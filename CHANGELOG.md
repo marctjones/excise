@@ -15,6 +15,7 @@ semantic versioning.
 - **`excise unredact --compare` compares two releases of the same document.** When they were redacted differently, it lists the text that one hides and the other still has, in both directions. So you can check a new release against an earlier one before it goes out. Text that may not be what was removed is listed apart as a guess, with the reason. Pages with other line breaks, and scans with searchable text, give guesses only. Pages that can't be compared, such as scans without searchable text or pages with a long passage that can't be placed, are listed.
 - **Apply Redactions can hide the width of removed words.** Each gets a box of the same size, and the rest of its line moves. The choice is kept for the next time; the default still moves nothing on the page.
 - **`excise unredact` and Review Redactions find words blacked out in a scan that its searchable text still holds.** When a word is covered only in the scanned picture, the text recognised before is still in the file, and anyone can copy it. Each such box is now listed with the words under it. Junk that text recognition reads from the black box itself is left out. A scan takes longer to check, about 0.15 to 0.35 seconds a page, because its pages are drawn. Words covered in white are not looked for.
+- **`excise unredact` reads redacted words from bookmarks and the document's title.** A bookmark or title that repeats a heading or paragraph can still have the words that are blacked out on the page. The report lists them with their boxes (#3009).
 
 ### Changed
 
@@ -42,6 +43,9 @@ semantic versioning.
 
 ### Fixed
 
+- **Text under a white box is found.** `excise unredact` and `excise audit` took every white box for a background. A white box of about the text's size, with nothing written on it since, now counts like a black one (#3010).
+- **A label on a redaction no longer counts as text left behind.** `excise unredact` and `excise audit` took exemption codes such as "(b)(6)", sections of a law and words such as "REDACTED" for a failed redaction. They are now shown with their box, and a proper redaction with a label passes (#3011).
+- **`excise unredact` counts every box of a passage over several lines** (#2982), and lists the passage once. Before, only its first box counted as read, and the others said that nothing was found.
 - **The bits that a gap gives away were counted the wrong way round** in `excise unredact`: a gap that fits every word scored highest. `bitsLeaked` is now how far the gap narrows the list. The number of words that fit is no longer cut off at 50.
 - **Form steps in `excise batch` use the step's `password`,** so they can fill in and extend a file that needs one to open. The copy stays encrypted.
 - **Preferences, the command line's help and the documents say what the default box shows**: within a line it is about as wide as the removed text. Before, they said its width was no measure.
