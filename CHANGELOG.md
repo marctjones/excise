@@ -8,7 +8,7 @@ semantic versioning.
 
 ### Added
 
-- **After a redaction, Excise looks through the whole saved file once more** for the redacted words. The checks before this one know a list of places, such as bookmarks and comments; this one reads every text, name and text stream in the file, and the report says where a word still is, with the page and the object number. It only reports and removes nothing. It skips PDF's own words, fonts, color profiles, certificates and dates, so false alarms are rare: 5 in 744 test redactions. Finding nothing is no proof, because text in pictures or in unusual encodings can't be read this way. `excise redact` prints the same note, and its exit code stays as it was.
+- **After a redaction, Excise looks through the whole saved file once more** for the redacted words. The checks before this one know a list of places, such as bookmarks and comments; this one reads every text, name and text stream in the file, and the report says where a word still is, with the page and the object number. It only reports and removes nothing. It skips PDF's own words, fonts, color profiles, certificates and dates, so false alarms are rare: 2 in 744 test redactions. Finding nothing is no proof, because text in pictures or in unusual encodings can't be read this way. `excise redact` prints the same note, and its exit code stays as it was.
 
 ### Changed
 

@@ -56,7 +56,7 @@ internal sealed class WholeFileCheck
     {
         _document = document;
         _kept = kept;
-        _holds = text => queries.Any(q => q.IsIn(text));
+        _holds = text => queries.Any(q => q.IsIn(text)) || (PercentDecoded(text) is { } plain && queries.Any(q => q.IsIn(plain)));
         _inBinary = [.. queries.Where(q => q.Text.Length >= ShortestInBinary)
             .SelectMany(q => new[] { Encoding.UTF8, Encoding.BigEndianUnicode, Encoding.Unicode }.Select(e => e.GetBytes(q.Text)))];
     }
@@ -161,8 +161,16 @@ internal sealed class WholeFileCheck
         else if (bytes.Any(b => b > 0x7F)) yield return Encoding.UTF8.GetString(bytes);
     }
 
+    /// <summary>The text with the characters that a web address writes as %41 or +, or null when it has no such code.</summary>
+    private static string? PercentDecoded(string text)
+    {
+        if (!text.Contains('%')) return null;
+        var plain = Uri.UnescapeDataString(text.Replace('+', ' '));
+        return plain.Length == text.Length ? null : plain;
+    }
+
     private static bool IsNoise(Node node, PdfString text) =>
-        node.Key is "ID" or "CharSet" or "FontFamily" or "Panose" or "Cert" or "CheckSum" or "DA" or "Lang" or "NS"
+        node.Key is "CharSet" or "FontFamily" or "Panose" or "Cert" or "CheckSum" or "DA" or "Lang" or "NS"
         || (node.Key == "Contents" && node.Parent?.Value is PdfDictionary owner && owner.ContainsKey("ByteRange"))
         || IsDate(text.Value);
 

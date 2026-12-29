@@ -45,6 +45,9 @@ public class WholeFileCheckTests
         { "Bookmark", "/Outlines << /First 10 0 R /Last 10 0 R /Count 1 >>", [$"<< /Title (Letter) /Acme ({Term}) >>"] },
         { "FormField", "/AcroForm << /Fields [10 0 R] >>", [$"<< /FT /Tx /T (a) /TU ({Term}) >>"] },
         { "Layer", "/OCProperties << /OCGs [10 0 R] >>", [$"<< /Type /OCG /Name (Plan) /Acme ({Term}) >>"] },
+        { "Other", "/URI << /Base (http://a.example/Quill%66eather/) >>", [] },
+        { "Metadata", "/Metadata 10 0 R", [RawPdf.Stream("<x><a>http://a.example/?q=Quill%66eather</a></x>")] },
+        { "Tag", "/StructTreeRoot 10 0 R", ["<< /K 11 0 R >>", $"<< /Type /StructElem /S /P /ID ({Term}) >>"] },
         { "Script", "/Names << /JavaScript << /Names [(a) 10 0 R] >> >>", [$"<< /S /JavaScript /JS (var a = '{Term}';) >>"] },
     };
 
@@ -55,6 +58,12 @@ public class WholeFileCheckTests
         var found = Look(WithCatalog(catalog, objects));
 
         found.Should().ContainSingle().Which.Place.ToString().Should().Be(place);
+    }
+
+    [Fact]
+    public void AnAddressWithPlusForSpaces_IsRead()
+    {
+        Look(WithCatalog("/URI << /Base (http://a.example/?q=Ann+Quill%66eather) >>"), "Ann Quillfeather").Should().ContainSingle();
     }
 
     [Fact]
