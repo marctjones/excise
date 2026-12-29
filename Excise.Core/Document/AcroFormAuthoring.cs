@@ -40,6 +40,21 @@ public static class AcroFormAuthoring
     /// Add a new text input field to <paramref name="pageNumber"/> at
     /// <paramref name="rect"/> (in PDF points, bottom-left origin).
     /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="pageNumber">The 1-based page.</param>
+    /// <param name="rect">Where the field goes.</param>
+    /// <param name="fieldName">The field's name.</param>
+    /// <param name="defaultValue">The text it starts with.</param>
+    /// <param name="multiline">Whether it takes more than one line.</param>
+    /// <param name="readOnly">Whether readers may change it.</param>
+    /// <param name="required">Whether a form needs it filled in before it is sent.</param>
+    /// <param name="tooltip">What readers show and read aloud for it.</param>
+    /// <param name="maxLength">The most characters it takes, at least 1.</param>
+    /// <param name="comb">Spread the text over <paramref name="maxLength"/> equal cells. Needs
+    /// <paramref name="maxLength"/>, and a single line (ISO 32000-2 Table 231).</param>
+    /// <param name="appearanceFont">The font, or null for 10-point Helvetica.</param>
+    /// <exception cref="ArgumentException"><paramref name="comb"/> without <paramref name="maxLength"/>, or
+    /// with <paramref name="multiline"/>.</exception>
     public static PdfField AddTextField(
         this PdfDocument document,
         int pageNumber,
@@ -55,6 +70,12 @@ public static class AcroFormAuthoring
         Graphics.PdfFont? appearanceFont = null)
     {
         ValidatePlacement(document, pageNumber, rect, fieldName);
+        if (maxLength is < 1)
+            throw new ArgumentOutOfRangeException(nameof(maxLength), maxLength, "The most characters a field takes is at least 1.");
+        if (comb && maxLength is null)
+            throw new ArgumentException("A comb field needs maxLength: it is the number of cells.", nameof(comb));
+        if (comb && multiline)
+            throw new ArgumentException("A comb field has one line, so it can't be multiline.", nameof(comb));
         EnsureDefaultValueDrawable(appearanceFont, defaultValue, fieldName);
 
         var widget = NewWidgetDict(rect);
@@ -72,11 +93,7 @@ public static class AcroFormAuthoring
         if (readOnly) flags |= 0x1;        // ReadOnly
         if (required) flags |= 0x2;        // Required
         if (multiline) flags |= 0x1000;     // Multiline (bit 13)
-        // Comb (bit 25) lays text into /MaxLen equal cells. Spec §12.7.4.3:
-        // valid only with /MaxLen and not combined with Multiline/Password/
-        // FileSelect — ignore the request if those preconditions aren't met.
-        if (comb && maxLength.HasValue && !multiline)
-            flags |= 0x1000000;
+        if (comb) flags |= 0x1000000;       // Comb (bit 25): /MaxLen equal cells
         if (flags != 0) widget.SetInt("Ff", flags);
 
         // Default appearance: black text in appearanceFont, or 10-point
