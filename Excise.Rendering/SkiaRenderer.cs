@@ -1896,7 +1896,7 @@ internal partial class RenderContext : IDisposable
         var dict = new PdfDictionary();
         foreach (var (keyObj, value) in imageParams)
         {
-            var key = NormalizeInlineKey(keyObj.Value);
+            var key = InlineImageNames.FullKey(keyObj.Value);
             dict[key] = NormalizeInlineImageValue(key, value);
         }
         return dict;
@@ -1908,8 +1908,8 @@ internal partial class RenderContext : IDisposable
         {
             var expanded = key switch
             {
-                "Filter" => ExpandInlineFilter(name.Value),
-                "ColorSpace" => ExpandInlineColorSpace(name.Value),
+                "Filter" => InlineImageNames.FullFilter(name.Value),
+                "ColorSpace" => InlineImageNames.FullColorSpace(name.Value),
                 _ => name.Value,
             };
             return new PdfName(expanded);
@@ -1933,48 +1933,6 @@ internal partial class RenderContext : IDisposable
 
         return value;
     }
-
-    /// <summary>
-    /// Per Table 91, inline image dicts may use one-or-two-letter
-    /// abbreviations in place of the full names — normalize to full so
-    /// downstream code (which expects /Width, /Filter, etc.) works.
-    /// </summary>
-    private static string NormalizeInlineKey(string abbr) => abbr switch
-    {
-        "W" => "Width",
-        "H" => "Height",
-        "CS" => "ColorSpace",
-        "BPC" => "BitsPerComponent",
-        "F" => "Filter",
-        "DP" => "DecodeParms",
-        "D" => "Decode",
-        "IM" => "ImageMask",
-        "I" => "Interpolate",
-        "L" => "Length",
-        _ => abbr,
-    };
-
-    private static string ExpandInlineFilter(string abbr) => abbr switch
-    {
-        "A" => "ASCIIHexDecode",
-        "AHx" => "ASCIIHexDecode",
-        "A85" => "ASCII85Decode",
-        "LZW" => "LZWDecode",
-        "Fl" => "FlateDecode",
-        "RL" => "RunLengthDecode",
-        "CCF" => "CCITTFaxDecode",
-        "DCT" => "DCTDecode",
-        _ => abbr,
-    };
-
-    private static string ExpandInlineColorSpace(string abbr) => abbr switch
-    {
-        "G" => "DeviceGray",
-        "RGB" => "DeviceRGB",
-        "CMYK" => "DeviceCMYK",
-        "I" => "Indexed",
-        _ => abbr,
-    };
 
     #endregion
 

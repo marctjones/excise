@@ -16,6 +16,9 @@ internal sealed class SfntTables
     /// <summary>The version of an OpenType font with CFF outlines, "OTTO".</summary>
     public const uint OpenTypeCff = 0x4F54544F;
 
+    /// <summary>The version in Apple's TrueType fonts, "true".</summary>
+    private const uint AppleTrueType = 0x74727565;
+
     private readonly byte[] _file;
 
     private SfntTables(byte[] file, uint version, List<Table> all, bool isDamaged)
@@ -31,6 +34,16 @@ internal sealed class SfntTables
     public readonly record struct Table(string Tag, int Offset, int Length, bool IsCut = false);
 
     public uint Version { get; }
+
+    /// <summary>
+    /// A file starts as one TrueType or OpenType font. A collection of fonts, which <see cref="SfntWriter.IsCollection"/>
+    /// tells, does not; nor does bare CFF or Type 1.
+    /// </summary>
+    public static bool IsFont(ReadOnlySpan<byte> file) =>
+        BinaryPrimitives.TryReadUInt32BigEndian(file, out var version) && (version == OpenTypeCff || IsTrueType(version));
+
+    /// <summary>The version of a font with TrueType outlines.</summary>
+    public static bool IsTrueType(uint version) => version is SfntWriter.TrueType or AppleTrueType;
 
     /// <summary>In the order of the file.</summary>
     public IReadOnlyList<Table> All { get; }

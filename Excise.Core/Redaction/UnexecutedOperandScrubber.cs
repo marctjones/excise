@@ -213,7 +213,7 @@ internal static class UnexecutedOperandScrubber
             {
                 operands[i] = op.Operands[i];
                 if (op.Operands[i] is PdfDictionary parameters)
-                    foreach (var key in parameters.Keys.Select(k => k.Value).Where(k => !InlineImageKeys.Contains(k)).ToList())
+                    foreach (var key in parameters.Keys.Select(k => k.Value).Where(k => !InlineImageNames.IsKey(k)).ToList())
                     {
                         // A key holding the term goes with its value: masked, it
                         // could spell a key the image reads (/WSECRET -> /W).
@@ -268,14 +268,6 @@ internal static class UnexecutedOperandScrubber
         "BDC" or "DP" => slot is 0 or 1,
         "scn" or "SCN" => slot == count - 1,
         _ => false,
-    };
-
-    // ISO 32000-2 Table 91 and its abbreviations (Table 92), and /L (§8.9.7).
-    private static readonly HashSet<string> InlineImageKeys = new(System.StringComparer.Ordinal)
-    {
-        "BPC", "BitsPerComponent", "CS", "ColorSpace", "D", "Decode", "DP", "DecodeParms",
-        "F", "Filter", "H", "Height", "IM", "ImageMask", "Intent", "I", "Interpolate",
-        "W", "Width", "L", "Length",
     };
 
     /// <summary>

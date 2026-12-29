@@ -16,40 +16,6 @@ partial class ContentStreamWalker
     #region Inline images
 
     /// <summary>
-    /// PDF spec ISO 32000-2:2020, Table 91 — inline image dict
-    /// abbreviations. PDF allows either spelling on every key, but when
-    /// BOTH appear in the same inline-image dict the spec was silent
-    /// from PDF 1.0 (1993) until 2020. The PDF Association resolved
-    /// (pdf-association/pdf-issues#3) that <b>the abbreviated key shall
-    /// take precedence</b>. Without this, parsers that pick the wrong
-    /// key get out of sync with the content stream — most viewers
-    /// (Acrobat, Firefox, Chrome/PDFium, mutool) all needed fixes;
-    /// see the SafeDocs test fixture <c>issue14256.pdf</c> which is
-    /// specifically designed to exercise the eight semantic
-    /// collisions in Table 91.
-    /// </summary>
-    private static readonly Dictionary<string, string> InlineImageFullToAbbrev = new()
-    {
-        ["BitsPerComponent"] = "BPC",
-        ["ColorSpace"] = "CS",
-        ["Decode"] = "D",
-        ["DecodeParms"] = "DP",
-        ["Filter"] = "F",
-        ["Height"] = "H",
-        ["ImageMask"] = "IM",
-        ["Interpolate"] = "I",
-        ["Length"] = "L",
-        ["Width"] = "W",
-    };
-
-    /// <summary>
-    /// The set of abbreviated forms (RHS of <see cref="InlineImageFullToAbbrev"/>)
-    /// for fast O(1) "is this an abbreviated key?" lookups during parse.
-    /// </summary>
-    private static readonly HashSet<string> InlineImageAbbreviatedKeys =
-        new(InlineImageFullToAbbrev.Values);
-
-    /// <summary>
     /// Parse an inline image (§8.9.7).
     /// Called immediately after the BI token is consumed.
     /// Reads the image-parameter key-value pairs, skips past ID, and
@@ -59,7 +25,10 @@ partial class ContentStreamWalker
     /// stored under their abbreviated equivalent (<c>/W</c>) so
     /// downstream code only sees one spelling. When both forms appear
     /// in the same dict, the abbreviated wins regardless of source
-    /// order — implements the PDF Association's pdf-issues#3 ruling.
+    /// order: the spec was silent about it until 2020, when the PDF Association
+    /// resolved it so (pdf-association/pdf-issues#3). A parser that picks the
+    /// wrong key gets out of sync with the content stream; <c>issue14256.pdf</c>
+    /// from SafeDocs tests the eight collisions in Table 91.
     /// </summary>
     private void ParseInlineImage<TSink>(ref TSink sink)
         where TSink : struct, IContentStreamSink
@@ -103,12 +72,12 @@ partial class ContentStreamWalker
             // counterpart was explicitly set earlier.
             string canonicalKey = rawKey;
             bool ignore = false;
-            if (InlineImageFullToAbbrev.TryGetValue(rawKey, out var ab))
+            if (InlineImageNames.ShortKey(rawKey) is { } ab)
             {
                 canonicalKey = ab;
                 if (explicitlyAbbreviated.Contains(ab)) ignore = true;
             }
-            else if (InlineImageAbbreviatedKeys.Contains(rawKey))
+            else if (InlineImageNames.IsShortKey(rawKey))
             {
                 explicitlyAbbreviated.Add(rawKey);
             }

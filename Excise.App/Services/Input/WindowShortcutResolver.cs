@@ -97,11 +97,11 @@ internal static class WindowShortcutResolver
         new(Key.OemQuestion, Control, KeyModifiers.Alt, WindowShortcut.ShowShortcuts),
         new(Key.Q, Control, Shift | KeyModifiers.Alt, WindowShortcut.Quit),
         new(Key.F, Control, 0, WindowShortcut.ToggleSearch),
-        // #2315: Go to Page. On macOS Cmd+G is Find Next, so there it is Cmd+Option+G, as in Preview.
+        // #2315: Go to Page.
         new(Key.G, Control, Shift, WindowShortcut.FocusPageBox),
         // #2379: the browsers' key, and Preview's on macOS.
         new(Key.D, Control, Shift | KeyModifiers.Alt, WindowShortcut.BookmarkPage),
-        // #2314: Alt+Left/Right as in browsers and readers; Cmd+[ and Cmd+] on macOS.
+        // #2314: Alt+Left/Right as in browsers and readers.
         new(Key.Left, KeyModifiers.Alt, Control | Shift | KeyModifiers.Meta, WindowShortcut.GoBack, Guard.NotTextInput),
         new(Key.Right, KeyModifiers.Alt, Control | Shift | KeyModifiers.Meta, WindowShortcut.GoForward, Guard.NotTextInput),
         new(Key.OemOpenBrackets, Control, Shift | KeyModifiers.Alt, WindowShortcut.GoBack, Guard.NotTextInput),
@@ -116,7 +116,7 @@ internal static class WindowShortcutResolver
         new(Key.R, Control | Shift, 0, WindowShortcut.RotateViewRight),
         new(Key.L, Control, 0, WindowShortcut.RotatePageLeft),
         new(Key.R, Control, 0, WindowShortcut.RotatePageRight),
-        // #2458: Acrobat Reader's and SumatraPDF's zoom keys. macOS maps its own in Resolve.
+        // #2458: Acrobat Reader's and SumatraPDF's zoom keys. macOS has its own (MacShortcut).
         new(Key.D0, Control, 0, WindowShortcut.ZoomFitPage),
         new(Key.D1, Control, 0, WindowShortcut.ZoomActualSize),
         new(Key.D2, Control, 0, WindowShortcut.ZoomFitWidth),
@@ -153,38 +153,15 @@ internal static class WindowShortcutResolver
     {
         if (mac)
         {
+            // Cmd is primary. Ctrl remains a document-focus compatibility alias;
+            // inside editors its native cursor/editing commands must pass through (#1977).
+            var inEditor = context.TextBoxFocused || context.ComboBoxFocused;
+            if (inEditor && (modifiers & (Control | KeyModifiers.Meta)) == Control)
+                return WindowShortcut.None;
+            if (MacShortcut.For(key, modifiers) is { } own)
+                return own.NotTextInput && inEditor ? WindowShortcut.None : own.Action;
             if ((modifiers & KeyModifiers.Meta) != 0)
-            {
-                // Cmd is primary. Ctrl remains a document-focus compatibility alias;
-                // inside editors its native cursor/editing commands must pass through (#1977).
-                // #2316: macOS's own full-screen key, before ⌘F claims it.
-                if (key == Key.F && (modifiers & (Control | Shift | KeyModifiers.Alt)) == Control)
-                    return WindowShortcut.ToggleFullScreen;
                 modifiers = (modifiers & ~KeyModifiers.Meta) | Control;
-                if (key == Key.G && (modifiers & KeyModifiers.Alt) != 0)
-                    return WindowShortcut.FocusPageBox;
-                if (key == Key.G)
-                    return (modifiers & Shift) != 0 ? WindowShortcut.FindPrevious : WindowShortcut.FindNext;
-                if (key == Key.Z && (modifiers & Shift) != 0)
-                    return context.TextBoxFocused || context.ComboBoxFocused ? WindowShortcut.None : WindowShortcut.Redo;
-            }
-            else if ((modifiers & Control) != 0 && (context.TextBoxFocused || context.ComboBoxFocused))
-                return WindowShortcut.None;
-
-            // #2456: Quit is the application menu's ⌘Q, which AppKit handles itself.
-            if (key == Key.Q)
-                return WindowShortcut.None;
-            // #2458: Preview's zoom keys, ⌘0 Actual Size and ⌘9 Zoom to Fit, plus ⌘1 Fit Width.
-            if ((modifiers & Control) != 0)
-            {
-                switch (key)
-                {
-                    case Key.D0: return WindowShortcut.ZoomActualSize;
-                    case Key.D1: return WindowShortcut.ZoomFitWidth;
-                    case Key.D9: return WindowShortcut.ZoomFitPage;
-                    case Key.D2: return WindowShortcut.None;
-                }
-            }
         }
         // #2494: Escape puts down an armed annotation tool once the search bar is closed.
         if (key == Key.Escape && modifiers == 0 && !context.SearchVisible && context.AnnotationToolArmed &&

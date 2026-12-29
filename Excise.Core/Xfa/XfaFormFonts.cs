@@ -61,7 +61,8 @@ internal sealed class XfaFormFont
         _metricsRead = true;
         try
         {
-            if ((Program("FontFile2") ?? Program("FontFile3")) is not { } program || !IsSfnt(program))
+            // A bare CFF program states no line metrics; a TrueType or OpenType file does, in hhea.
+            if ((Program("FontFile2") ?? Program("FontFile3")) is not { } program || !SfntTables.IsFont(program))
                 return null;
             var font = TrueTypeFontFile.Parse(program);
             double descent = -(double)font.Descent / font.UnitsPerEm, ascent = (double)font.Ascent / font.UnitsPerEm;
@@ -72,10 +73,6 @@ internal sealed class XfaFormFont
             return null;
         }
     }
-
-    /// <summary>A bare CFF program states no line metrics; a TrueType or OpenType file does, in <c>hhea</c>.</summary>
-    private static bool IsSfnt(byte[] program)
-        => program.AsSpan().StartsWith("OTTO"u8) || program.AsSpan().StartsWith("true"u8) || program.AsSpan().StartsWith((ReadOnlySpan<byte>)[0, 1, 0, 0]);
 
     private bool _metricsRead;
 
@@ -212,7 +209,7 @@ internal sealed class XfaFormFonts
         var (key, namedItalic) = Family(family);
 
         // A code the font gives no width keeps the substitute's.
-        var substitute = new PdfFont("F1", XfaFontSpec.BaseFontName(family, bold, italic), 1000);
+        var substitute = new PdfFont("F1", XfaTypeface.BaseFontName(family, bold, italic), 1000);
         var table = new double[256];
         int first = font.GetInt("FirstChar", 0);
         foreach (var (c, code) in XfaFormFont.Encodable)

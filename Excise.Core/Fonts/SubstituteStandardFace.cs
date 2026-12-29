@@ -46,34 +46,13 @@ internal static class SubstituteStandardFace
 
         var name = baseFont.Length > 7 && baseFont[6] == '+' ? baseFont[7..] : baseFont;
         var flags = descriptor.GetOptional("Flags") is { } f && resolve(f).TryGetNumber(out var n) ? (int)n : 0;
-        var fixedPitch = (flags & FixedPitchFlag) != 0;
-        var serif = (flags & SerifFlag) != 0;
         var bold = name.Contains("Bold", StringComparison.Ordinal) || (flags & ForceBoldFlag) != 0;
         var italic = name.Contains("Italic", StringComparison.Ordinal) || name.Contains("Oblique", StringComparison.Ordinal)
                      || (flags & ItalicFlag) != 0;
 
-        if (fixedPitch)
-            return (bold, italic) switch
-            {
-                (true, true) => "Courier-BoldOblique",
-                (true, false) => "Courier-Bold",
-                (false, true) => "Courier-Oblique",
-                _ => "Courier",
-            };
-        if (serif)
-            return (bold, italic) switch
-            {
-                (true, true) => "Times-BoldItalic",
-                (true, false) => "Times-Bold",
-                (false, true) => "Times-Italic",
-                _ => "Times-Roman",
-            };
-        return (bold, italic) switch
-        {
-            (true, true) => "Helvetica-BoldOblique",
-            (true, false) => "Helvetica-Bold",
-            (false, true) => "Helvetica-Oblique",
-            _ => "Helvetica",
-        };
+        var family = (flags & FixedPitchFlag) != 0 ? StandardFontFaces.Family.Courier
+            : (flags & SerifFlag) != 0 ? StandardFontFaces.Family.Times
+            : StandardFontFaces.Family.Helvetica;
+        return StandardFontFaces.Name(family, bold, italic);
     }
 }

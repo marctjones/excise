@@ -129,7 +129,7 @@ internal sealed class TrueTypeFontFile
         var r = new BE(data);
         uint sfnt = r.U32(0);
         bool isCff = sfnt == SfntTables.OpenTypeCff;
-        bool isTrueType = sfnt == 0x00010000 || sfnt == 0x74727565; // 0x00010000 or 'true'
+        bool isTrueType = SfntTables.IsTrueType(sfnt);
 
         if (!isCff && !isTrueType)
             throw new NotSupportedException(
