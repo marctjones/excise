@@ -4,9 +4,9 @@ using Excise.Core.Fonts;
 namespace Excise.Rendering;
 
 /// <summary>
-/// <c>char</c> adapters over <see cref="Excise.Core.Fonts.AdobeGlyphList"/>, the
-/// glyph-name table text extraction decodes <c>/Differences</c> names through,
-/// so the renderer cannot draw a glyph extraction reads differently (#1831).
+/// <c>char</c> adapters over the rule text extraction reads glyph names by,
+/// <see cref="GlyphNames"/> and its table, so the renderer cannot draw a glyph
+/// extraction reads differently (#1831, #2900).
 /// A name whose Unicode value is not one UTF-16 unit (a ligature decoded to
 /// "fi", a supplementary-plane code point) resolves to nothing here.
 /// </summary>
@@ -26,31 +26,12 @@ internal static class AdobeGlyphList
         return glyphName.Length > 0;
     }
 
+    /// <summary>The character a glyph name stands for.</summary>
     public static bool TryGet(string glyphName, out char unicode)
     {
-        if (Excise.Core.Fonts.AdobeGlyphList.ToUnicode(glyphName) is { Length: 1 } core)
+        if (GlyphNames.ToUnicode(glyphName) is { Length: 1 } character)
         {
-            unicode = core[0];
-            return true;
-        }
-
-        // Uniform naming convention (AGL §D.1): /uniXXXX for BMP codepoints.
-        if (glyphName.Length == 7 && glyphName.StartsWith("uni", StringComparison.Ordinal))
-        {
-            if (int.TryParse(glyphName.AsSpan(3), NumberStyles.HexNumber,
-                CultureInfo.InvariantCulture, out var code))
-            {
-                unicode = (char)code;
-                return true;
-            }
-        }
-        // /uXXXX or /uXXXXXX (non-BMP truncates to BMP — adequate for Skia rendering).
-        if (glyphName.Length >= 5 && glyphName[0] == 'u' &&
-            int.TryParse(glyphName.AsSpan(1), NumberStyles.HexNumber,
-                CultureInfo.InvariantCulture, out var code2) &&
-            code2 < 0x10000)
-        {
-            unicode = (char)code2;
+            unicode = character[0];
             return true;
         }
 

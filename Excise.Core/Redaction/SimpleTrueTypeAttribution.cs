@@ -107,7 +107,7 @@ internal sealed class SimpleTrueTypeAttribution
         if (_differences.TryGetValue(code, out var diffName))
         {
             names.Add(diffName);
-            if (AdobeGlyphList.ToUnicode(diffName) is { } agl) AddCodePoints(agl, unicode);
+            if (GlyphNames.ToUnicode(diffName) is { } named) AddCodePoints(named, unicode);
         }
         foreach (var u in unicode)
         {
