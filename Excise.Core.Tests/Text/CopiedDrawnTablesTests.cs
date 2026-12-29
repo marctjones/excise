@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Linq;
 using AwesomeAssertions;
+using Excise.Core.Document;
+using Excise.Core.Tests.Content;
+using Excise.Core.Text;
 using Xunit;
 
 namespace Excise.Core.Tests.Text;
@@ -118,6 +121,35 @@ public class CopiedDrawnTablesTests
                 (76, 666, "2024 ............"), (226, 666, "1,066"), (76, 640, "Total ............"), (226, 640, "1,643"));
 
         CopiedFormattingTests.Copy(content).Text.Should().Be("Year\tSaved\n2023\t$577\n2024\t1,066\nTotal\t1,643");
+    }
+
+    [Fact]
+    public void DotsBesideAnotherColumn_LeaveItsTextOut()
+    {
+        // As the fee tables of federal regulations, which stand in one of two narrow columns.
+        var content = Text((72, 700, "(e) For filing an application"), (80, 688, "for term adjustment"), (180, 688, "........"), (220, 688, "210.00"), (262, 688, "Folder with"),
+            (72, 676, "(f) For filing a request for"), (80, 664, "reinstatement of the"), (180, 664, "........"), (220, 664, "420.00"), (262, 664, "a copy of it"),
+            (72, 652, "(g) Republication fee"), (80, 640, "of a patent or design"), (180, 640, "........"), (220, 640, "320.00"), (262, 640, "and its files"));
+
+        CopiedFormattingTests.Copy(content).Text.Should().Contain("(f) For filing a request for reinstatement of the\t420.00\n")
+            .And.Contain("Folder with").And.NotContain("210.00 Folder");
+    }
+
+    [Fact]
+    public void Selection_TakesACellWithItsLines_BeforeTheNextCell() // #2927
+    {
+        var content = Box(72, 710, 372, 610) + Across(690, 72, 372) + Across(650, 72, 372) + Down(222, 710, 610)
+            + Text((76, 696, "Duty"), (226, 696, "Term"), (76, 676, "The tenant keeps the"), (226, 676, "Every year, at the"),
+                (76, 662, "garden in order"), (226, 662, "end of autumn"), (76, 636, "Rent"), (226, 636, "Monthly"));
+        using var document = PdfDocument.Open(ContentStreamFixture.Build(
+            content, "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n"));
+        var page = document.GetPage(1);
+
+        var reading = DrawnTables.SortReadingOrder(page, page.Letters, ReadingOrderStrategy.ColumnAware);
+
+        reading.Should().BeEquivalentTo(page.Letters);
+        string.Concat(reading.Select(l => l.Value)).Replace(" ", "").Should()
+            .Be("DutyTermThetenantkeepsthegardeninorderEveryyear,attheendofautumnRentMonthly");
     }
 
     [Fact]

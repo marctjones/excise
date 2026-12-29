@@ -51,6 +51,10 @@ internal static partial class CopiedFormatting
         return cells;
     }
 
+    /// <summary>Whether the page's tags say where its tables are, so that nothing is read from lines and dots.</summary>
+    internal static bool HasTaggedTables(PdfPage page) =>
+        page.Letters.Any(letter => letter.MarkedContentId != null) && new TaggedCells(page).Read().Count > 0;
+
     private static GridCell?[]? PlacesInTaggedTables(PdfPage page, string text, Letter?[] owners)
     {
         if (!owners.Any(l => l?.MarkedContentId != null)) return null;
@@ -63,30 +67,22 @@ internal static partial class CopiedFormatting
         return cells;
     }
 
-    /// <summary>For a page without tagged tables: those that <see cref="RuledTables"/> and <see cref="LeaderTables"/> find.</summary>
+    /// <summary>For a page without tagged tables: those that <see cref="DrawnTables"/> finds.</summary>
     private static GridCell?[]? PlacesInDrawnTables(PdfPage page, string text, Letter?[] owners)
     {
-        var rules = PageRules.On(page);
-        if (!RuledTables.MayHaveTables(rules) && !LeaderTables.MayHaveTables(page.Letters)) return null;
         var places = new Dictionary<(double X, double Y), GridCell>();
-        var glyphs = Glyph.Of(page.Letters);
-        foreach (var table in RuledTables.Find(rules, glyphs)) AddTable(table);
-        // Lines tell more than dots.
-        if (places.Count > 0) glyphs.RemoveAll(g => places.ContainsKey((g.Letter.StartX, g.Letter.StartY)));
-        foreach (var table in LeaderTables.Find(glyphs)) AddTable(table);
-        return places.Count == 0 ? null
-            : PlaceOf(text, owners, letter => places.GetValueOrDefault((letter.StartX, letter.StartY)));
-
-        void AddTable(List<(Glyph Glyph, TablePlace Place)> table)
+        foreach (var table in DrawnTables.On(page))
         {
             var grid = new TableGrid { IsDrawn = true };
             foreach (var cell in table.GroupBy(letter => letter.Place))
             {
                 var place = new GridCell(grid, cell.Key.Row, cell.Key.Column, cell.Key.RowSpan, cell.Key.ColumnSpan);
                 grid.Cells.Add(place);
-                foreach (var (glyph, _) in cell) places.TryAdd((glyph.Letter.StartX, glyph.Letter.StartY), place);
+                foreach (var (glyph, _) in cell) places.TryAdd(DrawnTables.PlaceOf(glyph.Letter), place);
             }
         }
+        return places.Count == 0 ? null
+            : PlaceOf(text, owners, letter => places.GetValueOrDefault(DrawnTables.PlaceOf(letter)));
     }
 
     private static GridCell?[] PlaceOf(string text, Letter?[] owners, Func<Letter, GridCell?> cellOf)

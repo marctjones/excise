@@ -12,6 +12,7 @@ internal static class LeaderTables
 {
     private const int MinimumDots = 4;
     private const double LargestSpace = 2.5; // between words, in letter heights
+    private const double WordSpace = 0.5; // the widest usual one; the gutter of a law's page can be narrower than a letter is high
     private const int MostLinesApart = 16; // rows without dots can stand between those that have them
 
     /// <summary>A line with dots that lead to more text: where the row starts, and where the dots end.</summary>
@@ -111,9 +112,12 @@ internal static class LeaderTables
         private readonly double _left = leaders.Min(l => l.Left) - 1;
         private readonly double _middle = leaders.Max(l => l.End);
         private readonly List<(Glyph Glyph, int Column)> _table = [];
+        private double _right = double.PositiveInfinity; // where a second column of figures ends
 
         public List<(Glyph Glyph, TablePlace Place)>? Read()
         {
+            var figures = leaders.Select(leader => FigureEnd(Parts(leader.Line).Value)).OfType<double>().ToList();
+            if (2 * figures.Count > leaders.Count) _right = figures.Max();
             var (first, last) = (leaders[0].Line, leaders[^1].Line);
             for (var i = first; i <= last; i++)
                 if (!Add(i)) return null;
@@ -141,13 +145,27 @@ internal static class LeaderTables
         {
             var text = lines[line].Text;
             var label = text.FindAll(g => g.Box.Left >= _left && g.Box.Left < _middle);
+            // The first line of an entry can start further left than the lines with dots: "(e) For filing".
+            for (var g = label.Count == 0 ? -1 : text.IndexOf(label[0]) - 1; g >= 0 && label[0].Box.Left - text[g].Box.Right <= size; g--) label.Insert(0, text[g]);
             var value = new List<Glyph>();
             foreach (var glyph in text.Where(g => g.Box.Left >= _middle))
             {
+                // Another column of the page can stand right behind the figures.
+                if (glyph.Box.Left >= _right && (value.Count == 0 || glyph.Box.Left - value[^1].Box.Right > WordSpace * size)) break;
                 if (glyph.Box.Left - (value.Count == 0 ? _middle + 2 * size : value[^1].Box.Right) > LargestSpace * size) break;
                 value.Add(glyph);
             }
             return (label, value);
+        }
+
+        /// <returns>Where a cell that starts with an amount or a number, and no words after it, ends.</returns>
+        private double? FigureEnd(List<Glyph> value)
+        {
+            if (value.Count == 0) return null;
+            var end = 1;
+            while (end < value.Count && value[end].Box.Left - value[end - 1].Box.Right <= WordSpace * size) end++;
+            var figure = value.GetRange(0, end);
+            return figure.Exists(g => char.IsDigit(g.Letter.Value[0])) && !figure.Exists(g => char.IsLetter(g.Letter.Value[0])) ? figure[^1].Box.Right : null;
         }
 
         /// <summary>The rest of the last cell.</summary>
@@ -169,9 +187,6 @@ internal static class LeaderTables
                 var (label, value) = Parts(i);
                 if (label.Count == 0 && value.Count == 0) continue;
                 if (label.Count == 0 || value.Count == 0 || value[0].Box.Left - label[^1].Box.Right < size) return;
-                // A heading can start further to the left than the rows.
-                var text = lines[i].Text;
-                for (var g = text.IndexOf(label[0]) - 1; g >= 0 && text[g + 1].Box.Left - text[g].Box.Right <= size; g--) _table.Add((text[g], 0));
                 Add(i);
             }
         }
@@ -194,9 +209,9 @@ internal static class LeaderTables
         private bool HasMoreColumns() => 2 * leaders.Count(leader =>
         {
             var value = Parts(leader.Line).Value;
-            var next = lines[leader.Line].Text.FirstOrDefault(g => value.Count > 0 && g.Box.Left > value[^1].Box.Left);
+            var next = lines[leader.Line].Text.FindAll(g => value.Count > 0 && g.Box.Left > value[^1].Box.Left);
             var hasGap = value.Zip(value.Skip(1)).Any(pair => pair.Second.Box.Left - pair.First.Box.Right > size);
-            return !value.Exists(g => char.IsLetter(g.Letter.Value[0])) && (hasGap || (next.Letter != null && !char.IsLetter(next.Letter.Value[0])));
+            return !value.Exists(g => char.IsLetter(g.Letter.Value[0])) && (hasGap || (next.Count > 0 && !FirstWord(next).Any(char.IsLetter)));
         }) > leaders.Count;
 
         private static bool IsTable(List<(Glyph Glyph, TablePlace Place)> table)
