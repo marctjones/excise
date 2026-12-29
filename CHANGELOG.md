@@ -43,6 +43,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Signature blocks that stand side by side copy one after the other** (#2926), as at the end of EU acts and contracts. The names and titles of the two sides were mixed row by row.
 - **A numbered paragraph with a wide space after its number copies whole** (#2797), as orders of the Federal Communications Commission and many contracts set them. Its first line was cut off.
 - **A first letter that a PDF draws on its own is copied with its word** (#2928). In a tagged table turned on its side, "Expand" was pasted as "xpand", with the E on a line below the table. Rows of unreadable signs that stand for dots between the cells are left out too.
 - **Deleting a page from some damaged tagged PDFs no longer hangs when the file is saved** (#2881). A part of the document structure that names itself as its own child made the save go round forever.

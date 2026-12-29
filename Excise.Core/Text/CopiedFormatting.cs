@@ -153,6 +153,7 @@ internal static partial class CopiedFormatting
         var content = new SelectedLines(part, owners, styles, readLayout).Read(body, keepsRunningLine);
         TakeRunningLinesOutOfText(content, body, isOnlyPage);
         if (readLayout) LiftUntaggedTables(content, text, owners, styles, TextSelectionEngine.EstimateColumnGap(part.Page.Letters));
+        if (readLayout) SeparateSignatureBlocks(content, text, owners);
         var lines = content.OfType<Line>().ToList();
         if (readLayout)
         {

@@ -46,6 +46,18 @@ public class CopiedParagraphsTests
             (96, 672, "The tenant pays the rent on the first day of the month"), (72, 658, Two)))
             .Should().Be($"The tenant keeps the garden in order and asks the lord {Two}\nThe tenant pays the rent on the first day of the month {Two}");
 
+    [Fact]
+    public void SignatureBlocksSideBySide_AreCopiedOneAfterTheOther() => // #2926
+        Copy(Page((72, 700, One), (72, 686, Two), (72, 672, Three),
+            (84, 640, "For the European Parliament"), (330, 640, "For the Council"), (120, 626, "The President"), (340, 626, "The President"),
+            (124, 600, "R. METSOLA"), (350, 600, "M. BEK"), (72, 560, One)))
+            .Should().Contain("For the European Parliament\nThe President\nR. METSOLA\nFor the Council\nThe President\nM. BEK\n" + One);
+
+    [Fact]
+    public void LabelsAndValuesSideBySide_StayRows() => // #2926
+        Copy(Page((72, 700, "Name of the tenant:"), (300, 700, "Harbor Lane LLC"), (72, 686, "Name of the owner:"), (300, 686, "Millbrook County")))
+            .Should().Contain("Name of the tenant: Harbor Lane LLC\n");
+
     [Theory]
     [InlineData("1.")]
     [InlineData("(a)")]
