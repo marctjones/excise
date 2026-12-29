@@ -113,11 +113,10 @@ internal sealed class PdfDocumentMetadata
     }
 
     /// <summary>
-    /// Remove all document-level metadata and optionally embedded files.
-    /// Clears the Info dictionary keys, removes catalog and object
-    /// <c>/Metadata</c> packets, and optionally scrubs embedded files.
+    /// Remove all document-level metadata: clears the Info dictionary keys and
+    /// removes catalog and object <c>/Metadata</c> packets. Attachments stay.
     /// </summary>
-    internal void ScrubMetadata(bool scrubAttachments = true)
+    internal void RemoveMetadata()
     {
         // Wipe the legacy Info dictionary in place — keep the dict so xref
         // structure is preserved, just empty it.
@@ -150,10 +149,6 @@ internal sealed class PdfDocumentMetadata
             foreach (var packet in EnumerateMetadataStreams().Where(IsMetadataPacket).ToList())
                 packet.ReplaceEncoding([], [], filter: null);
         _document.InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
-
-        // Optionally scrub embedded files (portfolios, associated files).
-        if (scrubAttachments)
-            _document.ScrubEmbeddedFiles();
     }
 
     /// <summary>
@@ -177,18 +172,18 @@ internal sealed class PdfDocumentMetadata
     }
 
     /// <summary>
-    /// <see cref="ScrubMetadata"/>, but a document that arrived identifying
+    /// <see cref="RemoveMetadata"/>, but a document that arrived identifying
     /// itself as PDF/A keeps that identification (#1507).
     /// </summary>
     internal bool ScrubMetadataPreservingPdfAIdentity(
-        bool scrubAttachments, string placeholderTitle = PdfUaIdentityXmp.PlaceholderTitle)
+        string placeholderTitle = PdfUaIdentityXmp.PlaceholderTitle)
     {
         // Read BEFORE the strip — afterwards there is no packet to read.
         var identity = PdfAIdentityXmp.TryRead(_document);
         // #1586: the same move for a PDF/UA claim.
         var uaIdentity = PdfUaIdentityXmp.TryRead(_document);
 
-        ScrubMetadata(scrubAttachments);
+        RemoveMetadata();
 
         // No identification, or one we could not validate: leave the document
         // as the wholesale strip left it. Emitting a claim excise could not read

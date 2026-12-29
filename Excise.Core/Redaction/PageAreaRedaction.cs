@@ -127,7 +127,7 @@ internal sealed class PageAreaRedaction(
         // appearance decision reads PdfDocument.TargetsPdfA, which is answered
         // from the XMP this strip rewrites.
         if (ScrubDocumentCarriers)
-            document.ScrubMetadataPreservingPdfAIdentity(scrubAttachments: false);
+            document.ScrubMetadataPreservingPdfAIdentity();
     }
 
     private void ScrubAnnotationsAndStructure()

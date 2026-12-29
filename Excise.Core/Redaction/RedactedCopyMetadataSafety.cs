@@ -47,7 +47,7 @@ internal static class RedactedCopyMetadataSafety
             // so, because "XMP metadata removed" would then overstate what
             // this pass did.
             work.PdfAIdentificationPreserved =
-                work.Document.ScrubMetadataPreservingPdfAIdentity(scrubAttachments: false);
+                work.Document.ScrubMetadataPreservingPdfAIdentity();
             work.MetadataScrubbed = true;
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
