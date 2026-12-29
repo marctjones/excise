@@ -1,12 +1,12 @@
 {
   "version": "3.50.0",
-  "commit": "6f015e83a3d03ab963ce34fe2895a658098deaa2",
+  "commit": "03f1267a296fdbfccf0fce303cd49b3a7f16d5ad",
   "dirty": true,
   "date": "2026-12-29",
   "sdk": "10.0.400",
   "totals": {
-    "methods": 21567,
-    "complexity": 61162
+    "methods": 21568,
+    "complexity": 61163
   },
   "items": [
     ["complexity", "ArrangeOverride", "Excise.App/Controls/PriorityToolbarPanel.cs", 15],
@@ -1308,7 +1308,7 @@
     ["type coupling", "SearchedTermRedaction", "Excise.App/Services/SearchedTermRedaction.cs", 45],
     ["type coupling", "SignaturePictures", "Excise.App/Services/SignaturePictures.cs", 55],
     ["type coupling", "ThumbnailCacheService", "Excise.App/Services/ThumbnailCacheService.cs", 53],
-    ["type coupling", "TiffFile", "Excise.App/Services/TiffFile.cs", 54],
+    ["type coupling", "TiffFile", "Excise.App/Services/TiffFile.cs", 53],
     ["type coupling", "ViewerCacheTrimCoordinator", "Excise.App/Services/ViewerCacheTrimCoordinator.cs", 42],
     ["type coupling", "HelpSheet", "Excise.App/SingleView/HelpSheet.axaml.cs", 41],
     ["type coupling", "PagesSheet", "Excise.App/SingleView/PagesSheet.axaml.cs", 59],
