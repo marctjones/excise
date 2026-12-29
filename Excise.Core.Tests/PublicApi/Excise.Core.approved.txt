@@ -2022,6 +2022,7 @@ namespace Excise.Core.Redaction
         public Excise.Core.Redaction.RedactionCarriers Carriers { get; init; }
         public bool CaseSensitive { get; init; }
         public bool DrawBox { get; init; }
+        public bool EvenOutLetterShifts { get; init; }
         public bool FlattenInteractiveContent { get; init; }
         public bool IgnoreAccents { get; init; }
         public bool IncludeHiddenLayers { get; init; }
@@ -2164,7 +2165,7 @@ namespace Excise.Core.Redaction.Recovery
     public static class RecoveryFindingClassifier
     {
         public static Excise.Core.Redaction.Recovery.RecoveryFindingClass Classify(Excise.Core.Redaction.Recovery.RecoveredFinding finding) { }
-        public static Excise.Core.Redaction.Recovery.RecoveryFindingClass Classify(string channel, string carrier, bool isLinkedToAMark, bool isScanText = false) { }
+        public static Excise.Core.Redaction.Recovery.RecoveryFindingClass Classify(string channel, string carrier, bool isLinkedToAMark, bool isScanText = false, string? text = null) { }
         public static bool IndicatesAFailedRedaction(Excise.Core.Redaction.Recovery.RecoveryFindingClass c) { }
     }
     public sealed class RecoveryLocation : System.IEquatable<Excise.Core.Redaction.Recovery.RecoveryLocation>
@@ -2226,6 +2227,7 @@ namespace Excise.Core.Redaction.Recovery
             public const string OcrDifferential = "ocr-differential";
             public const string PriorRevision = "prior-revision";
             public const string Residue = "residue";
+            public const string Spacing = "spacing";
             public const string Thumbnail = "thumbnail";
             public const string Xfa = "xfa";
             public static System.Collections.Generic.IReadOnlyList<string> All { get; }
