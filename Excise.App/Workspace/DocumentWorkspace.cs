@@ -548,7 +548,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
         if (origin.IsDisposed)
             return;
 
-        var files = await origin.ViewModel.PickPdfFilesAsync(allowMultiple: true);
+        var files = await origin.ViewModel.PickPdfFilesAsync();
         if (files.Count == 0)
             return;
 

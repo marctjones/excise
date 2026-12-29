@@ -27,8 +27,8 @@ internal partial class MainWindowViewModel
     /// The Open picker, shared by File &gt; Open and by the tab strip's "+"
     /// button (#1628) so both offer the same filters and the same title.
     /// </summary>
-    internal Task<IReadOnlyList<string>> PickPdfFilesAsync(bool allowMultiple) =>
-        FilePicker.PickDocumentsToOpenAsync(allowMultiple);
+    internal Task<IReadOnlyList<string>> PickPdfFilesAsync() =>
+        FilePicker.PickDocumentsToOpenAsync(allowMultiple: true);
 
     public Task LoadDocumentAsync(string filePath) => LoadDocumentAsync(filePath, recovered: null);
 

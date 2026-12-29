@@ -789,7 +789,7 @@ internal sealed class XRefParser : IDisposable
                 var firstToken = _lexer.NextToken();
                 if (firstToken.Type == PdfTokenType.DictionaryStart)
                 {
-                    var partialTrailer = ParsePartialTrailerDictionary(dictionaryDelimited: true);
+                    var partialTrailer = ParsePartialTrailerDictionary();
                     if (partialTrailer != null)
                         return (partialTrailer, trailerIndex);
                 }
@@ -844,7 +844,7 @@ internal sealed class XRefParser : IDisposable
         }
     }
 
-    private PdfDictionary? ParsePartialTrailerDictionary(bool dictionaryDelimited)
+    private PdfDictionary? ParsePartialTrailerDictionary()
     {
         var dict = new PdfDictionary();
         using var parser = new PdfParser(_lexer);
@@ -854,7 +854,7 @@ internal sealed class XRefParser : IDisposable
             var keyToken = _lexer.NextToken();
             if (keyToken.Type == PdfTokenType.Eof
                 || keyToken.IsKeyword("startxref")
-                || (dictionaryDelimited && keyToken.Type == PdfTokenType.DictionaryEnd))
+                || keyToken.Type == PdfTokenType.DictionaryEnd)
             {
                 return IsUsableTrailer(dict) ? dict : null;
             }
