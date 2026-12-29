@@ -112,6 +112,24 @@ The app as in the first table, 3.42.0 (`b75344c2`) and 3.43.0 so far (`8cd5cb23`
 - Zooming in single page takes a quarter of the processor time.
 - Launch, scrolling and zoom in the scrolling view differ by no more than runs of one version do.
 
+### Copying tables without tags (3.45.0)
+
+3.45.0 looks for the lines and columns of tables that have no tags (#2621), so copying takes about 6% longer. Before is
+3.44.0. The first 8 pages of each document with formatting, the fastest of 12 passes in milliseconds, on the same kind of
+machine and with the same program as "The engine".
+
+| Document | 3.44.0 | 3.45.0 |
+|---|---|---|
+| Court ruling | 104 | 115 |
+| European Commission report | 173 | 217 |
+| Foss primer | 1635 | 1662 |
+| Testimony with tables | 157 | 204 |
+| IRS Publication 509 | 523 | 555 |
+| Public law | 167 | 178 |
+| All six | 2759 | 2932 |
+
+The peak memory went from 212 to 215 MB.
+
 ### Not measured
 
 macOS and Windows, frames as a screen shows them, Android, and the Altona and IRS files of
