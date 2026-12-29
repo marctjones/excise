@@ -1775,9 +1775,6 @@ Es wurde nichts entfernt und keine Datei geschrieben. Ihre {0} markierten Bereic
   <data name="CoveringBoxWidth" xml:space="preserve">
     <value>Breite des Schwärzungsbalkens</value>
   </data>
-  <data name="CoversTitleAuthorSubjectAndThe" xml:space="preserve">
-    <value>Betrifft Titel, Verfasser, Thema und die anderen /Info-Felder sowie das XMP-Paket. Ein Wert nach einer Vorlage kann ein entferntes Wort verraten, so wie eine bekannte URL.</value>
-  </data>
   <data name="CoversWholeDocument" xml:space="preserve">
     <value>Bezieht sich auf das ganze Dokument: {0}</value>
   </data>
@@ -2020,9 +2017,6 @@ Es wurde nichts entfernt und keine Datei geschrieben. Ihre {0} markierten Bereic
   </data>
   <data name="DocumentIsDigitallySigned" xml:space="preserve">
     <value>Das Dokument ist digital signiert</value>
-  </data>
-  <data name="DocumentMetadata" xml:space="preserve">
-    <value>Dokumentmetadaten</value>
   </data>
   <data name="DocumentProperties" xml:space="preserve">
     <value>Dokumenteigenschaften</value>
@@ -3013,9 +3007,6 @@ Möchten Sie die enthaltene Datei ohne die umgebende Signatur speichern?</value>
   <data name="HowCopiedTextIsOrderedWhen" xml:space="preserve">
     <value>In welcher Reihenfolge Text kopiert wird, wenn Sie quer über die Seite auswählen.</value>
   </data>
-  <data name="HowDocumentMetadataContainingTheRedacted" xml:space="preserve">
-    <value>Was mit Dokumentmetadaten geschieht, die den geschwärzten Text enthalten.</value>
-  </data>
   <data name="HowHardExciseWorksToKeep" xml:space="preserve">
     <value>Wie stark Excise Speicher und CPU begrenzt. Änderungen gelten sofort.</value>
   </data>
@@ -3691,9 +3682,6 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="MergeAllWindows" xml:space="preserve">
     <value>Alle Fenster zusammenführen</value>
-  </data>
-  <data name="MetadataRedactionPolicy" xml:space="preserve">
-    <value>Schwärzung von Metadaten</value>
   </data>
   <data name="MetadataScrub" xml:space="preserve">
     <value>- Bereinigung der Metadaten: {0}</value>
@@ -7024,9 +7012,6 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="TheImageWasNotCopied" xml:space="preserve">
     <value>Das Bild wurde nicht kopiert</value>
-  </data>
-  <data name="TheInfoFieldsTitleAuthorSubject" xml:space="preserve">
-    <value>Die /Info-Felder (Titel, Verfasser, Thema…) und das XMP-Paket.</value>
   </data>
   <data name="TheInitialsCouldNotBePlaced" xml:space="preserve">
     <value>Die Initialen konnten nicht platziert werden</value>

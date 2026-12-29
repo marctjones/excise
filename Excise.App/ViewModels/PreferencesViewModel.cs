@@ -277,18 +277,11 @@ internal class PreferencesViewModel : ViewModelBase
         set { if (_redactionPreferences.LinkUriPolicy == value) return; _redactionPreferences.LinkUriPolicy = value; this.RaisePropertyChanged(); }
     }
 
-    public Excise.Core.Redaction.CarrierScrubMode RedactionMetadataPolicy
-    {
-        get => _redactionPreferences.MetadataPolicy;
-        set { if (_redactionPreferences.MetadataPolicy == value) return; _redactionPreferences.MetadataPolicy = value; this.RaisePropertyChanged(); }
-    }
-
     private void RaiseRedactionFields()
     {
         this.RaisePropertyChanged(nameof(RedactionProfile));
         this.RaisePropertyChanged(nameof(RedactionWidth));
         this.RaisePropertyChanged(nameof(RedactionLinkUriPolicy));
-        this.RaisePropertyChanged(nameof(RedactionMetadataPolicy));
     }
 
     // Print page scaling (#1545). AOT-safe Enum.GetValues<T>().

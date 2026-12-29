@@ -48,7 +48,8 @@ internal static class RedactCommandOutputOptions
             Description = "How a document-level carrier holding the term is handled: " +
                 "'<carrier>=<mode>', repeatable. Carriers: " + RedactCommand.CarrierNameList + ". " +
                 "Modes: strip (cut the term out), remove-whole (drop the entire value), " +
-                "report-only (change nothing and report it). " +
+                "report-only (change nothing and report it; refused where the profile removes the whole " +
+                "carrier anyway: info, xmp, xfa and javascript always). " +
                 "The default is remove-whole for link addresses, internal names and scripts, and strip " +
                 "for the rest: stripping 'your' from https://www.irs.gov/your-account leaves a residue " +
                 "that reveals the removed word (#1169).",

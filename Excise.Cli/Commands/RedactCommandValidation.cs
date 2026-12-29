@@ -94,6 +94,12 @@ internal static class RedactCommandValidation
             Console.Error.WriteLine($"Invalid --carrier-policy: {policyError}");
             return false;
         }
+        var removals = Excise.Core.Redaction.RedactionOptions.ForProfile(profile) with { KeepAttachments = keepAttachments };
+        if (RedactCommand.ReportOnlyWithoutEffect(carrierPolicySpecs, removals) is { } noEffect)
+        {
+            Console.Error.WriteLine($"Invalid --carrier-policy: {noEffect}.");
+            return false;
+        }
         Excise.Core.Redaction.CarrierScrubPolicy? carrierPolicy =
             carrierPolicySpecs.Any(spec => !string.IsNullOrWhiteSpace(spec)) ? parsedCarrierPolicy : null;
 

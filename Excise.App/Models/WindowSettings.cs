@@ -373,7 +373,6 @@ internal class WindowSettings
             Width = Name("RedactionWidthPolicy", defaults.Width),
             Profile = Name("RedactionProfile", defaults.Profile),
             LinkUriPolicy = Name("LinkUriCarrierPolicy", defaults.LinkUriPolicy),
-            MetadataPolicy = Name("MetadataCarrierPolicy", defaults.MetadataPolicy),
         };
     }
 

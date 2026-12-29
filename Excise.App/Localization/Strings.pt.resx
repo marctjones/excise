@@ -1775,9 +1775,6 @@ Nada foi removido e nenhum arquivo foi gravado. Suas {0} áreas marcadas continu
   <data name="CoveringBoxWidth" xml:space="preserve">
     <value>Largura da tarja</value>
   </data>
-  <data name="CoversTitleAuthorSubjectAndThe" xml:space="preserve">
-    <value>Abrange Título, Autor, Assunto e os demais campos /Info, além do pacote XMP. Um valor gerado por um modelo pode revelar uma palavra removida, assim como uma URL conhecida.</value>
-  </data>
   <data name="CoversWholeDocument" xml:space="preserve">
     <value>Cobre o documento inteiro: {0}</value>
   </data>
@@ -2020,9 +2017,6 @@ Nada foi removido e nenhum arquivo foi gravado. Suas {0} áreas marcadas continu
   </data>
   <data name="DocumentIsDigitallySigned" xml:space="preserve">
     <value>O documento está assinado digitalmente</value>
-  </data>
-  <data name="DocumentMetadata" xml:space="preserve">
-    <value>Metadados do documento</value>
   </data>
   <data name="DocumentProperties" xml:space="preserve">
     <value>Propriedades do documento</value>
@@ -3013,9 +3007,6 @@ Deseja salvar o arquivo contido, sem a assinatura dele?</value>
   <data name="HowCopiedTextIsOrderedWhen" xml:space="preserve">
     <value>Como o texto copiado é ordenado quando você seleciona ao longo da página.</value>
   </data>
-  <data name="HowDocumentMetadataContainingTheRedacted" xml:space="preserve">
-    <value>O que fazer com os metadados do documento que contêm o texto tarjado.</value>
-  </data>
   <data name="HowHardExciseWorksToKeep" xml:space="preserve">
     <value>O quanto o Excise se esforça para reduzir o uso de memória e CPU. As alterações têm efeito imediato.</value>
   </data>
@@ -3691,9 +3682,6 @@ A divisão o substitui.</value>
   </data>
   <data name="MergeAllWindows" xml:space="preserve">
     <value>Mesclar todas as janelas</value>
-  </data>
-  <data name="MetadataRedactionPolicy" xml:space="preserve">
-    <value>Tarja dos metadados</value>
   </data>
   <data name="MetadataScrub" xml:space="preserve">
     <value>- Limpeza de metadados: {0}</value>
@@ -7024,9 +7012,6 @@ A divisão o substitui.</value>
   </data>
   <data name="TheImageWasNotCopied" xml:space="preserve">
     <value>A imagem não foi copiada</value>
-  </data>
-  <data name="TheInfoFieldsTitleAuthorSubject" xml:space="preserve">
-    <value>Os campos /Info (Título, Autor, Assunto…) e o pacote XMP.</value>
   </data>
   <data name="TheInitialsCouldNotBePlaced" xml:space="preserve">
     <value>Não foi possível colocar a rubrica</value>

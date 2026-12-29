@@ -134,6 +134,42 @@ internal static class RedactCommand
     }
 
     /// <summary>
+    /// Why a <c>report-only</c> in <paramref name="specs"/> can't take effect, or null. Some places are
+    /// removed whole before the policy is read, so nothing is left there to keep and report.
+    /// </summary>
+    internal static string? ReportOnlyWithoutEffect(IReadOnlyList<string> specs, Excise.Core.Redaction.RedactionOptions options)
+    {
+        foreach (var spec in specs.Where(s => !string.IsNullOrWhiteSpace(s)))
+        {
+            var parts = spec.Split('=');
+            if (!TryParseCarrierName(parts[0].Trim(), out var carrier)
+                || !TryParseCarrierMode(parts[1].Trim(), out var mode)
+                || mode != Excise.Core.Redaction.CarrierScrubMode.ReportOnly)
+                continue;
+
+            var reason = carrier switch
+            {
+                Excise.Core.Redaction.RedactionCarriers.Info or Excise.Core.Redaction.RedactionCarriers.Xmp
+                    when options.StripDocumentMetadata => "a redaction always removes the document's metadata",
+                Excise.Core.Redaction.RedactionCarriers.JavaScript
+                    when options.RemoveScripts => "a redaction always removes scripts",
+                Excise.Core.Redaction.RedactionCarriers.Xfa => "a redaction always removes the XFA form",
+                Excise.Core.Redaction.RedactionCarriers.EmbeddedFiles
+                    when !options.KeepAttachments => "attachments are removed unless you add --keep-attachments",
+                Excise.Core.Redaction.RedactionCarriers.Outlines
+                    when options.RemoveBookmarks => "--profile maximum removes all bookmarks",
+                Excise.Core.Redaction.RedactionCarriers.FormFields
+                    when options.FlattenInteractiveContent => "--profile maximum removes all form fields",
+                _ => null,
+            };
+            if (reason != null)
+                return $"'{spec.Trim()}' would have no effect: {reason}";
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// The one table behind <c>--carrier-policy</c>: the name a user types for
     /// each <see cref="Excise.Core.Redaction.RedactionCarriers"/> flag. The
     /// parser, the help text and the unknown-carrier error all read it, so a

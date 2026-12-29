@@ -1775,9 +1775,6 @@ Non è stato rimosso nulla e non è stato scritto alcun file. Le tue {0} aree co
   <data name="CoveringBoxWidth" xml:space="preserve">
     <value>Larghezza del riquadro</value>
   </data>
-  <data name="CoversTitleAuthorSubjectAndThe" xml:space="preserve">
-    <value>Riguarda Titolo, Autore, Oggetto e gli altri campi /Info, e il pacchetto XMP. Un valore generato da un modello può rivelare una parola rimossa, come un URL noto.</value>
-  </data>
   <data name="CoversWholeDocument" xml:space="preserve">
     <value>Copre l'intero documento: {0}</value>
   </data>
@@ -2020,9 +2017,6 @@ Non è stato rimosso nulla e non è stato scritto alcun file. Le tue {0} aree co
   </data>
   <data name="DocumentIsDigitallySigned" xml:space="preserve">
     <value>Il documento ha una firma con certificato</value>
-  </data>
-  <data name="DocumentMetadata" xml:space="preserve">
-    <value>Metadati del documento</value>
   </data>
   <data name="DocumentProperties" xml:space="preserve">
     <value>Proprietà del documento</value>
@@ -3013,9 +3007,6 @@ Vuoi salvare il file contenuto, senza la sua firma?</value>
   <data name="HowCopiedTextIsOrderedWhen" xml:space="preserve">
     <value>Come viene ordinato il testo copiato quando selezioni attraverso la pagina.</value>
   </data>
-  <data name="HowDocumentMetadataContainingTheRedacted" xml:space="preserve">
-    <value>Come vengono trattati i metadati del documento che contengono il testo oscurato.</value>
-  </data>
   <data name="HowHardExciseWorksToKeep" xml:space="preserve">
     <value>Quanto Excise si impegna a limitare l'uso di memoria e CPU. Le modifiche hanno effetto subito.</value>
   </data>
@@ -3691,9 +3682,6 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="MergeAllWindows" xml:space="preserve">
     <value>Unisci tutte le finestre</value>
-  </data>
-  <data name="MetadataRedactionPolicy" xml:space="preserve">
-    <value>Oscuramento dei metadati</value>
   </data>
   <data name="MetadataScrub" xml:space="preserve">
     <value>- Pulizia dei metadati: {0}</value>
@@ -7024,9 +7012,6 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="TheImageWasNotCopied" xml:space="preserve">
     <value>L'immagine non è stata copiata</value>
-  </data>
-  <data name="TheInfoFieldsTitleAuthorSubject" xml:space="preserve">
-    <value>I campi /Info (Titolo, Autore, Oggetto…) e il pacchetto XMP.</value>
   </data>
   <data name="TheInitialsCouldNotBePlaced" xml:space="preserve">
     <value>Impossibile inserire le iniziali</value>

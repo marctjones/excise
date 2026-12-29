@@ -37,7 +37,6 @@ public class RedactionCarrierPolicyPreferenceTests
         });
         vm.RedactionPreferences.LinkUriPolicy.Should().Be(CarrierScrubMode.RemoveWhole,
             "owner decision 2026-12-29: what is left of an address can show the word that was cut out");
-        vm.RedactionPreferences.MetadataPolicy.Should().Be(CarrierScrubMode.Strip);
     }
 
     [Fact]
@@ -54,20 +53,18 @@ public class RedactionCarrierPolicyPreferenceTests
             "owner decision 2026-10-10 (Refs #1715): nothing on the page moves; Maximum closes the width");
         defaults.Profile.Should().Be(RedactionProfile.Standard);
         defaults.LinkUriPolicy.Should().Be(CarrierScrubMode.RemoveWhole);
-        defaults.MetadataPolicy.Should().Be(CarrierScrubMode.Strip);
         MainWindowViewModelTestFactory.Create().RedactionPreferences.Should().Be(defaults);
         new PreferencesViewModel().RedactionPreferences.Should().Be(defaults);
     }
 
     [Fact]
-    public void ResetToDefaults_RestoresBothPolicies()
+    public void ResetToDefaults_RestoresTheLinkPolicy()
     {
         var vm = new PreferencesViewModel
         {
             RedactionPreferences = new RedactionPreferences
             {
                 LinkUriPolicy = CarrierScrubMode.ReportOnly,
-                MetadataPolicy = CarrierScrubMode.RemoveWhole,
             },
         };
 
@@ -86,18 +83,12 @@ public class RedactionCarrierPolicyPreferenceTests
         main.RedactionPreferences = new RedactionPreferences
         {
             LinkUriPolicy = CarrierScrubMode.RemoveWhole,
-            MetadataPolicy = CarrierScrubMode.ReportOnly,
         };
 
         var options = main.RedactionPreferences.ToOptions();
 
         options.CarrierPolicy.ModeFor(RedactionCarriers.ActionUris)
             .Should().Be(CarrierScrubMode.RemoveWhole);
-        options.CarrierPolicy.ModeFor(RedactionCarriers.Info)
-            .Should().Be(CarrierScrubMode.ReportOnly);
-        options.CarrierPolicy.ModeFor(RedactionCarriers.Xmp)
-            .Should().Be(CarrierScrubMode.ReportOnly,
-                "'document metadata' covers /Info and the XMP packet together");
         options.CarrierPolicy.ModeFor(RedactionCarriers.Outlines)
             .Should().Be(CarrierScrubMode.Strip,
                 "carriers the user did not choose keep the default");
@@ -284,7 +275,6 @@ public class RedactionCarrierPolicyPreferenceTests
             Width = WidthPolicy.FixedMarker,
             Profile = RedactionProfile.Maximum,
             LinkUriPolicy = CarrierScrubMode.RemoveWhole,
-            MetadataPolicy = CarrierScrubMode.ReportOnly,
         };
 
         // New format: the nested object round-trips, enums by name.
@@ -302,7 +292,7 @@ public class RedactionCarrierPolicyPreferenceTests
         var upgraded = WindowSettings.Load();
         upgraded.Width.Should().Be(900, "fixture: the file was read");
         // Refs #1715: an unversioned file's FixedMarker is the old default, reset once;
-        // everything else (here the Maximum profile and both carrier policies) is kept.
+        // everything else (here the Maximum profile and the link policy) is kept.
         upgraded.Redaction.Should().Be(chosen with { Width = RedactionOptions.Default.Width });
 
         // The restarted window applies what was loaded.
@@ -323,7 +313,6 @@ public class RedactionCarrierPolicyPreferenceTests
 
         loaded.Profile.Should().Be(RedactionProfile.Standard);
         loaded.Width.Should().Be(WidthPolicy.OvershootPreserveLayout, "the unrecognised value falls back to the default");
-        loaded.MetadataPolicy.Should().Be(CarrierScrubMode.Strip, "absent");
         loaded.WholeWord.Should().BeFalse();
         loaded.LinkUriPolicy.Should().Be(CarrierScrubMode.RemoveWhole, "the valid field survives its neighbours");
     }
@@ -379,23 +368,20 @@ public class RedactionCarrierPolicyPreferenceTests
     }
 
     [Fact]
-    public void PreferencesRoundTrip_PreservesBothChoices()
+    public void PreferencesRoundTrip_PreservesTheLinkChoice()
     {
         var main = MainWindowViewModelTestFactory.Create();
         main.RedactionPreferences = new RedactionPreferences
         {
             LinkUriPolicy = CarrierScrubMode.ReportOnly,
-            MetadataPolicy = CarrierScrubMode.RemoveWhole,
         };
 
         var prefs = new PreferencesViewModel();
         prefs.LoadFromMainViewModel(main);
         prefs.RedactionPreferences.LinkUriPolicy.Should().Be(CarrierScrubMode.ReportOnly);
-        prefs.RedactionPreferences.MetadataPolicy.Should().Be(CarrierScrubMode.RemoveWhole);
 
         prefs.RedactionPreferences.LinkUriPolicy = CarrierScrubMode.RemoveWhole;
         prefs.SaveToMainViewModel(main);
         main.RedactionPreferences.LinkUriPolicy.Should().Be(CarrierScrubMode.RemoveWhole);
-        main.RedactionPreferences.MetadataPolicy.Should().Be(CarrierScrubMode.RemoveWhole);
     }
 }

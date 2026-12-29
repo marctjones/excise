@@ -1775,9 +1775,6 @@ Rien n'a été supprimé et aucun fichier n'a été écrit. Vos {0} zones marqu�
   <data name="CoveringBoxWidth" xml:space="preserve">
     <value>Largeur du cadre de caviardage</value>
   </data>
-  <data name="CoversTitleAuthorSubjectAndThe" xml:space="preserve">
-    <value>Concerne Titre, Auteur, Objet et les autres champs /Info, ainsi que le paquet XMP. Une valeur construite sur un modèle peut révéler un mot supprimé, tout comme une URL connue.</value>
-  </data>
   <data name="CoversWholeDocument" xml:space="preserve">
     <value>Porte sur tout le document : {0}</value>
   </data>
@@ -2020,9 +2017,6 @@ Rien n'a été supprimé et aucun fichier n'a été écrit. Vos {0} zones marqu�
   </data>
   <data name="DocumentIsDigitallySigned" xml:space="preserve">
     <value>Le document est signé numériquement</value>
-  </data>
-  <data name="DocumentMetadata" xml:space="preserve">
-    <value>Métadonnées du document</value>
   </data>
   <data name="DocumentProperties" xml:space="preserve">
     <value>Propriétés du document</value>
@@ -3013,9 +3007,6 @@ Voulez-vous enregistrer le fichier qu'il contient sans sa signature ?</value>
   <data name="HowCopiedTextIsOrderedWhen" xml:space="preserve">
     <value>Ordre du texte copié lorsque vous sélectionnez à travers la page.</value>
   </data>
-  <data name="HowDocumentMetadataContainingTheRedacted" xml:space="preserve">
-    <value>Traitement des métadonnées du document contenant le texte caviardé.</value>
-  </data>
   <data name="HowHardExciseWorksToKeep" xml:space="preserve">
     <value>À quel point Excise limite l'usage de la mémoire et du processeur. Les changements s'appliquent immédiatement.</value>
   </data>
@@ -3691,9 +3682,6 @@ La division le remplace.</value>
   </data>
   <data name="MergeAllWindows" xml:space="preserve">
     <value>Fusionner toutes les fenêtres</value>
-  </data>
-  <data name="MetadataRedactionPolicy" xml:space="preserve">
-    <value>Caviardage des métadonnées</value>
   </data>
   <data name="MetadataScrub" xml:space="preserve">
     <value>- Nettoyage des métadonnées : {0}</value>
@@ -7024,9 +7012,6 @@ La division le remplace.</value>
   </data>
   <data name="TheImageWasNotCopied" xml:space="preserve">
     <value>L'image n'a pas été copiée</value>
-  </data>
-  <data name="TheInfoFieldsTitleAuthorSubject" xml:space="preserve">
-    <value>Les champs /Info (Titre, Auteur, Objet…) et le paquet XMP.</value>
   </data>
   <data name="TheInitialsCouldNotBePlaced" xml:space="preserve">
     <value>Les initiales n'ont pas pu être placées</value>

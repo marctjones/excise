@@ -1775,9 +1775,6 @@ Nothing was removed and no file was written. Your {0} marked areas are still pen
   <data name="CoveringBoxWidth" xml:space="preserve">
     <value>Covering box width</value>
   </data>
-  <data name="CoversTitleAuthorSubjectAndThe" xml:space="preserve">
-    <value>Covers Title, Author, Subject and the other /Info fields, and the XMP packet. A templated value can give a removed word away, the same way a known URL does.</value>
-  </data>
   <data name="CoversWholeDocument" xml:space="preserve">
     <value>Covers whole document: {0}</value>
   </data>
@@ -2020,9 +2017,6 @@ Nothing was removed and no file was written. Your {0} marked areas are still pen
   </data>
   <data name="DocumentIsDigitallySigned" xml:space="preserve">
     <value>Document Is Digitally Signed</value>
-  </data>
-  <data name="DocumentMetadata" xml:space="preserve">
-    <value>Document metadata</value>
   </data>
   <data name="DocumentProperties" xml:space="preserve">
     <value>Document Properties</value>
@@ -3013,9 +3007,6 @@ Do you want to save the file inside without its signature?</value>
   <data name="HowCopiedTextIsOrderedWhen" xml:space="preserve">
     <value>How copied text is ordered when you select across the page.</value>
   </data>
-  <data name="HowDocumentMetadataContainingTheRedacted" xml:space="preserve">
-    <value>How document metadata containing the redacted text is handled.</value>
-  </data>
   <data name="HowHardExciseWorksToKeep" xml:space="preserve">
     <value>How hard excise works to keep memory and CPU use down. Changes apply as you make them.</value>
   </data>
@@ -3691,9 +3682,6 @@ Splitting replaces it.</value>
   </data>
   <data name="MergeAllWindows" xml:space="preserve">
     <value>Merge All Windows</value>
-  </data>
-  <data name="MetadataRedactionPolicy" xml:space="preserve">
-    <value>Metadata Redaction Policy</value>
   </data>
   <data name="MetadataScrub" xml:space="preserve">
     <value>- Metadata scrub: {0}</value>
@@ -7024,9 +7012,6 @@ Splitting replaces it.</value>
   </data>
   <data name="TheImageWasNotCopied" xml:space="preserve">
     <value>The image was not copied</value>
-  </data>
-  <data name="TheInfoFieldsTitleAuthorSubject" xml:space="preserve">
-    <value>The /Info fields (Title, Author, Subject…) and the XMP packet.</value>
   </data>
   <data name="TheInitialsCouldNotBePlaced" xml:space="preserve">
     <value>The initials could not be placed</value>

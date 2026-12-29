@@ -97,10 +97,6 @@ internal sealed record RedactionPreferences
     [JsonConverter(typeof(JsonStringEnumConverter<CarrierScrubMode>))]
     public CarrierScrubMode LinkUriPolicy { get; set; } = CarrierScrubMode.RemoveWhole;
 
-    /// <summary>The same for /Info and the XMP packet (#1169).</summary>
-    [JsonConverter(typeof(JsonStringEnumConverter<CarrierScrubMode>))]
-    public CarrierScrubMode MetadataPolicy { get; set; } = CarrierScrubMode.Strip;
-
     /// <summary>
     /// The options these preferences describe, for the engine pass and the
     /// redacted-copy safety pass alike (#1830).
@@ -120,8 +116,6 @@ internal sealed record RedactionPreferences
         if (LinkUriPolicy == CarrierScrubMode.ReportOnly
             || (LinkUriPolicy == CarrierScrubMode.Strip && Profile != RedactionProfile.Maximum))
             policy = policy.With(RedactionCarriers.ActionUris, LinkUriPolicy);
-        if (MetadataPolicy != CarrierScrubMode.Strip)
-            policy = policy.With(RedactionCarriers.Info | RedactionCarriers.Xmp, MetadataPolicy);
 
         return options with
         {
