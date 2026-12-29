@@ -294,7 +294,7 @@ public class UnredactCommandTests
             var (exit, output) = Run(redacted, "--mode", "residue", "--dictionary", dict);
             exit.Should().Be(4, "a width-preserving redaction leaves residue");
             output.Should().Contain(answer, "the true answer must be among the width-fit candidates");
-            output.Should().Contain("bits", "residue reports entropy, never asserts");
+            output.Should().Contain("GUESSES (these words only fit; nothing was read)", "a width that fits proves nothing");
         }
         finally { File.Delete(redacted); File.Delete(dict); }
     }
