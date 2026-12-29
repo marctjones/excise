@@ -10,6 +10,7 @@ using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Microsoft.Extensions.Logging.Abstractions;
 using Avalonia.Controls;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -76,6 +77,8 @@ public sealed class FindOverLineBreakTests : IDisposable
         doc.RedactText("אאאה גג", RedactionOptions.Default);
         var left = Encoding.Latin1.GetString(doc.GetPage(1).GetContentStreamBytes());
         left.Should().Contain("DDD").And.NotContainAny("AAA", "CC", "(E)");
+        var saved = string.Concat(SavedPdfLeakScanner.StreamBodies(doc.SaveToBytes()));
+        saved.Should().Contain("DDD").And.NotContainAny("AAA", "(CC)", "(E)");
     }
 
     [FixedAvaloniaFact]
