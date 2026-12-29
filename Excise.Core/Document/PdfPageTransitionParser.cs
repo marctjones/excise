@@ -16,7 +16,7 @@ internal static class PdfPageTransitionParser
         if (pageDict.ResolveDictionary(doc, "Trans") is not { } trans)
             return null;
 
-        var style = trans.GetNameOrNull("S") switch
+        var style = trans.ResolveName(doc, "S") switch
         {
             "Split" => PdfTransitionStyle.Split,
             "Blinds" => PdfTransitionStyle.Blinds,
@@ -32,9 +32,9 @@ internal static class PdfPageTransitionParser
             _ => PdfTransitionStyle.Replace, // /R, or /S absent
         };
 
-        double duration = trans.ContainsKey("D") ? trans.GetNumber("D", 1.0) : 1.0;
-        string? dimension = trans.GetNameOrNull("Dm");
-        string? motion = trans.GetNameOrNull("M");
+        double duration = trans.ContainsKey("D") ? trans.ResolveNumber(doc, "D", 1.0) : 1.0;
+        string? dimension = trans.ResolveName(doc, "Dm");
+        string? motion = trans.ResolveName(doc, "M");
 
         int direction = 0;
         var diObj = trans.GetOptional("Di");
@@ -53,8 +53,8 @@ internal static class PdfPageTransitionParser
             };
         }
 
-        double? flyScale = trans.ContainsKey("SS") ? trans.GetNumber("SS", 1.0) : null;
-        bool flyOpaque = trans.GetOptional("B") is PdfBoolean b && b.Value;
+        double? flyScale = trans.ContainsKey("SS") ? trans.ResolveNumber(doc, "SS", 1.0) : null;
+        bool flyOpaque = trans.ResolveBool(doc, "B");
 
         return new PdfPageTransition(style, duration, dimension, motion, direction, flyScale, flyOpaque);
     }

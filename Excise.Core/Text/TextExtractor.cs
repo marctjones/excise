@@ -400,7 +400,7 @@ public class TextExtractor
                 // §8.7.3.1: a pattern colour names its pattern as the LAST operand.
                 if (operands.Count >= 1 && operands[^1] is PdfName patternName &&
                     walker.ResolveResource("Pattern", patternName.Value) is PdfStream pattern &&
-                    pattern.GetInt("PatternType", 0) == 1)
+                    pattern.ResolveInt(_page.Document, "PatternType", 0) == 1)
                 {
                     _nested.Note(pattern, "tiling pattern", null, walker);
                     _reach.NotePatternColour(pattern, walker);
@@ -460,9 +460,9 @@ public class TextExtractor
 
         if (walker.ResolveXObject(name) is not PdfStream stream)
             return;
-        if (stream.GetNameOrNull("Subtype") != "Form")
+        if (stream.ResolveName(_page.Document, "Subtype") != "Form")
         {
-            if (stream.GetNameOrNull("Subtype") == "Image")
+            if (stream.ResolveName(_page.Document, "Subtype") == "Image")
                 _reach.NoteImagePaint(walker);
             return;
         }

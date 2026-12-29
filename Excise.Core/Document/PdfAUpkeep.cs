@@ -68,7 +68,7 @@ internal static class PdfAUpkeep
         if (depth > MaxDepth)
             return false;
         var valid = true;
-        if (form.GetNameOrNull("Subtype") == "Image")
+        if (form.ResolveName(document, "Subtype") == "Image")
             return !IsPart1(document) || form.GetOptional("SMask") == null;
 
         if (form.ResolveDictionary(document, "Resources") is not { } resources)
@@ -96,7 +96,7 @@ internal static class PdfAUpkeep
 
     private static bool IsTransparent(PdfDocument document, PdfDictionary state) =>
         !IsOne(document, state.GetOptional("ca")) || !IsOne(document, state.GetOptional("CA"))
-        || state.GetNameOrNull("BM") is not (null or "Normal" or "Compatible") || state.GetNameOrNull("SMask") is not (null or "None");
+        || state.ResolveName(document, "BM") is not (null or "Normal" or "Compatible") || state.ResolveName(document, "SMask") is not (null or "None");
 
     /// <summary>
     /// How many components the file's output intent has. A file without one gets sRGB: nothing in it can have
@@ -122,9 +122,9 @@ internal static class PdfAUpkeep
 
     private static bool SettleFont(PdfDocument document, PdfDictionary font)
     {
-        if (font.GetNameOrNull("Subtype") != "Type1" || font.ContainsKey("FontDescriptor") || font.GetNameOrNull("BaseFont") is not { } name)
+        if (font.ResolveName(document, "Subtype") != "Type1" || font.ContainsKey("FontDescriptor") || font.ResolveName(document, "BaseFont") is not { } name)
             return true;
-        if (font.GetNameOrNull("Encoding") != "WinAnsiEncoding" || FaceFor(name) is not { } face)
+        if (font.ResolveName(document, "Encoding") != "WinAnsiEncoding" || FaceFor(name) is not { } face)
             return false;
 
         // One copy of the program in the file, however many text boxes use it.

@@ -132,10 +132,10 @@ internal sealed class ShadingRamps
         if (resolved is not PdfDictionary function)
             return false;
 
-        return function.GetInt("FunctionType", -1) switch
+        return function.ResolveInt(_document, "FunctionType", -1) switch
         {
             0 or 3 or 4 => true,
-            2 => Math.Abs(function.GetNumber("N", 1.0) - 1.0) > 1e-9,
+            2 => Math.Abs(function.ResolveNumber(_document, "N", 1.0) - 1.0) > 1e-9,
             _ => false
         };
     }

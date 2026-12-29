@@ -166,10 +166,10 @@ internal sealed class KeptAttachmentRedactor(
 
     private enum FileKind { Text, Pdf, Other }
 
-    private static FileKind Classify(Found file, byte[] bytes)
+    private FileKind Classify(Found file, byte[] bytes)
     {
         var extension = Path.GetExtension(file.Name);
-        var mime = file.Payload?.GetNameOrNull("Subtype")?.ToLowerInvariant();
+        var mime = file.Payload?.ResolveName(document, "Subtype")?.ToLowerInvariant();
 
         if (string.Equals(extension, ".pdf", StringComparison.OrdinalIgnoreCase)
             || mime == "application/pdf"
@@ -184,9 +184,9 @@ internal sealed class KeptAttachmentRedactor(
         return FileKind.Other;
     }
 
-    private static AttachedText.Syntax SyntaxOf(Found file, string text)
+    private AttachedText.Syntax SyntaxOf(Found file, string text)
     {
-        var mime = file.Payload?.GetNameOrNull("Subtype") ?? "";
+        var mime = file.Payload?.ResolveName(document, "Subtype") ?? "";
         return Path.GetExtension(file.Name).ToLowerInvariant() switch
         {
             ".json" => AttachedText.Syntax.Json,
@@ -199,11 +199,11 @@ internal sealed class KeptAttachmentRedactor(
         };
     }
 
-    private static string DescribeType(Found file)
+    private string DescribeType(Found file)
     {
         var extension = Path.GetExtension(file.Name);
         if (extension.Length > 0) return MessageText.Format(Messages.Files, extension);
-        return file.Payload?.GetNameOrNull("Subtype") is { } mime ? MessageText.Format(Messages.Files, mime) : Messages.FilesOfThisType;
+        return file.Payload?.ResolveName(document, "Subtype") is { } mime ? MessageText.Format(Messages.Files, mime) : Messages.FilesOfThisType;
     }
 
     private static bool StartsWithPdfHeader(byte[] bytes)

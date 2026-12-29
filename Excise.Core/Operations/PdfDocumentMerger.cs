@@ -266,7 +266,7 @@ public static class PdfDocumentMerger
                 clonedFirstDict["Prev"] = existingLastRef;
 
             targetRoot["Last"] = clonedLastRef;
-            int existingCount = targetRoot.GetOptional("Count") is PdfInteger ci ? (int)ci.Value : 0;
+            int existingCount = targetRoot.ResolveInt(target, "Count", 0);
             targetRoot.SetInt("Count", existingCount + addedCount);
         }
         else
@@ -334,10 +334,10 @@ public static class PdfDocumentMerger
             // segments (PdfAcroFormParser.ParseFieldTree), so a unique
             // top-level segment makes every name under it unique too,
             // without touching a single nested field.
-            var name = clonedFieldDict.GetStringOrNull("T") ?? $"Field{targetFields.Count + 1}";
+            var name = clonedFieldDict.ResolveString(target, "T") ?? $"Field{targetFields.Count + 1}";
             var uniqueName = MakeUnique(name, usedTopLevelFieldNames);
             usedTopLevelFieldNames.Add(uniqueName);
-            if (uniqueName != clonedFieldDict.GetStringOrNull("T"))
+            if (uniqueName != clonedFieldDict.ResolveString(target, "T"))
                 clonedFieldDict.SetString("T", uniqueName);
 
             targetFields.Add(clonedFieldRef);

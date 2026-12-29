@@ -96,7 +96,7 @@ internal static class PrintCopyCleaner
                 continue;
             kept.Add(item);
             CleanKeptAnnotation(copy, annotation);
-            if (annotation.GetNameOrNull("Subtype") == "Widget")
+            if (annotation.ResolveName(copy, "Subtype") == "Widget")
                 keptWidgets.Add(annotation);
         }
         page.Dictionary["Annots"] = new PdfArray(kept);
@@ -115,7 +115,7 @@ internal static class PrintCopyCleaner
             appearance.Remove("D");
         }
 
-        switch (annotation.GetNameOrNull("Subtype"))
+        switch (annotation.ResolveName(copy, "Subtype"))
         {
             case "Widget":
                 break; // /T is the field's name, which the form needs
@@ -178,14 +178,14 @@ internal static class PrintCopyCleaner
             // Content, a picture or a page kept in another file. Excise draws the bytes in this one.
             foreach (var key in new[] { "F", "FFilter", "FDecodeParms", "OPI" })
                 stream.Remove(key);
-            if (stream.GetNameOrNull("Subtype") == "Form")
+            if (stream.ResolveName(copy, "Subtype") == "Form")
                 stream.Remove("Ref");
         }
     }
 
     private static bool IsAction(PdfDocument copy, PdfObject? value) =>
         value != null && copy.Resolve(value) is PdfDictionary action
-        && action is not PdfStream && action.GetNameOrNull("S") != null;
+        && action is not PdfStream && action.ResolveName(copy, "S") != null;
 
     private static void KeepOnly(PdfDictionary dictionary, HashSet<string> keys)
     {

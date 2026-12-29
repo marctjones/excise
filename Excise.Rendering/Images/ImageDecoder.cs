@@ -136,8 +136,8 @@ internal sealed class ImageDecoder
                         targetHeight,
                         colorantColorSpace,
                         decodeParametersColorTransform,
-                        GetImageDecodeArray(imageStream),
-                        TryGetColorKeyMask(imageStream, colorantColorSpace.Components),
+                        GetImageDecodeArray(_document, imageStream),
+                        TryGetColorKeyMask(_document, imageStream, colorantColorSpace.Components),
                         _cancellationToken,
                         TargetWindow: target.Window),
                         out var colorantFailure,
@@ -169,8 +169,8 @@ internal sealed class ImageDecoder
                         colorSpace,
                         colorTransform,
                         resolvedColorSpace,
-                        GetImageDecodeArray(imageStream),
-                        TryGetColorKeyMask(imageStream, resolvedColorSpace.Components),
+                        GetImageDecodeArray(_document, imageStream),
+                        TryGetColorKeyMask(_document, imageStream, resolvedColorSpace.Components),
                         _cancellationToken),
                         out var dctFailure,
                         out var dctReducedForCeiling);
@@ -366,7 +366,7 @@ internal sealed class ImageDecoder
     {
         var (imageStream, width, height, bitsPerComponent, colorSpace) = image;
         var filters = imageStream.Filters;
-        var isImageMask = imageStream.GetBool("ImageMask");
+        var isImageMask = imageStream.ResolveBool(_document, "ImageMask");
         // #1403: the raw-sample path is now target-size-aware too (not just
         // DCT/JPX), so its cache key must vary with target size the same
         // way — otherwise a bitmap decoded small for a thumbnail draw would
@@ -409,7 +409,7 @@ internal sealed class ImageDecoder
     private SKBitmap? TryDecodeStreamedSubsampled(PdfImage image, ImageDecodeTarget target)
     {
         var (stream, width, height, bitsPerComponent, colorSpace) = image;
-        if (width <= 0 || height <= 0 || stream.GetBool("ImageMask"))
+        if (width <= 0 || height <= 0 || stream.ResolveBool(_document, "ImageMask"))
             return null;
         if (bitsPerComponent is not (1 or 2 or 4 or 8 or 16))
             return null;
@@ -439,14 +439,14 @@ internal sealed class ImageDecoder
         // cannot retry another inflate strategy; the materialised path can.
         return RawSampleImageDecoder.DecodeStreamedSubsampled(source, new RawSampleImageDecodeRequest(
             Array.Empty<byte>(), width, height, bitsPerComponent, pdfColorSpace, componentsPerPixel,
-            GetImageDecodeArray(stream), TryGetColorKeyMask(stream, componentsPerPixel), _cancellationToken,
+            GetImageDecodeArray(_document, stream), TryGetColorKeyMask(_document, stream, componentsPerPixel), _cancellationToken,
             targetWidth, targetHeight));
     }
 
     private SKBitmap? CreateBitmapFromRawData(byte[] data, PdfImage image, ImageDecodeTarget target)
     {
         var (stream, width, height, bitsPerComponent, colorSpace) = image;
-        var isImageMask = stream.GetBool("ImageMask");
+        var isImageMask = stream.ResolveBool(_document, "ImageMask");
         PdfColorSpace? pdfColorSpace = null;
         int componentsPerPixel = 3;
 
@@ -460,8 +460,8 @@ internal sealed class ImageDecoder
                 return null;
             }
 
-            return StencilMask.TryCreateReducedImageMaskBitmap(data, width, height, stream, target, _cancellationToken)
-                ?? StencilMask.CreateImageMaskBitmapFromPackedBits(data, width, height, stream, target);
+            return StencilMask.TryCreateReducedImageMaskBitmap(data, width, height, _document, stream, target, _cancellationToken)
+                ?? StencilMask.CreateImageMaskBitmapFromPackedBits(data, width, height, _document, stream, target);
         }
 
         if (!isImageMask)
@@ -528,7 +528,7 @@ internal sealed class ImageDecoder
             }
         }
 
-        var colorKeyMask = TryGetColorKeyMask(stream, componentsPerPixel);
+        var colorKeyMask = TryGetColorKeyMask(_document, stream, componentsPerPixel);
 
         // #1403: decoding every source sample costs the same whether the
         // image ends up covering a 33-megapixel page or a 96x96 thumbnail.
@@ -548,7 +548,7 @@ internal sealed class ImageDecoder
             bitsPerComponent,
             pdfColorSpace,
             componentsPerPixel,
-            GetImageDecodeArray(stream),
+            GetImageDecodeArray(_document, stream),
             colorKeyMask,
             _cancellationToken,
             targetWidth,
@@ -573,7 +573,7 @@ internal sealed class ImageDecoder
     {
         var (stream, width, height, bitsPerComponent, colorSpace) = image;
         bitmap = null;
-        if (width <= 0 || height <= 0 || stream.GetBool("ImageMask"))
+        if (width <= 0 || height <= 0 || stream.ResolveBool(_document, "ImageMask"))
             return false;
 
         PdfColorSpace pdfColorSpace;
@@ -585,7 +585,7 @@ internal sealed class ImageDecoder
 
         var request = new RawSampleImageDecodeRequest(
             Array.Empty<byte>(), width, height, bitsPerComponent, pdfColorSpace, componentsPerPixel,
-            GetImageDecodeArray(stream), TryGetColorKeyMask(stream, componentsPerPixel), _cancellationToken,
+            GetImageDecodeArray(_document, stream), TryGetColorKeyMask(_document, stream, componentsPerPixel), _cancellationToken,
             target.DeviceWidth, target.DeviceHeight, target.Window);
         if (!RawSampleImageDecoder.TryGetLevelTarget(request, out var level, out var targetWidth, out var targetHeight)
             || ImageLevelCache.KeyFor(stream, request, colorSpace) is not { } key)
@@ -631,8 +631,8 @@ internal sealed class ImageDecoder
         => DctImageDecoder.InterpretDecodedSamples(
             bitmap,
             colorSpace,
-            GetImageDecodeArray(imageStream),
-            TryGetColorKeyMask(imageStream, colorSpace.Components),
+            GetImageDecodeArray(_document, imageStream),
+            TryGetColorKeyMask(_document, imageStream, colorSpace.Components),
             _cancellationToken);
 
     private void AddDiagnostic(string message) => _options.Diagnostics?.Add(message);

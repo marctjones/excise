@@ -163,7 +163,7 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
             var forOthers = _window.CanCopyContent;
             var isText = selected.Annotation.Subtype is PdfAnnotationSubtype.Text or PdfAnnotationSubtype.FreeText;
             using var picture = forOthers && !isText ? await Task.Run(() => Draw(copy)) : null;
-            var text = forOthers && isText ? selected.Annotation.RawDictionary.GetStringOrNull("Contents") : null;
+            var text = forOthers && isText ? selected.Annotation.RawDictionary.ResolveString(document, "Contents") : null;
             if (await _clipboard.SetAsync(copy, picture, text))
                 return true;
             _logger.LogWarning("OS clipboard unavailable; the annotation was not copied");

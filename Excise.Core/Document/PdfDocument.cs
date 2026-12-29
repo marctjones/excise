@@ -481,32 +481,32 @@ public partial class PdfDocument : IDisposable
     /// <summary>
     /// Get document metadata title.
     /// </summary>
-    public string? Title => Info?.GetStringOrNull("Title");
+    public string? Title => Info?.ResolveString(this, "Title");
 
     /// <summary>
     /// Get document metadata author.
     /// </summary>
-    public string? Author => Info?.GetStringOrNull("Author");
+    public string? Author => Info?.ResolveString(this, "Author");
 
     /// <summary>
     /// Get document metadata subject.
     /// </summary>
-    public string? Subject => Info?.GetStringOrNull("Subject");
+    public string? Subject => Info?.ResolveString(this, "Subject");
 
     /// <summary>
     /// Get document metadata keywords.
     /// </summary>
-    public string? Keywords => Info?.GetStringOrNull("Keywords");
+    public string? Keywords => Info?.ResolveString(this, "Keywords");
 
     /// <summary>
     /// Get document metadata creator.
     /// </summary>
-    public string? Creator => Info?.GetStringOrNull("Creator");
+    public string? Creator => Info?.ResolveString(this, "Creator");
 
     /// <summary>
     /// Get document metadata producer.
     /// </summary>
-    public string? Producer => Info?.GetStringOrNull("Producer");
+    public string? Producer => Info?.ResolveString(this, "Producer");
 
     // ── Metadata / catalog authoring (#381) ──────────────────────────────────
 
@@ -518,7 +518,7 @@ public partial class PdfDocument : IDisposable
     /// </summary>
     public string? Language
     {
-        get => Catalog.GetStringOrNull("Lang");
+        get => Catalog.ResolveString(this, "Lang");
         set
         {
             if (value == null) Catalog.Remove("Lang");

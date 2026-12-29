@@ -25,11 +25,11 @@ internal static class FormFieldPlacement
                 var group = new FormFieldInputFactory.MemberGroup();
                 foreach (var widget in field.Widgets)
                 {
-                    var flags = (PdfAnnotationFlags)(widget.Dictionary?.GetInt("F", 0) ?? 0);
+                    var flags = (PdfAnnotationFlags)(widget.Dictionary?.ResolveInt(field.Document, "F", 0) ?? 0);
                     if ((widget.PageNumber ?? field.PageNumber) != pageNumber
                         || (flags & (PdfAnnotationFlags.Hidden | PdfAnnotationFlags.NoView)) != 0)
                         continue;
-                    var label = ReferenceEquals(widget.Dictionary, field.RawDictionary) ? null : widget.Dictionary?.GetStringOrNull("TU");
+                    var label = ReferenceEquals(widget.Dictionary, field.RawDictionary) ? null : widget.Dictionary?.ResolveString(field.Document, "TU");
                     placements.Add(new FormFieldInputFactory.Placement(field, widget.Rect, new FormFieldInputFactory.Member(widget.ExportValue!, label, group)));
                 }
             }

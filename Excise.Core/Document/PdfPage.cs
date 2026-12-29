@@ -293,7 +293,7 @@ public partial class PdfPage
     /// </summary>
     public double UserUnit
     {
-        get => _pageDict.TryGetValue("UserUnit", out var unitObj) && unitObj.TryGetNumber(out var unit) && unit > 0
+        get => _pageDict.TryGetValue("UserUnit", out var unitObj) && _document.Resolve(unitObj).TryGetNumber(out var unit) && unit > 0
             ? unit
             : 1.0;
         set
@@ -434,7 +434,7 @@ public partial class PdfPage
     /// before automatically advancing. /Dur is a direct (non-inheritable) page
     /// entry. Null if the page has no /Dur.
     /// </summary>
-    public double? Duration => _pageDict.TryGetValue("Dur", out var durObj) && durObj.TryGetNumber(out var dur)
+    public double? Duration => _pageDict.TryGetValue("Dur", out var durObj) && _document.Resolve(durObj).TryGetNumber(out var dur)
         ? dur
         : null;
 
@@ -543,7 +543,7 @@ public partial class PdfPage
 
         // A standard font is reused only under the same /Encoding: EncodeString writes WinAnsi bytes,
         // which a same-named page font with another encoding would draw as different glyphs.
-        var wantedEncoding = font.IsStandard14 ? font.CreateFontDictionary().GetNameOrNull("Encoding") : null;
+        var wantedEncoding = font.IsStandard14 ? font.CreateFontDictionary().ResolveName(_document, "Encoding") : null;
 
         // Check if this font is already registered by base font name
         foreach (var kvp in fontDict)
@@ -558,13 +558,13 @@ public partial class PdfPage
             var existingFont = _document.Resolve(kvp.Value) as PdfDictionary;
             if (existingFont != null)
             {
-                var existingBaseFont = existingFont.GetNameOrNull("BaseFont");
+                var existingBaseFont = existingFont.ResolveName(_document, "BaseFont");
                 if (fontProgramIdentity == null
                     // An embedded font of that name may hold only the letters the page itself uses (#2757).
                     && ((existingBaseFont == font.BaseFont && !(font.IsStandard14 && existingFont.ContainsKey("FontDescriptor")))
                         || (font.IsStandard14 && existingBaseFont?.StartsWith("EXCISE+", StringComparison.Ordinal) == true
                             && existingBaseFont == PdfAUpkeep.EmbeddedNameOf(font.BaseFont)))
-                    && (!font.IsStandard14 || existingFont.GetNameOrNull("Encoding") == wantedEncoding))
+                    && (!font.IsStandard14 || existingFont.ResolveName(_document, "Encoding") == wantedEncoding))
                 {
                     return kvp.Key.Value; // Return existing name
                 }
@@ -667,9 +667,9 @@ public partial class PdfPage
         states[$"GS{n}"] = state;
         return $"GS{n}";
 
-        static bool HasAlpha(PdfDictionary state, string key, double? alpha) =>
+        bool HasAlpha(PdfDictionary state, string key, double? alpha) =>
             alpha is { } a
-                ? state.GetOptional(key) is { } value && value.TryGetNumber(out var n) && n == a
+                ? state.GetOptional(key) is { } value && _document.Resolve(value).TryGetNumber(out var n) && n == a
                 : !state.ContainsKey(key);
     }
 
@@ -815,7 +815,7 @@ public partial class PdfPage
     }
 
     private int GetInheritedInt(string key, int defaultValue)
-        => GetInheritedRaw(key) is { } value && value.TryGetNumber(out var n) ? (int)n : defaultValue;
+        => GetInheritedRaw(key) is { } value && Document.Resolve(value).TryGetNumber(out var n) ? (int)n : defaultValue;
 
     /// <summary>
     /// The page dictionary, then each /Parent up the page tree, never revisiting a node.

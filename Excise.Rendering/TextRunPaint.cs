@@ -51,7 +51,7 @@ internal static class TextRunPaint
         if (ctx.DrawTextMarksPage)
         {
             if (fillText || strokeText)
-                MissingGlyphs.Report(ctx.DrawOptions.MissingFontSink, currentFont, text, font);
+                MissingGlyphs.Report(ctx.DrawOptions.MissingFontSink, ctx.Document, currentFont, text, font);
             ctx.DrawCanvas.Save();
             var textMatrix = ctx.CreateTextRenderingMatrix(x, y, th, ySign);
             ctx.DrawCanvas.Concat(in textMatrix);
@@ -106,7 +106,7 @@ internal static class TextRunPaint
         if (ctx.DrawTextMarksPage)
         {
             if (fillText || strokeText)
-                MissingGlyphs.Report(ctx.DrawOptions.MissingFontSink, currentFont, cids, decoded, gids);
+                MissingGlyphs.Report(ctx.DrawOptions.MissingFontSink, ctx.Document, currentFont, cids, decoded, gids);
             ctx.DrawCanvas.Save();
             var textMatrix = ctx.CreateTextRenderingMatrix(x, y, drawHScale, ySign);
             ctx.DrawCanvas.Concat(in textMatrix);

@@ -35,10 +35,10 @@ internal static class SignatureDictionaryRemover
     {
         var removed = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
         if (hadSignatures)
-            foreach (var dict in RedactionObjectGraph.ReachableDictionaries(document).Where(d => !IsSignatureDictionary(d)))
+            foreach (var dict in RedactionObjectGraph.ReachableDictionaries(document).Where(d => !IsSignatureDictionary(document, d)))
                 foreach (var key in dict.Keys.Select(k => k.Value).ToList())
                     if (RedactionObjectGraph.Resolve(document, dict.GetOptional(key) ?? PdfNull.Instance) is PdfDictionary sig
-                        && IsSignatureDictionary(sig))
+                        && IsSignatureDictionary(document, sig))
                     {
                         dict.Remove(key);
                         removed.Add(sig);
@@ -70,12 +70,12 @@ internal static class SignatureDictionaryRemover
     /// is optional there and UR3 signatures omit it, so <c>/ByteRange</c>, which
     /// nothing else has, identifies one too.
     /// </summary>
-    internal static bool IsSignatureDictionary(PdfDictionary dict) =>
-        dict.GetNameOrNull("Type") is "Sig" or "DocTimeStamp" || dict.GetOptional("ByteRange") != null;
+    internal static bool IsSignatureDictionary(PdfDocument document, PdfDictionary dict) =>
+        dict.ResolveName(document, "Type") is "Sig" or "DocTimeStamp" || dict.GetOptional("ByteRange") != null;
 
     /// <summary>Every signature dictionary the object graph reaches.</summary>
     internal static List<PdfDictionary> SignatureDictionaries(PdfDocument document) =>
-        RedactionObjectGraph.ReachableDictionaries(document).Where(IsSignatureDictionary).ToList();
+        RedactionObjectGraph.ReachableDictionaries(document).Where(dict => IsSignatureDictionary(document, dict)).ToList();
 
     /// <summary>
     /// The bytes of every certificate-bearing value of <paramref name="signatures"/>

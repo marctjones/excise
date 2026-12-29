@@ -117,7 +117,7 @@ internal sealed class MeshShadingPainter
 
     private List<MeshTriangle> DecodeLatticeTriangles(PdfStream stream)
     {
-        var verticesPerRow = stream.GetInt("VerticesPerRow", 0);
+        var verticesPerRow = stream.ResolveInt(_document, "VerticesPerRow", 0);
         if (verticesPerRow < 2)
             return [];
 

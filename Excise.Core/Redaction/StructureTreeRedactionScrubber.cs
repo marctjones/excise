@@ -111,7 +111,7 @@ internal static class StructureTreeRedactionScrubber
         Walk(doc, root.GetOptional("K"), pageRef, affectedMcids, removedText, visited, ref changed);
         // #2659: an element can be left out of /K and still be saved, from the parent tree or the ID tree.
         foreach (var elem in RedactionFeatureStripper.ReachableDictionaries(doc)
-                     .Where(d => d.GetNameOrNull("Type") == "StructElem" && !visited.Contains(d)))
+                     .Where(d => d.ResolveName(doc, "Type") == "StructElem" && !visited.Contains(d)))
             Walk(doc, elem, pageRef, affectedMcids, removedText, visited, ref changed);
         return changed;
     }
@@ -227,7 +227,7 @@ internal static class StructureTreeRedactionScrubber
                 case PdfInteger direct:
                     yield return ((int)direct.Value, null);
                     break;
-                case PdfDictionary mcr when mcr.GetNameOrNull("Type") is "MCR" or null
+                case PdfDictionary mcr when mcr.ResolveName(doc, "Type") is "MCR" or null
                                             && doc.Resolve(mcr.GetOptional("MCID") ?? PdfNull.Instance) is PdfInteger id:
                     yield return ((int)id.Value, mcr.GetOptional("Pg") as PdfReference);
                     break;

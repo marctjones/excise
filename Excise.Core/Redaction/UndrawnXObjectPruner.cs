@@ -86,7 +86,7 @@ internal sealed class UndrawnXObjectPruner
             if (!_candidates.ContainsKey(r.ObjectNum) && Resolve(r) is PdfStream s)
                 _candidates[r.ObjectNum] = s;
         foreach (var dict in reachable)
-            if (!_xobjectDicts.Contains(dict) && !RedactionObjectGraph.IsContentItem(dict) && !IsCandidate(dict))
+            if (!_xobjectDicts.Contains(dict) && !RedactionObjectGraph.IsContentItem(_document, dict) && !IsCandidate(dict))
                 foreach (var (_, value) in dict) NoteReferences(value);
     }
 
@@ -121,7 +121,7 @@ internal sealed class UndrawnXObjectPruner
 
     private IEnumerable<PdfObject> StreamsDrawnBy(PdfDictionary dict, bool isKnownPage)
     {
-        if (dict.GetNameOrNull("Subtype") == "Form" || dict.GetOptional("PatternType") is PdfInteger { Value: 1 })
+        if (dict.ResolveName(_document, "Subtype") == "Form" || dict.ResolveInt(_document, "PatternType", 0) == 1)
             yield return dict;
         // A page the page tree walk did not reach still draws in a reader that finds it.
         if (!isKnownPage && dict.GetOptional("Contents") is { } contents)
@@ -155,7 +155,7 @@ internal sealed class UndrawnXObjectPruner
                     continue;
                 if (proved) _unprovable.Remove(number);
                 else if (!_kept.Contains(number)) _unprovable.Add(number);
-                if (!_kept.Add(number) || xobject.GetNameOrNull("Subtype") == "Image") continue;
+                if (!_kept.Add(number) || xobject.ResolveName(_document, "Subtype") == "Image") continue;
                 var content = ContentOf(xobject);
                 _streams.Enqueue(content with { XObjects = content.XObjects ?? stream.XObjects });
             }
@@ -202,7 +202,7 @@ internal sealed class UndrawnXObjectPruner
 
         foreach (var number in _unprovable.Concat(stillReached).Where(_dropped.Contains))
             refusals.Add(new CarrierResult(
-                $"{(_candidates[number].GetNameOrNull("Subtype") == "Image" ? "image" : "form")} XObject {number} " +
+                $"{(_candidates[number].ResolveName(_document, "Subtype") == "Image" ? "image" : "form")} XObject {number} " +
                 $"{_candidates[number].GenerationNumber ?? 0} R", false,
                 "it was drawn in hidden optional content that was removed and could not be proved unused " +
                 "elsewhere, so it was left in place"));

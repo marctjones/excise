@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Excise.Core.Document;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Fonts;
@@ -31,7 +32,7 @@ internal static class CidToGidMapPolicy
         ArgumentNullException.ThrowIfNull(cidFont);
         ArgumentNullException.ThrowIfNull(resolve);
 
-        if (cidFont.GetNameOrNull("Subtype") != "CIDFontType0")
+        if (cidFont.ResolveName(resolve, "Subtype") != "CIDFontType0")
             return true;
 
         if (resolve(cidFont.GetOptional("FontDescriptor") ?? PdfNull.Instance) is not PdfDictionary descriptor

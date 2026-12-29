@@ -102,7 +102,7 @@ internal sealed class PdfDocumentMetadata
             if (obj is not PdfDictionary dict) continue;
 
             // A damaged file can reach a packet through another key only.
-            if (dict is PdfStream packet && packet.GetNameOrNull("Type") == "Metadata" && seen.Add(objNum))
+            if (dict is PdfStream packet && packet.ResolveName(_document, "Type") == "Metadata" && seen.Add(objNum))
                 yield return packet;
 
             var mdRef = dict.GetOptional("Metadata");
@@ -146,7 +146,7 @@ internal sealed class PdfDocumentMetadata
             owner.Remove(key);
         // One that something still reaches under another key loses its content. With the entries
         // gone only a stream typed as metadata can be one, so without any there is no second walk (#2670).
-        if (dictionaries.Any(d => d is PdfStream && d.GetNameOrNull("Type") == "Metadata"))
+        if (dictionaries.Any(d => d is PdfStream && d.ResolveName(_document, "Type") == "Metadata"))
             foreach (var packet in EnumerateMetadataStreams().Where(IsMetadataPacket).ToList())
                 packet.ReplaceEncoding([], [], filter: null);
         _document.InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
@@ -168,10 +168,10 @@ internal sealed class PdfDocumentMetadata
             .Where(d => d.ResolveStream(_document, "Metadata") is { } packet && IsMetadataPacket(packet))
             .Select(d => (d, "Metadata")).ToList();
 
-    private static bool IsMetadataPacket(PdfStream stream)
+    private bool IsMetadataPacket(PdfStream stream)
     {
-        if (stream.GetNameOrNull("Type") == "Metadata" || stream.GetNameOrNull("Subtype") == "XML") return true;
-        if (stream.GetNameOrNull("Subtype") is "Form" or "Image" || (stream.IsFiltered && !stream.TryEnsureDecoded())) return false;
+        if (stream.ResolveName(_document, "Type") == "Metadata" || stream.ResolveName(_document, "Subtype") == "XML") return true;
+        if (stream.ResolveName(_document, "Subtype") is "Form" or "Image" || (stream.IsFiltered && !stream.TryEnsureDecoded())) return false;
         var data = stream.DecodedData.AsSpan();
         return data.IndexOf("xmpmeta"u8) >= 0 || data.IndexOf("<?xpacket"u8) >= 0 || data.IndexOf("rdf:RDF"u8) >= 0;
     }

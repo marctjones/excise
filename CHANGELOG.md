@@ -14,6 +14,7 @@ semantic versioning.
 
 - **Find shows exactly what redaction removes.** Both now search a page the same way. Find marks the letters it found, not the whole words around them. It no longer joins a phrase over two table cells, or from the foot of one column to the head of the next.
 - **Find, redaction, copying and word lists agree on where a word ends** when a page has no space there. The gap is measured against the size of the letters. Before, words set close together in a small font came out as one, so a search for whole words or by regular expression could miss them.
+- **Numbers, names, texts and yes/no values that a PDF keeps as objects of their own are read everywhere** (#2910). PDF allows that for any value, though few programs write such files. Excise took many of them for missing, so a picture, a comment or a form field could look different or stay out. In a test that stored one kind of entry at a time separately, 34 of 492 kinds were read wrongly before and none after. Of 1,122 sample PDFs, two now use the color calibration they ask for and one shows its hatching; the others look and read as before.
 
 ### Fixed
 

@@ -245,7 +245,7 @@ internal partial class RenderContext : IAnnotationText
 
     void IAnnotationText.DrawNoteLine(PdfAnnotation note, SKRect rect, string line)
         => RenderTextFieldValue(
-            rect, line, note.RawDictionary.GetStringOrNull("DA"), note.RawDictionary.GetInt("Q", 0), topAlign: true);
+            rect, line, note.RawDictionary.ResolveString(_page.Document, "DA"), note.RawDictionary.ResolveInt(_page.Document, "Q", 0), topAlign: true);
 
     void IAnnotationText.DrawShapedNote(PdfAnnotation note, SKRect rect, string contents)
         => TypesetFreeTextContents(note, rect, contents);
@@ -353,7 +353,7 @@ internal partial class RenderContext : IAnnotationText
         if (IsOptionalContentSuppressed || _type3ClipOnlyPass)
             return;
 
-        var da = annot.RawDictionary.GetStringOrNull("DA") ?? "";
+        var da = annot.RawDictionary.ResolveString(_page.Document, "DA") ?? "";
         _resourcesStack.Push(AcroFormDefaults.Resources);
         _canvas.Save();
         try
@@ -413,7 +413,7 @@ internal partial class RenderContext : IAnnotationText
             using var fillPaint = fill ? CreateTextPaint(SKPaintStyle.Fill, appearance.Fill.Color, 1f) : null;
             using var strokePaint = stroke ? CreateTextPaint(SKPaintStyle.Stroke, appearance.Stroke.Color, 1f) : null;
 
-            int q = annot.RawDictionary.GetInt("Q", 0);
+            int q = annot.RawDictionary.ResolveInt(_page.Document, "Q", 0);
             float baseline = BaselineForTopAlignedLineBox(rect, primary, fontSize, pad);
             float leading = fontSize * ComplexScriptLeading;
             foreach (var line in lines)

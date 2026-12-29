@@ -26,8 +26,8 @@ public class SoftMaskAlphaSamplingTests
             (true, false) => [255, 191, 191, 127, 0, 0],
             _ => [255, 191, 191, 127, 255, 255]
         };
-        Assert.Equal(expected, SoftMaskSamples.CreateSoftMaskAlpha<byte>(bytes, 2, 2, 3, 2, stream));
-        Assert.Equal(expected, SoftMaskSamples.CreateSoftMaskAlpha<int>(integers, 2, 2, 3, 2, stream));
+        Assert.Equal(expected, SoftMaskSamples.CreateSoftMaskAlpha<byte>(bytes, 2, 2, 3, 2, null, stream));
+        Assert.Equal(expected, SoftMaskSamples.CreateSoftMaskAlpha<int>(integers, 2, 2, 3, 2, null, stream));
     }
 
     [Fact]
@@ -35,17 +35,17 @@ public class SoftMaskAlphaSamplingTests
     {
         var stream = new PdfStream();
         stream["Decode"] = new PdfArray(new PdfReal(0.25), new PdfReal(0.75));
-        Assert.Equal(new byte[] { 191 }, SoftMaskSamples.CreateSoftMaskAlpha<byte>([0, 64, 128, 255], 2, 2, 1, 1, stream));
+        Assert.Equal(new byte[] { 191 }, SoftMaskSamples.CreateSoftMaskAlpha<byte>([0, 64, 128, 255], 2, 2, 1, 1, null, stream));
         Assert.Equal(new byte[] { 64, 96, 128, 191 },
-            SoftMaskSamples.CreateSoftMaskAlpha<int>([0, 64, 128, 255], 2, 2, 2, 2, stream));
+            SoftMaskSamples.CreateSoftMaskAlpha<int>([0, 64, 128, 255], 2, 2, 2, 2, null, stream));
     }
 
     [Fact]
     public void OutOfRangeIntSamplesKeepLegacyClampingAndEmptyInputUsesZero()
     {
         var stream = new PdfStream();
-        Assert.Equal(new byte[] { 0, 255 }, SoftMaskSamples.CreateSoftMaskAlpha<int>([-5, 300], 2, 1, 2, 1, stream));
-        Assert.Equal(new byte[] { 0, 0 }, SoftMaskSamples.CreateSoftMaskAlpha<byte>([], 2, 1, 2, 1, stream));
+        Assert.Equal(new byte[] { 0, 255 }, SoftMaskSamples.CreateSoftMaskAlpha<int>([-5, 300], 2, 1, 2, 1, null, stream));
+        Assert.Equal(new byte[] { 0, 0 }, SoftMaskSamples.CreateSoftMaskAlpha<byte>([], 2, 1, 2, 1, null, stream));
     }
 
     [Fact]
@@ -53,9 +53,9 @@ public class SoftMaskAlphaSamplingTests
     {
         var stream = new PdfStream();
         var source = new int[2048 * 2048];
-        SoftMaskSamples.CreateSoftMaskAlpha<int>(source, 2048, 2048, 64, 64, stream);
+        SoftMaskSamples.CreateSoftMaskAlpha<int>(source, 2048, 2048, 64, 64, null, stream);
         var before = GC.GetAllocatedBytesForCurrentThread();
-        var alpha = SoftMaskSamples.CreateSoftMaskAlpha<int>(source, 2048, 2048, 64, 64, stream);
+        var alpha = SoftMaskSamples.CreateSoftMaskAlpha<int>(source, 2048, 2048, 64, 64, null, stream);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.Equal(4096, alpha.Length);
         Assert.True(allocated < 8192, $"Target-only allocation expected, got {allocated} bytes");

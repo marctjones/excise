@@ -94,7 +94,7 @@ internal sealed class OptionalContentVisibility
         if (resolved is not PdfDictionary dict)
             return true;
 
-        return dict.GetNameOrNull("Type") switch
+        return dict.ResolveName(_document, "Type") switch
         {
             "OCG" => IsOptionalContentGroupVisible(ocPropertyObject, dict),
             "OCMD" => IsMembershipVisible(dict),
@@ -121,7 +121,7 @@ internal sealed class OptionalContentVisibility
             return true;
 
         // OCGs not named in ON or OFF follow BaseState (default ON).
-        return !string.Equals(defaultConfig.GetNameOrNull("BaseState"), "OFF", StringComparison.Ordinal);
+        return !string.Equals(defaultConfig.ResolveName(_document, "BaseState"), "OFF", StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -141,7 +141,7 @@ internal sealed class OptionalContentVisibility
         foreach (var item in applications)
         {
             if (_document.Resolve(item) is not PdfDictionary application ||
-                application.GetNameOrNull("Event") != "Print" ||
+                application.ResolveName(_document, "Event") != "Print" ||
                 !IsOcgListed(application.GetOptional("OCGs"), ocgObject, ocg) ||
                 Resolved(application, "Category") is not PdfArray categories)
             {
@@ -152,9 +152,9 @@ internal sealed class OptionalContentVisibility
             {
                 var state = (category as PdfName)?.Value switch
                 {
-                    "Print" => (Resolved(usage, "Print") as PdfDictionary)?.GetNameOrNull("PrintState"),
-                    "View" => (Resolved(usage, "View") as PdfDictionary)?.GetNameOrNull("ViewState"),
-                    "Export" => (Resolved(usage, "Export") as PdfDictionary)?.GetNameOrNull("ExportState"),
+                    "Print" => (Resolved(usage, "Print") as PdfDictionary)?.ResolveName(_document, "PrintState"),
+                    "View" => (Resolved(usage, "View") as PdfDictionary)?.ResolveName(_document, "ViewState"),
+                    "Export" => (Resolved(usage, "Export") as PdfDictionary)?.ResolveName(_document, "ExportState"),
                     _ => null,
                 };
                 if (state == "OFF")
@@ -194,7 +194,7 @@ internal sealed class OptionalContentVisibility
         if (visibilities.Count == 0)
             return true;
 
-        var policy = membership.GetNameOrNull("P") ?? "AnyOn";
+        var policy = membership.ResolveName(_document, "P") ?? "AnyOn";
         return policy switch
         {
             "AllOn" => visibilities.All(v => v),

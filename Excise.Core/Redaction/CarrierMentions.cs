@@ -45,9 +45,9 @@ internal sealed record CarrierMentions(int Bookmarks, int Comments, int Properti
     {
         if (document.GetPage(pageNumber).Dictionary.ResolveArray(document, "Annots") is not { } annotations) return 0;
         return annotations.Select(document.Resolve).OfType<PdfDictionary>().Count(annotation =>
-            annotation.GetNameOrNull("Subtype") is not ("Widget" or "Popup" or "Link")
+            annotation.ResolveName(document, "Subtype") is not ("Widget" or "Popup" or "Link")
             // A text box's drawn text is a match on the page.
-            && !(annotation.GetNameOrNull("Subtype") == "FreeText" && annotation.GetOptional("AP") != null)
+            && !(annotation.ResolveName(document, "Subtype") == "FreeText" && annotation.GetOptional("AP") != null)
             && AnnotationText.Keys.Any(key => holds(Text(document, annotation, key))));
     }
 

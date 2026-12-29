@@ -9,10 +9,12 @@ namespace Excise.Core.Redaction;
 internal static class RedactionObjectGraph
 {
     /// <summary>A widget annotation or a form field, whether or not /AcroForm lists it.</summary>
-    internal static bool IsFormObject(PdfDictionary d) => d.GetNameOrNull("Subtype") == "Widget" || d.GetOptional("FT") != null;
+    internal static bool IsFormObject(PdfDocument document, PdfDictionary d) =>
+        d.ResolveName(document, "Subtype") == "Widget" || d.GetOptional("FT") != null;
 
     /// <summary>A structure-tree content item: it names an object or a stream, and draws nothing.</summary>
-    internal static bool IsContentItem(PdfDictionary dict) => dict.GetNameOrNull("Type") is "OBJR" or "MCR";
+    internal static bool IsContentItem(PdfDocument document, PdfDictionary dict) =>
+        dict.ResolveName(document, "Type") is "OBJR" or "MCR";
 
     internal static PdfObject Resolve(PdfDocument document, PdfObject obj)
     {

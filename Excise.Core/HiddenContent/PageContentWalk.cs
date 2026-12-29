@@ -218,7 +218,7 @@ internal sealed class PageContentWalk
         public void OnInlineImage(PdfDictionary imageParams, byte[] imageData)
         {
             owner._operator++;
-            owner.AddPicture(isOpaque: !imageParams.GetBool("IM") && !imageParams.GetBool("ImageMask"), "inline image");
+            owner.AddPicture(isOpaque: !imageParams.ResolveBool(owner.Document, "IM") && !imageParams.ResolveBool(owner.Document, "ImageMask"), "inline image");
         }
         public void OnGlyph(in WalkedGlyph glyph) => owner.AddGlyph(in glyph);
         public void OnTextShowBegin() { }
@@ -375,7 +375,7 @@ internal sealed class PageContentWalk
     {
         if (_walker.ResolveXObject(name) is not PdfStream stream)
             return;
-        var subtype = stream.GetNameOrNull("Subtype");
+        var subtype = stream.ResolveName(Document, "Subtype");
         if (subtype is not ("Form" or "Image"))
             return;
 
@@ -399,8 +399,8 @@ internal sealed class PageContentWalk
         }
     }
 
-    private static bool IsOpaque(PdfStream image) =>
-        !image.GetBool("ImageMask") && !image.ContainsKey("SMask") && !image.ContainsKey("Mask") && image.GetInt("SMaskInData", 0) == 0;
+    private bool IsOpaque(PdfStream image) =>
+        !image.ResolveBool(_document, "ImageMask") && !image.ContainsKey("SMask") && !image.ContainsKey("Mask") && image.ResolveInt(_document, "SMaskInData", 0) == 0;
 
     private double[]? Matrix(PdfStream form) =>
         AppearanceMapping.TryGetNumbers(_document, form.ResolveArray(_document, "Matrix"), 6, out var m) ? m : null;
@@ -714,7 +714,7 @@ internal sealed class PageContentWalk
 
         // A Type 3 glyph's procedure can set its own colours, and a mask or a blend changes any.
         if (_groupBlends || _walker.SoftMask != null || _walker.BlendMode is not ("Normal" or "Compatible")
-            || _walker.CurrentFont?.GetNameOrNull("Subtype") == "Type3"
+            || _walker.CurrentFont?.ResolveName(Document, "Subtype") == "Type3"
             || (fills && _walker.FillPatternName != null) || (strokes && _walker.StrokePatternName != null))
             return GlyphState.Visible;
         var matches = (!fills || (_colour.Fill(_walker) is { } fill && IsColorBehind(fill, cell)))

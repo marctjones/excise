@@ -130,14 +130,14 @@ public sealed class PdfCommentInventory
         {
             var seen = new HashSet<PdfAnnotation>(ReferenceEqualityComparer.Instance) { annotation };
             for (var parent = ParentOf(annotation); parent != null && seen.Add(parent); parent = ParentOf(parent))
-                if (IsListed(parent, hasParent: ParentOf(parent) != null))
+                if (IsListed(document, parent, hasParent: ParentOf(parent) != null))
                     return parent;
             return null;
         }
 
         var listed = new Dictionary<PdfAnnotation, PdfComment>(ReferenceEqualityComparer.Instance);
         foreach (var (index, annotation) in annotations)
-            if (IsListed(annotation, ParentOf(annotation) != null))
+            if (IsListed(document, annotation, ParentOf(annotation) != null))
                 listed[annotation] = new PdfComment(
                     annotation, new PdfAnnotationLocator(pageNumber, index, annotation.Name));
 
@@ -151,7 +151,7 @@ public sealed class PdfCommentInventory
                 else
                     roots.Add(comment);
             }
-            else if (ancestor != null && ReviewStateOf(annotation) is { } state)
+            else if (ancestor != null && ReviewStateOf(document, annotation) is { } state)
             {
                 listed[ancestor].ApplyState(state, annotation);
             }
@@ -172,11 +172,11 @@ public sealed class PdfCommentInventory
     /// target, a subordinate of a <c>/RT /Group</c> is part of its primary (Table 172), and a
     /// <c>/FileAttachment</c> is a comment only when it says something.
     /// </summary>
-    private static bool IsListed(PdfAnnotation annotation, bool hasParent)
+    private static bool IsListed(PdfDocument document, PdfAnnotation annotation, bool hasParent)
     {
         if ((annotation.Flags & PdfAnnotationFlags.Hidden) != 0 || IsStateCarrier(annotation))
             return false;
-        if (hasParent && annotation.RawDictionary.GetNameOrNull("RT") == "Group")
+        if (hasParent && annotation.RawDictionary.ResolveName(document, "RT") == "Group")
             return false;
         return annotation.Subtype switch
         {
@@ -191,11 +191,11 @@ public sealed class PdfCommentInventory
         && annotation.RawDictionary.GetOptional("State") != null;
 
     /// <summary>The Review state an annotation sets, or null: the Marked model (Table 174) is not a review state.</summary>
-    internal static PdfReviewState? ReviewStateOf(PdfAnnotation annotation)
+    internal static PdfReviewState? ReviewStateOf(PdfDocument document, PdfAnnotation annotation)
     {
-        if (!IsStateCarrier(annotation) || annotation.RawDictionary.GetStringOrNull("StateModel") == "Marked")
+        if (!IsStateCarrier(annotation) || annotation.RawDictionary.ResolveString(document, "StateModel") == "Marked")
             return null;
-        return annotation.RawDictionary.GetStringOrNull("State") switch
+        return annotation.RawDictionary.ResolveString(document, "State") switch
         {
             "None" => PdfReviewState.None,
             "Accepted" => PdfReviewState.Accepted,

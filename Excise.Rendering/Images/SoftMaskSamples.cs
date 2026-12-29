@@ -1,4 +1,5 @@
 using System.Numerics;
+using Excise.Core.Document;
 using Excise.Core.Primitives;
 using SkiaSharp;
 using static Excise.Rendering.Images.ImageSizes;
@@ -8,12 +9,12 @@ namespace Excise.Rendering.Images;
 /// <summary>Reads a soft mask's samples as alpha values, one byte a pixel.</summary>
 internal static class SoftMaskSamples
 {
-    internal static bool IsFullyOpaqueSoftMask(PdfStream maskStream, int width, int height)
+    internal static bool IsFullyOpaqueSoftMask(PdfDocument? document, PdfStream maskStream, int width, int height)
     {
         if (width <= 0 ||
             height <= 0 ||
-            maskStream.GetInt("BitsPerComponent", 8) != 8 ||
-            DecodeSoftMaskSample(maskStream, 255, 8) != 255)
+            maskStream.ResolveInt(document, "BitsPerComponent", 8) != 8 ||
+            DecodeSoftMaskSample(document, maskStream, 255, 8) != 255)
         {
             return false;
         }
@@ -71,7 +72,7 @@ internal static class SoftMaskSamples
         return decoded == expectedLength;
     }
 
-    internal static byte[] ExtractSoftMaskAlpha(SKBitmap maskBitmap, int width, int height, PdfStream maskStream)
+    internal static byte[] ExtractSoftMaskAlpha(SKBitmap maskBitmap, int width, int height, PdfDocument? document, PdfStream maskStream)
     {
         var alpha = new byte[width * height];
         var pixels = maskBitmap.GetPixelSpan();
@@ -80,7 +81,7 @@ internal static class SoftMaskSamples
 
         var info = maskBitmap.Info;
         var rowBytes = maskBitmap.RowBytes;
-        var decodeTable = CreateSoftMaskDecodeTable(maskStream, bitsPerComponent: 8);
+        var decodeTable = CreateSoftMaskDecodeTable(document, maskStream, bitsPerComponent: 8);
         for (int y = 0; y < height; y++)
         {
             var sourceY = Math.Clamp((int)((long)y * info.Height / height), 0, info.Height - 1);
@@ -100,11 +101,11 @@ internal static class SoftMaskSamples
         return alpha;
     }
 
-    private static byte DecodeSoftMaskSample(PdfStream maskStream, int sample, int bitsPerComponent)
+    private static byte DecodeSoftMaskSample(PdfDocument? document, PdfStream maskStream, int sample, int bitsPerComponent)
     {
-        var decode = maskStream.GetOptional("Decode") as PdfArray;
-        var d0 = decode?.Count >= 2 ? decode.NumberAt(0, null) : 0.0;
-        var d1 = decode?.Count >= 2 ? decode.NumberAt(1, null, 1) : 1.0;
+        var decode = document != null ? maskStream.ResolveArray(document, "Decode") : maskStream.GetOptional("Decode") as PdfArray;
+        var d0 = decode?.Count >= 2 ? decode.NumberAt(0, document) : 0.0;
+        var d1 = decode?.Count >= 2 ? decode.NumberAt(1, document, 1) : 1.0;
         var maxSample = Math.Pow(2, bitsPerComponent) - 1;
         var decoded = maxSample > 0
             ? d0 + Math.Clamp(sample, 0, maxSample) * ((d1 - d0) / maxSample)
@@ -133,12 +134,12 @@ internal static class SoftMaskSamples
     // Closed numeric specializations avoid per-pixel delegates/boxing and never copy the source.
     internal static byte[] CreateSoftMaskAlpha<TSample>(
         ReadOnlySpan<TSample> data, int sourceWidth, int sourceHeight,
-        int targetWidth, int targetHeight, PdfStream maskStream)
+        int targetWidth, int targetHeight, PdfDocument? document, PdfStream maskStream)
         where TSample : struct, IBinaryInteger<TSample>
     {
         // #2357: /Decode is read once, not once per pixel, and the column map is shared by
         // every row. Same values: the table is DecodeSoftMaskSample at each clamped sample.
-        var decodeTable = CreateSoftMaskDecodeTable(maskStream, bitsPerComponent: 8);
+        var decodeTable = CreateSoftMaskDecodeTable(document, maskStream, bitsPerComponent: 8);
         var columns = CreateTargetToSourceMap(targetWidth, sourceWidth);
         var alpha = new byte[targetWidth * targetHeight];
         var dst = 0;
@@ -314,11 +315,11 @@ internal static class SoftMaskSamples
     /// <see cref="DecodeSoftMaskSample"/> for every sample value of
     /// <paramref name="bitsPerComponent"/> (at most 8): the mask's <c>/Decode</c> resolved once.
     /// </summary>
-    internal static byte[] CreateSoftMaskDecodeTable(PdfStream maskStream, int bitsPerComponent)
+    internal static byte[] CreateSoftMaskDecodeTable(PdfDocument? document, PdfStream maskStream, int bitsPerComponent)
     {
         var table = new byte[1 << bitsPerComponent];
         for (var sample = 0; sample < table.Length; sample++)
-            table[sample] = DecodeSoftMaskSample(maskStream, sample, bitsPerComponent);
+            table[sample] = DecodeSoftMaskSample(document, maskStream, sample, bitsPerComponent);
         return table;
     }
 }

@@ -41,7 +41,7 @@ internal static class RetainedOriginals
 
         foreach (var (stream, pages) in pagesOf.OrderBy(p => p.Value.Count > 0 ? p.Value.Min : int.MaxValue))
         {
-            var kind = stream.GetNameOrNull("Subtype") switch
+            var kind = stream.ResolveName(document, "Subtype") switch
             {
                 "Image" => "image XObject", "Form" => "form XObject", _ => "XFA form packet",
             };

@@ -64,7 +64,7 @@ internal static class FormFieldCarrierScrubber
         // widgets on a page with no /AcroForm, and viewers still show their tooltips.
         var changed = false;
         var starts = Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
-            .Where(Excise.Core.Redaction.RedactionFeatureStripper.IsFormObject).ToList<PdfObject>();
+            .Where(d => RedactionObjectGraph.IsFormObject(document, d)).ToList<PdfObject>();
         if (FieldTree.FormEntry(document, "Fields") is { } fields)
             starts.Add(fields);
 

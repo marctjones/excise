@@ -93,7 +93,7 @@ internal static class EmbeddedFileCarrierScrubber
         {
             if (document.Resolve(annots[i]) is not PdfDictionary annot)
                 continue;
-            if (annot.GetNameOrNull("Subtype") != "FileAttachment")
+            if (annot.ResolveName(document, "Subtype") != "FileAttachment")
                 continue;
             if (annot.ResolveDictionary(document, "FS") is not { } fs || !remove.Contains(fs))
                 continue;

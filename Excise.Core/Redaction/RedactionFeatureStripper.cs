@@ -248,7 +248,7 @@ internal static class RedactionFeatureStripper
         return info.Count > 0 || document.ObjectMetadata().Count > 0;
     }
 
-    internal static bool IsFormObject(PdfDictionary d) => RedactionObjectGraph.IsFormObject(d);
+    internal static bool IsFormObject(PdfDocument document, PdfDictionary d) => RedactionObjectGraph.IsFormObject(document, d);
 
     internal static int CutRemovedAnnotations(
         PdfDocument document, HashSet<PdfDictionary> removed, ICollection<CarrierResult> refusals)
@@ -262,8 +262,8 @@ internal static class RedactionFeatureStripper
         PdfDocument document, bool hadSignatures, ICollection<CarrierResult> refusals)
         => SignatureDictionaryRemover.RemoveSignatures(document, hadSignatures, refusals);
 
-    internal static bool IsSignatureDictionary(PdfDictionary dict) =>
-        SignatureDictionaryRemover.IsSignatureDictionary(dict);
+    internal static bool IsSignatureDictionary(PdfDocument document, PdfDictionary dict) =>
+        SignatureDictionaryRemover.IsSignatureDictionary(document, dict);
 
     internal static List<PdfDictionary> SignatureDictionaries(PdfDocument document) =>
         SignatureDictionaryRemover.SignatureDictionaries(document);

@@ -140,7 +140,7 @@ internal static class PdfAnnotationTransfer
         {
             var parent = copies[(PdfDictionary)source.Resolve(reply.RawDictionary.GetOptional("IRT")!)];
             var copy = Add(target, pageNumber, source, reply, AnnotationGeometry.Read(source, reply).MovedBy(dx, dy), 0, cloner, cloned);
-            copy.SetReplyTo(target, parent, reply.RawDictionary.GetNameOrNull("RT") == "Group" ? "Group" : "R");
+            copy.SetReplyTo(target, parent, reply.RawDictionary.ResolveName(source, "RT") == "Group" ? "Group" : "R");
             copies[reply.RawDictionary] = copy;
         }
         return added;
@@ -160,7 +160,7 @@ internal static class PdfAnnotationTransfer
             // Left, top, right, bottom (§12.5.6.8); a quarter turn clockwise makes the bottom the left.
             copy["RD"] = new PdfArray(Enumerable.Range(0, 4).Select(i => target.Resolve(sides[(i + 4 - turn / 90) % 4])).ToArray());
 
-        copy.SetInt("F", (int)((PdfAnnotationFlags)from.GetInt("F", 0) & ~Cleared));
+        copy.SetInt("F", (int)((PdfAnnotationFlags)from.ResolveInt(source, "F", 0) & ~Cleared));
         copy.SetString("NM", $"excise-{Guid.NewGuid():N}");
         copy.SetString("M", PdfDate.Format(DateTimeOffset.UtcNow));
 
@@ -194,7 +194,7 @@ internal static class PdfAnnotationTransfer
         double[] m = [1, 0, 0, 1, 0, 0];
         if (form.ResolveArray(document, "Matrix") is { Count: 6 } matrix)
             for (var i = 0; i < 6; i++)
-                m[i] = matrix.GetNumber(i);
+                m[i] = matrix.NumberAt(i, document, m[i]);
         for (var i = 0; i < 6; i += 2)
             (m[i], m[i + 1]) = AnnotationGeometry.Turn(m[i], m[i + 1], turn);
         return new PdfArray(m.Select(v => (PdfObject)new PdfReal(v)).ToArray());

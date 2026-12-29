@@ -360,7 +360,7 @@ public sealed class PdfAnnotation
     /// <summary>LockedContents (§12.5.3 Table 167): its /Contents cannot be changed (#2508).</summary>
     public bool IsContentsLocked => (CurrentFlags & PdfAnnotationFlags.LockedContents) != 0;
 
-    private PdfAnnotationFlags CurrentFlags =>
+    internal PdfAnnotationFlags CurrentFlags =>
         RawDictionary.GetOptional("F") is PdfInteger f ? (PdfAnnotationFlags)f.Value : Flags;
 
     /// <summary>Whether this is a text-markup annotation (Highlight/Underline/Squiggly/StrikeOut).</summary>

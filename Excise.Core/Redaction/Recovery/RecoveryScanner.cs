@@ -601,7 +601,7 @@ public static class RecoveryScanner
             foreach (var (name, font) in document.GetPage(pageNumber).GetFonts())
             {
                 if (!string.Equals(name, resourceName, StringComparison.Ordinal)) continue;
-                var baseFont = font.GetNameOrNull("BaseFont");
+                var baseFont = font.ResolveName(document, "BaseFont");
                 if (!string.IsNullOrEmpty(baseFont)) return baseFont!;
             }
         }

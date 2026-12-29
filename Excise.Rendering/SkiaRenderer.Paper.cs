@@ -193,7 +193,7 @@ internal partial class RenderContext
 
         // A mask finer than its picture, as in a scan split into layers, sets how sharp the result is.
         if (image.GetOptional("Mask") is { } value && _page.Document.Resolve(value) is Excise.Core.Primitives.PdfStream mask &&
-            (mask.GetInt("Width", 0) > width || mask.GetInt("Height", 0) > height))
+            (mask.ResolveInt(_page.Document, "Width", 0) > width || mask.ResolveInt(_page.Document, "Height", 0) > height))
         {
             _canvas.DrawAsPicture(unitSquare, PaperPage.MaxDpi, () =>
             {

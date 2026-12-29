@@ -309,7 +309,7 @@ public static partial class PdfDocumentRedactionExtensions
                         _images.Add(inline.Normalize());
                     else if (op.Name == "Do" && op.GetName(0) is { Length: > 0 } name
                              && page.GetXObject(name) is PdfStream stream
-                             && stream.GetNameOrNull("Subtype") == "Image"
+                             && stream.ResolveName(page.Document, "Subtype") == "Image"
                              && op.GraphicsTransform is { } transform)
                         _images.Add(transform.UnitSquareBounds().Normalize());
                 }

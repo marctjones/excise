@@ -14,7 +14,7 @@ internal static class FontGlyphType1Descriptor
         if (descriptor == null) return;
         var fontFile = descriptor.ResolveStream(document, "FontFile");
         if (fontFile == null && descriptor.ResolveStream(document, "FontFile3") is { } fontFile3
-            && fontFile3.GetNameOrNull("Subtype") == "Type1C")
+            && fontFile3.ResolveName(document, "Subtype") == "Type1C")
         {
             fontFile = fontFile3;
             info.ProgramIsBareCff = true;

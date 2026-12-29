@@ -71,7 +71,7 @@ public sealed class SymbolicByteCmapFallbackTests
         var program = SymbolCmapTtfBuilder.BuildSymbolCmapFont(dejaVu, Mapping);
         var descriptor = DescriptorWithFlags(4); // bit 3: Symbolic
 
-        var map = TrueTypeByteCmap.TryResolveSymbolicByteCmap(program, descriptor);
+        var map = TrueTypeByteCmap.TryResolveSymbolicByteCmap(null, program, descriptor);
 
         map.Should().NotBeNull("a symbolic font's own (3,0) format-4 cmap must resolve byte codes to real glyph ids");
         foreach (var (code, _) in Mapping)
@@ -90,7 +90,7 @@ public sealed class SymbolicByteCmapFallbackTests
         var program = SymbolCmapTtfBuilder.BuildSymbolCmapFont(dejaVu, Mapping);
         var descriptor = DescriptorWithFlags(32); // bit 6: Nonsymbolic, bit 3 clear
 
-        var map = TrueTypeByteCmap.TryResolveSymbolicByteCmap(program, descriptor);
+        var map = TrueTypeByteCmap.TryResolveSymbolicByteCmap(null, program, descriptor);
 
         map.Should().BeNull(
             "a non-symbolic font's (1,0)/(3,0) subtable may be a genuine Unicode map " +
@@ -103,7 +103,7 @@ public sealed class SymbolicByteCmapFallbackTests
         var dejaVu = LoadFixtureFont("DejaVuSans.ttf");
         var program = SymbolCmapTtfBuilder.BuildSymbolCmapFont(dejaVu, Mapping);
 
-        TrueTypeByteCmap.TryResolveSymbolicByteCmap(program, null).Should().BeNull();
+        TrueTypeByteCmap.TryResolveSymbolicByteCmap(null, program, null).Should().BeNull();
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class SymbolicByteCmapFallbackTests
         var program = SymbolCmapTtfBuilder.BuildSymbolCmapFont(dejaVu, Mapping);
         var descriptor = new PdfDictionary(); // no /Flags entry at all
 
-        TrueTypeByteCmap.TryResolveSymbolicByteCmap(program, descriptor).Should().BeNull(
+        TrueTypeByteCmap.TryResolveSymbolicByteCmap(null, program, descriptor).Should().BeNull(
             "GetInt(\"Flags\", 0) defaults to 0 when absent, which has bit 3 clear");
     }
 
@@ -123,7 +123,7 @@ public sealed class SymbolicByteCmapFallbackTests
         var descriptor = DescriptorWithFlags(4);
         var garbage = new byte[] { 1, 2, 3, 4, 5 };
 
-        var act = () => TrueTypeByteCmap.TryResolveSymbolicByteCmap(garbage, descriptor);
+        var act = () => TrueTypeByteCmap.TryResolveSymbolicByteCmap(null, garbage, descriptor);
 
         act.Should().NotThrow();
         act().Should().BeNull();
@@ -133,8 +133,8 @@ public sealed class SymbolicByteCmapFallbackTests
     public void NullOrEmptyFontBytes_ReturnsNull()
     {
         var descriptor = DescriptorWithFlags(4);
-        TrueTypeByteCmap.TryResolveSymbolicByteCmap(null, descriptor).Should().BeNull();
-        TrueTypeByteCmap.TryResolveSymbolicByteCmap(Array.Empty<byte>(), descriptor).Should().BeNull();
+        TrueTypeByteCmap.TryResolveSymbolicByteCmap(null, null, descriptor).Should().BeNull();
+        TrueTypeByteCmap.TryResolveSymbolicByteCmap(null, Array.Empty<byte>(), descriptor).Should().BeNull();
     }
 
     // ==== end-to-end: a page that reproduces the actual corpus failure =======

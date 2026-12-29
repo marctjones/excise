@@ -353,7 +353,7 @@ internal static partial class CopiedFormatting
     /// <summary>What the font calls itself and how it describes itself (ISO 32000-2 §9.8); null for a Type 3 font.</summary>
     private static Font? ReadFont(PdfDocument document, PdfDictionary font)
     {
-        if (font.GetNameOrNull("BaseFont") is not { Length: > 0 } baseFont) return null;
+        if (font.ResolveName(document, "BaseFont") is not { Length: > 0 } baseFont) return null;
         var described = font.ResolveArray(document, "DescendantFonts") is { Count: > 0 } inner
             && document.Resolve(inner[0]) is PdfDictionary descendant ? descendant : font;
         var descriptor = described.ResolveDictionary(document, "FontDescriptor");

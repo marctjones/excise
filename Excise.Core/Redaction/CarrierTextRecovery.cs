@@ -439,7 +439,7 @@ public static partial class CarrierTextRecovery
 
             foreach (var carrier in StructCarriers)
                 c.Text($"structure-tree /{carrier}", ReadText(doc, elem, carrier), pageNumber, objNum,
-                    elem.GetNameOrNull("S") is { } s ? $"/{s}" : null, area);
+                    elem.ResolveName(doc, "S") is { } s ? $"/{s}" : null, area);
             if (elem.GetOptional("K") is { } kids) stack.Push(kids);
         }
     }
@@ -532,8 +532,8 @@ public static partial class CarrierTextRecovery
             case PdfDictionary dict when visited.Add(dict):
                 // A marked-content reference (§14.7.4.3), or a child StructElem
                 // whose own /K holds the ids.
-                if (dict.GetOptional("Type") is PdfName { Value: "MCR" } &&
-                    dict.GetOptional("MCID") is PdfInteger mcr)
+                if (dict.ResolveName(doc, "Type") == "MCR" &&
+                    Deref(doc, dict.GetOptional("MCID"), out _) is PdfInteger mcr)
                 {
                     yield return (int)mcr.Value;
                 }
@@ -569,10 +569,10 @@ public static partial class CarrierTextRecovery
             foreach (var annotObj in annots)
             {
                 if (Deref(doc, annotObj, out var objNum) is not PdfDictionary annot) continue;
-                var subtype = annot.GetNameOrNull("Subtype");
+                var subtype = annot.ResolveName(doc, "Subtype");
                 var isWidget = subtype == "Widget";
                 var area = RectOf(doc, annot);
-                foreach (var key in AnnotationText.KeysOf(annot))
+                foreach (var key in AnnotationText.KeysOf(doc, annot))
                 {
                     // A link has no author, and a popup's would repeat its comment's.
                     if (key == AnnotationText.Author && subtype is ("Link" or "Popup")) continue;

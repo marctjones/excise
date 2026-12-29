@@ -30,7 +30,7 @@ internal sealed class AnnotationLifetimeActions
         // A save can replace the document's objects, so a reference held from now would go stale.
         var locator = PdfAnnotationLocator.For(document, pageNumber, annotation);
         var before = annotation.SetAnnotationLocked(locking);
-        var after = annotation.RawDictionary.GetInt("F", 0);
+        var after = annotation.RawDictionary.ResolveInt(document, "F", 0);
         _support.Host.AdjustAnnotationBookkeeping(+1);
         _support.History.Push(locking ? Strings.LockAnnotation : Strings.UnlockAnnotation,
             () => SetAnnotationFlagsAsync(locator, before, dirtyDelta: -1),

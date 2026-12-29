@@ -111,7 +111,7 @@ internal static class MarkedContentCarrierScrubber
         foreach (var dict in RedactionFeatureStripper.ReachableDictionaries(document))
         {
             if (dict is PdfStream stream
-                && (stream.GetNameOrNull("Subtype") == "Form" || stream.GetOptional("PatternType") is PdfInteger { Value: 1 }))
+                && (stream.ResolveName(document, "Subtype") == "Form" || stream.ResolveInt(document, "PatternType", 0) == 1))
                 streams.Add(stream);
             // Type 3 glyphs, and appearance streams whether or not they declare /Subtype /Form.
             foreach (var key in new[] { "CharProcs", "AP" })
@@ -212,7 +212,7 @@ internal static class MarkedContentCarrierScrubber
     {
         var found = new List<(string, string, System.Action<string>)>();
         var visited = new HashSet<PdfObject>(System.Collections.Generic.ReferenceEqualityComparer.Instance) { props };
-        if (props.GetNameOrNull("Type") is "OCG" or "OCMD") return found;
+        if (props.ResolveName(document, "Type") is "OCG" or "OCMD") return found;
         foreach (var key in props.Keys.Select(k => k.Value).Where(k => k != "Lang").ToList())
             Walk(key, props.GetOptional(key)!, Setter(props, key), 0);
         return found;

@@ -70,4 +70,41 @@ public static class PdfDictionaryResolveExtensions
         var entry = dict.GetOptional(key);
         return entry == null ? null : doc.Resolve(entry) as PdfStream;
     }
+
+    // Numbers, names, strings and booleans (#2910). Any value may be an object of its own (§7.3.10), so these
+    // follow a reference too. Without a document, only a value written in place is read.
+
+    /// <summary>The number at <paramref name="key"/>, or <paramref name="defaultValue"/> when it is absent or something else.</summary>
+    internal static double ResolveNumber(this PdfDictionary dict, PdfDocument? doc, string key, double defaultValue) =>
+        Read(dict, doc, key).TryGetNumber(out var number) ? number : defaultValue;
+
+    /// <summary>The number at <paramref name="key"/> without its fraction, or <paramref name="defaultValue"/>.</summary>
+    internal static int ResolveInt(this PdfDictionary dict, PdfDocument? doc, string key, int defaultValue) =>
+        Read(dict, doc, key).TryGetNumber(out var number) ? (int)number : defaultValue;
+
+    /// <summary>The name at <paramref name="key"/> without its slash; null when it is absent or something else.</summary>
+    internal static string? ResolveName(this PdfDictionary dict, PdfDocument? doc, string key) =>
+        (Read(dict, doc, key) as PdfName)?.Value;
+
+    /// <summary>The string at <paramref name="key"/>; null when it is absent or something else.</summary>
+    internal static string? ResolveString(this PdfDictionary dict, PdfDocument? doc, string key) =>
+        (Read(dict, doc, key) as PdfString)?.Value;
+
+    /// <summary>The boolean at <paramref name="key"/>, or <paramref name="defaultValue"/> when it is absent or something else.</summary>
+    internal static bool ResolveBool(this PdfDictionary dict, PdfDocument? doc, string key, bool defaultValue = false) =>
+        Read(dict, doc, key) is PdfBoolean value ? value.Value : defaultValue;
+
+    // The same for code that is handed a way to follow references instead of the document.
+
+    internal static int ResolveInt(this PdfDictionary dict, Func<PdfObject, PdfObject?> resolve, string key, int defaultValue) =>
+        Read(dict, resolve, key).TryGetNumber(out var number) ? (int)number : defaultValue;
+
+    internal static string? ResolveName(this PdfDictionary dict, Func<PdfObject, PdfObject?> resolve, string key) =>
+        (Read(dict, resolve, key) as PdfName)?.Value;
+
+    private static PdfObject? Read(PdfDictionary dict, PdfDocument? doc, string key) =>
+        dict.GetOptional(key) is PdfReference reference && doc != null ? doc.Resolve(reference) : dict.GetOptional(key);
+
+    private static PdfObject? Read(PdfDictionary dict, Func<PdfObject, PdfObject?> resolve, string key) =>
+        dict.GetOptional(key) is PdfReference reference ? resolve(reference) : dict.GetOptional(key);
 }

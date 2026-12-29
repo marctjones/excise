@@ -139,7 +139,7 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor)
             return set;
         foreach (var item in annots)
         {
-            if (_e._page.Document.Resolve(item) is PdfDictionary annot && annot.GetNameOrNull("Subtype") == "Widget")
+            if (_e._page.Document.Resolve(item) is PdfDictionary annot && annot.ResolveName(_e._page.Document, "Subtype") == "Widget")
                 set.Add(annot);
         }
         return set;
@@ -284,11 +284,11 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor)
         var resolved = _e._page.Document.Resolve(nObj);
         if (resolved is not PdfStream && resolved is PdfDictionary states)
         {
-            var asName = widget.GetNameOrNull("AS");
+            var asName = widget.ResolveName(_e._page.Document, "AS");
             var chosen = (asName != null ? states.GetOptional(asName) : null) ?? states.Values.FirstOrDefault();
             resolved = chosen != null ? _e._page.Document.Resolve(chosen) : null;
         }
-        return resolved is PdfStream stream && stream.GetNameOrNull("Subtype") == "Form" ? stream : null;
+        return resolved is PdfStream stream && stream.ResolveName(_e._page.Document, "Subtype") == "Form" ? stream : null;
     }
 
     /// <summary>
@@ -389,13 +389,13 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor)
             // widget's current /AS state; fall back to the first entry when
             // /AS is absent or doesn't match (mirrors the leniency of
             // ExtractWidgetExportValue in PdfAcroFormParser.cs).
-            var asName = widgetDict.GetNameOrNull("AS");
+            var asName = widgetDict.ResolveName(_e._page.Document, "AS");
             PdfObject? chosen = asName != null ? states.GetOptional(asName) : null;
             chosen ??= states.Values.FirstOrDefault();
             appearanceStream = chosen != null ? _e._page.Document.Resolve(chosen) as PdfStream : null;
         }
 
-        if (appearanceStream == null || appearanceStream.GetNameOrNull("Subtype") != "Form")
+        if (appearanceStream == null || appearanceStream.ResolveName(_e._page.Document, "Subtype") != "Form")
             return string.Empty;
 
         var lettersBefore = _e._letters.Count;

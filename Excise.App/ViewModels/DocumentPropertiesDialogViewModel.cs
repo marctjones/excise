@@ -139,8 +139,8 @@ internal sealed class DocumentPropertiesDialogViewModel : ReactiveObject
 
         Add(Strings.Application, document.Creator);
         Add(Strings.PDFProducer, document.Producer);
-        Add(Strings.Created, FormatDate(document.Info?.GetStringOrNull("CreationDate")));
-        Add(Strings.Modified2, FormatDate(document.Info?.GetStringOrNull("ModDate")));
+        Add(Strings.Created, FormatDate(document.Info?.ResolveString(document, "CreationDate")));
+        Add(Strings.Modified2, FormatDate(document.Info?.ResolveString(document, "ModDate")));
         Add(Strings.PDFVersion, document.Version);
         Add(Strings.Pages, document.PageCount.ToString("N0", CultureInfo.CurrentCulture));
         Add(Strings.PageSize, DescribePageSize(document));

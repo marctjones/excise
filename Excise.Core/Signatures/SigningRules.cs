@@ -157,7 +157,7 @@ internal sealed class SigningRules
         foreach (var reference in references.Select(document.Resolve).OfType<PdfDictionary>())
         {
             var parameters = Dictionary(document, reference, "TransformParams");
-            switch (reference.GetNameOrNull("TransformMethod"))
+            switch (reference.ResolveName(document, "TransformMethod"))
             {
                 case "DocMDP":
                     // Table 257: 2 when it does not say.
@@ -187,7 +187,7 @@ internal sealed class SigningRules
     /// <summary>A field lock dictionary (Table 236) and FieldMDP's parameters (Table 258) have the same two keys.</summary>
     private static FieldLock? ReadLock(PdfDocument document, PdfDictionary parameters, string? signer)
     {
-        if (parameters.GetNameOrNull("Action") is not { } action || action is not ("All" or "Include" or "Exclude"))
+        if (parameters.ResolveName(document, "Action") is not { } action || action is not ("All" or "Include" or "Exclude"))
             return null;
         var names = parameters.ResolveArray(document, "Fields") is { } fields
             ? fields.Select(document.Resolve).OfType<PdfString>().Select(s => s.Value).ToList()

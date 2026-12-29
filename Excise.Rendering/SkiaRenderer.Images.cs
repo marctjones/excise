@@ -1,3 +1,4 @@
+using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Rendering.Images;
 using SkiaSharp;
@@ -21,8 +22,8 @@ internal partial class RenderContext
 
     private void RenderImageXObject(PdfStream imageStream)
     {
-        var width = imageStream.GetInt("Width", 0);
-        var height = imageStream.GetInt("Height", 0);
+        var width = imageStream.ResolveInt(_page.Document, "Width", 0);
+        var height = imageStream.ResolveInt(_page.Document, "Height", 0);
         if (width <= 0 || height <= 0)
             return;
 
@@ -50,7 +51,7 @@ internal partial class RenderContext
         // decoded them (#1468).
         _resourceScope.NoteImageSampleRead(imageStream);
 
-        if (imageStream.GetBool("ImageMask") &&
+        if (imageStream.ResolveBool(_page.Document, "ImageMask") &&
             CurrentFillPatternName != null &&
             (_canvas.IsCollecting
                 ? FillImageMaskOnPaper(imageStream, width, height)
@@ -67,8 +68,8 @@ internal partial class RenderContext
         // spec-conformant stencil mask: it fell through into the non-mask
         // decode path and rendered as a blank page, silently. Force 1 for
         // ImageMask regardless of what the key says (or doesn't).
-        var isImageMaskForBpc = imageStream.GetBool("ImageMask");
-        var bitsPerComponent = isImageMaskForBpc ? 1 : imageStream.GetInt("BitsPerComponent", 8);
+        var isImageMaskForBpc = imageStream.ResolveBool(_page.Document, "ImageMask");
+        var bitsPerComponent = isImageMaskForBpc ? 1 : imageStream.ResolveInt(_page.Document, "BitsPerComponent", 8);
         var colorSpace = _imageColorSpaces.ResolveFamilyName(imageStream);
         if (TryDrawProcessColorantImageWithOverprint(imageStream, width, height, bitsPerComponent))
         {
@@ -188,7 +189,7 @@ internal partial class RenderContext
             return;
 
         PhotoReport.Add(
-            sink, PageInDevice, _canvas, imageStream, bitsPerComponent, bitmap,
+            sink, PageInDevice, _canvas, _page.Document, imageStream, bitsPerComponent, bitmap,
             mayBePart: bitmap != null && _images.MayDecodeOnlyBandPixels(imageStream, state));
     }
 

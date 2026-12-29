@@ -119,7 +119,7 @@ public class PageCollection : IReadOnlyList<PdfPage>
         {
             foreach (var (objectNumber, generation, obj) in _document.GetAllObjects())
             {
-                if (obj is PdfDictionary dict && obj is not PdfStream && dict.GetNameOrNull("Type") == "Page")
+                if (obj is PdfDictionary dict && obj is not PdfStream && dict.ResolveName(_document, "Type") == "Page")
                     found.Add((objectNumber, generation, dict));
             }
         }
@@ -155,7 +155,7 @@ public class PageCollection : IReadOnlyList<PdfPage>
         try
         {
             var countObj = _pagesDict.GetOptional("Count");
-            if (countObj == null || !countObj.TryGetNumber(out var count))
+            if (countObj == null || !_document.Resolve(countObj).TryGetNumber(out var count))
                 return 0;
 
             if (count <= 0 || count > int.MaxValue)
@@ -226,7 +226,7 @@ public class PageCollection : IReadOnlyList<PdfPage>
         {
             if (IsLeaf(node, out var kids))
             {
-                if (node.GetNameOrNull("Type") != "Page")
+                if (node.ResolveName(_document, "Type") != "Page")
                     _malformedPageTree = true; // the wrong-/Type recovery
                 AddLeaf(node, reference);
                 return;
@@ -272,7 +272,7 @@ public class PageCollection : IReadOnlyList<PdfPage>
     private bool IsLeaf(PdfDictionary node, out PdfArray? kids)
     {
         kids = null;
-        var type = node.GetNameOrNull("Type");
+        var type = node.ResolveName(_document, "Type");
         if (type == "Page")
             return true;
 

@@ -44,7 +44,7 @@ internal sealed class HiddenFields(PdfDocument document, HiddenLayers layers)
             sized |= area != null;
             var number = field.WidgetPageNumbers[i];
             var page = number is { } n && n >= 1 && n <= document.PageCount ? document.GetPage(n) : null;
-            var reason = ReasonFor((PdfAnnotationFlags)boxes[i].GetInt("F", 0), boxes[i], area, page, out var layer);
+            var reason = ReasonFor((PdfAnnotationFlags)boxes[i].ResolveInt(document, "F", 0), boxes[i], area, page, out var layer);
             if (reason == HiddenItemReason.None)
                 continue;
             if (!byReason.TryGetValue(reason, out var same))
@@ -174,11 +174,11 @@ internal sealed class HiddenFields(PdfDocument document, HiddenLayers layers)
 
             var text = isBox ? (document.Resolve(raw.GetOptional("V") ?? PdfNull.Instance) as PdfString)?.Value
                 : annotation.Subtype == PdfAnnotationSubtype.Link ? annotation.Uri ?? annotation.Contents : annotation.Contents;
-            var isPassword = isBox && (raw.GetInt("Ff", 0) & PasswordFlag) != 0;
+            var isPassword = isBox && (raw.ResolveInt(document, "Ff", 0) & PasswordFlag) != 0;
             text = string.IsNullOrWhiteSpace(text) ? null : text;
             yield return new(isBox ? HiddenContentKind.HiddenField : HiddenContentKind.HiddenAnnotation, Explain(reason, layer))
             {
-                Name = isBox ? raw.GetStringOrNull("T") : AnnotationNames.Of(annotation.Subtype),
+                Name = isBox ? raw.ResolveString(document, "T") : AnnotationNames.Of(annotation.Subtype),
                 Text = isPassword ? null : text,
                 IsValueWithheld = isPassword && text != null,
                 Places = [new(page.PageNumber, area)],

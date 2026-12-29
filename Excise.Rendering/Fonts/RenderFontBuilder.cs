@@ -135,7 +135,7 @@ internal static class RenderFontBuilder
             CidMetrics = metrics,
             CidIsVertical = isVertical,
             CidUseUnicodeCmap = cidFont != null && embedded != null && cidToGidMap == null && encodingCMap == null
-                && fontDict.GetNameOrNull("ToUnicode") is "Identity-H" or "Identity-V",
+                && fontDict.ResolveName(document, "ToUnicode") is "Identity-H" or "Identity-V",
             CidEncodingCMap = encodingCMap,
             CidToGidMap = cidToGidMap,
             SubstituteDecoder = substitute?.Decoder,

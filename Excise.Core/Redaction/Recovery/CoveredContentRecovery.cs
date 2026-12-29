@@ -97,7 +97,7 @@ internal static class CoveredContentRecovery
                         if (op.Operands.Count == 0) break;
                         var name = op.GetName(0);
                         if (page.GetXObject(name) is not PdfStream stream) break;
-                        if (stream.GetNameOrNull("Subtype") != "Image") break;
+                        if (stream.ResolveName(page.Document, "Subtype") != "Image") break;
                         if (UnitSquare(op) is not { } imageBox) break;
                         content.Add((i, "image", $"image XObject /{name}", imageBox));
                         break;

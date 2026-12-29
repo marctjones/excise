@@ -68,7 +68,7 @@ public static class PdfOutlineAuthoring
         // Advisory viewer hint only (§12.3.3's initial open/closed count),
         // not a full recursive descendant count -- matches the simplified
         // convention PdfDocumentMerger.MergeOutline already established.
-        int existingCount = parent.GetOptional("Count") is PdfInteger ci ? (int)ci.Value : 0;
+        int existingCount = parent.ResolveInt(document, "Count", 0);
         parent.SetInt("Count", existingCount + 1);
 
         return itemRef;

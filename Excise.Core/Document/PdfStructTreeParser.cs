@@ -274,9 +274,9 @@ internal sealed class PdfStructTreeParser
         int? pageNumber = ownPage ?? referencePage ?? parentPage;
         return new PdfStructElement(
             "/" + type,
-            altText: dict.GetStringOrNull("Alt"),
-            actualText: dict.GetStringOrNull("ActualText"),
-            language: dict.GetStringOrNull("Lang"),
+            altText: dict.ResolveString(_doc, "Alt"),
+            actualText: dict.ResolveString(_doc, "ActualText"),
+            language: dict.ResolveString(_doc, "Lang"),
             pageNumber: pageNumber,
             children: ParseElements(childKids, pageNumber, depth + 1),
             markedContent: content,

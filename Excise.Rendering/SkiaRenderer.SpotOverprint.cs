@@ -1,3 +1,4 @@
+using Excise.Core.Document;
 using Excise.Core.ColorSpaces;
 using Excise.Core.Primitives;
 using Excise.Rendering.Transparency;
@@ -58,7 +59,7 @@ internal partial class RenderContext
             foreach (var entry in extGStates)
             {
                 if (_page.Document.Resolve(entry.Value) is PdfDictionary gs &&
-                    (gs.GetBool("OP") || gs.GetBool("op")))
+                    (gs.ResolveBool(_page.Document, "OP") || gs.ResolveBool(_page.Document, "op")))
                 {
                     found = true;
                     break;

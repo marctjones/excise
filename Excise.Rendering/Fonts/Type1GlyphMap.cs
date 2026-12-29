@@ -1,5 +1,6 @@
 using System.Text;
 using Excise.Core.Fonts;
+using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 using SkiaSharp;
@@ -30,9 +31,9 @@ internal static class Type1GlyphMap
     /// backend's glyph order, which only the loaded typeface reveals.
     /// </summary>
     internal static ushort[]? TryBuild(
-        byte[] fontBytes, PdfDictionary fontDict, FontEncodingMaps encoding, SKTypeface typeface)
+        PdfDocument document, byte[] fontBytes, PdfDictionary fontDict, FontEncodingMaps encoding, SKTypeface typeface)
     {
-        if (UsesBuiltInEncoding(fontDict, encoding.CodeToGlyphName))
+        if (UsesBuiltInEncoding(document, fontDict, encoding.CodeToGlyphName))
             return TryBuildType1ByteToGlyph(fontBytes, encoding.CodeToGlyphName, typeface);
         return FontEncodingMaps.HasAnyGlyphNames(encoding.CodeToGlyphName)
             ? Type1NameMapIfUnicodeRouteMisdraws(fontBytes, encoding.CodeToGlyphName!, encoding.CodeToUnicode, typeface)
@@ -40,13 +41,14 @@ internal static class Type1GlyphMap
     }
 
     private static bool UsesBuiltInEncoding(
+        PdfDocument document,
         PdfDictionary fontDict,
         string?[]? pdfCodeToGlyphName)
     {
         if (FontEncodingMaps.HasAnyGlyphNames(pdfCodeToGlyphName))
             return false;
 
-        var encodingName = fontDict.GetNameOrNull("Encoding");
+        var encodingName = fontDict.ResolveName(document, "Encoding");
         return encodingName != null &&
                encodingName is not "WinAnsiEncoding" and not "MacRomanEncoding" and not "StandardEncoding";
     }

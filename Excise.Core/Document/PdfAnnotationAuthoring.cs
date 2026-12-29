@@ -1340,7 +1340,7 @@ public static class PdfAnnotationAuthoring
     public static int SetAnnotationLocked(this PdfAnnotation annotation, bool locked)
     {
         ArgumentNullException.ThrowIfNull(annotation);
-        var before = annotation.RawDictionary.GetInt("F", 0);
+        var before = (int)annotation.CurrentFlags;
         const int lockBits = (int)(PdfAnnotationFlags.Locked | PdfAnnotationFlags.LockedContents);
         annotation.RawDictionary.SetInt("F", locked ? before | lockBits : before & ~lockBits);
         annotation.RawDictionary.SetString("M", PdfDate.Format(DateTimeOffset.UtcNow));
@@ -1481,7 +1481,7 @@ public static class PdfAnnotationAuthoring
         var parent = target;
         // States are appended, so one pass in document order follows the author's chain to its end.
         foreach (var candidate in document.GetPage(pageNumber).GetAnnotations())
-            if (PdfCommentInventory.ReviewStateOf(candidate) != null && candidate.Author == by
+            if (PdfCommentInventory.ReviewStateOf(document, candidate) != null && candidate.Author == by
                 && candidate.RawDictionary.ResolveDictionary(document, "IRT") is { } inReplyTo
                 && ReferenceEquals(inReplyTo, parent.RawDictionary))
             {

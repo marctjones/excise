@@ -59,7 +59,7 @@ internal static class RedactedCopyRasterAudit
         {
             "Do" => op.GetName(0) is { Length: > 0 } name
                     && page.GetXObject(name) is PdfStream stream
-                    && string.Equals(stream.GetNameOrNull("Subtype"), "Image", StringComparison.Ordinal)
+                    && string.Equals(stream.ResolveName(page.Document, "Subtype"), "Image", StringComparison.Ordinal)
                     && op.GraphicsTransform!.Value.UnitSquareBounds().IntersectsWith(redactionArea),
             "BI" => op.BoundingBox!.Value.IntersectsWith(redactionArea),
             _ => false,

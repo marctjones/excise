@@ -1,4 +1,5 @@
 using Excise.Core.ColorSpaces;
+using Excise.Core.Document;
 using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using SkiaSharp;
@@ -10,7 +11,7 @@ namespace Excise.Rendering.Images;
 
 /// <summary>Decodes the image soft masks (<c>/SMask</c>) of one render, each once a size.</summary>
 internal sealed class SoftMaskDecoder(
-    RenderOptions options, RenderResourceScope resourceScope, CancellationToken cancellationToken)
+    PdfDocument document, RenderOptions options, RenderResourceScope resourceScope, CancellationToken cancellationToken)
 {
     internal SoftMaskAlpha? GetSoftMaskData(
         PdfObject maskObj,
@@ -65,7 +66,7 @@ internal sealed class SoftMaskDecoder(
                 cancellationToken));
             if (maskBitmap != null)
                 return new SoftMaskAlpha(
-                    ExtractSoftMaskAlpha(maskBitmap, targetWidth, targetHeight, maskStream),
+                    ExtractSoftMaskAlpha(maskBitmap, targetWidth, targetHeight, document, maskStream),
                     targetWidth,
                     targetHeight);
 
@@ -89,12 +90,12 @@ internal sealed class SoftMaskDecoder(
                 MaxExpandedSoftMaskPixels,
                 cancellationToken));
             if (maskBitmap != null)
-                return new SoftMaskAlpha(ExtractSoftMaskAlpha(maskBitmap, targetWidth, targetHeight, maskStream), targetWidth, targetHeight);
+                return new SoftMaskAlpha(ExtractSoftMaskAlpha(maskBitmap, targetWidth, targetHeight, document, maskStream), targetWidth, targetHeight);
 
             return null;
         }
 
-        var bitsPerComponent = maskStream.GetInt("BitsPerComponent", 8);
+        var bitsPerComponent = maskStream.ResolveInt(document, "BitsPerComponent", 8);
         if (bitsPerComponent == 8)
         {
             var data = maskStream.DecodedDataOrEmpty;
@@ -104,8 +105,8 @@ internal sealed class SoftMaskDecoder(
             var alpha = targetWidth < width || targetHeight < height
                 ? AverageEightBitSoftMask(
                     data, width, height, targetWidth, targetHeight,
-                    CreateSoftMaskDecodeTable(maskStream, bitsPerComponent), cancellationToken)
-                : CreateSoftMaskAlpha<byte>(data, width, height, targetWidth, targetHeight, maskStream);
+                    CreateSoftMaskDecodeTable(document, maskStream, bitsPerComponent), cancellationToken)
+                : CreateSoftMaskAlpha<byte>(data, width, height, targetWidth, targetHeight, document, maskStream);
             return new SoftMaskAlpha(alpha, targetWidth, targetHeight);
         }
 
@@ -115,7 +116,7 @@ internal sealed class SoftMaskDecoder(
             if (data.Length == 0)
                 return null;
 
-            var decodeTable = CreateSoftMaskDecodeTable(maskStream, bitsPerComponent);
+            var decodeTable = CreateSoftMaskDecodeTable(document, maskStream, bitsPerComponent);
             if (targetWidth < width || targetHeight < height)
             {
                 return new SoftMaskAlpha(

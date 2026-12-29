@@ -177,8 +177,8 @@ internal sealed class WholeFileCheck
     private static bool IsGlyphOrFontList(Node node) => node.Key is "CharProcs" or "Font";
 
     /// <summary>Whole objects that only hold what the format or a font, colour or certificate maker wrote.</summary>
-    private static bool IsSkipped(PdfDictionary dictionary) =>
-        dictionary.GetNameOrNull("Type") is "OutputIntent" or "XRef" or "ObjStm" or "CMap"
+    private bool IsSkipped(PdfDictionary dictionary) =>
+        dictionary.ResolveName(_document, "Type") is "OutputIntent" or "XRef" or "ObjStm" or "CMap"
         || (dictionary.ContainsKey("Registry") && dictionary.ContainsKey("Ordering") && dictionary.ContainsKey("Supplement"));
 
     private void ReadStream(Node node, PdfStream stream)
@@ -203,12 +203,12 @@ internal sealed class WholeFileCheck
 
     private enum StreamKind { Text, Picture, Skipped }
 
-    private static StreamKind KindOf(Node node, PdfStream stream)
+    private StreamKind KindOf(Node node, PdfStream stream)
     {
-        if (stream.GetNameOrNull("Subtype") == "Image" || node.Key == "Thumb")
+        if (stream.ResolveName(_document, "Subtype") == "Image" || node.Key == "Thumb")
             return stream.Filters is [.., "DCTDecode" or "DCT" or "JPXDecode"] ? StreamKind.Picture : StreamKind.Skipped;
         // Content: see the remarks.
-        if (stream.GetNameOrNull("Subtype") == "Form" || stream.ContainsKey("PatternType") || stream.ContainsKey("BBox")
+        if (stream.ResolveName(_document, "Subtype") == "Form" || stream.ContainsKey("PatternType") || stream.ContainsKey("BBox")
             || node.Parent is { Key: "CharProcs" or "AP" } or { Parent.Key: "AP" }
             || (node.Key == "Contents" && IsPage(node.Parent)))
             return StreamKind.Skipped;
@@ -221,8 +221,8 @@ internal sealed class WholeFileCheck
     }
 
     // An array of content streams passes its key on, so its parent can be the array.
-    private static bool IsPage(Node? node) =>
-        node?.Value is PdfDictionary dictionary ? dictionary.GetNameOrNull("Type") == "Page" || node.Key == "Page"
+    private bool IsPage(Node? node) =>
+        node?.Value is PdfDictionary dictionary ? dictionary.ResolveName(_document, "Type") == "Page" || node.Key == "Page"
         : node?.Value is PdfArray && IsPage(node.Parent);
 
     private static bool LooksBinary(byte[] bytes)
@@ -284,7 +284,7 @@ internal sealed class WholeFileCheck
         _findings.Add(new WholeFileFinding(place, page, node.Number, isData ? null : node.Key));
     }
 
-    private static WholeFilePlace PlaceOf(Node node, bool isData)
+    private WholeFilePlace PlaceOf(Node node, bool isData)
     {
         var fromKey = node.Key switch
         {
@@ -306,9 +306,9 @@ internal sealed class WholeFileCheck
         };
         if (fromKey != WholeFilePlace.Other || node.Value is not PdfDictionary dictionary) return fromKey;
         if (dictionary.ContainsKey("ByteRange")) return WholeFilePlace.Signature;
-        if (dictionary.ContainsKey("FT") || dictionary.GetNameOrNull("Subtype") == "Widget") return WholeFilePlace.FormField;
-        if (isData && dictionary.GetNameOrNull("Subtype") == "Image") return WholeFilePlace.Picture;
-        return dictionary.GetNameOrNull("Type") switch
+        if (dictionary.ContainsKey("FT") || dictionary.ResolveName(_document, "Subtype") == "Widget") return WholeFilePlace.FormField;
+        if (isData && dictionary.ResolveName(_document, "Subtype") == "Image") return WholeFilePlace.Picture;
+        return dictionary.ResolveName(_document, "Type") switch
         {
             "Annot" => WholeFilePlace.Comment,
             "Filespec" or "F" or "EmbeddedFile" => WholeFilePlace.Attachment,

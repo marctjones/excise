@@ -103,7 +103,7 @@ internal static class NameTreeKeyCarrierScrubber
     {
         var changed = false;
         foreach (var dict in Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document))
-            foreach (var slot in dict.GetNameOrNull("S") == "GoTo" ? GoToSlots : DestinationSlots)
+            foreach (var slot in dict.ResolveName(document, "S") == "GoTo" ? GoToSlots : DestinationSlots)
             {
                 switch (document.Resolve(dict.GetOptional(slot) ?? PdfNull.Instance))
                 {

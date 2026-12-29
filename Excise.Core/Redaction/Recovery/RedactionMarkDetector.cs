@@ -165,7 +165,7 @@ internal static class RedactionMarkDetector
                         // first, then the page's. `form` is null at page level
                         // (#1666).
                         if (page.GetXObject(xname, form) is not PdfStream nested) break;
-                        if (nested.GetNameOrNull("Subtype") != "Form") break;
+                        if (nested.ResolveName(page.Document, "Subtype") != "Form") break;
                         if (op.GraphicsTransform is not { } ctm) break;
                         CollectFormFills(page, nested, ctm, pageArea, found, depth);
                         break;
