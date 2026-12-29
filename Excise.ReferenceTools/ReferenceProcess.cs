@@ -53,8 +53,8 @@ internal static class ReferenceProcess
     {
         using var p = Start(command, args, environment);
         if (p == null) return NotStarted;
-        var stdout = p.StandardOutput.ReadToEndAsync();
-        var stderr = p.StandardError.ReadToEndAsync();
+        var stdout = Drain(p.StandardOutput);
+        var stderr = Drain(p.StandardError);
         var exited = ReferenceProcessResources.WaitForExitAndCapture(p, timeoutMs, out var resources);
         if (!exited)
         {
@@ -63,6 +63,14 @@ internal static class ReferenceProcess
         return new ReferenceProcessRun(true, !exited, exited ? p.ExitCode : -1,
             Drained(stdout), Drained(stderr), resources);
     }
+
+    /// <summary>
+    /// Reads a pipe on a thread of its own. ReadToEndAsync needs the thread pool, and when every thread of it was
+    /// waiting for some other tool, the read had not finished by the end of the grace period: the tool's answer was
+    /// thrown away, and it looked as if it had said nothing.
+    /// </summary>
+    private static Task<string> Drain(StreamReader pipe) => Task.Factory.StartNew(
+        pipe.ReadToEnd, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
     private static string Drained(Task<string> read)
     {
