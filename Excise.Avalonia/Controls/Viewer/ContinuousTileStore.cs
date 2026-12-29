@@ -29,6 +29,12 @@ internal sealed class ContinuousTileStore
     // entirely and force a full re-render on every scroll frame.
     internal const int MinEntries = 2;
 
+    /// <summary>
+    /// How many pages keep tiles where one page shows at a time: that page, the next one drawn ahead, and the
+    /// two before it. Going further back draws again.
+    /// </summary>
+    internal const int PagesKeptWhenShownAlone = 4;
+
     internal ContinuousTileStore(ContinuousPageView view, ContinuousRenderSchedule schedule)
     {
         _view = view;
@@ -154,6 +160,7 @@ internal sealed class ContinuousTileStore
             break;
         }
         _cache.AddFirst((key, bmp));
+        DropPagesLongPassed();
         // Evict the LRU tail until back under the byte budget. Unlink BEFORE
         // disposing: ResidentBytes reads every remaining entry's PixelSize,
         // which throws on a disposed bitmap.
@@ -169,6 +176,31 @@ internal sealed class ContinuousTileStore
         return true;
     }
 
+    /// <summary>
+    /// Where one page shows at a time, keep the tiles of <see cref="PagesKeptWhenShownAlone"/> pages, the ones
+    /// used last. At every zoom: going back to a zoom stays quick.
+    /// </summary>
+    private void DropPagesLongPassed()
+    {
+        if (_view.ShownAlone == null)
+            return;
+        var kept = new HashSet<int>();
+        foreach (var key in _schedule.RequiredKeys)
+            kept.Add(key.Page);
+        HashSet<int>? passed = null;
+        foreach (var (key, _) in _cache)
+        {
+            if (kept.Contains(key.Page))
+                continue;
+            if (kept.Count < PagesKeptWhenShownAlone)
+                kept.Add(key.Page);
+            else
+                (passed ??= new HashSet<int>()).Add(key.Page);
+        }
+        if (passed != null)
+            Drop(passed);
+    }
+
     private bool AddLookAhead(ContinuousTileKey key, WriteableBitmap bmp)
     {
         // A look-ahead render never replaces a cached tile: the planner and the
@@ -182,6 +214,7 @@ internal sealed class ContinuousTileStore
 
         _cache.AddFirst((key, bmp));
         _lookAheadTiles.Add(key);
+        DropPagesLongPassed();
         long budget = BudgetNow();
         long resident = ResidentBytes();
         var node = _cache.Last;

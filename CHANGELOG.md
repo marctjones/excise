@@ -32,6 +32,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Paging through a document no longer adds the drawing instructions of every page to memory** (#2919). The scrolling view kept them until the document closed, up to 8 MB a page in one contract. Single page also keeps the finished pictures of four pages at most, and stops drawing a page you have already turned past.
 - **Deleting a page from some damaged tagged PDFs no longer hangs when the file is saved** (#2881). A part of the document structure that names itself as its own child made the save go round forever.
 - **Opening a long PDF no longer freezes the window while Excise looks for attached files** (#2886). It looked at every page first: about 3 seconds in a test file with 5,000 pages and 50,000 links.
 - **Ctrl+Enter stores what you typed in a form field with several lines.** It added a line instead.

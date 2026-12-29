@@ -11,6 +11,7 @@ using AwesomeAssertions;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 using Xunit;
 
 namespace Excise.Avalonia.Tests;
@@ -68,6 +69,40 @@ public class SinglePageTurnTests
 
             viewer.CurrentPage.Should().Be(4);
             view.ShownAlone!.PageNumber.Should().Be(4);
+        }
+        finally
+        {
+            hold.Set();
+            view.ContinuousBandRenderStartingForTests = null;
+        }
+    });
+
+    [Fact]
+    public Task APagePassed_IsNoLongerDrawn_AndIsDrawnWhenTurnedBackTo() => OnShownPage((window, viewer) =>
+    {
+        using var hold = new ManualResetEventSlim(false);
+        var starts = 0;
+        var view = viewer.ContinuousPart;
+        view.ContinuousBandRenderStartingForTests = page =>
+        {
+            if (page != 3) return;
+            Interlocked.Increment(ref starts);
+            hold.Wait(TimeSpan.FromSeconds(30));
+        };
+        try
+        {
+            viewer.CurrentPage = 3;
+            RunUntil(window, () => Volatile.Read(ref starts) == 1);
+            viewer.CurrentPage = 5;
+            Pump(window, 5);
+            viewer.CurrentPage = 3;
+            Pump(window, 5);
+            hold.Set();
+            RunUntil(window, () => !viewer.IsLoading);
+
+            Volatile.Read(ref starts).Should().BeGreaterThan(1, "the first drawing was stopped");
+            view.ShownAlone!.PageNumber.Should().Be(3);
+            view.ShownAlone.Bitmap.Should().NotBeNull();
         }
         finally
         {
@@ -234,6 +269,33 @@ public class SinglePageTurnTests
         Pump(window, 5);
         page.TileDisplayHeight.Should().BeLessThan(height, "a picture far larger than the view isn't kept");
     });
+
+    [Fact]
+    public Task PagesLongPassed_GiveBackTheirPartsAndContent() => OnShownPage((window, viewer) =>
+    {
+        var view = viewer.ContinuousPart;
+        for (var page = 2; page <= 5; page++)
+        {
+            viewer.CurrentPage = page;
+            RunUntil(window, () => !viewer.IsLoading && view.ShownAlone!.PageNumber == page && view.ContinuousInFlightCount == 0);
+            Pump(window, 5);
+        }
+
+        var pages = view.ContinuousCacheEntriesForTests().Select(tile => tile.Key.Page).Distinct().ToList();
+        pages.Should().Contain(5).And.NotContain(1);
+        pages.Count.Should().BeLessThanOrEqualTo(ContinuousTileStore.PagesKeptWhenShownAlone);
+        RunUntil(window, () => !ContentIsDecoded(viewer, 1) && !ContentIsDecoded(viewer, 2) && !ContentIsDecoded(viewer, 3));
+
+        viewer.CurrentPage = 1;
+        RunUntil(window, () => !viewer.IsLoading && view.ShownAlone!.PageNumber == 1);
+        view.ShownAlone!.Bitmap.Should().NotBeNull("the page is drawn again");
+    });
+
+    private static bool ContentIsDecoded(PdfViewerControl viewer, int page)
+    {
+        var document = viewer.Document!;
+        return ((PdfStream)document.Resolve(document.GetPage(page).Dictionary.GetOptional("Contents")!)).IsDecoded;
+    }
 
     private static Task OnShownPage(Action<Window, PdfViewerControl> test) =>
         HeadlessSessionGuard.Session().Dispatch(() =>
