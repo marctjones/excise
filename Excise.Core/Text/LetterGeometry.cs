@@ -43,18 +43,15 @@ internal static class LetterGeometry
     /// nothing on a page that draws at size 220 and scales it by 0.05. There the bar was twenty times
     /// too high, and "requirements" came apart after its m.
     /// </summary>
-    internal static double DrawnEm(Letter l)
+    internal static double DrawnEm(Letter l) => DrawnEm(l, Frame(l));
+
+    /// <param name="l">The glyph.</param>
+    /// <param name="frame">Its <see cref="Frame"/>.</param>
+    internal static double DrawnEm(Letter l, PdfRectangle frame)
     {
-        var frame = Frame(l);
         var height = Math.Abs(frame.Top - frame.Bottom);
         return height > 0 && !l.IsVerticalWriting ? height : EmSize(l);
     }
-
-    internal static double Advance(Letter a, Letter b) =>
-        Math.Abs(Frame(b).Left - Frame(a).Left);
-
-    internal static double GlyphWidth(Letter l) =>
-        Math.Abs(Frame(l).Right - Frame(l).Left);
 
     /// <summary>
     /// #1902: a glyph's rectangle in the frame of the line it is written along.

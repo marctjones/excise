@@ -391,11 +391,12 @@ internal static class CopiedTextJoin
     }
 
     /// <summary>Median of a value list (0 when empty). Sorts a copy.</summary>
-    internal static double Median(List<double> values)
+    internal static double Median(IReadOnlyCollection<double> values)
     {
         if (values.Count == 0) return 0;
-        var sorted = values.OrderBy(v => v).ToList();
-        return sorted[sorted.Count / 2];
+        var sorted = values.ToArray();
+        Array.Sort(sorted);
+        return sorted[sorted.Length / 2];
     }
 }
 

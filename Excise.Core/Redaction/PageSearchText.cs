@@ -113,7 +113,7 @@ internal sealed class PageSearchText
 
         bool IsSpace(int at) => spacing switch
         {
-            WordSpacing.Words => (steps[at] & LetterStep.WordStart) != 0 && lines.SameLineAt(order[at - 1], order[at])
+            WordSpacing.Words => (steps[at] & (LetterStep.WordStart | LetterStep.OtherLine)) == LetterStep.WordStart
                 && !string.IsNullOrWhiteSpace(view[at - 1].Value) && !string.IsNullOrWhiteSpace(view[at].Value),
             WordSpacing.Most => lines.IsLooseWordGapAt(order[at - 1], order[at]) || lines.IsRightToLeftWordGap(view, at),
             _ => lines.IsInferredWordGapAt(order[at - 1], order[at]),
@@ -130,8 +130,8 @@ internal sealed class PageSearchText
                 var lineChange = !string.IsNullOrWhiteSpace(previous.Value)
                     && !string.IsNullOrWhiteSpace(current.Value)
                     && (joinEveryLineChange
-                        ? !lines.SameLineAt(order[letterIndex - 1], order[letterIndex])
-                        : lines.IsWrap(previous, current));
+                        ? (steps[letterIndex] & LetterStep.OtherLine) != 0
+                        : (steps[letterIndex] & LetterStep.Wrap) != 0);
                 if (lineChange && IsHyphen(previous.Value))
                 {
                     if (joinEveryLineChange && !keepLineEndHyphen)
