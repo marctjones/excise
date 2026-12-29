@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Automation.Peers;
@@ -11,6 +10,7 @@ using Excise.Avalonia.Controls;
 using Excise.Core.Authoring;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Avalonia.Tests;
@@ -96,24 +96,7 @@ public class PdfViewerStructTreeA11yTests
             $"<< /Type /StructElem /S /{structType} /ActualText ({first}) /Pg 3 0 R /K 0 >>",
             $"<< /Type /StructElem /S /{structType} /ActualText ({second}) /Pg 3 0 R /K 1 >>",
         };
-        return AssembleObjects(objects);
-    }
-
-    private static byte[] AssembleObjects(string[] objects)
-    {
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new long[objects.Length + 1];
-        for (int i = 0; i < objects.Length; i++)
-        {
-            offsets[i + 1] = sb.Length; // ASCII-only, so char count == byte offset
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        long xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        for (int i = 1; i <= objects.Length; i++)
-            sb.Append($"{offsets[i]:0000000000} 00000 n \n");
-        sb.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 
     /// <summary>
@@ -124,7 +107,7 @@ public class PdfViewerStructTreeA11yTests
     /// <c>/P</c>. Nothing in the file is spelled <c>/H1</c> or <c>/H2</c> as an
     /// element type, so only the role map makes these headings.
     /// </summary>
-    private static byte[] RawRoleMappedPdf() => AssembleObjects(new[]
+    private static byte[] RawRoleMappedPdf() => RawPdf.FromObjects(new[]
     {
         "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 4 0 R /MarkInfo << /Marked true >> >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -218,7 +201,7 @@ public class PdfViewerStructTreeA11yTests
     private static PdfDocument TaggedPage(string content, params string[] elements)
     {
         var refs = string.Join(" ", elements.Select((_, i) => $"{7 + i} 0 R"));
-        return PdfDocument.Open(AssembleObjects(new[]
+        return PdfDocument.Open(RawPdf.FromObjects(new[]
         {
             "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R /MarkInfo << /Marked true >> >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

@@ -114,20 +114,6 @@ public sealed class RestoredReadingPositionTests
             var content = $"BT /F1 18 Tf 40 {h - 60} Td (Page {i + 1}) Tj ET";
             objects.Add($"<< /Length {content.Length} >>\nstream\n{content}\nendstream");
         }
-
-        var sb = new System.Text.StringBuilder("%PDF-1.4\n");
-        var offsets = new System.Collections.Generic.List<int>();
-        for (var n = 0; n < objects.Count; n++)
-        {
-            offsets.Add(sb.Length);
-            sb.Append($"{n + 1} 0 obj\n{objects[n]}\nendobj\n");
-        }
-
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            sb.Append($"{offset:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return System.Text.Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects, version: "1.4");
     }
 }

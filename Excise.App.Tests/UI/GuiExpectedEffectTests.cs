@@ -607,12 +607,6 @@ public class GuiExpectedEffectTests
     /// GuiClickSafetySweepTests' fixture of the same shape.</summary>
     private static byte[] BuildDenseMultiPagePdf(int pageCount)
     {
-        var sb = new System.Text.StringBuilder();
-        var offsets = new List<int>();
-        void Obj(string s) { offsets.Add(sb.Length); sb.Append(s); }
-
-        sb.Append("%PDF-1.7\n");
-
         // catalog(1) + pages(2) + two objects per page, THEN the font.
         //
         // ⚠️ `1 + 1 + pageCount * 2` — the arithmetic the sibling fixture in
@@ -623,10 +617,13 @@ public class GuiExpectedEffectTests
         // line was corrected, which would have quietly narrowed what the order
         // assertions below can observe.
         int fontObj = 3 + pageCount * 2;
-        Obj("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+        List<string> objects =
+        [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+        ];
 
         var kids = string.Join(" ", Enumerable.Range(0, pageCount).Select(i => $"{3 + i * 2} 0 R"));
-        Obj($"2 0 obj\n<< /Type /Pages /Kids [{kids}] /Count {pageCount} >>\nendobj\n");
+        objects.Add($"<< /Type /Pages /Kids [{kids}] /Count {pageCount} >>");
 
         for (int i = 0; i < pageCount; i++)
         {
@@ -638,20 +635,13 @@ public class GuiExpectedEffectTests
                 "0 -26 Td (0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ) Tj " +
                 "0 -26 Td (FOURTH LINE OF BODY TEXT FOR INK MASS) Tj " +
                 "0 -26 Td (FIFTH LINE KEEPS THE PAGE WELL INKED) Tj ET";
-            Obj($"{pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                $"/Resources << /Font << /F1 {fontObj} 0 R >> >> /Contents {contentId} 0 R >>\nendobj\n");
-            Obj($"{contentId} 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n");
+            objects.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << "
+                + $"/F1 {fontObj} 0 R >> >> /Contents {contentId} 0 R >>");
+            objects.Add(RawPdf.Stream(content));
         }
+        objects.Add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
 
-        Obj($"{fontObj} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
-
-        int total = fontObj + 1;
-        int xref = sb.Length;
-        sb.Append($"xref\n0 {total}\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append($"trailer\n<< /Size {total} /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-
-        return System.Text.Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(objects);
     }
 
     private static byte[] BuildDensePdf()
@@ -662,23 +652,13 @@ public class GuiExpectedEffectTests
             "0 -26 Td (0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ) Tj " +
             "0 -26 Td (FOURTH LINE OF BODY TEXT FOR INK MASS) Tj " +
             "0 -26 Td (FIFTH LINE KEEPS THE PAGE WELL INKED) Tj ET";
-
-        var sb = new System.Text.StringBuilder();
-        var offsets = new List<int>();
-        void Obj(string s) { offsets.Add(sb.Length); sb.Append(s); }
-
-        sb.Append("%PDF-1.7\n");
-        Obj("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        Obj("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-        Obj("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-            "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>\nendobj\n");
-        Obj($"4 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n");
-        Obj("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
-
-        int xref = sb.Length;
-        sb.Append("xref\n0 6\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-        return System.Text.Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> "
+                + "/Contents 4 0 R >>",
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ]);
     }
 }

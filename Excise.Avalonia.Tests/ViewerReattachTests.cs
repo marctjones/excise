@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using AwesomeAssertions;
 using Excise.Avalonia.Controls;
+using Excise.TestSupport;
 
 namespace Excise.Avalonia.Tests;
 
@@ -144,18 +145,6 @@ public class ViewerReattachTests
             bodies.Add($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {4 + 2 * i} 0 R >>");
             bodies.Add("<< /Length 0 >>\nstream\n\nendstream");
         }
-
-        var sb = new System.Text.StringBuilder("%PDF-1.4\n");
-        var offsets = new int[bodies.Count];
-        for (int i = 0; i < bodies.Count; i++)
-        {
-            offsets[i] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-        int xref = sb.Length;
-        sb.Append($"xref\n0 {bodies.Count + 1}\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Size {bodies.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF");
-        return Excise.Core.Document.PdfDocument.Open(System.Text.Encoding.Latin1.GetBytes(sb.ToString()));
+        return Excise.Core.Document.PdfDocument.Open(RawPdf.FromObjects(bodies, version: "1.4"));
     }
 }

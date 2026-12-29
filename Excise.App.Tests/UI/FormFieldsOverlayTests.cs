@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -39,54 +38,18 @@ public class FormFieldsOverlayTests
 
     private static byte[] BuildFormPdf()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        long o1 = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R 6 0 R 7 0 R] >> >>");
-        sb.AppendLine("endobj");
-        long o2 = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-        long o3 = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [5 0 R 6 0 R 7 0 R] >>");
-        sb.AppendLine("endobj");
-        long o4 = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-        long o5 = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /Type /Annot /Subtype /Widget /FT /Tx /T (Name) /V (Alice) /Rect [72 700 300 720] /P 3 0 R >>");
-        sb.AppendLine("endobj");
-        long o6 = sb.Length;
-        sb.AppendLine("6 0 obj");
-        sb.AppendLine("<< /Type /Annot /Subtype /Widget /FT /Btn /T (Accept) /V /Yes /AS /Yes /Rect [72 680 100 700] /P 3 0 R >>");
-        sb.AppendLine("endobj");
-        long o7 = sb.Length;
-        sb.AppendLine("7 0 obj");
-        sb.AppendLine("<< /Type /Annot /Subtype /Widget /FT /Ch /T (Country) /V (US) /Opt [(US) (UK)] /Rect [72 660 200 680] /P 3 0 R >>");
-        sb.AppendLine("endobj");
-        long xref = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 8");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{o1:D10} 00000 n ");
-        sb.AppendLine($"{o2:D10} 00000 n ");
-        sb.AppendLine($"{o3:D10} 00000 n ");
-        sb.AppendLine($"{o4:D10} 00000 n ");
-        sb.AppendLine($"{o5:D10} 00000 n ");
-        sb.AppendLine($"{o6:D10} 00000 n ");
-        sb.AppendLine($"{o7:D10} 00000 n ");
-        sb.AppendLine("trailer << /Size 8 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xref.ToString());
-        sb.AppendLine("%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R 6 0 R 7 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+                + "/Annots [5 0 R 6 0 R 7 0 R] >>",
+            RawPdf.Stream(""),
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Name) /V (Alice) /Rect [72 700 300 720] /P 3 0 R >>",
+            "<< /Type /Annot /Subtype /Widget /FT /Btn /T (Accept) /V /Yes /AS /Yes /Rect [72 680 100 700] "
+                + "/P 3 0 R >>",
+            "<< /Type /Annot /Subtype /Widget /FT /Ch /T (Country) /V (US) /Opt [(US) (UK)] "
+                + "/Rect [72 660 200 680] /P 3 0 R >>",
+        ]);
     }
 
     private static string WriteTempCheckboxStyledFormPdf()
@@ -103,49 +66,15 @@ public class FormFieldsOverlayTests
     // shape tells them apart.
     private static byte[] BuildCheckboxStyledFormPdf()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        long o1 = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R 6 0 R] >> >>");
-        sb.AppendLine("endobj");
-        long o2 = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-        long o3 = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [5 0 R 6 0 R] >>");
-        sb.AppendLine("endobj");
-        long o4 = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-        long o5 = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /Type /Annot /Subtype /Widget /FT /Tx /T (Check) /V (x) /MaxLen 1 /Rect [72 700 100.8 711] /P 3 0 R >>");
-        sb.AppendLine("endobj");
-        long o6 = sb.Length;
-        sb.AppendLine("6 0 obj");
-        sb.AppendLine("<< /Type /Annot /Subtype /Widget /FT /Tx /T (Wide) /V (Alice) /Rect [72 650 400 670] /P 3 0 R >>");
-        sb.AppendLine("endobj");
-        long xref = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 7");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{o1:D10} 00000 n ");
-        sb.AppendLine($"{o2:D10} 00000 n ");
-        sb.AppendLine($"{o3:D10} 00000 n ");
-        sb.AppendLine($"{o4:D10} 00000 n ");
-        sb.AppendLine($"{o5:D10} 00000 n ");
-        sb.AppendLine($"{o6:D10} 00000 n ");
-        sb.AppendLine("trailer << /Size 7 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xref.ToString());
-        sb.AppendLine("%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R 6 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [5 0 R 6 0 R] >>",
+            RawPdf.Stream(""),
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Check) /V (x) /MaxLen 1 /Rect [72 700 100.8 711] "
+                + "/P 3 0 R >>",
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Wide) /V (Alice) /Rect [72 650 400 670] /P 3 0 R >>",
+        ]);
     }
 
     private static string WriteTempMultilineFormPdf()
@@ -157,44 +86,14 @@ public class FormFieldsOverlayTests
 
     private static byte[] BuildMultilineFormPdf()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        long o1 = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>");
-        sb.AppendLine("endobj");
-        long o2 = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-        long o3 = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [5 0 R] >>");
-        sb.AppendLine("endobj");
-        long o4 = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-        long o5 = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /Type /Annot /Subtype /Widget /FT /Tx /T (Notes) /V (Line 1) /Ff 4096 /Rect [72 660 300 720] /P 3 0 R >>");
-        sb.AppendLine("endobj");
-        long xref = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{o1:D10} 00000 n ");
-        sb.AppendLine($"{o2:D10} 00000 n ");
-        sb.AppendLine($"{o3:D10} 00000 n ");
-        sb.AppendLine($"{o4:D10} 00000 n ");
-        sb.AppendLine($"{o5:D10} 00000 n ");
-        sb.AppendLine("trailer << /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xref.ToString());
-        sb.AppendLine("%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [5 0 R] >>",
+            RawPdf.Stream(""),
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Notes) /V (Line 1) /Ff 4096 /Rect [72 660 300 720] "
+                + "/P 3 0 R >>",
+        ]);
     }
 
     private static string WriteTempMultilineWithDaFormPdf(bool inherited = false)
@@ -210,44 +109,15 @@ public class FormFieldsOverlayTests
     // covered in Excise.Core.Tests.Document.PdfFieldXfaMultilineTests).
     private static byte[] BuildMultilineWithDaFormPdf(bool inherited = false)
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        long o1 = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine($"<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] {(inherited ? "/DA (/Helv 14 Tf 0 g)" : "")} >> >>");
-        sb.AppendLine("endobj");
-        long o2 = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-        long o3 = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [5 0 R] >>");
-        sb.AppendLine("endobj");
-        long o4 = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-        long o5 = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine($"<< /Type /Annot /Subtype /Widget /FT /Tx /T (Address) /V (123 Main St) /Ff 4096 {(inherited ? "" : "/DA (/Helv 14 Tf 0 g)")} /Rect [72 500 300 700] /P 3 0 R >>");
-        sb.AppendLine("endobj");
-        long xref = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{o1:D10} 00000 n ");
-        sb.AppendLine($"{o2:D10} 00000 n ");
-        sb.AppendLine($"{o3:D10} 00000 n ");
-        sb.AppendLine($"{o4:D10} 00000 n ");
-        sb.AppendLine($"{o5:D10} 00000 n ");
-        sb.AppendLine("trailer << /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xref.ToString());
-        sb.AppendLine("%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << "
+                + $"/Fields [5 0 R] {(inherited ? "/DA (/Helv 14 Tf 0 g)" : "")} >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [5 0 R] >>",
+            RawPdf.Stream(""),
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Address) /V (123 Main St) "
+                + $"/Ff 4096 {(inherited ? "" : "/DA (/Helv 14 Tf 0 g)")} /Rect [72 500 300 700] /P 3 0 R >>",
+        ]);
     }
 
     // #1898: the IRS W-9's "Requester's name and address" (f1_09) in
@@ -256,44 +126,14 @@ public class FormFieldsOverlayTests
     // is auto-size, which excise falls back from to a fixed point size).
     private static byte[] BuildW9ShapedMultilineFormPdf()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        long o1 = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] /DA (/Helv 0 Tf 0 g) >> >>");
-        sb.AppendLine("endobj");
-        long o2 = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-        long o3 = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [5 0 R] >>");
-        sb.AppendLine("endobj");
-        long o4 = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-        long o5 = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /Type /Annot /Subtype /Widget /FT /Tx /T (f1_09) /V () /Ff 4096 /Rect [396 562 582.2 600] /P 3 0 R >>");
-        sb.AppendLine("endobj");
-        long xref = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 6");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{o1:D10} 00000 n ");
-        sb.AppendLine($"{o2:D10} 00000 n ");
-        sb.AppendLine($"{o3:D10} 00000 n ");
-        sb.AppendLine($"{o4:D10} 00000 n ");
-        sb.AppendLine($"{o5:D10} 00000 n ");
-        sb.AppendLine("trailer << /Size 6 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xref.ToString());
-        sb.AppendLine("%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] /DA (/Helv 0 Tf 0 g) >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [5 0 R] >>",
+            RawPdf.Stream(""),
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (f1_09) /V () /Ff 4096 /Rect [396 562 582.2 600] "
+                + "/P 3 0 R >>",
+        ]);
     }
 
     private static string WriteTempRadioFormPdf()
@@ -305,54 +145,17 @@ public class FormFieldsOverlayTests
 
     private static byte[] BuildRadioFormPdf()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        long o1 = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>");
-        sb.AppendLine("endobj");
-        long o2 = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-        long o3 = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [6 0 R 7 0 R] >>");
-        sb.AppendLine("endobj");
-        long o4 = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Length 0 >>");
-        sb.AppendLine("stream");
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-        long o5 = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /FT /Btn /Ff 32768 /T (Choice) /V /Choice2 /Kids [6 0 R 7 0 R] >>");
-        sb.AppendLine("endobj");
-        long o6 = sb.Length;
-        sb.AppendLine("6 0 obj");
-        sb.AppendLine("<< /Type /Annot /Subtype /Widget /Parent 5 0 R /Rect [72 700 92 720] /P 3 0 R /AS /Off /AP << /N << /Choice1 <<>> /Off <<>> >> >> >>");
-        sb.AppendLine("endobj");
-        long o7 = sb.Length;
-        sb.AppendLine("7 0 obj");
-        sb.AppendLine("<< /Type /Annot /Subtype /Widget /Parent 5 0 R /Rect [72 660 92 680] /P 3 0 R /AS /Choice2 /AP << /N << /Choice2 <<>> /Off <<>> >> >> >>");
-        sb.AppendLine("endobj");
-        long xref = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 8");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{o1:D10} 00000 n ");
-        sb.AppendLine($"{o2:D10} 00000 n ");
-        sb.AppendLine($"{o3:D10} 00000 n ");
-        sb.AppendLine($"{o4:D10} 00000 n ");
-        sb.AppendLine($"{o5:D10} 00000 n ");
-        sb.AppendLine($"{o6:D10} 00000 n ");
-        sb.AppendLine($"{o7:D10} 00000 n ");
-        sb.AppendLine("trailer << /Size 8 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xref.ToString());
-        sb.AppendLine("%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [6 0 R 7 0 R] >>",
+            RawPdf.Stream(""),
+            "<< /FT /Btn /Ff 32768 /T (Choice) /V /Choice2 /Kids [6 0 R 7 0 R] >>",
+            "<< /Type /Annot /Subtype /Widget /Parent 5 0 R /Rect [72 700 92 720] /P 3 0 R /AS /Off /AP << "
+                + "/N << /Choice1 <<>> /Off <<>> >> >> >>",
+            "<< /Type /Annot /Subtype /Widget /Parent 5 0 R /Rect [72 660 92 680] /P 3 0 R /AS /Choice2 "
+                + "/AP << /N << /Choice2 <<>> /Off <<>> >> >> >>",
+        ]);
     }
 
     [FixedAvaloniaFact]
@@ -803,26 +606,13 @@ public class FormFieldsOverlayTests
     /// <summary>Two pages; one text field whose widget no page lists and that names no /P.</summary>
     private static byte[] BuildPagelessFieldPdf()
     {
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [6 0 R] >> >>",
             "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R >>",
-            "<< /Length 0 >>\nstream\n\nendstream",
-            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Pageless) /V (start) /Rect [72 700 300 720] >>",
-        };
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new long[objects.Length];
-        for (int i = 0; i < objects.Length; i++)
-        {
-            offsets[i] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
-        }
-        long xref = sb.Length;
-        sb.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets) sb.Append($"{offset:D10} 00000 n \n");
-        sb.Append($"trailer << /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+            RawPdf.Stream(""),
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Pageless) /V (start) /Rect [72 700 300 720] >>"
+        ]);
     }
 }

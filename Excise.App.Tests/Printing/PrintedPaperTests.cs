@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using AwesomeAssertions.Execution;
@@ -341,18 +340,6 @@ public sealed class PrintedPaperTests(UnattendedPrinting printers) : IClassFixtu
             objects.Add($"<< /Length {content.Length} >>\nstream\n{content}\nendstream");
         }
 
-        var file = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        foreach (var (item, index) in objects.Select((item, index) => (item, index)))
-        {
-            offsets.Add(file.Length);
-            file.Append(CultureInfo.InvariantCulture, $"{index + 1} 0 obj\n{item}\nendobj\n");
-        }
-        var table = file.Length;
-        file.Append(CultureInfo.InvariantCulture, $"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            file.Append(CultureInfo.InvariantCulture, $"{offset:D10} 00000 n \n");
-        file.Append(CultureInfo.InvariantCulture, $"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R >>\nstartxref\n{table}\n%%EOF");
-        return Encoding.Latin1.GetBytes(file.ToString());
+        return RawPdf.FromObjects(objects);
     }
 }

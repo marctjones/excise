@@ -166,32 +166,19 @@ public class RedactedCopySafetyPolicyTests : IDisposable
     private static void WriteBookmarkedFixture(string path)
     {
         const string page1 = "BT /F1 24 Tf 60 700 Td (CARRIERSECRET on page one) Tj ET";
-        var objs = new[]
-        {
-            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R /Outlines 6 0 R >>\nendobj\n",
-            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>\nendobj\n",
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Annots [8 0 R] "
-                + "/Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
-            $"4 0 obj\n<< /Length {page1.Length} >>\nstream\n{page1}\nendstream\nendobj\n",
-            "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
-            "6 0 obj\n<< /Type /Outlines /First 7 0 R /Last 7 0 R /Count 1 >>\nendobj\n",
-            "7 0 obj\n<< /Title (Chapter One) /Parent 6 0 R >>\nendobj\n",
+
+        File.WriteAllBytes(path, RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /Outlines 6 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>",
+            "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Annots [8 0 R] /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(page1),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /Outlines /First 7 0 R /Last 7 0 R /Count 1 >>",
+            "<< /Title (Chapter One) /Parent 6 0 R >>",
             // Well away from the redaction box, so the positional scrubber never visits it.
-            "8 0 obj\n<< /Type /Annot /Subtype /Text /Rect [100 100 120 120] "
-                + "/Contents (a reviewer comment) >>\nendobj\n",
-        };
-
-        var sb = new StringBuilder();
-        var offsets = new System.Collections.Generic.List<int>();
-        sb.Append("%PDF-1.7\n");
-        foreach (var o in objs) { offsets.Add(sb.Length); sb.Append(o); }
-        int xref = sb.Length;
-        sb.Append("xref\n0 ").Append(objs.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append(o.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(objs.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF");
-
-        File.WriteAllBytes(path, Encoding.Latin1.GetBytes(sb.ToString()));
+            "<< /Type /Annot /Subtype /Text /Rect [100 100 120 120] /Contents (a reviewer comment) >>"
+        ]));
     }
 
     private static void SetBookmarkAndAnnotationText(
@@ -559,100 +546,34 @@ public class RedactedCopySafetyPolicyTests : IDisposable
         string embeddedFileName,
         string embeddedContent)
     {
-        var sb = new StringBuilder();
-        var offsets = new long[10];
-        void Mark(int n) => offsets[n] = sb.Length;
-
-        sb.Append("%PDF-1.7\n");
-
-        Mark(1);
-        sb.Append("1 0 obj <</Type/Catalog/Pages 2 0 R/Names 4 0 R/Metadata 9 0 R>> endobj\n");
-
-        Mark(2);
-        sb.Append("2 0 obj <</Type/Pages/Count 1/Kids[3 0 R]>> endobj\n");
-
-        Mark(3);
-        sb.Append("3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>> endobj\n");
-
-        Mark(4);
-        sb.Append("4 0 obj <</EmbeddedFiles 5 0 R>> endobj\n");
-
-        Mark(5);
-        sb.Append($"5 0 obj <</Names[({embeddedFileName}) 6 0 R]>> endobj\n");
-
-        Mark(6);
-        sb.Append($"6 0 obj <</Type/Filespec/F({embeddedFileName})/EF<</F 7 0 R>>>> endobj\n");
-
-        Mark(7);
         var fileBytes = Encoding.UTF8.GetBytes(embeddedContent);
-        sb.Append($"7 0 obj <</Type/EmbeddedFile/Length {fileBytes.Length}>>\nstream\n");
-        sb.Append(embeddedContent);
-        sb.Append("\nendstream endobj\n");
-
-        Mark(8);
-        sb.Append($"8 0 obj <</Title({title})>> endobj\n");
-
-        Mark(9);
         var xmpBytes = Encoding.UTF8.GetBytes(xmpBody);
-        sb.Append($"9 0 obj <</Type/Metadata/Subtype/XML/Length {xmpBytes.Length}>>\nstream\n");
-        sb.Append(xmpBody);
-        sb.Append("\nendstream endobj\n");
 
-        var xrefPos = sb.Length;
-        sb.Append("xref\n0 10\n0000000000 65535 f \n");
-        for (var i = 1; i <= 9; i++)
-            sb.Append(offsets[i].ToString("D10")).Append(" 00000 n \n");
-
-        sb.Append("trailer <</Size 10/Root 1 0 R/Info 8 0 R>>\nstartxref\n")
-            .Append(xrefPos)
-            .Append("\n%%EOF\n");
-
-        return Encoding.UTF8.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<</Type/Catalog/Pages 2 0 R/Names 4 0 R/Metadata 9 0 R>>",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>",
+            "<</EmbeddedFiles 5 0 R>>",
+            $"<</Names[({embeddedFileName}) 6 0 R]>>",
+            $"<</Type/Filespec/F({embeddedFileName})/EF<</F 7 0 R>>>>",
+            $"<</Type/EmbeddedFile/Length {fileBytes.Length}>>\nstream\n{embeddedContent}\nendstream",
+            $"<</Title({title})>>",
+            $"<</Type/Metadata/Subtype/XML/Length {xmpBytes.Length}>>\nstream\n{xmpBody}\nendstream",
+        ], trailer: "/Info 8 0 R");
     }
 
     private static byte[] BuildPdfWithImageOnlyXObject(string imageMarker)
     {
         var contentBytes = Encoding.Latin1.GetBytes("q 160 0 0 80 100 640 cm /Im0 Do Q\n");
         var imageBytes = Encoding.Latin1.GetBytes(imageMarker);
-
-        using var ms = new MemoryStream();
-        void Write(string value)
-        {
-            var bytes = Encoding.Latin1.GetBytes(value);
-            ms.Write(bytes, 0, bytes.Length);
-        }
-
-        Write("%PDF-1.7\n");
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        Write("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-
-        offsets[2] = ms.Position;
-        Write("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-
-        offsets[3] = ms.Position;
-        Write("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-              "/Contents 4 0 R /Resources << /XObject << /Im0 5 0 R >> >> >>\nendobj\n");
-
-        offsets[4] = ms.Position;
-        Write($"4 0 obj\n<< /Length {contentBytes.Length} >>\nstream\n");
-        ms.Write(contentBytes, 0, contentBytes.Length);
-        Write("\nendstream\nendobj\n");
-
-        offsets[5] = ms.Position;
-        Write("5 0 obj\n<< /Type /XObject /Subtype /Image " +
-              $"/Width {imageBytes.Length} /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 " +
-              $"/Length {imageBytes.Length} >>\nstream\n");
-        ms.Write(imageBytes, 0, imageBytes.Length);
-        Write("\nendstream\nendobj\n");
-
-        var xref = ms.Position;
-        Write("xref\n0 6\n0000000000 65535 f \n");
-        for (var i = 1; i <= 5; i++)
-            Write($"{offsets[i]:D10} 00000 n \n");
-
-        Write($"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{xref}\n%%EOF");
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /XObject << "
+                + "/Im0 5 0 R >> >> >>",
+            RawPdf.Stream(contentBytes),
+            RawPdf.Stream(imageBytes, $"/Type /XObject /Subtype /Image /Width {imageBytes.Length} /Height 1 /ColorSpace /DeviceGray "
+                + "/BitsPerComponent 8"),
+        ]);
     }
 }

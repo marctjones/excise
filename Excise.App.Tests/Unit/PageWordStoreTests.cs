@@ -107,19 +107,6 @@ public sealed class PageWordStoreTests
         }
         bodies.Add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
         bodies[1] = $"<< /Type /Pages /Kids [{string.Join(" ", kids)}] /Count {pageCount} >>";
-
-        var sb = new StringBuilder();
-        sb.Append("%PDF-1.4\n");
-        var offsets = new long[bodies.Count + 1];
-        for (int i = 0; i < bodies.Count; i++)
-        {
-            offsets[i + 1] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-        long xref = sb.Length;
-        sb.Append($"xref\n0 {bodies.Count + 1}\n0000000000 65535 f \n");
-        for (int i = 1; i <= bodies.Count; i++) sb.Append($"{offsets[i]:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Root 1 0 R /Size {bodies.Count + 1} >>\nstartxref\n{xref}\n%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects(bodies, version: "1.4");
     }
 }

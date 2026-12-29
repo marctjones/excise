@@ -1,5 +1,4 @@
 using Excise.Core.Text;
-using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.App.Services;
@@ -99,18 +98,13 @@ public sealed class KernedWordGapSearchTests : IDisposable
 
     private static byte[] Fixture(string content = Line)
     {
-        var sb = new StringBuilder("%PDF-1.4\n");
-        var offsets = new List<long>();
-        void Obj(string body) { offsets.Add(sb.Length); sb.Append($"{offsets.Count} 0 obj\n{body}\nendobj\n"); }
-        Obj("<< /Type /Catalog /Pages 2 0 R >>");
-        Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>");
-        Obj($"<< /Length {Encoding.Latin1.GetByteCount(content)} >>\nstream\n{content}\nendstream");
-        Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ], version: "1.4");
     }
 }

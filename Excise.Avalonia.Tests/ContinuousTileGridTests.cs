@@ -4,6 +4,7 @@ using System.Linq;
 using AwesomeAssertions;
 using Avalonia;
 using Excise.Avalonia.Controls;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Avalonia.Tests;
@@ -280,25 +281,11 @@ public class ContinuousTileGridTests
     {
         var rotateEntry = rotate == 0 ? "" : $" /Rotate {rotate}";
         var cropBoxEntry = cropBox == null ? "" : $" /CropBox {cropBox}";
-        var bodies = new[]
-        {
+        return Excise.Core.Document.PdfDocument.Open(RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             $"<< /Type /Page /Parent 2 0 R /MediaBox {mediaBox}{cropBoxEntry}{rotateEntry} /Contents 4 0 R >>",
-            "<< /Length 0 >>\nstream\n\nendstream",
-        };
-
-        var sb = new System.Text.StringBuilder("%PDF-1.4\n");
-        var offsets = new int[bodies.Length];
-        for (int i = 0; i < bodies.Length; i++)
-        {
-            offsets[i] = sb.Length;
-            sb.Append($"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
-        }
-        int xref = sb.Length;
-        sb.Append($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Size {bodies.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF");
-        return Excise.Core.Document.PdfDocument.Open(System.Text.Encoding.Latin1.GetBytes(sb.ToString()));
+            RawPdf.Stream("")
+        ], version: "1.4"));
     }
 }

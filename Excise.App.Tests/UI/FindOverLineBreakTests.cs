@@ -1,5 +1,4 @@
 using Excise.Core.Text;
-using System.Text;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
@@ -115,19 +114,14 @@ public sealed class FindOverLineBreakTests : IDisposable
             + "1 begincodespacerange <00> <FF> endcodespacerange 7 beginbfchar <20> <0020> "
             + "<41> <05D0> <42> <05D1> <43> <05D2> <44> <05D3> <45> <05D4> <58> <FFFF> endbfchar endcmap end end";
         content = $"BT /F1 20 Tf {content} ET";
-        var sb = new StringBuilder("%PDF-1.4\n");
-        var offsets = new List<int>();
-        void Obj(string body) { offsets.Add(sb.Length); sb.Append($"{offsets.Count} 0 obj\n{body}\nendobj\n"); }
-        Obj("<< /Type /Catalog /Pages 2 0 R >>");
-        Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>");
-        Obj($"<< /Length {content.Length} >>\nstream\n{content}\nendstream");
-        Obj($"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica {(hebrew ? "/ToUnicode 6 0 R" : "")} >>");
-        Obj($"<< /Length {map.Length} >>\nstream\n{map}\nendstream");
-        var xref = sb.Length;
-        sb.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
-        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
-        sb.Append($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(content),
+            $"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica {(hebrew ? "/ToUnicode 6 0 R" : "")} >>",
+            RawPdf.Stream(map),
+        ], version: "1.4");
     }
 }

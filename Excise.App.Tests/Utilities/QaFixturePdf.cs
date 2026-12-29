@@ -9,8 +9,8 @@ namespace Excise.App.Tests.Utilities;
 /// A hand-written PDF for the displayed-value QA sweep (<c>DisplayedValueAuditTests</c>): six pages
 /// of three sizes, one rotated, page labels in three styles, a nested outline, two document-level
 /// attachments, a filled text field and a checked box, and a search word on known pages. Written
-/// byte by byte rather than by excise's writer, so a value excise shows is compared against a file
-/// excise did not make; qpdf reads the same file as the independent oracle.
+/// by the tests' own <see cref="RawPdf"/> rather than by excise's writer, so a value excise shows is
+/// compared against a file excise did not make; qpdf reads the same file as the independent oracle.
 /// </summary>
 internal static class QaFixturePdf
 {
@@ -56,9 +56,6 @@ internal static class QaFixturePdf
     {
         var objects = new SortedDictionary<int, string>();
 
-        string Stream(string dict, string data) =>
-            $"<< {dict} /Length {Encoding.Latin1.GetByteCount(data)} >>\nstream\n{data}\nendstream";
-
         objects[1] = "<< /Type /Catalog /Pages 2 0 R /Outlines 3 0 R /PageMode /UseOutlines"
             + " /PageLabels << /Nums [ 0 << /S /r >> 2 << /S /D >> 5 << /S /A /P (App-) >> ] >>"
             + " /Names << /EmbeddedFiles << /Names [ (data.csv) 22 0 R (notes.txt) 20 0 R ] >> >>"
@@ -81,7 +78,7 @@ internal static class QaFixturePdf
             var needles = SearchWordCounts.TryGetValue(pageNumber, out var n) ? n : 0;
             for (var k = 0; k < needles; k++)
                 content.Append(CultureInfo.InvariantCulture, $"BT /F1 12 Tf 40 {h - 100 - (k * 30)} Td (a {SearchWord} in the hay) Tj ET\n");
-            objects[40 + i] = Stream(string.Empty, content.ToString().TrimEnd('\n'));
+            objects[40 + i] = RawPdf.Stream(content.ToString().TrimEnd('\n'));
         }
 
         // Outline: Front matter, Chapter 1 (open, with Section 1.1), Appendix.
@@ -92,50 +89,20 @@ internal static class QaFixturePdf
         objects[52] = "<< /Title (Appendix) /Parent 3 0 R /Prev 51 0 R /Dest [ 15 0 R /Fit ] >>";
 
         objects[20] = "<< /Type /Filespec /F (notes.txt) /UF (notes.txt) /EF << /F 21 0 R >> >>";
-        objects[21] = Stream("/Type /EmbeddedFile /Params << /Size 18 >>", "first attachment!!");
+        objects[21] = RawPdf.Stream("first attachment!!", "/Type /EmbeddedFile /Params << /Size 18 >>");
         objects[22] = "<< /Type /Filespec /F (data.csv) /UF (data.csv) /EF << /F 23 0 R >> >>";
-        objects[23] = Stream("/Type /EmbeddedFile /Params << /Size 7 >>", "a,b\n1,2");
+        objects[23] = RawPdf.Stream("a,b\n1,2", "/Type /EmbeddedFile /Params << /Size 7 >>");
 
         objects[30] = "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Name) /V (Ada Lovelace) /F 4"
             + " /Rect [ 100 600 340 624 ] /P 12 0 R /DA (/Helv 12 Tf 0 g) /AP << /N 32 0 R >> >>";
         objects[31] = "<< /Type /Annot /Subtype /Widget /FT /Btn /T (Agree) /V /Yes /AS /Yes /F 4"
             + " /Rect [ 100 560 116 576 ] /P 12 0 R /AP << /N << /Yes 33 0 R /Off 34 0 R >> >> >>";
-        objects[32] = Stream("/Type /XObject /Subtype /Form /BBox [ 0 0 240 24 ] /Resources << /Font << /Helv 5 0 R >> >>",
-            "/Tx BMC BT /Helv 12 Tf 0 g 2 7 Td (Ada Lovelace) Tj ET EMC");
-        objects[33] = Stream("/Type /XObject /Subtype /Form /BBox [ 0 0 16 16 ]", "0 g 3 3 10 10 re f");
-        objects[34] = Stream("/Type /XObject /Subtype /Form /BBox [ 0 0 16 16 ]", "0 G 0.5 0.5 15 15 re S");
+        objects[32] = RawPdf.Stream("/Tx BMC BT /Helv 12 Tf 0 g 2 7 Td (Ada Lovelace) Tj ET EMC",
+            "/Type /XObject /Subtype /Form /BBox [ 0 0 240 24 ] /Resources << /Font << /Helv 5 0 R >> >>");
+        objects[33] = RawPdf.Stream("0 g 3 3 10 10 re f", "/Type /XObject /Subtype /Form /BBox [ 0 0 16 16 ]");
+        objects[34] = RawPdf.Stream("0 G 0.5 0.5 15 15 re S", "/Type /XObject /Subtype /Form /BBox [ 0 0 16 16 ]");
 
-        var output = new MemoryStream();
-        void Emit(string s)
-        {
-            var bytes = Encoding.Latin1.GetBytes(s);
-            output.Write(bytes, 0, bytes.Length);
-        }
-
-        Emit("%PDF-1.7\n%\u00e2\u00e3\u00cf\u00d3\n");
-        var offsets = new SortedDictionary<int, long>();
-        foreach (var (number, body) in objects)
-        {
-            offsets[number] = output.Position;
-            Emit($"{number} 0 obj\n{body}\nendobj\n");
-        }
-
-        var size = 0;
-        foreach (var number in objects.Keys)
-            size = number + 1;
-        var xref = output.Position;
-        var table = new StringBuilder();
-        table.Append(CultureInfo.InvariantCulture, $"xref\n0 {size}\n0000000000 65535 f \n");
-        for (var number = 1; number < size; number++)
-        {
-            table.Append(offsets.TryGetValue(number, out var offset)
-                ? string.Create(CultureInfo.InvariantCulture, $"{offset:D10} 00000 n \n")
-                : "0000000000 65535 f \n");
-        }
-
-        Emit(table.ToString());
-        Emit(string.Create(CultureInfo.InvariantCulture, $"trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n"));
-        File.WriteAllBytes(path, output.ToArray());
+        File.WriteAllBytes(path, RawPdf.FromObjects(objects.Select(entry => (entry.Key, entry.Value))));
         return path;
     }
 }

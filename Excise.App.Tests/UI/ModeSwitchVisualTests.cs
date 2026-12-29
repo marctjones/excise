@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Reactive.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -357,51 +356,18 @@ public class ModeSwitchVisualTests
     /// </summary>
     private static byte[] BuildTextAndFieldPdf()
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        long o1 = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [6 0 R] >> >>");
-        sb.AppendLine("endobj");
-        long o2 = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-        long o3 = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
-                      "/Resources << /Font << /F1 5 0 R >> >> /Annots [6 0 R] >>");
-        sb.AppendLine("endobj");
         var content = "BT /F1 20 Tf 72 730 Td (EXCISE FORM VISUAL CHECK LINE ONE) Tj " +
                       "0 -28 Td (SECOND LINE OF REAL PAGE TEXT) Tj " +
                       "0 -28 Td (THIRD LINE KEEPS THE INK MASS UP) Tj ET";
-        long o4 = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine($"<< /Length {content.Length} >>");
-        sb.AppendLine("stream");
-        sb.AppendLine(content);
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-        long o5 = sb.Length;
-        sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-        sb.AppendLine("endobj");
-        long o6 = sb.Length;
-        sb.AppendLine("6 0 obj");
-        sb.AppendLine("<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /Rect [72 560 300 600] " +
-                      "/F 4 /DA (/Helv 0 Tf 0 g) >>");
-        sb.AppendLine("endobj");
-        long xref = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 7");
-        sb.AppendLine("0000000000 65535 f ");
-        foreach (var o in new[] { o1, o2, o3, o4, o5, o6 })
-            sb.AppendLine($"{o:D10} 00000 n ");
-        sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 7 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xref.ToString());
-        sb.AppendLine("%%EOF");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [6 0 R] >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> /Annots [6 0 R] >>",
+            RawPdf.Stream(content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /Rect [72 560 300 600] /F 4 "
+                + "/DA (/Helv 0 Tf 0 g) >>",
+        ]);
     }
 }
