@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using AwesomeAssertions;
+using Excise.App.Localization;
 using Excise.App.Models;
 using Excise.App.Services.Printing;
 using Excise.App.Tests.Utilities;
@@ -180,6 +181,7 @@ public class PreferencesRoundTripTests
             p.PrintAsImage = true;
             p.SelectedDocumentOpenMode = DocumentOpenMode.NewTab;
             p.SelectedAppearance = AppearanceMode.Dark;
+            p.SelectedLanguage = InterfaceLanguage.Italian;
             p.RunFormCalc = false;
             p.KeepUnsavedWork = false;
             p.CommentAuthorName = "Dana Reviewer";
@@ -188,6 +190,7 @@ public class PreferencesRoundTripTests
         });
         moved.RedactionPreferences.Profile.Should().Be(RedactionProfile.Maximum, "the control: the move took");
         moved.PrintAsImage.Should().BeTrue();
+        moved.Language.Should().Be(InterfaceLanguage.Italian);
 
         var prefs = new PreferencesViewModel();
         prefs.LoadFromMainViewModel(moved);
@@ -206,6 +209,7 @@ public class PreferencesRoundTripTests
         after.PrintAsImage.Should().BeFalse();
         after.DocumentOpenMode.Should().Be(DocumentOpenMode.Automatic);
         after.Appearance.Should().Be(AppearanceMode.System);
+        after.Language.Should().Be(InterfaceLanguage.Computer);
         after.RunFormCalc.Should().BeTrue();
         after.KeepUnsavedWork.Should().BeTrue();
         after.FasterPageTurns.Should().BeTrue();

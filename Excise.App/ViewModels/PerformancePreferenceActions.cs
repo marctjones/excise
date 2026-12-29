@@ -55,6 +55,7 @@ internal sealed class PerformancePreferenceActions
         _vm.PrintAsImage = settings.PrintAsImage;
         _vm.ApplyDocumentOpenModePreference(settings.DocumentOpenMode);
         _vm.ApplyAppearancePreference(settings.Appearance);
+        _vm.Language = Enum.TryParse<InterfaceLanguage>(settings.Language, out var language) ? language : default;
         _vm.RunFormCalc = settings.RunFormCalc;
         _vm.KeepUnsavedWork = settings.KeepUnsavedWork;
         _vm.OpenNotesOnHover = settings.OpenNotesOnHover;
@@ -98,6 +99,7 @@ internal sealed class PerformancePreferenceActions
         settings.PrintAsImage = _vm.PrintAsImage;
         settings.DocumentOpenMode = _vm.DocumentOpenMode.ToString();
         settings.Appearance = _vm.Appearance.ToString();
+        settings.Language = _vm.Language.ToString();
         settings.RunFormCalc = _vm.RunFormCalc;
         settings.KeepUnsavedWork = _vm.KeepUnsavedWork;
         settings.OpenNotesOnHover = _vm.OpenNotesOnHover;

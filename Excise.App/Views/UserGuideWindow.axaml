@@ -15,6 +15,8 @@
             <DockPanel Margin="12" VerticalSpacing="8">
                 <TextBox DockPanel.Dock="Top" x:Name="SearchBox" PlaceholderText="{x:Static l:Strings.SearchHelp}"
                          AutomationProperties.Name="{x:Static l:Strings.SearchHelp}"/>
+                <TextBlock DockPanel.Dock="Bottom" x:Name="GuideLanguage" Classes="help" Text="{x:Static l:Strings.TheGuideIsInEnglish}" TextWrapping="Wrap"
+                           IsVisible="False"/>
                 <Panel>
                     <ListBox x:Name="TopicList" AutomationProperties.Name="{x:Static l:Strings.HelpTopics}" Background="Transparent">
                         <ListBox.ItemTemplate>

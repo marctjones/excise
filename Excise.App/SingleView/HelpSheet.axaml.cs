@@ -19,6 +19,7 @@ internal partial class HelpSheet : UserControl
     public HelpSheet(Action<string, Control> open)
     {
         InitializeComponent();
+        GuideLanguage.IsVisible = InterfaceLanguages.IsTranslated;
         var guide = Guide();
         foreach (var topic in guide.Topics)
             Topics.Children.Add(Row(topic.Title, () => open(topic.Title, Page(topic.Title, [.. UserGuidePage.Build(topic)]))));

@@ -57,6 +57,18 @@ internal sealed class EnumDisplayConverter : IValueConverter
             Excise.App.Services.Assistant.AssistantProvider.LocalServer => Strings.AModelServer,
             _ => null,
         },
+        // Each language in its own words, for a person who can't read the one on screen.
+        InterfaceLanguage v => v switch
+        {
+            InterfaceLanguage.Computer => Strings.MatchSystemDefault,
+            InterfaceLanguage.English => "English",
+            InterfaceLanguage.French => "Français",
+            InterfaceLanguage.German => "Deutsch",
+            InterfaceLanguage.Spanish => "Español",
+            InterfaceLanguage.Italian => "Italiano",
+            InterfaceLanguage.BrazilianPortuguese => "Português (Brasil)",
+            _ => null,
+        },
         AppearanceMode v => v switch
         {
             AppearanceMode.System => Strings.MatchSystemDefault,

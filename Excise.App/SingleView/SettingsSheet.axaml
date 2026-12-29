@@ -18,6 +18,14 @@
                           AutomationProperties.Name="{x:Static l:Strings.Appearance}"/>
                 <TextBlock Classes="help" Text="{x:Static l:Strings.ForTheBarsAndPanelsDark}"/>
             </StackPanel>
+            <StackPanel Spacing="4">
+                <TextBlock Classes="field-label" Text="{x:Static l:Strings.Language}"/>
+                <ComboBox Classes="enum-labels" MinHeight="48" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding SelectedLanguage}"
+                          AutomationProperties.Name="{x:Static l:Strings.Language}"
+                          AutomationProperties.HelpText="{x:Static l:Strings.LanguageHelp}"/>
+                <TextBlock Classes="help" Text="{x:Static l:Strings.LanguageHelp}"/>
+            </StackPanel>
             <CheckBox IsChecked="{Binding RunFormCalc}" MinHeight="48"
                       AutomationProperties.Name="{x:Static l:Strings.RunFormCalculationsAndScripts}"
                       AutomationProperties.HelpText="{x:Static l:Strings.SomeFormsWorkOutTheirOwn}">

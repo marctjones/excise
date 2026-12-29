@@ -63,6 +63,18 @@ internal class PreferencesViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _appearance, value);
     }
 
+    // ── Language (#2947) ─────────────────────────────────────────────────────
+
+    private InterfaceLanguage _language;
+
+    public InterfaceLanguage[] LanguageOptions { get; } = Enum.GetValues<InterfaceLanguage>();
+
+    public InterfaceLanguage SelectedLanguage
+    {
+        get => _language;
+        set => this.RaiseAndSetIfChanged(ref _language, value);
+    }
+
     // ── Forms (#1570) ────────────────────────────────────────────────────────
 
     private bool _runFormCalc = true;
@@ -378,6 +390,7 @@ internal class PreferencesViewModel : ViewModelBase
         SetPerformanceFields(PerformanceSettings.Balanced);
         SelectedDocumentOpenMode = DocumentOpenMode.Automatic;
         SelectedAppearance = AppearanceMode.System;
+        SelectedLanguage = InterfaceLanguage.Computer;
         RunFormCalc = true;
         KeepUnsavedWork = true;
         OpenNotesOnHover = false;
@@ -399,6 +412,7 @@ internal class PreferencesViewModel : ViewModelBase
         SetPerformanceFields(mainViewModel.PerformanceSettings);
         SelectedDocumentOpenMode = mainViewModel.DocumentOpenMode;
         SelectedAppearance = mainViewModel.Appearance;
+        SelectedLanguage = mainViewModel.Language;
         RunFormCalc = mainViewModel.RunFormCalc;
         KeepUnsavedWork = mainViewModel.KeepUnsavedWork;
         OpenNotesOnHover = mainViewModel.OpenNotesOnHover;
@@ -419,6 +433,7 @@ internal class PreferencesViewModel : ViewModelBase
         mainViewModel.ApplyPerformanceSettings(BuildPerformanceSettings());
         mainViewModel.DocumentOpenMode = SelectedDocumentOpenMode;
         mainViewModel.Appearance = SelectedAppearance;
+        mainViewModel.Language = SelectedLanguage;
         mainViewModel.RunFormCalc = RunFormCalc;
         mainViewModel.KeepUnsavedWork = KeepUnsavedWork;
         mainViewModel.OpenNotesOnHover = OpenNotesOnHover;

@@ -66,10 +66,9 @@ internal sealed record CheckedSignature(SignatureVerificationResult Result, Sign
                 return Result.IsTimestamp ? UiText.Format(Strings.WasNotIssuedForTimestamps, certificate) : UiText.Format(Strings.WasNotIssuedForSigningDocuments, certificate);
             if (Result is { IsCertificateCancelled: true, Cancellation.CancelledOn: { } cancelled })
                 return UiText.Format(Strings.WasCancelledByItsIssuerOn, certificate, cancelled.ToLocalTime());
-            var expired = Result.ExpiredOn is { } date
-                ? UiText.Format(Strings.ExpiredOn, date.ToLocalTime()) : null;
+            var expired = Result.ExpiredOn?.ToLocalTime();
             if (expired != null && Result.IsIssuerRecognised)
-                return Result.IsIssuerExpired ? UiText.Format(Strings.TheCertificateOfTheIssuerOf, certificate, expired) : $"{certificate} {expired}";
+                return UiText.Format(Result.IsIssuerExpired ? Strings.TheCertificateOfTheIssuerOf : Strings.ItExpiredOn, certificate, expired);
             var unknown = UiText.Format(Strings.ThisComputerDoesNotRecogniseWho, certificate);
             return expired == null || Result.IsIssuerExpired ? unknown : UiText.Format(Strings.Which, unknown, expired);
         }

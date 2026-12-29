@@ -100,6 +100,9 @@ internal sealed class SessionActions : ViewModelBase
         set => Services.MacMetalPresent.FasterPageTurns = value;
     }
 
+    /// <summary>The language chosen for the interface (#2947), which the next start uses.</summary>
+    internal InterfaceLanguage Language { get; set; }
+
     /// <summary>
     /// Light or dark chrome (#2002). The window applies it to the application
     /// (AppearanceService); the view model only holds the preference.

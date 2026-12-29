@@ -102,6 +102,7 @@
     <EmbeddedResource Update="Localization\Strings.resx" StronglyTypedLanguage="CSharp"
                       StronglyTypedNamespace="Excise.App.Localization" StronglyTypedClassName="Strings" PublicClass="true"
                       StronglyTypedFileName="$(IntermediateOutputPath)Strings.g.cs" LogicalName="Excise.App.Localization.Strings.resources" />
+    <EmbeddedResource Update="Localization\Strings.*.resx" LogicalName="Excise.App.Localization.%(Filename).resources" />
     <Using Include="Excise.App.Localization" />
   </ItemGroup>
 

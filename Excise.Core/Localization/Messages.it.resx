@@ -1,0 +1,1947 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="A5DigitZIPCode" xml:space="preserve">
+    <value>un codice postale USA (ZIP) di 5 cifre</value>
+  </data>
+  <data name="A9DigitSocialSecurityNumber" xml:space="preserve">
+    <value>un numero di previdenza sociale USA di 9 cifre</value>
+  </data>
+  <data name="A9DigitZIPCodeSuch" xml:space="preserve">
+    <value>un codice postale USA (ZIP) di 9 cifre, come 12345-6789</value>
+  </data>
+  <data name="ABlackShape" xml:space="preserve">
+    <value>una forma nera</value>
+  </data>
+  <data name="AboutExcise" xml:space="preserve">
+    <value>Informazioni su Excise</value>
+  </data>
+  <data name="ACertificateHasExpiredButA" xml:space="preserve">
+    <value>un certificato è scaduto, ma una marca temporale attendibile mostra che la firma è precedente</value>
+  </data>
+  <data name="ACertificateHasExpiredSinceThe" xml:space="preserve">
+    <value>nel frattempo un certificato è scaduto; la data del servizio è precedente, e le prove nel sigillo sono coerenti con essa</value>
+  </data>
+  <data name="AColoredShape" xml:space="preserve">
+    <value>una forma colorata</value>
+  </data>
+  <data name="ActualSize" xml:space="preserve">
+    <value>Dimensioni effettive</value>
+  </data>
+  <data name="ADateOrTimeAsSuch" xml:space="preserve">
+    <value>una data o un'ora nel formato {0}, come {1}</value>
+  </data>
+  <data name="AddAPDFFreeTextAnnotation" xml:space="preserve">
+    <value>Aggiungi un'annotazione di testo libero con il testo digitato, grande quanto l'area tracciata nella pagina.</value>
+  </data>
+  <data name="AddCircle" xml:space="preserve">
+    <value>Aggiungi cerchio</value>
+  </data>
+  <data name="AddHighlightFromSelection" xml:space="preserve">
+    <value>Aggiungi evidenziazione dalla selezione</value>
+  </data>
+  <data name="AddImageStamp" xml:space="preserve">
+    <value>Aggiungi timbro immagine</value>
+  </data>
+  <data name="AddLikelyFormFieldsFromVisible" xml:space="preserve">
+    <value>Aggiungi i probabili campi modulo in base agli spazi visibili nella pagina.</value>
+  </data>
+  <data name="AddSquare" xml:space="preserve">
+    <value>Aggiungi quadrato</value>
+  </data>
+  <data name="AddSquigglyFromSelection" xml:space="preserve">
+    <value>Aggiungi sottolineatura ondulata dalla selezione</value>
+  </data>
+  <data name="AddStamp" xml:space="preserve">
+    <value>Aggiungi timbro</value>
+  </data>
+  <data name="AddStickyNote" xml:space="preserve">
+    <value>Aggiungi nota</value>
+  </data>
+  <data name="AddStrikethroughFromSelection" xml:space="preserve">
+    <value>Aggiungi barratura dalla selezione</value>
+  </data>
+  <data name="AddText" xml:space="preserve">
+    <value>Aggiungi testo</value>
+  </data>
+  <data name="AddTextBox" xml:space="preserve">
+    <value>Aggiungi casella di testo</value>
+  </data>
+  <data name="AddTheCommentsAndFillIn" xml:space="preserve">
+    <value>Aggiungi i commenti e compila le risposte da un file FDF o XFDF. Si può annullare.</value>
+  </data>
+  <data name="AddUnderlineFromSelection" xml:space="preserve">
+    <value>Aggiungi sottolineatura dalla selezione</value>
+  </data>
+  <data name="AFieldNamedAlreadyExistsChoose" xml:space="preserve">
+    <value>Esiste già un campo chiamato «{0}». Scegli un altro nome.</value>
+  </data>
+  <data name="AFileAttachedToTheDocument" xml:space="preserve">
+    <value>Un file allegato al documento.</value>
+  </data>
+  <data name="AFileAttachedToThisPage" xml:space="preserve">
+    <value>Un file allegato a questa pagina.</value>
+  </data>
+  <data name="AllowedNoNewSignatureFieldsSign" xml:space="preserve">
+    <value>{0} non consentiva nuovi campi firma. Firma uno di quelli vuoti.</value>
+  </data>
+  <data name="AlsoShowLayerContentThatSome" xml:space="preserve">
+    <value>Mostra anche il contenuto dei livelli che alcuni lettori PDF mostrano quando un modulo lascia aperto un livello o ne chiude uno che non ha aperto. Disattivato per impostazione predefinita; sempre attivo in modalità Oscuramento e finché c'è un contrassegno di oscuramento in sospeso.</value>
+  </data>
+  <data name="AnnotationPermissionPBit6" xml:space="preserve">
+    <value>autorizzazione per le annotazioni (/P bit 6)</value>
+  </data>
+  <data name="AnnotationToolbar" xml:space="preserve">
+    <value>Barra Annotazioni</value>
+  </data>
+  <data name="ANumberSuchAs" xml:space="preserve">
+    <value>un numero, come {0}</value>
+  </data>
+  <data name="APercentageSuchAs5" xml:space="preserve">
+    <value>una percentuale, come 5%</value>
+  </data>
+  <data name="APhoneNumberOf7Or" xml:space="preserve">
+    <value>un numero di telefono di 7 o 10 cifre</value>
+  </data>
+  <data name="APicture" xml:space="preserve">
+    <value>un'immagine</value>
+  </data>
+  <data name="ApplyADigitalSignatureToThe" xml:space="preserve">
+    <value>Firma digitalmente il file salvato con un certificato PKCS#12 (#1308). Firma il file su disco e rifiuta se ci sono modifiche non salvate, perché una riscrittura completa invalida una firma.</value>
+  </data>
+  <data name="ApplyRedaction" xml:space="preserve">
+    <value>Applica oscuramento</value>
+  </data>
+  <data name="ApplyRedactions" xml:space="preserve">
+    <value>Applica oscuramenti</value>
+  </data>
+  <data name="ApplyTheCurrentRedactionSelection" xml:space="preserve">
+    <value>Applica la selezione di oscuramento corrente.</value>
+  </data>
+  <data name="AScriptOfTheDocument" xml:space="preserve">
+    <value>Uno script del documento.</value>
+  </data>
+  <data name="AShape" xml:space="preserve">
+    <value>una forma</value>
+  </data>
+  <data name="Assistant" xml:space="preserve">
+    <value>Assistente</value>
+  </data>
+  <data name="AttachedFiles" xml:space="preserve">
+    <value>file allegati</value>
+  </data>
+  <data name="Attachment" xml:space="preserve">
+    <value>Allegato {0}.</value>
+  </data>
+  <data name="AttachmentCouldNotBeRedactedExcise" xml:space="preserve">
+    <value>Impossibile oscurare l'allegato «{0}»: {1}. Excise si è fermato e non ha salvato nulla. Rimuovi gli allegati (impostazione predefinita) o rimuovi prima questo file.</value>
+  </data>
+  <data name="Attachments" xml:space="preserve">
+    <value>Allegati</value>
+  </data>
+  <data name="AutoDetectFormFields" xml:space="preserve">
+    <value>Rileva campi modulo</value>
+  </data>
+  <data name="AWhiteShape" xml:space="preserve">
+    <value>una forma bianca</value>
+  </data>
+  <data name="BatesNumbering" xml:space="preserve">
+    <value>Numerazione Bates</value>
+  </data>
+  <data name="BlockedLink" xml:space="preserve">
+    <value>Link bloccato ({0})</value>
+  </data>
+  <data name="BlockedLink2" xml:space="preserve">
+    <value>Link bloccato</value>
+  </data>
+  <data name="Bookmarks" xml:space="preserve">
+    <value>Segnalibri</value>
+  </data>
+  <data name="BookmarkTheCurrentPageOrRemove" xml:space="preserve">
+    <value>Aggiungi un segnalibro alla pagina corrente, o rimuovilo. I segnalibri sono conservati da Excise, non scritti nel PDF.</value>
+  </data>
+  <data name="BookmarkThisPage" xml:space="preserve">
+    <value>Aggiungi questa pagina ai segnalibri</value>
+  </data>
+  <data name="Bytes" xml:space="preserve">
+    <value>, {0:N0} byte</value>
+  </data>
+  <data name="CannotSavePageOfTheDamaged" xml:space="preserve">
+    <value>Impossibile salvare: la pagina {0} dell'albero delle pagine danneggiato è un flusso di riferimenti incrociati, non una pagina. Salvando, quella pagina andrebbe persa.</value>
+  </data>
+  <data name="CannotSaveTheDocumentsPageTree" xml:space="preserve">
+    <value>Impossibile salvare: la radice dell'albero delle pagine del documento ({0}) è un flusso di riferimenti incrociati, non un nodo /Pages. Il file è danneggiato e salvandolo non verrebbe scritta alcuna pagina.</value>
+  </data>
+  <data name="CannotSaveTheDocumentsPageTreeIsDamaged" xml:space="preserve">
+    <value>Impossibile salvare: l'albero delle pagine del documento è danneggiato e le pagine sono state recuperate esaminando il file. Salvando, quelle pagine andrebbero perse.</value>
+  </data>
+  <data name="CarrierSetToAndItCONTAINS" xml:space="preserve">
+    <value>Elemento {0}: è impostato su {1} e CONTIENE il testo oscurato, lasciato invariato di proposito; esaminalo prima di condividere questa copia.</value>
+  </data>
+  <data name="CarrierStructureTreeAltAlternateText" xml:space="preserve">
+    <value>Elemento /Alt dell'albero della struttura: {0} elemento/i di testo alternativo non hanno collegamento con il contenuto che descrivono, quindi NON è stato possibile controllarli. Leggili prima di condividere questa copia, o usa il profilo di output Massimo per eliminarli.</value>
+  </data>
+  <data name="CarrierTheRedactedTextWasNOT" xml:space="preserve">
+    <value>Elemento {0}: {1}. Il testo oscurato NON ne è stato rimosso.</value>
+  </data>
+  <data name="ClearAllRedactions" xml:space="preserve">
+    <value>Cancella tutti i contrassegni di oscuramento</value>
+  </data>
+  <data name="ClearPendingRedactionsWithoutChangingThe" xml:space="preserve">
+    <value>Cancella gli oscuramenti in sospeso senza modificare il PDF.</value>
+  </data>
+  <data name="ClickToLock" xml:space="preserve">
+    <value>Fai clic per bloccare</value>
+  </data>
+  <data name="CloseDocument" xml:space="preserve">
+    <value>Chiudi documento</value>
+  </data>
+  <data name="CloseExcise" xml:space="preserve">
+    <value>Chiudi Excise.</value>
+  </data>
+  <data name="CloseSearch" xml:space="preserve">
+    <value>Chiudi ricerca</value>
+  </data>
+  <data name="CloseTheCurrentDocument" xml:space="preserve">
+    <value>Chiudi il documento corrente.</value>
+  </data>
+  <data name="CloseTheSearchBar" xml:space="preserve">
+    <value>Chiudi la barra di ricerca.</value>
+  </data>
+  <data name="Comment" xml:space="preserve">
+    <value>commento</value>
+  </data>
+  <data name="Comment2" xml:space="preserve">
+    <value>Commento: {0}</value>
+  </data>
+  <data name="CommentBy" xml:space="preserve">
+    <value>Commento di {0}: {1}</value>
+  </data>
+  <data name="Comments" xml:space="preserve">
+    <value>Commenti</value>
+  </data>
+  <data name="CommentsDamaged_One" xml:space="preserve">
+    <value>Un commento è danneggiato e non è stato importato.</value>
+  </data>
+  <data name="CommentsDamaged_Other" xml:space="preserve">
+    <value>{0} commenti sono danneggiati e non sono stati importati.</value>
+  </data>
+  <data name="CommentsDifferFromPdf_One" xml:space="preserve">
+    <value>Un commento nel file è diverso dallo stesso commento nel PDF. Vengono conservati entrambi.</value>
+  </data>
+  <data name="CommentsDifferFromPdf_Other" xml:space="preserve">
+    <value>{0} commenti nel file sono diversi dagli stessi commenti nel PDF. Vengono conservati entrambi.</value>
+  </data>
+  <data name="CommentsForMissingPages_One" xml:space="preserve">
+    <value>Un commento riguarda una pagina che questo PDF non ha.</value>
+  </data>
+  <data name="CommentsForMissingPages_Other" xml:space="preserve">
+    <value>{0} commenti riguardano pagine che questo PDF non ha.</value>
+  </data>
+  <data name="Content" xml:space="preserve">
+    <value>contenuto</value>
+  </data>
+  <data name="ContinuousReadingView" xml:space="preserve">
+    <value>vista di lettura continua</value>
+  </data>
+  <data name="ContinuousScrollView" xml:space="preserve">
+    <value>Vista a scorrimento continuo</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copia</value>
+  </data>
+  <data name="CopyAreaAsImage" xml:space="preserve">
+    <value>Copia area come immagine</value>
+  </data>
+  <data name="CopyExtractPermissionPBit5" xml:space="preserve">
+    <value>autorizzazione per copia/estrazione (/P bit 5)</value>
+  </data>
+  <data name="CopyHistory" xml:space="preserve">
+    <value>Cronologia copie</value>
+  </data>
+  <data name="CopyPageAsImage" xml:space="preserve">
+    <value>Copia pagina come immagine</value>
+  </data>
+  <data name="CopyThePageToTheClipboard" xml:space="preserve">
+    <value>Copia la pagina negli appunti come immagine, senza testo dietro.</value>
+  </data>
+  <data name="CopyTheSelectedTextNoteStamp" xml:space="preserve">
+    <value>Copia negli appunti il testo, la nota, il timbro, la firma o la forma selezionati.</value>
+  </data>
+  <data name="CoveredBy" xml:space="preserve">
+    <value>Coperto da {0}.</value>
+  </data>
+  <data name="CreateAPDFHighlightAnnotationFrom" xml:space="preserve">
+    <value>Crea un'annotazione di evidenziazione dal testo selezionato.</value>
+  </data>
+  <data name="CreateAPDFSquigglyUnderlineAnnotation" xml:space="preserve">
+    <value>Crea un'annotazione di sottolineatura ondulata dal testo selezionato.</value>
+  </data>
+  <data name="CreateAPDFUnderlineAnnotationFrom" xml:space="preserve">
+    <value>Crea un'annotazione di sottolineatura dal testo selezionato.</value>
+  </data>
+  <data name="CreateAStickyNoteAnnotation" xml:space="preserve">
+    <value>Crea una nota.</value>
+  </data>
+  <data name="CreateAStrikethroughPDFStrikeOutAnnotation" xml:space="preserve">
+    <value>Crea un'annotazione di barratura (StrikeOut) dal testo selezionato.</value>
+  </data>
+  <data name="CropPages" xml:space="preserve">
+    <value>Ritaglia pagine</value>
+  </data>
+  <data name="CurrentPageTextPreview" xml:space="preserve">
+    <value>{0}. Anteprima del testo della pagina corrente: {1}. {2}</value>
+  </data>
+  <data name="Cut" xml:space="preserve">
+    <value>Taglia</value>
+  </data>
+  <data name="CutTheFocusedTextFieldsSelection" xml:space="preserve">
+    <value>Taglia e metti negli appunti la selezione del campo di testo attivo, o la nota, il timbro, la firma o la forma selezionati.</value>
+  </data>
+  <data name="DamagedPartsOfTheDocumentCould" xml:space="preserve">
+    <value>Impossibile cercare il testo oscurato nelle parti danneggiate del documento.</value>
+  </data>
+  <data name="DarkPages" xml:space="preserve">
+    <value>Pagine scure</value>
+  </data>
+  <data name="DecreaseTheZoomLevel" xml:space="preserve">
+    <value>Riduci il livello di zoom.</value>
+  </data>
+  <data name="DeleteAnnotation" xml:space="preserve">
+    <value>Elimina annotazione</value>
+  </data>
+  <data name="DeleteTheAnnotationThatWasRight" xml:space="preserve">
+    <value>Elimina l'annotazione su cui hai fatto clic destro. Si può annullare.</value>
+  </data>
+  <data name="DeleteTypewriterText" xml:space="preserve">
+    <value>Elimina testo digitato</value>
+  </data>
+  <data name="DiscardEveryUnappliedTypewriterEdit" xml:space="preserve">
+    <value>Scarta tutti i testi digitati non applicati.</value>
+  </data>
+  <data name="DiscardPendingTypewriterEdits" xml:space="preserve">
+    <value>Scarta i testi digitati in sospeso</value>
+  </data>
+  <data name="DocumentProperties" xml:space="preserve">
+    <value>Proprietà del documento</value>
+  </data>
+  <data name="DocumentSecurity" xml:space="preserve">
+    <value>Sicurezza del documento</value>
+  </data>
+  <data name="DragOverPartOfThePage" xml:space="preserve">
+    <value>Trascina su una parte della pagina per copiarla negli appunti come immagine, senza testo dietro.</value>
+  </data>
+  <data name="DragOverThePartOfThe" xml:space="preserve">
+    <value>Trascina sulla parte della pagina da conservare, poi scegli questa pagina, quelle selezionate o tutte. Il ritaglio nasconde il resto della pagina, che rimane nel file.</value>
+  </data>
+  <data name="DrawAnnotationsTheFileMarksHidden" xml:space="preserve">
+    <value>Disegna le annotazioni che il file indica come Hidden o NoView. Disattivato per impostazione predefinita: mostra ciò che nessun visualizzatore conforme mostra e non influisce mai su un'esportazione.</value>
+  </data>
+  <data name="DrawAPDFCircleEllipseAnnotation" xml:space="preserve">
+    <value>Disegna un'annotazione cerchio (ellisse) sull'area tracciata nella pagina.</value>
+  </data>
+  <data name="DrawAPDFSquareAnnotationOver" xml:space="preserve">
+    <value>Disegna un'annotazione quadrato sull'area tracciata nella pagina.</value>
+  </data>
+  <data name="DrawArrow" xml:space="preserve">
+    <value>Disegna freccia</value>
+  </data>
+  <data name="DrawCircle" xml:space="preserve">
+    <value>Disegna cerchio</value>
+  </data>
+  <data name="DrawImageStamp" xml:space="preserve">
+    <value>Traccia timbro immagine</value>
+  </data>
+  <data name="DrawInk" xml:space="preserve">
+    <value>Disegna a mano libera</value>
+  </data>
+  <data name="DrawLine" xml:space="preserve">
+    <value>Disegna linea</value>
+  </data>
+  <data name="DrawPolygon" xml:space="preserve">
+    <value>Disegna poligono</value>
+  </data>
+  <data name="DrawPolyline" xml:space="preserve">
+    <value>Disegna polilinea</value>
+  </data>
+  <data name="DrawSquare" xml:space="preserve">
+    <value>Disegna quadrato</value>
+  </data>
+  <data name="DrawStamp" xml:space="preserve">
+    <value>Traccia timbro</value>
+  </data>
+  <data name="DrawTextBox" xml:space="preserve">
+    <value>Traccia casella di testo</value>
+  </data>
+  <data name="EditStickyNote" xml:space="preserve">
+    <value>Modifica nota</value>
+  </data>
+  <data name="EmbeddedFileScrubCouldNotBe" xml:space="preserve">
+    <value>Impossibile completare la pulizia dei file incorporati.</value>
+  </data>
+  <data name="EmptySignatureContent" xml:space="preserve">
+    <value>Il contenuto della firma è vuoto</value>
+  </data>
+  <data name="EnforceDocumentRestrictions" xml:space="preserve">
+    <value>Applica restrizioni del documento</value>
+  </data>
+  <data name="Enter" xml:space="preserve">
+    <value>Inserisci {0}.</value>
+  </data>
+  <data name="ExciseCantAddAnswersToAn" xml:space="preserve">
+    <value>Excise non può aggiungere risposte a un modulo XFA senza riscriverlo.</value>
+  </data>
+  <data name="ExciseCantAddToThisFile" xml:space="preserve">
+    <value>Excise non può aggiungere nulla a questo file senza riscriverlo.</value>
+  </data>
+  <data name="ExciseDoesNotInspectItMay" xml:space="preserve">
+    <value>Excise non esamina {0}; può contenere il testo oscurato</value>
+  </data>
+  <data name="ExciseDoesntKnowTheFormatThe" xml:space="preserve">
+    <value>Excise non conosce il formato in cui il modulo lo salva</value>
+  </data>
+  <data name="ExciseDoesntRunButtonsInA" xml:space="preserve">
+    <value>Excise non esegue pulsanti nell'intestazione o nel piè di pagina</value>
+  </data>
+  <data name="ExciseHelp" xml:space="preserve">
+    <value>Guida di Excise</value>
+  </data>
+  <data name="Exit" xml:space="preserve">
+    <value>Esci</value>
+  </data>
+  <data name="ExportAllPagesAsImages" xml:space="preserve">
+    <value>Esporta tutte le pagine come immagini</value>
+  </data>
+  <data name="ExportComments" xml:space="preserve">
+    <value>Esporta commenti</value>
+  </data>
+  <data name="ExportCurrentPage" xml:space="preserve">
+    <value>Esporta pagina corrente</value>
+  </data>
+  <data name="ExportEveryPageAsImages" xml:space="preserve">
+    <value>Esporta tutte le pagine come immagini.</value>
+  </data>
+  <data name="ExportFormData" xml:space="preserve">
+    <value>Esporta dati del modulo</value>
+  </data>
+  <data name="ExportTheCurrentPageAsAn" xml:space="preserve">
+    <value>Esporta la pagina corrente come immagine.</value>
+  </data>
+  <data name="ExternalLink" xml:space="preserve">
+    <value>Link esterno</value>
+  </data>
+  <data name="ExtractForAccessibilityPermissionPBit" xml:space="preserve">
+    <value>autorizzazione di estrazione per l'accessibilità (/P bit 10)</value>
+  </data>
+  <data name="ExtractPages" xml:space="preserve">
+    <value>Estrai pagine</value>
+  </data>
+  <data name="FailedToRenderPage" xml:space="preserve">
+    <value>Impossibile disegnare la pagina: {0}</value>
+  </data>
+  <data name="FailedToUpdateTheView" xml:space="preserve">
+    <value>Impossibile aggiornare la vista: {0}</value>
+  </data>
+  <data name="FieldNameContainsInvalidControlCharacters" xml:space="preserve">
+    <value>Il nome del campo contiene caratteri di controllo non validi.</value>
+  </data>
+  <data name="FieldNameMustNotBeEmpty" xml:space="preserve">
+    <value>Il nome del campo non può essere vuoto.</value>
+  </data>
+  <data name="FieldsWontUpdate" xml:space="preserve">
+    <value>Questi campi non si aggiorneranno da soli: {0}. Controllali prima di fare affidamento sul modulo.</value>
+  </data>
+  <data name="FieldsWontUpdateAndMore_One" xml:space="preserve">
+    <value>Questi campi non si aggiorneranno da soli: {1} e {0} altro. Controllali prima di fare affidamento sul modulo.</value>
+  </data>
+  <data name="FieldsWontUpdateAndMore_Other" xml:space="preserve">
+    <value>Questi campi non si aggiorneranno da soli: {1} e {0} altri. Controllali prima di fare affidamento sul modulo.</value>
+  </data>
+  <data name="FigureDescription" xml:space="preserve">
+    <value>descrizione della figura</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>{0} file</value>
+  </data>
+  <data name="FilesAttachedToPagesLeftOut_One" xml:space="preserve">
+    <value>Un file allegato a una pagina è stato tralasciato.</value>
+  </data>
+  <data name="FilesAttachedToPagesLeftOut_Other" xml:space="preserve">
+    <value>{0} file allegati a pagine sono stati tralasciati.</value>
+  </data>
+  <data name="FilesOfThisType" xml:space="preserve">
+    <value>i file di questo tipo</value>
+  </data>
+  <data name="Find" xml:space="preserve">
+    <value>Trova</value>
+  </data>
+  <data name="FindNext" xml:space="preserve">
+    <value>Trova successivo</value>
+  </data>
+  <data name="FindPrevious" xml:space="preserve">
+    <value>Trova precedente</value>
+  </data>
+  <data name="FindText" xml:space="preserve">
+    <value>Trova testo</value>
+  </data>
+  <data name="FitPage" xml:space="preserve">
+    <value>Adatta pagina</value>
+  </data>
+  <data name="FitThePageToTheWindow" xml:space="preserve">
+    <value>Adatta la pagina alla larghezza della finestra.</value>
+  </data>
+  <data name="FitTheWholePageInThe" xml:space="preserve">
+    <value>Adatta l'intera pagina alla finestra.</value>
+  </data>
+  <data name="FitWidth" xml:space="preserve">
+    <value>Adatta alla larghezza</value>
+  </data>
+  <data name="FormAuthoringMode" xml:space="preserve">
+    <value>Modalità Creazione moduli</value>
+  </data>
+  <data name="FormFieldCreationPermissionPBits" xml:space="preserve">
+    <value>autorizzazione per creare campi modulo (/P bit 4 e 6)</value>
+  </data>
+  <data name="FormFields" xml:space="preserve">
+    <value>campi modulo</value>
+  </data>
+  <data name="FormFillInPermissionPBit" xml:space="preserve">
+    <value>autorizzazione per compilare moduli (/P bit 6 o 9)</value>
+  </data>
+  <data name="FormsToolbar" xml:space="preserve">
+    <value>Barra Moduli</value>
+  </data>
+  <data name="FullQualityPrintingPermissionPBit" xml:space="preserve">
+    <value>autorizzazione per la stampa a qualità piena (/P bit 12)</value>
+  </data>
+  <data name="FullScreen" xml:space="preserve">
+    <value>Schermo intero</value>
+  </data>
+  <data name="GoBack" xml:space="preserve">
+    <value>Indietro</value>
+  </data>
+  <data name="GoForward" xml:space="preserve">
+    <value>Avanti</value>
+  </data>
+  <data name="GoToNextPendingTypewriterEdit" xml:space="preserve">
+    <value>Vai al prossimo testo digitato in sospeso</value>
+  </data>
+  <data name="GoToPage" xml:space="preserve">
+    <value>Vai alla pagina</value>
+  </data>
+  <data name="GoToPage2" xml:space="preserve">
+    <value>Vai a pagina {0}</value>
+  </data>
+  <data name="Heading" xml:space="preserve">
+    <value>titolo</value>
+  </data>
+  <data name="HeadingLevel" xml:space="preserve">
+    <value>titolo di livello {0}</value>
+  </data>
+  <data name="HiddenByTheForm" xml:space="preserve">
+    <value>Nascosto dal modulo.</value>
+  </data>
+  <data name="HiddenCommentsLeftOut_One" xml:space="preserve">
+    <value>Un commento nascosto è stato tralasciato.</value>
+  </data>
+  <data name="HiddenCommentsLeftOut_Other" xml:space="preserve">
+    <value>{0} commenti nascosti sono stati tralasciati.</value>
+  </data>
+  <data name="HiddenOnScreenAndOnPaper" xml:space="preserve">
+    <value>Nascosto, sullo schermo e su carta.</value>
+  </data>
+  <data name="HiddenTextAuditCouldNotBe" xml:space="preserve">
+    <value>Impossibile completare la verifica del testo nascosto.</value>
+  </data>
+  <data name="HighlightFormFields" xml:space="preserve">
+    <value>Evidenzia campi modulo</value>
+  </data>
+  <data name="HighlightTool" xml:space="preserve">
+    <value>Strumento Evidenziazione</value>
+  </data>
+  <data name="HoldsAValueAndHasNo" xml:space="preserve">
+    <value>Contiene un valore e non ha una casella in nessuna pagina che lo mostri.</value>
+  </data>
+  <data name="ImportCommentsOrFormData" xml:space="preserve">
+    <value>Importa commenti o dati del modulo</value>
+  </data>
+  <data name="InALayerThatIsOff" xml:space="preserve">
+    <value>In un livello disattivato: {0}.</value>
+  </data>
+  <data name="IncomingRedactAnnotationsCouldNotBe" xml:space="preserve">
+    <value>Impossibile esaminare le annotazioni /Redact in arrivo, quindi non si sa se questo documento contiene contrassegni di oscuramento non risolti.</value>
+  </data>
+  <data name="IncreaseTheZoomLevel" xml:space="preserve">
+    <value>Aumenta il livello di zoom.</value>
+  </data>
+  <data name="InsertABlankPageTheSize" xml:space="preserve">
+    <value>Inserisci una pagina vuota, delle dimensioni della pagina corrente, prima della pagina corrente o della prima selezionata.</value>
+  </data>
+  <data name="InsertABlankPageTheSizeOfThe" xml:space="preserve">
+    <value>Inserisci una pagina vuota, delle dimensioni della pagina corrente, dopo la pagina corrente o l'ultima selezionata.</value>
+  </data>
+  <data name="InsertAllOrSomePagesOf" xml:space="preserve">
+    <value>Inserisci tutte o alcune pagine di un altro PDF, o immagini come pagine, prima o dopo la pagina corrente, o alla fine.</value>
+  </data>
+  <data name="InsertBlankPageAfter" xml:space="preserve">
+    <value>Inserisci pagina vuota dopo</value>
+  </data>
+  <data name="InsertBlankPageBefore" xml:space="preserve">
+    <value>Inserisci pagina vuota prima</value>
+  </data>
+  <data name="InsertPages" xml:space="preserve">
+    <value>Inserisci pagine</value>
+  </data>
+  <data name="InTheTwoPageViewShow" xml:space="preserve">
+    <value>Nella vista a due pagine, mostra la prima pagina da sola, come la copertina di un libro.</value>
+  </data>
+  <data name="InvalidByteRange" xml:space="preserve">
+    <value>ByteRange non valido: {0}</value>
+  </data>
+  <data name="InvalidOrMissingByteRange" xml:space="preserve">
+    <value>ByteRange non valido o mancante</value>
+  </data>
+  <data name="InvalidSignatureContent" xml:space="preserve">
+    <value>Contenuto della firma non valido: {0}</value>
+  </data>
+  <data name="IsAlreadyInThisFolderSplitting" xml:space="preserve">
+    <value>«{0}» è già in questa cartella. La divisione non lo sostituisce.</value>
+  </data>
+  <data name="ItDescribesRemovedTextAndIs" xml:space="preserve">
+    <value>descrive testo rimosso ed è usato anche da contenuto che resta</value>
+  </data>
+  <data name="ItemsNotImported_One" xml:space="preserve">
+    <value>1 elemento non importato: {1}.</value>
+  </data>
+  <data name="ItemsNotImported_Other" xml:space="preserve">
+    <value>{0} elementi non importati: {1}.</value>
+  </data>
+  <data name="ItExpiredOn" xml:space="preserve">
+    <value>È scaduto il {0:d}.</value>
+  </data>
+  <data name="ItGoesOnlineWhichAForm" xml:space="preserve">
+    <value>va su Internet, cosa che un modulo non può fare in Excise</value>
+  </data>
+  <data name="ItHasMoreThanSignedFiles" xml:space="preserve">
+    <value>Contiene più di {0} file firmati uno dentro l'altro.</value>
+  </data>
+  <data name="ItHasNoPrivateKey" xml:space="preserve">
+    <value>Non ha una chiave privata.</value>
+  </data>
+  <data name="ItHasNoScriptThatExcise" xml:space="preserve">
+    <value>non ha uno script che Excise esegue</value>
+  </data>
+  <data name="ItHasNoSignatureInIt" xml:space="preserve">
+    <value>non contiene alcuna firma</value>
+  </data>
+  <data name="ItHasSeveralChoicesSelectedWhich" xml:space="preserve">
+    <value>ha più scelte selezionate, che Excise non può impostare.</value>
+  </data>
+  <data name="ItHoldsOnlyASignatureThe" xml:space="preserve">
+    <value>Contiene solo una firma. Il documento a cui appartiene è un file separato.</value>
+  </data>
+  <data name="ItIsAnEncryptedMessageOpen" xml:space="preserve">
+    <value>È un messaggio crittografato. Aprilo nel programma di posta che ha il tuo certificato e salva il documento da lì.</value>
+  </data>
+  <data name="ItIsAPDFExciseCould" xml:space="preserve">
+    <value>è un PDF che Excise non è riuscito ad aprire o che è protetto da password ({0})</value>
+  </data>
+  <data name="ItIsAPDFNestedMore" xml:space="preserve">
+    <value>è un PDF annidato a più di {0} livelli</value>
+  </data>
+  <data name="ItIsNotAButton" xml:space="preserve">
+    <value>non è un pulsante</value>
+  </data>
+  <data name="ItIsNotMeantForSigning" xml:space="preserve">
+    <value>Non è destinato alla firma.</value>
+  </data>
+  <data name="ItIsNotValidBefore" xml:space="preserve">
+    <value>Non è valido prima del {0:d}.</value>
+  </data>
+  <data name="ItIsPartOfThePages" xml:space="preserve">
+    <value>fa parte dell'intestazione o del piè di pagina</value>
+  </data>
+  <data name="ItIsReadOnly" xml:space="preserve">
+    <value>è di sola lettura.</value>
+  </data>
+  <data name="ItMayShowInAnotherPlace" xml:space="preserve">
+    <value>può apparire in un altro punto, quindi il suo contenuto nascosto è stato lasciato al suo posto</value>
+  </data>
+  <data name="ItsContentCouldNotBeRead" xml:space="preserve">
+    <value>non è stato possibile leggere o riscrivere il suo contenuto, quindi non ne è stato tolto nulla</value>
+  </data>
+  <data name="ItsContentCouldNotBeWritten" xml:space="preserve">
+    <value>non è stato possibile riscrivere il suo contenuto, quindi non ne è stato tolto nulla</value>
+  </data>
+  <data name="ItsContentWasNotReadThe" xml:space="preserve">
+    <value>il suo contenuto non è stato letto allo stesso modo due volte, quindi non ne è stato tolto nulla</value>
+  </data>
+  <data name="ItSendsTheFormWhichExcise" xml:space="preserve">
+    <value>invia il modulo, cosa che Excise non fa mai</value>
+  </data>
+  <data name="ItsKindOfKeyCannotSign" xml:space="preserve">
+    <value>Il suo tipo di chiave non può firmare un PDF.</value>
+  </data>
+  <data name="JumpToSearchMatch" xml:space="preserve">
+    <value>Vai al risultato della ricerca</value>
+  </data>
+  <data name="KeptAttachment" xml:space="preserve">
+    <value>Allegato conservato: {0}.</value>
+  </data>
+  <data name="KeptNOTCheckedMayContainThe" xml:space="preserve">
+    <value>conservato; NON controllato: può contenere il termine</value>
+  </data>
+  <data name="KeptNOTClean" xml:space="preserve">
+    <value>conservato; NON pulito</value>
+  </data>
+  <data name="KeptTermNotFound" xml:space="preserve">
+    <value>conservato; termine non trovato</value>
+  </data>
+  <data name="KeptTermRemoved" xml:space="preserve">
+    <value>conservato; termine rimosso</value>
+  </data>
+  <data name="KeyboardShortcuts" xml:space="preserve">
+    <value>Scorciatoie da tastiera</value>
+  </data>
+  <data name="Kind_Annotation" xml:space="preserve">
+    <value>Annotazione</value>
+  </data>
+  <data name="Kind_Ellipse" xml:space="preserve">
+    <value>Ellisse</value>
+  </data>
+  <data name="Kind_FileAttachment" xml:space="preserve">
+    <value>File allegato</value>
+  </data>
+  <data name="Kind_FormField" xml:space="preserve">
+    <value>Campo modulo</value>
+  </data>
+  <data name="Kind_FreehandDrawing" xml:space="preserve">
+    <value>Disegno a mano libera</value>
+  </data>
+  <data name="Kind_Highlight" xml:space="preserve">
+    <value>Evidenziazione</value>
+  </data>
+  <data name="Kind_Line" xml:space="preserve">
+    <value>Linea</value>
+  </data>
+  <data name="Kind_Link" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="Kind_Note" xml:space="preserve">
+    <value>Nota</value>
+  </data>
+  <data name="Kind_Polygon" xml:space="preserve">
+    <value>Poligono</value>
+  </data>
+  <data name="Kind_Polyline" xml:space="preserve">
+    <value>Polilinea</value>
+  </data>
+  <data name="Kind_Rectangle" xml:space="preserve">
+    <value>Rettangolo</value>
+  </data>
+  <data name="Kind_RedactionMark" xml:space="preserve">
+    <value>Contrassegno di oscuramento</value>
+  </data>
+  <data name="Kind_Sound" xml:space="preserve">
+    <value>Suono</value>
+  </data>
+  <data name="Kind_Stamp" xml:space="preserve">
+    <value>Timbro</value>
+  </data>
+  <data name="Kind_Strikethrough" xml:space="preserve">
+    <value>Barratura</value>
+  </data>
+  <data name="Kind_TextBox" xml:space="preserve">
+    <value>Casella di testo</value>
+  </data>
+  <data name="Kind_Underline" xml:space="preserve">
+    <value>Sottolineatura</value>
+  </data>
+  <data name="Kind_Video" xml:space="preserve">
+    <value>Video</value>
+  </data>
+  <data name="Kind_Watermark" xml:space="preserve">
+    <value>Filigrana</value>
+  </data>
+  <data name="Kind_WavyUnderline" xml:space="preserve">
+    <value>Sottolineatura ondulata</value>
+  </data>
+  <data name="KindWithArticle_Annotation" xml:space="preserve">
+    <value>un'annotazione</value>
+  </data>
+  <data name="KindWithArticle_Ellipse" xml:space="preserve">
+    <value>un'ellisse</value>
+  </data>
+  <data name="KindWithArticle_FileAttachment" xml:space="preserve">
+    <value>un file allegato</value>
+  </data>
+  <data name="KindWithArticle_FormField" xml:space="preserve">
+    <value>un campo modulo</value>
+  </data>
+  <data name="KindWithArticle_FreehandDrawing" xml:space="preserve">
+    <value>un disegno a mano libera</value>
+  </data>
+  <data name="KindWithArticle_Highlight" xml:space="preserve">
+    <value>un'evidenziazione</value>
+  </data>
+  <data name="KindWithArticle_Line" xml:space="preserve">
+    <value>una linea</value>
+  </data>
+  <data name="KindWithArticle_Link" xml:space="preserve">
+    <value>un link</value>
+  </data>
+  <data name="KindWithArticle_Note" xml:space="preserve">
+    <value>una nota</value>
+  </data>
+  <data name="KindWithArticle_Polygon" xml:space="preserve">
+    <value>un poligono</value>
+  </data>
+  <data name="KindWithArticle_Polyline" xml:space="preserve">
+    <value>una polilinea</value>
+  </data>
+  <data name="KindWithArticle_Rectangle" xml:space="preserve">
+    <value>un rettangolo</value>
+  </data>
+  <data name="KindWithArticle_RedactionMark" xml:space="preserve">
+    <value>un contrassegno di oscuramento</value>
+  </data>
+  <data name="KindWithArticle_Sound" xml:space="preserve">
+    <value>un suono</value>
+  </data>
+  <data name="KindWithArticle_Stamp" xml:space="preserve">
+    <value>un timbro</value>
+  </data>
+  <data name="KindWithArticle_Strikethrough" xml:space="preserve">
+    <value>una barratura</value>
+  </data>
+  <data name="KindWithArticle_TextBox" xml:space="preserve">
+    <value>una casella di testo</value>
+  </data>
+  <data name="KindWithArticle_Underline" xml:space="preserve">
+    <value>una sottolineatura</value>
+  </data>
+  <data name="KindWithArticle_Video" xml:space="preserve">
+    <value>un video</value>
+  </data>
+  <data name="KindWithArticle_Watermark" xml:space="preserve">
+    <value>una filigrana</value>
+  </data>
+  <data name="KindWithArticle_WavyUnderline" xml:space="preserve">
+    <value>una sottolineatura ondulata</value>
+  </data>
+  <data name="LinesOrShapesOutsideTheVisible" xml:space="preserve">
+    <value>Linee o forme fuori dalla pagina visibile.</value>
+  </data>
+  <data name="Links" xml:space="preserve">
+    <value>link</value>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>elenco</value>
+  </data>
+  <data name="ListEveryMatchOfTheSearched" xml:space="preserve">
+    <value>Elenca tutti i risultati del testo cercato e scegli quali contrassegnare; non viene rimosso nulla finché non sono applicati.</value>
+  </data>
+  <data name="ListItem" xml:space="preserve">
+    <value>voce di elenco</value>
+  </data>
+  <data name="LockAnnotation" xml:space="preserve">
+    <value>Blocca annotazione</value>
+  </data>
+  <data name="LockAnnotation2" xml:space="preserve">
+    <value>Blocca annotazione</value>
+  </data>
+  <data name="LockedClickToUnlock" xml:space="preserve">
+    <value>Bloccata. Fai clic per sbloccare</value>
+  </data>
+  <data name="LockedThisFieldWhenSigning" xml:space="preserve">
+    <value>{0} ha bloccato questo campo al momento della firma.</value>
+  </data>
+  <data name="LockedThisFileWhenSigning" xml:space="preserve">
+    <value>{0} ha bloccato questo file al momento della firma.</value>
+  </data>
+  <data name="LockedThisFileWhenSigningNobody" xml:space="preserve">
+    <value>{0} ha bloccato questo file al momento della firma. Nessuno può aggiungere una firma.</value>
+  </data>
+  <data name="LockedThisSignatureFieldWhenSigning" xml:space="preserve">
+    <value>{0} ha bloccato questo campo firma al momento della firma.</value>
+  </data>
+  <data name="LockTheRightClickedAnnotationSo" xml:space="preserve">
+    <value>Blocca l'annotazione su cui hai fatto clic destro, in modo che non si possa spostare, modificare o eliminare. Si può annullare.</value>
+  </data>
+  <data name="MarkAllForRedaction" xml:space="preserve">
+    <value>Contrassegna tutto da oscurare</value>
+  </data>
+  <data name="MarkedCharactersStillOnPage_One" xml:space="preserve">
+    <value>{0} carattere contrassegnato è ancora a pagina {1}</value>
+  </data>
+  <data name="MarkedCharactersStillOnPage_Other" xml:space="preserve">
+    <value>{0} caratteri contrassegnati sono ancora a pagina {1}</value>
+  </data>
+  <data name="MarkedContentValueSStillRead" xml:space="preserve">
+    <value>Altri programmi leggono ancora «{1}» in {0} valore/i di contenuto marcato.</value>
+  </data>
+  <data name="MarkedTextWasNotFullyRemoved" xml:space="preserve">
+    <value>Il testo contrassegnato non è stato rimosso del tutto: {0}. Non condividere questa copia.</value>
+  </data>
+  <data name="MarkForRedaction" xml:space="preserve">
+    <value>Contrassegna da oscurare</value>
+  </data>
+  <data name="MarkSelectionForRedaction" xml:space="preserve">
+    <value>Contrassegna selezione da oscurare</value>
+  </data>
+  <data name="MarkTheSelectedTextAsA" xml:space="preserve">
+    <value>Contrassegna il testo selezionato come oscuramento in sospeso; non viene rimosso nulla finché non è applicato.</value>
+  </data>
+  <data name="MarkThisSearchResultAsA" xml:space="preserve">
+    <value>Contrassegna questo risultato come oscuramento in sospeso; non viene rimosso nulla finché non è applicato.</value>
+  </data>
+  <data name="MaximumProfileThisCopyIsNO" xml:space="preserve">
+    <value>Profilo Massimo: questa copia NON È PIÙ accessibile né interattiva. Moduli e annotazioni sono appiattiti, e segnalibri, link, commenti, nomi dei campi e testo alternativo sono stati rimossi. Non supererà PDF/UA e un lettore di schermo non la leggerà correttamente.</value>
+  </data>
+  <data name="MetadataScrubCouldNotBeCompleted" xml:space="preserve">
+    <value>Impossibile completare la pulizia dei metadati.</value>
+  </data>
+  <data name="ModifyPermissionPBit4" xml:space="preserve">
+    <value>autorizzazione per le modifiche (/P bit 4)</value>
+  </data>
+  <data name="MoveOrResize" xml:space="preserve">
+    <value>Sposta o ridimensiona</value>
+  </data>
+  <data name="MoveOrResizeTheSignaturePicture" xml:space="preserve">
+    <value>Sposta o ridimensiona l'immagine della firma su cui hai fatto clic destro. Si può annullare.</value>
+  </data>
+  <data name="MovePagesEarlier" xml:space="preserve">
+    <value>Anticipa pagine</value>
+  </data>
+  <data name="MovePagesLater" xml:space="preserve">
+    <value>Posticipa pagine</value>
+  </data>
+  <data name="MovePagesTo" xml:space="preserve">
+    <value>Sposta pagine in</value>
+  </data>
+  <data name="MoveTheSelectedPagesOrThe" xml:space="preserve">
+    <value>Anticipa di una posizione le pagine selezionate o la pagina corrente.</value>
+  </data>
+  <data name="MoveTheSelectedPagesOrTheCurrentPage" xml:space="preserve">
+    <value>Posticipa di una posizione le pagine selezionate o la pagina corrente.</value>
+  </data>
+  <data name="MoveTheSelectedPagesOrTheCurrentPageToTheStart" xml:space="preserve">
+    <value>Sposta le pagine selezionate, o la pagina corrente, all'inizio, alla fine, o prima o dopo una pagina che indichi.</value>
+  </data>
+  <data name="MoveToTheNextSearchResult" xml:space="preserve">
+    <value>Vai al risultato di ricerca successivo.</value>
+  </data>
+  <data name="MoveToTheNextUnappliedTypewriter" xml:space="preserve">
+    <value>Vai al prossimo testo digitato non applicato.</value>
+  </data>
+  <data name="MoveToThePreviousSearchResult" xml:space="preserve">
+    <value>Vai al risultato di ricerca precedente.</value>
+  </data>
+  <data name="NavigateToASpecificPage" xml:space="preserve">
+    <value>Vai a una pagina specifica.</value>
+  </data>
+  <data name="NavigateToTheNextPage" xml:space="preserve">
+    <value>Vai alla pagina successiva.</value>
+  </data>
+  <data name="NavigateToThePreviousPage" xml:space="preserve">
+    <value>Vai alla pagina precedente.</value>
+  </data>
+  <data name="NearlyTheSameColorAsWhat" xml:space="preserve">
+    <value>Quasi dello stesso colore di ciò che c'è dietro.</value>
+  </data>
+  <data name="NestedPDFRedactedButNotCleanly" xml:space="preserve">
+    <value>PDF annidato oscurato, ma non pulito: {0}</value>
+  </data>
+  <data name="NestedPDFRedactedWithTheSame" xml:space="preserve">
+    <value>PDF annidato oscurato con le stesse opzioni ({0} rimossi)</value>
+  </data>
+  <data name="NestedPDFRedactedWithTheSameOptionsNo" xml:space="preserve">
+    <value>PDF annidato oscurato con le stesse opzioni; nessuna occorrenza nelle sue pagine</value>
+  </data>
+  <data name="NextPage" xml:space="preserve">
+    <value>Pagina successiva</value>
+  </data>
+  <data name="NoAreasAreMarkedForRedaction" xml:space="preserve">
+    <value>Nessuna area è contrassegnata da oscurare.</value>
+  </data>
+  <data name="NoDocument" xml:space="preserve">
+    <value>Nessun documento</value>
+  </data>
+  <data name="NoDocumentLoadedZoom" xml:space="preserve">
+    <value>Nessun documento caricato; zoom {0:P0}; {1}</value>
+  </data>
+  <data name="NoFieldsNamed_One" xml:space="preserve">
+    <value>Questo PDF non ha un campo chiamato {1}.</value>
+  </data>
+  <data name="NoFieldsNamed_Other" xml:space="preserve">
+    <value>Questo PDF non ha campi chiamati {1}.</value>
+  </data>
+  <data name="NoMatchingSigningCertificateFoundIn" xml:space="preserve">
+    <value>Nessun certificato di firma corrispondente nella firma CMS</value>
+  </data>
+  <data name="NoRootElement" xml:space="preserve">
+    <value>Nessun elemento radice.</value>
+  </data>
+  <data name="NoSignerInformationFoundInCMS" xml:space="preserve">
+    <value>Nessuna informazione sul firmatario nella firma CMS</value>
+  </data>
+  <data name="NotIssuedForSigning" xml:space="preserve">
+    <value>il certificato non è stato emesso per firmare documenti</value>
+  </data>
+  <data name="NotIssuedForTimestamps" xml:space="preserve">
+    <value>il certificato non è stato emesso per marche temporali</value>
+  </data>
+  <data name="NotShownHereButSomeOther" xml:space="preserve">
+    <value>Non mostrato qui, ma altri visualizzatori PDF lo mostrano. Mostra contenuto esteso dei livelli lo rende visibile.</value>
+  </data>
+  <data name="NotShownOnScreen" xml:space="preserve">
+    <value>Non mostrato sullo schermo.</value>
+  </data>
+  <data name="NotShownOnScreenOnlyOn" xml:space="preserve">
+    <value>Non mostrato sullo schermo, solo su carta.</value>
+  </data>
+  <data name="OfItsBoxes" xml:space="preserve">
+    <value>({0} delle sue {1} caselle.)</value>
+  </data>
+  <data name="OnlyThisTextWasLookedFor" xml:space="preserve">
+    <value>sono stati cercati solo questo testo e i suoi importi e date in altre forme comuni</value>
+  </data>
+  <data name="OpenAPDFDocument" xml:space="preserve">
+    <value>Apri un documento PDF.</value>
+  </data>
+  <data name="OpenAPDFDocumentAsA" xml:space="preserve">
+    <value>Apri un documento PDF in una nuova scheda di questa finestra.</value>
+  </data>
+  <data name="OpenAPDFFirst" xml:space="preserve">
+    <value>Apri prima un PDF.</value>
+  </data>
+  <data name="OpenApplicationPreferences" xml:space="preserve">
+    <value>Apri le preferenze dell'applicazione.</value>
+  </data>
+  <data name="OpenInNewTab" xml:space="preserve">
+    <value>Apri in una nuova scheda</value>
+  </data>
+  <data name="OpenPDF" xml:space="preserve">
+    <value>Apri PDF</value>
+  </data>
+  <data name="OpenTheSearchBarToFind" xml:space="preserve">
+    <value>Apri la barra di ricerca per trovare testo nel documento.</value>
+  </data>
+  <data name="OtherAnnotations" xml:space="preserve">
+    <value>altre annotazioni</value>
+  </data>
+  <data name="Outline" xml:space="preserve">
+    <value>Struttura</value>
+  </data>
+  <data name="OutsideTheAreaItsPartOf" xml:space="preserve">
+    <value>Fuori dall'area in cui disegna la sua parte della pagina.</value>
+  </data>
+  <data name="OutsideTheVisiblePage" xml:space="preserve">
+    <value>Fuori dalla pagina visibile.</value>
+  </data>
+  <data name="Page" xml:space="preserve">
+    <value>pagina {0}</value>
+  </data>
+  <data name="Page2" xml:space="preserve">
+    <value>Pagina {0}</value>
+  </data>
+  <data name="Page3" xml:space="preserve">
+    <value>{0}, pagina {1}</value>
+  </data>
+  <data name="PageAssemblyPermissionPBit11" xml:space="preserve">
+    <value>autorizzazione per l'assemblaggio delle pagine (/P bit 11)</value>
+  </data>
+  <data name="PageDown" xml:space="preserve">
+    <value>Pag giù</value>
+  </data>
+  <data name="PageOfZoom" xml:space="preserve">
+    <value>Pagina {0} di {1}; zoom {2:P0}; {3}</value>
+  </data>
+  <data name="PageText" xml:space="preserve">
+    <value>testo della pagina</value>
+  </data>
+  <data name="PageUp" xml:space="preserve">
+    <value>Pag su</value>
+  </data>
+  <data name="PartOfThePageCouldNot" xml:space="preserve">
+    <value>impossibile leggere una parte della pagina</value>
+  </data>
+  <data name="PasswordFieldsLeftOut_One" xml:space="preserve">
+    <value>Un campo password è stato tralasciato.</value>
+  </data>
+  <data name="PasswordFieldsLeftOut_Other" xml:space="preserve">
+    <value>{0} campi password sono stati tralasciati.</value>
+  </data>
+  <data name="Paste" xml:space="preserve">
+    <value>Incolla</value>
+  </data>
+  <data name="PasteTextIntoTheFocusedText" xml:space="preserve">
+    <value>Incolla testo nel campo di testo attivo, o una nota, un timbro, una firma o una forma copiati nella pagina.</value>
+  </data>
+  <data name="PDFViewerNoDocumentLoaded" xml:space="preserve">
+    <value>Visualizzatore PDF, nessun documento caricato</value>
+  </data>
+  <data name="PDFViewerPageOf" xml:space="preserve">
+    <value>Visualizzatore PDF, pagina {0} di {1}</value>
+  </data>
+  <data name="PicturesOutsideThePage_One" xml:space="preserve">
+    <value>Un'immagine fuori dalla pagina visibile.</value>
+  </data>
+  <data name="PicturesOutsideThePage_Other" xml:space="preserve">
+    <value>{0} immagini fuori dalla pagina visibile.</value>
+  </data>
+  <data name="PlaceACheckMarkACross" xml:space="preserve">
+    <value>Inserisci con un clic un segno di spunta, una croce, un punto o la data di oggi. Lo strumento resta attivo per altri inserimenti fino a Esc.</value>
+  </data>
+  <data name="PlaceAChosenImageAScanned" xml:space="preserve">
+    <value>Inserisci un'immagine a tua scelta, come una firma scansionata o un logo, come timbro sull'area tracciata nella pagina.</value>
+  </data>
+  <data name="PlaceAStandardPDFRubberStamp" xml:space="preserve">
+    <value>Inserisci un timbro PDF standard (Riservato, Bozza, Approvato...) sull'area tracciata nella pagina.</value>
+  </data>
+  <data name="PlaceEditableTextThatSavesAs" xml:space="preserve">
+    <value>Inserisci testo modificabile che viene salvato come contenuto della pagina.</value>
+  </data>
+  <data name="PlaceMyInitials" xml:space="preserve">
+    <value>Inserisci le mie iniziali</value>
+  </data>
+  <data name="PlaceMySignature" xml:space="preserve">
+    <value>Inserisci la mia firma</value>
+  </data>
+  <data name="PlaceQuickMark" xml:space="preserve">
+    <value>Inserisci segno rapido</value>
+  </data>
+  <data name="PlaceRenameDeleteOrAddSaved" xml:space="preserve">
+    <value>Inserisci, rinomina, elimina o aggiungi immagini di firme salvate, e scegli quella abituale.</value>
+  </data>
+  <data name="PlaceStickyNote" xml:space="preserve">
+    <value>Inserisci nota</value>
+  </data>
+  <data name="PlaceThePictureOfYourInitials" xml:space="preserve">
+    <value>Inserisci con un clic l'immagine delle tue iniziali. La prima volta, disegnale, digitale o importale.</value>
+  </data>
+  <data name="PlaceYourSavedSignaturePictureWith" xml:space="preserve">
+    <value>Inserisci con un clic l'immagine della tua firma salvata. La prima volta, disegnala, digitala o importala. Non è una firma con certificato.</value>
+  </data>
+  <data name="Preferences" xml:space="preserve">
+    <value>Preferenze</value>
+  </data>
+  <data name="PreviousPage" xml:space="preserve">
+    <value>Pagina precedente</value>
+  </data>
+  <data name="Print" xml:space="preserve">
+    <value>Stampa</value>
+  </data>
+  <data name="PrintersMarksOutsideTheVisiblePage" xml:space="preserve">
+    <value>Segni di stampa fuori dalla pagina visibile.</value>
+  </data>
+  <data name="PrintingPermissionPBit3" xml:space="preserve">
+    <value>autorizzazione per la stampa (/P bit 3)</value>
+  </data>
+  <data name="PrintTheCurrentDocument" xml:space="preserve">
+    <value>Stampa il documento corrente.</value>
+  </data>
+  <data name="PrintToPDF" xml:space="preserve">
+    <value>Stampa in PDF</value>
+  </data>
+  <data name="PropertyList" xml:space="preserve">
+    <value>{0}, elenco di proprietà {1}</value>
+  </data>
+  <data name="RasterImageInvocationSStillOverlap" xml:space="preserve">
+    <value>{0} immagine/i raster si sovrappongono ancora ad aree di oscuramento; serve un controllo manuale o l'oscuramento delle immagini.</value>
+  </data>
+  <data name="RasterRedactionAuditCouldNotBe" xml:space="preserve">
+    <value>Impossibile completare la verifica dell'oscuramento delle immagini raster.</value>
+  </data>
+  <data name="ReadOnly" xml:space="preserve">
+    <value>Sola lettura: {0}.</value>
+  </data>
+  <data name="RedactionAreaSWereSkippedBecause" xml:space="preserve">
+    <value>{0} area/e di oscuramento sono state saltate perché la loro pagina non esiste più.</value>
+  </data>
+  <data name="RedactionMarks" xml:space="preserve">
+    <value>contrassegni di oscuramento</value>
+  </data>
+  <data name="RedactionMode" xml:space="preserve">
+    <value>Modalità Oscuramento</value>
+  </data>
+  <data name="Redo" xml:space="preserve">
+    <value>Ripeti</value>
+  </data>
+  <data name="RedoTheLastUndoneEdit" xml:space="preserve">
+    <value>Ripeti l'ultima modifica annullata.</value>
+  </data>
+  <data name="ReduceFileSize" xml:space="preserve">
+    <value>Riduci dimensioni file</value>
+  </data>
+  <data name="RefusePrintingCopyingAndEditingThat" xml:space="preserve">
+    <value>Impedisci di stampare, copiare e modificare quando l'autore del documento lo ha limitato, per questa sessione. Disattivato per impostazione predefinita; il valore si imposta nelle Preferenze.</value>
+  </data>
+  <data name="RemoveAllAttachments" xml:space="preserve">
+    <value>Rimuovi tutti gli allegati</value>
+  </data>
+  <data name="RemovedItsNameInTheDocuments" xml:space="preserve">
+    <value>rimosso: il suo nome nell'elenco degli allegati del documento conteneva il termine</value>
+  </data>
+  <data name="RemovedTextVerificationCouldNotBe" xml:space="preserve">
+    <value>Impossibile completare la verifica del testo rimosso.</value>
+  </data>
+  <data name="RemoveOnePendingRedactionFromThe" xml:space="preserve">
+    <value>Rimuovi dalla coda un oscuramento in sospeso.</value>
+  </data>
+  <data name="RemovePages" xml:space="preserve">
+    <value>Rimuovi pagine</value>
+  </data>
+  <data name="RemovePendingRedaction" xml:space="preserve">
+    <value>Rimuovi oscuramento in sospeso</value>
+  </data>
+  <data name="RemoveRestrictions" xml:space="preserve">
+    <value>Rimuovi restrizioni</value>
+  </data>
+  <data name="RemoveTheContentUnderEveryMarked" xml:space="preserve">
+    <value>Rimuovi il contenuto sotto ogni area contrassegnata e salva una copia oscurata.</value>
+  </data>
+  <data name="RemoveTheSelectedPagesOrThe" xml:space="preserve">
+    <value>Rimuovi dal documento le pagine selezionate o la pagina corrente.</value>
+  </data>
+  <data name="ReopenTheRightClickedStickyNote" xml:space="preserve">
+    <value>Riapri per modificarla la nota su cui hai fatto clic destro.</value>
+  </data>
+  <data name="ReplacementText" xml:space="preserve">
+    <value>testo sostitutivo</value>
+  </data>
+  <data name="RepliesWithoutComment_One" xml:space="preserve">
+    <value>Una risposta si riferisce a un commento che non c'è, quindi resta isolata.</value>
+  </data>
+  <data name="RepliesWithoutComment_Other" xml:space="preserve">
+    <value>{0} risposte si riferiscono a commenti che non ci sono, quindi restano isolate.</value>
+  </data>
+  <data name="RequestedRedactionTermSStillAppear" xml:space="preserve">
+    <value>{0} termine/i di oscuramento richiesti compaiono ancora nel testo estratto dalle pagine.</value>
+  </data>
+  <data name="RequestedTextCouldNotBeScrubbed" xml:space="preserve">
+    <value>Impossibile eliminare il testo richiesto da ogni elemento del documento.</value>
+  </data>
+  <data name="ResetViewRotation" xml:space="preserve">
+    <value>Reimposta rotazione della vista</value>
+  </data>
+  <data name="ResetZoomToActualSize" xml:space="preserve">
+    <value>Riporta lo zoom alle dimensioni effettive.</value>
+  </data>
+  <data name="ReturnToThePageBeforeThe" xml:space="preserve">
+    <value>Torna alla pagina precedente all'ultimo link, voce della struttura o numero di pagina digitato.</value>
+  </data>
+  <data name="ReturnToThePageGoBack" xml:space="preserve">
+    <value>Torna alla pagina lasciata con Indietro.</value>
+  </data>
+  <data name="RevealHiddenAnnotationsAudit" xml:space="preserve">
+    <value>Mostra annotazioni nascoste (verifica)</value>
+  </data>
+  <data name="ReviewStatesWithoutComment_One" xml:space="preserve">
+    <value>Uno stato di revisione appartiene a un commento che non c'è e non è stato importato.</value>
+  </data>
+  <data name="ReviewStatesWithoutComment_Other" xml:space="preserve">
+    <value>{0} stati di revisione appartengono a commenti che non ci sono e non sono stati importati.</value>
+  </data>
+  <data name="RotatePage180Degrees" xml:space="preserve">
+    <value>Ruota pagina di 180 gradi</value>
+  </data>
+  <data name="RotatePageLeft" xml:space="preserve">
+    <value>Ruota pagina a sinistra</value>
+  </data>
+  <data name="RotatePageRight" xml:space="preserve">
+    <value>Ruota pagina a destra</value>
+  </data>
+  <data name="RotateTheSelectedPagesOrThe" xml:space="preserve">
+    <value>Ruota di 90 gradi in senso antiorario le pagine selezionate o la pagina corrente. Modifica il documento, a differenza di Ruota vista.</value>
+  </data>
+  <data name="RotateTheSelectedPagesOrTheCurrentPage" xml:space="preserve">
+    <value>Ruota di 90 gradi in senso orario le pagine selezionate o la pagina corrente. Modifica il documento, a differenza di Ruota vista.</value>
+  </data>
+  <data name="RotateTheSelectedPagesOrTheCurrentPage180DegreesThis" xml:space="preserve">
+    <value>Ruota di 180 gradi le pagine selezionate o la pagina corrente. Modifica il documento, a differenza di Ruota vista.</value>
+  </data>
+  <data name="RotateViewLeft" xml:space="preserve">
+    <value>Ruota vista a sinistra</value>
+  </data>
+  <data name="RotateViewRight" xml:space="preserve">
+    <value>Ruota vista a destra</value>
+  </data>
+  <data name="SaveACopyWhereFormValues" xml:space="preserve">
+    <value>Salva una copia in cui i valori del modulo e le immagini delle firme fanno parte della pagina. Nel documento aperto restano spostabili.</value>
+  </data>
+  <data name="SaveACopyWithNoPassword" xml:space="preserve">
+    <value>Salva una copia senza password che consenta di stampare, copiare e modificare.</value>
+  </data>
+  <data name="SaveAllAttachments" xml:space="preserve">
+    <value>Salva tutti gli allegati</value>
+  </data>
+  <data name="SaveANewPDFThatHolds" xml:space="preserve">
+    <value>Salva un nuovo PDF che contiene solo ciò che apparirebbe su carta: niente testo coperto o invisibile, segnalibri, link o allegati.</value>
+  </data>
+  <data name="SaveAs" xml:space="preserve">
+    <value>Salva con nome</value>
+  </data>
+  <data name="SaveAttachment" xml:space="preserve">
+    <value>Salva allegato</value>
+  </data>
+  <data name="SaveDocument" xml:space="preserve">
+    <value>Salva documento</value>
+  </data>
+  <data name="SaveEveryEmbeddedFileIntoA" xml:space="preserve">
+    <value>Salva ogni file incorporato in una cartella a tua scelta.</value>
+  </data>
+  <data name="SaveFlattenedCopy" xml:space="preserve">
+    <value>Salva copia appiattita</value>
+  </data>
+  <data name="SaveTheAnswersInTheForm" xml:space="preserve">
+    <value>Salva le risposte del modulo, senza il PDF, come file FDF o XFDF che altri programmi PDF possono importare.</value>
+  </data>
+  <data name="SaveTheCommentsWithoutThePDF" xml:space="preserve">
+    <value>Salva i commenti, senza il PDF, come file FDF o XFDF che altri programmi PDF possono importare.</value>
+  </data>
+  <data name="SaveTheCurrentDocumentToA" xml:space="preserve">
+    <value>Salva il documento corrente in un nuovo file PDF.</value>
+  </data>
+  <data name="SaveTheCurrentPDFDocument" xml:space="preserve">
+    <value>Salva il documento PDF corrente.</value>
+  </data>
+  <data name="SaveTheSelectedEmbeddedFileTo" xml:space="preserve">
+    <value>Salva il file incorporato selezionato dove preferisci.</value>
+  </data>
+  <data name="SaveTheSelectedPagesOrThe" xml:space="preserve">
+    <value>Salva le pagine selezionate, o la pagina corrente, come nuovo PDF.</value>
+  </data>
+  <data name="ScriptsInXfaForm_One" xml:space="preserve">
+    <value>1 script nel modulo XFA.</value>
+  </data>
+  <data name="ScriptsInXfaForm_Other" xml:space="preserve">
+    <value>{0} script nel modulo XFA.</value>
+  </data>
+  <data name="ScriptsOnFieldsLinksPages_One" xml:space="preserve">
+    <value>1 script in campi modulo, link o pagine.</value>
+  </data>
+  <data name="ScriptsOnFieldsLinksPages_Other" xml:space="preserve">
+    <value>{0} script in campi modulo, link o pagine.</value>
+  </data>
+  <data name="ScrollToASearchResult" xml:space="preserve">
+    <value>Scorri fino a un risultato della ricerca.</value>
+  </data>
+  <data name="SearchForTheEnteredText" xml:space="preserve">
+    <value>Cerca il testo inserito.</value>
+  </data>
+  <data name="SearchForTheSelectedText" xml:space="preserve">
+    <value>Cerca il testo selezionato.</value>
+  </data>
+  <data name="SearchForTheTextFirst" xml:space="preserve">
+    <value>Cerca prima il testo.</value>
+  </data>
+  <data name="SelectAll" xml:space="preserve">
+    <value>Seleziona tutto</value>
+  </data>
+  <data name="SelectAllTextOnTheCurrent" xml:space="preserve">
+    <value>Seleziona tutto il testo della pagina corrente.</value>
+  </data>
+  <data name="Selected" xml:space="preserve">
+    <value>Selezionato: {0}</value>
+  </data>
+  <data name="Selected2" xml:space="preserve">
+    <value>Selezionato: {0}…</value>
+  </data>
+  <data name="Selection" xml:space="preserve">
+    <value>selezione</value>
+  </data>
+  <data name="SelectTextMode" xml:space="preserve">
+    <value>Modalità Selezione testo</value>
+  </data>
+  <data name="SetChangeOrRemovePasswordProtection" xml:space="preserve">
+    <value>Imposta, cambia o rimuovi la protezione con password del documento (AES-256 o AES-128).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourTakes" xml:space="preserve">
+    <value>Imposta il colore del testo digitato. Accetta il colore come valore esadecimale, es. #000000.</value>
+  </data>
+  <data name="SetTheTypewriterTextColourTo" xml:space="preserve">
+    <value>Imposta il testo digitato in nero (#000000).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToBlue1565C0" xml:space="preserve">
+    <value>Imposta il testo digitato in blu (#1565C0).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToGray555555" xml:space="preserve">
+    <value>Imposta il testo digitato in grigio (#555555).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToGreen2E7D32" xml:space="preserve">
+    <value>Imposta il testo digitato in verde (#2E7D32).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToOrangeF5A623" xml:space="preserve">
+    <value>Imposta il testo digitato in arancione (#F5A623).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToPurple6A1B9A" xml:space="preserve">
+    <value>Imposta il testo digitato in viola (#6A1B9A).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToRedD0021B" xml:space="preserve">
+    <value>Imposta il testo digitato in rosso (#D0021B).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToWhiteFFFFFF" xml:space="preserve">
+    <value>Imposta il testo digitato in bianco (#FFFFFF).</value>
+  </data>
+  <data name="SetToBeInvisible" xml:space="preserve">
+    <value>Impostato come invisibile.</value>
+  </data>
+  <data name="SetToBeInvisibleByThe" xml:space="preserve">
+    <value>Impostato come invisibile dal modulo, che lascia vuoto il suo spazio.</value>
+  </data>
+  <data name="SetTypewriterColor" xml:space="preserve">
+    <value>Imposta colore del testo digitato</value>
+  </data>
+  <data name="SeveralChoicesAreSelectedInIt" xml:space="preserve">
+    <value>vi sono selezionate più scelte, che Excise non può modificare.</value>
+  </data>
+  <data name="ShowAnnotations" xml:space="preserve">
+    <value>Mostra annotazioni</value>
+  </data>
+  <data name="ShowComments" xml:space="preserve">
+    <value>Mostra commenti</value>
+  </data>
+  <data name="ShowCoverPageAlone" xml:space="preserve">
+    <value>Mostra copertina da sola</value>
+  </data>
+  <data name="ShowEveryPageTurned90Degrees" xml:space="preserve">
+    <value>Mostra ogni pagina ruotata di 90 gradi a sinistra. Ruota solo la vista; il documento non cambia.</value>
+  </data>
+  <data name="ShowEveryPageTurned90DegreesToThe" xml:space="preserve">
+    <value>Mostra ogni pagina ruotata di 90 gradi a destra. Ruota solo la vista; il documento non cambia.</value>
+  </data>
+  <data name="ShowExciseVersionAndLicenseInformation" xml:space="preserve">
+    <value>Mostra la versione e la licenza di Excise.</value>
+  </data>
+  <data name="ShowExtendedLayerContent" xml:space="preserve">
+    <value>Mostra contenuto esteso dei livelli</value>
+  </data>
+  <data name="ShowFormFieldsAndLinks" xml:space="preserve">
+    <value>Mostra campi modulo e link</value>
+  </data>
+  <data name="ShowKeyboardShortcuts" xml:space="preserve">
+    <value>Mostra le scorciatoie da tastiera.</value>
+  </data>
+  <data name="ShowOnlyThePageFillingThe" xml:space="preserve">
+    <value>Mostra solo la pagina, a schermo intero. Esc per uscire.</value>
+  </data>
+  <data name="ShowOrHideASecondToolbar" xml:space="preserve">
+    <value>Mostra o nascondi una seconda barra con tutti gli strumenti di annotazione, oltre alla barra principale (#1789). Disattivato per impostazione predefinita.</value>
+  </data>
+  <data name="ShowOrHideAToolbarRow" xml:space="preserve">
+    <value>Mostra o nascondi una barra con Creazione moduli e Rileva campi (#2410). Disattivato per impostazione predefinita.</value>
+  </data>
+  <data name="ShowOrHideCommentAnnotationsNotes" xml:space="preserve">
+    <value>Mostra o nascondi i commenti: note, evidenziazioni, forme, tratti e timbri.</value>
+  </data>
+  <data name="ShowOrHideFormFieldsAnd" xml:space="preserve">
+    <value>Mostra o nascondi i campi modulo e i link. I loro valori sono contenuto della pagina, quindi questa opzione è separata dai commenti.</value>
+  </data>
+  <data name="ShowOrHideThePagesAnnotations" xml:space="preserve">
+    <value>Mostra o nascondi le annotazioni della pagina. Se disattivato, viene disegnato solo il contenuto della pagina.</value>
+  </data>
+  <data name="ShowOrHideTheSidebar" xml:space="preserve">
+    <value>Mostra o nascondi la barra laterale.</value>
+  </data>
+  <data name="ShowPagesAsLightTextOn" xml:space="preserve">
+    <value>Mostra le pagine con testo chiaro su sfondo scuro. Le foto mantengono i loro colori; la stampa e il file non cambiano.</value>
+  </data>
+  <data name="ShowPageThumbnailsInTheSidebar" xml:space="preserve">
+    <value>Mostra le miniature delle pagine nella barra laterale, o nascondi la barra laterale.</value>
+  </data>
+  <data name="ShowTheAssistantWhichAnswersQuestions" xml:space="preserve">
+    <value>Mostra nella barra laterale l'assistente, che risponde a domande su questo documento, o nascondi la barra laterale.</value>
+  </data>
+  <data name="ShowTheAttachmentsPaneFilesEmbedded" xml:space="preserve">
+    <value>Mostra il pannello Allegati: i file incorporati nel documento, che si possono salvare su disco o rimuovere.</value>
+  </data>
+  <data name="ShowTheDocumentsCommentsInThe" xml:space="preserve">
+    <value>Mostra i commenti del documento nella barra laterale, o nascondi la barra laterale.</value>
+  </data>
+  <data name="ShowTheDocumentsOutlineInThe" xml:space="preserve">
+    <value>Mostra la struttura del documento nella barra laterale, o nascondi la barra laterale.</value>
+  </data>
+  <data name="ShowTheFilesEmbeddedInThe" xml:space="preserve">
+    <value>Mostra i file incorporati nel documento nella barra laterale, o nascondi la barra laterale.</value>
+  </data>
+  <data name="ShowThePagesTheWayUp" xml:space="preserve">
+    <value>Mostra le pagine nell'orientamento che hanno nel documento.</value>
+  </data>
+  <data name="ShowTheTextCopiedFromThis" xml:space="preserve">
+    <value>Mostra il testo copiato da questo documento nella barra laterale, o nascondi la barra laterale.</value>
+  </data>
+  <data name="ShowTheTitleAuthorPDFVersion" xml:space="preserve">
+    <value>Mostra titolo, autore, versione PDF, dimensioni della pagina, sicurezza e altre proprietà; modifica titolo, autore, oggetto e parole chiave.</value>
+  </data>
+  <data name="ShowTheUserGuideTaskBy" xml:space="preserve">
+    <value>Mostra la guida per l'utente, attività per attività. Fa parte dell'app e non richiede Internet.</value>
+  </data>
+  <data name="ShowTwoPagesSideBySide" xml:space="preserve">
+    <value>Mostra due pagine affiancate; attiva lo scorrimento continuo.</value>
+  </data>
+  <data name="ShowYourBookmarksInTheSidebar" xml:space="preserve">
+    <value>Mostra i tuoi segnalibri nella barra laterale, o nascondi la barra laterale.</value>
+  </data>
+  <data name="Sidebar" xml:space="preserve">
+    <value>Barra laterale</value>
+  </data>
+  <data name="SignatureCouldNotBeVerified" xml:space="preserve">
+    <value>Impossibile verificare la firma: {0}</value>
+  </data>
+  <data name="SignatureIsCryptographicallyValidAndByteRange" xml:space="preserve">
+    <value>La firma è crittograficamente valida e il digest di ByteRange corrisponde</value>
+  </data>
+  <data name="SignaturePicturesLeftOut_One" xml:space="preserve">
+    <value>Un'immagine di firma è stata tralasciata.</value>
+  </data>
+  <data name="SignaturePicturesLeftOut_Other" xml:space="preserve">
+    <value>{0} immagini di firme sono state tralasciate.</value>
+  </data>
+  <data name="Signatures" xml:space="preserve">
+    <value>Firme</value>
+  </data>
+  <data name="SignaturesAreNotImported" xml:space="preserve">
+    <value>le firme non vengono importate.</value>
+  </data>
+  <data name="SignatureVerificationFailedOrByteRangeDigest" xml:space="preserve">
+    <value>Verifica della firma non riuscita o digest di ByteRange non corrispondente</value>
+  </data>
+  <data name="SignatureVerificationFailedOrByteRangeDigestMismatch" xml:space="preserve">
+    <value>Verifica della firma non riuscita o digest di ByteRange non corrispondente: {0}</value>
+  </data>
+  <data name="SignDocument" xml:space="preserve">
+    <value>Firma documento</value>
+  </data>
+  <data name="SignedFilesOverMBCantBe" xml:space="preserve">
+    <value>Non si possono aprire file firmati oltre {0} MB.</value>
+  </data>
+  <data name="SignerChainsToTrustedRoot" xml:space="preserve">
+    <value>il firmatario è collegato alla radice attendibile: {0}</value>
+  </data>
+  <data name="SignerDoesNotChainToA" xml:space="preserve">
+    <value>il firmatario non è collegato a una radice attendibile</value>
+  </data>
+  <data name="SigningCertificateWasNotValidAt" xml:space="preserve">
+    <value>Il certificato di firma non era valido all'ora di firma dichiarata: {0}</value>
+  </data>
+  <data name="SinglePageView" xml:space="preserve">
+    <value>vista a pagina singola</value>
+  </data>
+  <data name="SomeFieldsFormatOrCheckWhat" xml:space="preserve">
+    <value>Alcuni campi formattano o controllano ciò che digiti con script propri. Il tuo testo viene conservato esattamente come lo digiti.</value>
+  </data>
+  <data name="SomeOfItsHiddenTextCould" xml:space="preserve">
+    <value>una parte del suo testo nascosto non si è potuta separare dal testo che lo circonda</value>
+  </data>
+  <data name="SomeOfItsHiddenTextShapes" xml:space="preserve">
+    <value>una parte del suo testo nascosto dà forma o copre altro che esso mostra, quindi quel testo è stato lasciato al suo posto</value>
+  </data>
+  <data name="Someone" xml:space="preserve">
+    <value>Qualcuno</value>
+  </data>
+  <data name="SomePageOfTheDocumentIs" xml:space="preserve">
+    <value>una pagina del documento è danneggiata, quindi potrebbero essere rimasti degli allegati</value>
+  </data>
+  <data name="SoundVideoAnd3D" xml:space="preserve">
+    <value>audio, video e 3D</value>
+  </data>
+  <data name="SquigglyTool" xml:space="preserve">
+    <value>Strumento Sottolineatura ondulata</value>
+  </data>
+  <data name="StampASequentialBatesNumberOn" xml:space="preserve">
+    <value>Metti un numero Bates progressivo su ogni pagina del documento aperto.</value>
+  </data>
+  <data name="StoredInTheDocumentsDetails" xml:space="preserve">
+    <value>Memorizzato nei dettagli del documento.</value>
+  </data>
+  <data name="StrikethroughTool" xml:space="preserve">
+    <value>Strumento Barratura</value>
+  </data>
+  <data name="StripTheDocumentsEmbeddedFilesSave" xml:space="preserve">
+    <value>Togli i file incorporati nel documento; salva dopo per mantenere la modifica.</value>
+  </data>
+  <data name="StructurallyHiddenTextFindingSRemain" xml:space="preserve">
+    <value>{0} elemento/i di testo nascosto nella struttura restano da controllare manualmente.</value>
+  </data>
+  <data name="Table" xml:space="preserve">
+    <value>tabella</value>
+  </data>
+  <data name="TableCell" xml:space="preserve">
+    <value>cella di tabella</value>
+  </data>
+  <data name="TableHeaderCell" xml:space="preserve">
+    <value>cella di intestazione di tabella</value>
+  </data>
+  <data name="TableRow" xml:space="preserve">
+    <value>riga di tabella</value>
+  </data>
+  <data name="TextThatFits" xml:space="preserve">
+    <value>un testo che corrisponda a {0}</value>
+  </data>
+  <data name="TextWasCutOutOfIt" xml:space="preserve">
+    <value>ne è stato tolto del testo, ma {0}</value>
+  </data>
+  <data name="TheDocumentIsADynamicXFA" xml:space="preserve">
+    <value>il documento è un modulo XFA dinamico, di cui fanno parte i campi nascosti e gli script, quindi sono stati lasciati al loro posto</value>
+  </data>
+  <data name="TheDocumentIsAPortfolioWhose" xml:space="preserve">
+    <value>il documento è un portfolio i cui allegati sono il contenuto, quindi sono stati lasciati al loro posto</value>
+  </data>
+  <data name="TheDocumentIsDigitallySignedThe" xml:space="preserve">
+    <value>Il documento è firmato digitalmente. La copia ottimizzata è un file riscritto, quindi le sue firme non saranno più valide.</value>
+  </data>
+  <data name="TheFileAsksForNewPages" xml:space="preserve">
+    <value>Il file chiede di creare nuove pagine da modelli. Excise non le ha aggiunte.</value>
+  </data>
+  <data name="TheFileContainsFurtherDataFiles" xml:space="preserve">
+    <value>Il file contiene altri file di dati, che Excise non ha letto.</value>
+  </data>
+  <data name="TheFileContainsOtherChangesTo" xml:space="preserve">
+    <value>Il file contiene altre modifiche al PDF, che Excise non ha applicato.</value>
+  </data>
+  <data name="TheFileContainsScriptsExciseDid" xml:space="preserve">
+    <value>Il file contiene script. Excise non li ha eseguiti.</value>
+  </data>
+  <data name="TheFileHasNoFormData" xml:space="preserve">
+    <value>Il file non ha dati di moduli né commenti.</value>
+  </data>
+  <data name="TheFileHasNoFreeObject" xml:space="preserve">
+    <value>Il file non ha numeri di oggetto liberi.</value>
+  </data>
+  <data name="TheFileHasTooManyComments" xml:space="preserve">
+    <value>Il file ha troppi commenti.</value>
+  </data>
+  <data name="TheFileHasTooManyForm" xml:space="preserve">
+    <value>Il file ha troppi campi modulo.</value>
+  </data>
+  <data name="TheFileHasTooManyObjects" xml:space="preserve">
+    <value>Il file ha troppi oggetti.</value>
+  </data>
+  <data name="TheFileHoldsNoCertificate" xml:space="preserve">
+    <value>Il file non contiene alcun certificato.</value>
+  </data>
+  <data name="TheFileIsDamagedAndCannot" xml:space="preserve">
+    <value>Il file è danneggiato e non si può leggere.</value>
+  </data>
+  <data name="TheFileIsDamagedAndHad" xml:space="preserve">
+    <value>Il file è danneggiato ed è stato necessario ripararlo per aprirlo.</value>
+  </data>
+  <data name="TheFileIsDamagedOrIsnt" xml:space="preserve">
+    <value>Il file è danneggiato o non è un file firmato.</value>
+  </data>
+  <data name="TheFileIsEncryptedExciseCannot" xml:space="preserve">
+    <value>Il file è crittografato. Excise non può leggere file FDF crittografati.</value>
+  </data>
+  <data name="TheFileIsLargerThanMB" xml:space="preserve">
+    <value>Il file supera i {0} MB.</value>
+  </data>
+  <data name="TheFileIsNestedTooDeeply" xml:space="preserve">
+    <value>Il file ha troppi livelli di annidamento.</value>
+  </data>
+  <data name="TheFileIsNotAnFDF" xml:space="preserve">
+    <value>Il file non è un file FDF o XFDF, o è danneggiato.</value>
+  </data>
+  <data name="TheFileIsNotAnFDFOrXFDF" xml:space="preserve">
+    <value>Il file non è un file FDF o XFDF.</value>
+  </data>
+  <data name="TheFileIsPasswordProtected" xml:space="preserve">
+    <value>Il file è protetto da password.</value>
+  </data>
+  <data name="TheFileIsTooLargeFor" xml:space="preserve">
+    <value>Il file è troppo grande per la sua tabella dei riferimenti incrociati.</value>
+  </data>
+  <data name="TheFilesContentCouldNotBe" xml:space="preserve">
+    <value>impossibile decodificare il contenuto del file</value>
+  </data>
+  <data name="TheFilesContentIsNotEmbedded" xml:space="preserve">
+    <value>il contenuto del file non è incorporato</value>
+  </data>
+  <data name="TheFileStoresAPartThat" xml:space="preserve">
+    <value>Il file memorizza una parte che deve cambiare in un punto a cui non si può aggiungere nulla.</value>
+  </data>
+  <data name="TheFormCalculatesThisFieldAnd" xml:space="preserve">
+    <value>«{0}»: il modulo calcola questo campo, e il risultato non è il valore nel file.</value>
+  </data>
+  <data name="TheFormChangedInTo" xml:space="preserve">
+    <value>Il modulo ha cambiato «{0}» in «{1}» con «{2}».</value>
+  </data>
+  <data name="TheFormDoesNotAcceptAll" xml:space="preserve">
+    <value>Il modulo non accetta tutto ciò che hai digitato in «{0}».</value>
+  </data>
+  <data name="TheFormDoesNotAcceptIn" xml:space="preserve">
+    <value>Il modulo non accetta «{0}» in «{1}».</value>
+  </data>
+  <data name="TheFormFieldsInTheFile" xml:space="preserve">
+    <value>I campi modulo nel file hanno troppi livelli di annidamento.</value>
+  </data>
+  <data name="TheFormHasNoPlaceTo" xml:space="preserve">
+    <value>il modulo non ha un posto in cui salvarne il valore</value>
+  </data>
+  <data name="TheFormIsDigitallySigned" xml:space="preserve">
+    <value>il modulo è firmato digitalmente</value>
+  </data>
+  <data name="TheFormKeepsThisButtonLocked" xml:space="preserve">
+    <value>il modulo tiene bloccato questo pulsante</value>
+  </data>
+  <data name="TheFormKeepsThisFieldLocked" xml:space="preserve">
+    <value>il modulo tiene bloccato questo campo</value>
+  </data>
+  <data name="TheFormPutsItOnNo" xml:space="preserve">
+    <value>Il modulo non lo mette in nessuna pagina.</value>
+  </data>
+  <data name="TheFormsFieldsAreNotThe" xml:space="preserve">
+    <value>I campi del modulo non sono quelli che sono stati firmati.</value>
+  </data>
+  <data name="TheFormWorksThisValueOut" xml:space="preserve">
+    <value>il modulo calcola da sé questo valore</value>
+  </data>
+  <data name="TheIssuerCancelledTheCertificateAccording" xml:space="preserve">
+    <value>l'emittente ha revocato il certificato, secondo le prove contenute nel file</value>
+  </data>
+  <data name="ThePageCouldNotBeRead" xml:space="preserve">
+    <value>impossibile leggere la pagina</value>
+  </data>
+  <data name="ThereAreNoAttachmentsToShow" xml:space="preserve">
+    <value>Nessun allegato da mostrare.</value>
+  </data>
+  <data name="TheRedactionCoversOnlyWhatThe" xml:space="preserve">
+    <value>{0}{1} L'oscuramento copre solo ciò che la riparazione ha recuperato.</value>
+  </data>
+  <data name="ThereWasNoTermToLook" xml:space="preserve">
+    <value>non c'era alcun termine da cercare (oscuramento di area); il file può contenere il testo oscurato</value>
+  </data>
+  <data name="TheSearchableTextOfScannedPages" xml:space="preserve">
+    <value>Il testo ricercabile delle pagine scansionate, dietro o sopra le loro immagini.</value>
+  </data>
+  <data name="TheSignatureDataIsDamaged" xml:space="preserve">
+    <value>i dati della firma sono danneggiati</value>
+  </data>
+  <data name="TheSignatureDoesNotMatchThe" xml:space="preserve">
+    <value>La firma non corrisponde al file contenuto</value>
+  </data>
+  <data name="TheSignatureMatchesTheFileInside" xml:space="preserve">
+    <value>La firma corrisponde al file contenuto</value>
+  </data>
+  <data name="TheSigner" xml:space="preserve">
+    <value>il firmatario</value>
+  </data>
+  <data name="TheSignersCertificateIsNotIn" xml:space="preserve">
+    <value>il certificato del firmatario non è nel file</value>
+  </data>
+  <data name="TheTermCanBeReadIn" xml:space="preserve">
+    <value>il termine vi si può leggere con una codifica di testo diversa da quella del file, quindi non è stato tolto</value>
+  </data>
+  <data name="TheTermIsShorterThanCharacters" xml:space="preserve">
+    <value>il termine è più corto di {0} caratteri, quindi non è stato cercato negli allegati</value>
+  </data>
+  <data name="TheTermWasCutOutBut" xml:space="preserve">
+    <value>il termine è stato tolto ma si può ancora leggere con un'altra codifica del file</value>
+  </data>
+  <data name="TheTermWasCutOutOf" xml:space="preserve">
+    <value>il termine è stato tolto dal testo, comprese le altre forme in cui sono scritti importi e date</value>
+  </data>
+  <data name="TheTermWasCutOutOfTheText" xml:space="preserve">
+    <value>il termine è stato tolto dal testo</value>
+  </data>
+  <data name="TheValueIsLongerThanThe" xml:space="preserve">
+    <value>il valore supera i {0} caratteri consentiti dal campo.</value>
+  </data>
+  <data name="TheValueMustBeBetweenAnd" xml:space="preserve">
+    <value>Il valore deve essere compreso tra {0} e {1}.</value>
+  </data>
+  <data name="TheValueMustBeOrLess" xml:space="preserve">
+    <value>Il valore deve essere al massimo {0}.</value>
+  </data>
+  <data name="TheValueMustBeOrMore" xml:space="preserve">
+    <value>Il valore deve essere almeno {0}.</value>
+  </data>
+  <data name="ThisCommandIsNotAvailableIn" xml:space="preserve">
+    <value>Questo comando non è disponibile nello stato attuale del documento.</value>
+  </data>
+  <data name="ThisFieldTakesNoTypedValue" xml:space="preserve">
+    <value>questo campo non accetta un valore digitato</value>
+  </data>
+  <data name="ThisFileHasNoEmptySignature" xml:space="preserve">
+    <value>Questo file non ha campi firma vuoti, e {0} non ne consentiva di nuovi.</value>
+  </data>
+  <data name="ThisIsADynamicXFAForm" xml:space="preserve">
+    <value>Questo è un modulo XFA dinamico. I file FDF e XFDF non possono compilarlo.</value>
+  </data>
+  <data name="ThisLayerIsOff" xml:space="preserve">
+    <value>Questo livello è disattivato.</value>
+  </data>
+  <data name="ThisLayerIsOffOnScreen" xml:space="preserve">
+    <value>Questo livello è disattivato sullo schermo e viene stampato.</value>
+  </data>
+  <data name="ThisPDFHasNoFormFields" xml:space="preserve">
+    <value>Questo PDF non ha campi modulo.</value>
+  </data>
+  <data name="ThisPDFIsAPortfolioIts" xml:space="preserve">
+    <value>Questo PDF è un portfolio: le sue pagine visibili sono una copertina e i documenti che contiene sono file incorporati. L'oscuramento rimuove gli allegati per impostazione predefinita, e così eliminerebbe quei documenti, quindi Excise si è fermato e non ha modificato nulla. Conserva gli allegati (--keep-attachments, o Preferenze &gt; Oscuramento) per oscurare ogni PDF contenuto, oppure estrai i documenti e oscurali separatamente.</value>
+  </data>
+  <data name="Thumbnails" xml:space="preserve">
+    <value>Miniature</value>
+  </data>
+  <data name="TintFillableFieldsSoTheyAre" xml:space="preserve">
+    <value>Colora i campi compilabili per trovarli facilmente. Solo nel visualizzatore: mai incluso in un'immagine esportata.</value>
+  </data>
+  <data name="ToggleArrowDrawingDraggingOnThe" xml:space="preserve">
+    <value>Attiva o disattiva il disegno di frecce; trascinando sulla pagina si crea un'annotazione linea con una punta di freccia alla fine.</value>
+  </data>
+  <data name="ToggleCircleDrawingDraggingOnThe" xml:space="preserve">
+    <value>Attiva o disattiva il disegno di cerchi; trascinando sulla pagina si crea un'annotazione cerchio (ellisse).</value>
+  </data>
+  <data name="ToggleClickToPlaceStickyNote" xml:space="preserve">
+    <value>Attiva o disattiva la modalità Nota: fai clic sulla pagina per inserire una nota e inizia a digitare.</value>
+  </data>
+  <data name="ToggleContinuousScrolling" xml:space="preserve">
+    <value>Attiva o disattiva lo scorrimento continuo.</value>
+  </data>
+  <data name="ToggleFormAuthoringMode" xml:space="preserve">
+    <value>Attiva o disattiva la modalità Creazione moduli.</value>
+  </data>
+  <data name="ToggleFreeFormDrawingEachStroke" xml:space="preserve">
+    <value>Attiva o disattiva il disegno a mano libera; ogni tratto sulla pagina diventa un'annotazione inchiostro.</value>
+  </data>
+  <data name="ToggleHighlightMarkupModeSelectingText" xml:space="preserve">
+    <value>Attiva o disattiva la modalità Evidenziazione; il testo selezionato viene evidenziato appena termina la selezione.</value>
+  </data>
+  <data name="ToggleImageStampDrawingDraggingOn" xml:space="preserve">
+    <value>Attiva o disattiva il timbro immagine; trascina sulla pagina e scegli un file di immagine per inserirla.</value>
+  </data>
+  <data name="ToggleLineDrawingDraggingOnThe" xml:space="preserve">
+    <value>Attiva o disattiva il disegno di linee; trascinando sulla pagina si crea un'annotazione linea retta.</value>
+  </data>
+  <data name="TogglePolygonDrawingEachClickPlants" xml:space="preserve">
+    <value>Attiva o disattiva il disegno di poligoni; ogni clic aggiunge un vertice e un doppio clic o Invio chiude la forma.</value>
+  </data>
+  <data name="TogglePolylineDrawingEachClickPlants" xml:space="preserve">
+    <value>Attiva o disattiva il disegno di polilinee; ogni clic aggiunge un vertice e un doppio clic o Invio termina il percorso aperto.</value>
+  </data>
+  <data name="ToggleRedactionMode" xml:space="preserve">
+    <value>Attiva o disattiva la modalità Oscuramento.</value>
+  </data>
+  <data name="ToggleSelectTextMode" xml:space="preserve">
+    <value>Attiva o disattiva la modalità Selezione testo.</value>
+  </data>
+  <data name="ToggleSquareDrawingDraggingOnThe" xml:space="preserve">
+    <value>Attiva o disattiva il disegno di quadrati; trascinando sulla pagina si crea un'annotazione quadrato.</value>
+  </data>
+  <data name="ToggleSquigglyMarkupModeSelectingText" xml:space="preserve">
+    <value>Attiva o disattiva la modalità Sottolineatura ondulata; il testo selezionato viene sottolineato appena termina la selezione.</value>
+  </data>
+  <data name="ToggleStampDrawingDraggingOnThe" xml:space="preserve">
+    <value>Attiva o disattiva il tracciamento di timbri; trascinando sulla pagina si inserisce il timbro scelto.</value>
+  </data>
+  <data name="ToggleStrikethroughModeSelectingTextBecomes" xml:space="preserve">
+    <value>Attiva o disattiva la modalità Barratura; il testo selezionato viene barrato appena termina la selezione.</value>
+  </data>
+  <data name="ToggleTextBoxDrawingDraggingOn" xml:space="preserve">
+    <value>Attiva o disattiva il tracciamento di caselle di testo; trascina sulla pagina e digita il testo per creare un'annotazione di testo libero.</value>
+  </data>
+  <data name="ToggleUnderlineMarkupModeSelectingText" xml:space="preserve">
+    <value>Attiva o disattiva la modalità Sottolineatura; il testo selezionato viene sottolineato appena termina la selezione.</value>
+  </data>
+  <data name="TrustEvaluationFailed" xml:space="preserve">
+    <value>valutazione dell'attendibilità non riuscita: {0}</value>
+  </data>
+  <data name="TurnedOffByTheForm" xml:space="preserve">
+    <value>Disattivato dal modulo.</value>
+  </data>
+  <data name="TwoPages" xml:space="preserve">
+    <value>Due pagine</value>
+  </data>
+  <data name="TypewriterTextColorBlack" xml:space="preserve">
+    <value>Colore del testo digitato: nero</value>
+  </data>
+  <data name="TypewriterTextColorBlue" xml:space="preserve">
+    <value>Colore del testo digitato: blu</value>
+  </data>
+  <data name="TypewriterTextColorGray" xml:space="preserve">
+    <value>Colore del testo digitato: grigio</value>
+  </data>
+  <data name="TypewriterTextColorGreen" xml:space="preserve">
+    <value>Colore del testo digitato: verde</value>
+  </data>
+  <data name="TypewriterTextColorOrange" xml:space="preserve">
+    <value>Colore del testo digitato: arancione</value>
+  </data>
+  <data name="TypewriterTextColorPurple" xml:space="preserve">
+    <value>Colore del testo digitato: viola</value>
+  </data>
+  <data name="TypewriterTextColorRed" xml:space="preserve">
+    <value>Colore del testo digitato: rosso</value>
+  </data>
+  <data name="TypewriterTextColorWhite" xml:space="preserve">
+    <value>Colore del testo digitato: bianco</value>
+  </data>
+  <data name="UnderlineTool" xml:space="preserve">
+    <value>Strumento Sottolineatura</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Annulla</value>
+  </data>
+  <data name="UndoTheLastDocumentEdit" xml:space="preserve">
+    <value>Annulla l'ultima modifica al documento.</value>
+  </data>
+  <data name="UnlockAnnotation" xml:space="preserve">
+    <value>Sblocca annotazione</value>
+  </data>
+  <data name="UnlockAnnotation2" xml:space="preserve">
+    <value>Sblocca annotazione</value>
+  </data>
+  <data name="UnlockTheRightClickedAnnotationSo" xml:space="preserve">
+    <value>Sblocca l'annotazione su cui hai fatto clic destro, in modo che si possa spostare, modificare ed eliminare. Si può annullare.</value>
+  </data>
+  <data name="UnnamedLayer" xml:space="preserve">
+    <value>Livello senza nome</value>
+  </data>
+  <data name="UnresolvedRedactionMarks_One" xml:space="preserve">
+    <value>Questo documento contiene {0} contrassegno di oscuramento non risolto (annotazioni /Redact). Excise non ne creerà una copia oscurata sicura, perché il contenuto contrassegnato NON è stato rimosso. Applica o rimuovi prima il contrassegno in modo esplicito, o salva invece una copia normale.</value>
+  </data>
+  <data name="UnresolvedRedactionMarks_Other" xml:space="preserve">
+    <value>Questo documento contiene {0} contrassegni di oscuramento non risolti (annotazioni /Redact). Excise non ne creerà una copia oscurata sicura, perché il contenuto contrassegnato NON è stato rimosso. Applica o rimuovi prima i contrassegni in modo esplicito, o salva invece una copia normale.</value>
+  </data>
+  <data name="UsePageUpAndPageDown" xml:space="preserve">
+    <value>Usa Pag su e Pag giù per cambiare pagina. Usa Control con Più, Meno o 0 per cambiare lo zoom.</value>
+  </data>
+  <data name="UseSelectionForFind" xml:space="preserve">
+    <value>Usa selezione per Trova</value>
+  </data>
+  <data name="VerificationFailed" xml:space="preserve">
+    <value>Verifica non riuscita: {0}</value>
+  </data>
+  <data name="WasRefused" xml:space="preserve">
+    <value>{0} è stato rifiutato. {1}</value>
+  </data>
+  <data name="WriteASmallerCopyOfThe" xml:space="preserve">
+    <value>Scrivi una copia più piccola del documento: ricomprimi, elimina i duplicati e, se vuoi, riduci le immagini. L'originale non viene mai sovrascritto.</value>
+  </data>
+  <data name="XFAForm" xml:space="preserve">
+    <value>Modulo XFA</value>
+  </data>
+  <data name="XMPMetadataCouldNotBeInspected" xml:space="preserve">
+    <value>Impossibile esaminare i metadati XMP prima della pulizia.</value>
+  </data>
+  <data name="YouHaveNotBookmarkedAPage" xml:space="preserve">
+    <value>Non hai aggiunto ai segnalibri nessuna pagina di questo documento.</value>
+  </data>
+  <data name="ZoomIn" xml:space="preserve">
+    <value>Ingrandisci</value>
+  </data>
+  <data name="ZoomOut" xml:space="preserve">
+    <value>Riduci</value>
+  </data>
+</root>

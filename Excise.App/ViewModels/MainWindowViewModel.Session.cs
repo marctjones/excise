@@ -101,6 +101,13 @@ internal partial class MainWindowViewModel : ISessionActionsHost
     /// <inheritdoc cref="SessionActions.ApplyDocumentOpenModePreference"/>
     internal void ApplyDocumentOpenModePreference(string? mode) => Session.ApplyDocumentOpenModePreference(mode);
 
+    /// <inheritdoc cref="SessionActions.Language"/>
+    internal InterfaceLanguage Language
+    {
+        get => Session.Language;
+        set => Session.Language = value;
+    }
+
     /// <inheritdoc cref="SessionActions.Appearance"/>
     internal AppearanceMode Appearance
     {

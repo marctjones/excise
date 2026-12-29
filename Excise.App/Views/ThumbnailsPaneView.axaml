@@ -22,10 +22,10 @@
         </Grid.KeyBindings>
         <Border Grid.Row="0" Classes="pane-header">
             <Grid RowDefinitions="Auto">
-                <DockPanel Grid.Row="0">
+                <DockPanel Grid.Row="0" HorizontalSpacing="8">
                     <TextBlock Classes="pane-title" Text="{x:Static l:Strings.Thumbnails}"/>
                     <TextBlock Classes="caption" Text="{Binding PageSelectionSummary}"
-                               HorizontalAlignment="Right"/>
+                               HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>
             </Grid>
         </Border>

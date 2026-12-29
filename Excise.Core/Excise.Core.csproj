@@ -32,6 +32,7 @@
     <EmbeddedResource Update="Localization\Messages.resx" StronglyTypedLanguage="CSharp"
                       StronglyTypedNamespace="Excise.Core.Localization" StronglyTypedClassName="Messages"
                       StronglyTypedFileName="$(IntermediateOutputPath)Messages.g.cs" LogicalName="Excise.Core.Localization.Messages.resources" />
+    <EmbeddedResource Update="Localization\Messages.*.resx" LogicalName="Excise.Core.Localization.%(Filename).resources" />
     <Using Include="Excise.Core.Localization" />
   </ItemGroup>
 
