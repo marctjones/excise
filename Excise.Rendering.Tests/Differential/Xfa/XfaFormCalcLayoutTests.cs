@@ -134,13 +134,13 @@ public class XfaFormCalcLayoutTests : IDisposable
     }
 
     [Fact]
-    public void JavaScript_IsNeverRun()
+    public void JavaScript_RunsLikeFormCalc()
     {
         var (text, result) = LayOut(Field("X", Init("this.rawValue = \"from JS\";", "application/x-javascript")));
 
-        text.Should().NotContain("from JS");
-        result.ScriptsNotRun.Should().ContainKey("initialize");
-        result.ScriptsRun.Should().BeEmpty();
+        Lines(text).Should().Equal("from JS");
+        result.ScriptsRun.Should().ContainKey("initialize");
+        result.ScriptsNotRun.Should().BeEmpty();
     }
 
     [Fact]
