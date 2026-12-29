@@ -1034,17 +1034,6 @@ internal partial class RenderContext
         if (!_type3GlyphStack.Add(charProc))
             return;
 
-        var savedCanvasCount = _canvas.SaveCount;
-        var savedStates = _savedStates;
-        var savedStackFloor = EnterNestedStateStackFloor();
-        var savedInTextBlock = _inTextBlock;
-        var savedCurrentPath = _currentPath;
-        var savedPendingClipEvenOdd = _pendingClipEvenOdd;
-        var savedPendingTextClipPath = _pendingTextClipPath;
-        var savedColorLocked = _type3GlyphColorLocked;
-        var savedClipCollector = _type3ClipCollector;
-        var savedClipOnlyPass = _type3ClipOnlyPass;
-
         // Clipping text render modes (Tr 4-7, #514): collect the DEVICE-space
         // coverage the CharProc paints, then fold it into the text object's
         // pending clip after every piece of glyph state has been restored.
@@ -1053,59 +1042,43 @@ internal partial class RenderContext
         // lands the shape in exactly the space AddPendingTextClipPath uses
         // for simple-font glyphs.
         var ownClipCollector = collectClip ? new SKPath() : null;
-        if (ownClipCollector != null)
-        {
-            _type3ClipCollector = ownClipCollector;
-            _type3ClipOnlyPass = !paint;
-        }
-
-        _currentPath = null;
-        _pendingClipEvenOdd = null;
-        _pendingTextClipPath = null;
-        _inTextBlock = false;
-        // Each glyph starts colored; its own d1 operator (if present) re-locks.
-        _type3GlyphColorLocked = false;
-        _canvas.Save();
-        _resourcesStack.Push(fontResources);
-
         try
         {
-            var (riseX, riseY) = PenOriginWithRise();
-            var textMatrix = new SKMatrix(
-                DrawingTextMatrixA,
-                DrawingTextMatrixC,
-                riseX,
-                DrawingTextMatrixB,
-                DrawingTextMatrixD,
-                riseY,
-                0,
-                0,
-                1);
-            _canvas.Concat(in textMatrix);
-            _canvas.Scale(DrawingFontSize * horizontalScale, DrawingFontSize);
-            _canvas.Translate(cursorTextUnits, 0);
-            _canvas.Concat(in fontMatrix);
+            using (new NestedContentScope(this, fontResources, confinesMarkedContent: false))
+            {
+                if (ownClipCollector != null)
+                {
+                    _type3ClipCollector = ownClipCollector;
+                    _type3ClipOnlyPass = !paint;
+                }
 
-            AsGlyphMarks(() => ExecuteType3CharProc(
-                charProc.DecodedDataOrEmpty, cursorTextUnits * DrawingFontSize * horizontalScale));
+                _inTextBlock = false;
+                // Each glyph starts colored; its own d1 operator (if present) re-locks.
+                _type3GlyphColorLocked = false;
+
+                var (riseX, riseY) = PenOriginWithRise();
+                var textMatrix = new SKMatrix(
+                    DrawingTextMatrixA,
+                    DrawingTextMatrixC,
+                    riseX,
+                    DrawingTextMatrixB,
+                    DrawingTextMatrixD,
+                    riseY,
+                    0,
+                    0,
+                    1);
+                _canvas.Concat(in textMatrix);
+                _canvas.Scale(DrawingFontSize * horizontalScale, DrawingFontSize);
+                _canvas.Translate(cursorTextUnits, 0);
+                _canvas.Concat(in fontMatrix);
+
+                AsGlyphMarks(() => ExecuteType3CharProc(
+                    charProc.DecodedDataOrEmpty, cursorTextUnits * DrawingFontSize * horizontalScale));
+            }
         }
         finally
         {
-            _currentPath?.Dispose();
-            _pendingTextClipPath?.Dispose();
-            _savedStates = savedStates;
-            _savedStatesFloor = savedStackFloor;
-            _inTextBlock = savedInTextBlock;
-            _currentPath = savedCurrentPath;
-            _pendingClipEvenOdd = savedPendingClipEvenOdd;
-            _pendingTextClipPath = savedPendingTextClipPath;
-            _type3GlyphColorLocked = savedColorLocked;
-            _type3ClipCollector = savedClipCollector;
-            _type3ClipOnlyPass = savedClipOnlyPass;
-            _resourcesStack.Pop();
-            _canvas.RestoreToCount(savedCanvasCount);
             _type3GlyphStack.Remove(charProc);
-
             if (ownClipCollector != null)
             {
                 AppendType3ClipContribution(ownClipCollector);

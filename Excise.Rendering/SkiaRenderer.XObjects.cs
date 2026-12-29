@@ -748,21 +748,6 @@ internal partial class RenderContext
         if (formContent.Length == 0)
             return;
 
-        var savedCanvasCount = _canvas.SaveCount;
-        var savedStates = _savedStates;
-        var savedStackFloor = EnterNestedStateStackFloor();
-        var savedInTextBlock = _inTextBlock;
-        var savedCurrentPath = _currentPath;
-        var savedPendingClipEvenOdd = _pendingClipEvenOdd;
-        var savedPendingTextClipPath = _pendingTextClipPath;
-        var savedMarkedContentFloor = _markedContentFloor;
-        _markedContentFloor = _optionalContentVisibilityStack.Count;
-
-        _currentPath = null;
-        _pendingClipEvenOdd = null;
-        _pendingTextClipPath = null;
-        _canvas.Save();
-
         // Push the form's own /Resources so font / XObject lookups inside
         // its content stream resolve against the form's resource dict
         // first (with fallback to outer scopes via the resources stack).
@@ -772,73 +757,55 @@ internal partial class RenderContext
         var formResources = formStream.GetOptional("Resources") is { } resObj
             ? _page.Document.Resolve(resObj) as Excise.Core.Primitives.PdfDictionary
             : null;
-        _resourcesStack.Push(formResources);
+        using var scope = new NestedContentScope(this, formResources, confinesMarkedContent: true);
 
-        try
+        // Apply the form's transformation matrix if present
+        var matrixArray = ResolveArray(formStream, "Matrix");
+        if (matrixArray != null && matrixArray.Count >= 6)
         {
-            // Apply the form's transformation matrix if present
-            var matrixArray = ResolveArray(formStream, "Matrix");
-            if (matrixArray != null && matrixArray.Count >= 6)
-            {
-                var matrix = GetMatrix(matrixArray);
-                _canvas.Concat(in matrix);
-            }
-
-            // §8.10.2: /BBox clips the form. A /BBox that bounds no area (too
-            // few entries, zero width or height) clips everything away, as
-            // mutool, pdftocairo and Ghostscript do (#2419).
-            var bboxArray = ResolveArray(formStream, "BBox");
-            if (bboxArray != null)
-            {
-                if (bboxArray.Count < 4)
-                    return;
-                var x0 = (float)ArrayNumberOrDefault(bboxArray, 0);
-                var y0 = (float)ArrayNumberOrDefault(bboxArray, 1);
-                var x1 = (float)ArrayNumberOrDefault(bboxArray, 2);
-                var y1 = (float)ArrayNumberOrDefault(bboxArray, 3);
-                var bounds = new SKRect(
-                    Math.Min(x0, x1),
-                    Math.Min(y0, y1),
-                    Math.Max(x0, x1),
-                    Math.Max(y0, y1));
-                if (bounds.Width <= 0 || bounds.Height <= 0)
-                    return;
-                _canvas.ClipRect(bounds, SKClipOperation.Intersect, _options.AntiAlias);
-            }
-
-            // Parse and render the form's content stream through the same
-            // typed operator path as normal page content. Resource resolution
-            // stays on the renderer's stack, so local form resources still
-            // override inherited page resources during execution. Inside page
-            // content the walker brackets the form as §8.10.1 says and owns its
-            // text layout (#2386 step 5), as it does for the page.
-            double[]? formMatrix = matrixArray is { Count: >= 6 }
-                ? [.. Enumerable.Range(0, 6).Select(i => ArrayNumberOrDefault(matrixArray, i, i is 0 or 3 ? 1 : 0))]
-                : null;
-            var entry = _walkedFormEntry;
-            _walkedFormEntry = WalkedFormEntry.Form;
-            ExecuteWalkedNested(formContent, walker => entry switch
-            {
-                WalkedFormEntry.TransparencyGroup => walker.EnterTransparencyGroup(formResources, formMatrix),
-                WalkedFormEntry.SoftMaskGroup => walker.EnterSoftMaskGroup(formResources, formMatrix),
-                _ => walker.EnterNested(formResources, formMatrix, fromIdentityCtm: false),
-            });
+            var matrix = GetMatrix(matrixArray);
+            _canvas.Concat(in matrix);
         }
-        finally
+
+        // §8.10.2: /BBox clips the form. A /BBox that bounds no area (too
+        // few entries, zero width or height) clips everything away, as
+        // mutool, pdftocairo and Ghostscript do (#2419).
+        var bboxArray = ResolveArray(formStream, "BBox");
+        if (bboxArray != null)
         {
-            UnwindMarkedContentTo(_markedContentFloor);
-            _markedContentFloor = savedMarkedContentFloor;
-            _currentPath?.Dispose();
-            _pendingTextClipPath?.Dispose();
-            _savedStates = savedStates;
-            _savedStatesFloor = savedStackFloor;
-            _inTextBlock = savedInTextBlock;
-            _currentPath = savedCurrentPath;
-            _pendingClipEvenOdd = savedPendingClipEvenOdd;
-            _pendingTextClipPath = savedPendingTextClipPath;
-            _resourcesStack.Pop();
-            _canvas.RestoreToCount(savedCanvasCount);
+            if (bboxArray.Count < 4)
+                return;
+            var x0 = (float)ArrayNumberOrDefault(bboxArray, 0);
+            var y0 = (float)ArrayNumberOrDefault(bboxArray, 1);
+            var x1 = (float)ArrayNumberOrDefault(bboxArray, 2);
+            var y1 = (float)ArrayNumberOrDefault(bboxArray, 3);
+            var bounds = new SKRect(
+                Math.Min(x0, x1),
+                Math.Min(y0, y1),
+                Math.Max(x0, x1),
+                Math.Max(y0, y1));
+            if (bounds.Width <= 0 || bounds.Height <= 0)
+                return;
+            _canvas.ClipRect(bounds, SKClipOperation.Intersect, _options.AntiAlias);
         }
+
+        // Parse and render the form's content stream through the same
+        // typed operator path as normal page content. Resource resolution
+        // stays on the renderer's stack, so local form resources still
+        // override inherited page resources during execution. Inside page
+        // content the walker brackets the form as §8.10.1 says and owns its
+        // text layout (#2386 step 5), as it does for the page.
+        double[]? formMatrix = matrixArray is { Count: >= 6 }
+            ? [.. Enumerable.Range(0, 6).Select(i => ArrayNumberOrDefault(matrixArray, i, i is 0 or 3 ? 1 : 0))]
+            : null;
+        var entry = _walkedFormEntry;
+        _walkedFormEntry = WalkedFormEntry.Form;
+        ExecuteWalkedNested(formContent, walker => entry switch
+        {
+            WalkedFormEntry.TransparencyGroup => walker.EnterTransparencyGroup(formResources, formMatrix),
+            WalkedFormEntry.SoftMaskGroup => walker.EnterSoftMaskGroup(formResources, formMatrix),
+            _ => walker.EnterNested(formResources, formMatrix, fromIdentityCtm: false),
+        });
     }
 
     #endregion

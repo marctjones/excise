@@ -1124,14 +1124,6 @@ internal partial class RenderContext : IDisposable
         }
     }
 
-    /// <summary>Set the #1901 floor for a nested stream; returns the invoker's floor to restore.</summary>
-    private int EnterNestedStateStackFloor()
-    {
-        var invokerFloor = _savedStatesFloor;
-        _savedStatesFloor = _savedStates;
-        return invokerFloor;
-    }
-
     private void ApplyTransform(ContentOperator op)
     {
         var operands = op.ExecutedOperands;

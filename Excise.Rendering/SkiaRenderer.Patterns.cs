@@ -135,10 +135,11 @@ internal partial class RenderContext
     private bool _paintsStrokePattern;
 
     /// <summary>
-    /// One tiling pattern being painted: its cell content, its /BBox, and the walker's state
+    /// One tiling pattern being painted: its cell content, its /BBox and /Resources, and the walker's state
     /// every cell starts from (<see cref="ContentStreamWalker.PrepareTilingPatternCells"/>).
     /// </summary>
-    private sealed record TilingCell(byte[] Content, SKRect BBox, ContentStreamWalker.TilingCells Walked);
+    private sealed record TilingCell(
+        byte[] Content, SKRect BBox, PdfDictionary? Resources, ContentStreamWalker.TilingCells Walked);
 
     private bool RenderTilingPattern(SKPath clipPath, Excise.Core.Primitives.PdfDictionary pattern)
     {
@@ -180,9 +181,9 @@ internal partial class RenderContext
             return false;
 
         var paintsStroke = _paintsStrokePattern;
-        var cell = new TilingCell(content, bbox, RequireWalker().PrepareTilingPatternCells(pattern, paintsStroke));
+        var cell = new TilingCell(
+            content, bbox, patternResources, RequireWalker().PrepareTilingPatternCells(pattern, paintsStroke));
         _canvas.Save();
-        _resourcesStack.Push(patternResources);
         try
         {
             _tilingPatternDepth++;
@@ -232,7 +233,6 @@ internal partial class RenderContext
             _tilingPatternDepth--;
             _resourceScope.ActiveContent.Remove(stream);
             _paintsStrokePattern = paintsStroke;
-            _resourcesStack.Pop();
             _canvas.Restore();
         }
     }
@@ -420,41 +420,15 @@ internal partial class RenderContext
     /// <summary>
     /// Paint one cell at (<paramref name="tx"/>, <paramref name="ty"/>) in pattern space. The
     /// cell runs as walked content (#2386 step 5): the walker enters it from the selecting
-    /// stream's start with <see cref="ContentStreamWalker.EnterTilingPatternCell"/>, as the
-    /// renderer's own state does in <see cref="EnterTilingCellState"/>.
+    /// stream's start with <see cref="ContentStreamWalker.EnterTilingPatternCell"/>.
     /// </summary>
     private void RenderTilingPatternContentInstance(TilingCell cell, float tx, float ty)
     {
-        var savedCanvasCount = _canvas.SaveCount;
-        var savedStates = _savedStates;
-        var savedStackFloor = EnterNestedStateStackFloor();
-        var savedPath = _currentPath;
-        var savedPendingClip = _pendingClipEvenOdd;
-        var savedPendingTextClipPath = _pendingTextClipPath;
-        var savedInTextBlock = _inTextBlock;
-        _currentPath = null;
-        _pendingClipEvenOdd = null;
-        _pendingTextClipPath = null;
-        _canvas.Save();
-        try
-        {
-            _canvas.Translate(tx, ty);
-            // Keep BBox clipping hard for the same reason as the repeat-cell clip above.
-            _canvas.ClipRect(cell.BBox, SKClipOperation.Intersect, antialias: false);
-            ExecuteWalkedNested(cell.Content, walker => walker.EnterTilingPatternCell(cell.Walked, tx, ty));
-        }
-        finally
-        {
-            _currentPath?.Dispose();
-            _pendingTextClipPath?.Dispose();
-            _savedStates = savedStates;
-            _savedStatesFloor = savedStackFloor;
-            _currentPath = savedPath;
-            _pendingClipEvenOdd = savedPendingClip;
-            _pendingTextClipPath = savedPendingTextClipPath;
-            _inTextBlock = savedInTextBlock;
-            _canvas.RestoreToCount(savedCanvasCount);
-        }
+        using var scope = new NestedContentScope(this, cell.Resources, confinesMarkedContent: false);
+        _canvas.Translate(tx, ty);
+        // Keep BBox clipping hard for the same reason as the repeat-cell clip above.
+        _canvas.ClipRect(cell.BBox, SKClipOperation.Intersect, antialias: false);
+        ExecuteWalkedNested(cell.Content, walker => walker.EnterTilingPatternCell(cell.Walked, tx, ty));
     }
 
     private static bool NeedsComposedTilingCell(SKRect bbox, float xStep, float yStep)
