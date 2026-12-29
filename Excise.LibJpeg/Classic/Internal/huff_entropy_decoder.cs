@@ -10,6 +10,8 @@
  */
 
 using System;
+using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 
 namespace BitMiracle.LibJpeg.Classic.Internal
 {
@@ -22,125 +24,40 @@ namespace BitMiracle.LibJpeg.Classic.Internal
     class huff_entropy_decoder : jpeg_entropy_decoder
     {
         /* Fetching the next N bits from the input stream is a time-critical operation
-        * for the Huffman decoders. Note that N (the number of bits
-        * demanded at one time) never exceeds 15 for JPEG use.
+        * for the Huffman decoders.  Note that N (the number of bits
+        * demanded at one time) never exceeds 15 for JPEG use, and a Huffman code
+        * never exceeds 16 bits, so MIN_GET_BITS bits hold any code and the extra
+        * bits that follow it.
         *
-        * We read source bytes into get_buffer and dole out bits as needed.
-        * If get_buffer already contains enough bits, they are fetched in-line.
-        * When there aren't enough
-        * bits, jpeg_fill_bit_buffer is called; it will attempt to fill get_buffer
-        * as full as possible (not just to the number of bits needed; this
-        * prefetching reduces the overhead cost of calling jpeg_fill_bit_buffer).
-        * Note that jpeg_fill_bit_buffer may return false to indicate suspension.
-        * On true return, jpeg_fill_bit_buffer guarantees that get_buffer contains
-        * at least the requested number of bits --- dummy zeroes are inserted if
-        * necessary.
-        */
-        private const int BIT_BUF_SIZE = 32;    /* size of buffer in bits */
-
-        /*
-        * Out-of-line code for bit fetching.
+        * Excise: the bit buffer is 64 bits wide and left-aligned: the next bit is
+        * its highest one, and the places below the last real bit are zero.  When the
+        * data runs out, bits_left goes below zero and the bits taken are zeroes,
+        * which is what libjpeg stuffs the data with.  refill reports it.
         *
-        * On most machines MIN_GET_BITS should be 25 to allow the full 32-bit width
-        * of get_buffer to be used.  (On machines with wider words, an even larger
-        * buffer could be used.)  However, on some machines 32-bit shifts are
-        * quite slow and take time proportional to the number of places shifted.
-        * (This is true with most PC compilers, for instance.)  In this case it may
-        * be a win to set MIN_GET_BITS to the minimum value of 15.  This reduces the
-        * average shift distance at the cost of more calls to jpeg_fill_bit_buffer.
+        * The decoding loops keep the buffer in local variables, because the JIT
+        * keeps only those in registers.  A refill that is not four plain bytes goes
+        * through refill, which takes and returns the whole state.
         */
-        private const int MIN_GET_BITS = BIT_BUF_SIZE - 7;
+        private const int MIN_GET_BITS = 32;
 
-        // Figure F.12: extend sign bit.
-
-        /* bmask[n] is mask for n rightmost bits */
-        private static readonly int[] bmask =
+        /// <summary>
+        /// The bit buffer, and the source bytes it is filled from.
+        /// </summary>
+        private struct bit_reader
         {
-            0, 0x0001, 0x0003, 0x0007, 0x000F, 0x001F, 0x003F, 0x007F, 0x00FF,
-            0x01FF, 0x03FF, 0x07FF, 0x0FFF, 0x1FFF, 0x3FFF, 0x7FFF
-        };
-
-        private static readonly int[][] jpeg_zigzag_order =
-        {
-            new int[] {  0,  1,  5,  6, 14, 15, 27, 28 },
-            new int[] {  2,  4,  7, 13, 16, 26, 29, 42 },
-            new int[] {  3,  8, 12, 17, 25, 30, 41, 43 },
-            new int[] {  9, 11, 18, 24, 31, 40, 44, 53 },
-            new int[] { 10, 19, 23, 32, 39, 45, 52, 54 },
-            new int[] { 20, 22, 33, 38, 46, 51, 55, 60 },
-            new int[] { 21, 34, 37, 47, 50, 56, 59, 61 },
-            new int[] { 35, 36, 48, 49, 57, 58, 62, 63 }
-        };
-
-        private static readonly int[][] jpeg_zigzag_order7 =
-        {
-            new int[] {  0,  1,  5,  6, 14, 15, 27 },
-            new int[] {  2,  4,  7, 13, 16, 26, 28 },
-            new int[] {  3,  8, 12, 17, 25, 29, 38 },
-            new int[] {  9, 11, 18, 24, 30, 37, 39 },
-            new int[] { 10, 19, 23, 31, 36, 40, 45 },
-            new int[] { 20, 22, 32, 35, 41, 44, 46 },
-            new int[] { 21, 33, 34, 42, 43, 47, 48 }
-        };
-
-        private static readonly int[][] jpeg_zigzag_order6 =
-        {
-            new int[] {  0,  1,  5,  6, 14, 15 },
-            new int[] {  2,  4,  7, 13, 16, 25 },
-            new int[] {  3,  8, 12, 17, 24, 26 },
-            new int[] {  9, 11, 18, 23, 27, 32 },
-            new int[] { 10, 19, 22, 28, 31, 33 },
-            new int[] { 20, 21, 29, 30, 34, 35 }
-        };
-
-        private static readonly int[][] jpeg_zigzag_order5 =
-        {
-            new int[] {  0,  1,  5,  6, 14 },
-            new int[] {  2,  4,  7, 13, 15 },
-            new int[] {  3,  8, 12, 16, 21 },
-            new int[] {  9, 11, 17, 20, 22 },
-            new int[] { 10, 18, 19, 23, 24 }
-        };
-
-        private static readonly int[][] jpeg_zigzag_order4 =
-        {
-            new int[] { 0,  1,  5,  6 },
-            new int[] { 2,  4,  7, 12 },
-            new int[] { 3,  8, 11, 13 },
-            new int[] { 9, 10, 14, 15 }
-        };
-
-        private static readonly int[][] jpeg_zigzag_order3 =
-        {
-            new int[] { 0, 1, 5 },
-            new int[] { 2, 4, 6 },
-            new int[] { 3, 7, 8 }
-        };
-
-        private static readonly int[][] jpeg_zigzag_order2 =
-        {
-            new int[] { 0, 1 },
-            new int[] { 2, 3 }
-        };
-
-        private class savable_state
-        {
-            public uint EOBRUN;			/* remaining EOBs in EOBRUN */
-            public int[] last_dc_val = new int[JpegConstants.MAX_COMPS_IN_SCAN]; /* last DC coef for each component */
-
-            public void Assign(savable_state ss)
-            {
-                EOBRUN = ss.EOBRUN;
-                for (int i = 0; i < last_dc_val.Length; i++)
-                    last_dc_val[i] = ss.last_dc_val[i];
-            }
+            public ulong buffer;
+            public int bits_left;
+            public byte[] source;
+            public int position;
+            public int end;     /* end of the bytes in source, or 0 after a marker */
         }
 
-        /* These fields are loaded into local variables at start of each MCU.
-        * In case of suspension, we exit WITHOUT updating them.
-        */
-        private bitread_perm_state m_bitstate;    /* Bit buffer at start of MCU */
-        private readonly savable_state m_saved = new savable_state();        /* Other state at start of MCU */
+        /* These fields are loaded into local variables at start of each MCU. */
+        private ulong m_bit_buffer;
+        private int m_bits_left;
+
+        private uint m_EOBRUN;			/* remaining EOBs in EOBRUN */
+        private readonly int[] m_last_dc_val = new int[JpegConstants.MAX_COMPS_IN_SCAN]; /* last DC coef for each component */
 
         /* These fields are NOT loaded into local working state. */
         bool m_insufficient_data;	/* set TRUE after emitting warning */
@@ -165,14 +82,12 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         private readonly d_derived_tbl[] m_dc_cur_tbls = new d_derived_tbl[JpegConstants.D_MAX_BLOCKS_IN_MCU];
         private readonly d_derived_tbl[] m_ac_cur_tbls = new d_derived_tbl[JpegConstants.D_MAX_BLOCKS_IN_MCU];
 
-        /* Whether we care about the DC and AC coefficient values for each block */
+        /* How many coefficients of each block we care about: 0, 1 (only the DC) or all 64.
+        * libjpeg 9 reads fewer for a reduced size, but the reduced transforms of
+        * jpeg_inverse_dct (those of libjpeg 6b and libjpeg-turbo) use all of them. */
         private readonly int[] coef_limit = new int[JpegConstants.D_MAX_BLOCKS_IN_MCU];
 
         private readonly jpeg_decompress_struct m_cinfo;
-
-        // Working bit buffer state
-        private int get_buffer;
-        private int bits_left;
 
         public huff_entropy_decoder(jpeg_decompress_struct cinfo)
         {
@@ -329,11 +244,11 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     }
 
                     /* Initialize DC predictions to 0 */
-                    m_saved.last_dc_val[ci] = 0;
+                    m_last_dc_val[ci] = 0;
                 }
 
                 /* Initialize private state variables */
-                m_saved.EOBRUN = 0;
+                m_EOBRUN = 0;
             }
             else
             {
@@ -348,17 +263,8 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     m_cinfo.WARNMS(J_MESSAGE_CODE.JWRN_NOT_SEQUENTIAL);
                 }
 
-                /* Select MCU decoding routine */
-                /* We retain the hard-coded case for full-size blocks.
-                 * This is not necessary, but it appears that this version is slightly
-                 * more performant in the given implementation.
-                 * With an improved implementation we would prefer a single optimized
-                 * function.
-                 */
-                if (m_cinfo.lim_Se != JpegConstants.DCTSIZE2 - 1)
-                    decode_mcu = decode_mcu_sub;
-                else
-                    decode_mcu = decode_mcu_full;
+                /* DCT block sizes other than 8 are refused by jpeg_input_controller. */
+                decode_mcu = decode_mcu_full;
 
                 for (int ci = 0; ci < m_cinfo.m_comps_in_scan; ci++)
                 {
@@ -382,7 +288,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     }
 
                     /* Initialize DC predictions to 0 */
-                    m_saved.last_dc_val[ci] = 0;
+                    m_last_dc_val[ci] = 0;
                 }
 
                 /* Precalculate decoding info for each block in an MCU of this scan */
@@ -396,97 +302,18 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     m_ac_cur_tbls[blkn] = m_ac_derived_tbls[componentInfo.Ac_tbl_no];
 
                     /* Decide whether we really care about the coefficient values */
-                    if (componentInfo.component_needed)
-                    {
-                        ci = componentInfo.DCT_v_scaled_size;
-                        int i = componentInfo.DCT_h_scaled_size;
-                        switch (m_cinfo.lim_Se)
-                        {
-                            case (1 * 1 - 1):
-                                coef_limit[blkn] = 1;
-                                break;
-
-                            case (2 * 2 - 1):
-                                if (ci <= 0 || ci > 2)
-                                    ci = 2;
-
-                                if (i <= 0 || i > 2)
-                                    i = 2;
-
-                                coef_limit[blkn] = 1 + jpeg_zigzag_order2[ci - 1][i - 1];
-                                break;
-
-                            case (3 * 3 - 1):
-                                if (ci <= 0 || ci > 3)
-                                    ci = 3;
-
-                                if (i <= 0 || i > 3)
-                                    i = 3;
-
-                                coef_limit[blkn] = 1 + jpeg_zigzag_order3[ci - 1][i - 1];
-                                break;
-
-                            case (4 * 4 - 1):
-                                if (ci <= 0 || ci > 4)
-                                    ci = 4;
-
-                                if (i <= 0 || i > 4)
-                                    i = 4;
-
-                                coef_limit[blkn] = 1 + jpeg_zigzag_order4[ci - 1][i - 1];
-                                break;
-
-                            case (5 * 5 - 1):
-                                if (ci <= 0 || ci > 5)
-                                    ci = 5;
-
-                                if (i <= 0 || i > 5)
-                                    i = 5;
-
-                                coef_limit[blkn] = 1 + jpeg_zigzag_order5[ci - 1][i - 1];
-                                break;
-
-                            case (6 * 6 - 1):
-                                if (ci <= 0 || ci > 6)
-                                    ci = 6;
-
-                                if (i <= 0 || i > 6)
-                                    i = 6;
-
-                                coef_limit[blkn] = 1 + jpeg_zigzag_order6[ci - 1][i - 1];
-                                break;
-
-                            case (7 * 7 - 1):
-                                if (ci <= 0 || ci > 7)
-                                    ci = 7;
-
-                                if (i <= 0 || i > 7)
-                                    i = 7;
-
-                                coef_limit[blkn] = 1 + jpeg_zigzag_order7[ci - 1][i - 1];
-                                break;
-
-                            default:
-                                if (ci <= 0 || ci > 8)
-                                    ci = 8;
-
-                                if (i <= 0 || i > 8)
-                                    i = 8;
-
-                                coef_limit[blkn] = 1 + jpeg_zigzag_order[ci - 1][i - 1];
-                                break;
-                        }
-                    }
-                    else
-                    {
+                    if (!componentInfo.component_needed)
                         coef_limit[blkn] = 0;
-                    }
+                    else if (componentInfo.DCT_h_scaled_size == 1 && componentInfo.DCT_v_scaled_size == 1)
+                        coef_limit[blkn] = 1;
+                    else
+                        coef_limit[blkn] = JpegConstants.DCTSIZE2;
                 }
 
             }
                 /* Initialize bitread state variables */
-                m_bitstate.bits_left = 0;
-                m_bitstate.get_buffer = 0;
+                m_bits_left = 0;
+                m_bit_buffer = 0;
                 m_insufficient_data = false;
 
                 /* Initialize restart counter */
@@ -494,9 +321,9 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         }
 
         /// <summary>
-        /// Decode one MCU's worth of Huffman-compressed coefficients, full-size blocks.
+        /// Decode one MCU's worth of Huffman-compressed coefficients.
         /// </summary>
-        private bool decode_mcu_full(JBLOCK[] MCU_data)
+        private bool decode_mcu_full(coef_block[] MCU_data)
         {
             /* Process restart marker if needed; may have to suspend */
             if (m_cinfo.m_restart_interval != 0 && m_restarts_to_go == 0 && !process_restart())
@@ -508,9 +335,13 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             if (!m_insufficient_data)
             {
                 /* Load up working state */
-                BITREAD_LOAD_STATE();
-                savable_state state = new savable_state();
-                state.Assign(m_saved);
+                bit_reader state = load_state();
+                ulong buffer = state.buffer;
+                int bits_left = state.bits_left;
+                byte[] source = state.source;
+                int position = state.position;
+                int end = state.end;
+                int[] natural_order = JpegUtils.jpeg_natural_order;
 
                 /* Outer loop handles each block in the MCU */
 
@@ -519,240 +350,125 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     /* Decode a single block's worth of coefficients */
 
                     /* Section F.2.2.1: decode the DC coefficient difference */
-                    d_derived_tbl htbl = m_dc_cur_tbls[blkn];
-                    int s = HUFF_DECODE(htbl);
-
-                    htbl = m_ac_cur_tbls[blkn];
-                    int k = 1;
-                    int thisBlockCoeffLimit = coef_limit[blkn];
-                    bool endThisBlock = false;
-
-                    if (thisBlockCoeffLimit != 0)
+                    if (bits_left < MIN_GET_BITS)
                     {
-                        /* Convert DC difference to actual value, update last_dc_val */
-                        if (s != 0)
+                        if (four_plain_bytes(source, position, end, out uint next))
                         {
-                            CHECK_BIT_BUFFER(s);
-
-                            bits_left -= s;
-                            int r = get_buffer >> bits_left & bmask[s];
-                            s = (r <= bmask[s - 1]) ? r - bmask[s] : r;
+                            buffer |= (ulong)next << (32 - bits_left);
+                            bits_left += 32;
+                            position += 4;
                         }
-
-                        int ci = m_cinfo.m_MCU_membership[blkn];
-                        s += state.last_dc_val[ci];
-                        state.last_dc_val[ci] = s;
-
-                        /* Output the DC coefficient */
-                        var mcuDataBlock = MCU_data[blkn].data;
-                        mcuDataBlock[0] = (short)s;
-
-                        /* Section F.2.2.2: decode the AC coefficients */
-                        /* Since zeroes are skipped, output area must be cleared beforehand */
-                        for (; k < thisBlockCoeffLimit; k++)
+                        else
                         {
-                            s = HUFF_DECODE(htbl);
+                            state = refill(buffer, bits_left, position);
+                            buffer = state.buffer;
+                            bits_left = state.bits_left;
+                            source = state.source;
+                            position = state.position;
+                            end = state.end;
+                        }
+                    }
 
-                            int r = s >> 4;
-                            s &= 15;
+                    d_derived_tbl htbl = m_dc_cur_tbls[blkn];
+                    int entry = htbl.look[(int)(buffer >> (64 - d_derived_tbl.LOOKAHEAD))];
+                    if (entry == 0)
+                        entry = long_code(buffer, htbl);
 
-                            if (s != 0)
+                    buffer <<= entry & 0xFF;
+                    bits_left -= entry & 0xFF;
+
+                    int s = entry >> 8;
+                    if (s != 0)
+                    {
+                        /* Convert DC difference to actual value */
+                        int difference = extend(buffer, s);
+                        buffer <<= s;
+                        bits_left -= s;
+                        s = difference;
+                    }
+
+                    int limit = coef_limit[blkn];
+                    Span<short> block = MCU_data[blkn].data.AsSpan(MCU_data[blkn].offset, JpegConstants.DCTSIZE2);
+                    if (limit != 0)
+                    {
+                        /* Update last_dc_val and output the DC coefficient */
+                        int ci = m_cinfo.m_MCU_membership[blkn];
+                        s += m_last_dc_val[ci];
+                        m_last_dc_val[ci] = s;
+                        block[0] = (short)s;
+                    }
+
+                    /* Section F.2.2.2: decode the AC coefficients */
+                    /* Since zeroes are skipped, output area must be cleared beforehand */
+                    htbl = m_ac_cur_tbls[blkn];
+                    int[] look = htbl.look_coef;
+                    for (int k = 1; k < JpegConstants.DCTSIZE2; k++)
+                    {
+                        if (bits_left < MIN_GET_BITS)
+                        {
+                            if (four_plain_bytes(source, position, end, out uint next))
                             {
-                                k += r;
-                                CHECK_BIT_BUFFER(s);
-                                bits_left -= s;
-                                r = get_buffer >> bits_left & bmask[s];
-                                s = (r <= bmask[s - 1]) ? r - bmask[s] : r;
-
-                                /* Output coefficient in natural (dezigzagged) order.
-                                 * Note: the extra entries in jpeg_natural_order[] will save us
-                                 * if k >= DCTSIZE2, which could happen if the data is corrupted.
-                                 */
-                                mcuDataBlock[JpegUtils.jpeg_natural_order[k]] = (short)s;
+                                buffer |= (ulong)next << (32 - bits_left);
+                                bits_left += 32;
+                                position += 4;
                             }
                             else
                             {
+                                state = refill(buffer, bits_left, position);
+                                buffer = state.buffer;
+                                bits_left = state.bits_left;
+                                source = state.source;
+                                position = state.position;
+                                end = state.end;
+                            }
+                        }
+
+                        entry = look[(int)(buffer >> (64 - d_derived_tbl.LOOKAHEAD))];
+                        int value = entry >> 16;
+                        if (value != 0)
+                        {
+                            /* The table had the extra bits too */
+                            buffer <<= entry & 0xFF;
+                            bits_left -= entry & 0xFF;
+                            k += (entry >> 8) & 0xFF;
+                        }
+                        else
+                        {
+                            if (entry == 0)
+                                entry = long_code(buffer, htbl);
+
+                            buffer <<= entry & 0xFF;
+                            bits_left -= entry & 0xFF;
+
+                            int r = entry >> 12;
+                            s = (entry >> 8) & 15;
+                            if (s == 0)
+                            {
                                 if (r != 15)
-                                {
-                                    endThisBlock = true;
                                     break;
-                                }
 
                                 k += 15;
+                                continue;
                             }
-                        }
-                    }
-                    else
-                    {
-                        if (s != 0)
-                        {
-                            CHECK_BIT_BUFFER(s);
-                            bits_left -= s;
-                        }
-                    }
 
-                    if (endThisBlock)
-                        continue;
-
-                    /* Section F.2.2.2: decode the AC coefficients */
-                    /* In this path we just discard the values */
-                    for (; k < JpegConstants.DCTSIZE2; k++)
-                    {
-                        s = HUFF_DECODE(htbl);
-
-                        int r = s >> 4;
-                        s &= 15;
-
-                        if (s != 0)
-                        {
                             k += r;
-                            CHECK_BIT_BUFFER(s);
+                            value = extend(buffer, s);
+                            buffer <<= s;
                             bits_left -= s;
                         }
-                        else
-                        {
-                            if (r != 15)
-                                break;
 
-                            k += 15;
-                        }
+                        /* Output coefficient in natural (dezigzagged) order.
+                         * Note: the extra entries in jpeg_natural_order[] will save us
+                         * if k >= DCTSIZE2, which could happen if the data is corrupted.
+                         * Where only the DC coefficient is wanted, we just discard the values.
+                         */
+                        if (limit > 1)
+                            block[natural_order[k]] = (short)value;
                     }
                 }
 
                 /* Completed MCU, so update state */
-                BITREAD_SAVE_STATE();
-                m_saved.Assign(state);
-            }
-
-            /* Account for restart interval (no-op if not using restarts) */
-            m_restarts_to_go--;
-
-            return true;
-        }
-
-        /// <summary>
-        /// Decode one MCU's worth of Huffman-compressed coefficients, partial blocks.
-        /// </summary>
-        private bool decode_mcu_sub(JBLOCK[] MCU_data)
-        {
-            /* Process restart marker if needed; may have to suspend */
-            if (m_cinfo.m_restart_interval != 0 && m_restarts_to_go == 0 && !process_restart())
-                return false;
-
-            /* If we've run out of data, just leave the MCU set to zeroes.
-             * This way, we return uniform gray for the remainder of the segment.
-             */
-            if (!m_insufficient_data)
-            {
-                int[] natural_order = m_cinfo.natural_order;
-                int Se = m_cinfo.m_Se;
-
-                /* Load up working state */
-                BITREAD_LOAD_STATE();
-                savable_state state = new savable_state();
-                state.Assign(m_saved);
-
-                /* Outer loop handles each block in the MCU */
-
-                for (int blkn = 0; blkn < m_cinfo.m_blocks_in_MCU; blkn++)
-                {
-                    /* Decode a single block's worth of coefficients */
-
-                    /* Section F.2.2.1: decode the DC coefficient difference */
-                    d_derived_tbl htbl = m_dc_cur_tbls[blkn];
-                    int s = HUFF_DECODE(htbl);
-
-                    htbl = m_ac_cur_tbls[blkn];
-                    int k = 1;
-                    int thisBlockCoeffLimit = coef_limit[blkn];
-                    if (thisBlockCoeffLimit != 0)
-                    {
-                        /* Convert DC difference to actual value, update last_dc_val */
-                        if (s != 0)
-                        {
-                            CHECK_BIT_BUFFER(s);
-                            bits_left -= s;
-                            int r = get_buffer >> bits_left & bmask[s];
-                            s = (r <= bmask[s - 1]) ? r - bmask[s] : r;
-                        }
-
-                        int ci = m_cinfo.m_MCU_membership[blkn];
-                        s += state.last_dc_val[ci];
-                        state.last_dc_val[ci] = s;
-
-                        /* Output the DC coefficient */
-                        var mcuDataBlock = MCU_data[blkn].data;
-                        mcuDataBlock[0] = (short)s;
-
-                        /* Section F.2.2.2: decode the AC coefficients */
-                        /* Since zeroes are skipped, output area must be cleared beforehand */
-                        for (; k < thisBlockCoeffLimit; k++)
-                        {
-                            s = HUFF_DECODE(htbl);
-
-                            int r = s >> 4;
-                            s &= 15;
-
-                            if (s != 0)
-                            {
-                                k += r;
-                                CHECK_BIT_BUFFER(s);
-                                bits_left -= s;
-                                r = get_buffer >> bits_left & bmask[s];
-                                s = (r <= bmask[s - 1]) ? r - bmask[s] : r;
-
-                                /* Output coefficient in natural (dezigzagged) order.
-                                 * Note: the extra entries in natural_order[] will save us
-                                 * if k >= Se, which could happen if the data is corrupted.
-                                 */
-                                mcuDataBlock[natural_order[k]] = (short)s;
-                            }
-                            else
-                            {
-                                if (r != 15)
-                                    continue;
-
-                                k += 15;
-                            }
-                        }
-                    }
-                    else
-                    {
-                        if (s != 0)
-                        {
-                            CHECK_BIT_BUFFER(s);
-                            bits_left -= s;
-                        }
-                    }
-
-                    /* Section F.2.2.2: decode the AC coefficients */
-                    /* In this path we just discard the values */
-                    for (; k <= Se; k++)
-                    {
-                        s = HUFF_DECODE(htbl);
-
-                        int r = s >> 4;
-                        s &= 15;
-
-                        if (s != 0)
-                        {
-                            k += r;
-                            CHECK_BIT_BUFFER(s);
-                            bits_left -= s;
-                        }
-                        else
-                        {
-                            if (r != 15)
-                                break;
-
-                            k += 15;
-                        }
-                    }
-                }
-
-                /* Completed MCU, so update state */
-                BITREAD_SAVE_STATE();
-                m_saved.Assign(state);
+                save_state(buffer, bits_left, position);
             }
 
             /* Account for restart interval (no-op if not using restarts) */
@@ -762,28 +478,14 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         }
 
         /*
-         * Huffman MCU decoding.
-         * Each of these routines decodes and returns one MCU's worth of
-         * Huffman-compressed coefficients. 
-         * The coefficients are reordered from zigzag order into natural array order,
-         * but are not dequantized.
-         *
-         * The i'th block of the MCU is stored into the block pointed to by
-         * MCU_data[i].  WE ASSUME THIS AREA IS INITIALLY ZEROED BY THE CALLER.
-         * (Wholesale zeroing is usually a little faster than retail...)
-         *
-         * We return false if data source requested suspension.  In that case no
-         * changes have been made to permanent state.  (Exception: some output
-         * coefficients may already have been assigned.  This is harmless for
-         * spectral selection, since we'll just re-assign them on the next call.
-         * Successive approximation AC refinement has to be more careful, however.)
+         * Huffman MCU decoding for the progressive modes.
          */
 
         /// <summary>
         /// MCU decoding for DC initial scan (either spectral selection,
         /// or first pass of successive approximation).
         /// </summary>
-        private bool decode_mcu_DC_first(JBLOCK[] MCU_data)
+        private bool decode_mcu_DC_first(coef_block[] MCU_data)
         {
             /* Process restart marker if needed; may have to suspend */
             if (m_cinfo.m_restart_interval != 0 && m_restarts_to_go == 0 && !process_restart())
@@ -795,9 +497,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             if (!m_insufficient_data)
             {
                 /* Load up working state */
-                BITREAD_LOAD_STATE();
-                savable_state state = new savable_state();
-                state.Assign(m_saved);
+                bit_reader state = load_state();
 
                 /* Outer loop handles each block in the MCU */
                 for (int blkn = 0; blkn < m_cinfo.m_blocks_in_MCU; blkn++)
@@ -807,28 +507,36 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                     /* Decode a single block's worth of coefficients */
 
                     /* Section F.2.2.1: decode the DC coefficient difference */
-                    int s = HUFF_DECODE(derived_tbls[m_cinfo.Comp_info[m_cinfo.m_cur_comp_info[ci]].Dc_tbl_no]);
+                    if (state.bits_left < MIN_GET_BITS)
+                        state = refill(state.buffer, state.bits_left, state.position);
 
+                    d_derived_tbl htbl = derived_tbls[m_cinfo.Comp_info[m_cinfo.m_cur_comp_info[ci]].Dc_tbl_no];
+                    int entry = htbl.look[(int)(state.buffer >> (64 - d_derived_tbl.LOOKAHEAD))];
+                    if (entry == 0)
+                        entry = long_code(state.buffer, htbl);
+
+                    state.buffer <<= entry & 0xFF;
+                    state.bits_left -= entry & 0xFF;
+
+                    int s = entry >> 8;
                     if (s != 0)
                     {
-                        CHECK_BIT_BUFFER(s);
-
-                        bits_left -= s;
-                        int r = get_buffer >> bits_left & bmask[s];
-                        s = (r <= bmask[s - 1]) ? r - bmask[s] : r;
+                        int difference = extend(state.buffer, s);
+                        state.buffer <<= s;
+                        state.bits_left -= s;
+                        s = difference;
                     }
 
                     /* Convert DC difference to actual value, update last_dc_val */
-                    s += state.last_dc_val[ci];
-                    state.last_dc_val[ci] = s;
+                    s += m_last_dc_val[ci];
+                    m_last_dc_val[ci] = s;
 
                     /* Scale and output the coefficient (assumes jpeg_natural_order[0]=0) */
-                    MCU_data[blkn][0] = (short)(s << m_cinfo.m_Al);
+                    MCU_data[blkn].data[MCU_data[blkn].offset] = (short)(s << m_cinfo.m_Al);
                 }
 
                 /* Completed MCU, so update state */
-                BITREAD_SAVE_STATE();
-                m_saved.Assign(state);
+                save_state(state.buffer, state.bits_left, state.position);
             }
 
             /* Account for restart interval (no-op if not using restarts) */
@@ -841,7 +549,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         /// MCU decoding for AC initial scan (either spectral selection,
         /// or first pass of successive approximation).
         /// </summary>
-        private bool decode_mcu_AC_first(JBLOCK[] MCU_data)
+        private bool decode_mcu_AC_first(coef_block[] MCU_data)
         {
             /* Process restart marker if needed; may have to suspend */
             if (m_cinfo.m_restart_interval != 0 && m_restarts_to_go == 0 && !process_restart())
@@ -852,73 +560,100 @@ namespace BitMiracle.LibJpeg.Classic.Internal
              */
             if (!m_insufficient_data)
             {
-                /* Load up working state.
-                 * We can avoid loading/saving bitread state if in an EOB run.
-                 */
-                uint EOBRUN = m_saved.EOBRUN; /* only part of saved state we need */
-                int[] natural_order = m_cinfo.natural_order;
-
                 /* There is always only one block per MCU */
 
-                if (EOBRUN != 0)
+                if (m_EOBRUN != 0)
                 {
                     /* if it's a band of zeroes... */
                     /* ...process it now (we do nothing) */
-                    EOBRUN--;
+                    m_EOBRUN--;
                 }
                 else
                 {
-                    BITREAD_LOAD_STATE();
+                    bit_reader state = load_state();
+                    ulong buffer = state.buffer;
+                    int bits_left = state.bits_left;
+                    byte[] source = state.source;
+                    int position = state.position;
+                    int end = state.end;
+                    int[] natural_order = JpegUtils.jpeg_natural_order;
+                    Span<short> block = MCU_data[0].data.AsSpan(MCU_data[0].offset, JpegConstants.DCTSIZE2);
+                    int[] look = ac_derived_tbl.look_coef;
+                    int Al = m_cinfo.m_Al;
+                    int Se = m_cinfo.m_Se;
 
-                    var mcuDataBlock = MCU_data[0].data;
-                    for (int k = m_cinfo.m_Ss; k <= m_cinfo.m_Se; k++)
+                    for (int k = m_cinfo.m_Ss; k <= Se; k++)
                     {
-                        int s = HUFF_DECODE(ac_derived_tbl);
-
-                        int r = s >> 4;
-                        s &= 15;
-                        if (s != 0)
+                        if (bits_left < MIN_GET_BITS)
                         {
-                            k += r;
+                            if (four_plain_bytes(source, position, end, out uint next))
+                            {
+                                buffer |= (ulong)next << (32 - bits_left);
+                                bits_left += 32;
+                                position += 4;
+                            }
+                            else
+                            {
+                                state = refill(buffer, bits_left, position);
+                                buffer = state.buffer;
+                                bits_left = state.bits_left;
+                                source = state.source;
+                                position = state.position;
+                                end = state.end;
+                            }
+                        }
 
-                            CHECK_BIT_BUFFER(s);
-
-                            bits_left -= s;
-                            r = get_buffer >> bits_left & bmask[s];
-                            s = (r <= bmask[s - 1]) ? r - bmask[s] : r;
-
-                            /* Scale and output coefficient in natural (dezigzagged) order */
-                            mcuDataBlock[natural_order[k]] = (short)(s << m_cinfo.m_Al);
+                        int entry = look[(int)(buffer >> (64 - d_derived_tbl.LOOKAHEAD))];
+                        int value = entry >> 16;
+                        if (value != 0)
+                        {
+                            /* The table had the extra bits too */
+                            buffer <<= entry & 0xFF;
+                            bits_left -= entry & 0xFF;
+                            k += (entry >> 8) & 0xFF;
                         }
                         else
                         {
-                            if (r != 15)
+                            if (entry == 0)
+                                entry = long_code(buffer, ac_derived_tbl);
+
+                            buffer <<= entry & 0xFF;
+                            bits_left -= entry & 0xFF;
+
+                            int r = entry >> 12;
+                            int s = (entry >> 8) & 15;
+                            if (s == 0)
                             {
-                                /* EOBr, run length is 2^r + appended bits */
-                                if (r != 0)
+                                if (r != 15)
                                 {
-                                    /* EOBr, r > 0 */
-                                    EOBRUN = (uint)(1 << r);
-
-                                    CHECK_BIT_BUFFER(r);
-
-                                    bits_left -= r;
-                                    r = get_buffer >> bits_left & bmask[r];
-                                    EOBRUN += (uint)r;
-                                    EOBRUN--;		/* this band is processed at this moment */
+                                    /* EOBr, run length is 2^r + appended bits */
+                                    if (r != 0)
+                                    {
+                                        /* EOBr, r > 0 */
+                                        m_EOBRUN = (1u << r) + (uint)(buffer >> (64 - r));
+                                        buffer <<= r;
+                                        bits_left -= r;
+                                        m_EOBRUN--;		/* this band is processed at this moment */
+                                    }
+                                    break;      /* force end-of-band */
                                 }
-                                break;      /* force end-of-band */
+
+                                k += 15;		/* ZRL: skip 15 zeroes in band */
+                                continue;
                             }
 
-                            k += 15;		/* ZRL: skip 15 zeroes in band */
+                            k += r;
+                            value = extend(buffer, s);
+                            buffer <<= s;
+                            bits_left -= s;
                         }
+
+                        /* Scale and output coefficient in natural (dezigzagged) order */
+                        block[natural_order[k]] = (short)(value << Al);
                     }
 
-                    BITREAD_SAVE_STATE();
+                    save_state(buffer, bits_left, position);
                 }
-
-                /* Completed MCU, so update state */
-                m_saved.EOBRUN = EOBRUN; /* only part of saved state we need */
             }
 
             /* Account for restart interval (no-op if not using restarts) */
@@ -932,7 +667,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         /// Note: we assume such scans can be multi-component,
         /// although the spec is not very clear on the point.
         /// </summary>
-        private bool decode_mcu_DC_refine(JBLOCK[] MCU_data)
+        private bool decode_mcu_DC_refine(coef_block[] MCU_data)
         {
             /* Process restart marker if needed; may have to suspend */
             if (m_cinfo.m_restart_interval != 0 && m_restarts_to_go == 0 && !process_restart())
@@ -943,7 +678,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
              */
 
             /* Load up working state */
-            BITREAD_LOAD_STATE();
+            bit_reader state = load_state();
 
             int p1 = 1 << m_cinfo.m_Al;
 
@@ -952,22 +687,24 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             for (int blkn = 0; blkn < m_cinfo.m_blocks_in_MCU; blkn++)
             {
                 /* Encoded data is simply the next bit of the two's-complement DC value */
-                CHECK_BIT_BUFFER(1);
+                if (state.bits_left < 1)
+                    state = refill(state.buffer, state.bits_left, state.position);
 
-                bits_left -= 1;
-                int r = get_buffer >> bits_left & bmask[1];
-                if (r != 0)
+                if ((long)state.buffer < 0)
                 {
                     /* 1 in the bit position being coded */
-                    var mcuDataBlock = MCU_data[blkn].data;
-                    mcuDataBlock[0] = (short)((ushort)mcuDataBlock[0] | p1);
+                    ref short dc = ref MCU_data[blkn].data[MCU_data[blkn].offset];
+                    dc = (short)((ushort)dc | p1);
                 }
+
+                state.buffer <<= 1;
+                state.bits_left--;
 
                 /* Note: since we use |=, repeating the assignment later is safe */
             }
 
             /* Completed MCU, so update state */
-            BITREAD_SAVE_STATE();
+            save_state(state.buffer, state.bits_left, state.position);
 
             /* Account for restart interval (no-op if not using restarts) */
             m_restarts_to_go--;
@@ -976,7 +713,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         }
 
         // There is always only one block per MCU
-        private bool decode_mcu_AC_refine(JBLOCK[] MCU_data)
+        private bool decode_mcu_AC_refine(coef_block[] MCU_data)
         {
             /* Process restart marker if needed; may have to suspend */
             if (m_cinfo.m_restart_interval != 0 && m_restarts_to_go == 0 && !process_restart())
@@ -988,24 +725,55 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             {
                 int p1 = 1 << m_cinfo.m_Al;    /* 1 in the bit position being coded */
                 int m1 = -1 << m_cinfo.m_Al; /* -1 in the bit position being coded */
-                int[] natural_order = m_cinfo.natural_order;
+                int[] natural_order = JpegUtils.jpeg_natural_order;
+                int Se = m_cinfo.m_Se;
 
                 /* Load up working state */
-                BITREAD_LOAD_STATE();
-                uint EOBRUN = m_saved.EOBRUN; /* only part of saved state we need */
+                bit_reader state = load_state();
+                ulong buffer = state.buffer;
+                int bits_left = state.bits_left;
+                byte[] source = state.source;
+                int position = state.position;
+                int end = state.end;
+                uint EOBRUN = m_EOBRUN; /* only part of saved state we need */
 
                 /* initialize coefficient loop counter to start of band */
                 int k = m_cinfo.m_Ss;
 
-                var mcuDataBlock = MCU_data[0].data;
+                Span<short> block = MCU_data[0].data.AsSpan(MCU_data[0].offset, JpegConstants.DCTSIZE2);
                 if (EOBRUN == 0)
                 {
+                    int[] look = ac_derived_tbl.look;
                     do
                     {
-                        int s = HUFF_DECODE(ac_derived_tbl);
+                        if (bits_left < MIN_GET_BITS)
+                        {
+                            if (four_plain_bytes(source, position, end, out uint next))
+                            {
+                                buffer |= (ulong)next << (32 - bits_left);
+                                bits_left += 32;
+                                position += 4;
+                            }
+                            else
+                            {
+                                state = refill(buffer, bits_left, position);
+                                buffer = state.buffer;
+                                bits_left = state.bits_left;
+                                source = state.source;
+                                position = state.position;
+                                end = state.end;
+                            }
+                        }
 
-                        int r = s >> 4;
-                        s &= 15;
+                        int entry = look[(int)(buffer >> (64 - d_derived_tbl.LOOKAHEAD))];
+                        if (entry == 0)
+                            entry = long_code(buffer, ac_derived_tbl);
+
+                        buffer <<= entry & 0xFF;
+                        bits_left -= entry & 0xFF;
+
+                        int r = entry >> 12;
+                        int s = (entry >> 8) & 15;
                         if (s != 0)
                         {
                             if (s != 1)
@@ -1014,33 +782,21 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                                 m_cinfo.WARNMS(J_MESSAGE_CODE.JWRN_HUFF_BAD_CODE);
                             }
 
-                            CHECK_BIT_BUFFER(1);
-
-                            bits_left -= 1;
-                            int bits = get_buffer >> bits_left & bmask[1];
-                            if (bits != 0)
-                            {
-                                /* newly nonzero coef is positive */
-                                s = p1;
-                            }
-                            else
-                            {
-                                /* newly nonzero coef is negative */
-                                s = m1;
-                            }
+                            /* newly nonzero coef is positive or negative */
+                            s = (long)buffer < 0 ? p1 : m1;
+                            buffer <<= 1;
+                            bits_left--;
                         }
                         else
                         {
                             if (r != 15)
                             {
-                                EOBRUN = (uint)(1 << r);    /* EOBr, run length is 2^r + appended bits */
+                                EOBRUN = 1u << r;    /* EOBr, run length is 2^r + appended bits */
                                 if (r != 0)
                                 {
-                                    CHECK_BIT_BUFFER(r);
-
+                                    EOBRUN += (uint)(buffer >> (64 - r));
+                                    buffer <<= r;
                                     bits_left -= r;
-                                    r = get_buffer >> bits_left & bmask[r];
-                                    EOBRUN += (uint)r;
                                 }
                                 break;      /* rest of block is handled by EOB logic */
                             }
@@ -1052,22 +808,34 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                          */
                         do
                         {
-                            int blockIndex = natural_order[k];
-                            short thiscoef = mcuDataBlock[blockIndex];
-                            if (thiscoef != 0)
+                            ref short coef = ref block[natural_order[k]];
+                            if (coef != 0)
                             {
-                                CHECK_BIT_BUFFER(1);
-
-                                bits_left -= 1;
-                                int bits = get_buffer >> bits_left & bmask[1];
-                                if (bits != 0 && (thiscoef & p1) == 0)
+                                if (bits_left < 1)
                                 {
-                                    /* do nothing if already set it */
-                                    if (thiscoef >= 0)
-                                        mcuDataBlock[blockIndex] += (short)p1;
+                                    if (four_plain_bytes(source, position, end, out uint next))
+                                    {
+                                        buffer |= (ulong)next << (32 - bits_left);
+                                        bits_left += 32;
+                                        position += 4;
+                                    }
                                     else
-                                        mcuDataBlock[blockIndex] += (short)m1;
+                                    {
+                                        state = refill(buffer, bits_left, position);
+                                        buffer = state.buffer;
+                                        bits_left = state.bits_left;
+                                        source = state.source;
+                                        position = state.position;
+                                        end = state.end;
+                                    }
                                 }
+
+                                /* do nothing if already set it */
+                                if ((long)buffer < 0 && (coef & p1) == 0)
+                                    coef += (short)(coef >= 0 ? p1 : m1);
+
+                                buffer <<= 1;
+                                bits_left--;
                             }
                             else
                             {
@@ -1077,18 +845,16 @@ namespace BitMiracle.LibJpeg.Classic.Internal
 
                             k++;
                         }
-                        while (k <= m_cinfo.m_Se);
+                        while (k <= Se);
 
                         if (s != 0)
                         {
-                            int pos = natural_order[k];
-
                             /* Output newly nonzero coefficient */
-                            mcuDataBlock[pos] = (short)s;
+                            block[natural_order[k]] = (short)s;
                         }
 
                         k++;
-                    } while (k <= m_cinfo.m_Se);
+                    } while (k <= Se);
                 }
 
                 if (EOBRUN != 0)
@@ -1098,36 +864,49 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                      * bit to each already-nonzero coefficient.  A correction bit is 1
                      * if the absolute value of the coefficient must be increased.
                      */
-                    do
+                    if (block.Slice(1).IndexOfAnyExcept((short)0) < 0)
+                        k = Se + 1;     /* none in this block, as in most blocks of a flat area */
+
+                    for (; k <= Se; k++)
                     {
-                        int blockIndex = natural_order[k];
-                        short thiscoef = mcuDataBlock[blockIndex];
-                        if (thiscoef != 0)
+                        ref short coef = ref block[natural_order[k]];
+                        if (coef != 0)
                         {
-                            CHECK_BIT_BUFFER(1);
-
-                            bits_left -= 1;
-                            int bits = get_buffer >> bits_left & bmask[1];
-                            if (bits != 0 && (thiscoef & p1) == 0)
+                            if (bits_left < 1)
                             {
-                                /* do nothing if already changed it */
-                                if (thiscoef >= 0)
-                                    mcuDataBlock[blockIndex] += (short)p1;
+                                if (four_plain_bytes(source, position, end, out uint next))
+                                {
+                                    buffer |= (ulong)next << (32 - bits_left);
+                                    bits_left += 32;
+                                    position += 4;
+                                }
                                 else
-                                    mcuDataBlock[blockIndex] += (short)m1;
+                                {
+                                    state = refill(buffer, bits_left, position);
+                                    buffer = state.buffer;
+                                    bits_left = state.bits_left;
+                                    source = state.source;
+                                    position = state.position;
+                                    end = state.end;
+                                }
                             }
-                        }
 
-                        k++;
-                    } while (k <= m_cinfo.m_Se);
+                            /* do nothing if already changed it */
+                            if ((long)buffer < 0 && (coef & p1) == 0)
+                                coef += (short)(coef >= 0 ? p1 : m1);
+
+                            buffer <<= 1;
+                            bits_left--;
+                        }
+                    }
 
                     /* Count one block completed in EOB run */
                     EOBRUN--;
                 }
 
                 /* Completed MCU, so update state */
-                BITREAD_SAVE_STATE();
-                m_saved.EOBRUN = EOBRUN; /* only part of saved state we need */
+                save_state(buffer, bits_left, position);
+                m_EOBRUN = EOBRUN; /* only part of saved state we need */
             }
 
             /* Account for restart interval (no-op if not using restarts) */
@@ -1143,8 +922,9 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         {
             /* Throw away any unused bits remaining in bit buffer. */
             /* include any full bytes in next_marker's count of discarded bytes */
-            m_cinfo.m_marker.SkipBytes(m_bitstate.bits_left / 8);
-            m_bitstate.bits_left = 0;
+            m_cinfo.m_marker.SkipBytes(Math.Max(0, m_bits_left) / 8);
+            m_bits_left = 0;
+            m_bit_buffer = 0;
         }
 
         /// <summary>
@@ -1161,10 +941,10 @@ namespace BitMiracle.LibJpeg.Classic.Internal
 
             /* Re-initialize DC predictions to 0 */
             for (int ci = 0; ci < m_cinfo.m_comps_in_scan; ci++)
-                m_saved.last_dc_val[ci] = 0;
+                m_last_dc_val[ci] = 0;
 
             /* Re-init EOB run count, too */
-            m_saved.EOBRUN = 0;
+            m_EOBRUN = 0;
 
             /* Reset restart counter */
             m_restarts_to_go = m_cinfo.m_restart_interval;
@@ -1180,161 +960,120 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             return true;
         }
 
-        private void BITREAD_LOAD_STATE()
+        /// <summary>
+        /// The state the decoding loops start an MCU from.
+        /// </summary>
+        private bit_reader load_state()
         {
-            get_buffer = m_bitstate.get_buffer;
-            bits_left = m_bitstate.bits_left;
+            bit_reader state;
+            state.buffer = m_bit_buffer;
+            state.bits_left = m_bits_left;
+            m_cinfo.m_src.GetBuffer(out state.source, out state.position, out state.end);
+            if (m_cinfo.m_unread_marker != 0)
+                state.end = 0;      /* cannot advance past a marker */
+            return state;
         }
 
-        private void BITREAD_SAVE_STATE()
+        private void save_state(ulong buffer, int bits_left, int position)
         {
-            m_bitstate.get_buffer = get_buffer;
-            m_bitstate.bits_left = bits_left;
-        }
-
-        /*
-        * These methods provide the in-line portion of bit fetching.
-        * Use CHECK_BIT_BUFFER to ensure there are N bits in get_buffer before using the bits.
-        * The variables get_buffer and bits_left are assumed to be locals,
-        * but the state struct might not be (jpeg_huff_decode needs this).
-        */
-        private void CHECK_BIT_BUFFER(int nbits)
-        {
-            if (bits_left < nbits)
-                jpeg_fill_bit_buffer(nbits);
-        }
-
-        /*
-        * Code for extracting next Huffman-coded symbol from input bit stream.
-        * Again, this is time-critical and we make the main paths be macros.
-        *
-        * We use a lookahead table to process codes of up to HUFF_LOOKAHEAD bits
-        * without looping.  Usually, more than 95% of the Huffman codes will be 8
-        * or fewer bits long.  The few overlength codes are handled with a loop,
-        * which need not be inline code.
-        *
-        * Notes about the HUFF_DECODE macro:
-        * 1. Near the end of the data segment, we may fail to get enough bits
-        *    for a lookahead.  In that case, we do it the hard way.
-        * 2. If the lookahead table contains no entry, the next code must be
-        *    more than HUFF_LOOKAHEAD bits long.
-        * 3. jpeg_huff_decode returns -1 if forced to suspend.
-        */
-        private int HUFF_DECODE(d_derived_tbl htbl)
-        {
-            int nb = 0;
-            bool doSlow = false;
-
-            if (bits_left < JpegConstants.HUFF_LOOKAHEAD)
+            if (bits_left < 0)
             {
-                jpeg_fill_bit_buffer(0);
-
-                if (bits_left < JpegConstants.HUFF_LOOKAHEAD)
-                {
-                    nb = 1;
-                    doSlow = true;
-                }
+                report_insufficient_data();
+                bits_left = 0;
             }
 
-            if (!doSlow)
-            {
-                int look = get_buffer >> (bits_left - JpegConstants.HUFF_LOOKAHEAD) & bmask[JpegConstants.HUFF_LOOKAHEAD];
-                if ((nb = htbl.look_nbits[look]) != 0)
-                {
-                    bits_left -= nb;
-                    return htbl.look_sym[look];
-                }
-
-                nb = JpegConstants.HUFF_LOOKAHEAD + 1;
-            }
-
-            return jpeg_huff_decode(htbl, nb);
+            m_bit_buffer = buffer;
+            m_bits_left = bits_left;
+            m_cinfo.m_src.SetPosition(position);
         }
 
-        /* Load up the bit buffer to a depth of at least nbits */
-        private void jpeg_fill_bit_buffer(int nbits)
+        /// <summary>
+        /// Load up the bit buffer to a depth of at least MIN_GET_BITS, unless a marker stops it.
+        /// This is the general case: the decoding loops do four bytes without an FF themselves.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private bit_reader refill(ulong buffer, int bits_left, int position)
         {
-            /* Attempt to load at least MIN_GET_BITS bits into get_buffer. */
-            /* (It is assumed that no request will be for more than that many bits.) */
-            /* We fail to do so only if we hit a marker or are forced to suspend. */
+            save_state(buffer, bits_left, position);
 
-            bool noMoreBytes = false;
-
-            if (m_cinfo.m_unread_marker == 0)
+            while (m_bits_left <= 64 - 8 && m_cinfo.m_unread_marker == 0)
             {
-                while (bits_left < MIN_GET_BITS)
-                {
-                    m_cinfo.m_src.GetByte(out int c);
+                m_cinfo.m_src.GetByte(out int c);
 
-                    /* If it's 0xFF, check and discard stuffed zero byte */
-                    if (c == 0xFF)
+                /* If it's 0xFF, check and discard stuffed zero byte */
+                if (c == 0xFF)
+                {
+                    /* Loop here to discard any padding FF's on terminating marker,
+                    * so that we can save a valid unread_marker value.  NOTE: we will
+                    * accept multiple FF's followed by a 0 as meaning a single FF data
+                    * byte.  This data pattern is not valid according to the standard.
+                    */
+                    do
                     {
-                        /* Loop here to discard any padding FF's on terminating marker,
-                        * so that we can save a valid unread_marker value.  NOTE: we will
-                        * accept multiple FF's followed by a 0 as meaning a single FF data
-                        * byte.  This data pattern is not valid according to the standard.
-                        */
-                        do
-                        {
-                            m_cinfo.m_src.GetByte(out c);
-                        }
-                        while (c == 0xFF);
+                        m_cinfo.m_src.GetByte(out c);
+                    }
+                    while (c == 0xFF);
 
-                        if (c == 0)
-                        {
-                            /* Found FF/00, which represents an FF data byte */
-                            c = 0xFF;
-                        }
-                        else
-                        {
-                            /* Oops, it's actually a marker indicating end of compressed data.
-                            * Save the marker code for later use.
-                            * Fine point: it might appear that we should save the marker into
-                            * bitread working state, not straight into permanent state.  But
-                            * once we have hit a marker, we cannot need to suspend within the
-                            * current MCU, because we will read no more bytes from the data
-                            * source.  So it is OK to update permanent state right away.
-                            */
-                            m_cinfo.m_unread_marker = c;
-                            /* See if we need to insert some fake zero bits. */
-                            noMoreBytes = true;
-                            break;
-                        }
+                    if (c != 0)
+                    {
+                        /* Oops, it's actually a marker indicating end of compressed data.
+                        * Save the marker code for later use.
+                        */
+                        m_cinfo.m_unread_marker = c;
+                        break;
                     }
 
-                    /* OK, load c into get_buffer */
-                    get_buffer = (get_buffer << 8) | c;
-                    bits_left += 8;
-                } /* end while */
-            }
-            else
-            {
-                /* cannot advance past a marker */
-                /* We get here if we've read the marker that terminates the compressed
-                * data segment.  There should be enough bits in the buffer register
-                * to satisfy the request; if so, no problem.
-                */
-                noMoreBytes = true;
-            }
-
-            if (noMoreBytes && nbits > bits_left)
-            {
-                /* Uh-oh.  Report corrupted data to user and stuff zeroes into
-                * the data stream, so that we can produce some kind of image.
-                * We use a nonvolatile flag to ensure that only one warning message
-                * appears per data segment.
-                */
-                huff_entropy_decoder entropy = (huff_entropy_decoder)m_cinfo.m_entropy;
-                if (!entropy.m_insufficient_data)
-                {
-                    m_cinfo.WARNMS(J_MESSAGE_CODE.JWRN_HIT_MARKER);
-                    entropy.m_insufficient_data = true;
+                    /* Found FF/00, which represents an FF data byte */
+                    c = 0xFF;
                 }
 
-                /* Fill the buffer with zero bits */
-                get_buffer <<= MIN_GET_BITS - bits_left;
-                bits_left = MIN_GET_BITS;
+                m_bit_buffer |= (ulong)c << (64 - 8 - m_bits_left);
+                m_bits_left += 8;
             }
+
+            return load_state();
+        }
+
+        /// <summary>
+        /// Report corrupted data to user.  The bits taken past its end were zeroes,
+        /// so that we can produce some kind of image.
+        /// We use a nonvolatile flag to ensure that only one warning message
+        /// appears per data segment.
+        /// </summary>
+        private void report_insufficient_data()
+        {
+            if (!m_insufficient_data)
+            {
+                m_cinfo.WARNMS(J_MESSAGE_CODE.JWRN_HIT_MARKER);
+                m_insufficient_data = true;
+            }
+        }
+
+        /// <summary>
+        /// Four source bytes as one number.  False if they are not there, or if one of them is
+        /// FF, which starts a marker or a stuffed zero.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static bool four_plain_bytes(byte[] source, int position, int end, out uint next)
+        {
+            if (end - position < 4)
+            {
+                next = 0;
+                return false;
+            }
+
+            next = BinaryPrimitives.ReadUInt32BigEndian(source.AsSpan(position, 4));
+            return ((~next - 0x01010101u) & next & 0x80808080u) == 0;
+        }
+
+        /// <summary>
+        /// Figure F.12: the value of <paramref name="size"/> extra bits, 1 to 15, at the top of the buffer.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static int extend(ulong buffer, int size)
+        {
+            int r = (int)(buffer >> (64 - size));
+            return r + (((r - (1 << (size - 1))) >> 31) & (1 - (1 << size)));
         }
 
         /// <summary>
@@ -1433,23 +1172,23 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             * with that code.
             */
 
-            Array.Clear(dtbl.look_nbits, 0, dtbl.look_nbits.Length);
+            Array.Clear(dtbl.look, 0, dtbl.look.Length);
             p = 0;
-            for (int l = 1; l <= JpegConstants.HUFF_LOOKAHEAD; l++)
+            for (int l = 1; l <= d_derived_tbl.LOOKAHEAD; l++)
             {
                 for (int i = 1; i <= htbl.Bits[l]; i++, p++)
                 {
                     /* l = current code's length, p = its index in huffcode[] & huffval[]. */
                     /* Generate left-justified code followed by all possible bit sequences */
-                    int lookbits = huffcode[p] << (JpegConstants.HUFF_LOOKAHEAD - l);
-                    for (int ctr = 1 << (JpegConstants.HUFF_LOOKAHEAD - l); ctr > 0; ctr--)
-                    {
-                        dtbl.look_nbits[lookbits] = l;
-                        dtbl.look_sym[lookbits] = htbl.Huffval[p];
-                        lookbits++;
-                    }
+                    int lookbits = huffcode[p] << (d_derived_tbl.LOOKAHEAD - l);
+                    int entry = htbl.Huffval[p] << 8 | l;
+                    for (int ctr = 1 << (d_derived_tbl.LOOKAHEAD - l); ctr > 0; ctr--)
+                        dtbl.look[lookbits++] = entry;
                 }
             }
+
+            if (!isDC)
+                make_coefficient_table(dtbl);
 
             /* Validate symbols as being reasonable.
             * For AC tables, we make no check, but accept all byte values 0..255.
@@ -1468,28 +1207,43 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             }
         }
 
-        /* Out-of-line case for Huffman code fetching */
-        protected int jpeg_huff_decode(d_derived_tbl htbl, int min_bits)
+        /// <summary>
+        /// Add the coefficient table: where a code and the extra bits after it fit in the lookahead,
+        /// the entry holds the coefficient itself, so that one lookup does the work of two steps.
+        /// </summary>
+        private static void make_coefficient_table(d_derived_tbl dtbl)
         {
-            /* HUFF_DECODE has determined that the code is at least min_bits */
-            /* bits long, so fetch that many bits in one swoop. */
-            int l = min_bits;
-            CHECK_BIT_BUFFER(l);
+            dtbl.look_coef ??= new int[1 << d_derived_tbl.LOOKAHEAD];
+            for (int lookbits = 0; lookbits < dtbl.look.Length; lookbits++)
+            {
+                int entry = dtbl.look[lookbits];
+                int length = entry & 0xFF;
+                int size = (entry >> 8) & 15;
+                if (size != 0 && length + size <= d_derived_tbl.LOOKAHEAD)
+                {
+                    int value = extend((ulong)lookbits << (64 - d_derived_tbl.LOOKAHEAD + length), size);
+                    entry = value << 16 | (entry >> 12) << 8 | (length + size);
+                }
 
-            bits_left -= l;
-            int code = get_buffer >> bits_left & bmask[l];
-            
-            /* Collect the rest of the Huffman code one bit at a time. */
+                dtbl.look_coef[lookbits] = entry;
+            }
+        }
+
+        /// <summary>
+        /// Out-of-line case for Huffman code fetching: a code longer than the lookahead.
+        /// Returns the same as an entry of <see cref="d_derived_tbl.look"/>.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private int long_code(ulong buffer, d_derived_tbl htbl)
+        {
+            /* Collect the Huffman code one bit at a time. */
             /* This is per Figure F.16 in the JPEG spec. */
-
+            int l = d_derived_tbl.LOOKAHEAD + 1;
+            int code = (int)(buffer >> (64 - l));
             while (code > htbl.maxcode[l])
             {
-                code <<= 1;
-                CHECK_BIT_BUFFER(1);
-
-                bits_left -= 1;
-                code |= get_buffer >> bits_left & bmask[1];
                 l++;
+                code = (int)(buffer >> (64 - l));
             }
 
             /* With garbage input we may reach the sentinel value l = 17. */
@@ -1498,10 +1252,10 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             {
                 m_cinfo.WARNMS(J_MESSAGE_CODE.JWRN_HUFF_BAD_CODE);
                 /* fake a zero as the safest result */
-                return 0;
+                return l;
             }
 
-            return htbl.pub.Huffval[code + htbl.valoffset[l]];
+            return htbl.pub.Huffval[code + htbl.valoffset[l]] << 8 | l;
         }
     }
 }

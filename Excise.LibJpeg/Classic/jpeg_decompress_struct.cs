@@ -412,6 +412,19 @@ namespace BitMiracle.LibJpeg.Classic
         }
 
         /// <summary>
+        /// Whether chroma of a lower resolution is upsampled as libjpeg-turbo does it, with a triangle
+        /// filter, instead of with the larger inverse DCT of libjpeg 7 and later.  Default value: <c>false</c>.
+        /// At a reduced size it is always done so.  The green of a pixel is rounded as libjpeg-turbo does too.
+        /// </summary>
+        /// <value>Excise's own addition, not in LibJpeg.NET.</value>
+        public bool Triangle_upsampling { get; set; }
+
+        internal bool use_triangle_upsampling()
+        {
+            return Triangle_upsampling || min_DCT_h_scaled_size < JpegConstants.DCTSIZE;
+        }
+
+        /// <summary>
         /// Apply interblock smoothing in early stages of decoding progressive JPEG files.
         /// </summary>
         /// <value>If <c>true</c>, interblock smoothing is applied in early stages of decoding progressive JPEG files; 
@@ -1302,6 +1315,22 @@ namespace BitMiracle.LibJpeg.Classic
                 int ssize = 1;
 
                 jpeg_component_info compptr = m_comp_info[ci];
+                if (use_triangle_upsampling())
+                {
+                    /* The rule of libjpeg-turbo: up to the full size, the same in both directions */
+                    ssize = min_DCT_h_scaled_size;
+                    while (ssize < JpegConstants.DCTSIZE &&
+                        (m_max_h_samp_factor * min_DCT_h_scaled_size) % (compptr.H_samp_factor * ssize * 2) == 0 &&
+                        (m_max_v_samp_factor * min_DCT_v_scaled_size) % (compptr.V_samp_factor * ssize * 2) == 0)
+                    {
+                        ssize = ssize * 2;
+                    }
+
+                    compptr.DCT_h_scaled_size = ssize;
+                    compptr.DCT_v_scaled_size = ssize;
+                    continue;
+                }
+
                 while (min_DCT_h_scaled_size * ssize <= 
                     (m_do_fancy_upsampling ? JpegConstants.DCTSIZE : JpegConstants.DCTSIZE / 2) &&
                     (m_max_h_samp_factor % (compptr.H_samp_factor * ssize * 2)) == 0)
@@ -1362,6 +1391,8 @@ namespace BitMiracle.LibJpeg.Classic
 
                 case J_COLOR_SPACE.JCS_CMYK:
                 case J_COLOR_SPACE.JCS_YCCK:
+                case J_COLOR_SPACE.JCS_EXT_RGBA:
+                case J_COLOR_SPACE.JCS_EXT_BGRA:
                     m_out_color_components = 4;
                     break;
 
@@ -1614,6 +1645,10 @@ namespace BitMiracle.LibJpeg.Classic
         /// </summary>
         internal bool use_merged_upsample()
         {
+            /* Merging is a box filter */
+            if (use_triangle_upsampling() && m_do_fancy_upsampling)
+                return false;
+
             /* Merging is the equivalent of plain box-filter upsampling. */
             /* The following condition is only needed if fancy shall select
              * a different upsampling method.  In our current implementation

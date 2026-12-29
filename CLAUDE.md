@@ -30,7 +30,7 @@ The PDF engine is our own; PdfPig, PDFsharp and PDFtoImage were removed on purpo
 | `Excise.Safety` | Finds signs of attack and damage, and removes them |
 | `Excise.Commands` | The list of commands that the app and the CLI share |
 | `Excise.Rendering` | Draws pages with SkiaSharp |
-| `Excise.LibJpeg` | Our copy of LibJpeg.NET, for bug and security fixes only. Read its `README.md` before changing it |
+| `Excise.LibJpeg` | Our copy of LibJpeg.NET, for bug, security and speed fixes only. Read its `README.md` before changing it |
 | `Excise.Avalonia` | The PDF viewer control |
 | `Excise.App` | The app: views, view models and services |
 | `Excise.Desktop` | Starts the app on Windows, Linux and macOS, and how it is published |

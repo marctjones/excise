@@ -158,10 +158,5 @@
         /// Bytes per RGB scanline element.
         /// </summary>
         public const int RGB_PIXELSIZE = 3;
-
-        /// <summary>
-        /// The number of bits of lookahead.
-        /// </summary>
-        public const int HUFF_LOOKAHEAD = 8;
     }
 }

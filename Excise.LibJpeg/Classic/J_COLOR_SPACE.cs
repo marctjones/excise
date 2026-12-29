@@ -53,5 +53,15 @@
         /// N channels
         /// </summary>
         JCS_NCHANNEL,
+
+        /// <summary>
+        /// red/green/blue/255, for output only (Excise's own addition, as in libjpeg-turbo)
+        /// </summary>
+        JCS_EXT_RGBA,
+
+        /// <summary>
+        /// blue/green/red/255, for output only (Excise's own addition, as in libjpeg-turbo)
+        /// </summary>
+        JCS_EXT_BGRA,
     }
 }

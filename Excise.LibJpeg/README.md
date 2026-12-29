@@ -1,7 +1,8 @@
 # Excise.LibJpeg
 
 A modified copy of [LibJpeg.NET](https://github.com/BitMiracle/libjpeg.net), the C# port of the
-Independent JPEG Group's libjpeg, by Bit Miracle. Excise keeps it to fix bugs and security problems.
+Independent JPEG Group's libjpeg, by Bit Miracle. Excise keeps it to fix bugs and security problems and to
+make decoding fast.
 It is not published or endorsed by Bit Miracle; report problems with it to
 [Excise](https://github.com/marctjones/excise/issues), not to them.
 
@@ -30,7 +31,9 @@ diff -ru -x bin -x obj /tmp/libjpeg.net/LibJpeg Excise.LibJpeg
 
 ## Changes from upstream
 
-Decoding only, except where noted. Paths are under `Classic/`. All from #2585, 2026-12-22.
+Decoding only, except where noted. Paths are under `Classic/`.
+
+### Fixes (#2585, 2026-12-22)
 
 | File | Change | Before |
 |---|---|---|
@@ -46,17 +49,37 @@ Decoding only, except where noted. Paths are under `Classic/`. All from #2585, 2
 With these, decoding matched the C libjpeg 9e pixel for pixel on 367 valid test files, and a 15-minute
 fuzz run found no crash or hang.
 
+### Speed and reduced sizes (2026-12-29)
+
+| File | Change |
+|---|---|
+| `Internal/huff_entropy_decoder.cs`, `Internal/d_derived_tbl.cs`, `jpeg_source_mgr.cs` | Reads the data through a 64-bit buffer and tables that give a code and its value in one step. `Internal/bitread_perm_state.cs` is gone |
+| `Internal/jpeg_entropy_decoder.cs`, `Internal/jpeg_d_coef_controller.cs` | The coefficients of a multi-scan JPEG are in a few large arrays instead of one object per block |
+| `Internal/simd_inverse_dct.cs` (new), `Internal/jpeg_inverse_dct.cs` | The inverse DCTs to 8x8, 4x4, 2x2 and 1x1 samples, with .NET's portable vectors. The reduced ones work now |
+| `Internal/simd_samples.cs` (new), `Internal/my_upsampler.cs`, `Internal/jpeg_color_deconverter.cs` | Upsampling and colour conversion with vectors |
+| `jpeg_decompress_struct.cs`, `Triangle_upsampling` | New setting: enlarge chroma as libjpeg-turbo does. Always so at a reduced size |
+| `J_COLOR_SPACE.cs`, `JCS_EXT_RGBA` and `JCS_EXT_BGRA` | New output with four bytes a pixel, the last 255 |
+
+There is no unsafe code. Checked on 544 valid files from the IJG's encoder (all samplings, restarts,
+progressive, sizes from 1x1 up) and 39 other files:
+
+- By default the samples are those of libjpeg 9e, as before.
+- With `Triangle_upsampling`, and at 1/2, 1/4 and 1/8, they are those of libjpeg-turbo, which Skia uses.
+- In damaged files, values far out of range are now clamped, as in libjpeg-turbo, where libjpeg 9e wraps them round.
+
 ## Known differences from libjpeg
 
 - An Adobe marker decides the colour space before the component numbers do, as in libjpeg-turbo.
   libjpeg 9c and later do it the other way round. PDF needs the marker to win.
-- Not supported: arithmetic coding, decoding at 1/2, 1/4 or 1/8 size (the result is wrong, so Excise
-  decodes at full size), and files that leave out the standard Huffman tables.
+- Not supported: arithmetic coding, sizes other than 1/1, 1/2, 1/4 and 1/8, and files that leave out the
+  standard Huffman tables.
 - No limit on scans or memory. Excise adds its own.
 
 ## Changing it
 
-- Only bug and security fixes. New features, speed work and tidying make the diff harder to follow.
-- The C libjpeg 9 is the reference: a fix should make the output match it.
+- Only bug and security fixes, and speed where a measurement shows the need. New features and tidying make
+  the diff harder to follow.
+- The C libjpeg 9e is the reference for the default output, and libjpeg-turbo for `Triangle_upsampling` and
+  the reduced sizes. `LibJpegReferencePictureTests` compares with both.
 - Add each change to the list above, with its issue number.
 - Excise's own limits, such as the scan limit, are in `Excise.Rendering/LibJpegGuard.cs`, not here.

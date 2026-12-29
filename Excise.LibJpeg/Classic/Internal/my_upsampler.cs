@@ -22,7 +22,10 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             fullsize_upsampler,
             h2v1_upsampler,
             h2v2_upsampler,
-            int_upsampler
+            int_upsampler,
+            h2v1_fancy_upsampler,
+            h1v2_fancy_upsampler,
+            h2v2_fancy_upsampler
         }
 
         private jpeg_decompress_struct m_cinfo;
@@ -56,6 +59,8 @@ namespace BitMiracle.LibJpeg.Classic.Internal
         private byte[] m_h_expand = new byte[JpegConstants.MAX_COMPONENTS];
         private byte[] m_v_expand = new byte[JpegConstants.MAX_COMPONENTS];
 
+        private ushort[] m_column_sums;     /* workspace of the h2v2 triangle filter */
+
         public my_upsampler(jpeg_decompress_struct cinfo)
         {
             m_cinfo = cinfo;
@@ -63,6 +68,11 @@ namespace BitMiracle.LibJpeg.Classic.Internal
 
             if (cinfo.m_CCIR601_sampling)    /* this isn't supported */
                 cinfo.ERREXIT(J_MESSAGE_CODE.JERR_CCIR601_NOTIMPL);
+
+            /* The triangle filter needs rows above and below, which the main controller can
+             * give only if there are at least two row groups (as in libjpeg-turbo).
+             */
+            bool fancy = cinfo.m_do_fancy_upsampling && cinfo.use_triangle_upsampling() && cinfo.min_DCT_v_scaled_size > 1;
 
             /* Verify we can handle the sampling factors, select per-component methods,
             * and create storage as needed.
@@ -99,12 +109,27 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 if (h_in_group * 2 == h_out_group && v_in_group == v_out_group)
                 {
                     /* Special case for 2h1v upsampling */
-                    m_upsampleMethods[ci] = ComponentUpsampler.h2v1_upsampler;
+                    m_upsampleMethods[ci] = fancy && componentInfo.downsampled_width > 2
+                        ? ComponentUpsampler.h2v1_fancy_upsampler
+                        : ComponentUpsampler.h2v1_upsampler;
+                }
+                else if (h_in_group == h_out_group && v_in_group * 2 == v_out_group && fancy)
+                {
+                    m_upsampleMethods[ci] = ComponentUpsampler.h1v2_fancy_upsampler;
+                    m_need_context_rows = true;
                 }
                 else if (h_in_group * 2 == h_out_group && v_in_group * 2 == v_out_group)
                 {
                     /* Special case for 2h2v upsampling */
                     m_upsampleMethods[ci] = ComponentUpsampler.h2v2_upsampler;
+                    if (fancy && componentInfo.downsampled_width > 2)
+                    {
+                        m_upsampleMethods[ci] = ComponentUpsampler.h2v2_fancy_upsampler;
+                        m_need_context_rows = true;
+                        m_column_sums ??= new ushort[componentInfo.downsampled_width];
+                        if (m_column_sums.Length < componentInfo.downsampled_width)
+                            m_column_sums = new ushort[componentInfo.downsampled_width];
+                    }
                 }
                 else if ((h_out_group % h_in_group) == 0 && (v_out_group % v_in_group) == 0)
                 {
@@ -211,6 +236,13 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 case ComponentUpsampler.int_upsampler:
                     int_upsample(input_data);
                     break;
+                case ComponentUpsampler.h2v1_fancy_upsampler:
+                    h2v1_fancy_upsample(input_data);
+                    break;
+                case ComponentUpsampler.h1v2_fancy_upsampler:
+                case ComponentUpsampler.h2v2_fancy_upsampler:
+                    v2_fancy_upsample(input_data);
+                    break;
                 default:
                     m_cinfo.ERREXIT(J_MESSAGE_CODE.JERR_NOTIMPL);
                     break;
@@ -295,6 +327,39 @@ namespace BitMiracle.LibJpeg.Classic.Internal
                 JpegUtils.jcopy_sample_rows(output_data, outrow, output_data, outrow + 1, 1, m_cinfo.m_output_width);
                 inrow++;
                 outrow += 2;
+            }
+        }
+
+        /// <summary>
+        /// 2:1 horizontal and 1:1 vertical, with a triangle filter.
+        /// </summary>
+        private void h2v1_fancy_upsample(ComponentBuffer input_data)
+        {
+            ComponentBuffer output_data = m_color_buf[m_currentComponent];
+            int width = m_cinfo.Comp_info[m_currentComponent].downsampled_width;
+            for (int inrow = 0; inrow < m_cinfo.m_max_v_samp_factor; inrow++)
+                simd_samples.h2v1_fancy(input_data[m_upsampleRowOffset + inrow], output_data[inrow], width);
+        }
+
+        /// <summary>
+        /// 2:1 vertical, and 1:1 or 2:1 horizontal, with a triangle filter.  Each input row makes
+        /// two output rows: one nearer to the row above it, and one nearer to the row below.
+        /// </summary>
+        private void v2_fancy_upsample(ComponentBuffer input_data)
+        {
+            ComponentBuffer output_data = m_color_buf[m_currentComponent];
+            int width = m_cinfo.Comp_info[m_currentComponent].downsampled_width;
+            bool wider = m_upsampleMethods[m_currentComponent] == ComponentUpsampler.h2v2_fancy_upsampler;
+            for (int outrow = 0; outrow < m_cinfo.m_max_v_samp_factor; outrow++)
+            {
+                int row = m_upsampleRowOffset + outrow / 2;
+                bool upper = outrow % 2 == 0;
+                byte[] near = input_data[row];
+                byte[] far = input_data[upper ? row - 1 : row + 1];
+                if (wider)
+                    simd_samples.h2v2_fancy(near, far, output_data[outrow], width, m_column_sums);
+                else
+                    simd_samples.h1v2_fancy(near, far, output_data[outrow], width, upper ? 1 : 2);
             }
         }
 

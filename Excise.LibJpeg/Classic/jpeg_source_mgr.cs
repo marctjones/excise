@@ -272,5 +272,24 @@
 
             return true;
         }
+
+        /// <summary>
+        /// The unread bytes of the buffer, for the Huffman decoder to read without a call per byte.
+        /// </summary>
+        internal void GetBuffer(out byte[] buffer, out int position, out int end)
+        {
+            buffer = m_next_input_byte;
+            position = m_position;
+            end = m_position + m_bytes_in_buffer;
+        }
+
+        /// <summary>
+        /// Says how far the Huffman decoder read in the buffer.
+        /// </summary>
+        internal void SetPosition(int position)
+        {
+            m_bytes_in_buffer -= position - m_position;
+            m_position = position;
+        }
     }
 }
