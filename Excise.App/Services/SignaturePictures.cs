@@ -220,8 +220,7 @@ internal static class SignaturePictures
     public static byte[] ToPng(DecodedStampImage image)
     {
         using var bitmap = ToBitmap(image);
-        using var data = bitmap.Encode(SKEncodedImageFormat.Png, 100);
-        return data.ToArray();
+        return Excise.Rendering.BitmapPng.ToArray(bitmap);
     }
 
     /// <summary>Something a view can show.</summary>
