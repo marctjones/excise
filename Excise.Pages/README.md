@@ -1,7 +1,7 @@
 # excise-pages
 
 Draws the pages of one PDF for another program, and gives it the text with positions, the links and the outline.
-It also gives page labels when the file has them, and it can draw, read and link a page turned by 90, 180 or 270 degrees.
+It also gives page labels when the file has them, and it can answer about a page turned by 90, 180 or 270 degrees.
 It can add highlights and notes, change and remove marks, and give back the changed file.
 It has no window and takes no options. It reads the file and the questions from standard input and answers on
 standard output, and does nothing else: no network, no other files, and nothing in the PDF is run.
@@ -20,7 +20,7 @@ version 1 of them. Changing an answer means changing that text first.
 | `PageWords.cs` | `words` |
 | `PageLinks.cs` | `links` |
 | `PageOutline.cs` | `outline` |
-| `PageMarks.cs` | `marks` |
+| `PageMarks.cs` | `marks`, also of a file that takes no changes |
 | `PageChange.cs` | `change`: reads and checks each change |
 | `PageSave.cs` | `save` |
 | `OpenedFile.cs` | The file as it was opened, and the document with the list of changes that holds |

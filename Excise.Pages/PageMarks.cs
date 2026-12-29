@@ -11,9 +11,11 @@ internal static class PageMarks
     internal static Message Answer(PageProgram program, PageQuestion asked)
     {
         var page = program.Page(asked);
+        if (PageShown.Turn(asked) is not { } turn)
+            return program.Fail("unsupported");
         var marks = program.File.Marks.On(page.PageNumber - 1)
-            .Select(mark => (mark.Name, mark.Annotation, Boxes: Places(page, mark.Annotation)
-                .Select(place => PageShown.Shown(page, place)).OfType<PageShown.Box>().Take(PageProgram.MaxLinkBoxes).ToList()))
+            .Select(mark => (mark.Name, mark.Annotation, Boxes: Places(page, mark.Annotation, turn)
+                .Select(place => PageShown.Shown(page, place, turn)).OfType<PageShown.Box>().Take(PageProgram.MaxLinkBoxes).ToList()))
             .Where(mark => mark.Boxes.Count > 0)
             .Take(PageProgram.MaxMarks)
             .ToList();
@@ -54,8 +56,9 @@ internal static class PageMarks
         json.WriteEndObject();
     }
 
-    private static IEnumerable<PdfRectangle> Places(PdfPage page, PdfAnnotation annotation) =>
-        annotation is { IsTextMarkup: true, QuadPoints: { Count: > 0 } lines } ? lines : [annotation.DisplayBox(page.Rotation, null)];
+    /// <summary>A note's sign stands upright on the page as it is turned, so its place depends on the turn.</summary>
+    private static IEnumerable<PdfRectangle> Places(PdfPage page, PdfAnnotation annotation, int turn) =>
+        annotation is { IsTextMarkup: true, QuadPoints: { Count: > 0 } lines } ? lines : [annotation.DisplayBox((page.Rotation + turn) % 360, null)];
 
     private static int Part(double value) => (int)Math.Round(Math.Clamp(value, 0, 1) * 255);
 

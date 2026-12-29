@@ -39,7 +39,7 @@ public class ChangeTests
         refused.Error.Should().Be("failed");
         refused.Fault.Should().Be("0 unsupported");
         program.Change().Error.Should().BeNull("an empty list changes nothing");
-        program.Marks().Error.Should().BeNull();
+        program.Marks()["marks"][1].GetProperty("text").GetString().Should().Be("First words", "its notes can be read all the same");
     }
 
     [Fact]
@@ -387,7 +387,7 @@ public class ChangeTests
 
     private static byte[] Locked(string user)
     {
-        using var document = PdfDocument.Open(Pdf());
+        using var document = PdfDocument.Open(WithMarks());
         using var file = new MemoryStream();
         new PdfDocumentWriter(document, new PdfEncryptionOptions { UserPassword = user, OwnerPassword = "owner", Permissions = -4 & ~16 })
             .Write(file);

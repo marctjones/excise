@@ -13,6 +13,7 @@ semantic versioning.
 ### Fixed
 
 - **A highlight on a turned page stays on its line** (#2968). On text that runs up or down in the page's own space, as in many landscape scans, its rounded ends were a fifth as long as the line and covered the lines beside it. Highlights, underlines and strikeouts on a turned page whose text can't be read now follow the page as it shows.
+- **Notes stay upright when Rackmac turns a page.** The page program turned their signs with the page.
 
 ## [3.50.0] - 2026-12-29
 
