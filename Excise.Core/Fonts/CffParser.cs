@@ -82,20 +82,20 @@ internal static class CffParser
             reader.Seek(hdrSize);
 
             // Name INDEX (font names, we don't need them, just skip)
-            SkipIndex(ref reader);
+            reader.SkipIndex();
 
             // Top DICT INDEX — one entry per font (usually just 1)
-            var topDicts = ReadIndex(ref reader);
+            var topDicts = reader.ReadIndex();
             if (topDicts.Count == 0) return null;
-            var topDict = ParseDict(topDicts[0]);
+            var topDict = CffDict.Read(topDicts[0]);
 
             // String INDEX — additional strings beyond the 391 standard ones.
-            var stringIndex = ReadIndex(ref reader);
+            var stringIndex = reader.ReadIndex();
 
             // Global Subr INDEX — captured (not skipped) so #1148's Type2 width
             // interpreter can follow a callgsubr; a glyph's advance can sit on
             // the stack when the width-deciding operator lives inside a subr.
-            var globalSubrs = ReadIndex(ref reader);
+            var globalSubrs = reader.ReadIndex();
 
             // CharStrings offset is a required entry in Top DICT (operator 17).
             if (!topDict.TryGetValue(17, out var csOp) || csOp.Count == 0) return null;
@@ -241,7 +241,7 @@ internal static class CffParser
                 GlyphNames = glyphNames,
                 IsCidKeyed = isCidKeyed,
                 CidToGlyph = cidToGlyph,
-                // CFF FontMatrix is stored as reals, which ParseDict flattens to
+                // CFF FontMatrix is stored as reals, which CffDict reads as
                 // 0; rather than mis-read it, assume the standard 1000-unit em
                 // ([0.001 0 0 0.001 0 0]), true for effectively every embedded
                 // /FontFile3. A non-standard FontMatrix would scale the advance —
@@ -267,7 +267,7 @@ internal static class CffParser
     /// ranges), plus supplements when the format byte's high bit is set.
     /// </summary>
     private static string?[]? ReadBuiltInEncoding(
-        byte[] cff, Dictionary<int, List<double>> topDict, string[] glyphNames, List<byte[]> stringIndex)
+        byte[] cff, Dictionary<int, IReadOnlyList<double>> topDict, string[] glyphNames, List<byte[]> stringIndex)
     {
         var offset = topDict.TryGetValue(16, out var op) && op.Count > 0 ? (int)op[0] : 0;
         if (offset == 0)
@@ -375,46 +375,6 @@ internal static class CffParser
         }
     }
 
-    // --- INDEX helpers ---
-
-    private static List<byte[]> ReadIndex(ref CffReader r)
-    {
-        int count = r.U16BE();
-        var result = new List<byte[]>(count);
-        if (count == 0) return result;
-
-        byte offSize = r.U8();
-        int[] offsets = new int[count + 1];
-        for (int i = 0; i <= count; i++)
-            offsets[i] = r.ReadOffset(offSize);
-
-        // Offsets only rise (CFF §5), so the items together are no larger than the font.
-        int dataStart = r.Position;
-        for (int i = 0; i < count; i++)
-            if (offsets[i] < 0 || offsets[i + 1] < offsets[i] || offsets[i + 1] - 1 > r.Data.Length - dataStart)
-                throw new System.IO.InvalidDataException("CFF INDEX offsets run past the font");
-        for (int i = 0; i < count; i++)
-        {
-            int len = offsets[i + 1] - offsets[i];
-            var buf = new byte[len];
-            Array.Copy(r.Data, dataStart + offsets[i] - 1, buf, 0, len);
-            result.Add(buf);
-        }
-        r.Seek(dataStart + offsets[count] - 1);
-        return result;
-    }
-
-    private static void SkipIndex(ref CffReader r)
-    {
-        int count = r.U16BE();
-        if (count == 0) return;
-        byte offSize = r.U8();
-        int[] offsets = new int[count + 1];
-        for (int i = 0; i <= count; i++)
-            offsets[i] = r.ReadOffset(offSize);
-        r.Seek(r.Position + offsets[count] - 1);
-    }
-
     // --- #1148: Type2 charstring advance-width interpretation ---
 
     /// <summary>
@@ -424,7 +384,7 @@ internal static class CffParser
     /// far enough to recover its optional leading width operand.
     /// </summary>
     private static int[] InterpretAdvanceWidths(
-        byte[] cff, Dictionary<int, List<double>> topDict,
+        byte[] cff, Dictionary<int, IReadOnlyList<double>> topDict,
         List<byte[]> globalSubrs, int charStringsOffset, int numGlyphs)
     {
         int defaultWidthX = 0, nominalWidthX = 0;
@@ -439,7 +399,7 @@ internal static class CffParser
             {
                 var privBytes = new byte[privSize];
                 Array.Copy(cff, privOffset, privBytes, 0, privSize);
-                var privDict = ParseDict(privBytes);
+                var privDict = CffDict.Read(privBytes);
                 if (privDict.TryGetValue(20, out var dw) && dw.Count > 0) defaultWidthX = (int)dw[0];
                 if (privDict.TryGetValue(21, out var nw) && nw.Count > 0) nominalWidthX = (int)nw[0];
                 // Local Subrs op 19: offset is relative to the Private DICT start.
@@ -450,7 +410,7 @@ internal static class CffParser
                     {
                         var r = new CffReader(cff);
                         r.Seek(lsOffset);
-                        localSubrs = ReadIndex(ref r);
+                        localSubrs = r.ReadIndex();
                     }
                 }
             }
@@ -458,7 +418,7 @@ internal static class CffParser
 
         var csReader = new CffReader(cff);
         csReader.Seek(charStringsOffset);
-        var charStrings = ReadIndex(ref csReader);
+        var charStrings = csReader.ReadIndex();
 
         var widths = new int[numGlyphs];
         int lbias = SubrBias(localSubrs.Count);
@@ -587,90 +547,6 @@ internal static class CffParser
 
         Run(charString, 0);
         return width;
-    }
-
-    // --- DICT parsing ---
-
-    // Returns map from operator → operand stack snapshot (topmost value at end).
-    // Two-byte operators encoded as 1200 + second byte.
-    private static Dictionary<int, List<double>> ParseDict(byte[] dict)
-    {
-        var result = new Dictionary<int, List<double>>();
-        var stack = new List<double>();
-        int i = 0;
-        while (i < dict.Length)
-        {
-            byte b = dict[i];
-            if (b <= 21)
-            {
-                int op = b;
-                if (b == 12 && i + 1 < dict.Length)
-                {
-                    op = 1200 + dict[i + 1];
-                    i += 2;
-                }
-                else i++;
-                result[op] = new List<double>(stack);
-                stack.Clear();
-            }
-            else if (b == 28)
-            {
-                // 2-byte signed integer operand
-                short v = (short)((dict[i + 1] << 8) | dict[i + 2]);
-                stack.Add(v); i += 3;
-            }
-            else if (b == 29)
-            {
-                int v = (dict[i + 1] << 24) | (dict[i + 2] << 16) | (dict[i + 3] << 8) | dict[i + 4];
-                stack.Add(v); i += 5;
-            }
-            else if (b == 30)
-            {
-                // Real number (BCD). Skip — we don't need reals for the ops we care about.
-                i++;
-                while (i < dict.Length)
-                {
-                    byte nb = dict[i++];
-                    if ((nb & 0x0F) == 0x0F || (nb >> 4) == 0x0F) break;
-                }
-                stack.Add(0); // dummy
-            }
-            else if (b >= 32 && b <= 246)
-            {
-                stack.Add(b - 139); i++;
-            }
-            else if (b >= 247 && b <= 250)
-            {
-                stack.Add((b - 247) * 256 + dict[i + 1] + 108); i += 2;
-            }
-            else if (b >= 251 && b <= 254)
-            {
-                stack.Add(-(b - 251) * 256 - dict[i + 1] - 108); i += 2;
-            }
-            else
-            {
-                i++; // reserved / unknown — skip
-            }
-        }
-        return result;
-    }
-
-    // Lightweight cursor over the CFF blob.
-    private ref struct CffReader
-    {
-        public byte[] Data;
-        public int Position;
-        public CffReader(byte[] data) { Data = data; Position = 0; }
-        public void Seek(int p) { Position = p; }
-        public byte U8() => Data[Position++];
-        public int U16BE() { int v = (Data[Position] << 8) | Data[Position + 1]; Position += 2; return v; }
-        public int ReadOffset(int offSize)
-        {
-            int v = 0;
-            for (int i = 0; i < offSize; i++)
-                v = (v << 8) | Data[Position++];
-            return v;
-        }
     }
 
     // --- Predefined tables (CFF spec) ---

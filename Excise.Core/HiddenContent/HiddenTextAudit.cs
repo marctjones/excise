@@ -10,17 +10,26 @@ namespace Excise.Core.HiddenContent;
 /// </summary>
 internal static class HiddenTextAudit
 {
+    /// <summary>No part of a colour above this makes a box dark enough to hide text of its own.</summary>
+    private const double DarkBoxMaxComponent = 0.25;
+
+    /// <summary>How dark a fill under readable text has to be to look like a redaction.</summary>
+    private const double DarkFillThreshold = 0.35;
+
+    /// <summary>A box this many times larger than the text on it is a background, not a redaction.</summary>
+    private const double RedactionBoxAreaRatio = 4.0;
+
     internal static void Collect(PageContentWalk walk)
     {
-        const double darkBoxMaxComponent = 0.25;
-        const double darkFillThreshold = 0.35;
-        const double redactionBoxAreaRatio = 4.0;
-
         var darkBoxes = walk.Shapes.FindAll(shape => shape.Hides && shape.Color is { } color
-            && color.R <= darkBoxMaxComponent && color.G <= darkBoxMaxComponent && color.B <= darkBoxMaxComponent);
-        foreach (var box in darkBoxes)
-            walk.DarkFilledBoxes.Add(box.Path.Bounds.Normalize());
+            && color.R <= DarkBoxMaxComponent && color.G <= DarkBoxMaxComponent && color.B <= DarkBoxMaxComponent);
+        walk.DarkFilledBoxes.AddRange(darkBoxes.Select(box => box.Path.Bounds.Normalize()));
+        CollectHiddenText(walk, darkBoxes);
+        CollectFailedRedactions(walk);
+    }
 
+    private static void CollectHiddenText(PageContentWalk walk, List<PageShape> darkBoxes)
+    {
         var blocks = new List<AuditBlock>();
         AuditBlock? current = null;
         foreach (var glyph in walk.Glyphs)
@@ -44,88 +53,84 @@ internal static class HiddenTextAudit
             }
             current.Add(glyph);
         }
-        foreach (var block in blocks)
-            walk.AuditHits.Add(block.Hit);
+        walk.AuditHits.AddRange(blocks.Select(block => block.Hit));
+    }
 
-        TextJoiner? failedText = null;
-        PdfRectangle failedArea = default;
-        PdfRectangle failedBox = default;
-        string? failedWhy = null;
-        PageShape? failedShape = null;
-
-        void FlushFailed()
-        {
-            if (failedText == null || failedWhy == null)
-                return;
-            // Judge the box against the whole run, not each letter: a box sized to a word is
-            // many times one glyph and still a failed redaction (#1180).
-            var text = failedArea.Normalize();
-            var textArea = Math.Max(1e-6, text.Width * text.Height);
-            var boxArea = Math.Max(0, failedBox.Width) * Math.Max(0, failedBox.Height);
-            if (boxArea <= redactionBoxAreaRatio * textArea)
-                walk.FailedRedactions.Add(new HiddenTextAuditHit(failedText.ToString(), failedArea, failedWhy, failedBox));
-            failedText = null;
-            failedWhy = null;
-            failedShape = null;
-        }
-
+    /// <summary>Readable text on a dark box about its own size: a redaction that only drew the box under the text.</summary>
+    private static void CollectFailedRedactions(PageContentWalk walk)
+    {
+        var runs = new List<TextOnBox>();
+        TextOnBox? current = null;
         foreach (var glyph in walk.Glyphs)
         {
-            PageShape? on = null;
-            FillColour fill = default;
-            if (glyph.State == PageContentWalk.GlyphState.Visible)
+            var box = DarkBoxUnder(glyph, walk.Shapes);
+            if (box == null)
             {
-                foreach (var shape in walk.Shapes)
-                {
-                    if (shape.Order >= glyph.DrawnBeforeOrder || !shape.Hides || shape.Color is not { } color)
-                        continue;
-                    if (!color.IsDark(darkFillThreshold))
-                        continue;
-                    if (PageContentWalk.Distance(glyph.Fill, color) < PageContentWalk.SameColorDistance)
-                        continue;
-                    if (!PageContentWalk.IsCovered(glyph.Cell, shape) || StandsOnLight(glyph, shape, walk.Shapes, darkFillThreshold))
-                        continue;
-                    on = shape;
-                    fill = color;
-                    break;
-                }
-            }
-
-            if (on == null)
-            {
-                FlushFailed();
+                current = null;
                 continue;
             }
-
-            if (failedShape == null || !ReferenceEquals(failedShape, on))
+            if (!ReferenceEquals(current?.Box, box))
             {
-                FlushFailed();
-                failedText = new TextJoiner();
-                failedArea = glyph.Cell;
-                failedBox = on.Path.Bounds.Normalize();
-                failedWhy = $"readable text ({glyph.Fill.Describe()}) on a redaction-shaped {fill.Describe()} fill";
-                failedShape = on;
+                current = new TextOnBox(box, glyph);
+                runs.Add(current);
             }
-            else
-            {
-                failedArea = PlaceList.Union(failedArea, glyph.Cell);
-            }
-            failedText!.Add(glyph.Text, glyph.Cell, glyph.SpaceBefore);
+            current.Add(glyph);
         }
-        FlushFailed();
+        walk.FailedRedactions.AddRange(runs.Where(run => run.FitsTheBox).Select(run => run.Hit));
+    }
+
+    /// <summary>The dark shape a readable letter stands on, in another colour than its own; null without one.</summary>
+    private static PageShape? DarkBoxUnder(PageContentWalk.Glyph glyph, List<PageShape> shapes) =>
+        glyph.State != PageContentWalk.GlyphState.Visible ? null : shapes.Find(shape =>
+            shape.Order < glyph.DrawnBeforeOrder && shape.Hides && shape.Color is { } color
+            && color.IsDark(DarkFillThreshold)
+            && PageContentWalk.Distance(glyph.Fill, color) >= PageContentWalk.SameColorDistance
+            && PageContentWalk.IsCovered(glyph.Cell, shape) && !StandsOnLight(glyph, shape, shapes));
+
+    /// <summary>Letters in a row on the same dark box.</summary>
+    private sealed class TextOnBox(PageShape box, PageContentWalk.Glyph first)
+    {
+        private readonly TextJoiner _text = new();
+        private readonly PdfRectangle _bounds = box.Path.Bounds.Normalize();
+        private PdfRectangle _area = first.Cell;
+
+        public PageShape Box => box;
+
+        public void Add(PageContentWalk.Glyph glyph)
+        {
+            _area = ReferenceEquals(glyph, first) ? _area : PlaceList.Union(_area, glyph.Cell);
+            _text.Add(glyph.Text, glyph.Cell, glyph.SpaceBefore);
+        }
+
+        /// <summary>
+        /// The box is judged against the whole run, not each letter: a box sized to a word is
+        /// many times one glyph and still a failed redaction (#1180).
+        /// </summary>
+        public bool FitsTheBox
+        {
+            get
+            {
+                var text = _area.Normalize();
+                var textArea = Math.Max(1e-6, text.Width * text.Height);
+                return Math.Max(0, _bounds.Width) * Math.Max(0, _bounds.Height) <= RedactionBoxAreaRatio * textArea;
+            }
+        }
+
+        public HiddenTextAuditHit Hit => new(_text.ToString(), _area,
+            $"readable text ({first.Fill.Describe()}) on a redaction-shaped {box.Color!.Value.Describe()} fill", _bounds);
     }
 
     /// <summary>
     /// Whether something light lies between the letter and the dark <paramref name="below"/>: a black box with a
     /// smaller white one on it is a frame (#1669).
     /// </summary>
-    private static bool StandsOnLight(PageContentWalk.Glyph glyph, PageShape below, IReadOnlyList<PageShape> shapes, double darkness)
+    private static bool StandsOnLight(PageContentWalk.Glyph glyph, PageShape below, List<PageShape> shapes)
     {
         return PageContentWalk.Points(glyph.Cell).All(point =>
         {
             for (var i = shapes.Count - 1; i >= 0 && shapes[i].Order > below.Order; i--)
                 if (shapes[i].Order < glyph.DrawnBeforeOrder && shapes[i].Contains(point.X, point.Y))
-                    return shapes[i].Hides && shapes[i].Color is { } color && !color.IsDark(darkness);
+                    return shapes[i].Hides && shapes[i].Color is { } color && !color.IsDark(DarkFillThreshold);
             return false;
         });
     }

@@ -197,80 +197,98 @@ internal sealed class PageTermSearch
         PageLines lines, TermQuery query, int pageNumber,
         List<HyphenatedTermCandidate> hyphenated, List<WordWrapTermCandidate> wordWrapped)
     {
+        FindBroken(lines, query, pageNumber, hyphenated, wordWrapped);
+        FindBrokenCompounds(lines, query, pageNumber, hyphenated);
+        FindBeforeGaps(lines, query, pageNumber, wordWrapped);
+    }
+
+    /// <summary>Matches with a line-end hyphen in them, or a break that is not a wrap.</summary>
+    private static void FindBroken(PageLines lines, TermQuery query, int pageNumber,
+        List<HyphenatedTermCandidate> hyphenated, List<WordWrapTermCandidate> wordWrapped)
+    {
         var text = PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: true);
         foreach (var (_, from, to) in text.Locate(query, accept: _ => true, formsCrossLines: true))
         {
-            // #1884: a break is judged between the glyphs either side of it. A
-            // blank glyph left at the end of the line does not bridge it, for
-            // the matcher or here.
-            Letter? last = null;
-            for (var v = text.CharToLetter[from]; v <= text.CharToLetter[to]; v++)
-            {
-                var next = text.View[v];
-                if (string.IsNullOrWhiteSpace(next.Value)) continue;
-                var previous = last;
-                last = next;
-                if (previous == null || lines.SameLine(previous, next)) continue;
-                var hyphen = PageSearchText.IsHyphen(previous.Value);
-                if (!hyphen && lines.IsWrap(previous, next)) continue;
-
-                var at = text.CharToLetter.IndexOf(v, from);
-                if (at < 0 || at > to) break;
-                var before = text.Text[from..at].TrimEnd();
-                var after = text.Text[at..(to + 1)];
-                if (hyphen) hyphenated.Add(new HyphenatedTermCandidate(pageNumber, before, after));
-                else wordWrapped.Add(new WordWrapTermCandidate(pageNumber, before, after));
-                break;
-            }
+            var broken = LineBreaks(lines, text, from, to).FirstOrDefault(b => b.IsHyphen || !b.IsWrap);
+            if (broken == null || Split(text, from, to, broken.Next) is not var (before, after)) continue;
+            if (broken.IsHyphen) hyphenated.Add(new HyphenatedTermCandidate(pageNumber, before, after));
+            else wordWrapped.Add(new WordWrapTermCandidate(pageNumber, before, after));
         }
+    }
 
-        // A term with a separator in it ('open source', 'open-source') reads a
-        // compound split by a line-end hyphen as 'open-' + 'source', not the
-        // 'opensource' the pass above joins. Where the matcher bridges the break
-        // (a wrap, which keeps the hyphen) it was matched; anywhere else (the next
-        // column's first line) search still finds it, so it is reported here
-        // rather than left neither removed nor reported.
-        if (TermMatch.IsFlexible(MatchingNormalization.Fold(query.Text).Trim(), query.Rules.Separators))
+    /// <remarks>
+    /// A term with a separator in it ('open source', 'open-source') reads a
+    /// compound split by a line-end hyphen as 'open-' + 'source', not the
+    /// 'opensource' that <see cref="FindBroken"/> joins. Where the matcher bridges the break
+    /// (a wrap, which keeps the hyphen) it was matched; anywhere else (the next
+    /// column's first line) search still finds it, so it is reported here
+    /// rather than left neither removed nor reported.
+    /// </remarks>
+    private static void FindBrokenCompounds(PageLines lines, TermQuery query, int pageNumber,
+        List<HyphenatedTermCandidate> hyphenated)
+    {
+        if (!TermMatch.IsFlexible(MatchingNormalization.Fold(query.Text).Trim(), query.Rules.Separators)) return;
+        var text = PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: true, keepLineEndHyphen: true);
+        foreach (var (_, from, to) in text.Locate(query, accept: _ => true, formsCrossLines: true))
         {
-            var kept = PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: true, keepLineEndHyphen: true);
-            foreach (var (_, from, to) in kept.Locate(query, accept: _ => true, formsCrossLines: true))
-            {
-                Letter? last = null;
-                for (var v = kept.CharToLetter[from]; v <= kept.CharToLetter[to]; v++)
-                {
-                    var next = kept.View[v];
-                    if (string.IsNullOrWhiteSpace(next.Value)) continue;
-                    var previous = last;
-                    last = next;
-                    if (previous == null || lines.SameLine(previous, next) || lines.IsWrap(previous, next)) continue;
-                    // Any other break was joined by a space above, and reported there.
-                    if (!PageSearchText.IsHyphen(previous.Value)) break;
-
-                    var at = kept.CharToLetter.IndexOf(v, from);
-                    if (at < 0 || at > to) break;
-                    var before = kept.Text[from..at].TrimEnd();
-                    if (before.EndsWith(previous.Value, StringComparison.Ordinal))
-                        before = before[..^previous.Value.Length];
-                    var candidate = new HyphenatedTermCandidate(pageNumber, before, kept.Text[at..(to + 1)]);
-                    if (!hyphenated.Contains(candidate)) hyphenated.Add(candidate);
-                    break;
-                }
-            }
+            // Any break without a hyphen was joined by a space in FindBroken, and reported there.
+            if (LineBreaks(lines, text, from, to).FirstOrDefault(b => !b.IsWrap) is not { IsHyphen: true } broken
+                || Split(text, from, to, broken.Next) is not var (before, after)) continue;
+            if (before.EndsWith(broken.Previous.Value, StringComparison.Ordinal))
+                before = before[..^broken.Previous.Value.Length];
+            var candidate = new HyphenatedTermCandidate(pageNumber, before, after);
+            if (!hyphenated.Contains(candidate)) hyphenated.Add(candidate);
         }
+    }
 
-        // #1883: a line with a wide gap inside it may end before the gap (a
-        // column of one line beside the block). Not a wrap excise can confirm,
-        // and not one to call clean.
+    /// <remarks>
+    /// #1883: a line with a wide gap inside it may end before the gap (a
+    /// column of one line beside the block). Not a wrap excise can confirm,
+    /// and not one to call clean.
+    /// </remarks>
+    private static void FindBeforeGaps(PageLines lines, TermQuery query, int pageNumber, List<WordWrapTermCandidate> wordWrapped)
+    {
         foreach (var gap in lines.GapWraps)
         {
-            if (GapTextToSearch(lines, gap, query) is not var (gapText, wrap)) continue;
-            foreach (var (_, from, to) in gapText.Locate(query, accept: _ => true, formsCrossLines: true))
-            {
-                var at = gapText.CharToLetter.IndexOf(wrap, from);
-                if (at <= from || at > to) continue;
-                wordWrapped.Add(new WordWrapTermCandidate(pageNumber, gapText.Text[from..at].TrimEnd(), gapText.Text[at..(to + 1)]));
-            }
+            if (GapTextToSearch(lines, gap, query) is not var (text, wrap)) continue;
+            foreach (var (_, from, to) in text.Locate(query, accept: _ => true, formsCrossLines: true))
+                if (Split(text, from, to, wrap) is var (before, after))
+                    wordWrapped.Add(new WordWrapTermCandidate(pageNumber, before, after));
         }
+    }
+
+    /// <summary>A change of line inside a match.</summary>
+    /// <param name="Previous">The last glyph before it.</param>
+    /// <param name="Next">The view letter after it.</param>
+    /// <param name="IsWrap">The text goes on in the next line of the same block, which the matcher bridges.</param>
+    private sealed record LineBreak(Letter Previous, int Next, bool IsWrap)
+    {
+        public bool IsHyphen => PageSearchText.IsHyphen(Previous.Value);
+    }
+
+    /// <summary>
+    /// The changes of line in the match from character <paramref name="from"/> to <paramref name="to"/>. #1884: a
+    /// break is judged between the glyphs either side of it. A blank glyph left at the end of the line does not
+    /// bridge it, for the matcher or here.
+    /// </summary>
+    private static IEnumerable<LineBreak> LineBreaks(PageLines lines, PageSearchText text, int from, int to)
+    {
+        Letter? previous = null;
+        for (var v = text.CharToLetter[from]; v <= text.CharToLetter[to]; v++)
+        {
+            var next = text.View[v];
+            if (string.IsNullOrWhiteSpace(next.Value)) continue;
+            if (previous != null && !lines.SameLine(previous, next))
+                yield return new LineBreak(previous, v, lines.IsWrap(previous, next));
+            previous = next;
+        }
+    }
+
+    /// <summary>What a match reads before and from the view letter <paramref name="next"/>; null when that is not inside it.</summary>
+    private static (string Before, string After)? Split(PageSearchText text, int from, int to, int next)
+    {
+        var at = text.CharToLetter.IndexOf(next, from);
+        return at <= from || at > to ? null : (text.Text[from..at].TrimEnd(), text.Text[at..(to + 1)]);
     }
 
     /// <summary>

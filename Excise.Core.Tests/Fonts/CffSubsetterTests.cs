@@ -334,4 +334,16 @@ public class CffSubsetterTests
         info.XMax.Should().BeGreaterThan(info.XMin);
         info.YMax.Should().BeGreaterThan(info.YMin);
     }
+
+    /// <summary>A damaged offset asked for an item of two gigabytes, which ended in an out-of-memory error.</summary>
+    [Fact]
+    public void AnIndexOffsetFarPastTheFont_ReturnsTheOriginalWithoutTheMemory()
+    {
+        // The header, a Name INDEX with "A", and a Top DICT INDEX whose only item ends at 0x7FFFFFF0.
+        byte[] cff = [1, 0, 4, 4, 0, 1, 1, 1, 2, 65, 0, 1, 4, 0, 0, 0, 1, 0x7F, 0xFF, 0xFF, 0xF0, 139, 17];
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        CffSubsetter.Subset(cff, new HashSet<int> { 0 }).Should().BeSameAs(cff);
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(1_000_000);
+    }
 }

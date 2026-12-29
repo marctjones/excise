@@ -71,26 +71,25 @@ internal static class CffSubsetter
     /// </summary>
     private class CffSubsetParser
     {
+        private const int OpCharset = 15;
+        private const int OpCharStrings = 17;
+
         private readonly byte[] _data;
-        private int _pos;
+        private CffReader _reader;
 
         public CffSubsetParser(byte[] cffData)
         {
             _data = cffData;
-            _pos = 0;
+            _reader = new CffReader(cffData);
         }
-
-        private byte U8() => _data[_pos++];
-        private int U16BE() { int v = ((_data[_pos] << 8) | _data[_pos + 1]); _pos += 2; return v; }
-        private void Seek(int p) => _pos = p;
 
         public byte[] PerformSubset(IReadOnlySet<int> usedGlyphIds, bool retainGlyphIds)
         {
             // Parse header
-            byte major = U8();
-            byte minor = U8();
-            byte hdrSize = U8();
-            byte offSize = U8();
+            byte major = _reader.U8();
+            byte minor = _reader.U8();
+            byte hdrSize = _reader.U8();
+            byte offSize = _reader.U8();
 
             if (major != 1)
                 throw new InvalidOperationException("CFF2 not supported");
@@ -101,20 +100,24 @@ internal static class CffSubsetter
             output.WriteByte(hdrSize);
             output.WriteByte(offSize);
 
-            Seek(hdrSize);
+            _reader.Seek(hdrSize);
 
             // Name INDEX (copy verbatim)
             byte[] nameIndexBytes = CopyIndex();
             output.Write(nameIndexBytes, 0, nameIndexBytes.Length);
 
             // Top DICT INDEX (parse, rewrite with subset offsets)
-            var topDictIndex = ReadIndex();
+            var topDictIndex = _reader.ReadIndex();
             if (topDictIndex.Count == 0)
                 throw new InvalidOperationException("No Top DICT");
 
             byte[] topDict = topDictIndex[0];
-            int charStringsOffset = ExtractCharStringsOffset(topDict);
-            int charsetOffset = ExtractCharsetOffset(topDict);
+            var top = CffDict.Read(topDict);
+            if (!top.TryGetValue(OpCharStrings, out var charStrings) || charStrings.Count == 0)
+                throw new InvalidOperationException("CharStrings offset not found in Top DICT");
+            int charStringsOffset = (int)charStrings[0];
+            // Without one, the predefined ISOAdobe charset.
+            int charsetOffset = top.TryGetValue(OpCharset, out var charset) && charset.Count > 0 ? (int)charset[0] : 0;
 
             // String INDEX (copy verbatim — rarely contains glyph-specific data)
             byte[] stringIndexBytes = CopyIndex();
@@ -125,8 +128,8 @@ internal static class CffSubsetter
             output.Write(globalSubrsBytes, 0, globalSubrsBytes.Length);
 
             // Parse and subset CharStrings
-            Seek(charStringsOffset);
-            var charStringsIndex = ReadIndex();
+            _reader.Seek(charStringsOffset);
+            var charStringsIndex = _reader.ReadIndex();
             if (charStringsIndex.Count == 0)
                 throw new InvalidOperationException("No CharStrings INDEX");
 
@@ -185,159 +188,21 @@ internal static class CffSubsetter
             return output.ToArray();
         }
 
-        private static int ExtractCharStringsOffset(byte[] topDict)
-        {
-            var dict = ParseDict(topDict);
-            if (dict.TryGetValue(17, out var csOp) && csOp.Count > 0)
-                return (int)csOp[0];
-            throw new InvalidOperationException("CharStrings offset not found in Top DICT");
-        }
-
-        private static int ExtractCharsetOffset(byte[] topDict)
-        {
-            var dict = ParseDict(topDict);
-            if (dict.TryGetValue(15, out var csetOp) && csetOp.Count > 0)
-                return (int)csetOp[0];
-            return 0; // Default to predefined ISOAdobe
-        }
-
-        private static Dictionary<int, List<double>> ParseDict(byte[] dict)
-        {
-            var result = new Dictionary<int, List<double>>();
-            var stack = new List<double>();
-            int i = 0;
-            while (i < dict.Length)
-            {
-                byte b = dict[i];
-                if (b <= 21)
-                {
-                    int op = b;
-                    if (b == 12 && i + 1 < dict.Length)
-                    {
-                        op = 1200 + dict[i + 1];
-                        i += 2;
-                    }
-                    else i++;
-                    result[op] = new List<double>(stack);
-                    stack.Clear();
-                }
-                else if (b == 28)
-                {
-                    short v = (short)((dict[i + 1] << 8) | dict[i + 2]);
-                    stack.Add(v); i += 3;
-                }
-                else if (b == 29)
-                {
-                    int v = (dict[i + 1] << 24) | (dict[i + 2] << 16) | (dict[i + 3] << 8) | dict[i + 4];
-                    stack.Add(v); i += 5;
-                }
-                else if (b == 30)
-                {
-                    i++;
-                    while (i < dict.Length)
-                    {
-                        byte nb = dict[i++];
-                        if ((nb & 0x0F) == 0x0F || (nb >> 4) == 0x0F) break;
-                    }
-                    stack.Add(0);
-                }
-                else if (b >= 32 && b <= 246)
-                {
-                    stack.Add(b - 139); i++;
-                }
-                else if (b >= 247 && b <= 250)
-                {
-                    stack.Add((b - 247) * 256 + dict[i + 1] + 108); i += 2;
-                }
-                else if (b >= 251 && b <= 254)
-                {
-                    stack.Add(-(b - 251) * 256 - dict[i + 1] - 108); i += 2;
-                }
-                else
-                {
-                    i++;
-                }
-            }
-            return result;
-        }
-
+        /// <summary>The Top DICT with the two offsets changed; everything else is copied byte for byte.</summary>
         private static byte[] PatchTopDict(byte[] topDict, int charsetOffset, int charStringsOffset)
         {
             var output = new MemoryStream();
-            int segmentStart = 0;
-
-            for (int i = 0; i < topDict.Length;)
+            int copied = 0;
+            foreach (var entry in CffDict.Entries(topDict))
             {
-                byte b = topDict[i];
-                if (b <= 21 && b != 28)
-                {
-                    int opStart = i;
-                    int op = b;
-                    if (b == 12 && i + 1 < topDict.Length)
-                    {
-                        op = 1200 + topDict[i + 1];
-                        i += 2;
-                    }
-                    else
-                    {
-                        i++;
-                    }
-
-                    if (op == 15)
-                    {
-                        EncodeOperand(output, charsetOffset);
-                        output.Write(topDict, opStart, i - opStart);
-                    }
-                    else if (op == 17)
-                    {
-                        EncodeOperand(output, charStringsOffset);
-                        output.Write(topDict, opStart, i - opStart);
-                    }
-                    else
-                    {
-                        output.Write(topDict, segmentStart, i - segmentStart);
-                    }
-
-                    segmentStart = i;
-                }
-                else if (b == 28)
-                {
-                    i += 3;
-                }
-                else if (b == 29)
-                {
-                    i += 5;
-                }
-                else if (b == 30)
-                {
-                    i++;
-                    while (i < topDict.Length)
-                    {
-                        byte nb = topDict[i++];
-                        if ((nb & 0x0F) == 0x0F || (nb >> 4) == 0x0F) break;
-                    }
-                }
-                else if (b >= 32 && b <= 246)
-                {
-                    i++;
-                }
-                else if (b >= 247 && b <= 250)
-                {
-                    i += 2;
-                }
-                else if (b >= 251 && b <= 254)
-                {
-                    i += 2;
-                }
-                else
-                {
-                    i++;
-                }
+                int? offset = entry.Operator switch { OpCharset => charsetOffset, OpCharStrings => charStringsOffset, _ => null };
+                if (offset is { } changed)
+                    EncodeOperand(output, changed);
+                int from = offset == null ? entry.Start : entry.OperatorStart;
+                output.Write(topDict, from, entry.End - from);
+                copied = entry.End;
             }
-
-            if (segmentStart < topDict.Length)
-                output.Write(topDict, segmentStart, topDict.Length - segmentStart);
-
+            output.Write(topDict, copied, topDict.Length - copied);
             return output.ToArray();
         }
 
@@ -383,53 +248,9 @@ internal static class CffSubsetter
 
         private byte[] CopyIndex()
         {
-            int startPos = _pos;
-            int count = U16BE();
-            if (count == 0)
-            {
-                int endPos = _pos;
-                return _data[startPos..endPos];
-            }
-
-            byte offSize = U8();
-            int[] offsets = new int[count + 1];
-            for (int i = 0; i <= count; i++)
-                offsets[i] = ReadOffset(offSize);
-
-            int dataEnd = _pos + offsets[count] - 1;
-            Seek(dataEnd);
-            return _data[startPos.._pos];
-        }
-
-        private List<byte[]> ReadIndex()
-        {
-            int count = U16BE();
-            var result = new List<byte[]>(count);
-            if (count == 0) return result;
-
-            byte offSize = U8();
-            int[] offsets = new int[count + 1];
-            for (int i = 0; i <= count; i++)
-                offsets[i] = ReadOffset(offSize);
-
-            int dataStart = _pos;
-            for (int i = 0; i < count; i++)
-            {
-                int len = offsets[i + 1] - offsets[i];
-                var buf = new byte[len];
-                Array.Copy(_data, dataStart + offsets[i] - 1, buf, 0, len);
-                result.Add(buf);
-            }
-            Seek(dataStart + offsets[count] - 1);
-            return result;
-        }
-
-        private int ReadOffset(int offSize)
-        {
-            int v = 0;
-            for (int i = 0; i < offSize; i++)
-                v = (v << 8) | U8();
-            return v;
+            int start = _reader.Position;
+            _reader.SkipIndex();
+            return _data[start.._reader.Position];
         }
 
         private static byte[] EncodeIndex(IReadOnlyList<byte[]> entries)
@@ -495,20 +316,20 @@ internal static class CffSubsetter
                 return;
             }
 
-            Seek(charsetOffset);
-            byte format = U8();
+            _reader.Seek(charsetOffset);
+            byte format = _reader.U8();
             if (format == 0)
             {
                 for (int g = 1; g < numGlyphs; g++)
-                    sidByGlyph[g] = U16BE();
+                    sidByGlyph[g] = _reader.U16BE();
             }
             else if (format == 1 || format == 2)
             {
                 int gi = 1;
                 while (gi < numGlyphs)
                 {
-                    int firstSid = U16BE();
-                    int nLeft = format == 1 ? U8() : U16BE();
+                    int firstSid = _reader.U16BE();
+                    int nLeft = format == 1 ? _reader.U8() : _reader.U16BE();
                     for (int j = 0; j <= nLeft && gi < numGlyphs; j++)
                         sidByGlyph[gi++] = firstSid + j;
                 }
