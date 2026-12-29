@@ -8,9 +8,8 @@ using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Fonts;
 using Excise.Core.Primitives;
-using Excise.Formats.DjVu;
 
-namespace Excise.App.Services;
+namespace Excise.Formats.DjVu;
 
 /// <summary>
 /// The font of the text behind scanned pages. It has no shapes, only a code and a width for each character, so it

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using Excise.Core.Graphics;
 
-namespace Excise.App.Services;
+namespace Excise.Formats.Pictures;
 
 /// <summary>
 /// The JPEG of TIFF 6.0 section 22 ("old-style", compression 6), which Technical Note 2 replaced (#2965).

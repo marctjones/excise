@@ -3236,9 +3236,6 @@ Splitting replaces it.</value>
   <data name="IsNotAllowedThisDocumentsSecurity" xml:space="preserve">
     <value>{0} is not allowed: this document's security settings do not grant {1}. Turn off Document &gt; Enforce Document Restrictions to do it anyway.</value>
   </data>
-  <data name="IsNotAnImageExciseCan" xml:space="preserve">
-    <value>{0} is not an image Excise can read.</value>
-  </data>
   <data name="IsntAnImageExciseCanRead" xml:space="preserve">
     <value>“{0}” isn't an image Excise can read. Choose a PNG, JPEG or similar picture.</value>
   </data>
@@ -3250,9 +3247,6 @@ Splitting replaces it.</value>
   </data>
   <data name="IssuerEveryCertificateItIssuedIs" xml:space="preserve">
     <value>Issuer: every certificate it issued is trusted.</value>
-  </data>
-  <data name="IsTooLargeXPixels" xml:space="preserve">
-    <value>{0} is too large: {1} x {2} pixels.</value>
   </data>
   <data name="ItCanStillBePlacedNow" xml:space="preserve">
     <value>It can still be placed now, but Excise will not have it next time.</value>

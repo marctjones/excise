@@ -5,15 +5,14 @@ using System.Linq;
 using System.Text;
 using Excise.Core.Graphics;
 using AwesomeAssertions;
-using Excise.App.Services;
+using Excise.Formats.Pictures;
 using Excise.Core.Document;
-using Excise.Core.Encryption;
 using Excise.ReferenceTools;
 using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.App.Tests.Unit;
+namespace Excise.Formats.Tests.Pictures;
 
 /// <summary>
 /// Images as PDF pages (#2375), judged by qpdf and mutool on the saved file: the picture the right
@@ -203,28 +202,5 @@ public sealed class ImagePagesTests : IDisposable
         FluentActions.Invoking(() => ImagePages.ToDocument(path)).Should().Throw<InvalidDataException>()
             .WithMessage("notes.png is not an image Excise can read.");
         FluentActions.Invoking(() => ImagePages.CountPages(path)).Should().Throw<InvalidDataException>();
-    }
-
-    [Fact]
-    public void Merge_TakesPdfsAndImagesInOrder_AndKeepsThePdfsProtection()
-    {
-        OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
-        var image = Path.Combine(_dir, "receipt.jpg");
-        File.WriteAllBytes(image, Quadrants(300, 200, SKEncodedImageFormat.Jpeg));
-        var pdf = Path.Combine(_dir, "protected.pdf");
-        using (var document = PdfDocument.CreateNew())
-        {
-            document.Pages.AddBlank();
-            document.Save(pdf, new PdfEncryptionOptions { UserPassword = "", OwnerPassword = "owner" });
-        }
-        var output = Path.Combine(_dir, "merged.pdf");
-        var service = new PdfDocumentService(Microsoft.Extensions.Logging.Abstractions.NullLogger<PdfDocumentService>.Instance);
-
-        service.MergeDocumentsToPdf([image, pdf, image], output).PageCount.Should().Be(3);
-
-        QpdfReferenceTool.PageCount(output).Should().Be(3);
-        QpdfReferenceTool.IsEncrypted(output).Should().BeTrue("the image has no protection to conflict with the PDF's");
-        using var page = Render(output);
-        Corners(page).Should().Equal("red", "green", "blue", "yellow");
     }
 }

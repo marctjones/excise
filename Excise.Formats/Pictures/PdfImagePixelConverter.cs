@@ -1,6 +1,6 @@
 using SkiaSharp;
 
-namespace Excise.App.Services;
+namespace Excise.Formats.Pictures;
 
 /// <summary>Separates a decoded bitmap's straight colour and opacity for PDF image storage (#1968).</summary>
 internal static class PdfImagePixelConverter

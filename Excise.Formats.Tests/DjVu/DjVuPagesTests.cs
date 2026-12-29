@@ -6,7 +6,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using AwesomeAssertions;
-using Excise.App.Services;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
@@ -18,7 +17,7 @@ using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.App.Tests.Unit;
+namespace Excise.Formats.Tests.DjVu;
 
 /// <summary>DjVu files as PDF pages (#2766), against DjVuLibre's drawing of the same pages.</summary>
 public sealed class DjVuPagesTests : IDisposable
@@ -28,18 +27,21 @@ public sealed class DjVuPagesTests : IDisposable
 
     public DjVuPagesTests() => Directory.CreateDirectory(_dir);
 
+    private PdfDocument ToDocument(string path, CancellationToken cancellation = default) =>
+        DjVuPages.ToDocument(path, Path.Combine(_dir, $"{Guid.NewGuid():N}.pdf"), cancellation);
+
     public void Dispose()
     {
         try { Directory.Delete(_dir, true); } catch { /* best effort */ }
     }
 
-    private static string Sample(string name) => Path.Combine(AppContext.BaseDirectory, "Unit", "djvu", name);
+    private static string Sample(string name) => Path.Combine(AppContext.BaseDirectory, "Samples", name);
 
     /// <summary>The PDF after saving and opening it, as the app does.</summary>
-    private static PdfDocument Convert(string name)
+    private PdfDocument Convert(string name)
     {
-        PageFiles.Opens(name).Should().BeTrue();
-        using var document = PageFiles.ToDocument(Sample(name))!;
+        DjVuPages.Extensions.Should().Contain(Path.GetExtension(name));
+        using var document = ToDocument(Sample(name));
         return PdfDocument.Open(document.SaveToBytes());
     }
 
@@ -187,7 +189,7 @@ public sealed class DjVuPagesTests : IDisposable
     {
         var path = Path.Combine(_dir, "book.pdf");
         using var whole = Convert("book.djvu");
-        using var document = PageFiles.KindOf("book.djvu")!.Open!(Sample("book.djvu"), path);
+        using var document = DjVuPages.Open(Sample("book.djvu"), path);
 
         document.PageCount.Should().Be(3);
         document.GetPage(3).Text.Should().Be(whole.GetPage(3).Text);
@@ -220,7 +222,7 @@ public sealed class DjVuPagesTests : IDisposable
         document.GetPage(2).Text.Should().BeEmpty();
         document.GetPage(3).Text.Should().NotBeEmpty();
         document.DescribeUnreadableObjects().Should().NotBeNull();
-        var insert = () => PageFiles.ToDocument(damaged);
+        var insert = () => ToDocument(damaged);
         insert.Should().Throw<InvalidDataException>().WithMessage("damaged.djvu*Page 2*");
     }
 
@@ -249,7 +251,7 @@ public sealed class DjVuPagesTests : IDisposable
 
         var alone = Path.Combine(_dir, "index.djvu");
         File.Copy(Sample("indirect/index.djvu"), alone);
-        var open = () => PageFiles.ToDocument(alone);
+        var open = () => ToDocument(alone);
         open.Should().Throw<InvalidDataException>().WithMessage("index.djvu*missing*");
     }
 
@@ -260,16 +262,16 @@ public sealed class DjVuPagesTests : IDisposable
         var damaged = Path.Combine(_dir, "cut.djvu");
         File.WriteAllBytes(damaged, bytes[..700]);
 
-        var open = () => PageFiles.ToDocument(damaged);
+        var open = () => ToDocument(damaged);
         open.Should().Throw<InvalidDataException>().WithMessage("cut.djvu*");
     }
 
     [Fact]
     public void Pages_are_counted_and_a_stop_is_heeded()
     {
-        PageFiles.KindOf("BOOK.DJV")!.CountPages(Sample("book.djvu")).Should().Be(3);
+        DjVuPages.CountPages(Sample("book.djvu")).Should().Be(3);
 
-        var open = () => PageFiles.ToDocument(Sample("book.djvu"), new CancellationToken(canceled: true));
+        var open = () => ToDocument(Sample("book.djvu"), new CancellationToken(canceled: true));
         open.Should().Throw<OperationCanceledException>();
     }
 

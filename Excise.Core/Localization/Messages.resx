@@ -621,6 +621,12 @@
   <data name="IsAlreadyInThisFolderSplitting" xml:space="preserve">
     <value>"{0}" is already in this folder. Splitting does not replace it.</value>
   </data>
+  <data name="IsNotAnImageExciseCan" xml:space="preserve">
+    <value>{0} is not an image Excise can read.</value>
+  </data>
+  <data name="IsTooLargeXPixels" xml:space="preserve">
+    <value>{0} is too large: {1} x {2} pixels.</value>
+  </data>
   <data name="ItDescribesRemovedTextAndIs" xml:space="preserve">
     <value>it describes removed text and is also used by content that stays</value>
   </data>

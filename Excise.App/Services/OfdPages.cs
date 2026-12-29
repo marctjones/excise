@@ -4,6 +4,7 @@ using Excise.Core.Document;
 using Excise.Formats.Ofd;
 using Excise.Formats.Xps;
 using Excise.Formats.Shared;
+using Excise.Formats.Pictures;
 
 namespace Excise.App.Services;
 

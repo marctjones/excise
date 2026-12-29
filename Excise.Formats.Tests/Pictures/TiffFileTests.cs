@@ -2,13 +2,13 @@ using System;
 using System.IO;
 using System.Linq;
 using AwesomeAssertions;
-using Excise.App.Services;
+using Excise.Formats.Pictures;
 using Excise.ReferenceTools;
 using Excise.TestSupport;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.App.Tests.Unit;
+namespace Excise.Formats.Tests.Pictures;
 
 /// <summary>
 /// TIFFs as PDF pages (#2380). Each fixture was written by libtiff; mutool draws the TIFF itself and
@@ -20,7 +20,7 @@ public sealed class TiffFileTests : IDisposable
     public TiffFileTests() => Directory.CreateDirectory(_dir);
     public void Dispose() { try { Directory.Delete(_dir, true); } catch { /* best effort */ } }
 
-    internal static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Unit", "tiff", name);
+    internal static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Tiff", name);
 
     private string Convert(string tiff)
     {

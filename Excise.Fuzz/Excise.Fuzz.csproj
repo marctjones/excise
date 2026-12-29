@@ -21,6 +21,7 @@
     <!-- For its TIFF reader. -->
     <ProjectReference Include="..\Excise.App\Excise.App.csproj" />
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Formats\Excise.Formats.csproj" />
     <ProjectReference Include="..\Excise.Redaction\Excise.Redaction.csproj" />
     <ProjectReference Include="..\Excise.ReferenceTools\Excise.ReferenceTools.csproj" />
     <ProjectReference Include="..\Excise.Rendering\Excise.Rendering.csproj" />

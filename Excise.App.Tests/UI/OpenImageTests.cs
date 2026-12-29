@@ -29,7 +29,7 @@ public class OpenImageTests : IDisposable
     {
         Directory.CreateDirectory(_dir);
         _scan = Path.Combine(_dir, "scan.tif");
-        File.Copy(TiffFileTests.Fixture("three-pages.tif"), _scan);
+        File.Copy(TiffSamples.Fixture("three-pages.tif"), _scan);
         _scanBytes = File.ReadAllBytes(_scan);
     }
 

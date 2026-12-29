@@ -7,9 +7,8 @@ using System.Threading;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Writing;
-using Excise.Formats.DjVu;
 
-namespace Excise.App.Services;
+namespace Excise.Formats.DjVu;
 
 /// <summary>
 /// DjVu files as PDF pages (#2766), with the hidden text, bookmarks, links and page labels.
@@ -43,16 +42,14 @@ internal static class DjVuPages
             return document;
         });
 
-    /// <summary>The whole file as a document.</summary>
+    /// <summary>The whole file as a document, which reads the new PDF at <paramref name="pdfPath"/> for as long as it is open.</summary>
     /// <exception cref="InvalidDataException">The file is not a DjVu file, is damaged or is too large.</exception>
-    public static PdfDocument ToDocument(string path, CancellationToken cancellation) =>
+    public static PdfDocument ToDocument(string path, string pdfPath, CancellationToken cancellation) =>
         Read(path, file =>
         {
             // Waiting for pages that are already done doesn't look at the stop.
             cancellation.ThrowIfCancellationRequested();
-            // The document reads the PDF for as long as it is open, also after the file has lost its name.
-            using var copy = new PrivateTempFile("excise-pages-", "pages.pdf");
-            var document = Start(file, copy.Path, Workers);
+            var document = Start(file, pdfPath, Workers);
             try
             {
                 document.Parts!.Whole.WaitAsync(cancellation).GetAwaiter().GetResult();

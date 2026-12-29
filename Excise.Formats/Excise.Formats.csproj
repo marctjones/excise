@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Rendering\Excise.Rendering.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -15,6 +16,7 @@
     <InternalsVisibleTo Include="Excise.App" />
     <InternalsVisibleTo Include="Excise.App.Tests" />
     <InternalsVisibleTo Include="Excise.Formats.Tests" />
+    <InternalsVisibleTo Include="Excise.Fuzz" />
   </ItemGroup>
 
 </Project>

@@ -4,9 +4,10 @@ using System.IO;
 using System.Linq;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
+using Excise.Core.Localization;
 using SkiaSharp;
 
-namespace Excise.App.Services;
+namespace Excise.Formats.Pictures;
 
 /// <summary>
 /// Image files as PDF pages (#2375): one page per image, the image filling it, and
@@ -189,12 +190,12 @@ internal static class ImagePages
     {
         if ((long)codec.Info.Width * codec.Info.Height > MaxDecodedPixels)
             throw new InvalidDataException(
-                UiText.Format(Strings.IsTooLargeXPixels, Path.GetFileName(path), codec.Info.Width, codec.Info.Height));
+                MessageText.Format(Messages.IsTooLargeXPixels, Path.GetFileName(path), codec.Info.Width, codec.Info.Height));
         using var bitmap = SKBitmap.Decode(codec) ?? throw Unreadable(path);
         var (rgb, alpha) = PdfImagePixelConverter.Extract(bitmap);
         return PdfImage.FromRgb(bitmap.Width, bitmap.Height, rgb, alpha);
     }
 
     private static InvalidDataException Unreadable(string path) =>
-        new(UiText.Format(Strings.IsNotAnImageExciseCan, Path.GetFileName(path)));
+        new(MessageText.Format(Messages.IsNotAnImageExciseCan, Path.GetFileName(path)));
 }

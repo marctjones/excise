@@ -1,5 +1,6 @@
 using Excise.Core.Document;
 using Excise.Core.Primitives;
+using Excise.Formats.Pictures;
 
 namespace Excise.App.Services;
 

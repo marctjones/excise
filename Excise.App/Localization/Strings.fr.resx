@@ -3236,9 +3236,6 @@ La division le remplace.</value>
   <data name="IsNotAllowedThisDocumentsSecurity" xml:space="preserve">
     <value>{0} : opération non autorisée. Les réglages de sécurité de ce document n'accordent pas l'autorisation suivante : {1}. Désactivez Document &gt; Appliquer les restrictions du document pour continuer malgré tout.</value>
   </data>
-  <data name="IsNotAnImageExciseCan" xml:space="preserve">
-    <value>{0} n'est pas une image qu'Excise peut lire.</value>
-  </data>
   <data name="IsntAnImageExciseCanRead" xml:space="preserve">
     <value>« {0} » n'est pas une image qu'Excise peut lire. Choisissez une image PNG, JPEG ou similaire.</value>
   </data>
@@ -3250,9 +3247,6 @@ La division le remplace.</value>
   </data>
   <data name="IssuerEveryCertificateItIssuedIs" xml:space="preserve">
     <value>Émetteur : tous les certificats qu'il a émis sont reconnus.</value>
-  </data>
-  <data name="IsTooLargeXPixels" xml:space="preserve">
-    <value>{0} est trop grand : {1} x {2} pixels.</value>
   </data>
   <data name="ItCanStillBePlacedNow" xml:space="preserve">
     <value>L'image peut encore être placée maintenant, mais Excise ne l'aura plus la prochaine fois.</value>

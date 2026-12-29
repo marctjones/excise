@@ -7,6 +7,7 @@ using Excise.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 using SkiaSharp;
 using Xunit;
+using Excise.App.Tests.Utilities;
 
 namespace Excise.App.Tests.Unit;
 
@@ -147,7 +148,7 @@ public class XfaImageDecoderTests : IDisposable
     {
         Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
 
-        var tiff = File.ReadAllBytes(TiffFileTests.Fixture("g4.tif"));
+        var tiff = File.ReadAllBytes(TiffSamples.Fixture("g4.tif"));
         var pdf = XfaTestForms.BuildPdf(XfaTestForms.Template(ImageDraw("image/tiff", tiff), layout: "position"));
         var path = LayOutAndSave(pdf, AppOptions(), out var result);
         using var bitmap = Render(path, 1);

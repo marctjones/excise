@@ -50,6 +50,8 @@
     <InternalsVisibleTo Include="Excise.Cli.Tests" />
     <!-- #2557: a certificate signature's box writes names the standard fonts lack with TextOutline. -->
     <InternalsVisibleTo Include="Excise.App.Shared" />
+    <InternalsVisibleTo Include="Excise.Formats" />
+    <InternalsVisibleTo Include="Excise.Formats.Tests" />
     <InternalsVisibleTo Include="Excise.App.Tests" />
     <!-- #2354: the viewer's sample retention forgets ImageLevelCache entries. -->
     <InternalsVisibleTo Include="Excise.Avalonia.Tests" />

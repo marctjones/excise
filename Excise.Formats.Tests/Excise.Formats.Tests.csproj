@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Pictures\JpegXr\*.jxr" LogicalName="%(Filename)%(Extension)" />
+    <None Include="Pictures\Tiff\*.tif" Link="Tiff\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="DjVu\Samples\**" Link="Samples\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

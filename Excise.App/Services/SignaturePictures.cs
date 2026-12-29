@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Excise.Formats.Pictures;
 
 namespace Excise.App.Services;
 

@@ -2,10 +2,9 @@ using System;
 using System.Buffers.Binary;
 using System.IO;
 using Excise.Core.Filters.Jbig2;
-using Excise.Formats.DjVu;
 using Excise.Formats.DjVu.Mask;
 
-namespace Excise.App.Services;
+namespace Excise.Formats.DjVu;
 
 /// <summary>A DjVu page's black and white layer when it is stored as fax data (8.3.15 of the DjVu reference).</summary>
 internal static class DjVuFaxMask

@@ -11,7 +11,7 @@ using Excise.Core.Primitives;
 using Excise.Rendering;
 using SkiaSharp;
 
-namespace Excise.App.Services;
+namespace Excise.Formats.Pictures;
 
 /// <summary>
 /// The pages of a TIFF (TIFF 6.0 and its Technical Note 2) as PDF images (#2380): what fax servers,

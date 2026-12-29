@@ -7,6 +7,8 @@ using Excise.Core.Document;
 using Excise.Core.Writing;
 using Excise.Formats.Ofd;
 using Excise.Formats.Xps;
+using Excise.Formats.Pictures;
+using Excise.Formats.DjVu;
 
 namespace Excise.App.Services;
 
@@ -46,7 +48,7 @@ internal static class PageFiles
     private static readonly PageFileKind[] Kinds =
     [
         new(Strings.CannotOpenImage, Strings.AnImage, ImagePages.Extensions, static (path, _) => ImagePages.ToDocument(path), ImagePages.CountPages),
-        new(Strings.CannotOpenDjVuFile, Strings.ADjVuFile, DjVuPages.Extensions, DjVuPages.ToDocument, DjVuPages.CountPages, DjVuPages.Open),
+        new(Strings.CannotOpenDjVuFile, Strings.ADjVuFile, DjVuPages.Extensions, DjVuToDocument, DjVuPages.CountPages, DjVuPages.Open),
         new(Strings.CannotOpenXPSDocument, Strings.AnXPSDocument, XpsPages.Extensions, XpsPages.ToDocument, XpsConverter.CountPages, CountSignatures: XpsConverter.CountSignatures),
         new(Strings.CannotOpenOFDDocument, Strings.AnOFDDocument, OfdPages.Extensions, OfdPages.ToDocument, OfdConverter.CountPages, CountSignatures: OfdConverter.CountSignatures),
     ];
@@ -68,4 +70,11 @@ internal static class PageFiles
     /// <exception cref="InvalidDataException">The file is damaged, too large, or not what its name says.</exception>
     public static PdfDocument? ToDocument(string path, CancellationToken cancellation = default) =>
         KindOf(path)?.ToDocument(path, cancellation);
+
+    private static PdfDocument DjVuToDocument(string path, CancellationToken cancellation)
+    {
+        // The document reads the PDF for as long as it is open, also after the file has lost its name.
+        using var copy = new PrivateTempFile("excise-pages-", "pages.pdf");
+        return DjVuPages.ToDocument(path, copy.Path, cancellation);
+    }
 }

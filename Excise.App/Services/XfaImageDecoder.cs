@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.IO;
 using Excise.Core.Xfa;
 using SkiaSharp;
+using Excise.Formats.Pictures;
 
 namespace Excise.App.Services;
 

@@ -621,6 +621,12 @@
   <data name="IsAlreadyInThisFolderSplitting" xml:space="preserve">
     <value>„{0}“ gibt es in diesem Ordner schon. Beim Aufteilen wird die Datei nicht ersetzt.</value>
   </data>
+  <data name="IsNotAnImageExciseCan" xml:space="preserve">
+    <value>{0} ist kein Bild, das Excise lesen kann.</value>
+  </data>
+  <data name="IsTooLargeXPixels" xml:space="preserve">
+    <value>{0} ist zu groß: {1} x {2} Pixel.</value>
+  </data>
   <data name="ItDescribesRemovedTextAndIs" xml:space="preserve">
     <value>er beschreibt entfernten Text und wird auch von Inhalt verwendet, der bleibt</value>
   </data>

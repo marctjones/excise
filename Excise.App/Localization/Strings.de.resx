@@ -3236,9 +3236,6 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="IsNotAllowedThisDocumentsSecurity" xml:space="preserve">
     <value>{0} ist nicht erlaubt: Die Sicherheitseinstellungen dieses Dokuments gewähren dieses Recht nicht: {1}. Schalten Sie „Dokument &gt; Dokumenteinschränkungen durchsetzen“ aus, um es trotzdem zu tun.</value>
   </data>
-  <data name="IsNotAnImageExciseCan" xml:space="preserve">
-    <value>{0} ist kein Bild, das Excise lesen kann.</value>
-  </data>
   <data name="IsntAnImageExciseCanRead" xml:space="preserve">
     <value>„{0}“ ist kein Bild, das Excise lesen kann. Wählen Sie ein PNG, JPEG oder ähnliches Bild.</value>
   </data>
@@ -3250,9 +3247,6 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="IssuerEveryCertificateItIssuedIs" xml:space="preserve">
     <value>Aussteller: Jedem Zertifikat, das er ausgestellt hat, wird vertraut.</value>
-  </data>
-  <data name="IsTooLargeXPixels" xml:space="preserve">
-    <value>{0} ist zu groß: {1} x {2} Pixel.</value>
   </data>
   <data name="ItCanStillBePlacedNow" xml:space="preserve">
     <value>Es kann jetzt noch platziert werden, aber Excise hat es beim nächsten Mal nicht mehr.</value>

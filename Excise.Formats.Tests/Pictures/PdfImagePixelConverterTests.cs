@@ -1,8 +1,8 @@
-using Excise.App.Services;
+using Excise.Formats.Pictures;
 using SkiaSharp;
 using Xunit;
 
-namespace Excise.App.Tests.Unit;
+namespace Excise.Formats.Tests.Pictures;
 
 public class PdfImagePixelConverterTests
 {

@@ -6,12 +6,12 @@ using System.Text;
 using Excise.Core.Document;
 using Excise.Core.Filters.Ccitt;
 using Excise.Core.Primitives;
-using Excise.Formats.DjVu;
 using Excise.Formats.DjVu.Color;
 using Excise.Formats.DjVu.Mask;
 using SkiaSharp;
+using Excise.Formats.Pictures;
 
-namespace Excise.App.Services;
+namespace Excise.Formats.DjVu;
 
 /// <summary>
 /// One DjVu page made ready for a PDF. The black and white layer keeps every pixel, as fax data. Color layers

@@ -58,7 +58,7 @@ public sealed class OpenXpsTests
     [Fact]
     public void APictureInTiff_IsReadByTheAppsOwnReader()
     {
-        using var file = new XpsFile().Part("/Resources/fax.tif", File.ReadAllBytes(TiffFileTests.Fixture("g4.tif")))
+        using var file = new XpsFile().Part("/Resources/fax.tif", File.ReadAllBytes(TiffSamples.Fixture("g4.tif")))
             .Page("<Path Data=\"M 0,0 H 400 V 300 H 0 z\"><Path.Fill><ImageBrush ImageSource=\"/Resources/fax.tif\" ViewboxUnits=\"Absolute\" ViewportUnits=\"Absolute\" Viewbox=\"0,0,100,100\" Viewport=\"0,0,400,300\"/></Path.Fill></Path>");
         using var document = PageFiles.ToDocument(file.Save())!;
         document.Save(file.PdfPath);
