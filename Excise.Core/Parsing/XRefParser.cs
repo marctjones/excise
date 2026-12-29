@@ -236,7 +236,7 @@ internal sealed class XRefParser : IDisposable
             // update. MuPDF, Poppler, PDFium and Ghostscript ignore it. Rebuild only when a
             // later cross-reference section was started and then lost (#2265).
             // Search after this startxref, not at it: the keyword itself is not a later table.
-            if (!HasCrossReferenceKeywordAfter(keywordPosition + "startxref".Length))
+            if (!HasSignOfLaterCrossReferenceAfter(keywordPosition + "startxref".Length))
                 return new RootXRefResult(
                     parsed.Trailer,
                     parsed.XRef,
@@ -314,10 +314,12 @@ internal sealed class XRefParser : IDisposable
 
     /// <summary>
     /// True when a cross-reference section or its <c>startxref</c> starts after
-    /// <paramref name="position"/>. That is the mark of an update whose table was lost (#2265),
-    /// as against an object added after a complete file (#2745).
+    /// <paramref name="position"/>, or an object stream does. That is the mark of an update whose
+    /// table was lost (#2265), as against an object added after a complete file (#2745). An object
+    /// stream counts because only a cross-reference stream can point into one (ISO 32000-2 §7.5.7):
+    /// a file cut off just before that stream has no other sign of it.
     /// </summary>
-    private bool HasCrossReferenceKeywordAfter(long position)
+    private bool HasSignOfLaterCrossReferenceAfter(long position)
     {
         var buffer = ReadFrom(position, XRefRepairTailSearchSize);
         for (var i = 0; i < buffer.Length; i++)
@@ -328,6 +330,9 @@ internal sealed class XRefParser : IDisposable
             if (MatchesKeyword(buffer, i, "xref"u8)
                 && IsPdfTokenBoundary(buffer, i - 1) && IsPdfTokenBoundary(buffer, i + 4)
                 && (i < 5 || !MatchesKeyword(buffer, i - 5, "start"u8)))
+                return true;
+            if ((MatchesKeyword(buffer, i, "/ObjStm"u8) && IsPdfTokenBoundary(buffer, i + 7))
+                || (MatchesKeyword(buffer, i, "/XRef"u8) && IsPdfTokenBoundary(buffer, i + 5)))
                 return true;
         }
 
