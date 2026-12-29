@@ -9,6 +9,9 @@ namespace Excise.Xps;
 /// <summary>Counts what a document draws, and stops it at the limits.</summary>
 internal sealed class XpsBudget(XpsLimits limits, CancellationToken cancellation)
 {
+    /// <summary>Stops the longer steps in between.</summary>
+    public CancellationToken Cancellation => cancellation;
+
     private int _elements, _depth;
     private long _characters;
 

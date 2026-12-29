@@ -3,6 +3,7 @@ using Excise.Core;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Xps.JpegXr;
 
 namespace Excise.Xps;
 
@@ -427,7 +428,6 @@ internal sealed class XpsPainter
     private sealed record Picture(PdfReference? Image, double Width, double Height, string Problem)
     {
         public static Picture Unreadable { get; } = new(null, 0, 0, "Excise can't show this picture.");
-        public static Picture JpegXr { get; } = new(null, 0, 0, "Excise can't show this picture, because it is in the JPEG XR format.");
     }
 
     private Picture ReadPicture(XpsTileBrush brush)
@@ -446,10 +446,7 @@ internal sealed class XpsPainter
         try
         {
             var file = _package.Read(part);
-            // JPEG XR, once called HD Photo: a TIFF-like container with its own version byte.
-            if (file.AsSpan().StartsWith((ReadOnlySpan<byte>)[(byte)'I', (byte)'I', 0xBC]))
-                return _pictures[part] = Picture.JpegXr;
-            var (image, dpi) = _readPicture(file, part);
+            var (image, dpi) = JpegXrFile.IsJpegXr(file) ? ReadJpegXr(file) : _readPicture(file, part);
             var (x, y) = dpi is { X: > 0, Y: > 0 } stated ? stated : (96, 96);
             result = new Picture(_document.GetOrAddDrawnImage(image), image.Width * 96 / x, image.Height * 96 / y, "");
         }
@@ -458,5 +455,11 @@ internal sealed class XpsPainter
             // Shown as a note in its place.
         }
         return _pictures[part] = result;
+    }
+
+    private XpsPicture ReadJpegXr(byte[] file)
+    {
+        var picture = JpegXrPicture.Read(file, _budget.Cancellation);
+        return new XpsPicture(picture.ToImage(_document), picture.Dpi);
     }
 }
