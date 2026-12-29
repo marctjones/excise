@@ -115,16 +115,23 @@ public partial class PdfViewerControl
     //    reactions and input handlers have always used ─────────────────────────
     internal Task RenderCurrentPageAsync() => SinglePagePart.RenderCurrentPageAsync();
     internal void ClearDisplay() => SinglePagePart.ClearDisplay();
-    internal void RedrawTypewriterLayer() => SinglePagePart.RedrawTypewriterLayer();
+    internal void RedrawTypewriterLayer() => TypewriterBoxes.Redraw();
     internal void RedrawHiddenTextOverlays() => SinglePagePart.RedrawHiddenTextOverlays();
     internal void DiscardEmptyPendingTypewriterText(System.Guid? except = null) =>
-        SinglePagePart.DiscardEmptyPendingTypewriterText(except);
+        TypewriterBoxes.DiscardEmpty(except);
     internal Point GetPressPoint(PointerEventArgs e) => SinglePagePart.GetPressPoint(e);
 
     /// <summary>A rectangle a tool drew on a page, from <see cref="IPageHitSurface.ToolPointOn"/>'s points.</summary>
     internal PdfPageRect ToolRect(Rect rect, int pageNumber) =>
         PdfPageRect.ViewerDips(pageNumber, rect.X, rect.Y, rect.Width, rect.Height,
             EffectiveSinglePageRenderDpi(ShownPage(Document!, pageNumber)));
+
+    /// <summary>The inverse of <see cref="ToolRect"/>, for a rectangle of the document's page in any space.</summary>
+    internal Rect PageRectToOverlay(PdfPageRect rect)
+    {
+        var page = ShownPage(Document!, rect.PageNumber);
+        return ToAvaloniaRect(PdfCoordinateMapper.ToViewerDips(page, ((IViewerState)this).FromDocumentPage(rect), EffectiveSinglePageRenderDpi(page)));
+    }
 
     internal bool PageFollowsScroll => _documentReactions.PageFollowsScroll;
 

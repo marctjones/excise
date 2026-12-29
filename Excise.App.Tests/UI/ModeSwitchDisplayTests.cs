@@ -15,47 +15,23 @@ using Xunit;
 namespace Excise.App.Tests.UI;
 
 /// <summary>
-/// Display-state invariants for the interaction-mode toolbar buttons
-/// (Redact / Typewriter / Form Authoring). Prompted by a live report of
-/// "something weird happens to the display" when clicking these. (Select Text is
-/// excluded since #815: it is a read affordance that works in the continuous
-/// reading view and no longer forces single-page — see PdfViewerSelectionTests.)
+/// What the display must look like when the reader chooses single page, and when a tool is picked. At a device
+/// pixel ratio of 1, all the headless test host reports, much of the page drawing is a no-op, so the switch
+/// runs at 1.0 and at a simulated 2.0 (via <see cref="PdfViewerControl.RenderScalingOverride"/>).
 ///
-/// Every draw/edit mode forces the viewer from the default Continuous view into
-/// SinglePage — which is exactly the render path reworked for device-resolution
-/// output (#682/#683/#685/#686). Those changes are a functional no-op at
-/// devicePixelRatio 1 (all the headless test host reports), so this battery
-/// runs each mode switch at BOTH dpr 1.0 and a simulated Retina dpr 2.0 (via
-/// <see cref="PdfViewerControl.RenderScalingOverride"/>) and asserts the
-/// invariants that make the mode switch visually sane:
-///
-///   • the single-page image appears, with a Source;
-///   • its layout (DIP) size equals the page's logical size — INDEPENDENT of
-///     dpr (the size-invariance contract of the device-resolution render);
-///   • its backing pixels scale WITH dpr (the crispness contract);
-///   • mode flags are mutually exclusive; toggling off returns to Continuous.
+///   • the page appears;
+///   • its layout (DIP) size equals the page's logical size, whatever the ratio;
+///   • its backing pixels scale with the ratio.
 /// </summary>
 [Collection("AvaloniaTests")]
 public class ModeSwitchDisplayTests
 {
     private const double LetterWidthPt = 612;
 
-    public static TheoryData<string, double> ModeByDpr()
-    {
-        var data = new TheoryData<string, double>();
-        // select-text is intentionally absent (#815): text selection is a read
-        // affordance that now works in the continuous reading view and no longer
-        // forces single-page, so it does not belong in this single-page battery.
-        // Its continuous behavior is covered in PdfViewerSelectionTests.
-        foreach (var mode in new[] { "typewriter" })
-            foreach (var dpr in new[] { 1.0, 2.0 })
-                data.Add(mode, dpr);
-        return data;
-    }
-
     [FixedAvaloniaTheory]
-    [MemberData(nameof(ModeByDpr))]
-    public async Task ModeSwitch_ShowsSinglePage_WithSizeInvariantImage(string mode, double dpr)
+    [InlineData(1.0)]
+    [InlineData(2.0)]
+    public async Task ModeSwitch_ShowsSinglePage_WithSizeInvariantImage(double dpr)
     {
         var (vm, window, viewer, path) = await OpenTestDocumentAsync();
         try
@@ -63,13 +39,8 @@ public class ModeSwitchDisplayTests
             viewer.RenderScalingOverride = dpr;
             vm.ViewMode.Should().Be(PdfViewMode.Continuous, "reading view is the default");
 
-            ModeCommand(vm, mode).Execute().Subscribe();
+            vm.ViewMode = PdfViewMode.SinglePage;
             await PumpUntilAsync(window, () => SinglePageImage(viewer)?.Source != null);
-
-            // The switch lands in single-page with a rendered page.
-            vm.ViewMode.Should().Be(PdfViewMode.SinglePage,
-                $"{mode} mode is single-page only");
-            ModeFlag(vm, mode).Should().BeTrue();
 
             var img = SinglePageImage(viewer)!;
             img.IsVisible.Should().BeTrue();
@@ -115,16 +86,6 @@ public class ModeSwitchDisplayTests
             var displayedDevicePx = LetterWidthPt * 96.0 / 72.0 * viewer.ZoomLevel * dpr;
             PixelWidth().Should().BeGreaterThanOrEqualTo((int)Math.Floor(displayedDevicePx) - 8,
                 "the raster must not have fewer pixels than the page covers on the display — otherwise it upscales and softens");
-
-            // Only this mode is active.
-            foreach (var other in new[] { "redact", "select-text", "typewriter", "form-authoring" })
-                if (other != mode)
-                    ModeFlag(vm, other).Should().BeFalse($"{other} must be off while {mode} is active");
-
-            // Toggling off returns to the reading view.
-            ModeCommand(vm, mode).Execute().Subscribe();
-            await PumpUntilAsync(window, () => vm.ViewMode == PdfViewMode.Continuous);
-            ModeFlag(vm, mode).Should().BeFalse();
         }
         finally
         {
@@ -149,7 +110,7 @@ public class ModeSwitchDisplayTests
 
             // Hop directly between editing modes — no bounce through continuous.
             // (select-text excluded — it is no longer single-page, #815.)
-            foreach (var next in new[] { "form-authoring", "redact" })
+            foreach (var next in new[] { "typewriter", "form-authoring", "redact" })
             {
                 ModeCommand(vm, next).Execute().Subscribe();
                 await PumpUntilAsync(window, () => ModeFlag(vm, next));

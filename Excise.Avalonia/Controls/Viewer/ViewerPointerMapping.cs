@@ -116,8 +116,8 @@ internal sealed class ViewerPointerMapping
         // (#2455; the note card was mis-sized at any zoom but 100 %).
         var layer = _viewer.SinglePagePart.TypewriterLayer;
         var local = exact
-            ? _viewer.SinglePagePart.PdfRectToExactViewerDips(rect, pageNumber)
-            : _viewer.SinglePagePart.PdfRectToViewerDips(rect, pageNumber);
+            ? _viewer.PageRectToOverlay(PdfPageRect.FromContentPoints(pageNumber, rect))
+            : _viewer.TypewriterBoxes.ToDips(rect, pageNumber);
         if (layer == null)
             return local;
         var topLeft = layer.TranslatePoint(local.TopLeft, _viewer);

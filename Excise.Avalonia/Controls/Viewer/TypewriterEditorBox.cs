@@ -94,6 +94,9 @@ internal sealed class TypewriterEditorBox
         // editing focus: Esc must never silently drop text the user entered.
         textBox.KeyDown += (_, e) =>
         {
+            // A key that moves the caret must not scroll the pages when the caret has nowhere to go (#1977).
+            if (e.Key is Key.Up or Key.Down or Key.Left or Key.Right or Key.Home or Key.End or Key.PageUp or Key.PageDown)
+                e.Handled = true;
             if (e.Key != Key.Escape)
                 return;
 
@@ -200,7 +203,7 @@ internal sealed class TypewriterEditorBox
                 return;
 
             var current = e.GetPosition(_layer);
-            var rect = _sink.NormalizeDipRect(new Rect(
+            var rect = _sink.NormalizeDipRect(_operation, new Rect(
                 startLeft + current.X - startPointer.X,
                 startTop + current.Y - startPointer.Y,
                 shell.Width,
@@ -252,7 +255,7 @@ internal sealed class TypewriterEditorBox
             if (double.IsNaN(left)) left = 0;
             if (double.IsNaN(top)) top = 0;
 
-            var rect = _sink.NormalizeDipRect(new Rect(
+            var rect = _sink.NormalizeDipRect(_operation, new Rect(
                 left,
                 top,
                 Math.Max(MinimumWidthDips, startWidth + current.X - startPointer.X),

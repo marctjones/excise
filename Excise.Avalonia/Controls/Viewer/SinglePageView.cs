@@ -56,7 +56,7 @@ namespace Excise.Avalonia.Controls;
 [TemplatePart(nameof(LoadingOverlay), typeof(Grid), IsRequired = true)]
 [TemplatePart(nameof(ErrorOverlay), typeof(Grid), IsRequired = true)]
 [TemplatePart(nameof(ErrorMessageText), typeof(TextBlock), IsRequired = true)]
-internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface, IReadingPositionSource, ITypewriterEditSink, IDisposable
+internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface, IReadingPositionSource, IDisposable
 {
     public SinglePageView()
     {
@@ -67,7 +67,6 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
         _searchHighlights = new SinglePageSearchHighlights(this);
         _redactionMarks = new SinglePageRedactionMarks(this);
         _selection = new SinglePageTextSelection(this);
-        _typewriter = new SinglePageTypewriterLayer(this);
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
@@ -83,7 +82,6 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     internal readonly SinglePageSearchHighlights _searchHighlights;
     internal readonly SinglePageRedactionMarks _redactionMarks;
     private readonly SinglePageTextSelection _selection;
-    private readonly SinglePageTypewriterLayer _typewriter;
     internal ScaleTransform? _zoomScaleTransform;
     internal bool _renderAheadEnabled = true;
     internal long _singlePagePublishCount;
@@ -167,10 +165,6 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     /// <summary>A single-page text selection finished (#373).</summary>
     internal event EventHandler<TextSelectedEventArgs>? TextSelected;
 
-    internal event EventHandler<TypewriterTextCreatedEventArgs>? TypewriterTextCreated;
-    internal event EventHandler<TypewriterTextEditedEventArgs>? TypewriterTextEdited;
-    internal event EventHandler<TypewriterTextBoundsChangedEventArgs>? TypewriterTextBoundsChanged;
-    internal event EventHandler<TypewriterTextDeletedEventArgs>? TypewriterTextDeleted;
 
     // ── the viewer's state, read at the point of use ──────────────────────────
     internal PdfViewerControl Viewer => _viewer;
@@ -192,7 +186,6 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     internal bool ShowExtendedOptionalContent => _state.ShowExtendedOptionalContent;
     internal IReadOnlyList<PdfField>? FormFields => _state.FormFields;
     internal IEnumerable<HiddenTextHighlight>? HiddenTextHighlights => _state.HiddenTextHighlights;
-    internal IEnumerable<PdfTypewriterTextOperation>? TypewriterTextOperations => _state.TypewriterTextOperations;
 
     // The render state is the viewer's to publish; this view is its only writer.
     internal bool IsLoading
@@ -336,10 +329,6 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     /// Anchor is the letter under (or nearest to) the press point; focus tracks pointer-moved.
     /// </summary>
     internal void RaiseTextSelected(TextSelectedEventArgs e) => TextSelected?.Invoke(this, e);
-    internal void RaiseTypewriterTextCreated(TypewriterTextCreatedEventArgs e) => TypewriterTextCreated?.Invoke(this, e);
-    internal void RaiseTypewriterTextEdited(TypewriterTextEditedEventArgs e) => TypewriterTextEdited?.Invoke(this, e);
-    internal void RaiseTypewriterTextBoundsChanged(TypewriterTextBoundsChangedEventArgs e) => TypewriterTextBoundsChanged?.Invoke(this, e);
-    internal void RaiseTypewriterTextDeleted(TypewriterTextDeletedEventArgs e) => TypewriterTextDeleted?.Invoke(this, e);
 
     internal void BeginLetterSelection(Point point) => _selection.BeginLetterSelection(point);
 
@@ -378,22 +367,6 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     internal bool IsOverSelection(PointerEventArgs e) => _selection.IsOverSelection(e);
     internal void ClearSelectionHighlight() => _selection.ClearSelectionHighlight();
 
-    internal void ClearTypewriterFocus() => _typewriter.ClearTypewriterFocus();
-    internal void DiscardEmptyPendingTypewriterText(Guid? except = null) => _typewriter.DiscardEmptyPendingTypewriterText(except);
-    internal void RedrawTypewriterLayer() => _typewriter.RedrawTypewriterLayer();
-    internal void CreateTypewriterTextFromPointer(Point start, Point end) => _typewriter.CreateTypewriterTextFromPointer(start, end);
-    internal Rect NormalizeTypewriterDipRect(Rect rect) => _typewriter.NormalizeTypewriterDipRect(rect);
-    internal PdfRectangle ViewerDipsToPdfRect(Rect dipRect, int pageNumber) => _typewriter.ViewerDipsToPdfRect(dipRect, pageNumber);
-    internal Rect PdfRectToViewerDips(PdfRectangle pdfRect, int pageNumber) => _typewriter.PdfRectToViewerDips(pdfRect, pageNumber);
-    internal Rect PdfRectToExactViewerDips(PdfRectangle pdfRect, int pageNumber) => _typewriter.PdfRectToExactViewerDips(pdfRect, pageNumber);
-
-    void ITypewriterEditSink.TextEdited(PdfTypewriterTextOperation operation, string text) => _typewriter.TextEdited(operation, text);
-    void ITypewriterEditSink.DeleteRequested(PdfTypewriterTextOperation operation) => _typewriter.DeleteRequested(operation);
-    void ITypewriterEditSink.BoundsChanged(PdfTypewriterTextOperation operation, Rect dipRect) => _typewriter.BoundsChanged(operation, dipRect);
-    Rect ITypewriterEditSink.NormalizeDipRect(Rect dipRect) => _typewriter.NormalizeDipRect(dipRect);
-    void ITypewriterEditSink.FocusEntered(PdfTypewriterTextOperation operation) => _typewriter.FocusEntered(operation);
-    void ITypewriterEditSink.FocusLeft(PdfTypewriterTextOperation operation) => _typewriter.FocusLeft(operation);
-    void ITypewriterEditSink.ReleaseEditorFocus() => _viewer.Focus();
 
     // ── cache governance and diagnostics (single-page half) ─────────────────
 

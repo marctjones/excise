@@ -9,6 +9,7 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
@@ -113,6 +114,37 @@ public sealed class ToolsInScrollingViewTests : IDisposable
         line.Rect.Right.Should().BeApproximately(300, 6);
         window.Close();
     }
+
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task TypewriterBoxes_AreTypedOnBothPagesInView_AndStayWhenThePagesAreDrawnAgain()
+    {
+        var (window, vm, viewer) = await OpenBetweenPagesAsync(1);
+        vm.IsTypewriterMode = true;
+        await SettleAsync(window);
+        viewer.ViewMode.Should().Be(PdfViewMode.Continuous);
+
+        var onFirst = new PdfRectangle(80, 60, 260, 100);
+        var onSecond = new PdfRectangle(100, 690, 280, 740);
+        await DragAsync(window, viewer, 1, onFirst);
+        window.KeyTextInput("first");
+        await DragAsync(window, viewer, 2, onSecond);
+        window.KeyTextInput("second");
+        await SettleAsync(window);
+
+        vm.TypewriterTextOperations.Select(o => (o.PageNumber, o.Text)).Should().Equal((1, "first"), (2, "second"));
+        ShouldBeNear(vm.TypewriterTextOperations[1].Bounds, onSecond);
+        ShownText(viewer, 1).Should().Equal("first");
+        ShownText(viewer, 2).Should().Equal("second");
+
+        viewer.ContinuousPart.RebuildContinuous();
+        await SettleAsync(window);
+        ShownText(viewer, 1).Should().Equal("first");
+        ShownText(viewer, 2).Should().Equal("second");
+        window.Close();
+    }
+
+    private static string?[] ShownText(PdfViewerControl viewer, int page) =>
+        viewer.ContinuousPart.LayerOn(page, PageLayer.Typewriter)!.GetVisualDescendants().OfType<TextBox>().Select(b => b.Text).ToArray();
 
     /// <summary>Three pages, scrolled so that the end of page 1 and the start of page 2 are in view.</summary>
     private async Task<(MainWindow Window, MainWindowViewModel Vm, PdfViewerControl Viewer)> OpenBetweenPagesAsync(double zoom)

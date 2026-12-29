@@ -254,7 +254,9 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
     /// handlers listen with handledEventsToo, so without this a press in a field would
     /// also start a text-selection drag and the field would never take focus.
     /// </summary>
-    public bool IsOwnOverlayEvent(PointerEventArgs e)
+    public bool IsOwnOverlayEvent(PointerEventArgs e) => IsFormInputEvent(e) || PageOverlay.IsTypewriterEvent(e);
+
+    private bool IsFormInputEvent(PointerEventArgs e)
     {
         if (InteractionMode is not (InteractionMode.None or InteractionMode.TextSelection))
             return false;

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Excise.Core.Document;
@@ -46,6 +47,17 @@ internal sealed class PageOverlay : Canvas
     }
 
     internal Canvas Layer(PageLayer layer) => (Canvas)Children[(int)layer];
+
+    /// <summary>Whether the event came from a typewriter box on any page.</summary>
+    internal static bool IsTypewriterEvent(RoutedEventArgs e)
+    {
+        for (var current = e.Source as StyledElement; current != null; current = current.Parent)
+        {
+            if (current.Parent is Canvas layer && layer.Parent is PageOverlay overlay && ReferenceEquals(overlay.Layer(PageLayer.Typewriter), layer))
+                return true;
+        }
+        return false;
+    }
 
     /// <summary>How many DIPs on the screen one of this overlay's is.</summary>
     internal double Scale => _scale.ScaleX;

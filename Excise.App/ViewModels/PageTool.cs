@@ -67,14 +67,6 @@ internal sealed class PageTool
         Changed?.Invoke(this, previous);
     }
 
-    /// <summary>
-    /// The typewriter's boxes are drawn in the single-page view only, so it switches to it. Every other tool
-    /// works in the view the user chose.
-    /// </summary>
-    public static bool NeedsSinglePage(ActiveTool tool) => tool is ActiveTool.Typewriter;
-
-    public bool NeedsSinglePage() => NeedsSinglePage(Active);
-
     /// <summary>The gesture the viewer captures for the active tool.</summary>
     public InteractionMode InteractionMode => Active switch
     {

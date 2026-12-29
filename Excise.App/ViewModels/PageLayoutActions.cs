@@ -5,23 +5,20 @@ namespace Excise.App.ViewModels;
 
 /// <summary>
 /// How the pages are laid out: one at a time or scrolling, and in the scrolling view one or two across
-/// (#2313, View > Page Layout). The single-page view, which every editing tool uses, always shows one.
+/// (#2313, View > Page Layout). The single-page view always shows one.
 /// </summary>
 internal sealed class PageLayoutActions : ViewModelBase
 {
     private readonly DocumentViewportSession _viewport;
-    private readonly PageTool _tool;
     private readonly PageNavigationViewModel _navigation;
     private bool _isTwoPageView;
     private bool _showCoverPageAlone;
 
     internal PageLayoutActions(
         DocumentViewportSession viewport,
-        PageTool tool,
         PageNavigationViewModel navigation)
     {
         _viewport = viewport;
-        _tool = tool;
         _navigation = navigation;
     }
 
@@ -34,11 +31,6 @@ internal sealed class PageLayoutActions : ViewModelBase
                 return;
 
             this.RaisePropertyChanged(nameof(ViewMode));
-            if (value == PdfViewMode.Continuous)
-            {
-                if (_tool.NeedsSinglePage()) _tool.Activate(ActiveTool.None);
-            }
-
             this.RaisePropertyChanged(nameof(IsContinuousView));
             // #2313: leaving or entering the continuous view changes how many pages a fit must hold.
             if (_isTwoPageView)
@@ -48,7 +40,7 @@ internal sealed class PageLayoutActions : ViewModelBase
 
     public bool IsContinuousView => ViewMode == PdfViewMode.Continuous;
 
-    /// <summary>The view the user chose, which an editing tool leaves for the single-page view.</summary>
+    /// <summary>The view the user chose, kept between sessions.</summary>
     public bool ContinuousScrollPreference => _viewport.ContinuousScrollPreference;
 
     internal void ApplyContinuousScrollPreference(bool enabled)
@@ -60,15 +52,6 @@ internal sealed class PageLayoutActions : ViewModelBase
     }
 
     internal void ToggleContinuousView() => ApplyContinuousScrollPreference(!IsContinuousView);
-
-    /// <summary>
-    /// Back to the view the user chose, after a tool that needed the single-page view.
-    /// </summary>
-    internal void RestoreViewModeFromPreference()
-    {
-        if (ContinuousScrollPreference && !_tool.NeedsSinglePage())
-            ViewMode = PdfViewMode.Continuous;
-    }
 
     /// <summary>Two pages side by side in the continuous view.</summary>
     public bool IsTwoPageView => _isTwoPageView;

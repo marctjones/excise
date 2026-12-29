@@ -215,7 +215,7 @@ internal sealed class ViewerToolDrag
         {
             var endPoint = Surface.ToolPointOn(e, _page);
             _drawing.ClearTemporaryDrawings();
-            _viewer.SinglePagePart.CreateTypewriterTextFromPointer(_start, endPoint);
+            _viewer.TypewriterBoxes.Create(_start, endPoint, _page);
         }
         else if (selectingText && ViewerSelectionPointer.IsWithinClick(e.GetPosition(_viewer) - _textPress))
         {

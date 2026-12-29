@@ -627,6 +627,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     private readonly ViewerKeyboard _keyboard;
     private readonly ViewerAutomationProperties _automationProperties;
     private readonly ViewerTypewriterWatch _typewriterWatch;
+    internal ViewerTypewriterBoxes TypewriterBoxes { get; }
     private readonly ViewerHiddenTextWatch _hiddenTextWatch;
     private readonly ViewerDocumentReactions _documentReactions;
     private readonly ViewerPropertyReactions _propertyReactions;
@@ -668,6 +669,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         _keyboard = new ViewerKeyboard(this);
         _automationProperties = new ViewerAutomationProperties(this);
         _typewriterWatch = new ViewerTypewriterWatch(this);
+        TypewriterBoxes = new ViewerTypewriterBoxes(this);
         _hiddenTextWatch = new ViewerHiddenTextWatch(this);
         _documentReactions = new ViewerDocumentReactions(this);
         _propertyReactions = new ViewerPropertyReactions(this);
@@ -764,30 +766,24 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             control.OnRenderVersionChanged());
         ReadingOrderStrategyProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>
             control.OnReadingOrderStrategyChanged());
-        // The typewriter's boxes are drawn in the single-page view only, so its mode switches to it.
         InteractionModeProperty.Changed.AddClassHandler<PdfViewerControl>((control, e) =>
         {
-            if (control.ViewMode == PdfViewMode.Continuous && e.NewValue is InteractionMode.Typewriter)
-            {
-                control.ViewMode = PdfViewMode.SinglePage;
-            }
-
             // #1648: leaving typewriter mode discards boxes nobody typed in.
             // An empty box is a click the user backed out of; keeping it leaves
             // an invisible artefact in the document that only reappears when
             // they next enter the mode.
             if (e.OldValue is InteractionMode.Typewriter && e.NewValue is not InteractionMode.Typewriter)
-                control.SinglePagePart.DiscardEmptyPendingTypewriterText();
+                control.TypewriterBoxes.DiscardEmpty();
 
             // #1648: nothing is being edited until the user picks a box. Without
             // this, re-entering the mode dresses whichever box was last focused
             // — the reader is shown an editing box they did not ask for, and the
             // page stops looking like the document.
             if (e.NewValue is not InteractionMode.Typewriter)
-                control.SinglePagePart.ClearTypewriterFocus();
+                control.TypewriterBoxes.ClearFocus();
 
             control.UpdateShownRotation(); // #2324
-            control.SinglePagePart.RedrawTypewriterLayer();
+            control.TypewriterBoxes.Redraw();
         });
     }
 

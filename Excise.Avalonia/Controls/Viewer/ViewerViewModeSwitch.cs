@@ -15,10 +15,6 @@ internal sealed class ViewerViewModeSwitch
     internal void WireSinglePageView()
     {
         _viewer.SinglePagePart.TextSelected += (_, e) => _viewer.RaiseTextSelected(e);
-        _viewer.SinglePagePart.TypewriterTextCreated += (_, e) => _viewer.RaiseTypewriterTextCreated(e);
-        _viewer.SinglePagePart.TypewriterTextEdited += (_, e) => _viewer.RaiseTypewriterTextEdited(e);
-        _viewer.SinglePagePart.TypewriterTextBoundsChanged += (_, e) => _viewer.RaiseTypewriterTextBoundsChanged(e);
-        _viewer.SinglePagePart.TypewriterTextDeleted += (_, e) => _viewer.RaiseTypewriterTextDeleted(e);
         _viewer.SinglePagePart.Attach(_viewer, _viewer.ContinuousPart);
     }
 
@@ -68,6 +64,7 @@ internal sealed class ViewerViewModeSwitch
             _viewer.SinglePagePart.ShowAt(fraction);
         }
 
+        _viewer.TypewriterBoxes.Redraw(); // on the pages of the view now shown
         _viewer.UpdateViewerAutomationProperties();
     }
 }

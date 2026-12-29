@@ -59,7 +59,8 @@ internal static class ViewerPages
         if (viewer.IsLoading)
             return false;
         if (viewer.ViewMode == PdfViewMode.SinglePage)
-            return viewer.SinglePagePart.PdfImage.Source != null && viewer.SinglePagePart.ZoomHost.Bounds is { Width: > 0, Height: > 0 };
+            return viewer.SinglePagePart.PdfImage.Source != null && viewer.SinglePagePart.SinglePagePlaceholderForTests == null
+                && viewer.SinglePagePart.ZoomHost.Bounds is { Width: > 0, Height: > 0 };
         var view = viewer.ContinuousPart;
         return view.PendingContinuousPage is null && view.PendingZoomAnchorPage == 0 && !view.SlotLayoutAwaitingMeasure
             && view.Slots is { } slots && viewer.CurrentPage <= slots.Count && slots[viewer.CurrentPage - 1].Bitmap != null;

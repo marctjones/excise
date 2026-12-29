@@ -70,7 +70,7 @@ public class SinglePageLayoutGeometryTests
 
             // The far corner of the page as sized is the far corner of the page in
             // the space a redaction or typewriter rect is built from.
-            var corner = viewer.SinglePagePart.ViewerDipsToPdfRect(new Rect(image.Width, image.Height, 0, 0), 1);
+            var corner = viewer.TypewriterBoxes.ToPdf(new Rect(image.Width, image.Height, 0, 0), 1);
             corner.Left.Should().BeApproximately(widthPt, 1e-6);
             corner.Bottom.Should().BeApproximately(0, 1e-6);
         }

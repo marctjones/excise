@@ -60,7 +60,7 @@ public class PdfViewerControlTypewriterTests
             control.TypewriterTextCreated += (_, e) => created = e;
 
             // A plain click: start == end (no drag).
-            control.SinglePagePart.CreateTypewriterTextFromPointer(new Point(80, 90), new Point(80, 90));
+            control.TypewriterBoxes.Create(new Point(80, 90), new Point(80, 90), 1);
 
             created.Should().NotBeNull("a click must place a box, not nothing (#780)");
             created!.PageNumber.Should().Be(1);
@@ -80,8 +80,8 @@ public class PdfViewerControlTypewriterTests
             PdfRectangle click = default, drag = default;
             control.TypewriterTextCreated += (_, e) => { if (click == default) click = e.Rect; else drag = e.Rect; };
 
-            control.SinglePagePart.CreateTypewriterTextFromPointer(new Point(20, 20), new Point(20, 20));      // click
-            control.SinglePagePart.CreateTypewriterTextFromPointer(new Point(20, 20), new Point(260, 200));    // wide drag
+            control.TypewriterBoxes.Create(new Point(20, 20), new Point(20, 20), 1);      // click
+            control.TypewriterBoxes.Create(new Point(20, 20), new Point(260, 200), 1);    // wide drag
 
             drag.Width.Should().BeGreaterThan(click.Width, "a drag sizes the box to the gesture");
             drag.Height.Should().BeGreaterThan(click.Height);
@@ -99,8 +99,8 @@ public class PdfViewerControlTypewriterTests
             // PDF origin is bottom-left; a box near the TOP of the screen (small
             // DIP Y) must map to a LARGE PDF Top. Compare a top-placed box with
             // a bottom-placed box.
-            var top = control.SinglePagePart.ViewerDipsToPdfRect(new Rect(10, 5, 100, 40), 1);
-            var bottom = control.SinglePagePart.ViewerDipsToPdfRect(new Rect(10, 300, 100, 40), 1);
+            var top = control.TypewriterBoxes.ToPdf(new Rect(10, 5, 100, 40), 1);
+            var bottom = control.TypewriterBoxes.ToPdf(new Rect(10, 300, 100, 40), 1);
 
             top.Top.Should().BeGreaterThan(bottom.Top,
                 "screen-top must map to page-top under the PDF Y-flip");
@@ -123,8 +123,8 @@ public class PdfViewerControlTypewriterTests
             // neither clamp nor min-size substitution perturbs the round-trip.
             var original = new PdfRectangle(60, 120, 180, 170);
 
-            var dip = control.SinglePagePart.PdfRectToViewerDips(original, 1);
-            var roundTripped = control.SinglePagePart.ViewerDipsToPdfRect(dip, 1);
+            var dip = control.TypewriterBoxes.ToDips(original, 1);
+            var roundTripped = control.TypewriterBoxes.ToPdf(dip, 1);
 
             roundTripped.Left.Should().BeApproximately(original.Left, 1.5,
                 $"content→viewer→content must be identity at /Rotate {rotation}");
@@ -144,13 +144,13 @@ public class PdfViewerControlTypewriterTests
 
             // The page's DIP extent, derived from the control itself (a request
             // larger than the page clamps to the page's width/height at 0,0).
-            var full = control.SinglePagePart.NormalizeTypewriterDipRect(new Rect(0, 0, 100000, 100000));
+            var full = control.TypewriterBoxes.KeepOnPage(new Rect(0, 0, 100000, 100000), 1);
             var pageWidthDips = full.Width;
             var pageHeightDips = full.Height;
 
             // A box dragged far off the right/bottom edge must be pulled back so
             // it stays fully on the page — otherwise the typed text lands off-page.
-            var clamped = control.SinglePagePart.NormalizeTypewriterDipRect(new Rect(100000, 100000, 120, 40));
+            var clamped = control.TypewriterBoxes.KeepOnPage(new Rect(100000, 100000, 120, 40), 1);
 
             (clamped.X + clamped.Width).Should().BeLessThanOrEqualTo(pageWidthDips + 0.5);
             (clamped.Y + clamped.Height).Should().BeLessThanOrEqualTo(pageHeightDips + 0.5);
@@ -287,8 +287,8 @@ public class PdfViewerControlTypewriterTests
             // can be checked without hard-coding the preview DPI/zoom scale.
             var finalRect = new Rect(
                 Canvas.GetLeft(shell), Canvas.GetTop(shell), shell.Width, shell.Height);
-            expected = control.SinglePagePart.ViewerDipsToPdfRect(
-                control.SinglePagePart.NormalizeTypewriterDipRect(finalRect), 1);
+            expected = control.TypewriterBoxes.ToPdf(
+                control.TypewriterBoxes.KeepOnPage(finalRect, 1), 1);
         });
 
         await Dispatcher.UIThread.InvokeAsync(() =>
