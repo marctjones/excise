@@ -19,7 +19,7 @@ excise fill-form         <input> <output> --field Name=Value [...] [--flatten]
 excise add-field         <input> <output> --type T --name N --page P --rect "l,b,r,t" [--value v] [--option o]...
 excise autodetect-fields <input> [output] [--apply]
 excise audit             <file>           [--json]
-excise unredact          <file>           [--mode certain|residue|both] [--dictionary w.txt]
+excise unredact          <file>           [--mode certain|residue|both] [--dictionary w.txt] [--words-from <file|folder>]...
                                           [--images] [--restore out.pdf] [--json]
 excise demo
 ```
@@ -146,6 +146,7 @@ about whether a document is safe; "3 of 11 marks recovered, 8 held" does.
 excise unredact purportedly-redacted.pdf                # what survived, per mark
 excise unredact filing.pdf --json                       # machine-readable
 excise unredact filing.pdf --mode residue --dictionary names.txt
+excise unredact filing.pdf --words-from other-filings/ --words-from article.html
 excise unredact filing.pdf --restore reconstructed.pdf  # draw it back in place
 ```
 
@@ -171,6 +172,28 @@ set **3**. So a name that is left only in the metadata doesn't set the code eith
 the run can tell that it was redacted: name the words to look for with `--dictionary`, and
 one that fits a mark and stands in the metadata sets **3**. So does a link under a mark.
 Read the list, or `report.certain` in the JSON output, when metadata matters to you.
+
+### Which words fit a gap
+
+A redaction that keeps the layout keeps the width of the text it removed. For each mark,
+`unredact` lists the words that have that width. They come from:
+
+- **the file itself**, always: a name is often removed in one place and missed in another
+- **`--words-from`**, as often as you like: other PDFs, saved articles as text or HTML, word lists,
+  or a folder of them. Excise reads files only and downloads nothing
+- **`--dictionary`**: your own list, one word or name on each line
+
+Words that fit equally well are ranked by how many of the files they are in, names before other words,
+and the report says where each was found.
+
+Words are measured with the widths of the font in the file, with the line's letter spacing, word
+spacing, horizontal scaling and the kerning seen on the page. A font in a PDF often holds only the
+letters that its text uses. A word with another letter is counted as not tested, never as unfit, and
+the report names the missing letters. The words can't be measured on scanned pages, or right
+where the removed text was in another font than the text beside it.
+
+⚠️ **A word that fits isn't proof.** Many words have the same width, and the right one may not be in
+any list. The words Excise collects never change the exit code; only those of `--dictionary` can.
 
 A **3** doesn't prove a failed redaction. Text that the page doesn't show, such as the
 description of a picture, sets it as well, also in files that nobody redacted (#1669).

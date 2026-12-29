@@ -6,6 +6,20 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **`excise unredact` finds its own words to test.** It tries the words and names of the redacted file itself against each gap, and with `--words-from` those of other PDFs, saved articles (text or HTML) and word lists, or a folder of them. Names that are in several files come first, and the report says where each was found. A word that fits is still a guess, and the report says so. Nothing is downloaded, and `--dictionary` works as before.
+
+### Changed
+
+- **`excise unredact` measures words in the file's own font.** Before, it could only test words in the standard PDF fonts and fonts made to match them. It now uses the widths in the file, with the line's letter spacing, word spacing and scaling and the kerning seen on the page. When the font no longer has a letter, the report says which words it couldn't test.
+- **Gaps are measured more exactly on justified lines**, and when a redaction tool moved the rest of the line under its box.
+- **A single word that fits a gap is no longer called recovered.** The report says that only this word of the list fits, and the count of recovered texts leaves it out. The exit code is unchanged.
+
+### Fixed
+
+- **The bits that a gap gives away were counted the wrong way round** in `excise unredact`: a gap that fits every word scored highest. `bitsLeaked` is now how far the gap narrows the list. The number of words that fit is no longer cut off at 50.
+
 ## [3.50.0] - 2026-12-29
 
 ### Added

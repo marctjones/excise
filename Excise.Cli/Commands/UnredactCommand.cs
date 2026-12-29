@@ -41,7 +41,8 @@ internal static class UnredactCommand
             parseResult.GetValue(options.Restore)?.FullName,
             IncludeVisibleCarriers: carriers == "all" || parseResult.GetValue(options.Verbose),
             IncludeDeferred: parseResult.GetValue(options.IncludeDeferred),
-            FailOn: parseResult.GetValue(options.FailOn));
+            FailOn: parseResult.GetValue(options.FailOn),
+            WordFiles: parseResult.GetValue(options.WordsFrom));
 
         var outcome = UnredactCommandHandler.Execute(input, cancellationToken);
         UnredactCommandOutput.Write(

@@ -55,21 +55,20 @@ public class RedactionFitAnalyzerTests
     }
 
     [Fact]
-    public void BitsLeaked_IsLog2OfTheAdmissibleSet()
+    public void BitsLeaked_IsLog2OfTheWordsTestedOverTheWordsThatFit()
     {
-        // Four candidates of identical width -> 2 bits. The number is a
-        // property of the SET, which is what makes it reproducible.
+        // Four of the five words have the width, so the gap rules out little.
         var report = RedactionFitAnalyzer.Analyse(
             WidthOf("iiii"), Font, Size,
             dictionary: new[] { "iiii", "illi", "lili", "llll", "MMMM" });
 
         report.Candidates.Count.Should().BeGreaterThan(1);
         report.BitsLeaked.Should().BeApproximately(
-            Math.Log2(report.Candidates.Count), 0.01);
+            Math.Log2(5.0 / report.Candidates.Count), 0.01);
     }
 
     [Fact]
-    public void ASingleFittingCandidate_IsZeroBitsAndStillCalledACandidate()
+    public void ASingleFittingCandidate_IsStillCalledACandidate()
     {
         // Even at one candidate the report states a constraint, not an answer.
         // The vocabulary is deliberately "fits exactly", never "the answer is".
@@ -78,7 +77,7 @@ public class RedactionFitAnalyzerTests
             dictionary: new[] { "Harper", "Zzzzzzzzzzzzzzz" });
 
         report.Candidates.Should().ContainSingle();
-        report.BitsLeaked.Should().Be(0);
+        report.BitsLeaked.Should().Be(1, "the gap ruled out one word of two");
         report.Confidence.Should().Be("fits exactly");
         RedactionFitAnalyzer.Describe(report).Should().NotContain("the answer");
     }

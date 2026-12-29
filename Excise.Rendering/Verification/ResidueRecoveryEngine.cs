@@ -18,7 +18,7 @@ namespace Excise.Rendering.Verification;
 /// #1133 — estimates candidates for text a redaction REMOVED, from the width of
 /// the gap it left. Our take on Edact-Ray (PETS 2023), built on excise's
 /// advantage: it reads the PDF's OWN exact glyph advances (page.Letters +
-/// StandardFontMetrics), not rendered pixels, so it works at ±0.5pt where
+/// the font in the file), not rendered pixels, so it works at ±0.5pt where
 /// pixel/OCR tools work at ±2pt. Measured: that turns a 7-8 candidate shortlist
 /// into 1-3.
 ///
@@ -36,7 +36,7 @@ namespace Excise.Rendering.Verification;
 /// </summary>
 internal static partial class ResidueRecoveryEngine
 {
-    public enum WidthMetricSource { Standard14Exact, PositionTolerance, Unknown }
+    public enum WidthMetricSource { Standard14Exact, FileFontExact, PositionTolerance, Unknown }
 
     /// <summary>
     /// How the gap was found. <see cref="TwoAnchor"/>: an unusually wide gulf
@@ -56,7 +56,11 @@ internal static partial class ResidueRecoveryEngine
     public readonly record struct Gap(
         int Page, double X0, double X1, double Baseline, double GapWidthPt,
         string Font, double SizePt, WidthMetricSource MetricSource, double TolerancePt,
-        GapKind Kind = GapKind.TwoAnchor, string? OrdinarySpace = null, bool HasBox = false);
+        GapKind Kind = GapKind.TwoAnchor, string? OrdinarySpace = null, bool HasBox = false)
+    {
+        /// <summary>The widths of the font on the gap's line, or null when neither the file nor the standard 14 has them.</summary>
+        internal FontRuler? Ruler { get; init; }
+    }
 
     /// <summary>Candidates for one gap, with the honest metric.</summary>
     public sealed record Recovery(
@@ -114,6 +118,13 @@ internal static partial class ResidueRecoveryEngine
             var bf = font.GetNameOrNull("BaseFont");
             if (bf != null) baseFontOf[name] = bf;
         }
+        var rulers = new Dictionary<string, FontRuler?>(StringComparer.Ordinal);
+        FontRuler? RulerOf(Letter letter)
+        {
+            if (!rulers.TryGetValue(letter.FontName, out var ruler))
+                rulers[letter.FontName] = ruler = MarkFitter.RulerOf(page, letters, letter);
+            return ruler;
+        }
 
         // #1140: the width-preserving redaction box. Its rectangle width
         // leaks the removed run's width even where there is no glyph on one
@@ -128,8 +139,8 @@ internal static partial class ResidueRecoveryEngine
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* box channel is best-effort; the glyph-gap path stands alone */ }
 
-        var boxes = DetectBoxGaps(page.PageNumber, letters, fills, baseFontOf, opt).ToList();
-        var twoAnchor = DetectGaps(page, letters, boxes, baseFontOf, opt);
+        var boxes = DetectBoxGaps(page.PageNumber, letters, fills, baseFontOf, RulerOf, opt).ToList();
+        var twoAnchor = DetectGaps(page, letters, boxes, baseFontOf, RulerOf, opt);
         foreach (var gap in twoAnchor)
         {
             var ranked = Rank(gap, dictionary, opt);
@@ -161,7 +172,8 @@ internal static partial class ResidueRecoveryEngine
     /// redaction.
     /// </summary>
     private static List<Gap> DetectGaps(
-        PdfPage page, List<Letter> letters, List<Gap> boxes, Dictionary<string, string> baseFontOf, Options opt)
+        PdfPage page, List<Letter> letters, List<Gap> boxes, Dictionary<string, string> baseFontOf,
+        Func<Letter, FontRuler?> rulerOf, Options opt)
     {
         var found = new List<(Gap Gap, List<Letter> Line, int Left)>();
         // Group by baseline so we compare glyphs on one line. Upright text only: a turned line shares no Y.
@@ -183,7 +195,8 @@ internal static partial class ResidueRecoveryEngine
                 var baseFont = baseFontOf.TryGetValue(a.FontName, out var bf) ? bf : a.FontName;
                 if (gapWidth <= SpaceAdvancePt(baseFont, size) * 1.8) continue;   // ordinary spacing
 
-                var (source, tol) = SourceFor(baseFont, opt);
+                var ruler = rulerOf(a);
+                var (source, tol) = SourceFor(baseFont, ruler, opt);
                 found.Add((new Gap(
                     Page: page.PageNumber,
                     X0: right,
@@ -196,7 +209,7 @@ internal static partial class ResidueRecoveryEngine
                     GapWidthPt: gapWidth,
                     Font: baseFont, SizePt: size,
                     MetricSource: source,
-                    TolerancePt: tol), ordered, i));
+                    TolerancePt: tol) { Ruler = ruler }, ordered, i));
             }
         }
 
@@ -381,7 +394,7 @@ internal static partial class ResidueRecoveryEngine
     /// </summary>
     private static IEnumerable<Gap> DetectBoxGaps(
         int pageNumber, List<Letter> letters, List<ContentOperator> fills,
-        Dictionary<string, string> baseFontOf, Options opt)
+        Dictionary<string, string> baseFontOf, Func<Letter, FontRuler?> rulerOf, Options opt)
     {
         if (fills.Count == 0) yield break;
 
@@ -439,13 +452,14 @@ internal static partial class ResidueRecoveryEngine
                 Math.Abs(g.GlyphRectangle.Left - box.Right) < size);
             if (!abuts) continue;
 
-            var (source, tol) = SourceFor(baseFont, opt);
+            var ruler = rulerOf(anchor);
+            var (source, tol) = SourceFor(baseFont, ruler, opt);
             yield return new Gap(
                 Page: pageNumber, X0: box.Left, X1: box.Right, Baseline: line.Bottom,
                 GapWidthPt: boxW,
                 Font: baseFont, SizePt: size,
                 MetricSource: source, TolerancePt: tol,
-                Kind: GapKind.RedactionBox, HasBox: true);
+                Kind: GapKind.RedactionBox, HasBox: true) { Ruler = ruler };
         }
     }
 
@@ -458,8 +472,8 @@ internal static partial class ResidueRecoveryEngine
         var fit = new List<(string Word, double Delta)>();
         foreach (var word in dictionary)
         {
-            var w = RenderedWidthPt(word, gap.Font, gap.SizePt);
-            if (w < 0) continue;                       // uncomputable char
+            if (gap.Ruler is not { } ruler || new RedactionFitAnalyzer.LineMeasure(ruler, gap.SizePt).WidthPt(word) is not { } w)
+                continue;                              // uncomputable char
             var delta = Math.Abs(w - gap.GapWidthPt);
             if (delta <= gap.TolerancePt) fit.Add((word, delta));
         }
@@ -474,23 +488,12 @@ internal static partial class ResidueRecoveryEngine
             Bits(Math.Max(1, fit.Count)), fit.Count == 0 ? "no-fit" : "ok") { WordsFit = fit.Count };
     }
 
-    // ── width helpers, mirroring GetCharWidth's standard-14 rung ────────────
+    // ── width helpers ────────────
 
-    private static (WidthMetricSource, double) SourceFor(string font, Options opt)
-        => StandardFontMetrics.TryGetWidth(font, 'M', out _)
-            ? (WidthMetricSource.Standard14Exact, opt.ExactTolerancePt)
-            : (WidthMetricSource.PositionTolerance, opt.FallbackTolerancePt);
-
-    private static double RenderedWidthPt(string s, string font, double size)
-    {
-        double units = 0;
-        foreach (var ch in s)
-        {
-            if (!StandardFontMetrics.TryGetWidth(font, ch, out var w)) return -1;
-            units += w;
-        }
-        return units / 1000.0 * size;
-    }
+    private static (WidthMetricSource, double) SourceFor(string font, FontRuler? ruler, Options opt) =>
+        StandardFontMetrics.TryGetWidth(font, 'M', out _) ? (WidthMetricSource.Standard14Exact, opt.ExactTolerancePt)
+        : ruler != null ? (WidthMetricSource.FileFontExact, opt.ExactTolerancePt)
+        : (WidthMetricSource.PositionTolerance, opt.FallbackTolerancePt);
 
     private static double SpaceAdvancePt(string font, double size)
         => StandardFontMetrics.TryGetWidth(font, ' ', out var w)

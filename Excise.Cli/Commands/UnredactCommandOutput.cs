@@ -123,10 +123,24 @@ internal static class UnredactCommandOutput
         return where;
     }
 
+    /// <summary>A candidate and where it was found: "Smith (this file and 2 more)".</summary>
+    private static string WithSource(UnredactCandidateSource candidate) => candidate.Sources.Count == 0
+        ? candidate.Text
+        : $"{candidate.Text} ({candidate.Sources[0]}" +
+          (candidate.SourceCount > 1 ? $" and {candidate.SourceCount - 1} more)" : ")");
+
+    private static string Letters(string missing)
+    {
+        const int Most = 12;
+        return string.Join(' ', missing.Take(Most)) + (missing.Length > Most ? $" and {missing.Length - Most} more" : "");
+    }
+
     private static void WriteHuman(UnredactReport report, TextWriter output)
     {
         var quantification = report.Quantification;
         WriteRecoveryModel(report.Recovery, output);
+        foreach (var reason in report.WordFilesNotRead ?? [])
+            output.WriteLine($"  ⚠ no words from {reason}");
 
         // The all-clear must account for EVERY channel. The legacy Certain and
         // Residue lists predate #1587/#1592, and the channels added there report
@@ -174,8 +188,8 @@ internal static class UnredactCommandOutput
                 $"QUANTIFICATION — {quantification.Findings} finding(s), " +
                 $"{quantification.Recovered} RECOVERED: " +
                 $"{quantification.FullyRecoverable} text present, " +
-                $"{quantification.WidthResidueGaps} width-residue gap(s) leaking " +
-                $"{quantification.WidthResidueBitsTotal} bits total.");
+                $"{quantification.WidthResidueGaps} width-residue gap(s) with " +
+                $"{quantification.WidthResidueBitsTotal} bits left open.");
         }
 
         // ⚠️ #1690 — ADJACENT TO THE SCORE, and to the ALL-CLEAR above it,
@@ -282,15 +296,15 @@ internal static class UnredactCommandOutput
         if (gaps.Count == 0)
             return;
 
-        output.WriteLine($"~ RECOVERED from width leak ({gaps.Count} gap(s)):");
+        output.WriteLine($"~ Width leak ({gaps.Count} gap(s)); a word that fits is a possibility, not proof:");
         foreach (var finding in gaps)
         {
             if (finding.CandidatesFit == 1 && finding.Candidates.Count == 1)
             {
                 output.WriteLine(
                     $"  page {finding.Page} gap {finding.GapWidthPt}pt {finding.Font}: " +
-                    $"RECOVERED \"{finding.Candidates[0]}\" " +
-                    $"(unique width fit, {finding.ResidualEntropyBits} bits)");
+                    $"only \"{finding.Candidates[0]}\" fits " +
+                    "of the words given");
             }
             else
             {
@@ -363,11 +377,15 @@ internal static class UnredactCommandOutput
                     if (fit.CandidatesConsidered > 0)
                     {
                         output.WriteLine(
-                            $"      {fit.CandidatesFit} of {fit.CandidatesConsidered} dictionary word(s) fit " +
+                            $"      {fit.CandidatesFit} of {fit.CandidatesConsidered} word(s) fit " +
                             $"— {fit.BitsLeaked} bits, {fit.Confidence}" +
-                            (fit.TopCandidates.Count > 0
-                                ? $", top: {string.Join(", ", fit.TopCandidates.Take(5))}"
+                            (fit.CandidateSources.Count > 0
+                                ? $", top: {string.Join("; ", fit.CandidateSources.Take(5).Select(WithSource))}"
                                 : ""));
+                        if (fit.CandidatesNotMeasured > 0)
+                            output.WriteLine(
+                                $"      {fit.CandidatesNotMeasured} word(s) not tested: the font in the file has no width for " +
+                                $"{Letters(fit.MissingLetters)}");
                     }
                     else if (fit.Note != null)
                     {
@@ -375,6 +393,9 @@ internal static class UnredactCommandOutput
                     }
                 }
             }
+            if (recovery.MarkSummaries.Any(m => !unprinted.Contains(m) && m.Fit is { CandidatesFit: > 0 }))
+                output.WriteLine(
+                    "  A word that fits is a possibility, not proof: others have the same width, and the right one may not be in the list.");
             if (unprinted.Count > 0)
                 output.WriteLine($"  ✓ … and {unprinted.Count} more with nothing recovered (--json lists them)");
         }
@@ -461,7 +482,8 @@ internal static class UnredactCommandOutput
             input.RestorePath,
             input.IncludeVisibleCarriers,
             input.IncludeDeferred,
-            input.FailOn ?? "any");
+            input.FailOn ?? "any",
+            input.WordFiles ?? []);
 
         var report = outcome.Report;
         if (report != null)
