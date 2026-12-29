@@ -72,6 +72,16 @@ public sealed class PdfImage
     public static PdfImage FromJpeg(byte[] jpeg)
     {
         ArgumentNullException.ThrowIfNull(jpeg);
+        var (width, height, components) = ReadJpegFrame(jpeg);
+        if (components is not (1 or 3))
+            throw Refuse($"is a {components}-component JPEG; only gray or colour is supported");
+        return new PdfImage(width, height, (byte[])jpeg.Clone(), null, components == 1 ? "DeviceGray" : "DeviceRGB");
+    }
+
+    /// <summary>The size and the number of components of a JPEG that PDF readers decode.</summary>
+    /// <exception cref="ArgumentException">Not such a JPEG.</exception>
+    internal static (int Width, int Height, int Components) ReadJpegFrame(byte[] jpeg)
+    {
         if (!JpegSegmentReader.IsJpeg(jpeg))
             throw Refuse("is not a JPEG");
 
@@ -86,9 +96,9 @@ public sealed class PdfImage
             int precision = frame[0], components = frame[5];
             int height = BinaryPrimitives.ReadUInt16BigEndian(frame[1..]);
             int width = BinaryPrimitives.ReadUInt16BigEndian(frame[3..]);
-            if (precision != 8 || width == 0 || height == 0 || components is not (1 or 3))
-                throw Refuse($"is a {precision}-bit, {components}-component JPEG; only 8-bit gray or colour with its size in the frame header is supported");
-            return new PdfImage(width, height, (byte[])jpeg.Clone(), null, components == 1 ? "DeviceGray" : "DeviceRGB");
+            if (precision != 8 || width == 0 || height == 0)
+                throw Refuse($"is a {precision}-bit JPEG; only 8-bit ones with their size in the frame header are supported");
+            return (width, height, components);
         }
         throw Refuse("is a JPEG with no frame header");
     }

@@ -121,6 +121,30 @@ public sealed class TiffFileTests : IDisposable
         pdf.Should().Contain("CCITTFaxDecode", "a scan must not grow when it becomes a PDF");
     }
 
+    /// <summary>Like a fax-coded page, a page that is one JPEG is not coded again.</summary>
+    [Theory]
+    [InlineData("cmyk-jpeg.tif")]
+    [InlineData("old-jpeg-stream.tif")]
+    public void APageOfOneJpeg_KeepsIt(string name) =>
+        File.ReadAllText(Convert(Sample(name)), System.Text.Encoding.Latin1).Should().Contain("DCTDecode");
+
+    /// <summary>mutool cannot draw these TIFFs; it draws the PDFs made from them like that of a sibling.</summary>
+    [Theory]
+    [InlineData("cmyk-jpeg.tif", "cmyk.tif")]
+    [InlineData("cmyk-jpeg-tiles.tif", "cmyk.tif")]
+    [InlineData("old-jpeg-headers.tif", "old-jpeg-stream.tif")]
+    [InlineData("old-jpeg-tables.tif", "old-jpeg-stream.tif")]
+    [InlineData("old-jpeg-levels.tif", "old-jpeg-stream.tif")]
+    [InlineData("old-jpeg-tiles.tif", "old-jpeg-stream.tif")]
+    public void TheSamePictureStoredInAnotherWay_LooksTheSame(string name, string other)
+    {
+        using var expected = Render(Convert(Sample(other)));
+        using var actual = Render(Convert(Sample(name)));
+        Difference(expected, actual).Should().BeLessThan(6);
+    }
+
+    private static string Sample(string name) => TestRepoLayout.FindFile("tests/file-types/files/tiff", name)!;
+
     [Fact]
     public void ATurnedPage_IsShownUpright()
     {
@@ -158,7 +182,8 @@ public sealed class TiffFileTests : IDisposable
     [Fact]
     public void ACutOrCorruptedFile_IsRefusedCleanly()
     {
-        foreach (var fixture in Directory.GetFiles(Path.GetDirectoryName(Fixture("g4.tif"))!, "*.tif"))
+        foreach (var fixture in Directory.GetFiles(Path.GetDirectoryName(Fixture("g4.tif"))!, "*.tif")
+                     .Concat(Directory.GetFiles(Path.GetDirectoryName(Sample("cmyk-jpeg.tif"))!, "*jpeg*.tif")))
         {
             var whole = File.ReadAllBytes(fixture);
             var path = Path.Combine(_dir, "damaged.tif");

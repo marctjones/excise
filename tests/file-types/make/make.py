@@ -5,7 +5,7 @@ can't hide one in its readers. Run by hand, and only to add or change a file; se
 Needs Pillow, Ghostscript, qpdf, mutool, pdftocairo, DjVuLibre, libtiff's and libjpeg-turbo's tools, OpenSSL,
 LibreOffice, Chromium, Maven and Java, and the Liberation Sans font.
 """
-import os, shutil, struct, subprocess, sys, tempfile, zipfile
+import io, os, shutil, struct, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 from PIL import Image, ImageOps
 
@@ -56,6 +56,85 @@ def gray_tiff(path, bits):
     tags = [(256, W), (257, H), (258, bits), (259, 1), (262, 1), (273, 8), (277, 1), (278, H), (279, len(data))]
     entries = b"".join(struct.pack("<HHII", tag, 4, 1, value) for tag, value in tags)
     path.write_bytes(b"II*\0" + struct.pack("<I", 8 + len(data)) + data + struct.pack("<H", len(tags)) + entries + bytes(4))
+
+
+def segments(jpeg):
+    """A baseline JPEG's segments as (marker, payload), and its compressed data."""
+    at, found = 2, []
+    while True:
+        marker, length = jpeg[at + 1], struct.unpack(">H", jpeg[at + 2:at + 4])[0]
+        found.append((marker, jpeg[at + 4:at + 2 + length]))
+        at += 2 + length
+        if marker == 0xDA:
+            return found, jpeg[at:-2]
+
+
+def old_jpeg_tiff(path, kind):
+    """The color quarters as old-style JPEG (compression 6), which no current program writes. The kinds:
+    stream (a whole JPEG that the tags point to), headers (its headers, and strips of bare data),
+    tables (only the tables, with bare strips), levels (the same with the levels of video), tiles (the same with tiles), broken (tables that don't exist)."""
+    across, down = (64, 48) if kind == "tiles" else (W, H if kind == "stream" else 32)
+    options = dict(format="JPEG", quality=92, subsampling=2)
+
+    def jpeg(image):
+        data = io.BytesIO()
+        image.save(data, **options)
+        return data.getvalue()
+    picture = COLOR
+    if kind == "levels":
+        luma, *chroma = COLOR.convert("YCbCr").split()
+        picture = Image.merge("YCbCr", [luma.point(lambda v: 16 + v * 219 / 255), *(c.point(lambda v: 128 + (v - 128) * 112 / 127) for c in chroma)])
+    pieces = []
+    for top in range(0, H, down):
+        for left in range(0, W, across):
+            bottom = top + down if kind == "tiles" else min(top + down, H)
+            pieces.append(jpeg(picture.crop((left, top, left + across, bottom)) if kind != "tiles" else
+                               ImageOps.expand(COLOR.crop((left, top, min(left + across, W), min(bottom, H))),
+                                               (0, 0, max(0, left + across - W), max(0, bottom - H)))))
+    data = bytearray(b"II*\0" + bytes(4))
+
+    def put(value):
+        at = len(data)
+        data.extend(value)
+        return at
+    head, _ = segments(pieces[0])
+    tags = [(256, 3, [W]), (257, 3, [H]), (258, 3, [8, 8, 8]), (259, 3, [6]), (262, 3, [6]), (277, 3, [3]), (284, 3, [1]), (512, 3, [1]), (530, 3, [2, 2])]
+    if kind == "levels":
+        tags.append((532, 4, [16, 235, 128, 240, 128, 240]))
+    if kind == "stream":
+        at, stored = put(pieces[0]), [pieces[0]]
+        tags += [(513, 4, [at]), (514, 4, [len(pieces[0])])]
+        offsets = [at]
+    else:
+        stored = [segments(piece)[1] for piece in pieces]
+        if kind == "headers":
+            whole = jpeg(COLOR)
+            headers = whole[:len(whole) - 2 - len(segments(whole)[1])]
+            tags += [(513, 4, [put(headers)]), (514, 4, [len(headers)])]
+        else:
+            # DQT and DHT segments hold one or more tables, each behind a byte with its number.
+            quantization, huffman = {}, {}
+            for marker, payload in head:
+                while payload and marker == 0xDB:
+                    quantization[payload[0]], payload = payload[1:65], payload[65:]
+                while payload and marker == 0xC4:
+                    size = 17 + sum(payload[1:17])
+                    huffman[payload[0]], payload = payload[1:size], payload[size:]
+            positions = [[put(tables[first + min(i, 1)]) for i in range(3)] for tables, first in ((quantization, 0), (huffman, 0), (huffman, 16))]
+            if kind == "broken":
+                positions[1] = [0x7FFFFFFF] * 3
+            tags += [(519 + i, 4, at) for i, at in enumerate(positions)]
+        offsets = [put(piece) for piece in stored]
+    if kind == "tiles":
+        tags += [(322, 3, [across]), (323, 3, [down]), (324, 4, offsets), (325, 4, [len(piece) for piece in stored])]
+    else:
+        tags += [(273, 4, offsets), (278, 3, [down]), (279, 4, [len(piece) for piece in stored])]
+    entries = b""
+    for tag, kind_of, values in sorted(tags):
+        value = struct.pack(f"<{len(values)}{'H' if kind_of == 3 else 'I'}", *values)
+        entries += struct.pack("<HHI", tag, kind_of, len(values)) + (value.ljust(4, b"\0") if len(value) <= 4 else struct.pack("<I", put(value)))
+    data[4:8] = struct.pack("<I", put(struct.pack("<H", len(tags)) + entries + bytes(4)))
+    path.write_bytes(data)
 
 
 def pictures():
@@ -111,6 +190,12 @@ def pictures():
     for bits, codec in (2, "none"), (4, "none"), (8, "lzw"):
         gray_tiff(tmp / "gray.tif", bits)
         run("tiffcp", "-f", "lsb2msb", "-c", codec, tmp / "gray.tif", out(f"tiff/reversed-bits-{bits}.tif"))
+    for kind in "stream", "headers", "tables", "levels", "tiles", "broken":
+        old_jpeg_tiff(out(f"tiff/old-jpeg-{kind}.tif"), kind)
+    COLOR.convert("CMYK").save(out("tiff/cmyk-jpeg.tif"), compression="jpeg", quality=92)
+    COLOR.convert("CMYK").save(tmp / "cmyk.tif")
+    run("tiffcp", "-c", "zip", tmp / "cmyk.tif", out("tiff/cmyk.tif"))
+    run("tiffcp", "-t", "-w", 32, "-l", 32, "-c", "jpeg:92", tmp / "cmyk.tif", out("tiff/cmyk-jpeg-tiles.tif"))
     shutil.copy(out("tiff/fax4.tif"), out("tiff/CAPITALS.TIFF"))
 
 

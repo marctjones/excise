@@ -104,6 +104,15 @@ tiff/fax4.tif	1	-	bilevel	-	-
 tiff/reversed-bits-2.tif	1	-	gray	-	-
 tiff/reversed-bits-4.tif	1	-	gray	-	-
 tiff/reversed-bits-8.tif	1	-	gray	-	-
+tiff/cmyk.tif	1	-	drawn	-	-
+tiff/cmyk-jpeg.tif	1	-	like:tiff/cmyk.tif	-	-
+tiff/cmyk-jpeg-tiles.tif	1	-	like:tiff/cmyk.tif	-	-
+tiff/old-jpeg-stream.tif	1	-	color	-	-
+tiff/old-jpeg-headers.tif	1	-	color	-	-
+tiff/old-jpeg-tables.tif	1	-	color	-	-
+tiff/old-jpeg-levels.tif	1	-	color	-	-
+tiff/old-jpeg-tiles.tif	1	-	color	-	-
+tiff/old-jpeg-broken.tif	0	-	-	-	compression 6
 tiff/CAPITALS.TIFF	1	-	bilevel	-	-
 djvu/bundled.djvu	2	Excise sample document|The second page	color	-	-
 djvu/one-page.djv	1	Excise sample document	color	-	-
