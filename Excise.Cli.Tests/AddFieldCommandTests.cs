@@ -5,6 +5,7 @@ using Excise.Cli;
 using Excise.Cli.Commands;
 using Excise.Core.Authoring;
 using Excise.Core.Document;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.Cli.Tests;
@@ -33,40 +34,12 @@ public class AddFieldCommandTests : IDisposable
     /// <summary>Bare PDF — no AcroForm. Inputs to authoring tests.</summary>
     private static byte[] BarePdf(string contentStream = "")
     {
-        var sb = new StringBuilder();
-        sb.AppendLine("%PDF-1.7");
-        long o1 = sb.Length;
-        sb.AppendLine("1 0 obj");
-        sb.AppendLine("<< /Type /Catalog /Pages 2 0 R >>");
-        sb.AppendLine("endobj");
-        long o2 = sb.Length;
-        sb.AppendLine("2 0 obj");
-        sb.AppendLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        sb.AppendLine("endobj");
-        long o3 = sb.Length;
-        sb.AppendLine("3 0 obj");
-        sb.AppendLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>");
-        sb.AppendLine("endobj");
-        long o4 = sb.Length;
-        sb.AppendLine("4 0 obj");
-        sb.AppendLine($"<< /Length {contentStream.Length} >>");
-        sb.AppendLine("stream");
-        sb.AppendLine(contentStream);
-        sb.AppendLine("endstream");
-        sb.AppendLine("endobj");
-        long xref = sb.Length;
-        sb.AppendLine("xref");
-        sb.AppendLine("0 5");
-        sb.AppendLine("0000000000 65535 f ");
-        sb.AppendLine($"{o1:D10} 00000 n ");
-        sb.AppendLine($"{o2:D10} 00000 n ");
-        sb.AppendLine($"{o3:D10} 00000 n ");
-        sb.AppendLine($"{o4:D10} 00000 n ");
-        sb.AppendLine("trailer << /Size 5 /Root 1 0 R >>");
-        sb.AppendLine("startxref");
-        sb.AppendLine(xref.ToString());
-        sb.AppendLine("%%EOF");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
+            RawPdf.Stream(contentStream),
+        ]);
     }
 
     [Fact]

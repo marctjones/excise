@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text;
 using AwesomeAssertions;
 using Excise.Cli;
 using Excise.Core.Document;
@@ -50,30 +49,15 @@ public class FillFormDynamicXfaTests : IDisposable
             + "</FullName><Locked>fixed</Locked></form1></xfa:data></xfa:datasets>"
             + "</xdp:xdp>";
         const string placeholder = "BT /F1 12 Tf 72 700 Td (Please wait for the form to load) Tj ET";
-        static string Stream(string data) => $"<< /Length {Encoding.UTF8.GetByteCount(data)} >>\nstream\n{data}\nendstream";
-        var objects = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R /AcroForm 5 0 R /NeedsRendering true >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 6 0 R >>",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
             "<< /Fields [] /XFA 7 0 R >>",
-            Stream(placeholder),
-            Stream(xdp),
-        };
-        var output = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Length; i++)
-        {
-            offsets.Add(Encoding.UTF8.GetByteCount(output.ToString()));
-            output.Append(i + 1).Append(" 0 obj\n").Append(objects[i]).Append("\nendobj\n");
-        }
-        var xref = Encoding.UTF8.GetByteCount(output.ToString());
-        output.Append("xref\n0 ").Append(objects.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            output.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        output.Append("trailer\n<< /Size ").Append(objects.Length + 1).Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.UTF8.GetBytes(output.ToString());
+            RawPdf.Stream(placeholder),
+            RawPdf.Stream(xdp)
+        ]);
     }
 
     private static async Task<(int Exit, string Err)> RunAsync(params string[] args)

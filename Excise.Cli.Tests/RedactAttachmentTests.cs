@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
 using Excise.Cli.Commands;
@@ -40,40 +39,22 @@ public sealed class RedactAttachmentTests : IDisposable
     {
         const string content = "BT /F1 12 Tf 72 700 Td (SECRET PUBLIC) Tj ET";
         var png = $"\u0089PNG {AnnotPayload}";
-        var bodies = new[]
-        {
+        return RawPdf.FromObjects([
             "<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(doc.txt) 7 0 R] >> >>"
                 + (portfolio ? " /Collection << /View /D >>" : "") + " >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
                 "/Resources << /Font << /F1 5 0 R >> >> /Annots [6 0 R] >>",
-            Stream("", content),
+            RawPdf.Stream(content),
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
             "<< /Type /Annot /Subtype /FileAttachment /Rect [72 600 92 620] /Contents (note) /FS 9 0 R >>",
             "<< /Type /Filespec /F (doc.txt) /UF (doc.txt) /EF << /F 8 0 R >> >>",
-            Stream("/Type /EmbeddedFile", $"doc says {DocPayload}"),
+            RawPdf.Stream($"doc says {DocPayload}", "/Type /EmbeddedFile"),
             $"<< /Type /Filespec /F (scan.png) /UF (scan.png) /Desc ({AnnotDesc}) /EF << /F 10 0 R >> >>",
-            Stream("/Type /EmbeddedFile /Subtype /image#2Fpng", png),
-        };
-
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new List<int>();
-        for (var i = 0; i < bodies.Length; i++)
-        {
-            offsets.Add(Encoding.Latin1.GetByteCount(sb.ToString()));
-            sb.Append(i + 1).Append(" 0 obj\n").Append(bodies[i]).Append("\nendobj\n");
-        }
-        var xref = Encoding.Latin1.GetByteCount(sb.ToString());
-        sb.Append("xref\n0 ").Append(bodies.Length + 1).Append("\n0000000000 65535 f \n");
-        foreach (var offset in offsets)
-            sb.Append(offset.ToString("D10")).Append(" 00000 n \n");
-        sb.Append("trailer\n<< /Size ").Append(bodies.Length + 1)
-          .Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
-        return Encoding.Latin1.GetBytes(sb.ToString());
+            RawPdf.Stream(png, "/Type /EmbeddedFile /Subtype /image#2Fpng")
+        ]);
     }
 
-    private static string Stream(string dictionary, string data)
-        => $"<< {dictionary} /Length {Encoding.Latin1.GetByteCount(data)} >>\nstream\n{data}\nendstream";
 
     private string Input(bool portfolio = false)
     {

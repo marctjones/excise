@@ -1,6 +1,6 @@
 using System.IO;
 using System.Security.Cryptography;
-using System.Text;
+using Excise.TestSupport;
 
 namespace Excise.Cli.Tests;
 
@@ -24,67 +24,18 @@ internal static class TestPdfBuilder
         double y = 700,
         string? contentSuffix = null)
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true) { NewLine = "\n" };
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[6];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                         "/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
         var contentBody = $"BT /F1 {fontSize} Tf {x} {y} Td ({text}) Tj ET";
         if (!string.IsNullOrWhiteSpace(contentSuffix))
             contentBody += $" {contentSuffix}";
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine($"<< /Length {contentBody.Length} >>");
-        writer.WriteLine("stream");
-        writer.Write(contentBody);
-        writer.WriteLine();
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-        writer.Flush();
 
-        offsets[5] = ms.Position;
-        writer.WriteLine("5 0 obj");
-        writer.WriteLine("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        long xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 6");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 5; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-        writer.WriteLine("trailer");
-        writer.WriteLine("<< /Root 1 0 R /Size 6 >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(contentBody),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        ], version: "1.4");
     }
 
     /// <summary>32-byte password padding string, PDF32000-1 §7.6.3.3 Algorithm 2 step (a).</summary>
@@ -135,49 +86,7 @@ internal static class TestPdfBuilder
     /// </summary>
     public static byte[] EncryptedSinglePageEmptyPassword(string text = "SECRET DATA")
     {
-        using var ms = new MemoryStream();
-        using var writer = new StreamWriter(ms, new UTF8Encoding(false), leaveOpen: true) { NewLine = "\n" };
-
-        writer.WriteLine("%PDF-1.4");
-        writer.Flush();
-
-        var offsets = new long[7];
-
-        offsets[1] = ms.Position;
-        writer.WriteLine("1 0 obj");
-        writer.WriteLine("<< /Type /Catalog /Pages 2 0 R >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[2] = ms.Position;
-        writer.WriteLine("2 0 obj");
-        writer.WriteLine("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[3] = ms.Position;
-        writer.WriteLine("3 0 obj");
-        writer.WriteLine("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
-                         "/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
         var contentBody = $"BT /F1 12 Tf 100 700 Td ({text}) Tj ET";
-        offsets[4] = ms.Position;
-        writer.WriteLine("4 0 obj");
-        writer.WriteLine($"<< /Length {contentBody.Length} >>");
-        writer.WriteLine("stream");
-        writer.Write(contentBody);
-        writer.WriteLine();
-        writer.WriteLine("endstream");
-        writer.WriteLine("endobj");
-        writer.Flush();
-
-        offsets[5] = ms.Position;
-        writer.WriteLine("5 0 obj");
-        writer.WriteLine("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
 
         // Algorithm 3: /O, empty owner AND user password (both pad to the
         // same 32-byte constant). Key length for R=2 is always 5 bytes.
@@ -207,27 +116,16 @@ internal static class TestPdfBuilder
         var u = Rc4(fileKey, PasswordPadding);
 
         var idHex = Convert.ToHexString(idBytes);
-        offsets[6] = ms.Position;
-        writer.WriteLine("6 0 obj");
-        writer.WriteLine("<< /Filter /Standard /V 1 /R 2 " +
-                         $"/O <{Convert.ToHexString(o)}> /U <{Convert.ToHexString(u)}> /P {permissions} >>");
-        writer.WriteLine("endobj");
-        writer.Flush();
 
-        long xrefPos = ms.Position;
-        writer.WriteLine("xref");
-        writer.WriteLine("0 7");
-        writer.WriteLine("0000000000 65535 f ");
-        for (int i = 1; i <= 6; i++)
-            writer.WriteLine($"{offsets[i]:D10} 00000 n ");
-        writer.Flush();
-        writer.WriteLine("trailer");
-        writer.WriteLine($"<< /Root 1 0 R /Size 7 /Encrypt 6 0 R /ID [<{idHex}> <{idHex}>] >>");
-        writer.WriteLine("startxref");
-        writer.WriteLine(xrefPos.ToString());
-        writer.WriteLine("%%EOF");
-        writer.Flush();
-
-        return ms.ToArray();
+        return RawPdf.FromObjects([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << "
+                + "/F1 5 0 R >> >> >>",
+            RawPdf.Stream(contentBody),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            $"<< /Filter /Standard /V 1 /R 2 /O <{Convert.ToHexString(o)}> /U <{Convert.ToHexString(u)}> "
+                + $"/P {permissions} >>",
+        ], trailer: $"/Encrypt 6 0 R /ID [<{idHex}> <{idHex}>]", version: "1.4");
     }
 }
