@@ -86,7 +86,7 @@ internal sealed class UnredactCommandOptions
         {
             Description =
                 "Exit non-zero at or above this evidence strength about the redacted VALUE: " +
-                "any (default), text, constrained, present. Exit 3 = text recovered, " +
+                "any (default), text, constrained, present. Exit 3 = text a redaction left behind, " +
                 "4 = constrained under a mark, 5 = material survives under a mark undecoded, " +
                 "0 = nothing under any mark.",
         };

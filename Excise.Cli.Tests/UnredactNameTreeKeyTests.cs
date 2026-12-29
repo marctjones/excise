@@ -29,8 +29,8 @@ namespace Excise.Cli.Tests;
 ///     would go and <c>KESTREL chapter</c> with it.</item>
 ///   <item>Informational, never setting the exit code: changes 0 of 79 exit
 ///     codes, and exits 0 on a document whose only leak is a key — the silent
-///     exit the furniture policy refuses (#608, #1669). A distinct code for
-///     unlinked furniture is #1703's.</item>
+///     exit the furniture policy refused (#608, #1669). Chosen since (#1704):
+///     almost every file has metadata, so the code said nothing.</item>
 /// </list>
 /// </summary>
 public class UnredactNameTreeKeyTests
@@ -38,7 +38,7 @@ public class UnredactNameTreeKeyTests
     [Theory]
     [InlineData("page.1", "page.1")]                      // hyperref: a generated identifier
     [InlineData("KESTREL chapter", "KESTREL")]            // #1852: a key named after a redacted heading
-    public void ANameTreeKey_IsReportedAsFurniture_AndSetsTheExitStatus(string key, string term)
+    public void ANameTreeKey_IsReportedAsFurniture_AndDoesNotSetTheExitStatus(string key, string term)
     {
         var pdf = CarrierTrapFixtures.WithCatalog($"/Names << /Dests << /Names [({key}) [3 0 R /Fit]] >> >>");
         SavedPdfLeakScanner.FindTerm(pdf, term).Should().NotBeEmpty("independent: the key is in the file");
@@ -60,7 +60,7 @@ public class UnredactNameTreeKeyTests
             UnredactCommandOutput.Write(outcome, json: false, writer, TextWriter.Null);
             writer.ToString().Should().Contain("0 finding(s) indicate a failed redaction; 1 are ordinary document metadata");
 
-            outcome.ExitCode.Should().Be(3, "furniture still sets the exit status; the summary ranks it");
+            outcome.ExitCode.Should().Be(0, "ordinary metadata is listed, and only text a redaction left behind sets the code (#1704)");
         }
         finally { File.Delete(path); }
     }

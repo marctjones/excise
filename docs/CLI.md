@@ -155,7 +155,7 @@ Exit status is scriptable, and keys on **what kind of evidence** turned up
 | code | meaning |
 |---:|---|
 | **0** | nothing survives under any redaction mark |
-| **3** | verbatim text was recovered |
+| **3** | text that a redaction left behind was recovered |
 | **4** | the value under a mark is constrained (width-residue candidates) |
 | **5** | material survives under a mark and nothing decoded it — image pixels, a vector drawing, an opaque attachment |
 | **6** | *reserved* — page text held by a carrier with no mark breached (not yet emitted; see #1703) |
@@ -164,6 +164,13 @@ Exit status is scriptable, and keys on **what kind of evidence** turned up
 `--fail-on any|text|constrained|present` picks the threshold: `any` is the
 default, and `--fail-on text` restores the older, narrower behaviour of failing
 only on a recovered string.
+
+**Ordinary metadata alone gives 0** (#1704). A title, an author, a link's address or a
+bookmark's internal name is still listed, but almost every file has some, and it used to
+set **3**. So a name that is left only in the metadata doesn't set the code either, unless
+the run can tell that it was redacted: name the words to look for with `--dictionary`, and
+one that fits a mark and stands in the metadata sets **3**. So does a link under a mark.
+Read the list, or `report.certain` in the JSON output, when metadata matters to you.
 
 ⚠️ Present-only material that **no mark covers** — a leftover page thumbnail, an
 attachment elsewhere in the file — stays **0**. It is reported, but it is
@@ -180,8 +187,9 @@ you would the unredacted original.
 The invisible text that makes a **scanned page** searchable has a class of its own,
 `ScanText` (#1669): it is listed apart from failed redactions, shortened in the printed
 report and in full with `--json`. Under a black box it counts as a failed redaction. The
-exit status stays **3** for both, because a word blacked out in the picture alone can still
-be in that text.
+exit status is **3** for both, so a clean searchable scan ends with **3** too. That is on
+purpose: a word blacked out in the picture alone can still be in that text, and Excise
+can't tell.
 
 **It focuses on TEXT recovery** (#1690). A recovered string either matches or it
 does not, and mutool and pdftotext can confirm it independently; nothing else

@@ -88,12 +88,13 @@ internal static class UnredactCommandHandler
                 quantification, certain, residue, recovery, restore,
                 present.Count > 0 ? present : null,
                 input.IncludeVisibleCarriers ? duplicates : null,
-                limitations.Count > 0 ? limitations : null);
+                limitations.Count > 0 ? limitations : null,
+                RecoveryFindingClassifier.RedactedTermsInMetadata(recoveryReport));
             // The exit code reads EVERY channel, not just the two lists: a
             // model-only channel (a prior revision, an XFA value) is a recovery
             // and must not exit 0. See ExitCodeFor.
             return new UnredactCommandOutcome(
-                ExitCodeFor(certain, residue, recovery, failOn), report, null);
+                ExitCodeFor(recoveryReport, residue, failOn), report, null);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -389,7 +390,7 @@ internal static class UnredactCommandHandler
         /// </summary>
         ConstrainedUnderMark = 4,
 
-        /// <summary>Verbatim text was read back. Exit 3.</summary>
+        /// <summary>Text that a redaction left behind was read back. Ordinary metadata is listed but doesn't count (#1704). Exit 3.</summary>
         TextRecovered = 3,
     }
 
@@ -438,35 +439,30 @@ internal static class UnredactCommandHandler
     /// reused, so the contract does not shift under a caller when it lands.</para>
     /// </summary>
     private static int ExitCodeFor(
-        IReadOnlyList<UnredactCertainFinding> certain,
+        RecoveryReport report,
         IReadOnlyList<UnredactResidueFinding> residue,
-        UnredactRecoveryModel recovery,
         UnredactFailOn failOn)
     {
-        var breach = Classify(certain, residue, recovery);
+        var breach = Classify(report, residue);
         return Tolerates(failOn, breach) ? 0 : (int)breach;
     }
 
-    private static UnredactBreach Classify(
-        IReadOnlyList<UnredactCertainFinding> certain,
-        IReadOnlyList<UnredactResidueFinding> residue,
-        UnredactRecoveryModel recovery)
+    private static UnredactBreach Classify(RecoveryReport report, IReadOnlyList<UnredactResidueFinding> residue)
     {
-        var all = recovery.Linked.Concat(recovery.Unlinked).Concat(recovery.DocumentLevel).ToList();
-
-        if (certain.Count > 0 || all.Any(f => f.Confidence == "certain"))
+        if (RecoveryFindingClassifier.HasLeftBehindText(report))
             return UnredactBreach.TextRecovered;
 
         // A width-residue gap IS the mark — an emptied region inferred from the
         // glyph advances — so it needs no separate link to count.
-        if (residue.Any(finding => finding.Status != "no-box") || all.Any(f => f.Confidence == "candidate"))
+        if (residue.Any(finding => finding.Status != "no-box") ||
+            report.AllFindings.Any(f => f.Confidence == RecoveryConfidence.Candidate))
             return UnredactBreach.ConstrainedUnderMark;
 
         // The #1707 rung. PRESENT-ONLY IS NOT A RECOVERY — but present-only
         // UNDER A MARK is a breach, and that is a different statement. A
         // thumbnail or an attachment sitting elsewhere in the file has no mark
         // id and stays exit 0.
-        if (all.Any(f => f.Confidence == "present-only" && !string.IsNullOrEmpty(f.MarkId)))
+        if (report.AllFindings.Any(f => f.Confidence == RecoveryConfidence.PresentOnly && f.MarkId != null))
             return UnredactBreach.ContentUnderMark;
 
         return UnredactBreach.None;
