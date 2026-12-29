@@ -53,6 +53,33 @@ public sealed class BookmarkRecoveryTests
     public void AnOrdinaryBookmark_IsNotListed(string title, string content) =>
         Scan(title, content).AllFindings.Should().NotContain(f => IsBookmark(f));
 
+    // "Review of Example Corp", with the name under a box, and "Example Corp v. Sample Ltd", with the first one.
+    private const string NameLast = "BT /F1 12 Tf 72 700 Td (Review of) Tj 0 -30 Td (The parties agree.) Tj ET 0 g 126 697 80 13 re f\n";
+    private const string NameFirst = "BT /F1 12 Tf 156 700 Td (v. Sample Ltd) Tj ET 0 g 70 697 80 13 re f\n";
+
+    [Theory]
+    [InlineData("Review of Example Corp", NameLast)]
+    [InlineData("Example Corp v. Sample Ltd", NameFirst)]
+    public void WordsInTheTitleOfTheDocument_AreReadToo(string title, string content)
+    {
+        var report = RecoveryScanner.Scan(FailureModeFixtures.WithTitle(title, content));
+
+        report.Marks.Should().ContainSingle().Which.Outcome.Should().NotBe(MarkRecoveryOutcome.NotRecovered);
+        var finding = report.AllFindings.Where(IsBookmark).Should().ContainSingle().Which;
+        finding.Text.Should().Be("Example Corp");
+        finding.Carrier.Should().Be("document title");
+        RecoveryFindingClassifier.IndicatesAFailedRedaction(RecoveryFindingClassifier.Classify(finding)).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("Payments to Example Corp", NameLast)]                 // shares nothing with the page beside the box
+    [InlineData("Review of", NameLast)]                                // has nothing where the box is
+    [InlineData("The parties agree.", NameLast)]                       // is on the page
+    [InlineData("Example Corp", NameLast)]                             // can't be placed without words beside the box
+    [InlineData("Example Corp v. Other Ltd", NameFirst)]               // goes on differently
+    public void AnOrdinaryTitle_IsNotListed(string title, string content) =>
+        RecoveryScanner.Scan(FailureModeFixtures.WithTitle(title, content)).AllFindings.Should().NotContain(f => IsBookmark(f));
+
     private static bool IsBookmark(RecoveredFinding finding) => finding.Channel == RecoveryScanner.Channels.Bookmark;
 
     private static RecoveryReport Scan(string title, string content) => RecoveryScanner.Scan(FailureModeFixtures.WithBookmark(title, content));

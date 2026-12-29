@@ -6,19 +6,24 @@ using Excise.Core.Text;
 namespace Excise.Core.Redaction.Recovery;
 
 /// <summary>
-/// Bookmarks that repeat words which are blacked out on the page they lead to (#3009). A bookmark is visible, so most
-/// of them say nothing: only one that has other words where the page has a box is reported. What counts is the text
+/// Bookmarks that repeat words which are blacked out on the page they lead to (#3009), and a document title that
+/// repeats blacked-out words. Both are visible, so most of them say nothing: only one that has other words where the page has a box is reported. What counts is the text
 /// beside the box: the bookmark has to go on from it, and to return to it where it goes that far.
 /// </summary>
 internal static class BookmarkRecovery
 {
-    /// <param name="Title">The whole bookmark.</param>
+    /// <param name="Carrier">What still has the words: a bookmark or the document's title.</param>
     /// <param name="Words">The words that the page has boxes for.</param>
     /// <param name="Parts">
     /// The words by box. Which words are read is certain. Where a line of boxes breaks them is worked out from the
     /// widths, so it can be a word off.
     /// </param>
-    internal sealed record Hit(string Title, string Words, int PageNumber, IReadOnlyList<RecoveredPart> Parts);
+    internal sealed record Hit(string Carrier, string Words, int PageNumber, IReadOnlyList<RecoveredPart> Parts);
+
+    /// <summary>What <see cref="Hit.Carrier"/> says for the title of the document.</summary>
+    internal const string DocumentTitle = "document title";
+
+    private static string BookmarkCarrier(int pageNumber) => $"bookmark to page {pageNumber}";
 
     /// <summary>How many words beside a box are compared at most.</summary>
     private const int MostBeside = 6;
@@ -51,12 +56,21 @@ internal static class BookmarkRecovery
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (bookmark.PageNumber is not { } first) continue;
-            var title = Tokens(bookmark.Title);
-            if (title.Count == 0) continue;
-
             // Some programs make a bookmark of a whole paragraph, which can go on to the next page.
-            for (var number = first; number <= Math.Min(first + 1, document.PageCount); number++)
+            Look(bookmark.Title, BookmarkCarrier(first), Enumerable.Range(first, 2), first, bookmark.DestinationTop);
+        }
+        // The document's title leads nowhere, so any page with a box can repeat it. A bookmark's place counts for more.
+        foreach (var title in CarrierTextRecovery.TitlesOf(document))
+            Look(title, DocumentTitle, byPage.Select(marksOnPage => marksOnPage.Key).Order(), leadsTo: null, top: null);
+        return [.. hits.Values.Select(found => found.Hit)];
+
+        void Look(string text, string carrier, IEnumerable<int> numbers, int? leadsTo, double? top)
+        {
+            var title = Tokens(text);
+            if (title.Count == 0) return;
+            foreach (var number in numbers)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (!byPage[number].Any()) continue;
                 if (!pages.TryGetValue(number, out var page))
                     pages[number] = page = Read(document, number, byPage[number], incomplete);
@@ -65,19 +79,18 @@ internal static class BookmarkRecovery
                 foreach (var run in page.Runs)
                 {
                     var found = Between(title, run, page.Shown)
-                        ?? (number == first && IsWholeHeading(title, run, page.Shown, bookmark.DestinationTop) ? (0, title.Count) : null);
+                        ?? (number == leadsTo && IsWholeHeading(title, run, page.Shown, top) ? (0, title.Count) : null);
                     if (found is not { } at) continue;
                     // Paragraphs can begin alike. Each bookmark leads to its own, so the nearest one above the box counts.
-                    var distance = Distance(bookmark.DestinationTop, run, number == first);
+                    var distance = leadsTo == null ? double.MaxValue : Distance(top, run, number == leadsTo);
                     var id = run.Marks[0].Id;
                     if (distance < 0 || (hits.TryGetValue(id, out var nearer) && nearer.Distance <= distance)) continue;
                     var words = title.GetRange(at.From, at.To - at.From);
-                    hits[id] = (new Hit(bookmark.Title.Trim(), string.Join(' ', words.Select(word => word.Text)), number,
+                    hits[id] = (new Hit(carrier, string.Join(' ', words.Select(word => word.Text)), number,
                         Share(words, run, endsInside: at.To == title.Count)), distance);
                 }
             }
         }
-        return [.. hits.Values.Select(found => found.Hit)];
     }
 
     /// <summary>How far the box is below the place the bookmark leads to. Negative when it is above it.</summary>
@@ -113,13 +126,15 @@ internal static class BookmarkRecovery
             var before = Math.Min(from, run.Before.Count);
             if (!Agree(title, from - before, run.Before, run.Before.Count - before, before)) continue;
             // One word, such as the number of a heading, is enough only when the bookmark begins with it.
-            if (before == 0 || (before == 1 && from != 1)) continue;
+            if (before == 1 && from != 1) continue;
 
             for (var to = from; to <= title.Count; to++)
             {
                 var after = Math.Min(title.Count - to, run.After.Count);
                 if (!Agree(title, to, run.After, 0, after)) continue;
                 if (to < title.Count && (after == 0 || (after == 1 && to + after < title.Count))) continue;
+                // A box at the beginning has only what follows it to go by, as in "[...] v. Example Corp".
+                if (before == 0 && (from > 0 || after < 2 || AnyIsShown(title, to, shown))) continue;
                 if (to == from) break; // it goes on after the box as if nothing were missing
 
                 var letters = Letters(title, from, to) * run.LineHeight * LetterWidth;
@@ -152,8 +167,12 @@ internal static class BookmarkRecovery
         if (top is not { } leadsTo || leadsTo < box.Bottom || leadsTo > box.Top + AboveHeading * run.LineHeight) return false;
         var letters = Letters(title, 0, title.Count) * run.LineHeight * LetterWidth;
         return letters >= run.Width * 0.5 && letters <= run.Width * 2
-            && !title.Any(word => word.Key.Length > 3 && IsShown([word], 0, 1, shown));
+            && !AnyIsShown(title, title.Count, shown);
     }
+
+    /// <summary>Whether the page shows one of the first words, short ones such as "the" aside.</summary>
+    private static bool AnyIsShown(List<Token> title, int count, string shown) =>
+        title.Take(count).Any(word => word.Key.Length > 3 && IsShown([word], 0, 1, shown));
 
     private static int Letters(List<Token> title, int from, int to) =>
         title.Skip(from).Take(to - from).Sum(word => word.Text.Length + 1) - 1;

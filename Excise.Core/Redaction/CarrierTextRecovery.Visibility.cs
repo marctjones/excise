@@ -235,6 +235,10 @@ public static partial class CarrierTextRecovery
     private static string? NormalAppearanceText(PdfDocument doc, PdfPage page, PdfDictionary annot, PdfDictionary? dr, CancellationToken ct) =>
         AnnotationAppearances.Shown(doc, annot) is { } shown ? StreamPaintedText(doc, page, shown, dr, ct) : null;
 
+    /// <summary>The document's title, from the document information and from the XMP metadata.</summary>
+    internal static IEnumerable<string> TitlesOf(PdfDocument document) =>
+        XmpTitles(document).Prepend(document.Title ?? "").Where(title => !string.IsNullOrWhiteSpace(title)).Distinct(StringComparer.Ordinal);
+
     private static IEnumerable<string> XmpTitles(PdfDocument doc)
     {
         var titles = new List<string>();

@@ -513,7 +513,7 @@ public static class RecoveryScanner
         }
     }
 
-    /// <summary>#3009: words that a bookmark has where the page has a box.</summary>
+    /// <summary>#3009: words that a bookmark or the document's title has where the page has a box.</summary>
     private static void AddBookmarks(
         PdfDocument document, IReadOnlyList<RedactionMark> marks, RecoveryReportBuilder builder, CancellationToken cancellationToken)
     {
@@ -521,8 +521,8 @@ public static class RecoveryScanner
         foreach (var hit in BookmarkRecovery.Scan(
                      document, marks, reason => builder.ChannelSkipped(Channels.Bookmark + " (partial)", reason), cancellationToken))
             builder.AddFinding(RecoveredFinding.Certain(
-                Channels.Bookmark, $"bookmark to page {hit.PageNumber}", hit.Words,
-                new RecoveryLocation(hit.PageNumber, hit.Parts[0].Rect, "beside the words that the bookmark shares with the page")) with
+                Channels.Bookmark, hit.Carrier, hit.Words,
+                new RecoveryLocation(hit.PageNumber, hit.Parts[0].Rect, "beside the words that it shares with the page")) with
             { Parts = hit.Parts });
     }
 

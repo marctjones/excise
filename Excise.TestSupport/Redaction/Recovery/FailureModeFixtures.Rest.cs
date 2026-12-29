@@ -182,6 +182,18 @@ internal static partial class FailureModeFixtures
         return pdf.Build();
     }
 
+    /// <summary>A document with this title and no bookmarks.</summary>
+    public static byte[] WithTitle(string title, string content)
+    {
+        var pdf = new RawPdf();
+        pdf.SetStream(5, "", content);
+        pdf.Set(1, "<< /Type /Catalog /Pages 2 0 R /Metadata 7 0 R >>");
+        pdf.SetStream(7, "/Type /Metadata /Subtype /XML", "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
+            "<rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">" +
+            title + "</rdf:li></rdf:Alt></dc:title></rdf:Description></rdf:RDF></x:xmpmeta>");
+        return pdf.Build();
+    }
+
     // ── letter-shifts-on-a-redacted-line ────────────────────────────────────
     // Parameter: what the spacing says, and how it is written.
 

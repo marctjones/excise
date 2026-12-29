@@ -5198,6 +5198,9 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="RedactionAudit_DetailsNote" xml:space="preserve">
     <value>Zum Beispiel Titel, Autor und Webadressen. Die meisten Dateien enthalten welche.</value>
   </data>
+  <data name="RedactionAudit_DocumentTitle" xml:space="preserve">
+    <value>Dokumenttitel</value>
+  </data>
   <data name="RedactionAudit_EarlierVersionOfTheFile" xml:space="preserve">
     <value>frühere Version der Datei</value>
   </data>

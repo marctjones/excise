@@ -273,6 +273,7 @@ internal static class RedactionAuditWords
             RecoveryScanner.Channels.FormField => Strings.RedactionAudit_FormField,
             RecoveryScanner.Channels.ScanBox => Strings.RedactionAudit_TextOfAScan,
             RecoveryScanner.Channels.BrokenText => Strings.RedactionAudit_BrokenText,
+            RecoveryScanner.Channels.Bookmark when Starts("document title") => Strings.RedactionAudit_DocumentTitle,
             RecoveryScanner.Channels.Bookmark => Strings.RedactionAudit_Bookmark,
             RecoveryScanner.Channels.Xfa => Strings.RedactionAudit_FormData,
             RecoveryScanner.Channels.Spacing when finding.Location != null => Strings.RedactionAudit_WidthsOfTheRemovedPieces,

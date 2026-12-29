@@ -5198,6 +5198,9 @@ A divisão o substitui.</value>
   <data name="RedactionAudit_DetailsNote" xml:space="preserve">
     <value>Como o título, o autor e endereços da web. A maioria dos arquivos tem alguns.</value>
   </data>
+  <data name="RedactionAudit_DocumentTitle" xml:space="preserve">
+    <value>título do documento</value>
+  </data>
   <data name="RedactionAudit_EarlierVersionOfTheFile" xml:space="preserve">
     <value>versão anterior do arquivo</value>
   </data>

@@ -200,8 +200,8 @@ text on a box still is.
 
 **Bookmarks.** A bookmark often repeats a heading or the start of a paragraph. When it has words
 where the page has a mark, and agrees with the page beside that mark, the report lists those words
-as read, and the status is **3**. Other bookmarks aren't listed. In the JSON output this is the
-channel `bookmark`.
+as read, and the status is **3**. Other bookmarks aren't listed. The document's title is compared in
+the same way, with every page that has a mark. In the JSON output this is the channel `bookmark`.
 
 ### Which words fit a gap
 

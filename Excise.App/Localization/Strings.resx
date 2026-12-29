@@ -5198,6 +5198,9 @@ Splitting replaces it.</value>
   <data name="RedactionAudit_DetailsNote" xml:space="preserve">
     <value>Such as the title, the author and web addresses. Most files have some.</value>
   </data>
+  <data name="RedactionAudit_DocumentTitle" xml:space="preserve">
+    <value>document title</value>
+  </data>
   <data name="RedactionAudit_EarlierVersionOfTheFile" xml:space="preserve">
     <value>earlier version of the file</value>
   </data>
