@@ -133,7 +133,7 @@ public class GraphicsStateTextParameterOracleTests
 
             var line = XDocument.Parse(stdout)
                 .Descendants("line")
-                .FirstOrDefault(l => (string?)l.Attribute("text") == text);
+                .FirstOrDefault(l => string.Concat(l.Descendants("char").Select(c => (string?)c.Attribute("c"))) == text); // 1.23 has no text attribute
             line.Should().NotBeNull($"mutool should find the line \"{text}\" in:\n{stdout}");
 
             var font = line!.Descendants("font").First();
