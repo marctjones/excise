@@ -180,12 +180,52 @@ public sealed class SharedCheckBoxTests
         }
     }
 
+    [FixedAvaloniaFact]
+    public async Task SinglePage_AClickThatStartsBeforeTheNewDrawingLands_StillChecksTheBox()
+    {
+        var (vm, window, viewer) = await ShowW9(continuous: false);
+        try
+        {
+            await Input(window, viewer, Individual);
+            async Task Settle()
+            {
+                for (int i = 0; i < 200 && viewer.IsLoading; i++)
+                {
+                    await Task.Delay(20);
+                    Dispatcher.UIThread.RunJobs();
+                }
+            }
+            await Settle();
+
+            viewer.RenderVersion++;
+            var box = await Input(window, viewer, Individual);
+            var centre = box.TranslatePoint(new Point(box.Bounds.Width / 2, box.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(centre);
+            window.MouseDown(centre, MouseButton.Left);
+            for (int i = 0; i < 60; i++) // the button is held while the new drawing is made
+            {
+                await Task.Delay(20);
+                Dispatcher.UIThread.RunJobs();
+            }
+            window.MouseUp(centre, MouseButton.Left);
+            await vm.FormFields.CheckBoxRedraw;
+            await Settle();
+
+            vm.PdfCoreDocument!.GetAcroForm()!.FindField(Individual)!.Value.Should().Be("1");
+            viewer.IsLoading.Should().BeFalse("the new drawing is shown once the button is up");
+            (await Input(window, viewer, Individual)).Should().NotBeSameAs(box);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static async Task<(MainWindowViewModel Vm, MainWindow Window, PdfViewerControl Viewer)> ShowW9(bool continuous)
     {
-        var path = TestRepoLayout.FindFile("test-pdfs", "federal", "irs-w9.pdf");
-        OracleTools.Require(path != null && System.IO.File.Exists(path), "corpus file test-pdfs/federal/irs-w9.pdf");
+        var path = TestRepoLayout.CorpusFile("federal", "irs-w9.pdf", "download-federal-corpus.sh");
         var vm = MainWindowViewModelTestFactory.Create();
-        await vm.LoadDocumentAsync(path!);
+        await vm.LoadDocumentAsync(path);
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
         vm.ApplyContinuousScrollPreference(continuous);
@@ -230,6 +270,9 @@ public sealed class SharedCheckBoxTests
             foreach (var b in boxes) b.Opacity = 0;
             (baseline, onInk, offInk) = (InkIn(window, boxes[0]), InkIn(window, boxes[1]), InkIn(window, boxes[2]));
             foreach (var b in boxes) b.Opacity = 1;
+            // The page drawn again took the place of this one while it was measured: measure that one.
+            if (boxes.Any(b => TopLevel.GetTopLevel(b) == null))
+                continue;
             // The views draw the box at different sizes (14 px in single-page here, 21 px in
             // continuous), so the mark is any ink the untouched box lacks.
             markInk = 2;
@@ -247,7 +290,8 @@ public sealed class SharedCheckBoxTests
         window.UpdateLayout();
         using var frame = window.CaptureRenderedFrame()!;
         using var bitmap = AnnotationPlacementAccuracyTests.Decode(frame);
-        var origin = box.TranslatePoint(default, window)!.Value;
+        if (box.TranslatePoint(default, window) is not { } origin)
+            return 0; // no longer on screen
         var scale = bitmap.Width / window.Bounds.Width;
         // Inside the box, clear of the outline the page draws around it.
         var inset = box.Bounds.Width * 0.15;
