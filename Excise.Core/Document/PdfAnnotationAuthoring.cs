@@ -319,13 +319,11 @@ public static class PdfAnnotationAuthoring
         ValidateColor(green, nameof(green));
         ValidateColor(blue, nameof(blue));
 
-        var quads = lineRects.Select(r => r.Normalize()).ToList();
-        // The rounded ends overshoot each quad by a fifth of its height (#1004's measurement of
+        var lines = MarkedLines(document, pageNumber, lineRects);
+        // The rounded ends overshoot each quad by a fifth of the text's height (#1004's measurement of
         // what mutool, poppler and pdfbox draw), so /Rect is the union of the quads widened by
-        // that much: the appearance must fit inside /Rect (§12.5.5).
-        var union = new PdfRectangle(
-            quads.Min(q => q.Left - PdfAnnotationAppearances.HighlightOvershoot(q)), quads.Min(q => q.Bottom),
-            quads.Max(q => q.Right + PdfAnnotationAppearances.HighlightOvershoot(q)), quads.Max(q => q.Top));
+        // that much along the text: the appearance must fit inside /Rect (§12.5.5).
+        var union = PdfAnnotationAppearances.HighlightArea(lines);
         var annot = NewAnnotationDict("Highlight", union);
 
         if (!string.IsNullOrWhiteSpace(contents))
@@ -338,21 +336,13 @@ public static class PdfAnnotationAuthoring
             new PdfReal(green),
             new PdfReal(blue));
 
-        var points = new List<PdfObject>(quads.Count * 8);
-        foreach (var q in quads)
-        {
-            points.Add(new PdfReal(q.Left)); points.Add(new PdfReal(q.Top));
-            points.Add(new PdfReal(q.Right)); points.Add(new PdfReal(q.Top));
-            points.Add(new PdfReal(q.Left)); points.Add(new PdfReal(q.Bottom));
-            points.Add(new PdfReal(q.Right)); points.Add(new PdfReal(q.Bottom));
-        }
-        annot["QuadPoints"] = new PdfArray(points);
+        annot["QuadPoints"] = QuadPoints(lines);
         // Markup annotations carry /CreationDate (§12.5.6.2 Table 172).
         annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
 
         var ap = new PdfDictionary();
         ap["N"] = document.AddIndirectObject(PdfAnnotationAppearances.BuildHighlightAppearanceStream(
-            union, quads.Select(q => new PdfAnnotationAppearances.MarkedLine(q)).ToList(), (red, green, blue)));
+            union, lines, (red, green, blue)));
         annot["AP"] = ap;
 
         return AttachAnnotation(document, pageNumber, annot);
@@ -785,16 +775,8 @@ public static class PdfAnnotationAuthoring
         ValidateColor(green, nameof(green));
         ValidateColor(blue, nameof(blue));
 
-        // #2009: one quad and one stroke per line. Each line measures its own text direction, so a selection
-        // across differently turned runs still follows each. #1984: on text whose baseline does not run along
-        // +x in user space (the scanned-landscape shape: a /Rotate 90 page whose text matrix turns the other
-        // way, so it reads upright on screen) the line follows the text, on its own baseline side.
-        var lines = lineRects.Select(r =>
-        {
-            var line = r.Normalize();
-            var (x, y) = TextDirectionIn(document, pageNumber, line);
-            return new PdfAnnotationAppearances.MarkedLine(line, x, y);
-        }).ToList();
+        // #2009: one quad and one stroke per line.
+        var lines = MarkedLines(document, pageNumber, lineRects);
         var (apRect, stream) = PdfAnnotationAppearances.BuildTextMarkupAppearance(
             lines, subtype, (red, green, blue), PdfAnnotationAppearances.MarkupLine.UnderBaseline);
 
@@ -807,11 +789,8 @@ public static class PdfAnnotationAuthoring
         annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
         annot["C"] = new PdfArray(new PdfReal(red), new PdfReal(green), new PdfReal(blue));
         // #1796: the quads mark up the SELECTED TEXT; only /Rect and the appearance grow below it, or the
-        // annotation's own box would clip a line drawn below the baseline. In the text's own frame, the
-        // first edge is the text's top edge in reading direction (§12.5.6.10).
-        annot["QuadPoints"] = new PdfArray(lines
-            .SelectMany(l => new[] { l.At(0, l.Cross), l.At(l.Along, l.Cross), l.At(0, 0), l.At(l.Along, 0) })
-            .SelectMany(p => new PdfObject[] { new PdfReal(p.X), new PdfReal(p.Y) }).ToArray());
+        // annotation's own box would clip a line drawn below the baseline.
+        annot["QuadPoints"] = QuadPoints(lines);
 
         // Baked normal appearance so third-party viewers draw the same pixels.
         annot["AP"] = new PdfDictionary { ["N"] = document.AddIndirectObject(stream) };
@@ -819,17 +798,39 @@ public static class PdfAnnotationAuthoring
     }
 
     /// <summary>
+    /// The lines a text markup covers. Each measures its own text direction, so a selection across differently
+    /// turned runs still follows each. #1984: on text whose baseline does not run along +x in user space (the
+    /// scanned-landscape shape: a /Rotate 90 page whose text matrix turns the other way, so it reads upright on
+    /// screen) the markup follows the text, on its own baseline side. #2968: a highlight does too.
+    /// </summary>
+    private static List<PdfAnnotationAppearances.MarkedLine> MarkedLines(
+        PdfDocument document, int pageNumber, IReadOnlyList<PdfRectangle> lineRects) =>
+        lineRects.Select(r =>
+        {
+            var line = r.Normalize();
+            var (x, y) = TextDirectionIn(document, pageNumber, line);
+            return new PdfAnnotationAppearances.MarkedLine(line, x, y);
+        }).ToList();
+
+    /// <summary>In the text's own frame, the first edge of each is the text's top edge in reading direction (§12.5.6.10).</summary>
+    private static PdfArray QuadPoints(List<PdfAnnotationAppearances.MarkedLine> lines) => new(lines
+        .SelectMany(l => new[] { l.At(0, l.Cross), l.At(l.Along, l.Cross), l.At(0, 0), l.At(l.Along, 0) })
+        .SelectMany(p => new PdfObject[] { new PdfReal(p.X), new PdfReal(p.Y) }).ToArray());
+
+    /// <summary>
     /// The baseline direction, snapped to a quarter turn in user space, of the page's
     /// text inside <paramref name="rect"/>: a majority vote over the pen advance between
     /// consecutive letters (content order) whose glyph centres lie in it. Pairs further
-    /// apart than three font sizes (a line break) do not vote. (1, 0) — upright text,
-    /// the path every existing caller takes — when nothing votes or the vote ties.
+    /// apart than three font sizes (a line break) do not vote. When nothing votes, as on a
+    /// scan, or the vote ties, it is the way that runs from left to right on the page as it shows.
     /// </summary>
     private static (int X, int Y) TextDirectionIn(PdfDocument document, int pageNumber, PdfRectangle rect)
     {
+        var page = document.GetPage(pageNumber);
+        (int, int) asShown = page.Rotation switch { 90 => (0, 1), 180 => (-1, 0), 270 => (0, -1), _ => (1, 0) };
         IReadOnlyList<Graphics.Letter> letters;
-        try { letters = document.GetPage(pageNumber).Letters; }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return (1, 0); }
+        try { letters = page.Letters; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return asShown; }
 
         var votes = new Dictionary<(int, int), int>();
         Graphics.Letter? previous = null;
@@ -852,9 +853,9 @@ public static class PdfAnnotationAuthoring
             previous = l;
         }
         if (votes.Count == 0)
-            return (1, 0);
+            return asShown;
         var ranked = votes.OrderByDescending(v => v.Value).ToList();
-        return ranked.Count > 1 && ranked[0].Value == ranked[1].Value ? (1, 0) : ranked[0].Key;
+        return ranked.Count > 1 && ranked[0].Value == ranked[1].Value ? asShown : ranked[0].Key;
     }
 
     // ── Line / Arrow (#626, ISO 32000-2 §12.5.6.7) ───────────────────────────

@@ -10,6 +10,10 @@ semantic versioning.
 
 - **The page program for Rackmac adds highlights and notes.** It lists the marks of a page, changes and removes them, and gives back the changed file. Files with a password or a signature stay read-only there. Nothing about the person or the computer goes into the file except what Rackmac sends.
 
+### Fixed
+
+- **A highlight on a turned page stays on its line** (#2968). On text that runs up or down in the page's own space, as in many landscape scans, its rounded ends were a fifth as long as the line and covered the lines beside it. Highlights, underlines and strikeouts on a turned page whose text can't be read now follow the page as it shows.
+
 ## [3.50.0] - 2026-12-29
 
 ### Added

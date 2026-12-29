@@ -51,20 +51,6 @@ internal sealed class Marks(PdfDocument document)
             throw new InvalidDataException("A box has no size.");
         Hold(page.PageNumber - 1);
         var highlight = document.AddHighlightAnnotation(page.PageNumber, lines, text, made.Author, red, green, blue).RawDictionary;
-
-        // On a turned page the lines run up or down in the page's own space. The corners go in the order in which the
-        // text reads (§12.5.6.10), and the look follows them.
-        highlight["QuadPoints"] = new PdfArray(boxes.SelectMany(box => new[]
-        {
-            (box.Left, box.Top), (box.Right, box.Top), (box.Left, box.Bottom), (box.Right, box.Bottom),
-        }).SelectMany(corner =>
-        {
-            var place = PageShown.InPage(page, new PageShown.Box(corner.Item1, corner.Item2, corner.Item1, corner.Item2));
-            return new PdfObject[] { new PdfReal(place.Left), new PdfReal(place.Bottom) };
-        }).ToArray());
-        highlight["Rect"] = PdfArray.FromRectangle(
-            lines.Min(line => line.Left), lines.Min(line => line.Bottom), lines.Max(line => line.Right), lines.Max(line => line.Top));
-        DrawAnew(highlight);
         Finish(name, page, highlight, made);
     }
 

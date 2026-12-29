@@ -190,7 +190,7 @@ internal sealed record AnnotationLook(PdfRectangle Rect, PdfStream Form, string?
         {
             var ends = lines.SelectMany(l =>
             {
-                var over = l.Cross * 0.2;
+                var over = HighlightOvershoot(l);
                 return new[] { l.At(-over, 0), l.At(l.Along + over, l.Cross) };
             }).ToList();
             var rect = Around(ends, 0, cover);
