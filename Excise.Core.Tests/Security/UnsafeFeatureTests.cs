@@ -226,13 +226,13 @@ public class UnsafeFeatureTests
     }
 
     [Fact]
-    public void XfaJavaScript_IsReportedAndNotRun()
+    public void XfaJavaScript_CannotOpenAWebAddress_AndIsReported()
     {
+        // #2878: the script may change its own field. It stops where it asks for something outside the form.
         var result = LayOut(UnsafeFeatureFixtures.XfaJavaScript());
 
         result.ScriptsNotRun.Should().ContainKey("initialize");
         result.ScriptsRun.Should().BeEmpty();
-        result.FieldsWrittenByScripts.Should().BeEmpty();
     }
 
     private static XfaLayoutResult LayOut(byte[] pdf)

@@ -53,8 +53,9 @@ internal sealed record AnnotationLook(PdfRectangle Rect, PdfStream Form, string?
     /// </summary>
     internal static void Fade(PdfStream form, PdfRectangle rect, double opacity)
     {
-        if (opacity is not (>= 0 and < 1))
+        if (opacity is not < 1) // also when it is not a number
             return;
+        opacity = Math.Max(opacity, 0);
         var whole = new PdfStream(form.DecodedData);
         foreach (var key in new[] { "Type", "Subtype", "FormType", "BBox", "Resources" })
             whole[key] = form[key];

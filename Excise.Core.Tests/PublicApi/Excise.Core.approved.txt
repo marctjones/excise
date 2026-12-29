@@ -2575,6 +2575,7 @@ namespace Excise.Core.Xfa
         public System.Collections.Generic.IReadOnlyList<string> Omissions { get; init; }
         public int PageCount { get; init; }
         public System.Collections.Generic.IReadOnlyList<string> ScriptFailures { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> ScriptMessages { get; init; }
         public System.Collections.Generic.IReadOnlyDictionary<string, int> ScriptsNotRun { get; init; }
         public System.Collections.Generic.IReadOnlyDictionary<string, int> ScriptsRun { get; init; }
         public bool ShowsForm { get; }
