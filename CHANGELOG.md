@@ -10,6 +10,7 @@ semantic versioning.
 
 - **Library, breaking: XFA forms are in the new package `Excise.Xfa`.** A program that fills in XFA forms needs a reference to it and calls `XfaForms.Enable()` once when it starts. Without that, `Excise.Core` shows the fields of such a form and throws when one is set. The app and the command line work as before.
 - **Library: `Excise.Objects` and `Excise.Fonts` hold the lower part of Excise.Core**: the parser, filters, encryption and color spaces, and the fonts. `Excise.Core` brings both with it, so programs need no change.
+- **Library: `ContentStreamParser` and `TextExtractor` take a page through the new interface `IPdfPageContent`**, which `PdfPage` implements. Code that calls them stays the same but has to be compiled again.
 
 ## [3.54.0] - 2026-12-30
 
