@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Core.Localization;
 using Excise.Core.Redaction;
 
 namespace Excise.Redaction;
@@ -159,7 +160,8 @@ public static class TermRedactionRunner
 
         cancellationToken.ThrowIfCancellationRequested();
         document.Save(outputPath, reEncryption);
-        carrierNotes.AddRange(RedactedCopyWholeFileCheck.OfSavedFile(outputPath, reEncryption?.UserPassword, safetyRequest));
+        var savedFileNotes = RedactedCopyWholeFileCheck.OfSavedFile(outputPath, reEncryption?.UserPassword, safetyRequest);
+        carrierNotes.AddRange(savedFileNotes);
 
         if (redaction.Survived > 0)
         {
@@ -194,6 +196,8 @@ public static class TermRedactionRunner
 
         foreach (var carrier in redaction.Carriers)
         {
+            // The note about the saved file already names these places, unless that check failed.
+            if (carrier.RefusedReason == Messages.WholeFilePlaceUnread && !savedFileNotes.Contains(Messages.WholeFileCheckFailed)) continue;
             if (!carrier.Scrubbed)
             {
                 carrierNotes.Add(

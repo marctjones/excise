@@ -37,7 +37,6 @@ internal static class RedactedCopyWholeFileCheck
     internal static IReadOnlyList<string> OfSavedFile(string path, string? password, RedactedCopySafetyRequest request)
     {
         var queries = Queries(request);
-        if (queries.Count == 0) return [];
         try
         {
             using var saved = PdfDocument.Open(path, new PdfOpenOptions { UserPassword = password });
@@ -62,13 +61,22 @@ internal static class RedactedCopyWholeFileCheck
             .Distinct().ToList();
     }
 
-    internal static IReadOnlyList<string> Describe(IReadOnlyList<WholeFileFinding> findings)
+    internal static IReadOnlyList<string> Describe(WholeFileResult result) =>
+        [.. Describe(nameof(Messages.WholeFileStillHolds_Other), result.Found),
+            .. Describe(nameof(Messages.WholeFileCouldNotCheck_Other), result.Unread)];
+
+    private static IReadOnlyList<string> Describe(string message, IReadOnlyList<WholeFileFinding> findings)
     {
         if (findings.Count == 0) return [];
         var named = findings.Take(MostNamed).Select(Describe).ToList();
         if (findings.Count > MostNamed) named.Add(MessageText.Format(Messages.WholeFileMore, findings.Count - MostNamed));
-        return [MessageText.Plural(nameof(Messages.WholeFileStillHolds_Other), findings.Count, string.Join("; ", named))];
+        return [MessageText.Plural(message, findings.Count, string.Join("; ", named))];
     }
+
+    /// <summary>One row for each place of <paramref name="document"/> that may hold text and can't be read.</summary>
+    internal static IEnumerable<CarrierResult> UnreadRows(PdfDocument document) =>
+        WholeFileCheck.Find(document, [], document.RedactionLedger.Kept, isSavedFile: false).Unread
+            .Select(place => new CarrierResult(Describe(place), false, Messages.WholeFilePlaceUnread));
 
     private static string Describe(WholeFileFinding finding)
     {

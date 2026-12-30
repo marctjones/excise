@@ -600,6 +600,9 @@
   <data name="HiddenTextAuditCouldNotBe" xml:space="preserve">
     <value>Hidden-text audit could not be completed.</value>
   </data>
+  <data name="HiddenTextFontUnread" xml:space="preserve">
+    <value>Excise could not read the font {0} on page {1}, so it couldn't check that font for hidden text.</value>
+  </data>
   <data name="HighlightFormFields" xml:space="preserve">
     <value>Highlight Form Fields</value>
   </data>
@@ -2031,6 +2034,12 @@
   <data name="WholeFileCheckFailed" xml:space="preserve">
     <value>Excise could not finish looking through the whole file for the redacted text.</value>
   </data>
+  <data name="WholeFileCouldNotCheck_One" xml:space="preserve">
+    <value>Excise could not check {0} place for the redacted text, because its data is damaged or in a form Excise can't read: {1}.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_Other" xml:space="preserve">
+    <value>Excise could not check {0} places for the redacted text, because their data is damaged or in a form Excise can't read: {1}.</value>
+  </data>
   <data name="WholeFileMore" xml:space="preserve">
     <value>and {0} more</value>
   </data>
@@ -2096,6 +2105,9 @@
   </data>
   <data name="WholeFilePlaceTag" xml:space="preserve">
     <value>a tag for screen readers</value>
+  </data>
+  <data name="WholeFilePlaceUnread" xml:space="preserve">
+    <value>its data is damaged or in a form Excise can't read, so it couldn't be checked and may still hold the redacted text</value>
   </data>
   <data name="WholeFilePlaceXfaForm" xml:space="preserve">
     <value>the XFA form</value>

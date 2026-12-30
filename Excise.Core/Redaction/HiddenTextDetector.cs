@@ -83,14 +83,21 @@ public static class HiddenTextDetector
     public static IReadOnlyList<HiddenTextRecord> Scan(PdfDocument document,
         bool includeVisibleFailedRedactions = false) => Scan(document, includeVisibleFailedRedactions, beforePage: null, labels: null);
 
+    /// <summary>What <see cref="Scan(PdfDocument, bool)"/> finds, readable text on redaction boxes included.</summary>
+    /// <param name="document">The document.</param>
+    /// <param name="unreadFonts">Gets the fonts whose damaged program kept the scan from checking their text.</param>
+    internal static IReadOnlyList<HiddenTextRecord> ScanRedacted(PdfDocument document, HashSet<(string Font, int Page)> unreadFonts) =>
+        Scan(document, includeVisibleFailedRedactions: true, beforePage: null, labels: null, unreadFonts);
+
     private static List<HiddenTextRecord> Scan(
-        PdfDocument document, bool includeVisibleFailedRedactions, Action<int>? beforePage, List<HiddenTextRecord>? labels)
+        PdfDocument document, bool includeVisibleFailedRedactions, Action<int>? beforePage, List<HiddenTextRecord>? labels,
+        HashSet<(string Font, int Page)>? unreadFonts = null)
     {
         var all = new List<HiddenTextRecord>();
         for (int p = 1; p <= document.PageCount; p++)
         {
             beforePage?.Invoke(p);
-            all.AddRange(ScanPageCore(document.GetPage(p), includeVisibleFailedRedactions, darkBoxes: null, labels));
+            all.AddRange(ScanPageCore(document.GetPage(p), includeVisibleFailedRedactions, darkBoxes: null, labels, unreadFonts));
         }
         return all;
     }
@@ -127,7 +134,8 @@ public static class HiddenTextDetector
     }
 
     private static IReadOnlyList<HiddenTextRecord> ScanPageCore(PdfPage page,
-        bool includeVisibleFailedRedactions, List<PdfRectangle>? darkBoxes, List<HiddenTextRecord>? labels = null)
+        bool includeVisibleFailedRedactions, List<PdfRectangle>? darkBoxes, List<HiddenTextRecord>? labels = null,
+        HashSet<(string Font, int Page)>? unreadFonts = null)
     {
         var pageNumber = page.PageNumber;
         var records = new List<HiddenTextRecord>();
@@ -155,7 +163,7 @@ public static class HiddenTextDetector
         labels?.AddRange(walk.Labels.Select(label =>
             new HiddenTextRecord(pageNumber, label.Text, label.Area, label.HiddenBy, label.ObstructionBox)));
 
-        AddSymbolCmapRecords(page, pageNumber, records);
+        AddSymbolCmapRecords(page, pageNumber, records, unreadFonts);
 
         if (darkBoxes != null)
             darkBoxes.AddRange(walk.DarkFilledBoxes);
@@ -167,7 +175,8 @@ public static class HiddenTextDetector
     /// #796: a simple symbolic TrueType whose (3,0) cmap spells text that
     /// extraction, honouring /Encoding, does not recover.
     /// </summary>
-    private static void AddSymbolCmapRecords(PdfPage page, int pageNumber, List<HiddenTextRecord> records)
+    private static void AddSymbolCmapRecords(
+        PdfPage page, int pageNumber, List<HiddenTextRecord> records, HashSet<(string Font, int Page)>? unreadFonts)
     {
         var cache = new Dictionary<PdfDictionary, IReadOnlyDictionary<int, string>?>(
             ReferenceEqualityComparer.Instance);
@@ -187,7 +196,7 @@ public static class HiddenTextDetector
         foreach (var letter in page.Letters)
         {
             var font = page.GetFont(letter.FontName);
-            var map = ResolveSymbolDivergenceMap(page, font, cache);
+            var map = ResolveSymbolDivergenceMap(page, font, cache, unreadFonts);
             var raw = letter.CodeByteLength == 1 ? ((char)(letter.CharacterCode & 0xFF)).ToString() : "";
             if (map == null || !TrySymbolCmapDivergence(raw, map, letter.Value, out var visible))
             {
@@ -230,7 +239,8 @@ public static class HiddenTextDetector
     private static IReadOnlyDictionary<int, string>? ResolveSymbolDivergenceMap(
         PdfPage page,
         PdfDictionary? font,
-        Dictionary<PdfDictionary, IReadOnlyDictionary<int, string>?> cache)
+        Dictionary<PdfDictionary, IReadOnlyDictionary<int, string>?> cache,
+        HashSet<(string Font, int Page)>? unreadFonts)
     {
         if (font == null) return null;
         if (cache.TryGetValue(font, out var cached)) return cached;
@@ -254,7 +264,8 @@ public static class HiddenTextDetector
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            map = null; // malformed embedded program — no audit signal
+            // Neither "says the same" nor "says something else": the caller reports that it wasn't checked.
+            unreadFonts?.Add((font.ResolveName(page.Document, "BaseFont") ?? "(unnamed)", page.PageNumber));
         }
 
         cache[font] = map;

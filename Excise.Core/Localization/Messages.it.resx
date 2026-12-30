@@ -600,6 +600,9 @@
   <data name="HiddenTextAuditCouldNotBe" xml:space="preserve">
     <value>Impossibile completare la verifica del testo nascosto.</value>
   </data>
+  <data name="HiddenTextFontUnread" xml:space="preserve">
+    <value>Excise non ha potuto leggere il carattere {0} a pagina {1}, quindi non ha potuto cercarvi testo nascosto.</value>
+  </data>
   <data name="HighlightFormFields" xml:space="preserve">
     <value>Evidenzia campi modulo</value>
   </data>
@@ -2031,6 +2034,12 @@
   <data name="WholeFileCheckFailed" xml:space="preserve">
     <value>Excise non ha potuto completare la ricerca del testo oscurato in tutto il file.</value>
   </data>
+  <data name="WholeFileCouldNotCheck_One" xml:space="preserve">
+    <value>Excise non ha potuto cercare il testo oscurato in {0} punto, perché i suoi dati sono danneggiati o in una forma che Excise non può leggere: {1}.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_Other" xml:space="preserve">
+    <value>Excise non ha potuto cercare il testo oscurato in {0} punti, perché i loro dati sono danneggiati o in una forma che Excise non può leggere: {1}.</value>
+  </data>
   <data name="WholeFileMore" xml:space="preserve">
     <value>e altri {0}</value>
   </data>
@@ -2096,6 +2105,9 @@
   </data>
   <data name="WholeFilePlaceTag" xml:space="preserve">
     <value>un tag per gli screen reader</value>
+  </data>
+  <data name="WholeFilePlaceUnread" xml:space="preserve">
+    <value>i suoi dati sono danneggiati o in una forma che Excise non può leggere, quindi non è stato possibile controllarli e possono ancora contenere il testo oscurato</value>
   </data>
   <data name="WholeFilePlaceXfaForm" xml:space="preserve">
     <value>il modulo XFA</value>

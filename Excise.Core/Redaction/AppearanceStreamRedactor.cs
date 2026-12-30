@@ -28,7 +28,7 @@ internal static class AppearanceStreamRedactor
     /// <summary>
     /// #2041 — true when <paramref name="ap"/>'s own glyphs read
     /// the term, by the search redaction uses. False when they do
-    /// not, or when the stream cannot be read.
+    /// not, or when the stream cannot be read: callers then drop the appearance or report it.
     /// </summary>
     internal static bool Holds(
         PdfPage page, PdfStream ap, PdfDictionary? defaultResources, TermQuery query)

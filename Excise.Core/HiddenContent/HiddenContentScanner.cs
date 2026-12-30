@@ -67,6 +67,8 @@ internal static class HiddenContentScanner
         AddInFile(Attachments);
         AddInFile(Scripts);
         AddInFile(Details);
+        if (document.Catalog.ResolveStream(document, "Metadata") is { } details && CarrierTextRecovery.CannotBeRead(details))
+            isFileChecked = false;
 
         return new HiddenContentReport(
             [.. findings.OrderBy(f => f.Group).ThenBy(f => f.PageNumber ?? int.MaxValue)], pages.NotFullyChecked, isFileChecked,

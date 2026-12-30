@@ -210,6 +210,7 @@ public static partial class PdfDocumentRedactionExtensions
         private static IReadOnlyList<T> Read<T>(Func<IReadOnlyList<T>> read)
         {
             try { return read(); }
+            // Harmless: the match itself was read and is offered and removed as page text; only its owner is unknown.
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return []; }
         }
     }

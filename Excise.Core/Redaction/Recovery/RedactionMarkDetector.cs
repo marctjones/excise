@@ -58,25 +58,28 @@ internal static class RedactionMarkDetector
     /// <summary>Scan every page.</summary>
     /// <param name="document">The document.</param>
     /// <param name="beforePage">Called with each 1-based page number, for progress and to stop by throwing.</param>
-    public static IReadOnlyList<RedactionMark> Detect(PdfDocument document, Action<int>? beforePage = null)
+    /// <param name="onIncomplete">Told what could not be read, so that no marks there is not taken for an answer.</param>
+    public static IReadOnlyList<RedactionMark> Detect(
+        PdfDocument document, Action<int>? beforePage = null, Action<string>? onIncomplete = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         var marks = new List<RedactionMark>();
         for (var p = 1; p <= document.PageCount; p++)
         {
             beforePage?.Invoke(p);
-            marks.AddRange(DetectPage(document.GetPage(p), p));
+            marks.AddRange(DetectPage(document.GetPage(p), p, onIncomplete));
         }
         return marks;
     }
 
     /// <summary>Scan one page. Ids are "p{page}m{n}", stable for one report.</summary>
-    public static IReadOnlyList<RedactionMark> DetectPage(PdfPage page, int pageNumber)
+    public static IReadOnlyList<RedactionMark> DetectPage(PdfPage page, int pageNumber, Action<string>? onIncomplete = null)
     {
+        void Unread(string what) => onIncomplete?.Invoke($"{what} on page {pageNumber} could not be read, so boxes in it were not looked for");
         ArgumentNullException.ThrowIfNull(page);
         var found = new List<(PdfRectangle Rect, RedactionMarkKind Kind, string Description)>();
-        CollectContentFills(page, found);
-        CollectAnnotations(page, found);
+        CollectContentFills(page, found, Unread);
+        CollectAnnotations(page, found, Unread);
 
         var marks = new List<RedactionMark>(found.Count);
         var index = 0;
@@ -92,8 +95,8 @@ internal static class RedactionMarkDetector
     }
 
     private static void CollectContentFills(
-        PdfPage page, List<(PdfRectangle, RedactionMarkKind, string)> found)
-        => CollectFills(page, null, ContentTransform.Identity, found, depth: 0);
+        PdfPage page, List<(PdfRectangle, RedactionMarkKind, string)> found, Action<string> unread)
+        => CollectFills(page, null, ContentTransform.Identity, found, unread, depth: 0);
 
     /// <summary>
     /// Dark fills in a content stream, in PAGE space. <paramref name="outer"/>
@@ -106,6 +109,7 @@ internal static class RedactionMarkDetector
         PdfStream? form,
         ContentTransform outer,
         List<(PdfRectangle, RedactionMarkKind, string)> found,
+        Action<string> unread,
         int depth)
     {
         IReadOnlyList<ContentOperator> ops;
@@ -117,10 +121,8 @@ internal static class RedactionMarkDetector
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            // A page whose content will not parse has no readable marks. It is
-            // not mark-free, and saying so is the honest outcome: the caller
-            // sees zero marks on a page the channels may still produce
-            // unlinked findings for.
+            // Content that will not parse has no readable marks. It is not mark-free.
+            unread(form == null ? "the content" : "a drawing (form XObject)");
             return;
         }
 
@@ -167,7 +169,7 @@ internal static class RedactionMarkDetector
                         if (page.GetXObject(xname, form) is not PdfStream nested) break;
                         if (nested.ResolveName(page.Document, "Subtype") != "Form") break;
                         if (op.GraphicsTransform is not { } ctm) break;
-                        CollectFormFills(page, nested, ctm, pageArea, found, depth);
+                        CollectFormFills(page, nested, ctm, pageArea, found, unread, depth);
                         break;
                     }
 
@@ -207,6 +209,7 @@ internal static class RedactionMarkDetector
         ContentTransform ctm,
         double pageArea,
         List<(PdfRectangle, RedactionMarkKind, string)> found,
+        Action<string> unread,
         int depth)
     {
         if (depth >= MaxFormDepth) return;
@@ -214,17 +217,16 @@ internal static class RedactionMarkDetector
         // #1050: resolved, as FormXObjectFlattener reads it; unresolved read as identity.
         var matrix = ContentTransform.FromArray(form.ResolveArray(page.Document, "Matrix"), page.Document);
 
-        try { CollectFills(page, form, matrix.Multiply(ctm), found, depth + 1); }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { /* a form whose content will not parse contributes no marks */ }
+        try { CollectFills(page, form, matrix.Multiply(ctm), found, unread, depth + 1); }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { unread("a drawing (form XObject)"); }
     }
 
     private static void CollectAnnotations(
-        PdfPage page, List<(PdfRectangle, RedactionMarkKind, string)> found)
+        PdfPage page, List<(PdfRectangle, RedactionMarkKind, string)> found, Action<string> unread)
     {
         IReadOnlyList<PdfAnnotation> annots;
         try { annots = page.GetAnnotations(); }
-        // Marks anchor findings; a page without them still has its findings reported by the other channels.
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { unread("the comments"); return; }
 
         foreach (var annot in annots)
         {

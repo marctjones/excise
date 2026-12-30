@@ -600,6 +600,9 @@
   <data name="HiddenTextAuditCouldNotBe" xml:space="preserve">
     <value>L'audit du texte masqué n'a pas pu être terminé.</value>
   </data>
+  <data name="HiddenTextFontUnread" xml:space="preserve">
+    <value>Excise n'a pas pu lire la police {0} à la page {1} et n'a donc pas pu y rechercher du texte masqué.</value>
+  </data>
   <data name="HighlightFormFields" xml:space="preserve">
     <value>Mettre en évidence les champs de formulaire</value>
   </data>
@@ -2031,6 +2034,12 @@
   <data name="WholeFileCheckFailed" xml:space="preserve">
     <value>Excise n'a pas pu finir de chercher le texte caviardé dans tout le fichier.</value>
   </data>
+  <data name="WholeFileCouldNotCheck_One" xml:space="preserve">
+    <value>Excise n'a pas pu rechercher le texte caviardé à {0} endroit, car ses données sont endommagées ou sous une forme qu'Excise ne peut pas lire : {1}.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_Other" xml:space="preserve">
+    <value>Excise n'a pas pu rechercher le texte caviardé à {0} endroits, car leurs données sont endommagées ou sous une forme qu'Excise ne peut pas lire : {1}.</value>
+  </data>
   <data name="WholeFileMore" xml:space="preserve">
     <value>et {0} de plus</value>
   </data>
@@ -2096,6 +2105,9 @@
   </data>
   <data name="WholeFilePlaceTag" xml:space="preserve">
     <value>une balise pour lecteurs d'écran</value>
+  </data>
+  <data name="WholeFilePlaceUnread" xml:space="preserve">
+    <value>ses données sont endommagées ou sous une forme qu'Excise ne peut pas lire ; elles n'ont pas pu être vérifiées et peuvent encore contenir le texte caviardé</value>
   </data>
   <data name="WholeFilePlaceXfaForm" xml:space="preserve">
     <value>le formulaire XFA</value>

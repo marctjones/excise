@@ -16,6 +16,10 @@ internal static class RedactionObjectGraph
     internal static bool IsContentItem(PdfDocument document, PdfDictionary dict) =>
         dict.ResolveName(document, "Type") is "OBJR" or "MCR";
 
+    /// <summary>
+    /// The object, or null when it can't be read. Harmless: the save reads through the same store, so an object that
+    /// can't be read here isn't written either.
+    /// </summary>
     internal static PdfObject Resolve(PdfDocument document, PdfObject obj)
     {
         try { return document.Resolve(obj); }

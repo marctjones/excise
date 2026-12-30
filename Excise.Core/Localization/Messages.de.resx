@@ -600,6 +600,9 @@
   <data name="HiddenTextAuditCouldNotBe" xml:space="preserve">
     <value>Die Prüfung auf verborgenen Text konnte nicht abgeschlossen werden.</value>
   </data>
+  <data name="HiddenTextFontUnread" xml:space="preserve">
+    <value>Excise konnte die Schrift {0} auf Seite {1} nicht lesen und sie deshalb nicht auf verborgenen Text prüfen.</value>
+  </data>
   <data name="HighlightFormFields" xml:space="preserve">
     <value>Formularfelder hervorheben</value>
   </data>
@@ -2031,6 +2034,12 @@
   <data name="WholeFileCheckFailed" xml:space="preserve">
     <value>Excise konnte die Suche nach dem geschwärzten Text in der ganzen Datei nicht abschließen.</value>
   </data>
+  <data name="WholeFileCouldNotCheck_One" xml:space="preserve">
+    <value>Excise konnte {0} Stelle nicht auf den geschwärzten Text prüfen, weil die Daten dort beschädigt sind oder in einer Form vorliegen, die Excise nicht lesen kann: {1}.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_Other" xml:space="preserve">
+    <value>Excise konnte {0} Stellen nicht auf den geschwärzten Text prüfen, weil die Daten dort beschädigt sind oder in einer Form vorliegen, die Excise nicht lesen kann: {1}.</value>
+  </data>
   <data name="WholeFileMore" xml:space="preserve">
     <value>und {0} weitere</value>
   </data>
@@ -2096,6 +2105,9 @@
   </data>
   <data name="WholeFilePlaceTag" xml:space="preserve">
     <value>ein Tag für Screenreader</value>
+  </data>
+  <data name="WholeFilePlaceUnread" xml:space="preserve">
+    <value>die Daten sind beschädigt oder in einer Form, die Excise nicht lesen kann; sie konnten nicht geprüft werden und können den geschwärzten Text noch enthalten</value>
   </data>
   <data name="WholeFilePlaceXfaForm" xml:space="preserve">
     <value>das XFA-Formular</value>
