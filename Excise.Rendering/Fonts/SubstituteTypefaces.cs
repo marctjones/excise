@@ -35,7 +35,7 @@ internal static class SubstituteTypefaces
         if (Starts(bareName, "Symbol"))
             return SymbolFace(style, InstalledFace);
         if (IsDingbatFamilyName(bareName))
-            return bareName.Contains("Dingbat") ? ZapfDingbatsFace(style) : DingbatFace(style);
+            return bareName.Contains("Dingbat") ? ZapfDingbatsFace(style, InstalledFace) : DingbatFace(style);
 
         // 3. The family itself, when a text font names one that is installed.
         var textTraits = traits is { Symbolic: false } ? traits : null;
@@ -131,55 +131,42 @@ internal static class SubstituteTypefaces
     }
 
     /// <summary>
-    /// The system's Symbol, or a face with the Greek letters and the mathematical signs of one (#2829).
-    /// With neither, the bundled face still draws the Greek letters, which are most of what Symbol is
-    /// used for. <paramref name="lookup"/> is the font-manager query, injectable for tests.
+    /// The system's Symbol or URW's copy of it, else the bundled one. A system without the family may answer
+    /// with another face, whose shapes and widths differ, or with none (#2829). <paramref name="lookup"/> is
+    /// the font-manager query, injectable for tests.
     /// </summary>
     internal static SKTypeface SymbolFace(SKFontStyle style, Func<string, SKFontStyle, SKTypeface?> lookup)
     {
-        foreach (var family in SymbolFamilies)
-        {
-            var face = lookup(family, style);
-            // A system without the family may answer with a text face, or with none. Symbol itself is taken
-            // as it is: its characters can sit in private use. Others must have the characters: "Standard
-            // Symbols PS", which many Linux systems give for Symbol, can hold them in the places of Latin letters.
-            if (face != null && (face.FamilyName == "Symbol" || HasGlyphCoverage(face, SymbolSample)))
-                return face;
-        }
-
-        return BundledStandardFonts.Get(BundledStandardFonts.Family.Times, IsBold(style), IsItalic(style))
-            ?? AnyFace(style);
+        // Symbol itself is taken as it is: its characters can sit in private use. URW's must have them:
+        // "Standard Symbols PS" can hold them in the places of Latin letters.
+        if (lookup("Symbol", style) is { } symbol
+            && (symbol.FamilyName == "Symbol" || (IsUrwSymbol(symbol) && HasGlyphCoverage(symbol, SymbolSample))))
+            return symbol;
+        if (lookup(UrwSymbol, style) is { } urw && IsUrwSymbol(urw) && HasGlyphCoverage(urw, SymbolSample))
+            return urw;
+        return BundledSymbolFonts.Symbol ?? AnyFace(style);
     }
+
+    private const string UrwSymbol = "Standard Symbols PS";
+
+    private static bool IsUrwSymbol(SKTypeface face) => face.FamilyName is UrwSymbol or "Standard Symbols L";
 
     private static readonly char[] SymbolSample = ['Α', 'π', '∑', '∈', '≤', '∀'];
 
-    private static readonly string[] SymbolFamilies =
-    [
-        "Symbol",
-        "Standard Symbols PS",
-        "OpenSymbol",
-        "DejaVu Sans",
-        "FreeSerif",
-        "STIX Two Math",
-        "Cambria Math",
-        "Noto Sans Math",
-    ];
-
-    /// <summary>
-    /// ZapfDingbats itself or URW's copy of it, else a symbol font that has its characters. Some have only
-    /// the card suits and check marks (OpenSymbol), and drew the stars and quotation marks as empty boxes.
-    /// </summary>
-    private static SKTypeface ZapfDingbatsFace(SKFontStyle style)
+    /// <summary>ZapfDingbats itself or URW's copy of it, else the bundled one.</summary>
+    internal static SKTypeface ZapfDingbatsFace(SKFontStyle style, Func<string, SKFontStyle, SKTypeface?> lookup)
     {
-        foreach (var family in new[] { "Zapf Dingbats", "ZapfDingbats", UrwDingbats })
+        foreach (var family in ZapfDingbatsFamilies)
         {
-            if (InstalledFace(family, style) is { } face
+            if (lookup(family, style) is { } face && ZapfDingbatsFamilies.Contains(face.FamilyName)
                 && (HasGlyphCoverage(face, ZapfDingbatsSample) || HasDingbatsAtTheirCodes(face)))
                 return face;
         }
 
-        return GetTypefaceWithGlyphCoverage(style, ZapfDingbatsSample, SymbolFontFamilies);
+        return BundledSymbolFonts.Dingbats ?? AnyFace(style);
     }
+
+    private static readonly string[] ZapfDingbatsFamilies = ["Zapf Dingbats", "ZapfDingbats", UrwDingbats];
 
     private const string UrwDingbats = "D050000L";
 
@@ -196,10 +183,11 @@ internal static class SubstituteTypefaces
 
     /// <summary>For Wingdings, whose characters no other font has at the same codes.</summary>
     private static SKTypeface DingbatFace(SKFontStyle style)
-        => GetTypefaceWithGlyphCoverage(
-            style,
-            ['✔', '✘', '♠', '♥', '♦', '♣'],
-            ["Zapf Dingbats", "ZapfDingbats", .. SymbolFontFamilies]);
+    {
+        char[] sample = ['✔', '✘', '♠', '♥', '♦', '♣'];
+        var installed = GetTypefaceWithGlyphCoverage(style, sample, ["Zapf Dingbats", "ZapfDingbats", .. SymbolFontFamilies]);
+        return HasGlyphCoverage(installed, sample) ? installed : BundledSymbolFonts.Dingbats ?? installed;
+    }
 
     private static readonly string[] SymbolFontFamilies =
     [

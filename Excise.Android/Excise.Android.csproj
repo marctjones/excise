@@ -31,6 +31,8 @@
   <ItemGroup>
     <!-- What this program ships, for Help > About, which else shows the desktop's list. scripts/update-licenses.py writes it. -->
     <EmbeddedResource Include="licenses\*" LogicalName="licenses/%(Filename)%(Extension)" />
+    <!-- For a device without a Chinese, Japanese or Korean font. -->
+    <AndroidAsset Include="..\Excise.App\Assets\cjk-font\NotoSansCJK-Regular.ttc" Link="Assets\fonts\NotoSansCJK-Regular.ttc" />
   </ItemGroup>
 
   <ItemGroup>

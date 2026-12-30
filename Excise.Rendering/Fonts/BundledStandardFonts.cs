@@ -12,7 +12,7 @@ namespace Excise.Rendering.Fonts;
 /// A system Helvetica, Arial, Times, Courier or their metric-compatible clones
 /// stays first: those are closer in shape to what other viewers draw, and
 /// Liberation Mono has no serifs where Courier has slabs. Symbol and ZapfDingbats
-/// have no permissively licensed equivalent and are not bundled.
+/// are in <see cref="BundledSymbolFonts"/>.
 ///
 /// <para>Each typeface is loaded once per process and never disposed: callers
 /// share it, and the renderer only disposes typefaces it loaded from a PDF's own

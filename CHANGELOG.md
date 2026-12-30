@@ -10,6 +10,8 @@ semantic versioning.
 
 - **Review Hidden Content lists pictures that are drawn fully transparent**, with their size, and Save Cleaned Copy removes them.
 - **Review Hidden Content shows the hidden words of a scan**, page by page, so they can be compared with the picture. Words where the picture shows no text are listed apart. They can be marked for redaction or left out of a cleaned copy. Checking a scan takes longer, because each scanned page is drawn. Wrong words over real print are not found, and text that lies far beside its print can be listed too.
+- **Chinese, Japanese and Korean text shows on a computer without a font for it.** The Windows, Linux, macOS and Android downloads now hold Noto Sans CJK, for OFD files and for PDFs that name such a font without including it, on screen and on paper. A font on the computer still comes first. Every style is drawn in this one sans-serif face. The downloads grow by 11 to 16 MB. The NuGet libraries come without this font.
+- **Excise includes fonts for Symbol and ZapfDingbats** on every system: Foxit's, from PDFium. Greek letters, mathematical signs, check marks and other symbols in these two standard fonts now have the right shapes and widths on Linux and Windows, where another symbol font stood in for a missing one. The computer's own Symbol and Zapf Dingbats still come first.
 
 ### Changed
 

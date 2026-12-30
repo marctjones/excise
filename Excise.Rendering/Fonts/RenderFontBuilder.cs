@@ -286,21 +286,35 @@ internal static class RenderFontBuilder
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SKTypeface?> CjkFaces = new();
 
-    // The system's face for a CJK ordering's language (PingFang or Hiragino on
-    // macOS, Noto CJK on Linux, YaHei or Meiryo on Windows). Null when the
-    // system has none; the caller keeps its substitute.
     private static SKTypeface? CjkFace(string ordering) => CjkFaces.GetOrAdd(ordering, static o =>
     {
-        var (language, sample) = o switch
-        {
-            "GB1" => ("zh-Hans", 0x4E2D),
-            "CNS1" => ("zh-Hant", 0x4E2D),
-            "Japan1" => ("ja", 0x3042),
-            _ => ("ko", 0xD55C),
-        };
         lock (FontManagerLock.Instance)
-            return SKFontManager.Default.MatchCharacter(null, SKFontStyle.Normal, [language], sample);
+        {
+            return ChooseCjkFace(o,
+                (language, sample) => SKFontManager.Default.MatchCharacter(null, SKFontStyle.Normal, [language], sample),
+                BundledCjkFont.For);
+        }
     });
+
+    /// <summary>
+    /// The system's face for a CJK ordering's language (PingFang or Hiragino on macOS, Noto CJK on Linux,
+    /// YaHei or Meiryo on Windows), else the one in Excise's packages. Null without either; the
+    /// caller keeps its substitute.
+    /// </summary>
+    internal static SKTypeface? ChooseCjkFace(
+        string ordering, Func<string, int, SKTypeface?> installed, Func<BundledCjkFont.Language, SKTypeface?> bundled)
+    {
+        var (tag, sample, language) = ordering switch
+        {
+            // 这, which a Japanese or Traditional Chinese font may lack.
+            "GB1" => ("zh-Hans", 0x8FD9, BundledCjkFont.Language.SimplifiedChinese),
+            "CNS1" => ("zh-Hant", 0x4E2D, BundledCjkFont.Language.TraditionalChinese),
+            "Japan1" => ("ja", 0x3042, BundledCjkFont.Language.Japanese),
+            _ => ("ko", 0xD55C, BundledCjkFont.Language.Korean),
+        };
+        return installed(tag, sample) ?? bundled(language)
+            ?? (ordering == "GB1" ? installed(tag, 0x4E2D) : null);
+    }
 
     private static (CidCMap? CMap, bool Vertical) EncodingCMap(PdfDocument document, PdfDictionary fontDict)
     {

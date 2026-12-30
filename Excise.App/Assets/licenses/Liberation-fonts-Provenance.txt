@@ -30,5 +30,4 @@ archive's `LICENSE` file, are in [`LICENSE-OFL.txt`](LICENSE-OFL.txt).
 Never edit these files. To update them, replace each file with an unmodified
 copy from a newer release and update the table above.
 
-Symbol and ZapfDingbats are not bundled: no font under a permissive license
-matches them, so they still resolve to a system font.
+Symbol and ZapfDingbats are in [`../SymbolFonts`](../SymbolFonts/LICENSE.md).

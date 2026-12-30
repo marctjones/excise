@@ -140,6 +140,17 @@
     </ItemGroup>
   </Target>
 
+  <!-- For a computer without a Chinese, Japanese or Korean font. The command line is in the same folder of the
+       packages and uses the same file. See Excise.App/Assets/cjk-font/LICENSE.md. -->
+  <Target Name="AddCjkFontToPublish" AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(MSBuildProjectDirectory)/../Excise.App/Assets/cjk-font/NotoSansCJK-Regular.ttc"
+                             RelativePath="fonts/NotoSansCJK-Regular.ttc"
+                             CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <Using Include="Excise.App.Localization" />
   </ItemGroup>

@@ -399,7 +399,7 @@ internal partial class RenderContext : IAnnotationText
                 else
                 {
                     var family = primary.FamilyName;
-                    fallback = codepoint => SKFontManager.Default.MatchCharacter(family, codepoint);
+                    fallback = codepoint => Fonts.BundledCjkFont.InstalledOrBundled(family, codepoint);
                 }
 
                 lines = Fonts.AnnotationTypesetter.Typeset(

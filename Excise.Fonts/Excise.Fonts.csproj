@@ -37,6 +37,12 @@
     <EmbeddedResource Include="Resources\StandardFonts\*.ttf" LogicalName="StandardFonts/%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- Foxit's Symbol and Dingbats from PDFium, BSD-3-Clause, unmodified, for the two symbolic standard fonts.
+       See Resources/SymbolFonts/LICENSE.md. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\SymbolFonts\*.cff" LogicalName="SymbolFonts/%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Excise.Objects\Excise.Objects.csproj" />
   </ItemGroup>
