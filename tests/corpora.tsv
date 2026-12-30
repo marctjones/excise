@@ -44,3 +44,4 @@ producer-sample	extended	test-pdfs/producer-sample	download-producer-sample.sh	~
 unredaction-bench	extended	test-pdfs/unredaction-bench	download-unredaction-bench.sh	varies	mixed-public-record	real-world redacted documents for the unredaction bench (#1590); vetted rows only, ground truth stays local
 recap	extended	test-pdfs/recap	download-recap-corpus.sh	varies	US-Gov-PublicDomain	RECAP court filings where SOMEBODY ELSE'S redaction leaked — x-ray-swept, clean files discarded; tier D (#1603)
 file-types	extended	test-pdfs/file-types	download-file-types-corpus.py	3M	Apache-2.0+GPL-2.0	XPS files that Windows and Office wrote, signed .p7m files and DjVu books, for the bench that opens every file type (tests/file-types/README.md)
+xps-ofd	extended	test-pdfs/xps-ofd	download-xps-ofd-corpus.py	145M	mixed, some unstated, not redistributed	real XPS and OFD files from public test collections, to try both readers and seed the fuzzer; many OFD files hold personal data

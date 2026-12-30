@@ -53,6 +53,7 @@ bytes, so run it only for a file you want to change: `make.py pictures`, `pdfs`,
 - DjVu books, scans and letters from DjVuLibre (GPL).
 - TIFFs with old-style JPEG, which a Kofax program wrote, and with CMYK JPEG, from Pillow (HPND).
 
-Without them, those tests are skipped. No real OFD file is used, because the ones there are hold personal data.
+Without them, those tests are skipped. No real OFD file is used here, because the ones there are hold personal data. `scripts/corpus.sh
+fetch xps-ofd` downloads them, and more XPS files, to try by hand.
 
 What a format can hold is tested beside its reader, in `Excise.Formats.Tests` and the PDF tests.
