@@ -11,6 +11,22 @@ semantic versioning.
 - **Library, breaking: Excise.Core is split by purpose.** Ten new packages hold what was in it: `Excise.Redaction`, `Excise.HiddenContent`, `Excise.Unredact`, `Excise.Safety`, `Excise.Signatures`, `Excise.Interchange` (FDF, XFDF and invoices), `Excise.Validation`, `Excise.Authoring` (making PDFs, Bates numbers), `Excise.Assembly` (merging, splitting, Reduce File Size) and `Excise.Commands`. The types keep their names and namespaces. A program that uses them needs a reference to the new package and has to be compiled again. The app and the command line work as before.
 - **Library: color spaces and dictionary readers take any source of objects.** `PdfColorSpace.Parse` and the `Resolve...` methods for dictionaries take the new interface `IPdfObjectSource`, which `PdfDocument` implements. Code that calls them stays the same but has to be compiled again.
 
+### Fixed
+
+- **More pages look right, where another PDF tool did better than Excise.** Each case was checked against the PDF specification:
+  - Transfer functions change the colors of pictures, text and lines. Some old printing files came out black without them.
+  - The rows of a list box and the caption of a button are drawn when the file leaves that to the reader, as LibreOffice 6 does for lists.
+  - Very thin lines are one full pixel wide when the file asks for stroke adjustment, slanted lines and curves included.
+  - The rest of a damaged black and white scan stays empty instead of turning into a black block.
+  - A shape whose numbers are garbled by damage is left out instead of covering the page.
+  - Chinese letters of a font that isn't in the file are drawn when the font's name is Chinese, also when the text is mostly Latin.
+  - A picture stored inside another object is drawn, and a saved copy stores it correctly.
+  - A stencil picture whose `/Decode` entry holds only one of its two numbers is no longer inverted.
+  - Dots drawn as lines of no length appear when the line is dashed, and no longer as squares when its ends are square.
+  - Pictures with a color profile are no longer darker by one step of 255.
+  - A page that states an impossible size is shown as a Letter page.
+- **Redacting a small file that unpacks to millions of drawing commands no longer uses up all memory.** The report says that the page couldn't be checked.
+
 ## [3.53.0] - 2026-12-30
 
 ### Added

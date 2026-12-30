@@ -27,6 +27,29 @@ public class DamagedFileLimitTests
     private const string Pages = "<< /Type /Pages /Kids [3 0 R] /Count 1 >>";
     private const string Page = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>";
 
+    /// <summary>1.4 KB can hold millions of commands. Whoever needs all of them is refused before memory runs out.</summary>
+    [Fact]
+    public void AContentStreamOfTooManyCommands_IsRefused()
+    {
+        var content = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("q Q ", 2_600_000)));
+
+        var parse = () => new Excise.Core.Content.ContentStreamParser(content) { ComputeOperatorMetadata = false }.Parse();
+
+        parse.Should().Throw<PdfParseException>().Which.IsResourceGuard.Should().BeTrue();
+    }
+
+    /// <summary>A page of a size no page has gets the size of one that states none, as in other readers.</summary>
+    [Theory]
+    [InlineData("[0 0 1e30 1e30]", 612)]
+    [InlineData("[0 0 200000 200000]", 200000)]
+    public void APageOfAnAbsurdSize_GetsTheDefault(string box, double width)
+    {
+        using var document = PdfDocument.Open(Excise.TestSupport.RawPdf.FromObjects(
+            [Catalog, Pages, $"<< /Type /Page /Parent 2 0 R /MediaBox {box} >>"]));
+
+        document.GetPage(1).MediaBox.Width.Should().Be(width);
+    }
+
     // #2646 ------------------------------------------------------------------
 
     [Fact]

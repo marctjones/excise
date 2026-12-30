@@ -32,8 +32,8 @@ internal partial class RenderContext
 
     private DerivedColor? WalkedStroke => _walker is { } w ? Derive(w.StrokeColor) : null;
 
-    private DerivedColor CurrentFill => WalkedFill ?? _appearance?.Fill ?? InitialColor;
-    private DerivedColor CurrentStroke => WalkedStroke ?? _appearance?.Stroke ?? InitialColor;
+    private DerivedColor CurrentFill => Transferred(WalkedFill ?? _appearance?.Fill ?? InitialColor);
+    private DerivedColor CurrentStroke => Transferred(WalkedStroke ?? _appearance?.Stroke ?? InitialColor);
 
     /// <summary>The state a <c>/DA</c> string set, for drawing a synthesized appearance in it.</summary>
     private sealed record AppearanceState(

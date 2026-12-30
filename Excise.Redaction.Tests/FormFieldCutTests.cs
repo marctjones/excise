@@ -87,6 +87,40 @@ public class FormFieldCutTests
             .Should().Equal(kept.Length == 0 ? [] : [kept]);
     }
 
+    /// <summary>A button's captions (/MK) are its text, whether it has a drawing or a reader draws the caption.</summary>
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("", false)]
+    [InlineData("/AP << /N 8 0 R >>", true)]
+    [InlineData("/AP << /N 8 0 R >>", false)]
+    public void AButtonsCaptions_AreCutByWordAndByArea(string drawing, bool byWord)
+    {
+        var pdf = new Excise.TestSupport.RawPdf { Version = "1.4" };
+        pdf.Set(1, "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R] /DA (/F1 12 Tf 0 g) /DR << /Font << /F1 6 0 R >> >> >> >>");
+        pdf.Set(3, Excise.TestSupport.RawPdf.Page("/Annots [7 0 R]"));
+        pdf.Set(7, "<< /Type /Annot /Subtype /Widget /FT /Btn /Ff 65536 /T (b) /F 4 /Rect [100 600 300 620] "
+            + $"/MK << /CA (Kestrel press) /AC (Kestrel down) /RC (Kestrel over) /BC [0] >> {drawing} >>");
+        pdf.SetStream(8, "/Type /XObject /Subtype /Form /BBox [0 0 200 20] /Resources << /Font << /F1 6 0 R >> >>",
+            "BT /F1 12 Tf 2 4 Td (Kestrel press) Tj ET");
+        using var document = PdfDocument.Open(pdf.Build());
+
+        if (byWord)
+        {
+            var report = document.RedactText("Kestrel", RedactionOptions.Default);
+            report.Survived.Should().Be(0);
+            report.VerifiedRemovals.Should().Be(1);
+        }
+        else
+        {
+            document.GetPage(1).RedactArea(new PdfRectangle(90, 590, 310, 630), RedactionOptions.Default);
+        }
+
+        // Version 1.4 has no object streams, so the bytes show every string.
+        var saved = Encoding.Latin1.GetString(document.SaveToBytes());
+        saved.Should().NotContain("Kestrel").And.Contain("/BC");
+        saved.Contains(" press", StringComparison.Ordinal).Should().Be(byWord);
+    }
+
     /// <summary>A page with one field that is its own widget and draws <c>drawn</c>.</summary>
     private sealed class Form : IDisposable
     {

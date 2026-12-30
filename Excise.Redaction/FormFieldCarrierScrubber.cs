@@ -112,6 +112,9 @@ internal static class FormFieldCarrierScrubber
         return changed;
     }
 
+    /// <summary>The captions in a widget's <c>/MK</c>: shown, under the pointer, and pressed.</summary>
+    internal static readonly string[] CaptionKeys = ["CA", "RC", "AC"];
+
     /// <summary>A widget's button captions and a choice field's options (#1194).</summary>
     internal static bool ScrubCaptionsAndOptions(PdfDocument document, PdfDictionary annot, CarrierScrub scrub)
     {
@@ -122,7 +125,7 @@ internal static class FormFieldCarrierScrubber
         // "This Button can be toggled" in /MK /CA after /V was scrubbed.
         if (annot.ResolveDictionary(document, "MK") is { } mk)
         {
-            foreach (var capKey in new[] { "CA", "AC", "RC" })
+            foreach (var capKey in CaptionKeys)
             {
                 var cap = (document.Resolve(mk.GetOptional(capKey) ?? PdfNull.Instance) as PdfString)?.Value;
                 if (!scrub.TryApply(cap, out var scrubbedCap)) continue;

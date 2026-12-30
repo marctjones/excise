@@ -32,6 +32,10 @@ internal sealed class AnnotationPainter
     /// <inheritdoc cref="WidgetPainter.DrawFieldHighlight"/>
     internal void DrawFieldHighlight(PdfAnnotation annot) => _widgets.DrawFieldHighlight(annot);
 
+    /// <inheritdoc cref="WidgetPainter.DrawRowsLeftToReader"/>
+    internal void DrawRowsLeftToReader(PdfAnnotation annot, Excise.Core.Primitives.PdfStream drawing)
+        => _widgets.DrawRowsLeftToReader(annot, drawing);
+
     /// <inheritdoc cref="NotePainter.RenderOpenPopupWindow"/>
     internal void DrawOpenPopupWindow(PdfAnnotation popup) => _notes.RenderOpenPopupWindow(popup);
 

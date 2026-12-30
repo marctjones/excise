@@ -225,7 +225,14 @@ public partial class PdfPage
     /// </remarks>
     public PdfRectangle MediaBox =>
         // One without an area is as good as none: every other reader shows such a page at this size.
-        GetInheritedRectangle("MediaBox") is { } box && HasPositiveArea(box.Normalize()) ? box : DefaultMediaBox;
+        // So is one of a size that no page has.
+        GetInheritedRectangle("MediaBox") is { } box && HasPositiveArea(box.Normalize())
+            && box.Normalize() is { Width: <= MostMediaBoxUnits, Height: <= MostMediaBoxUnits }
+                ? box
+                : DefaultMediaBox;
+
+    // 14 km. The specification recommends at most 14,400 units, and real maps and drawings go beyond that.
+    private const double MostMediaBoxUnits = 40_000_000;
 
     /// <summary>
     /// US Letter, used when a malformed page has no /MediaBox anywhere in its

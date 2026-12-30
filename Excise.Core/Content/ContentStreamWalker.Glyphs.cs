@@ -318,6 +318,9 @@ partial class ContentStreamWalker
         if (gsDict.ContainsKey("op")) _state.FillOverprint = gsDict.ResolveBool(_page?.Document, "op");
         if (gsDict.ContainsKey("OPM")) _state.OverprintMode = (int)gsDict.ResolveNumber(_page?.Document, "OPM", 0);
         if (gsDict.ContainsKey("SA")) _state.StrokeAdjustment = gsDict.ResolveBool(_page?.Document, "SA", _state.StrokeAdjustment);
+        // Table 58: /TR2 wins over /TR. A name (Identity, Default) leaves colours as they are.
+        if ((gsDict.GetOptional("TR2") ?? gsDict.GetOptional("TR")) is { } transfer)
+            _state.TransferFunction = Resolve(transfer) is { } function and (PdfDictionary or PdfArray) ? function : null;
         // §8.4.5 Table 58 /RI: the same parameter the `ri` operator sets (#2224).
         if (gsDict.ResolveName(_page?.Document, "RI") is { } ri)
             _state.RenderingIntent = ColorSpaces.PdfRenderingIntents.FromName(ri);

@@ -161,7 +161,8 @@ internal sealed class WidgetPainter
         // Radio is deliberately NOT implemented: one renderer of three draws a
         // dot and the other two draw nothing, so implementing it means electing
         // an outlier — the #875 trap that #889 exists to avoid. Filed
-        // separately. Pushbutton draws nothing anywhere, so it stays blank.
+        // separately. A pushbutton without a caption stays blank; its caption
+        // (/MK /CA) is drawn, as MuPDF and Poppler do.
         //
         // The /MK chrome above is unchanged and still applies to a button that
         // carries one (mutool honours /MK here; Poppler ignores it and draws
@@ -182,10 +183,22 @@ internal sealed class WidgetPainter
         if (field.TextValue is { Length: > 0 } value)
             _text.DrawFieldValue(rect, value, field.DefaultAppearance, field.Quadding);
 
+        // A push button's caption is its label (Table 192), always centred.
+        if (field.Caption is { Length: > 0 } caption)
+            _text.DrawFieldValue(rect, caption, field.DefaultAppearance, quadding: 1);
+
         // A list box with no appearance shows its options (#2801). A combo box
         // shows only its value, which the text-field path already draws when it can.
         if (field.IsListBox && field.ListBox() is { } rows)
             _text.DrawListBox(rect, rows);
+    }
+
+    /// <summary>Adds the rows of a list box whose own drawing leaves them to the reader.</summary>
+    internal void DrawRowsLeftToReader(PdfAnnotation annot, PdfStream drawing)
+    {
+        var field = new WidgetField(_document, annot.RawDictionary);
+        if (field.LeavesRowsToReader(drawing) && field.ListBox() is { } rows)
+            _text.DrawListBox(ToRect(annot.Rect), rows);
     }
 
     /// <summary>

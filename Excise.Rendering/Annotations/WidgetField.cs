@@ -22,6 +22,30 @@ internal sealed class WidgetField(PdfDocument document, PdfDictionary widget)
     internal bool IsCheckBox => InheritedName("FT") == "Btn" && (Flags & 0x10000) == 0 && (Flags & 0x8000) == 0;
 
     /// <summary>
+    /// What a push button without a drawing of its own says (<c>/MK /CA</c>), or null for none. Its
+    /// <c>/TP</c> 1 asks for the icon alone.
+    /// </summary>
+    internal string? Caption
+        => InheritedName("FT") == "Btn" && (Flags & 0x10000) != 0
+            && widget.ResolveDictionary(document, "MK") is { } looks && looks.ResolveInt(document, "TP", 0) != 1
+                ? TextOf(document.Resolve(looks.GetOptional("CA") ?? PdfNull.Instance))
+                : null;
+
+    /// <summary>
+    /// True when the drawing a list box brings shows no text and the form asks the reader to draw its fields
+    /// (<c>/NeedAppearances</c>). LibreOffice 6 writes only the background and leaves the rows to the reader.
+    /// </summary>
+    internal bool LeavesRowsToReader(PdfStream drawing)
+        => IsListBox
+            && document.Catalog.ResolveDictionary(document, "AcroForm")?.ResolveBool(document, "NeedAppearances") == true
+            && !ShowsText(drawing.DecodedDataOrEmpty);
+
+    // A form or picture it draws may hold text, so that counts as text too.
+    private static bool ShowsText(ReadOnlySpan<byte> content)
+        => content.IndexOf("Tj"u8) >= 0 || content.IndexOf("TJ"u8) >= 0 || content.IndexOf("Do"u8) >= 0
+            || content.IndexOfAny((byte)'\'', (byte)'"') >= 0;
+
+    /// <summary>
     /// True when the widget's <c>/AS</c> names an ON state — present and not
     /// <c>Off</c>. Absent <c>/AS</c> is NOT treated as on: a checkbox whose
     /// only evidence is <c>/V /Yes</c> draws nothing in mutool, pdftocairo or

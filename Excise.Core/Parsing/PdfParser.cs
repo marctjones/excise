@@ -690,7 +690,21 @@ internal class PdfParser : IDisposable
         }
 
         ResolveStreamDecodeParms(dict);
-        return new PdfStream(dict, data);
+        var stream = new PdfStream(dict, data);
+        if (_depth > 0)
+            (_nestedStreams ??= []).Add(stream);
+        return stream;
+    }
+
+    // §7.3.8.1: every stream is an object of its own. Poppler and pdf.js read one inside a dictionary all the same.
+    private List<PdfStream>? _nestedStreams;
+
+    /// <summary>The streams found inside a dictionary or an array since the last call.</summary>
+    internal IReadOnlyList<PdfStream> TakeNestedStreams()
+    {
+        var found = _nestedStreams ?? [];
+        _nestedStreams = null;
+        return found;
     }
 
     private void ResolveStreamDecodeParms(PdfDictionary dict)

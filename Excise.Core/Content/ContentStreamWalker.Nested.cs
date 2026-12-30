@@ -274,6 +274,7 @@ partial class ContentStreamWalker
         state.HasSoftMask = state.SoftMask != null;
         state.AlphaIsShape = _state.AlphaIsShape;
         state.StrokeAdjustment = _state.StrokeAdjustment;
+        state.TransferFunction = _state.TransferFunction;
         state.RenderingIntent = _state.RenderingIntent;
         state.FillOverprint = _state.FillOverprint;
         state.StrokeOverprint = _state.StrokeOverprint;

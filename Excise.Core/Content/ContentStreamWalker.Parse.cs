@@ -634,10 +634,22 @@ partial class ContentStreamWalker
             Span<char> buffer = stackalloc char[MaxStackNumberChars];
             for (int i = 0; i < length; i++)
                 buffer[i] = (char)_content[start + i];
-            return ParseNumber(buffer[..length], hasDot);
+            return CountMalformed(buffer[..length], hasDot);
         }
 
-        return ParseNumber(Latin1(start, length).AsSpan(), hasDot);
+        return CountMalformed(Latin1(start, length).AsSpan(), hasDot);
+    }
+
+    /// <summary>How many numbers so far had a second point or a sign inside, such as <c>14.201213.2745</c>.</summary>
+    internal int MalformedNumbers { get; private set; }
+
+    private PdfObject CountMalformed(ReadOnlySpan<char> text, bool hasDot)
+    {
+        var number = ParseNumber(text, hasDot);
+        if (number is PdfInteger { Value: 0 }
+            && (text[1..].IndexOfAny('+', '-') >= 0 || text.IndexOf('.') != text.LastIndexOf('.')))
+            MalformedNumbers++;
+        return number;
     }
 
     private const int MaxStackNumberChars = 64;

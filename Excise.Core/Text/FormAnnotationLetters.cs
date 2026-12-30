@@ -98,6 +98,8 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor)
                     if (!string.IsNullOrEmpty(text))
                         EmitMultiLineLettersInRect(text, rect, fontName);
                 }
+                if (field.IsPushButton)
+                    EmitCaptions(field, pageWidgets, fontName);
                 continue;
             }
 
@@ -130,6 +132,21 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor)
         }
     }
 
+
+    /// <summary>The caption of each button here without an appearance: a reader draws it from <c>/MK /CA</c>.</summary>
+    private void EmitCaptions(PdfField field, HashSet<PdfDictionary> pageWidgets, string fontName)
+    {
+        var document = _e._page.Document;
+        foreach (var widget in field.WidgetDictionaries)
+        {
+            if (pageWidgets.Contains(widget) && !IsHidden(widget) && ResolveNormalAppearance(widget) == null
+                && widget.ResolveDictionary(document, "MK")?.GetOptional("CA") is { } entry
+                && document.Resolve(entry) is PdfString { Value.Length: > 0 } caption
+                && widget.ResolveArray(document, "Rect") is { } rectArray
+                && AppearanceMapping.TryGetNumbers(document, rectArray, 4, out var r))
+                EmitLettersInRect(caption.Value, new PdfRectangle(r[0], r[1], r[2], r[3]), fontName);
+        }
+    }
 
     /// <summary>The widget annotations in this page's <c>/Annots</c>.</summary>
     private HashSet<PdfDictionary> PageWidgetSet()

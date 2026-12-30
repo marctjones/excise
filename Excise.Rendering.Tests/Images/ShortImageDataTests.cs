@@ -26,7 +26,9 @@ public class ShortImageDataTests
             doc.GetPage(1),
             new RenderOptions { Dpi = 72, BackgroundColor = SKColors.White, Diagnostics = diagnostics });
 
-        (bitmap.GetPixel(100, 100).Green < 40).Should().Be(drawn);
+        (bitmap.GetPixel(100, 5).Green < 40).Should().Be(drawn);
+        // Not a solid block, which looks like a redaction.
+        bitmap.GetPixel(100, 100).Green.Should().Be(255, "the data lacks these rows");
         diagnostics.Any(d => d.Contains("nothing drawn", StringComparison.Ordinal)).Should().Be(!drawn);
     }
 

@@ -578,6 +578,12 @@ internal sealed partial class ContentStreamWalker
     /// <summary>The soft mask the last <c>gs</c> set (§11.6.5), or null.</summary>
     internal SoftMaskSetting? SoftMask => _state.SoftMask;
 
+    /// <summary>The transfer function or the array of them (ISO 32000-1 §10.4) the last <c>gs</c> set, or null.</summary>
+    internal PdfObject? TransferFunction => _state.TransferFunction;
+
+    /// <summary>Stroke adjustment, ExtGState <c>/SA</c> (ISO 32000-1 §10.6.5): thin lines are one pixel wide.</summary>
+    internal bool StrokeAdjustment => _state.StrokeAdjustment;
+
     internal bool FillOverprint => _state.FillOverprint;
     internal bool StrokeOverprint => _state.StrokeOverprint;
     internal int OverprintMode => _state.OverprintMode;

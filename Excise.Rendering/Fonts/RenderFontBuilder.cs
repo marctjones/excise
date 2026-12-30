@@ -188,15 +188,16 @@ internal static class RenderFontBuilder
         // GlyphNumbersIn sees to the faces where it isn't.
         return hasToUnicode || orderingMap != null
             ? new SubstituteDecoding(decoder, orderingMap,
-                (ordering ?? OrderingOf(decoder.ToUnicodeTexts)) is { } script ? CjkFace(script) : null)
+                (ordering ?? OrderingOf(decoder.ToUnicodeTexts, fontDict.ResolveName(document, "BaseFont"))) is { } script ? CjkFace(script) : null)
             : null;
     }
 
     /// <summary>
     /// The CJK ordering of a font that only its /ToUnicode tells about, or null when most of its characters
     /// are others. Such a font gets here when its program is damaged; other faces would draw empty boxes.
+    /// A name that isn't ASCII is an East Asian font's, such as one in GBK bytes, and then a few are enough.
     /// </summary>
-    private static string? OrderingOf(IReadOnlyCollection<string> texts)
+    private static string? OrderingOf(IReadOnlyCollection<string> texts, string? name)
     {
         int kana = 0, hangul = 0, han = 0;
         foreach (var text in texts)
@@ -211,7 +212,8 @@ internal static class RenderFontBuilder
             }
         }
 
-        if ((kana + hangul + han) * 2 < texts.Count || texts.Count == 0)
+        var cjk = kana + hangul + han;
+        if (cjk == 0 || (cjk * 2 < texts.Count && name?.All(char.IsAscii) != false))
             return null;
         return hangul > han ? "Korea1" : kana > 0 ? "Japan1" : "GB1";
     }

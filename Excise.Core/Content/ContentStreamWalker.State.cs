@@ -54,6 +54,9 @@ partial class ContentStreamWalker
         public int OverprintMode;
         public bool StrokeAdjustment;
 
+        /// <summary>ExtGState /TR2 or /TR (ISO 32000-1 §10.4), resolved; null when colours stay as they are.</summary>
+        public PdfObject? TransferFunction;
+
         // Rendering intent (§8.6.5.8); the enum's zero value is the initial RelativeColorimetric.
         public ColorSpaces.PdfRenderingIntent RenderingIntent;
 
@@ -134,6 +137,7 @@ partial class ContentStreamWalker
             FillOverprint = other.FillOverprint;
             OverprintMode = other.OverprintMode;
             StrokeAdjustment = other.StrokeAdjustment;
+            TransferFunction = other.TransferFunction;
             RenderingIntent = other.RenderingIntent;
             FillColor = other.FillColor;
             StrokeColor = other.StrokeColor;

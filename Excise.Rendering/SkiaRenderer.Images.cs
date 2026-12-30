@@ -86,7 +86,8 @@ internal partial class RenderContext
             GoesStraightToPage: DrawsOnPageBitmap
                 && _type3ClipCollector == null
                 && CurrentSoftMask == null
-                && !_pixels.WritesDirectly);
+                && !_pixels.WritesDirectly,
+            NeedsEverySample: !isImageMaskForBpc && CurrentTransfer != null);
         var bitmap = _images.Decode(image, state);
         if (bitmap == null)
         {
@@ -114,6 +115,8 @@ internal partial class RenderContext
         }
 
         ReportPhoto(imageStream, bitsPerComponent, bitmap, state);
+        using var transferred = TransferredPicture(bitmap, isImageMaskForBpc);
+        bitmap = transferred ?? bitmap;
 
         // Draw the image at unit square (0,0)-(1,1), the CTM handles positioning
         using var paint = new SKPaint

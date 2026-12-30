@@ -50,7 +50,7 @@ internal static class StencilMask
         var clearBit = paintBits.PaintWhenZero ? 1 : 0;
 
         var coverage = RawSampleImageDecoder.Decode(new RawSampleImageDecodeRequest(
-            data, width, height, 1, PdfColorSpace.DeviceGray, 1, null, [clearBit, clearBit],
+            WithMissingRowsClear(data, ((width + 7L) / 8) * height, clearBit), width, height, 1, PdfColorSpace.DeviceGray, 1, null, [clearBit, clearBit],
             cancellationToken, targetWidth, targetHeight));
         if (coverage == null)
             return null;
@@ -70,6 +70,20 @@ internal static class StencilMask
 
         coverage.NotifyPixelsChanged();
         return coverage;
+    }
+
+    /// <summary>
+    /// The samples with what the data lacks added as <paramref name="clearBit"/>. Painted, the rest of a damaged
+    /// scan would be a solid block, which looks like a redaction.
+    /// </summary>
+    private static byte[] WithMissingRowsClear(byte[] data, long length, int clearBit)
+    {
+        if (clearBit == 0 || data.LongLength >= length || length > Array.MaxLength)
+            return data;
+        var whole = new byte[length];
+        data.CopyTo(whole, 0);
+        whole.AsSpan(data.Length).Fill(0xFF);
+        return whole;
     }
 
     internal static SKBitmap? CreateImageMaskBitmapFromPackedBits(
@@ -113,10 +127,9 @@ internal static class StencilMask
             for (int x = 0; x < width; x++)
             {
                 var byteIndex = rowOffset + (x >> 3);
-                var bit = byteIndex < data.Length
-                    ? (data[byteIndex] >> (7 - (x & 7))) & 1
-                    : 0;
-                var color = paintBits.Paints(bit) ? painted : unpainted;
+                // What the data lacks isn't painted (WithMissingRowsClear).
+                var paints = byteIndex < data.Length && paintBits.Paints((data[byteIndex] >> (7 - (x & 7))) & 1);
+                var color = paints ? painted : unpainted;
 
                 pixels[dst++] = color.Red;
                 pixels[dst++] = color.Green;
@@ -294,8 +307,9 @@ internal static class StencilMask
     private static bool DecodeImageMaskBit(PdfDocument document, PdfStream stream, int bit)
     {
         var decode = stream.ResolveArray(document, "Decode");
-        var d0 = decode?.Count >= 2 ? decode.NumberAt(0, document) : 0.0;
-        var d1 = decode?.Count >= 2 ? decode.NumberAt(1, document, 1) : 1.0;
+        var d0 = decode?.Count >= 1 ? decode.NumberAt(0, document) : 0.0;
+        // Only [0 1] and [1 0] are allowed, so a lone number tells the other, as in Poppler and pdf.js.
+        var d1 = decode?.Count >= 2 ? decode.NumberAt(1, document, 1) : 1 - d0;
         // Image masks are stencils: decoded 0 paints with the current color,
         // decoded 1 is transparent. /Decode [1 0] reverses the source-bit
         // polarity while preserving that decoded-value convention.

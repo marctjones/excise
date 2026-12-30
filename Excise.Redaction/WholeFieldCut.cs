@@ -9,6 +9,9 @@ namespace Excise.Core.Redaction;
 /// </summary>
 internal sealed class WholeFieldCut(OrphanCandidates orphans) : IFormFieldCut
 {
+    // The pictures a button shows beside its captions (Table 192).
+    private static readonly string[] IconKeys = ["I", "RI", "IX"];
+
     public bool Cut(PdfField field)
     {
         var dictionary = field.RawDictionary;
@@ -41,6 +44,21 @@ internal sealed class WholeFieldCut(OrphanCandidates orphans) : IFormFieldCut
         {
             orphans.Watch(widget.GetOptional("AP"));
             changed |= widget.Remove("AP");
+            changed |= RemoveCaptionsAndIcons(field, widget);
+        }
+        return changed | RemoveCaptionsAndIcons(field, dictionary);
+    }
+
+    /// <summary>What a button shows is also in its <c>/MK</c>, and a reader can draw it again from there.</summary>
+    private bool RemoveCaptionsAndIcons(PdfField field, PdfDictionary widget)
+    {
+        if (widget.ResolveDictionary(field.Document, "MK") is not { } looks)
+            return false;
+        var changed = false;
+        foreach (var key in FormFieldCarrierScrubber.CaptionKeys.Concat(IconKeys))
+        {
+            orphans.Watch(looks.GetOptional(key));
+            changed |= looks.Remove(key);
         }
         return changed;
     }

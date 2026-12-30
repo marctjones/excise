@@ -553,9 +553,7 @@ internal sealed class ImageColorConverter
         => (byte)Math.Clamp((int)Math.Round(value * 255), 0, 255);
 
     private static (byte R, byte G, byte B) ToByteRgb(double r, double g, double b)
-        => ((byte)Math.Clamp(r * 255, 0, 255),
-            (byte)Math.Clamp(g * 255, 0, 255),
-            (byte)Math.Clamp(b * 255, 0, 255));
+        => (UnitToByte(r), UnitToByte(g), UnitToByte(b));
 
     private sealed class ConverterBox
     {

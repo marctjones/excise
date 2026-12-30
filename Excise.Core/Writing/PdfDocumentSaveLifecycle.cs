@@ -140,6 +140,8 @@ internal sealed class PdfDocumentSaveSession
             roots.Add(InfoReference);
 
         var reachable = _named = _objectStore.ComputeReachableObjects(roots);
+        if (_objectStore.SeparateNestedStreams())
+            reachable = _named = _objectStore.ComputeReachableObjects(roots);
         var objects = _objectStore.GetAllObjects()
             .Where(item => reachable.Contains(item.ObjectNumber))
             .OrderBy(item => item.ObjectNumber)

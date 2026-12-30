@@ -404,6 +404,46 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         }
     }
 
+    // Objects that hold a whole stream, which should be an object of its own (§7.3.8.1).
+    private readonly List<PdfObject> _objectsAroundStreams = [];
+
+    /// <summary>
+    /// Makes every stream found inside another object an object of its own, because it can only be written so.
+    /// Returns whether there was one.
+    /// </summary>
+    internal bool SeparateNestedStreams()
+    {
+        if (_objectsAroundStreams.Count == 0)
+            return false;
+
+        var left = new Stack<PdfObject>(_objectsAroundStreams);
+        _objectsAroundStreams.Clear();
+        while (left.Count > 0)
+        {
+            switch (left.Pop())
+            {
+                case PdfDictionary dictionary:
+                    foreach (var (key, value) in dictionary.ToArray())
+                    {
+                        if (value is PdfStream)
+                            dictionary[key] = AddIndirectObject(value);
+                        left.Push(value);
+                    }
+                    break;
+                case PdfArray array:
+                    for (var i = 0; i < array.Count; i++)
+                    {
+                        var item = array[i];
+                        if (item is PdfStream)
+                            array[i] = AddIndirectObject(item);
+                        left.Push(item);
+                    }
+                    break;
+            }
+        }
+        return true;
+    }
+
     internal PdfReference? GetReferenceTo(PdfObject obj)
     {
         foreach (var (number, cached) in _objectCache)
@@ -734,6 +774,15 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
                 if (obj is PdfStream { IsFiltered: true } filteredStream && !LockIfEncrypted(filteredStream))
                     PrepareFilteredStream(filteredStream, decodeLater);
+
+                // An encrypted one has no object number to make its key from.
+                var nestedStreams = _parser.TakeNestedStreams();
+                if (nestedStreams.Count > 0 && !isEncrypted && LockedMethods == null)
+                {
+                    foreach (var nested in nestedStreams.Where(s => s.IsFiltered))
+                        PrepareFilteredStream(nested, decodeLater);
+                    _objectsAroundStreams.Add(obj);
+                }
             }
 
             // What the file says, byte for byte — the one state F3 may forget.

@@ -167,6 +167,8 @@ internal partial class RenderContext : IAnnotationText
             return;
 
         ExecuteAnnotationAppearance(plan.Request);
+        if (annot.Subtype == PdfAnnotationSubtype.Widget)
+            AnnotationPainter.DrawRowsLeftToReader(annot, appearance);
     }
 
     /// <summary>

@@ -24,8 +24,11 @@ internal readonly record struct ImageDecodeTarget(
 /// <param name="GoesStraightToPage">
 /// It lands on the page bitmap as decoded: no soft mask, no DeviceCMYK backdrop, no clip made from it.
 /// </param>
+/// <param name="NeedsEverySample">
+/// A transfer function changes the colours next. It may treat them as numbers of a palette, so none may be averaged.
+/// </param>
 internal readonly record struct ImagePaintState(
-    SKMatrix Ctm, SKColor FillColor, float FillAlpha, bool InType3Glyph, bool GoesStraightToPage);
+    SKMatrix Ctm, SKColor FillColor, float FillAlpha, bool InType3Glyph, bool GoesStraightToPage, bool NeedsEverySample);
 
 /// <summary>The colorants a DeviceCMYK page keeps beside its pixels, which a picture has to change too.</summary>
 internal interface IDeviceCmykImageTarget

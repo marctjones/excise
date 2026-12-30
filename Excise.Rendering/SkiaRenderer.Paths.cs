@@ -390,14 +390,81 @@ internal partial class RenderContext
         _canvas.Restore();
     }
 
+    // The values of J (Table 54).
+    private const int RoundCap = 1;
+    private const int SquareCap = 2;
+
     private void PaintStroke(SKPath path)
+    {
+        using var dots = TakeDots(path);
+        if (dots != null)
+        {
+            if (CurrentLineCap == RoundCap)
+                PaintStrokedPath(dots, isDashed: false);
+            if (path.IsEmpty)
+                return;
+        }
+        PaintStrokedPath(path, isDashed: true);
+    }
+
+    /// <summary>
+    /// ISO 32000-2 §8.5.3.2: a subpath whose points are all the same is a dot when the line ends are round, dashed
+    /// or not, and nothing when they aren't. Skia paints a square for square ends, and drops the dashed dot.
+    /// Moves those subpaths out of <paramref name="path"/>; null when there is none.
+    /// </summary>
+    private SKPath? TakeDots(SKPath path)
+    {
+        if (path.VerbCount < 2 || CurrentLineCap != SquareCap && !(CurrentLineCap == RoundCap && CurrentDashArray is { Length: > 0 }))
+            return null;
+
+        using var rest = new SKPath { FillType = path.FillType };
+        var found = new SKPath();
+        using var pieces = new SKPath();
+        var points = new SKPoint[4];
+        void Finish()
+        {
+            // A lone move is no subpath to paint; a closed one is.
+            var isDot = pieces.VerbCount > 1 && pieces.Bounds is { Width: 0, Height: 0 };
+            (isDot ? found : rest).AddPath(pieces);
+            pieces.Reset();
+        }
+
+        using (var segments = path.CreateRawIterator())
+        {
+            SKPathVerb verb;
+            while ((verb = segments.Next(points)) != SKPathVerb.Done)
+            {
+                switch (verb)
+                {
+                    case SKPathVerb.Move: Finish(); pieces.MoveTo(points[0]); break;
+                    case SKPathVerb.Line: pieces.LineTo(points[1]); break;
+                    case SKPathVerb.Quad: pieces.QuadTo(points[1], points[2]); break;
+                    case SKPathVerb.Conic: pieces.ConicTo(points[1], points[2], segments.ConicWeight()); break;
+                    case SKPathVerb.Cubic: pieces.CubicTo(points[1], points[2], points[3]); break;
+                    case SKPathVerb.Close: pieces.Close(); break;
+                }
+            }
+        }
+        Finish();
+        if (found.IsEmpty)
+        {
+            found.Dispose();
+            return null;
+        }
+        path.Reset();
+        path.AddPath(rest);
+        path.FillType = rest.FillType;
+        return found;
+    }
+
+    private void PaintStrokedPath(SKPath path, bool isDashed)
     {
         if (CurrentStrokePatternName != null && RenderStrokePattern(path))
             return;
 
         var strokeWidth = ResolvePathStrokeWidth();
         var lineOpacity = AlignThinLines(path, ref strokeWidth);
-        using var dash = CreateDashEffect();
+        using var dash = isDashed ? CreateDashEffect() : null;
         var stroke = CurrentStrokeSettings(strokeWidth, dash);
 
         using var paint = stroke.CreatePaint();
@@ -467,7 +534,9 @@ internal partial class RenderContext
     /// it. That is in full from a quarter of a pixel, so that a hairline border shows as
     /// it does in Poppler and Apple's renderer, and fainter below that, so that a page
     /// drawn as a thumbnail does not fill up with lines. Only opaque paths made of
-    /// upright lines: a curve or a slanted line keeps its true width.
+    /// upright lines: a curve or a slanted line keeps its true width, unless the file sets
+    /// stroke adjustment (/SA true). ISO 32000-1 §10.6.5 then asks for one full pixel for any line, so
+    /// those are also in full down to a sixteenth of a pixel.
     /// </summary>
     private float AlignThinLines(SKPath path, ref float strokeWidth)
     {
@@ -483,9 +552,13 @@ internal partial class RenderContext
         var scaleX = Math.Abs(upright ? matrix.ScaleX : matrix.SkewX);
         var scaleY = Math.Abs(upright ? matrix.ScaleY : matrix.SkewY);
         var thin = strokeWidth * scaleX;
-        if (thin is not (> 0 and < 1) || Math.Abs(scaleX - scaleY) > 0.01f * scaleX ||
-            path.SegmentMasks != SKPathSegmentMask.Line || !matrix.TryInvert(out var inverse))
+        if (thin is not (> 0 and < 1) || Math.Abs(scaleX - scaleY) > 0.01f * scaleX || !matrix.TryInvert(out var inverse))
             return 1;
+
+        var adjusts = _walker is { StrokeAdjustment: true };
+        var darkness = Math.Clamp(thin * (adjusts ? 16 : 4), 0.125f, 1);
+        if (path.SegmentMasks != SKPathSegmentMask.Line)
+            return KeepShape(ref strokeWidth);
 
         using var aligned = new SKPath { FillType = path.FillType };
         var contour = new List<SKPoint>();
@@ -499,7 +572,7 @@ internal partial class RenderContext
                 {
                     case SKPathVerb.Move:
                         if (!AddAlignedContour(aligned, contour, closed: false, inverse))
-                            return 1;
+                            return KeepShape(ref strokeWidth);
                         contour.Add(matrix.MapPoint(points[0]));
                         break;
                     case SKPathVerb.Line:
@@ -509,7 +582,7 @@ internal partial class RenderContext
                         // A line after a close starts where the closed contour did.
                         var start = contour[0];
                         if (!AddAlignedContour(aligned, contour, closed: true, inverse))
-                            return 1;
+                            return KeepShape(ref strokeWidth);
                         contour.Add(start);
                         break;
                     default:
@@ -518,14 +591,24 @@ internal partial class RenderContext
             }
         }
 
-        if (!AddAlignedContour(aligned, contour, closed: false, inverse) || aligned.IsEmpty)
+        if (!AddAlignedContour(aligned, contour, closed: false, inverse))
+            return KeepShape(ref strokeWidth);
+        if (aligned.IsEmpty)
             return 1;
 
         path.Reset();
         path.AddPath(aligned);
         path.FillType = aligned.FillType;
         strokeWidth = 1 / scaleX;
-        return Math.Clamp(thin * 4, 0.125f, 1);
+        return darkness;
+
+        float KeepShape(ref float width)
+        {
+            if (!adjusts)
+                return 1;
+            width = 1 / scaleX;
+            return darkness;
+        }
     }
 
     /// <summary>

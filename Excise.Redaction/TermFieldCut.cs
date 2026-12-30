@@ -92,10 +92,24 @@ internal sealed class TermFieldCut : IFormFieldCut
             changed |= CutOptions(dictionary);
         }
 
+        changed |= CutCaptions(dictionary);
         foreach (var widget in field.WidgetDictionaries)
         {
+            changed |= CutCaptions(widget);
             _orphans.Watch(widget.GetOptional("AP"));
             changed |= _appearances.Cut(widget, valueMayBeRestated);
+        }
+        return changed;
+    }
+
+    /// <summary>A button's captions. A button without an appearance shows them itself.</summary>
+    private bool CutCaptions(PdfDictionary widget)
+    {
+        var changed = false;
+        if (widget.ResolveDictionary(_document, "MK") is { } looks)
+        {
+            foreach (var key in FormFieldCarrierScrubber.CaptionKeys)
+                changed |= CutString(looks, key);
         }
         return changed;
     }

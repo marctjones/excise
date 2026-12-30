@@ -85,6 +85,12 @@ public class ContentStreamParser
     /// <summary>All of them are kept until the page is drawn. Three million take 1 GB.</summary>
     private const int MostOperatorsDrawn = 3_000_000;
 
+    /// <summary>
+    /// The same for whoever has to have them all, such as redaction, which can only refuse the page. 1.4 KB in a
+    /// file can hold 60 million, which took half a minute and then all memory.
+    /// </summary>
+    private const int MostOperators = 5_000_000;
+
     // Accumulators. All of this is per-operator metadata derived from what the
     // walker reports; none of it is state that survives q/Q, which is why none
     // of it lives here twice.
@@ -230,8 +236,12 @@ public class ContentStreamParser
         else if (name == "Q" && _savedStates > 0)
             _savedStates--;
 
-        if (StopsAtDamage && _operators.Count >= MostOperatorsDrawn)
-            throw new Parsing.PdfParseException($"the page has more than {MostOperatorsDrawn:N0} drawing commands") { IsResourceGuard = true };
+        var most = StopsAtDamage ? MostOperatorsDrawn : MostOperators;
+        if (_operators.Count >= most)
+            throw new Parsing.PdfParseException($"the page has more than {most:N0} drawing commands") { IsResourceGuard = true };
+
+        if (StopsAtDamage && IsPaintingOfGarbledPath(name))
+            (name, operands) = ("n", []);
 
         var op = new ContentOperator(name, operands.Count == 0 ? [] : operands.ToList());
         _operators.Add(op);
@@ -262,6 +272,21 @@ public class ContentStreamParser
         if (AccumulatePathConstruction(name, operands)) return;
         if (AccumulatePathPainting(name, op)) return;
         AccumulateType3GlyphMetrics(name, operands, op);
+    }
+
+    // One slip can be a producer's habit; this many in one path is damaged data, and what it would paint
+    // is a blot over the page. MuPDF and pdf.js leave such a path out too.
+    private const int MalformedNumbersOfGarbledPath = 3;
+
+    private int _malformedBeforePath;
+
+    private bool IsPaintingOfGarbledPath(string name)
+    {
+        if (name is not ("S" or "s" or "f" or "F" or "f*" or "B" or "B*" or "b" or "b*" or "n" or "q" or "Q" or "BT"))
+            return false;
+        var malformed = _walker.MalformedNumbers - _malformedBeforePath;
+        _malformedBeforePath = _walker.MalformedNumbers;
+        return malformed >= MalformedNumbersOfGarbledPath && name is not ("n" or "q" or "Q" or "BT");
     }
 
     private void AddInlineImage(PdfDictionary imageParams, byte[] imageData)

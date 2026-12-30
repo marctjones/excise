@@ -26,7 +26,7 @@ public sealed class ImageColorConverterTests
 
         converter.Should().NotBeNull();
         converter!.Strategy.Should().Be("Continuous3DLattice");
-        converter.ToRgb([1.0, 0.0, 0.5]).Should().Be(((byte)255, (byte)0, (byte)127));
+        converter.ToRgb([1.0, 0.0, 0.5]).Should().Be(((byte)255, (byte)0, (byte)128));
     }
 
     [Fact]

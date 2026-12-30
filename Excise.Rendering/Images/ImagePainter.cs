@@ -45,7 +45,9 @@ internal sealed class ImagePainter
     internal SKBitmap? Decode(PdfImage image, ImagePaintState state)
     {
         var (stream, width, height) = (image.Stream, image.Width, image.Height);
-        var (deviceWidth, deviceHeight) = EstimateDeviceTargetSize(width, height, state);
+        var (deviceWidth, deviceHeight) = state.NeedsEverySample
+            ? (width, height)
+            : EstimateDeviceTargetSize(width, height, state);
         SKRectI? window = null;
         if (MayDecodeOnlyBandPixels(stream, state))
         {
