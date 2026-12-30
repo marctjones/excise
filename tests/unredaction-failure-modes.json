@@ -53,7 +53,7 @@
     },
     {
       "id": "box-drawn-by-annotation",
-      "description": "The covering box is a /Square or /Highlight ANNOTATION, not page content. The mark is detected; the text under it is not reported, because the hidden-text detector walks the page content stream and an annotation is not in it.",
+      "description": "The covering box is a /Square or /Highlight ANNOTATION, not page content.",
       "producers": [
         "hand annotation in a viewer",
         "markup tools"
@@ -74,7 +74,7 @@
       "channel": "mark-region",
       "status": "covered",
       "evidence": "FailureModeChannelTests.BoxInsideAFormXObject_IsAMarkAndItsTextIsRecovered",
-      "note": "Closed by #1606. RedactionMarkDetector now descends into Form XObjects, composing the form's /Matrix (\u00a78.10.1) with the CTM at the Do, and emits a distinct FormXObjectBox kind. Text inside a form was never the problem \u2014 TextExtractor already recurses, so page.Letters has it; finding the MARK was what was missing. HiddenTextDetector still does not recurse, and does not need to: the mark-region channel covers this kind precisely because the page-level walk cannot."
+      "note": "Closed by #1606. RedactionMarkDetector descends into Form XObjects, composing the form's /Matrix (§8.10.1) with the CTM at the Do, and emits a distinct FormXObjectBox kind. The hidden-text scan reads forms as well since it runs on the shared content walker."
     },
     {
       "id": "box-light-or-low-contrast",
@@ -86,7 +86,7 @@
       "channel": "hidden-text",
       "status": "partial",
       "evidence": "LowContrastHiddenTextTests",
-      "note": "Contrast pairing is handled (#1131). TRANSPARENCY is not: an ExtGState /ca alpha is not tracked, so a semi-transparent box is judged by its nominal colour."
+      "note": "Text close to the color behind it is found (#1131), and so is text under a white or nearly white box of about the text's own size that nothing was written on since (#3010, OrdinaryPagesTests). A box that lets the text show through is no finding, and one that lets only a trace through is. NOT found: text under a white area far larger than the text, because corrected pages have those too."
     },
     {
       "id": "text-render-mode-3",
@@ -148,7 +148,7 @@
       "channel": "residue",
       "status": "partial",
       "evidence": "ResidueRecoveryRecallTests",
-      "note": "The WIDTH budget is implemented (two-anchor gaps and the #1140 box width). The NEIGHBOUR-SHIFT half of Bland et al. is not; it lands in #1589."
+      "note": "The width of the gap is measured, also with the file's own fonts, and gives words that fit, never a reading. What the small shifts of the letters beside the gap say is the row letter-shifts-on-a-redacted-line."
     },
     {
       "id": "letter-shifts-on-a-redacted-line",
@@ -224,7 +224,7 @@
       "channel": "image-layer",
       "status": "partial",
       "evidence": "FailureModeChannelTests.FullyMaskedImage_IsReportedAsAPresentOnlyLeak",
-      "note": "An all-zero 8-bit /SMask is detected. NOT detected: an /ExtGState /ca 0 drawing the image transparently, and masks in other bit depths or colour spaces \u2014 those need alpha tracking in the walker, which the box-light-or-low-contrast row also wants."
+      "note": "An all-zero 8-bit /SMask is detected. NOT detected: an image drawn with /ca 0 in the graphics state, since this channel looks at the image objects and not at how the page draws them, and masks in other bit depths or color spaces."
     },
     {
       "id": "incremental-update-prior-revision",
@@ -309,7 +309,7 @@
       ],
       "channel": "carrier",
       "status": "partial",
-      "note": "DELIBERATE: CarrierTextRecovery covers the hidden-readable carriers and excludes bulk /Info + XMP, because dumping them would bury a real leak in ordinary document metadata. PdfDocumentSanitizer scrubs them (#608); the audit does not enumerate them.",
+      "note": "DELIBERATE: /Info and XMP are listed as ordinary metadata and don't count as a failed redaction, because every document has them. A word of the caller's own list that fits a mark and stands in them does count (#1704). Bookmarks are the row bookmark-repeats-redacted-words.",
       "fixtureExemption": [
         "DELIBERATE non-coverage, and fixtures would invent the appearance of a",
         "capability. The row's own status is `partial` for the reason that dumping",

@@ -263,10 +263,6 @@ also occur in files that nobody redacted, so a break alone never sets the status
 word that also fits the width of a mark sets **4**. A long list of suggestions fits almost any
 mark by chance. In the JSON output this is the channel `broken-text`.
 
-**White boxes.** Text under a white or nearly white box is found like text under a black one, when the
-box is about as large as the text and nothing was written on it since. White backgrounds, table cells
-and corrected lines aren't reported. `excise audit` uses the same rule.
-
 **Labels.** A label printed on a redaction to say why it is there, such as `(b)(6)`,
 `5 U.S.C. § 552(b)(7)(C)` or `REDACTED`, is shown with its mark and isn't a finding. Other readable
 text on a box still is.
@@ -352,8 +348,8 @@ you would the unredacted original.
 
 The invisible text that makes a **scanned page** searchable has a class of its own,
 `ScanText` (#1669): it is listed apart from failed redactions, shortened in the printed
-report and in full with `--json`. Under a black box it counts as a failed redaction. The
-exit status is **3** for both, so a clean searchable scan ends with **3** too. That is on
+report and in full with `--json`, and isn't counted as recovered. Neither is ordinary metadata.
+Under a black box it counts as a failed redaction. The exit status is **3** for both, so a clean searchable scan ends with **3** too. That is on
 purpose: not every way to cover a word in the picture is found.
 
 A word can be blacked out in the picture alone and still be in that text. So `unredact`

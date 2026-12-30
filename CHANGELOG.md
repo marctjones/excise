@@ -6,6 +6,12 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **`excise unredact` no longer counts ordinary text as recovered** (#2975). The searchable text of a scan and ordinary metadata stay listed, and the line with the counts names them apart. In the JSON, `recovered` and `fullyRecoverable` leave them out too. Exit codes stay as they are.
+- **The Redactions pane draws the edges of white boxes on the page** (#3010), because such a box can't be seen there, and calls them white boxes in its list.
+- **`excise unredact --compare` names more pages it couldn't compare** (#2978): also a page with other line breaks where the other release has a long passage more at the top or bottom.
+
 ## [3.56.0] - 2026-12-30
 
 ### Changed

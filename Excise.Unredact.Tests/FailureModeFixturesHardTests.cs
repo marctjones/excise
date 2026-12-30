@@ -125,14 +125,14 @@ public class FailureModeFixturesHardTests
 
     /// <summary>
     /// ⚠️ EXPECTED MISS — the other half of #1608. Transparency by /ExtGState
-    /// /ca 0 rather than by mask samples; it needs alpha tracking in the walker,
-    /// which box-light-or-low-contrast wants too.
+    /// /ca 0 rather than by mask samples; the channel looks at the image objects
+    /// and not at how the page draws them.
     /// </summary>
     [Fact]
     public void ImageDrawnAtZeroAlpha_IsNotYetDetected()
         => Scan(FailureModeFixtures.ImageDrawnFullyTransparent()).AllFindings
             .Any(f => f.Channel == RecoveryScanner.Channels.ImageLayer)
-            .Should().BeFalse("#1608: /ca is not tracked, so the image is judged by its samples");
+            .Should().BeFalse("#1608: the image is judged by its samples, not by the /ca it is drawn with");
 
     // ── image-original-object-retained ──────────────────────────────────────
 
