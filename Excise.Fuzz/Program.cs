@@ -55,6 +55,8 @@ internal static class Program
                 return Repro(rt, args[2..]);
             case "extract" when args.Length >= 3:
                 return SeedExtractor.Run(args[1], args[2..]);
+            case "unpack" when args.Length >= 3:
+                return FuzzTargets.Unpack(args[1], args[2..]);
             default:
                 return Usage();
         }
@@ -62,7 +64,7 @@ internal static class Program
 
     private static int Usage()
     {
-        Console.Error.WriteLine("usage: Excise.Fuzz list | limits <target> | fuzz <target> | repro <target> <file>... | extract <outdir> <pdf>...");
+        Console.Error.WriteLine("usage: Excise.Fuzz list | limits <target> | fuzz <target> | repro <target> <file>... | extract <outdir> <pdf>... | unpack <outdir> <package>...");
         Console.Error.WriteLine("targets: " + string.Join(", ", FuzzTargets.All.Select(t => t.Name)));
         return 2;
     }

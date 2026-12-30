@@ -56,6 +56,11 @@ internal static partial class FuzzTargets
             TimeoutSeconds: 20, MemoryMegabytes: 2048, MaxInputBytes: 64 * 1024, TiffPages),
         new("djvu", "DjVu files: page list, masks, color layers, hidden text, links, bookmarks",
             TimeoutSeconds: 20, MemoryMegabytes: 2048, MaxInputBytes: 64 * 1024, DjVuPages),
+        // Zip packages (#3020). The input is the parts one after the other; see FuzzTargets.Packages.cs.
+        new("xps", "XPS packages: pages, shapes, brushes, text, fonts, pictures, links",
+            TimeoutSeconds: 20, MemoryMegabytes: 2048, MaxInputBytes: 128 * 1024, XpsPackage),
+        new("ofd", "OFD packages: pages, resources, shapes, text, fonts, pictures, seals, bookmarks",
+            TimeoutSeconds: 20, MemoryMegabytes: 2048, MaxInputBytes: 128 * 1024, OfdPackage),
         // Round 3 (#2119) and page rendering (#2297).
         new("font", "TrueType, CFF, Type1 and CMap programs: extract, draw, redact, save",
             TimeoutSeconds: 20, MemoryMegabytes: 1024, MaxInputBytes: 128 * 1024, FontProgram),
