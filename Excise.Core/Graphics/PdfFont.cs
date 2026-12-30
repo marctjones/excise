@@ -1,5 +1,4 @@
 using System.Text;
-using Excise.Core.Document;
 using Excise.Objects.Primitives;
 
 namespace Excise.Core.Graphics;
@@ -182,7 +181,7 @@ public class PdfFont
     /// <paramref name="document"/> (embedded fonts add stream objects). The base
     /// implementation returns the inline standard-font dictionary.
     /// </summary>
-    internal virtual PdfDictionary BuildFontDictionary(PdfDocument document) => CreateFontDictionary();
+    internal virtual PdfDictionary BuildFontDictionary(IPdfFontTarget document) => CreateFontDictionary();
 
     /// <summary>
     /// Whether the font dictionary should be stored as an indirect object in the

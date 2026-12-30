@@ -472,17 +472,6 @@ public partial class PdfPage
     public PdfDictionary? Resources => GetInheritedDictionary("Resources");
 
     /// <summary>
-    /// Gets a graphics context for drawing on this page.
-    /// </summary>
-    public PdfGraphics GetGraphics()
-    {
-        // Return a fresh graphics context each call. Caching a single
-        // instance bit us when callers used `using var g = …` — once
-        // disposed, subsequent calls handed back the same dead instance.
-        return new PdfGraphics(this);
-    }
-
-    /// <summary>
     /// Get a font from the page resources.
     /// </summary>
     public PdfDictionary? GetFont(string fontName)
@@ -683,13 +672,9 @@ public partial class PdfPage
     }
 
     /// <summary>
-    /// Name of a page <c>/XObject</c> holding <paramref name="image"/>: the document's one
-    /// XObject for an equal image, under the name this page already gives it, else added as
-    /// <c>Im{n}</c> (the first name not already in use).
+    /// Name of a page <c>/XObject</c> holding an image that the document already has: the name this page
+    /// already gives it, else a new <c>Im{n}</c> (the first name not already in use).
     /// </summary>
-    internal string AddImage(PdfImage image) => AddImageResource(_document.GetOrAddDrawnImage(image));
-
-    /// <summary><see cref="AddImage"/> for an image the document already holds.</summary>
     internal string AddImageResource(PdfReference reference)
     {
         var xobjects = Resources?.ResolveDictionary(_document, "XObject");

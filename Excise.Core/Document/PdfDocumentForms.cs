@@ -35,7 +35,7 @@ internal static class PdfDocumentForms
     /// <summary>
     /// Mark the AcroForm dictionary as requiring appearance stream regeneration
     /// (sets /NeedAppearances true). Called automatically by
-    /// <see cref="PdfField.SetValue(string?)"/>; expose for callers that mutate
+    /// <c>PdfField.SetValue</c>; expose for callers that mutate
     /// field dictionaries directly.
     /// No-op if the document has no AcroForm.
     /// </summary>

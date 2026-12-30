@@ -36,6 +36,10 @@ namespace Excise.Core.Document;
 /// </summary>
 public static class AcroFormAuthoring
 {
+    // #1444: the widgets this class drew, each with the font that encodes its value, so that a new value is
+    // drawn again instead of left to the reader. A widget read from a file is not among them.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<PdfDictionary, AuthoredWidgetAppearance> Authored = new();
+
     private static readonly System.Buffers.SearchValues<char> FieldNameBreaks = System.Buffers.SearchValues.Create("\0\r\n");
 
     /// <summary>
@@ -327,7 +331,7 @@ public static class AcroFormAuthoring
     /// <summary>
     /// Write a text or choice widget's <c>/AP</c> — only <c>/N</c>, as PDF/A
     /// requires (ISO 19005-2 6.3.3) — drawing <paramref name="value"/> with the
-    /// <c>/DA</c> font, and remember that font so <see cref="PdfField.SetValue"/>
+    /// <c>/DA</c> font, and remember that font so <see cref="PdfFieldFilling.SetValue"/>
     /// can redraw the appearance in this session.
     /// </summary>
     private static void WriteTextAppearance(
@@ -335,7 +339,7 @@ public static class AcroFormAuthoring
     {
         var authored = new AuthoredWidgetAppearance(AuthoredWidgetKind.Text, font.ResourceName, font.Font, multiline);
         SetNormalAppearance(widget, BuildTextAppearanceStream(document, rect, value, authored));
-        document.RememberAuthoredWidgetAppearance(widget, authored);
+        Authored.AddOrUpdate(widget, authored);
     }
 
     /// <summary>
@@ -362,7 +366,7 @@ public static class AcroFormAuthoring
         var ap = new PdfDictionary();
         ap["N"] = states;
         widget["AP"] = ap;
-        document.RememberAuthoredWidgetAppearance(
+        Authored.AddOrUpdate(
             widget, new AuthoredWidgetAppearance(AuthoredWidgetKind.CheckBox, ResourceName: null, Font: null, Multiline: false));
     }
 
@@ -408,7 +412,7 @@ public static class AcroFormAuthoring
     /// </summary>
     internal static bool TryRegenerateAppearance(PdfDocument document, PdfDictionary widget, string? value)
     {
-        if (!document.TryGetAuthoredWidgetAppearance(widget, out var authored))
+        if (!Authored.TryGetValue(widget, out var authored))
             return false;
 
         if (authored.Kind == AuthoredWidgetKind.CheckBox)
@@ -451,7 +455,7 @@ public static class AcroFormAuthoring
     internal static void EnsureValueDrawable(PdfDocument document, PdfDictionary widget, string? value, string fieldName)
     {
         if (string.IsNullOrEmpty(value)) return;
-        if (!document.TryGetAuthoredWidgetAppearance(widget, out var authored)) return;
+        if (!Authored.TryGetValue(widget, out var authored)) return;
         if (authored.Kind != AuthoredWidgetKind.Text || authored.Font == null) return;
         authored.Font.EnsureCanEncode(value, DescribeField(fieldName));
     }
@@ -505,7 +509,7 @@ public static class AcroFormAuthoring
         // The appearance names the same font object as /DR, so an embedded font
         // program is still written once.
         var fonts = new PdfDictionary();
-        if (EnsureDrFonts(document, EnsureAcroForm(document)).TryGetValue(resourceName, out var fontObject))
+        if (AcroFormDictionary.EnsureDrFonts(document, AcroFormDictionary.EnsureAcroForm(document)).TryGetValue(resourceName, out var fontObject))
             fonts[resourceName] = fontObject;
         var resources = new PdfDictionary();
         resources["Font"] = fonts;
@@ -688,7 +692,7 @@ public static class AcroFormAuthoring
         annots.Add(widgetRef);
 
         // 3. Get-or-create /Catalog/AcroForm and append to /Fields.
-        var acroForm = EnsureAcroForm(document);
+        var acroForm = AcroFormDictionary.EnsureAcroForm(document);
         var fieldsObj = acroForm.GetOptional("Fields");
         PdfArray fields;
         if (fieldsObj != null && document.Resolve(fieldsObj) is PdfArray existingFields)
@@ -735,7 +739,7 @@ public static class AcroFormAuthoring
             // /Helv is only added to /DR when a /DA actually names it, so a
             // document whose fields all use an embedded font carries no
             // non-embedded base-14 font dictionary at all.
-            EnsureHelvResource(document);
+            AcroFormDictionary.EnsureHelvResource(document);
             return new AppearanceFont("/Helv 10 Tf 0 g", "Helv", Excise.Core.Graphics.PdfFont.Helvetica(10));
         }
 
@@ -762,7 +766,7 @@ public static class AcroFormAuthoring
         var pageFontName = page.AddFont(font);
         var pageFontObj = LookupPageFontObject(document, page, pageFontName);
 
-        var fonts = EnsureDrFonts(document, EnsureAcroForm(document));
+        var fonts = AcroFormDictionary.EnsureDrFonts(document, AcroFormDictionary.EnsureAcroForm(document));
 
         // Reuse an identical existing /DR entry (repeated fields, same font).
         foreach (var kvp in fonts)
@@ -815,76 +819,6 @@ public static class AcroFormAuthoring
         for (int c = 0x20; c < 0x7F; c++) sb.Append((char)c);
         for (int c = 0xA0; c < 0x100; c++) sb.Append((char)c);
         return sb.ToString();
-    }
-
-    /// <summary>Get-or-create the AcroForm <c>/DR/Font</c> dictionary.</summary>
-    private static PdfDictionary EnsureDrFonts(PdfDocument document, PdfDictionary acroForm)
-    {
-        var drObj = acroForm.GetOptional("DR");
-        PdfDictionary dr;
-        if (drObj != null && document.Resolve(drObj) is PdfDictionary existingDr)
-        {
-            dr = existingDr;
-        }
-        else
-        {
-            dr = new PdfDictionary();
-            acroForm["DR"] = dr;
-        }
-
-        var fontObj = dr.GetOptional("Font");
-        if (fontObj != null && document.Resolve(fontObj) is PdfDictionary existingFonts)
-            return existingFonts;
-
-        var fonts = new PdfDictionary();
-        dr["Font"] = fonts;
-        return fonts;
-    }
-
-    /// <summary>
-    /// Add the base-14 Helvetica <c>/Helv</c> entry to <c>/DR/Font</c> — only
-    /// called when a <c>/DA</c> string names it: a field's, or a FreeText
-    /// annotation's (§12.5.6.6 resolves its /DA font in /DR too, #2504).
-    /// </summary>
-    internal static void EnsureHelvResource(PdfDocument document)
-    {
-        var fonts = EnsureDrFonts(document, EnsureAcroForm(document));
-        if (fonts.ContainsKey("Helv")) return;
-
-        var helv = PdfFont.Helvetica(1).CreateFontDictionary();
-        PdfAUpkeep.FontAdded(document, helv);
-        fonts["Helv"] = helv;
-    }
-
-    /// <summary>
-    /// Get-or-create /Catalog/AcroForm together with its <c>/DR/Font</c>
-    /// resource dictionary. The fonts a <c>/DA</c> names are added by
-    /// <see cref="DefaultAppearance"/>, not here.
-    /// </summary>
-    private static PdfDictionary EnsureAcroForm(PdfDocument document)
-    {
-        var catalog = document.Catalog;
-        var existingObj = catalog.GetOptional("AcroForm");
-        PdfDictionary acroForm;
-        if (existingObj != null && document.Resolve(existingObj) is PdfDictionary existing)
-        {
-            acroForm = existing;
-        }
-        else
-        {
-            acroForm = new PdfDictionary();
-            catalog["AcroForm"] = acroForm;
-        }
-
-        // /Fields is required (§12.7.3 Table 224), even when only a FreeText's /DA needed the form.
-        if (acroForm.GetOptional("Fields") == null)
-            acroForm["Fields"] = new PdfArray();
-
-        // /DR (default resources) — the font dictionary exists even when empty;
-        // the fonts /DA strings name are registered on demand.
-        EnsureDrFonts(document, acroForm);
-
-        return acroForm;
     }
 
     private static void ValidateName(string fieldName)

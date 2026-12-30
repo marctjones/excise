@@ -14,7 +14,7 @@ internal static class PdfOcgParser
     /// Parse optional content groups from the document catalog.
     /// Returns (ocgs, config) tuple, or (empty list, empty config) if no /OCProperties.
     /// </summary>
-    public static (IReadOnlyList<PdfOcg> ocgs, PdfOcgConfig config) ParseOptionalContentGroups(PdfDocument doc)
+    public static (IReadOnlyList<PdfOcg> ocgs, PdfOcgConfig config) ParseOptionalContentGroups(IPdfObjectSource doc)
     {
         var ocPropsObj = doc.Catalog.GetOptional("OCProperties");
         if (ocPropsObj == null)
@@ -38,7 +38,7 @@ internal static class PdfOcgParser
     /// <summary>
     /// Parse the /OCGs array, which contains references to OCG dictionaries.
     /// </summary>
-    private static IReadOnlyList<PdfOcg> ParseOcgsArray(PdfDocument doc, PdfObject? ocgsArrayObj)
+    private static IReadOnlyList<PdfOcg> ParseOcgsArray(IPdfObjectSource doc, PdfObject? ocgsArrayObj)
     {
         if (ocgsArrayObj == null) return System.Array.Empty<PdfOcg>();
 
@@ -89,7 +89,7 @@ internal static class PdfOcgParser
     /// This dict may contain /ON, /OFF, /Intent, /BaseState, /Order, etc.
     /// </summary>
     private static PdfOcgConfig ParseDefaultConfig(
-        PdfDocument doc,
+        IPdfObjectSource doc,
         PdfObject? defaultObj,
         IReadOnlyList<PdfOcg> allOcgs)
     {
@@ -132,7 +132,7 @@ internal static class PdfOcgParser
     /// - A name (rare)
     /// - An array (for hierarchical layer order)
     /// </summary>
-    private static IReadOnlySet<string> ParseOcgNameArray(PdfDocument doc, PdfObject? arrayObj)
+    private static IReadOnlySet<string> ParseOcgNameArray(IPdfObjectSource doc, PdfObject? arrayObj)
     {
         if (arrayObj == null) return System.Collections.Immutable.ImmutableHashSet<string>.Empty;
 

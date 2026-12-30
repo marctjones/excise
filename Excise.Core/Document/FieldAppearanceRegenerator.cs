@@ -30,7 +30,6 @@ internal static class FieldAppearanceRegenerator
     private const int FlagComb = 1 << 24;
     private const int FlagRichText = 1 << 25;
 
-    private static readonly char[] DaWhitespace = { ' ', '\t', '\r', '\n', '\f', '\0' };
 
     /// <summary>What to do about an answer too long for its box at the size the field asks for.</summary>
     internal enum Fit
@@ -51,7 +50,7 @@ internal static class FieldAppearanceRegenerator
 
         var acroForm = ResolveDict(document, document.Catalog.GetOptional("AcroForm"));
         if (NearestDefaultAppearance(document, acroForm, widget) is not { } da
-            || !TryParseDefaultAppearance(da, out var fontName, out var size, out var color))
+            || !DefaultAppearanceText.TryParse(da, out var fontName, out var size, out var color))
             return false;
         var fontObject = FindFontResource(document, acroForm, widget, fontName, previousAppearanceResources);
         if (fontObject == null || !SimpleFontMetrics.TryCreate(document, fontObject, out var metrics))
@@ -248,71 +247,6 @@ internal static class FieldAppearanceRegenerator
     };
 
     // ── /DA ─────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// The font name and size of the last <c>Tf</c> in <paramref name="da"/>, and
-    /// its colour operators (<c>g</c>, <c>rg</c>, <c>k</c>; black when none).
-    /// Anything else in a <c>/DA</c> is ignored.
-    /// </summary>
-    internal static bool TryParseDefaultAppearance(string da, out string fontName, out double size, out string colorOps)
-    {
-        fontName = string.Empty;
-        size = 0;
-        colorOps = "0 g";
-        var tokens = da.Split(DaWhitespace, StringSplitOptions.RemoveEmptyEntries);
-        var found = false;
-        string? color = null;
-        for (var i = 0; i < tokens.Length; i++)
-        {
-            switch (tokens[i])
-            {
-                case "Tf" when i >= 2 && tokens[i - 2].StartsWith('/')
-                    && double.TryParse(tokens[i - 1], NumberStyles.Float, CultureInfo.InvariantCulture, out var s):
-                    fontName = DecodeName(tokens[i - 2][1..]);
-                    size = Math.Abs(s);
-                    found = fontName.Length > 0;
-                    break;
-                case "g" when Operands(tokens, i, 1) is { } g: color = g + " g"; break;
-                case "rg" when Operands(tokens, i, 3) is { } rg: color = rg + " rg"; break;
-                case "k" when Operands(tokens, i, 4) is { } k: color = k + " k"; break;
-            }
-        }
-        if (color != null) colorOps = color;
-        return found;
-    }
-
-    private static string? Operands(string[] tokens, int op, int count)
-    {
-        if (op < count) return null;
-        var values = new string[count];
-        for (var j = 0; j < count; j++)
-        {
-            if (!double.TryParse(tokens[op - count + j], NumberStyles.Float, CultureInfo.InvariantCulture, out var v))
-                return null;
-            values[j] = Fmt(Math.Clamp(v, 0, 1));
-        }
-        return string.Join(' ', values);
-    }
-
-    private static string DecodeName(string raw)
-    {
-        if (raw.IndexOf('#') < 0) return raw;
-        var bytes = new List<byte>();
-        for (var i = 0; i < raw.Length; i++)
-        {
-            if (raw[i] == '#' && i + 2 < raw.Length
-                && byte.TryParse(raw.AsSpan(i + 1, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var b))
-            {
-                bytes.Add(b);
-                i += 2;
-            }
-            else
-            {
-                bytes.Add((byte)raw[i]);
-            }
-        }
-        return Encoding.UTF8.GetString(bytes.ToArray());
-    }
 
     /// <summary>The <c>/DA</c> of the widget, a field above it, or the form.</summary>
     private static string? NearestDefaultAppearance(PdfDocument document, PdfDictionary? acroForm, PdfDictionary widget)

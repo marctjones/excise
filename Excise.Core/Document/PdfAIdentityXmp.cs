@@ -62,7 +62,7 @@ internal readonly record struct PdfAIdentity(string Part, string? Conformance, s
 ///     a claim is a stronger act than respecting one.</description></item>
 /// </list></para></summary>
 /// <remarks>
-/// <para><b>Why this exists.</b> <see cref="PdfDocument.ScrubMetadata"/> removes
+/// <para><b>Why this exists.</b> <c>PdfDocument.ScrubMetadata</c> removes
 /// the catalog <c>/Metadata</c> stream outright, which is the right answer for a
 /// carrier that can restate a redacted term in any schema — and fatal for a
 /// PDF/A file, whose conformance requires that stream to exist

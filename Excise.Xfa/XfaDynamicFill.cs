@@ -169,7 +169,7 @@ internal sealed record XfaFillChange(XfaDataSnapshot Before, XfaDataSnapshot Aft
 
 /// <summary>
 /// #2029 (XFA Phase 3 S2): set a value of a dynamic XFA form excise laid out, the way an XFA processor
-/// does. <see cref="PdfField.SetValue(string?)"/> on a generated field comes here and never changes
+/// does. <see cref="PdfFieldFilling.SetValue"/> on a generated field comes here and never changes
 /// <c>/V</c> itself. In order:
 /// <list type="number">
 /// <item>the value is checked against the field (access, calculation, binding, bind picture, XML
@@ -190,7 +190,7 @@ internal sealed record XfaFillChange(XfaDataSnapshot Before, XfaDataSnapshot Aft
 internal static class XfaDynamicFill
 {
     /// <summary>
-    /// Throw what <see cref="PdfField.SetValue(string?)"/> would for a value the field does not take, for a caller
+    /// Throw what <see cref="PdfFieldFilling.SetValue"/> would for a value the field does not take, for a caller
     /// that fills it later. Changes nothing.
     /// </summary>
     internal static void Check(XfaFillSession session, string fieldName, string? value)
@@ -203,7 +203,7 @@ internal static class XfaDynamicFill
     /// <summary>
     /// Handle <paramref name="field"/> when it is a field excise generated for a dynamic XFA form; false
     /// for any other field (the caller then sets <c>/V</c> as usual). Throws as
-    /// <see cref="PdfField.SetValue(string?)"/> documents. <paramref name="held"/>: the value is one the field
+    /// <see cref="PdfFieldFilling.SetValue"/> documents. <paramref name="held"/>: the value is one the field
     /// held, in canonical form (<see cref="XfaTypedValue.TryRead"/>).
     /// </summary>
     public static bool TrySetValue(PdfDocument document, PdfField field, string? value, bool held = false)

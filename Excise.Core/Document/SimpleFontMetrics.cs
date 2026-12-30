@@ -10,7 +10,7 @@ namespace Excise.Core.Document;
 /// </summary>
 internal sealed class SimpleFontMetrics
 {
-    private readonly PdfDocument _document;
+    private readonly IPdfObjectSource _document;
     private readonly string _baseFont;
     private readonly int _firstChar;
     private readonly PdfArray? _widths;
@@ -22,7 +22,7 @@ internal sealed class SimpleFontMetrics
     public double Ascent { get; }
     public double Descent { get; }
 
-    private SimpleFontMetrics(PdfDocument document, string baseFont, int firstChar, PdfArray? widths,
+    private SimpleFontMetrics(IPdfObjectSource document, string baseFont, int firstChar, PdfArray? widths,
         double? missingWidth, bool winAnsi, bool asciiOnlyStandard, HashSet<int> differences, double ascent, double descent)
     {
         _document = document;
@@ -37,7 +37,7 @@ internal sealed class SimpleFontMetrics
         Descent = descent;
     }
 
-    public static bool TryCreate(PdfDocument document, PdfObject fontObject, out SimpleFontMetrics metrics)
+    public static bool TryCreate(IPdfObjectSource document, PdfObject fontObject, out SimpleFontMetrics metrics)
     {
         metrics = null!;
         if (document.Resolve(fontObject) is not PdfDictionary font) return false;

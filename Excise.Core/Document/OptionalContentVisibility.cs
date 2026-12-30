@@ -25,12 +25,12 @@ namespace Excise.Core.Document;
 /// </summary>
 internal sealed class OptionalContentVisibility
 {
-    private readonly PdfDocument _document;
+    private readonly IPdfObjectSource _document;
     private readonly bool _isDrawing;
     private readonly bool _isPrinting;
     private readonly OptionalContentWalkGuard _guard = new();
 
-    private OptionalContentVisibility(PdfDocument document, bool isDrawing, bool isPrinting)
+    private OptionalContentVisibility(IPdfObjectSource document, bool isDrawing, bool isPrinting)
     {
         _document = document;
         _isDrawing = isDrawing;
@@ -50,7 +50,7 @@ internal sealed class OptionalContentVisibility
     /// <see cref="PdfReference"/>) so reference-identity matching against the
     /// default configuration's <c>/OFF</c>/<c>/ON</c> arrays works.
     /// </param>
-    public static bool IsVisibleByDefault(PdfDocument document, PdfObject? ocPropertyObject)
+    public static bool IsVisibleByDefault(IPdfObjectSource document, PdfObject? ocPropertyObject)
         => new OptionalContentVisibility(document, isDrawing: false, isPrinting: false).IsVisible(ocPropertyObject);
 
     /// <summary>
@@ -58,7 +58,7 @@ internal sealed class OptionalContentVisibility
     /// as visible instead of stopping the page, and on paper (<paramref name="isPrinting"/>)
     /// the usage settings for printing come first.
     /// </summary>
-    public static bool IsDrawn(PdfDocument document, PdfObject? ocPropertyObject, bool isPrinting)
+    public static bool IsDrawn(IPdfObjectSource document, PdfObject? ocPropertyObject, bool isPrinting)
         => new OptionalContentVisibility(document, isDrawing: true, isPrinting).IsVisible(ocPropertyObject);
 
     private bool IsVisible(PdfObject? ocPropertyObject)
@@ -90,7 +90,7 @@ internal sealed class OptionalContentVisibility
         // Rare: a /Properties entry that is a bare name rather than an OCG dict.
         // Preserve the historical name-based lookup for this edge case.
         if (resolved is PdfName directName)
-            return !_document.GetOptionalContentGroupConfig().OffByDefault.Contains(directName.Value);
+            return !PdfOcgParser.ParseOptionalContentGroups(_document).config.OffByDefault.Contains(directName.Value);
 
         if (resolved is not PdfDictionary dict)
             return true;

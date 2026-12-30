@@ -3,8 +3,8 @@ namespace Excise.Core.Document;
 /// <summary>
 /// Cached listing of embedded files. Parsing stays on
 /// <see cref="PdfEmbeddedFileParser"/>; removal stays on
-/// <see cref="PdfAttachmentGraph"/>. <see cref="PdfDocument"/> keeps the
-/// public names and forwards here.
+/// <see cref="PdfAttachmentGraph"/>, and the public names on
+/// <see cref="PdfDocumentAttachmentExtensions"/>.
 /// </summary>
 internal sealed class PdfDocumentAttachments
 {
@@ -13,7 +13,16 @@ internal sealed class PdfDocumentAttachments
     private IReadOnlyList<PdfEmbeddedFile>? _cached;
     private int _version;
 
-    internal PdfDocumentAttachments(PdfDocument document) => _document = document;
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<PdfDocument, PdfDocumentAttachments> Lists = new();
+
+    private PdfDocumentAttachments(PdfDocument document)
+    {
+        _document = document;
+        document.AttachmentsChanged += Invalidate;
+    }
+
+    /// <summary>The one listing of <paramref name="document"/>.</summary>
+    internal static PdfDocumentAttachments Of(PdfDocument document) => Lists.GetValue(document, static d => new(d));
 
     internal bool HasEmbeddedFiles => List().Count > 0;
 
@@ -42,7 +51,7 @@ internal sealed class PdfDocumentAttachments
         return files;
     }
 
-    internal void Invalidate()
+    private void Invalidate()
     {
         lock (_gate)
         {
@@ -52,7 +61,7 @@ internal sealed class PdfDocumentAttachments
     }
 
     /// <summary>
-    /// <see cref="PdfDocument.ScrubEmbeddedFiles"/>, returning what it removed and an
+    /// <see cref="PdfDocumentAttachmentExtensions.ScrubEmbeddedFiles"/>, returning what it removed and an
     /// action that puts back exactly what it changed — the GUI's undo for
     /// "Remove All Attachments" (#1563).
     /// </summary>

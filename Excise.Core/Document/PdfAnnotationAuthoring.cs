@@ -521,7 +521,7 @@ public static class PdfAnnotationAuthoring
 
         // The /DA names /Helv, which §12.7.4.3 resolves in the form's /DR (#2504): a reader that
         // rebuilds the appearance from /DA, after an edit, needs it there.
-        AcroFormAuthoring.EnsureHelvResource(document);
+        AcroFormDictionary.EnsureHelvResource(document);
 
         return AttachAnnotation(document, pageNumber, annot);
     }

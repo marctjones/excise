@@ -1,3 +1,4 @@
+using Excise.Core.Document;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Objects.IO;

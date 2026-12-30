@@ -17,7 +17,7 @@ internal interface IFormFieldEditSink
     /// <summary>
     /// Offer the edit to a host that stores it itself, in its own time (#2754): null when it does not, for the
     /// input to store. A finished task means there is nothing to store or it was refused. Throws as
-    /// <see cref="PdfField.Fill(string?)"/> does for a value the field does not take. A push button is pressed with
+    /// <see cref="PdfFieldFilling.Fill"/> does for a value the field does not take. A push button is pressed with
     /// no value (#2878).
     /// </summary>
     System.Threading.Tasks.Task? StoreInHost(PdfField field, string? value) => null;

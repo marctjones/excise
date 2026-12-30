@@ -243,8 +243,8 @@ internal sealed record AnnotationLook(PdfRectangle Rect, PdfStream Form, string?
     {
         if (da == null)
             return (PdfFont.StandardFonts.Helvetica, DefaultTextSize, default);
-        _ = FieldAppearanceRegenerator.TryParseDefaultAppearance(da, out var name, out var size, out var operators);
-        return (StandardFont(document, name), size > 0 ? Math.Clamp(size, 1, 500) : DefaultTextSize, PdfField.TextColor(operators));
+        _ = DefaultAppearanceText.TryParse(da, out var name, out var size, out var operators);
+        return (StandardFont(document, name), size > 0 ? Math.Clamp(size, 1, 500) : DefaultTextSize, DefaultAppearanceText.TextColor(operators));
     }
 
     /// <summary>

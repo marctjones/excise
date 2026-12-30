@@ -14,7 +14,7 @@ using F = Excise.TestSupport.StaleAppearanceFixtures;
 namespace Excise.Rendering.Tests.Differential.Markup;
 
 /// <summary>
-/// #2017: after <see cref="PdfField.SetValue"/> changes (or clears) a field
+/// #2017: after <see cref="PdfFieldFilling.SetValue"/> changes (or clears) a field
 /// whose widget had an appearance excise did not author, the saved file holds
 /// neither the old appearance streams nor the old value, on every save path,
 /// judged by tools that are not excise: qpdf's JSON dump of every object

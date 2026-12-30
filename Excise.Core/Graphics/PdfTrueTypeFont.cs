@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
-using Excise.Core.Document;
 using Excise.Fonts;
 using Excise.Objects.Filters;
 using Excise.Objects.Primitives;
@@ -146,7 +145,7 @@ internal sealed class PdfTrueTypeFont : PdfFont
     /// </summary>
     private sealed class ToUnicodeState
     {
-        public List<(WeakReference<PdfDocument> Document, PdfStream Stream)> Streams { get; } = new();
+        public List<(WeakReference<IPdfFontTarget> Document, PdfStream Stream)> Streams { get; } = new();
     }
 
     /// <summary>
@@ -172,7 +171,7 @@ internal sealed class PdfTrueTypeFont : PdfFont
         }
     }
 
-    internal override PdfDictionary BuildFontDictionary(PdfDocument document)
+    internal override PdfDictionary BuildFontDictionary(IPdfFontTarget document)
     {
         var dictionary = BuildFontDictionary(document, out var finish);
         // Defer subsetting to save time (when _usedGids is complete).
@@ -181,7 +180,7 @@ internal sealed class PdfTrueTypeFont : PdfFont
     }
 
     /// <param name="finish">Call before each save: it makes the subset.</param>
-    internal PdfDictionary BuildFontDictionary(PdfDocument document, out Action finish)
+    internal PdfDictionary BuildFontDictionary(IPdfFontTarget document, out Action finish)
     {
         double toGlyphSpace = 1000.0 / _ttf.UnitsPerEm;   // PDF glyph space = 1000/em
         int Scale(int fontUnits) => (int)Math.Round(fontUnits * toGlyphSpace);
@@ -275,7 +274,7 @@ internal sealed class PdfTrueTypeFont : PdfFont
         //    compressed, by the pre-save action).
         var tu = new PdfStream(new PdfDictionary(), Array.Empty<byte>());
         var tuRef = document.AddIndirectObject(tu);
-        _toUnicode.Streams.Add((new WeakReference<PdfDocument>(document), tu));
+        _toUnicode.Streams.Add((new WeakReference<IPdfFontTarget>(document), tu));
         RefreshToUnicode();
 
         // 6. Type0 root (returned; AddFont stores it inline in /Font).

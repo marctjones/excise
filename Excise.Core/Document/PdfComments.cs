@@ -206,14 +206,4 @@ public sealed class PdfCommentInventory
             _ => null,
         };
     }
-
-    /// <summary>The subtypes the walk reads; links, widgets and popups are never comments and never parsed.</summary>
-    internal static bool IsReviewSubtype(PdfAnnotationSubtype subtype) => subtype is
-        PdfAnnotationSubtype.Text or PdfAnnotationSubtype.FreeText or PdfAnnotationSubtype.Line
-        or PdfAnnotationSubtype.Square or PdfAnnotationSubtype.Circle
-        or PdfAnnotationSubtype.Polygon or PdfAnnotationSubtype.PolyLine
-        or PdfAnnotationSubtype.Highlight or PdfAnnotationSubtype.Underline
-        or PdfAnnotationSubtype.Squiggly or PdfAnnotationSubtype.StrikeOut
-        or PdfAnnotationSubtype.Stamp or PdfAnnotationSubtype.Caret or PdfAnnotationSubtype.Ink
-        or PdfAnnotationSubtype.FileAttachment or PdfAnnotationSubtype.Redact;
 }

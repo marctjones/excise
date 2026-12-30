@@ -30,7 +30,7 @@ public enum PdfXfaFormKind
 /// Detects XFA forms (#1547, phase 1). A dynamic form is laid out by
 /// <c>Excise.Xfa.PdfXfaLayout.ApplyXfaLayout</c> (phase 2). A static
 /// form is filled through its AcroForm fields, and
-/// <see cref="PdfField.SetValue(string?)"/> also writes each value into its
+/// <c>PdfField.SetValue</c> also writes each value into its
 /// XFA datasets (#2013). A dynamic form excise laid out is filled through the
 /// fields the layout generates (#2029, #2030).
 /// </summary>

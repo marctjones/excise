@@ -15,7 +15,7 @@ namespace Excise.Core.Tests.Document;
 /// #2017: changing a field whose widget carries an appearance excise did not
 /// author (Acrobat's, on every file opened from disk) must not leave the OLD
 /// appearance, which draws the old value, in the saved file. Before the fix
-/// <see cref="PdfField.SetValue"/> set NeedAppearances and kept the old
+/// <see cref="PdfFieldFilling.SetValue"/> set NeedAppearances and kept the old
 /// <c>/AP</c>: the old value survived inside it, and a reader that ignores the
 /// flag drew it.
 ///

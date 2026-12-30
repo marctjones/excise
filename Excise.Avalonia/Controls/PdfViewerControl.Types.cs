@@ -289,7 +289,7 @@ public class AnnotationPathDrawnEventArgs : EventArgs
 
 /// <summary>
 /// Event arguments for an AcroForm field edit. The control has already
-/// mutated <see cref="PdfField.SetValue"/>; carries the field itself and the
+/// mutated <see cref="PdfFieldFilling.SetValue"/>; carries the field itself and the
 /// new value (null if cleared). The field, not its name, identifies the edit:
 /// a field with no name and two fields sharing one are told apart only by
 /// their dictionaries (#1865).

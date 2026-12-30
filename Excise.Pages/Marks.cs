@@ -167,7 +167,7 @@ internal sealed class Marks(PdfDocument document) : IDisposable
 
     /// <summary>What a person sees as a mark: no link or field, nothing hidden, and not a part of another mark.</summary>
     private bool IsMark(PdfAnnotation annotation) =>
-        PdfCommentInventory.IsReviewSubtype(annotation.Subtype)
+        PdfAnnotationParser.IsReviewSubtype(annotation.Subtype)
         && (annotation.Flags & PdfAnnotationFlags.Hidden) == 0
         && !PdfCommentInventory.IsStateCarrier(annotation)
         && !(annotation.RawDictionary.ContainsKey("IRT") && annotation.RawDictionary.ResolveName(document, "RT") == "Group");

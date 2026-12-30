@@ -15,7 +15,7 @@ namespace Excise.Xfa;
 /// <remarks>
 /// <para><b>Read-only flag.</b> A generated field is read-only (<c>/Ff</c> bit 1) when
 /// <see cref="XfaFieldInfo.Editable"/> is false (#2029). An editable one is set through
-/// <see cref="PdfField.SetValue(string?)"/>, which writes the datasets and lays the form out again
+/// <see cref="PdfFieldFilling.SetValue"/>, which writes the datasets and lays the form out again
 /// (<see cref="XfaDynamicFill"/>); its <c>/V</c> is never changed alone.</para>
 /// <para><b>Appearance.</b> The value drawing is in page coordinates with the page's resources, so
 /// its form XObject's <c>/BBox</c> equals the widget <c>/Rect</c> and the §12.5.5 mapping is the
@@ -109,7 +109,7 @@ internal static class XfaWidgetWriter
     /// <summary>
     /// Decision 17: bake the generated widgets into their pages and remove them. Each shown widget's
     /// appearance is stamped into the page content through the AcroForm flatten path
-    /// (<see cref="AcroFormFlattener.StampWidgetAppearances"/>); hidden widgets draw nothing and are
+    /// (<see cref="AnnotationStamp.Stamp"/>); hidden widgets draw nothing and are
     /// dropped. The widgets leave <c>/Annots</c> and their fields leave the field tree, so no hidden or
     /// duplicate copy of a value survives an area redaction of the visible one. <c>/XFA</c> is left for
     /// the redaction's own decision 5. Returns the number of widgets flattened.
@@ -150,7 +150,7 @@ internal static class XfaWidgetWriter
             var shown = generated
                 .Where(w => (Flags(document, w) & AnnotHidden) == 0 && w.GetOptional("AP") != null)
                 .ToList();
-            AcroFormFlattener.StampWidgetAppearances(document, page, shown);
+            AnnotationStamp.Stamp(document, page, shown);
 
             if (page.Dictionary.ResolveArray(document, "Annots") is { } annots)
             {

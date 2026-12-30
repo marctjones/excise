@@ -11,7 +11,7 @@ using F = Excise.TestSupport.FormScriptFixtures;
 namespace Excise.Core.Tests.Forms;
 
 /// <summary>
-/// #2369: filling a form with <see cref="PdfField.Fill"/>. Expected totals are the output of pdf.js 6.5.438 for the
+/// #2369: filling a form with <see cref="PdfFieldFilling.Fill"/>. Expected totals are the output of pdf.js 6.5.438 for the
 /// same file and the same typed values.
 /// </summary>
 public sealed class FormFillTests

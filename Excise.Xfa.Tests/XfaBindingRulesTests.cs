@@ -8,7 +8,7 @@ namespace Excise.Xfa.Tests;
 /// <summary>
 /// #2035: the data-binding rules the S0 review found missing. Each expectation is written from the XFA
 /// 3.3 specification page cited (printed page numbers), not from what the code produced. The fills go
-/// through <see cref="PdfField.SetValue(string?)"/> and the datasets are read back as XML.
+/// through <see cref="PdfFieldFilling.SetValue"/> and the datasets are read back as XML.
 /// </summary>
 public class XfaBindingRulesTests
 {

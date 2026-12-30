@@ -7,7 +7,7 @@ using Excise.TestSupport;
 namespace Excise.Xfa.Tests;
 
 /// <summary>
-/// #2029 (XFA Phase 3 S2): <see cref="PdfField.SetValue(string?)"/> on a field excise generated for a
+/// #2029 (XFA Phase 3 S2): <see cref="PdfFieldFilling.SetValue"/> on a field excise generated for a
 /// dynamic XFA form writes the datasets and lays the form out again in place. Page numbers are the XFA
 /// 3.3 specification's. These read the datasets and the regenerated fields; what other readers see
 /// (pdf.js's XFA layer, mutool, qpdf, pixel ink) is checked in Excise.Rendering.Tests

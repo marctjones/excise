@@ -88,7 +88,7 @@ internal static class PdfSignaturePictures
             var page = document.GetPage(number);
             var signatures = page.GetAnnotations().Where(IsSignaturePicture).ToList();
             const int notShown = (int)(PdfAnnotationFlags.Hidden | PdfAnnotationFlags.NoView);
-            AcroFormFlattener.StampWidgetAppearances(document, page, signatures
+            AnnotationStamp.Stamp(document, page, signatures
                 .Where(a => (a.RawDictionary.ResolveInt(document, "F", 0) & notShown) == 0)
                 .Select(a => a.RawDictionary)
                 .ToList());

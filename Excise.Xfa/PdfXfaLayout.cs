@@ -789,7 +789,7 @@ public static class PdfXfaLayout
     /// duplicate (<c>match="global"</c>) generated widgets would otherwise keep a value an area redaction
     /// removed from the visible field. The flattened-copy paths (GUI Save Flattened Copy,
     /// <c>fill-form --flatten</c>) call it with <paramref name="forRedaction"/> false before
-    /// <see cref="PdfDocument.FlattenAcroForm"/>.
+    /// <see cref="PdfFormFlattening.FlattenAcroForm"/>.
     /// </summary>
     internal static string? FlattenGeneratedXfaFields(PdfDocument document, bool forRedaction = true)
     {

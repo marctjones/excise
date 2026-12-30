@@ -13,13 +13,13 @@ namespace Excise.Core.Document;
 /// and got different answers. <c>CarrierTextRecovery.Attachments</c> walked the
 /// catalog name tree plus catalog, page AND annotation <c>/AF</c>;
 /// <c>ResidualArtefactRecovery</c> called
-/// <see cref="PdfDocument.GetEmbeddedFiles"/>, which is catalog-only. A file
+/// <see cref="PdfDocumentAttachmentExtensions.GetEmbeddedFiles"/>, which is catalog-only. A file
 /// hung off a page's <c>/AF</c> was reported by one and not the other, so a
 /// consumer filtering on the attachment channel saw two of the three shapes —
 /// and the attachment channel is the one carrying the description a reader
 /// actually needs.</para>
 ///
-/// <para><b>Why not widen <see cref="PdfDocument.GetEmbeddedFiles"/>.</b> It is
+/// <para><b>Why not widen <see cref="PdfDocumentAttachmentExtensions.GetEmbeddedFiles"/>.</b> It is
 /// public API with catalog-only semantics other callers may depend on —
 /// including the portfolio check, where "what is in the name tree" is the
 /// question rather than "what files exist anywhere". Widening it would change
