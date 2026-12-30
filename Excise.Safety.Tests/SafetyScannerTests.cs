@@ -296,16 +296,31 @@ public class SafetyScannerTests
     [InlineData(Decoder + "var n='ev'+'al';app[n](d('6170702e62656570'));")]
     [InlineData("var s=this.getAnnots({nPage:0})[0].subject.split(/-/),b='',f='ev';for(var i=1;i<s.length;i++)b+=String.fromCharCode('0x'+s[i]);f+='al';app[f](b);")]
     [InlineData("var n=new Uint8Array([0x6B,0x65,0x72,0x6E,0x65,0x6C,0x33,0x32,0x2E,0x64,0x6C,0x6C,0]);")]
+    [InlineData(Decoder + "this.addScript('a',d('6170702e62656570'));")]
+    [InlineData(Decoder + "var n='ev';n+='al';app[n]/* \\' */(d('6170702e62656570'));")]
+    [InlineData("var c='peeb.ppa',o='';for(var i=c.length-1;i>=0;i--)o+=c.charAt(i);var f=new Function('a','b',o);f(1,2);")]
     public void AScriptThatHidesWhatItDoes_IsSuspicious(string script) =>
         Suspicious(ScriptOnOpening(script)).Should().Equal(SafetyFindingKind.AttackScript);
 
     [Theory]
     [InlineData("this.getField('Sum').value = eval(this.getField('Formula').value);")]
     [InlineData(Decoder + "this.getField('Code').value = d('4142');")]
+    [InlineData("var add = new Function('a', 'b', 'return a + b;'); this.addScript('Init', 'var ready = true;'); this.getField('Name').value.split(',');")]
     [InlineData("var fields = ['a', 'b']; var sums = {}; for (var i = 0; i < fields.length; i++) sums[fields[i]](1);")]
     [InlineData("var table = new Array(0x00000000, 0x77073096, 0xEE0E612C, 0x990951BA, 0x076DC419); if (!table[0]) table = [];")]
     public void OrdinaryUsesOfTheSameFunctions_AreOnlyNoted(string script) =>
         Scan(ScriptOnOpening(script)).Result.Should().Be(SafetyResult.NothingFound);
+
+    [Fact]
+    public void AScriptThatRunsWhatItJoinedFromScraps_IsSuspicious()
+    {
+        var joins = string.Concat(Enumerable.Range(0, 120).Select(i => $"b='{i}';A+=b;"));
+
+        Suspicious(ScriptOnOpening("var A='',b;" + joins + "eval(A);")).Should().Equal(SafetyFindingKind.AttackScript);
+        // A form that adds up many fields, and one that runs a short formula.
+        Scan(ScriptOnOpening("var A=0,b=1;" + joins + "event.value=A;")).Result.Should().Be(SafetyResult.NothingFound);
+        Scan(ScriptOnOpening("var A='1';A+='+2';eval(A);")).Result.Should().Be(SafetyResult.NothingFound);
+    }
 
     [Fact]
     public void AMissingPage_DoesNotHideWhatTheFileDoes()

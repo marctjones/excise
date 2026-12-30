@@ -23,6 +23,8 @@ internal sealed class ActionCheck(
     private readonly HashSet<(PdfDictionary, bool)> _checked = [];
     private readonly HashSet<PdfDictionary> _chain = new(ReferenceEqualityComparer.Instance);
     private int _scriptBytes;
+    private bool _startsProgram;
+    private (PdfDictionary Action, int? Page)? _savesAttachment;
 
     /// <summary>Scripts that belong to the document, its pages, comments and fields.</summary>
     public int Scripts { get; private set; }
@@ -56,6 +58,9 @@ internal sealed class ActionCheck(
                     attachments.OfComment(comment, i + 1);
                 }
         }
+        // Saving an attachment is harmless by itself, and suspicious when the file also starts a program.
+        if (_startsProgram && _savesAttachment is var (saving, on))
+            findings.Add(SafetyFindingKind.ScriptActsByItself, ScriptCheck.OpensAttachmentDetail, on, remove: () => Disarm(saving));
         // Says which page is missing. Last, so that the pages the file has are checked.
         if (document.Pages.Count > pages.Count)
             _ = document.Pages[pages.Count];
@@ -192,7 +197,10 @@ internal sealed class ActionCheck(
         if (OutsideName.IsAddress(name))
             Outside(action, name, byItself, page, isAddress: true);
         else if (byItself)
+        {
+            _startsProgram = true;
             findings.Add(SafetyFindingKind.ProgramStartsByItself, $"{name} {parameters}", page, remove: () => Disarm(action));
+        }
         else if (OutsideName.IsProgram(name) || !string.IsNullOrWhiteSpace(parameters))
             findings.Add(SafetyFindingKind.LinkStartsProgram, $"{name} {parameters}", page, remove: () => Disarm(action));
         else
@@ -229,5 +237,7 @@ internal sealed class ActionCheck(
             findings.Add(SafetyFindingKind.AttackScript, attack, page, remove: () => Disarm(action));
         else if (byItself && ScriptCheck.FindActOutside(text) is { } act)
             findings.Add(SafetyFindingKind.ScriptActsByItself, act, page, remove: () => Disarm(action));
+        else if (byItself && text.Contains("exportDataObject", StringComparison.Ordinal))
+            _savesAttachment = (action, page);
     }
 }

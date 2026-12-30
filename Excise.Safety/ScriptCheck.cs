@@ -10,7 +10,16 @@ namespace Excise.Core.Safety;
 internal static partial class ScriptCheck
 {
     /// <summary>What a script has that is known from attacks, or that hides what it does; null when there is nothing.</summary>
-    public static string? FindAttack(string script) => FindKnownAttack(script) ?? FindDisguise(script);
+    public static string? FindAttack(string script)
+    {
+        if (FindAttackAsWritten(script) is { } attack)
+            return attack;
+        // A comment can stand between a function's name and its bracket.
+        return script.Contains("/*", StringComparison.Ordinal) || script.Contains("//", StringComparison.Ordinal)
+            ? FindAttackAsWritten(TextOrComment().Replace(script, part => part.Value[0] == '/' ? " " : part.Value)) : null;
+    }
+
+    private static string? FindAttackAsWritten(string script) => FindKnownAttack(script) ?? FindDisguise(script);
 
     /// <summary>
     /// The function or trick in <paramref name="script"/> that is known from attacks; null when there is none.
@@ -31,18 +40,26 @@ internal static partial class ScriptCheck
 
     /// <summary>
     /// How one script hides what it does. Forms do call <c>eval</c>, and libraries do build texts from character
-    /// codes; a script that builds a text from codes and then runs it is neither. Only for a single script: a whole
-    /// form's scripts together have both.
+    /// codes; a script that builds a text from codes and then runs it is neither. Nor is one that turns a text it put
+    /// together into a new script, or that runs what it joined from a hundred scraps. Only for a single script: a
+    /// whole form's scripts together have all of these.
     /// </summary>
     private static string? FindDisguise(string script)
     {
         if (NamesFromOperators().Count(script) >= MinOperatorNames)
             return "![] + []";
-        return script.Contains("fromCharCode", StringComparison.Ordinal) && RunsText().Match(script) is { Success: true } runs
-            ? runs.Value.TrimEnd('(', ' ') : null;
+        if (script.Contains("fromCharCode", StringComparison.Ordinal) && RunsText().Match(script) is { Success: true } runs)
+            return NameOf(runs);
+        if (TakesTextApart().IsMatch(script) && MakesScript().Match(script) is { Success: true } makes)
+            return NameOf(makes);
+        return EndsByRunningText().Match(script) is { Success: true } end && Joins().Count(script) >= MinJoins ? NameOf(end) : null;
     }
 
+    /// <summary>The function a match calls, without its arguments.</summary>
+    private static string NameOf(Match call) => call.Value[..call.Value.IndexOf('(', StringComparison.Ordinal)].TrimEnd();
+
     private const int MinOperatorNames = 3;
+    private const int MinJoins = 100;
 
     /// <summary>
     /// What a script that runs without a click does outside the document; null when nothing. Functions it only
@@ -82,6 +99,24 @@ internal static partial class ScriptCheck
     // eval by its name, or a function of the reader by a name that the script puts together.
     [GeneratedRegex(@"\beval\s*\(|\b(app|this|event|global)\s*\[\s*[\w$]+\s*\]\s*\(", RegexOptions.CultureInvariant)]
     private static partial Regex RunsText();
+
+    [GeneratedRegex(@"\b(fromCharCode|charAt|charCodeAt|substr|substring|split|reverse)\b", RegexOptions.CultureInvariant)]
+    private static partial Regex TakesTextApart();
+
+    // A script made from a text that is not written there: the last argument is a name or a call, not a text in quotes.
+    [GeneratedRegex(@"\baddScript\s*\([^,()]{1,200},\s*[\w$]|\bFunction\s*\(([^()]{0,200},)?\s*[A-Za-z_$][\w$.]*\s*[()+]", RegexOptions.CultureInvariant)]
+    private static partial Regex MakesScript();
+
+    // The last thing the script does is to run a text that it holds under a name.
+    [GeneratedRegex(@"(\beval|\b(app|this|event|global)\s*\[\s*[\w$]+\s*\])\s*\(\s*[\w$]+\s*\)[\s;})]*\z", RegexOptions.CultureInvariant)]
+    private static partial Regex EndsByRunningText();
+
+    [GeneratedRegex(@"\+=", RegexOptions.CultureInvariant)]
+    private static partial Regex Joins();
+
+    // Texts are matched as well, so that slashes in them, as in an address, don't count as a comment.
+    [GeneratedRegex("""(?s)"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|//[^\r\n]*|/\*.*?(?:\*/|\z)""", RegexOptions.CultureInvariant)]
+    private static partial Regex TextOrComment();
 
     [GeneratedRegex(@"\b(launchURL|submitForm|getURL|mailMsg|mailDoc|mailForm|openDoc|importTextData|importDataObject|importAnFDF|importXFAData|SOAP\s*\.\s*(request|connect)|Net\s*\.\s*HTTP\s*\.\s*request|ADBC\s*\.\s*newConnection)\s*\(", RegexOptions.CultureInvariant)]
     private static partial Regex ActOutside();

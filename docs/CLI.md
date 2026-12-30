@@ -186,7 +186,7 @@ The copy loses:
 
 - every action, link target and outside content that the scan calls suspicious. A link that started a program does nothing
 - all scripts, when anything in the file is suspicious. A form keeps what was filled in, but no longer calculates or checks
-- all attachments, when one is a program or hides its type, or when a script opens one or is an attack
+- all attachments, when one is a program or hides its type, or when a script opens one, saves one in a file that starts a program, or is an attack
 - certificate signatures, because they would not match the copy
 - damaged data that can't be read, and pages that the file counts but doesn't have
 

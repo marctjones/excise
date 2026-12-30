@@ -10,6 +10,10 @@ semantic versioning.
 
 - **Library: `Excise.Content` holds page content, text, search and copying**, which were part of Excise.Core. `Excise.Core` brings it with it and forwards its types, so a program compiles without a change.
 
+### Fixed
+
+- **`excise scan` recognizes more scripts that hide what they do**: scripts that turn a text they unpacked into a new script, that run what they joined from many scraps, or that put a comment inside a call. A cleaned copy also loses its attachments when a script saves one and the file starts a program.
+
 ## [3.55.0] - 2026-12-30
 
 ### Changed
