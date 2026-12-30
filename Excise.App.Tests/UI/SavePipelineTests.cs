@@ -130,7 +130,7 @@ public sealed class SavePipelineTests : IDisposable
             }
             vm.TypewriterTextOperations.Should().BeEmpty("the typed text is in the file now");
             vm.HasUnsavedDocumentChanges.Should().BeFalse();
-            vm.IsSaveFailed.Should().BeFalse();
+            vm.EditingState.IsSaveFailed.Should().BeFalse();
             vm.PdfCoreDocument.Should().NotBeSameAs(shownBefore, "the save reopened the file and the window shows that instance (#1877)");
             File.ReadAllBytes(source).Should().Equal(originalBytes, "the original is never written");
         }
@@ -206,7 +206,7 @@ public sealed class SavePipelineTests : IDisposable
         await vm.UndoCommand.Execute();
         await vm.SaveFileCommand.Execute();
 
-        vm.IsSaveFailed.Should().BeFalse();
+        vm.EditingState.IsSaveFailed.Should().BeFalse();
         using var saved = PdfDocument.Open(File.ReadAllBytes(source));
         saved.GetPage(1).Rotation.Should().Be(0);
         Enumerable.Range(1, 3).Select(n => saved.GetPage(n).Text).Should().OnlyContain(text => text.Contains("Content"));

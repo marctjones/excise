@@ -84,7 +84,7 @@ internal partial class MainWindowViewModel : IFormFieldHost
     void IFormFieldHost.JumpToPage(int pageIndex) => Navigation.JumpTo(pageIndex);
 
     bool IFormFieldHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
-        EnsureDocumentPermission(action, actionDescription);
+        Permissions.EnsureDocumentPermission(action, actionDescription);
 
     string? IFormFieldHost.RefusalToFill(PdfField field) => CertificateSigning.RefusalToFill(field);
 

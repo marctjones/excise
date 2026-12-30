@@ -145,7 +145,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
             toastService,
             clipboard: _clipboard);
         // #2409: restrictions are not enforced by default; these tests pin enforcement when it is on.
-        vm.EnforceDocumentRestrictions = true;
+        vm.Permissions.EnforceDocumentRestrictions = true;
         return (vm, toasts);
     }
 
@@ -258,7 +258,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         Assert.SkipWhen(fixturePath == null, TestRepoLayout.AbsenceReason("restricted poppler corpus fixture", RestrictedFixtureRelativePath));
 
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath!);
-        vm.IgnoreDocumentPermissions = true;
+        vm.Permissions.IgnoreDocumentPermissions = true;
 
         await vm.SetSelectedTextAndCopyAsync("garçon");
 
@@ -423,7 +423,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
             window.Show();
             await Task.Delay(200);
             await vm.LoadDocumentAsync(path);
-            vm.IgnoreDocumentPermissions = ignorePermissions;
+            vm.Permissions.IgnoreDocumentPermissions = ignorePermissions;
             vm.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous, "continuous scroll is the default view");
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
 
@@ -546,7 +546,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         Assert.SkipWhen(fixturePath == null, TestRepoLayout.AbsenceReason("restricted poppler corpus fixture", RestrictedFixtureRelativePath));
 
         var (vm, _) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath!);
-        vm.IgnoreDocumentPermissions = true;
+        vm.Permissions.IgnoreDocumentPermissions = true;
 
         vm.ExtractAllText().Should().Contain("garçon");
     }

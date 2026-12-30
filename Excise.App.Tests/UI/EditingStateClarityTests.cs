@@ -102,8 +102,8 @@ public class EditingStateClarityTests : IDisposable
         await FlushAsync();
 
         // Marked: words, a dashed glyph, the Apply button, and the document is dirty.
-        vm.RedactionIndicator.Should().Be(RedactionIndicatorState.Marked);
-        vm.RedactionIndicatorText.Should().Be("1 area marked for redaction, not yet removed");
+        vm.EditingState.RedactionIndicator.Should().Be(RedactionIndicatorState.Marked);
+        vm.EditingState.RedactionIndicatorText.Should().Be("1 area marked for redaction, not yet removed");
         vm.FileState.PendingRedactionsCount.Should().Be(1, "a mark made by any path moves the dirty counter");
         vm.HasUnsavedDocumentChanges.Should().BeTrue();
         Named<Border>(h.Window, "RedactionStateIndicator").IsVisible.Should().BeTrue();
@@ -112,15 +112,15 @@ public class EditingStateClarityTests : IDisposable
         Named<Rectangle>(h.Window, "RedactionStateGlyphApplied").IsVisible.Should().BeFalse();
         Named<Button>(h.Window, "StatusApplyRedactionsButton").IsVisible.Should().BeTrue();
         var indicator = Named<Border>(h.Window, "RedactionStateIndicator");
-        AutomationProperties.GetItemStatus(indicator).Should().Be(vm.RedactionIndicatorText);
+        AutomationProperties.GetItemStatus(indicator).Should().Be(vm.EditingState.RedactionIndicatorText);
         AutomationProperties.GetLiveSetting(indicator).Should().Be(AutomationLiveSetting.Assertive,
             "a change of redaction state is announced, not only drawn");
 
         await vm.ApplyAllRedactionsCommand!.Execute();
         await FlushAsync();
 
-        vm.RedactionIndicator.Should().Be(RedactionIndicatorState.RedactedCopySaved);
-        vm.RedactionIndicatorText.Should().Be(
+        vm.EditingState.RedactionIndicator.Should().Be(RedactionIndicatorState.RedactedCopySaved);
+        vm.EditingState.RedactionIndicatorText.Should().Be(
             "Redacted copy: mark-apply_REDACTED.pdf; original mark-apply.pdf not changed");
         Named<Rectangle>(h.Window, "RedactionStateGlyphApplied").IsVisible.Should().BeTrue();
         Named<Rectangle>(h.Window, "RedactionStateGlyphPending").IsVisible.Should().BeFalse();
@@ -153,7 +153,7 @@ public class EditingStateClarityTests : IDisposable
             "a plain save must not zero the marks: they are still waiting to be applied");
         vm.HasUnsavedDocumentChanges.Should().BeTrue("closing must still ask about the marks");
         vm.WindowTitle.Should().NotBe(vm.DocumentName, "the title keeps its edited mark");
-        vm.RedactionIndicatorText.Should().Be("1 area marked for redaction, not yet removed");
+        vm.EditingState.RedactionIndicatorText.Should().Be("1 area marked for redaction, not yet removed");
         h.Toasts.Should().Contain(t => t.Message.Contains("NOT removed"),
             "the save must say the marked areas were not removed from the file");
     }
@@ -179,10 +179,10 @@ public class EditingStateClarityTests : IDisposable
         await vm.SaveFileAsAsync(bad);
         await FlushAsync();
 
-        vm.IsSaveFailed.Should().BeTrue();
-        vm.ChangesIndicatorText.Should().Be(
+        vm.EditingState.IsSaveFailed.Should().BeTrue();
+        vm.EditingState.ChangesIndicatorText.Should().Be(
             "Could not save out.pdf: that folder no longer exists. Edits are kept; choose Save As to pick another place.");
-        vm.SaveFailureDetails.Should().NotBeNullOrEmpty("the exception is behind Details");
+        vm.EditingState.SaveFailureDetails.Should().NotBeNullOrEmpty("the exception is behind Details");
         Named<Button>(h.Window, "SaveFailureDetailsButton").IsVisible.Should().BeTrue();
         Named<Button>(h.Window, "SaveFailureSaveAsButton").IsVisible.Should().BeTrue();
         vm.HasUnsavedDocumentChanges.Should().BeTrue("a failed save keeps the edits");
@@ -191,7 +191,7 @@ public class EditingStateClarityTests : IDisposable
         await vm.SaveFileAsAsync(good);
         await FlushAsync();
 
-        vm.IsSaveFailed.Should().BeFalse("a successful save clears the failure");
+        vm.EditingState.IsSaveFailed.Should().BeFalse("a successful save clears the failure");
         vm.HasUnsavedDocumentChanges.Should().BeFalse();
         var text = MutoolTextExtractor.ExtractPage(good, 1);
         text.Should().NotBeNull();
@@ -215,8 +215,8 @@ public class EditingStateClarityTests : IDisposable
         await vm.SaveFileAsAsync(Path.Combine(_tempDir, "overflow-out.pdf"));
         await FlushAsync();
 
-        vm.IsSaveFailed.Should().BeTrue();
-        vm.ChangesIndicatorText.Should().Contain("does not fit its box")
+        vm.EditingState.IsSaveFailed.Should().BeTrue();
+        vm.EditingState.ChangesIndicatorText.Should().Contain("does not fit its box")
             .And.EndWith("Nothing was written and edits are kept.");
         vm.TypewriterTextOperations.Single().IsPending.Should().BeTrue("the #1978 preflight changes nothing");
         File.Exists(Path.Combine(_tempDir, "overflow-out.pdf")).Should().BeFalse();
@@ -234,17 +234,17 @@ public class EditingStateClarityTests : IDisposable
         var vm = h.Vm;
 
         await vm.AddStickyNoteAnnotationAsync("Unsaved note");
-        vm.ChangesIndicatorText.Should().Be("1 unsaved change");
-        vm.IsChangesUnsaved.Should().BeTrue();
+        vm.EditingState.ChangesIndicatorText.Should().Be("1 unsaved change");
+        vm.EditingState.IsChangesUnsaved.Should().BeTrue();
 
         var copy = Path.Combine(_tempDir, "orig-annotated.pdf");
         await vm.SaveFileAsAsync(copy);
         await FlushAsync();
 
-        vm.ChangesIndicator.Should().Be(ChangesIndicatorState.SavedCopy);
-        vm.ChangesIndicatorText.Should().Be("Saved copy: orig-annotated.pdf; original orig.pdf not changed");
+        vm.EditingState.ChangesIndicator.Should().Be(ChangesIndicatorState.SavedCopy);
+        vm.EditingState.ChangesIndicatorText.Should().Be("Saved copy: orig-annotated.pdf; original orig.pdf not changed");
         File.ReadAllBytes(source).Should().Equal(sourceBytes);
-        vm.RedactionIndicator.Should().Be(RedactionIndicatorState.None,
+        vm.EditingState.RedactionIndicator.Should().Be(RedactionIndicatorState.None,
             "a Save As is never presented as a redaction, whatever the file is called");
     }
 
@@ -315,7 +315,7 @@ public class EditingStateClarityTests : IDisposable
             step();
             await FlushAsync();
             vm.RedactionWorkflow.PendingCount.Should().Be(1, $"after switching to {vm.ActiveTool} the mark is still pending");
-            vm.RedactionIndicatorText.Should().Be("1 area marked for redaction, not yet removed",
+            vm.EditingState.RedactionIndicatorText.Should().Be("1 area marked for redaction, not yet removed",
                 $"the indicator still says so in {vm.ActiveTool}");
             vm.TypewriterTextOperations.Should().ContainSingle(o => o.IsPending && o.Text == "Pending text");
             vm.FileState.AnnotationEditsCount.Should().Be(annotationsBefore);
@@ -323,7 +323,7 @@ public class EditingStateClarityTests : IDisposable
                 "switching tools must never apply a redaction");
         }
 
-        vm.ChangesIndicatorText.Should().Be("2 unsaved changes");
+        vm.EditingState.ChangesIndicatorText.Should().Be("2 unsaved changes");
         vm.CurrentModeText.Should().NotContain("Redact");
     }
 
@@ -363,6 +363,6 @@ public class EditingStateClarityTests : IDisposable
 
         asked.Should().Be(1, "marks alone are unsaved work");
         vm.RedactionWorkflow.PendingCount.Should().Be(1);
-        vm.RedactionIndicator.Should().Be(RedactionIndicatorState.Marked);
+        vm.EditingState.RedactionIndicator.Should().Be(RedactionIndicatorState.Marked);
     }
 }

@@ -75,7 +75,7 @@ public class PageOrganizationPermissionTests : IDisposable
             vm.CurrentPageIndex = 1;
             vm.PageSelection.Mark(1, true);
             vm.PageSelection.Mark(2, true);
-            vm.IgnoreDocumentPermissions = ignorePermissions;
+            vm.Permissions.IgnoreDocumentPermissions = ignorePermissions;
             var pickerCalls = 0;
             vm.PickPdfFilesOverride = _ =>
             {

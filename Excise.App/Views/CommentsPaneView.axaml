@@ -48,7 +48,7 @@
                         <Separator/>
                         <MenuItem Header="{x:Static l:Strings.CopyListAsText_Menu}"
                                   Command="{Binding CommentsPane.CopyAllCommand}"
-                                  IsEnabled="{Binding CanCopyContent}"/>
+                                  IsEnabled="{Binding Permissions.CanCopyContent}"/>
                     </MenuFlyout>
                 </Button.Flyout>
             </Button>
@@ -111,7 +111,7 @@
 
         <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
                 Padding="8" IsVisible="{Binding CommentsPane.HasSelection}">
-            <StackPanel Spacing="8" IsEnabled="{Binding CanAnnotateContent}">
+            <StackPanel Spacing="8" IsEnabled="{Binding Permissions.CanAnnotateContent}">
                 <TextBox Classes="compact" x:Name="CommentReplyBox"
                          Text="{Binding CommentsPane.ReplyText}"
                          PlaceholderText="{x:Static l:Strings.Reply}"

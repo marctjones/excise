@@ -195,7 +195,7 @@ public sealed class AnnotationSelectionTests : IDisposable
     {
         const int annotate = 1 << 5;
         await OpenAsync(d => Add(d, "Stamp"), permissions: -4 & ~annotate);
-        _vm.EnforceDocumentRestrictions = true;
+        _vm.Permissions.EnforceDocumentRestrictions = true;
 
         await DragAsync((210, 670), (270, 630));
         Only().Rect.Should().Be(Box);
@@ -213,7 +213,7 @@ public sealed class AnnotationSelectionTests : IDisposable
     {
         const int extract = 1 << 4;
         await OpenAsync(d => Add(d, "Stamp"), permissions: -4 & ~extract);
-        _vm.EnforceDocumentRestrictions = true;
+        _vm.Permissions.EnforceDocumentRestrictions = true;
         await ClickAsync(210, 670);
 
         await _window.PressKeyAsync(Key.C, RawInputModifiers.Control);

@@ -416,7 +416,7 @@ public class FileOpsCommandTests
         var vm = CreateViewModelWithDialogSpy(dialog, printer);
         await vm.LoadDocumentAsync(sourcePath);
 
-        await vm.PrintCommand.Execute();
+        await vm.Printing.PrintCommand.Execute();
 
         printer.Requests.Should().ContainSingle();
         printer.CopyExistedDuringPrint.Should().Equal(true);
@@ -439,10 +439,10 @@ public class FileOpsCommandTests
             ThrowOnPrint = new OperationCanceledException(),
         };
         var vm = CreateViewModelWithDialogSpy(dialog, printer);
-        printer.OnPrint = _ => vm.CancelPrintInProgress();
+        printer.OnPrint = _ => vm.Printing.CancelPrintInProgress();
         await vm.LoadDocumentAsync(sourcePath);
 
-        await vm.PrintCommand.Execute();
+        await vm.Printing.PrintCommand.Execute();
 
         printer.Requests.Should().ContainSingle();
         dialog.Messages.Should().BeEmpty();
@@ -465,7 +465,7 @@ public class FileOpsCommandTests
         var vm = CreateViewModelWithDialogSpy(dialog, printer);
         await vm.LoadDocumentAsync(sourcePath);
 
-        await vm.PrintCommand.Execute();
+        await vm.Printing.PrintCommand.Execute();
 
         printer.Requests.Should().BeEmpty();
         dialog.Messages.Should().ContainSingle();
@@ -484,7 +484,7 @@ public class FileOpsCommandTests
         var dialog = new RecordingUserDialogService();
         var vm = CreateViewModelWithDialogSpy(dialog);
 
-        await vm.PrintCommand.Execute();
+        await vm.Printing.PrintCommand.Execute();
 
         // #2459: Ctrl+P with nothing open does what a disabled Print does.
         dialog.Messages.Should().BeEmpty();

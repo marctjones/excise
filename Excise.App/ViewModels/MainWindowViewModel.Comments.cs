@@ -34,7 +34,7 @@ internal partial class MainWindowViewModel : ICommentsPaneHost
     void ICommentsPaneHost.JumpToPage(int pageIndex) => Navigation.JumpTo(pageIndex);
 
     bool ICommentsPaneHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
-        EnsureDocumentPermission(action, actionDescription);
+        Permissions.EnsureDocumentPermission(action, actionDescription);
 
     void ICommentsPaneHost.CommentAdded(string description, int pageNumber, PdfAnnotation added, Func<PdfAnnotation> reAdd)
     {

@@ -29,7 +29,7 @@ internal partial class MainWindowViewModel : IHiddenContentHost
     void IHiddenContentHost.JumpToPage(int pageIndex) => Navigation.JumpTo(pageIndex);
 
     bool IHiddenContentHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
-        EnsureDocumentPermission(action, actionDescription);
+        Permissions.EnsureDocumentPermission(action, actionDescription);
 
     (int, int) IHiddenContentHost.ContentRevision => (FileState.UnsavedEditCount, _history.Revision);
 

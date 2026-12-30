@@ -1,3 +1,4 @@
+using System.Reactive;
 using System;
 using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
@@ -40,7 +41,10 @@ internal sealed class DocumentPermissionGate : ViewModelBase
         _documentService = documentService;
         _toastService = toastService;
         _document = document;
+        ToggleEnforceDocumentRestrictionsCommand = ReactiveCommand.Create(ToggleEnforceDocumentRestrictions);
     }
+
+    public ReactiveCommand<Unit, Unit> ToggleEnforceDocumentRestrictionsCommand { get; }
 
     /// <summary>
     /// Whether the open document's /P restrictions are NOT enforced (#2409). <c>true</c> by
@@ -69,6 +73,31 @@ internal sealed class DocumentPermissionGate : ViewModelBase
             this.RaisePropertyChanged(nameof(EnforceDocumentRestrictions));
             RaiseContentPermissionsChanged();
         }
+    }
+
+    /// <summary>
+    /// Preferences ▸ General ▸ Enforce document restrictions (#2409), off by default. Persisted;
+    /// changing it also sets this session's <see cref="EnforceDocumentRestrictions"/>. The Document
+    /// menu's toggle changes only the session, never this preference.
+    /// </summary>
+    internal bool EnforceDocumentRestrictionsPreference
+    {
+        get => _enforceDocumentRestrictionsPreference;
+        set
+        {
+            if (_enforceDocumentRestrictionsPreference == value)
+                return;
+            _enforceDocumentRestrictionsPreference = value;
+            EnforceDocumentRestrictions = value;
+        }
+    }
+
+    /// <summary>Document ▸ Enforce Document Restrictions: flip enforcement for this session, without asking (#2409).</summary>
+    private void ToggleEnforceDocumentRestrictions()
+    {
+        EnforceDocumentRestrictions = !EnforceDocumentRestrictions;
+        _logger.LogInformation("Document restrictions {State} for this session",
+            EnforceDocumentRestrictions ? "enforced" : "not enforced");
     }
 
     /// <summary>
@@ -164,6 +193,7 @@ internal sealed class DocumentPermissionGate : ViewModelBase
     internal Func<bool>? IsFormBusy { get; set; }
 
     private bool _enforceDocumentRestrictions;
+    private bool _enforceDocumentRestrictionsPreference;
 
     /// <summary>
     /// The permissions in force for the currently loaded document

@@ -23,7 +23,7 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
     int IPageOrganizationHost.CommandTargetPageIndex => CommandTargetPageIndex;
 
     bool IPageOrganizationHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
-        EnsureDocumentPermission(action, actionDescription);
+        Permissions.EnsureDocumentPermission(action, actionDescription);
 
     void IPageOrganizationHost.RequestPreserveReadingPosition() => RequestPreserveReadingPosition();
 

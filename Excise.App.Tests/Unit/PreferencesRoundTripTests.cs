@@ -89,7 +89,7 @@ public class PreferencesRoundTripTests
             if (PersistThenReload(p => p.SelectedWhitespaceMode = v).WhitespaceMode != v)
                 failures.Add($"WhitespaceMode {v}");
         foreach (var v in Enum.GetValues<PrintScalingMode>())
-            if (PersistThenReload(p => p.SelectedPrintScaling = v).PrintScaling != v)
+            if (PersistThenReload(p => p.SelectedPrintScaling = v).Printing.PrintScaling != v)
                 failures.Add($"PrintScaling {v}");
         foreach (var v in Enum.GetValues<DocumentOpenMode>())
             if (PersistThenReload(p => p.SelectedDocumentOpenMode = v).DocumentOpenMode != v)
@@ -188,7 +188,7 @@ public class PreferencesRoundTripTests
             p.SelectedPerformancePreset = PerformancePreset.Lean;
         });
         moved.RedactionPreferences.Profile.Should().Be(RedactionProfile.Maximum, "the control: the move took");
-        moved.PrintAsImage.Should().BeTrue();
+        moved.Printing.PrintAsImage.Should().BeTrue();
         moved.Language.Should().Be(InterfaceLanguage.Italian);
 
         var prefs = new PreferencesViewModel();
@@ -204,8 +204,8 @@ public class PreferencesRoundTripTests
         after.RedactionPreferences.Should().Be(defaults, "Reset restores the redaction defaults Preferences shows (Standard, layout kept, Strip) and keeps the Apply Redactions choices");
         after.ReadingOrderStrategy.Should().Be(ReadingOrderStrategy.ColumnAware);
         after.WhitespaceMode.Should().Be(WhitespaceMode.Smart);
-        after.PrintScaling.Should().Be(PrintScalingMode.ShrinkOversized);
-        after.PrintAsImage.Should().BeFalse();
+        after.Printing.PrintScaling.Should().Be(PrintScalingMode.ShrinkOversized);
+        after.Printing.PrintAsImage.Should().BeFalse();
         after.DocumentOpenMode.Should().Be(DocumentOpenMode.Automatic);
         after.Appearance.Should().Be(AppearanceMode.System);
         after.Language.Should().Be(InterfaceLanguage.Computer);

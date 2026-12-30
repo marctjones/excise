@@ -133,7 +133,7 @@ public sealed class CopyPageImageTests : IDisposable
         {
             UserPassword = "", OwnerPassword = "owner-2327", Permissions = -4 & ~16L,
         });
-        vm.EnforceDocumentRestrictions = true; // #2409: off by default
+        vm.Permissions.EnforceDocumentRestrictions = true; // #2409: off by default
 
         await vm.PageImageCopy.CopyPageImageCommand.Execute();
         await vm.AreaTools.ToggleCopyAreaModeCommand.Execute();

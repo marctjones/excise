@@ -593,7 +593,7 @@ public class WindowsDocumentPrinterTests : IDisposable
         vm.IsRedactionMode = true;
         vm.RedactionWorkflow.MarkArea(PdfPageRect.FromContentPoints(1, new PdfRectangle(40, 675, 500, 750)), Secret);
 
-        await vm.PrintCommand.Execute();
+        await vm.Printing.PrintCommand.Execute();
 
         messages.Should().BeEmpty();
         dialog.Calls.Should().Equal(((nint)0x1546, 2));

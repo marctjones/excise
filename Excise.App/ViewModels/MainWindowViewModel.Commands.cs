@@ -113,7 +113,6 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> SecurityCommand { get; private set; } = null!;
     /// <summary>#2086: Document &gt; Remove Restrictions… — save a copy with every permission allowed.</summary>
     public ReactiveCommand<Unit, Unit> RemoveRestrictionsCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleEnforceDocumentRestrictionsCommand { get; private set; } = null!;
     /// <summary>#1306 — stamp sequential Bates numbers on every page.</summary>
     public ReactiveCommand<Unit, Unit> BatesNumberingCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> DocumentPropertiesCommand { get; private set; } = null!;
@@ -249,7 +248,7 @@ internal partial class MainWindowViewModel
         {
             // #642, #1829: creating or modifying form fields needs /P bits 4 and 6 (Table 22).
             // Block on entering the mode; leaving it is free.
-            if (!IsFormAuthoringMode && !EnsureDocumentPermission(DocumentAction.CreateFormField, Strings.FormAuthoring2))
+            if (!IsFormAuthoringMode && !Permissions.EnsureDocumentPermission(DocumentAction.CreateFormField, Strings.FormAuthoring2))
             {
                 return;
             }
@@ -316,7 +315,6 @@ internal partial class MainWindowViewModel
     private void InitializeDocumentUtilityCommands()
     {
         SecurityCommand = ReactiveCommand.CreateFromTask(ShowSecurityDialogAsync);
-        ToggleEnforceDocumentRestrictionsCommand = ReactiveCommand.Create(ToggleEnforceDocumentRestrictions);
         BatesNumberingCommand = ReactiveCommand.CreateFromTask(ApplyBatesNumberingAsync);
         DocumentPropertiesCommand = ReactiveCommand.CreateFromTask(ShowDocumentPropertiesAsync);
         DocumentPropertiesCommand.ThrownExceptions.Subscribe(ex =>

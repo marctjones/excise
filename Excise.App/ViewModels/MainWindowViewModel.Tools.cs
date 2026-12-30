@@ -91,7 +91,7 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
     }
 
     bool IAnnotationToolHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
-        EnsureDocumentPermission(action, actionDescription);
+        Permissions.EnsureDocumentPermission(action, actionDescription);
 
     void IAnnotationToolHost.RaiseArmedToolChanged()
     {

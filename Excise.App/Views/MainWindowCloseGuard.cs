@@ -51,7 +51,7 @@ internal sealed class MainWindowCloseGuard
 
         // #1546: a Windows print job still being sent is aborted, best
         // effort, rather than left for the process exit to cut short.
-        (_window.DataContext as MainWindowViewModel)?.CancelPrintInProgress();
+        (_window.DataContext as MainWindowViewModel)?.Printing.CancelPrintInProgress();
         PersistWindowStateOnClose();
     }
 

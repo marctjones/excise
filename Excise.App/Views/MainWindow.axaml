@@ -251,14 +251,14 @@
                 <MenuItem Header="{x:Static l:Strings.DocumentProperties_Menu}" Command="{Binding DocumentPropertiesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.properties"/>
                 <!-- #2410: Print sits in File, where every platform keeps it. -->
-                <MenuItem Header="{x:Static l:Strings.Print_Menu}" Command="{Binding PrintCommand}" InputGesture="Ctrl+P"
-                          IsEnabled="{Binding CanPrint}"
-                          ToolTip.Tip="{Binding PrintDisabledReason}"
+                <MenuItem Header="{x:Static l:Strings.Print_Menu}" Command="{Binding Printing.PrintCommand}" InputGesture="Ctrl+P"
+                          IsEnabled="{Binding Printing.CanPrint}"
+                          ToolTip.Tip="{Binding Printing.PrintDisabledReason}"
                           access:CommandAccessibility.KeepToolTip="True"
                           access:CommandAccessibility.CommandId="document.print"/>
-                <MenuItem Header="{x:Static l:Strings.PrintToPDF_Menu}" Command="{Binding PrintToPdfCommand}"
-                          IsEnabled="{Binding CanPrint}"
-                          ToolTip.Tip="{Binding PrintToPdfToolTip}"
+                <MenuItem Header="{x:Static l:Strings.PrintToPDF_Menu}" Command="{Binding Printing.PrintToPdfCommand}"
+                          IsEnabled="{Binding Printing.CanPrint}"
+                          ToolTip.Tip="{Binding Printing.PrintToPdfToolTip}"
                           access:CommandAccessibility.KeepToolTip="True"
                           access:CommandAccessibility.CommandId="document.printToPdf"/>
                 <Separator/>
@@ -733,13 +733,13 @@
                 <!-- #2086: enabled only when the open document's /P restricts something. -->
                 <MenuItem Header="{x:Static l:Strings.RemoveRestrictions}" Command="{Binding RemoveRestrictionsCommand}"
                           ToolTip.Tip="{x:Static l:Strings.SaveACopyWithNoPassword}"
-                          IsEnabled="{Binding CanRemoveRestrictions}"
+                          IsEnabled="{Binding Permissions.CanRemoveRestrictions}"
                           access:CommandAccessibility.CommandId="document.removeRestrictions"/>
                 <MenuItem Header="{x:Static l:Strings.EnforceDocumentRestrictions_Menu}"
                           ToolTip.Tip="{x:Static l:Strings.RefusePrintingCopyingAndEditingThat}"
                           ToggleType="CheckBox"
-                          IsChecked="{Binding EnforceDocumentRestrictions, Mode=OneWay}"
-                          Command="{Binding ToggleEnforceDocumentRestrictionsCommand}"
+                          IsChecked="{Binding Permissions.EnforceDocumentRestrictions, Mode=OneWay}"
+                          Command="{Binding Permissions.ToggleEnforceDocumentRestrictionsCommand}"
                           access:CommandAccessibility.CommandId="document.enforceRestrictions"/>
                 <MenuItem Header="{x:Static l:Strings.Attachments2_Menu}" Command="{Binding AttachmentsPane.AttachmentsCommand}"
                           ToolTip.Tip="{x:Static l:Strings.ShowTheAttachmentsPaneFilesEmbedded}"
@@ -961,12 +961,12 @@
                     <Button x:Name="ToolbarPrintButton"
                             toolbar:PriorityToolbarPanel.Priority="60"
                             toolbar:PriorityToolbarPanel.IsAvailable="{OnPlatform True, macOS=False}"
-                            Command="{Binding PrintCommand}"
+                            Command="{Binding Printing.PrintCommand}"
                             Classes="toolbar-button"
-                            IsEnabled="{Binding CanPrint}"
+                            IsEnabled="{Binding Printing.CanPrint}"
                             access:CommandAccessibility.CommandId="document.print"
                             access:CommandAccessibility.KeepToolTip="True"
-                            ToolTip.Tip="{Binding PrintToolTip}"
+                            ToolTip.Tip="{Binding Printing.PrintToolTip}"
                             AutomationProperties.Name="{x:Static l:Strings.PrintDocument}"
                             AutomationProperties.HelpText="{x:Static l:Strings.PrintsTheCurrentPDFDocument}">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconPrint}"/>
@@ -2192,86 +2192,86 @@
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.editNote"
                                           Header="{x:Static l:Strings.EditStickyNote_Menu}" Command="{Binding EditContextStickyNoteCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsStickyNote}"
-                                          IsEnabled="{Binding CanAnnotateContent}"
-                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.moveSignature"
                                           Header="{x:Static l:Strings.MoveOrResize_Menu}" Command="{Binding Signatures.MoveContextSignatureCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsSignature}"
-                                          IsEnabled="{Binding CanAnnotateContent}"
-                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <!-- #2643: the Edit menu's commands; they act on what the right-click selected. -->
                                 <MenuItem access:CommandAccessibility.CommandId="edit.cut"
                                           Header="{x:Static l:Strings.Cut_Menu}" Command="{Binding CutFocusedTextCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsSelected}"
-                                          IsEnabled="{Binding CanAnnotateContent}"
-                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.copyText"
                                           Header="{x:Static l:Strings.Copy_Menu}" Command="{Binding CopyTextCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsSelected}"
-                                          IsEnabled="{Binding CanCopyContent}"
-                                          ToolTip.Tip="{Binding CopyDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanCopyContent}"
+                                          ToolTip.Tip="{Binding Permissions.CopyDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.unlock"
                                           Header="{x:Static l:Strings.UnlockAnnotation_Menu}" Command="{Binding ToggleContextAnnotationLockCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsLocked}"
-                                          IsEnabled="{Binding CanAnnotateContent}"
-                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True">
                                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconLockOpen}"/></MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.lock"
                                           Header="{x:Static l:Strings.LockAnnotation_Menu}" Command="{Binding ToggleContextAnnotationLockCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsUnlocked}"
-                                          IsEnabled="{Binding CanAnnotateContent}"
-                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True">
                                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconLock}"/></MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.delete"
                                           Header="{x:Static l:Strings.DeleteAnnotation_Menu}" Command="{Binding DeleteContextAnnotationCommand}"
                                           IsVisible="{Binding HasContextMenuAnnotation}"
-                                          IsEnabled="{Binding CanAnnotateContent}"
-                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <Separator IsVisible="{Binding HasContextMenuAnnotation}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.copyText"
                                           Header="{x:Static l:Strings.Copy_Menu}" Command="{Binding CopyTextCommand}"
                                           IsVisible="{Binding HasCopyableSelection}"
-                                          IsEnabled="{Binding CanCopyContent}"
-                                          ToolTip.Tip="{Binding CopyDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanCopyContent}"
+                                          ToolTip.Tip="{Binding Permissions.CopyDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.addHighlight"
                                           Header="{x:Static l:Strings.Highlight_Menu}" Command="{Binding AddHighlightAnnotationFromSelectionCommand}"
                                           IsVisible="{Binding HasTextSelection}"
-                                          IsEnabled="{Binding CanAnnotateContent}"
-                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.addUnderline"
                                           Header="{x:Static l:Strings.Underline_Menu}" Command="{Binding AddUnderlineAnnotationFromSelectionCommand}"
                                           IsVisible="{Binding HasTextSelection}"
-                                          IsEnabled="{Binding CanAnnotateContent}"
-                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.addStrikeOut"
                                           Header="{x:Static l:Strings.Strikethrough_Menu}" Command="{Binding AddStrikeOutAnnotationFromSelectionCommand}"
                                           IsVisible="{Binding HasTextSelection}"
-                                          IsEnabled="{Binding CanAnnotateContent}"
-                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.addSquiggly"
                                           Header="{x:Static l:Strings.Squiggly_Menu}" Command="{Binding AddSquigglyAnnotationFromSelectionCommand}"
                                           IsVisible="{Binding HasTextSelection}"
-                                          IsEnabled="{Binding CanAnnotateContent}"
-                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.addStickyNote"
                                           Header="{x:Static l:Strings.AddStickyNote_Menu}" Command="{Binding AddStickyNoteAnnotationCommand}"
                                           IsVisible="{Binding HasTextSelection}"
-                                          IsEnabled="{Binding CanAnnotateContent}"
-                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="redaction.markSelection"
                                           Header="{x:Static l:Strings.RedactSelection_Menu}" Command="{Binding RedactSelectionCommand}"
@@ -2279,15 +2279,15 @@
                                 <Separator IsVisible="{Binding HasCopyableSelection}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.paste"
                                           Header="{x:Static l:Strings.Paste_Menu}" Command="{Binding PasteFocusedTextCommand}"
-                                          IsEnabled="{Binding CanAnnotateContent}"
-                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.selectAll"
                                           Header="{x:Static l:Strings.SelectAllText_Menu}" Command="{Binding SelectAllTextCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.placeSignature"
                                           Header="{x:Static l:Strings.PlaceMySignature2_Menu}" Command="{Binding Signatures.PlaceSignatureCommand}"
-                                          IsEnabled="{Binding CanAnnotateContent}"
-                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.rotateLeft"
                                           Header="{x:Static l:Strings.RotatePageLeft90_Menu}" Command="{Binding PageOrganization.RotatePageLeftCommand}"/>
@@ -2297,18 +2297,18 @@
                                           Header="{Binding PageCommands.PageCommandTarget, StringFormat={x:Static l:Strings.Extract_Menu}}" Command="{Binding PageOrganization.ExtractPagesCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.copyPageImage"
                                           Header="{x:Static l:Strings.CopyPageAsImage_Menu}" Command="{Binding PageImageCopy.CopyPageImageCommand}"
-                                          IsEnabled="{Binding CanCopyContent}"
-                                          ToolTip.Tip="{Binding CopyDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanCopyContent}"
+                                          ToolTip.Tip="{Binding Permissions.CopyDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.copyAreaImage"
                                           Header="{x:Static l:Strings.CopyAreaAsImage_Menu}" Command="{Binding AreaTools.ToggleCopyAreaModeCommand}"
-                                          IsEnabled="{Binding CanCopyContent}"
-                                          ToolTip.Tip="{Binding CopyDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanCopyContent}"
+                                          ToolTip.Tip="{Binding Permissions.CopyDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.exportCurrentPage"
                                           Header="{x:Static l:Strings.ExportThisPage_Menu}" Command="{Binding PageImageExport.ExportCurrentPageCommand}"
-                                          IsEnabled="{Binding CanCopyContent}"
-                                          ToolTip.Tip="{Binding CopyDisabledReason}"
+                                          IsEnabled="{Binding Permissions.CanCopyContent}"
+                                          ToolTip.Tip="{Binding Permissions.CopyDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <Separator/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.removePages"
@@ -3000,59 +3000,59 @@
                             VerticalAlignment="Center">
                     <Border x:Name="RedactionStateIndicator"
                             Classes="state-indicator"
-                            IsVisible="{Binding IsRedactionIndicatorVisible}"
-                            ToolTip.Tip="{Binding RedactionIndicatorText}"
+                            IsVisible="{Binding EditingState.IsRedactionIndicatorVisible}"
+                            ToolTip.Tip="{Binding EditingState.RedactionIndicatorText}"
                             AutomationProperties.Name="{x:Static l:Strings.RedactionState}"
-                            AutomationProperties.ItemStatus="{Binding RedactionIndicatorText}"
+                            AutomationProperties.ItemStatus="{Binding EditingState.RedactionIndicatorText}"
                             AutomationProperties.LiveSetting="Assertive">
                         <StackPanel Classes="icon-label" Orientation="Horizontal">
                             <Rectangle x:Name="RedactionStateGlyphPending" Width="12" Height="12"
                                        VerticalAlignment="Center"
                                        Fill="Transparent" Stroke="{DynamicResource DangerBrush}"
                                        StrokeThickness="1.5" StrokeDashArray="2,1.5"
-                                       IsVisible="{Binding IsRedactionNotYetInFile}"/>
+                                       IsVisible="{Binding EditingState.IsRedactionNotYetInFile}"/>
                             <Rectangle x:Name="RedactionStateGlyphApplied" Width="12" Height="12"
                                        VerticalAlignment="Center"
                                        Fill="{DynamicResource TextPrimaryBrush}"
-                                       IsVisible="{Binding IsRedactionInFile}"/>
+                                       IsVisible="{Binding EditingState.IsRedactionInFile}"/>
                             <TextBlock x:Name="RedactionStateText"
-                                       Text="{Binding RedactionIndicatorText}"
+                                       Text="{Binding EditingState.RedactionIndicatorText}"
                                        Classes="state-indicator-text"
-                                       Classes.warning="{Binding IsRedactionNotYetInFile}"/>
+                                       Classes.warning="{Binding EditingState.IsRedactionNotYetInFile}"/>
                         </StackPanel>
                     </Border>
                     <Button x:Name="StatusApplyRedactionsButton"
                             Content="{x:Static l:Strings.ApplyRedactions2}"
                             Command="{Binding ApplyAllRedactionsCommand}"
-                            IsVisible="{Binding CanApplyMarkedRedactions}"
+                            IsVisible="{Binding EditingState.CanApplyMarkedRedactions}"
                             Classes="compact"
                             access:CommandAccessibility.CommandId="redaction.applyAll"/>
                     <Border x:Name="ChangesStateIndicator"
                             Classes="state-indicator"
-                            IsVisible="{Binding IsChangesIndicatorVisible}"
-                            ToolTip.Tip="{Binding ChangesIndicatorText}"
+                            IsVisible="{Binding EditingState.IsChangesIndicatorVisible}"
+                            ToolTip.Tip="{Binding EditingState.ChangesIndicatorText}"
                             AutomationProperties.Name="{x:Static l:Strings.DocumentChanges}"
-                            AutomationProperties.ItemStatus="{Binding ChangesIndicatorText}"
+                            AutomationProperties.ItemStatus="{Binding EditingState.ChangesIndicatorText}"
                             AutomationProperties.LiveSetting="Polite">
                         <StackPanel Classes="icon-label" Orientation="Horizontal">
-                            <TextBlock Text="●" Classes="state-indicator-glyph" IsVisible="{Binding IsChangesUnsaved}"/>
+                            <TextBlock Text="●" Classes="state-indicator-glyph" IsVisible="{Binding EditingState.IsChangesUnsaved}"/>
                             <PathIcon Classes="menu-icon" Data="{StaticResource IconCheck}" Width="12" Height="12"
-                                      VerticalAlignment="Center" IsVisible="{Binding IsChangesSavedCopy}"/>
-                            <TextBlock Text="⚠" Classes="state-indicator-glyph" IsVisible="{Binding IsSaveFailed}"/>
+                                      VerticalAlignment="Center" IsVisible="{Binding EditingState.IsChangesSavedCopy}"/>
+                            <TextBlock Text="⚠" Classes="state-indicator-glyph" IsVisible="{Binding EditingState.IsSaveFailed}"/>
                             <TextBlock x:Name="ChangesStateText"
-                                       Text="{Binding ChangesIndicatorText}"
+                                       Text="{Binding EditingState.ChangesIndicatorText}"
                                        Classes="state-indicator-text"
-                                       Classes.warning="{Binding IsSaveFailed}"/>
+                                       Classes.warning="{Binding EditingState.IsSaveFailed}"/>
                         </StackPanel>
                     </Border>
                     <Button x:Name="SaveFailureDetailsButton"
                             Content="{x:Static l:Strings.Details}"
-                            IsVisible="{Binding IsSaveFailed}"
+                            IsVisible="{Binding EditingState.IsSaveFailed}"
                             Classes="compact"
                             AutomationProperties.Name="{x:Static l:Strings.SaveFailureDetails}">
                         <Button.Flyout>
                             <Flyout Placement="TopEdgeAlignedLeft">
-                                <SelectableTextBlock Classes="pane-text" Text="{Binding SaveFailureDetails}" MaxWidth="480"
+                                <SelectableTextBlock Classes="pane-text" Text="{Binding EditingState.SaveFailureDetails}" MaxWidth="480"
                                                      TextWrapping="Wrap"/>
                             </Flyout>
                         </Button.Flyout>
@@ -3060,7 +3060,7 @@
                     <Button x:Name="SaveFailureSaveAsButton"
                             Content="{x:Static l:Strings.SaveAs2}"
                             Command="{Binding SaveAsCommand}"
-                            IsVisible="{Binding IsSaveFailed}"
+                            IsVisible="{Binding EditingState.IsSaveFailed}"
                             Classes="compact"
                             access:CommandAccessibility.CommandId="app.saveAs"/>
                 </StackPanel>
@@ -3105,15 +3105,15 @@
                          it. Its tooltip lists each restriction; a click opens Document Security. -->
                     <Button x:Name="DocumentRestrictionsIndicator"
                             Command="{Binding SecurityCommand}"
-                            IsVisible="{Binding HasDocumentRestrictions}"
+                            IsVisible="{Binding Permissions.HasDocumentRestrictions}"
                             Classes="compact"
-                            ToolTip.Tip="{Binding DocumentRestrictionsToolTip}"
+                            ToolTip.Tip="{Binding Permissions.DocumentRestrictionsToolTip}"
                             AutomationProperties.Name="{x:Static l:Strings.DocumentRestrictions}"
-                            AutomationProperties.ItemStatus="{Binding DocumentRestrictionsLabel}"
-                            AutomationProperties.HelpText="{Binding DocumentRestrictionsToolTip}">
+                            AutomationProperties.ItemStatus="{Binding Permissions.DocumentRestrictionsLabel}"
+                            AutomationProperties.HelpText="{Binding Permissions.DocumentRestrictionsToolTip}">
                         <StackPanel Classes="icon-label" Orientation="Horizontal">
                             <PathIcon Classes="menu-icon" Data="{StaticResource IconLock}" VerticalAlignment="Center"/>
-                            <TextBlock Classes="pane-text" Text="{Binding DocumentRestrictionsLabel}" VerticalAlignment="Center"/>
+                            <TextBlock Classes="pane-text" Text="{Binding Permissions.DocumentRestrictionsLabel}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Command="{Binding PreviousPageCommand}"

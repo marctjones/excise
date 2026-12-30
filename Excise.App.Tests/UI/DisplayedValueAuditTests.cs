@@ -111,9 +111,9 @@ public sealed class DisplayedValueAuditTests : IDisposable
 
             // Nothing is unsaved, no page is selected, nothing is restricted.
             vm.FileState.UnsavedEditCount.Should().Be(0);
-            vm.IsChangesIndicatorVisible.Should().BeFalse();
+            vm.EditingState.IsChangesIndicatorVisible.Should().BeFalse();
             vm.PageCommands.PageSelectionSummary.Should().Be("No pages selected");
-            vm.HasDocumentRestrictions.Should().BeFalse();
+            vm.Permissions.HasDocumentRestrictions.Should().BeFalse();
             vm.WindowTitle.Should().Contain("qa.pdf");
 
             // #2451: what the status line shows, not what the property would compute now: the
@@ -232,7 +232,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
                 vm.CurrentPageIndex.Should().BeInRange(0, expectedPages - 1, after);
                 vm.Navigation.PageBoxText.Should().Be(vm.CurrentPage.ToString(CultureInfo.InvariantCulture), after);
                 vm.FileState.UnsavedEditCount.Should().Be(expectedEdits, $"{after}: the unsaved-change count");
-                vm.ChangesIndicatorText.Should().Be(expectedEdits switch
+                vm.EditingState.ChangesIndicatorText.Should().Be(expectedEdits switch
                 {
                     0 => string.Empty,
                     1 => "1 unsaved change",
@@ -400,9 +400,9 @@ public sealed class DisplayedValueAuditTests : IDisposable
         var (vm, window, _) = await OpenAsync(pdf);
         try
         {
-            vm.HasDocumentRestrictions.Should().BeTrue("qpdf: the file restricts printing and copying");
-            vm.DocumentRestrictionsLabel.Should().MatchRegex("^(Restricted|Not enforced)");
-            var tip = vm.DocumentRestrictionsToolTip!.ToLowerInvariant();
+            vm.Permissions.HasDocumentRestrictions.Should().BeTrue("qpdf: the file restricts printing and copying");
+            vm.Permissions.DocumentRestrictionsLabel.Should().MatchRegex("^(Restricted|Not enforced)");
+            var tip = vm.Permissions.DocumentRestrictionsToolTip!.ToLowerInvariant();
             tip.Should().Contain("print", "qpdf: printing is denied").And.Contain("cop", "qpdf: copying is denied");
             tip.Should().NotContain("fill", "qpdf: form filling is allowed");
         }

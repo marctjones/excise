@@ -40,7 +40,7 @@ internal sealed class WindowShortcutActions
                 _vm.CloseDocumentCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.Print:
-                _vm.PrintCommand?.Execute().Subscribe();
+                _vm.Printing.PrintCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.Quit:
                 _vm.ExitCommand?.Execute().Subscribe();

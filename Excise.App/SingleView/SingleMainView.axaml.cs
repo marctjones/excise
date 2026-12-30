@@ -781,7 +781,7 @@ internal partial class SingleMainView : UserControl
                 {
                     MoreChoice.Save => viewModel.SaveFileCommand,
                     MoreChoice.SaveAs => viewModel.SaveAsCommand,
-                    MoreChoice.Print => viewModel.PrintCommand,
+                    MoreChoice.Print => viewModel.Printing.PrintCommand,
                     MoreChoice.RotateView => viewModel.ViewTurn.RotateViewRightCommand,
                     MoreChoice.Bookmark => viewModel.BookmarksPane.ToggleCurrentPageCommand,
                     MoreChoice.Properties => viewModel.DocumentPropertiesCommand,

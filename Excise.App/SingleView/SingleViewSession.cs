@@ -211,7 +211,7 @@ internal sealed class SingleViewSession
     internal bool TryClose(SingleDocument document)
     {
         // As when a window closes: the print screen must not come up over another document (#2682).
-        document.ViewModel?.CancelPrintInProgress();
+        document.ViewModel?.Printing.CancelPrintInProgress();
         if (_documents.Count == 1)
         {
             Dispatcher.UIThread.Post(RememberDocuments); // once the caller has closed it

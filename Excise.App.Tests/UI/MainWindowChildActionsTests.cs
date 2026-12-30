@@ -107,7 +107,7 @@ public sealed class MainWindowChildActionsTests : IDisposable
     {
         var picker = new RecordingFilePicker();
         var (vm, toasts) = Create(picker);
-        vm.EnforceDocumentRestrictions = true;
+        vm.Permissions.EnforceDocumentRestrictions = true;
         await vm.LoadDocumentHeadlessAsync(ExtractForbiddenPdf());
         var output = Path.Combine(_dir, "forbidden.png");
 
@@ -220,7 +220,7 @@ public sealed class MainWindowChildActionsTests : IDisposable
     {
         var clipboard = new FakeTextClipboard();
         var (vm, toasts) = Create(clipboard: clipboard);
-        vm.EnforceDocumentRestrictions = true;
+        vm.Permissions.EnforceDocumentRestrictions = true;
         await vm.LoadDocumentHeadlessAsync(ExtractForbiddenPdf());
 
         await vm.SetSelectedTextAndCopyAsync("Extract-forbidden text");

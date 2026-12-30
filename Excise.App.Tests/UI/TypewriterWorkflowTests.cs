@@ -290,7 +290,7 @@ public class TypewriterWorkflowTests
         vm.TypewriterTextOperations.Should().HaveCount(1, "mode-exit must not silently drop edits");
         vm.FileState.TypewriterEditsCount.Should().Be(1);
         vm.HasPendingTypewriterEdits.Should().BeTrue();
-        vm.ChangesIndicatorText.Should().Be("1 unsaved change",
+        vm.EditingState.ChangesIndicatorText.Should().Be("1 unsaved change",
             "the indicator must persist even after leaving the mode (#1989 wording)");
 
         await vm.SaveFileAsAsync(outputPath);
@@ -490,7 +490,7 @@ public class TypewriterWorkflowTests
         window.Show();
 
         await vm.LoadDocumentAsync(fixturePath!);
-        vm.EnforceDocumentRestrictions = true; // #2409: off by default
+        vm.Permissions.EnforceDocumentRestrictions = true; // #2409: off by default
 
         vm.OnTypewriterTextCreated(new PdfRectangle(72, 700, 300, 720), pageNumber: 1);
 

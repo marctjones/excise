@@ -399,8 +399,8 @@ internal class PreferencesViewModel : ViewModelBase
         SelectedReadingOrderStrategy = mainViewModel.ReadingOrderStrategy;
         SelectedWhitespaceMode = mainViewModel.WhitespaceMode;
         RedactionPreferences = mainViewModel.RedactionPreferences with { };
-        SelectedPrintScaling = mainViewModel.PrintScaling;
-        PrintAsImage = mainViewModel.PrintAsImage;
+        SelectedPrintScaling = mainViewModel.Printing.PrintScaling;
+        PrintAsImage = mainViewModel.Printing.PrintAsImage;
         SetPerformanceFields(mainViewModel.PerformanceSettings);
         SelectedDocumentOpenMode = mainViewModel.DocumentOpenMode;
         SelectedAppearance = mainViewModel.Appearance;
@@ -411,7 +411,7 @@ internal class PreferencesViewModel : ViewModelBase
         ReduceMotion = mainViewModel.ReduceMotion;
         TranslucentSidebar = mainViewModel.TranslucentSidebar;
         CommentAuthorName = mainViewModel.CommentAuthorName;
-        EnforceDocumentRestrictions = mainViewModel.EnforceDocumentRestrictionsPreference;
+        EnforceDocumentRestrictions = mainViewModel.Permissions.EnforceDocumentRestrictionsPreference;
         FasterPageTurns = mainViewModel.FasterPageTurns;
     }
 
@@ -420,8 +420,8 @@ internal class PreferencesViewModel : ViewModelBase
         mainViewModel.ReadingOrderStrategy = SelectedReadingOrderStrategy;
         mainViewModel.WhitespaceMode = SelectedWhitespaceMode;
         mainViewModel.RedactionPreferences = RedactionPreferences with { };
-        mainViewModel.PrintScaling = SelectedPrintScaling;
-        mainViewModel.PrintAsImage = PrintAsImage;
+        mainViewModel.Printing.PrintScaling = SelectedPrintScaling;
+        mainViewModel.Printing.PrintAsImage = PrintAsImage;
         mainViewModel.ApplyPerformanceSettings(BuildPerformanceSettings());
         mainViewModel.DocumentOpenMode = SelectedDocumentOpenMode;
         mainViewModel.Appearance = SelectedAppearance;
@@ -432,7 +432,7 @@ internal class PreferencesViewModel : ViewModelBase
         mainViewModel.ReduceMotion = ReduceMotion;
         mainViewModel.TranslucentSidebar = TranslucentSidebar;
         mainViewModel.CommentAuthorName = CommentAuthorName;
-        mainViewModel.EnforceDocumentRestrictionsPreference = EnforceDocumentRestrictions;
+        mainViewModel.Permissions.EnforceDocumentRestrictionsPreference = EnforceDocumentRestrictions;
         mainViewModel.FasterPageTurns = FasterPageTurns;
         mainViewModel.Assistant.Refresh();
     }

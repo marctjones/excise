@@ -7,34 +7,12 @@ namespace Excise.App.ViewModels;
 
 /// <summary>
 /// #1989: the status bar's editing-state indicators live in <see cref="EditingStateIndicators"/>
-/// (#2381). These members forward to it under their original names, so bindings and tests are
-/// unchanged; the window decides when the counts it reads have moved.
+/// (#2381), which the views bind to directly; the window decides when the counts it reads have moved.
 /// </summary>
 internal partial class MainWindowViewModel
 {
     /// <summary>The indicators and the last-output / save-failure record they read.</summary>
-    internal EditingStateIndicators EditingState { get; private set; }
-
-    public RedactionIndicatorState RedactionIndicator => EditingState.RedactionIndicator;
-    public string RedactionIndicatorText => EditingState.RedactionIndicatorText;
-    public bool IsRedactionIndicatorVisible => EditingState.IsRedactionIndicatorVisible;
-    public bool IsRedactionNotYetInFile => EditingState.IsRedactionNotYetInFile;
-    public bool IsRedactionInFile => EditingState.IsRedactionInFile;
-    public bool CanApplyMarkedRedactions => EditingState.CanApplyMarkedRedactions;
-    public ChangesIndicatorState ChangesIndicator => EditingState.ChangesIndicator;
-    public string ChangesIndicatorText => EditingState.ChangesIndicatorText;
-    public bool IsChangesIndicatorVisible => EditingState.IsChangesIndicatorVisible;
-    public bool IsChangesUnsaved => EditingState.IsChangesUnsaved;
-    public bool IsChangesSavedCopy => EditingState.IsChangesSavedCopy;
-    public bool IsSaveFailed => EditingState.IsSaveFailed;
-    public string SaveFailureDetails => EditingState.SaveFailureDetails;
-
-    private void RaiseEditingState() => EditingState.Raise();
-
-    /// <summary>Re-raises the indicators' property changes under the same names.</summary>
-    private void OnEditingStatePropertyChanged(object? sender, PropertyChangedEventArgs e)
-        => this.RaisePropertyChanged(e.PropertyName);
-
+    public EditingStateIndicators EditingState { get; private set; }
     /// <summary>
     /// Every dirty-state change raises <see cref="SaveButtonText"/> or
     /// <see cref="StatusBarText"/> (the same hook the window title uses), and the mark
@@ -47,7 +25,7 @@ internal partial class MainWindowViewModel
             or nameof(StatusBarText)
             or nameof(IsDocumentLoaded))
         {
-            RaiseEditingState();
+            EditingState.Raise();
         }
     }
 
@@ -64,6 +42,6 @@ internal partial class MainWindowViewModel
             FileState.PendingRedactionsCount = RedactionWorkflow.PendingCount;
             this.RaisePropertyChanged(nameof(SaveButtonText));
         }
-        RaiseEditingState();
+        EditingState.Raise();
     }
 }

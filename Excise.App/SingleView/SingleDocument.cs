@@ -98,7 +98,7 @@ internal sealed class SingleDocument : IDocumentSessionHost
         if (ViewModel is { } viewModel)
         {
             viewModel.SessionHost = null;
-            viewModel.CancelPrintInProgress();
+            viewModel.Printing.CancelPrintInProgress();
             viewModel.ReleaseSessionResources();
         }
         View = null;

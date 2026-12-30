@@ -85,8 +85,8 @@ internal partial class MainWindowViewModel : IDocumentScriptingHost
     }
 
     RedactionPreferences IDocumentScriptingHost.RedactionPreferences => RedactionPreferences;
-    PdfPermissions IDocumentScriptingHost.CurrentDocumentPermissions => CurrentDocumentPermissions;
-    bool IDocumentScriptingHost.IgnoreDocumentPermissions => IgnoreDocumentPermissions;
+    PdfPermissions IDocumentScriptingHost.CurrentDocumentPermissions => Permissions.CurrentDocumentPermissions;
+    bool IDocumentScriptingHost.IgnoreDocumentPermissions => Permissions.IgnoreDocumentPermissions;
     Task IDocumentScriptingHost.LoadDocumentAsync(string filePath) => LoadDocumentAsync(filePath);
     void IDocumentScriptingHost.AddToRecentFiles(string filePath) => AddToRecentFiles(filePath);
     void IDocumentScriptingHost.SyncPendingRedactionPages() => SyncPendingRedactionPages();

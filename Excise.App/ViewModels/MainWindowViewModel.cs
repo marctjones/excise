@@ -194,7 +194,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         XfaNotice = new XfaNoticeViewModel(_logger, _documentService, _toastService, Document, Lifecycle);
         XfaNotice.PropertyChanged += OnXfaNoticePropertyChanged;
         Permissions = new DocumentPermissionGate(_logger, _documentService, _toastService, Document);
-        Permissions.PropertyChanged += OnPermissionsPropertyChanged;
         RedactionWorkflow.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(RedactionWorkflowManager.HasGroups))
@@ -219,7 +218,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _thumbnailSession = new ThumbnailSidebarSession(_logger, _uiThread);
         PageSelection = new PageSelection(_thumbnailSession.Items);
         EditingState = new EditingStateIndicators(RedactionWorkflow, FileState, () => IsDocumentLoaded, _toastService);
-        EditingState.PropertyChanged += OnEditingStatePropertyChanged;
         _memoryReclaimer = memoryReclaimer ?? throw new ArgumentNullException(nameof(memoryReclaimer));
         // #2384: background work on a document reports to the reclaimer.
         _thumbnailSession.WorkTracker = _memoryReclaimer;
@@ -289,7 +287,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             _logger, _documentService, printWorkflow ?? throw new ArgumentNullException(nameof(printWorkflow)),
             _dialogService, _toastService, _windowHost,
             _filePicker, Permissions, RedactionWorkflow, OutgoingCopies, this);
-        Printing.PropertyChanged += OnPrintingPropertyChanged;
         PageImageExport = new PageImageExportActions(
             _logger, _documentService, imageExportWorkflow, _filePicker, Permissions, OutgoingCopies,
             _dialogService, _toastService, this);

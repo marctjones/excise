@@ -54,7 +54,7 @@ internal sealed class MainWindowSignatureField
             new MenuItem
             {
                 Header = Strings.PlaceMySignature3_Menu,
-                IsEnabled = viewModel.CanAnnotateContent,
+                IsEnabled = viewModel.Permissions.CanAnnotateContent,
                 Command = ReactiveCommand.CreateFromTask(() => viewModel.Signatures.PlaceSignatureInFieldAsync(pageNumber, field)),
             },
             new MenuItem

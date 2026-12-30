@@ -66,6 +66,7 @@ internal sealed class PrintActions : ViewModelBase
         PrintCommand = ReactiveCommand.CreateFromTask(PrintAsync);
         PrintToPdfCommand = ReactiveCommand.CreateFromTask(PrintToPdfAsync);
         _host.PropertyChanged += RaiseCanPrintWithDocumentState;
+        _permissions.PropertyChanged += RaiseCanPrintWithPermissions;
     }
 
     /// <summary>File ▸ Print… / Cmd+P.</summary>
@@ -156,8 +157,19 @@ internal sealed class PrintActions : ViewModelBase
     /// <summary>The menu item follows whether a document is open and what /P allows.</summary>
     private void RaiseCanPrintWithDocumentState(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is not (nameof(IPrintHost.IsDocumentLoaded) or "PdfCoreDocument"))
-            return;
+        if (e.PropertyName is nameof(IPrintHost.IsDocumentLoaded) or "PdfCoreDocument")
+            RaiseCanPrint();
+    }
+
+    /// <summary>Print… is the one command whose enablement follows /P (#1545).</summary>
+    private void RaiseCanPrintWithPermissions(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DocumentPermissionGate.EnforceDocumentRestrictions))
+            RaiseCanPrint();
+    }
+
+    private void RaiseCanPrint()
+    {
         this.RaisePropertyChanged(nameof(CanPrint));
         this.RaisePropertyChanged(nameof(PrintDisabledReason));
         this.RaisePropertyChanged(nameof(PrintToolTip));

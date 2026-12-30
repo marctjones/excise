@@ -52,8 +52,8 @@ internal sealed class PerformancePreferenceActions
                 settings.WhitespaceMode, out var whitespaceMode))
             _vm.ApplyWhitespaceModePreference(whitespaceMode);
         _vm.RedactionPreferences = settings.Redaction;
-        _vm.ApplyPrintScalingPreference(settings.PrintScaling);
-        _vm.PrintAsImage = settings.PrintAsImage;
+        _vm.Printing.ApplyPrintScalingPreference(settings.PrintScaling);
+        _vm.Printing.PrintAsImage = settings.PrintAsImage;
         _vm.ApplyDocumentOpenModePreference(settings.DocumentOpenMode);
         _vm.ApplyAppearancePreference(settings.Appearance);
         _vm.Language = Enum.TryParse<InterfaceLanguage>(settings.Language, out var language) ? language : default;
@@ -63,7 +63,7 @@ internal sealed class PerformancePreferenceActions
         _vm.ReduceMotion = settings.ReduceMotion;
         _vm.TranslucentSidebar = settings.TranslucentSidebar;
         _vm.CommentAuthorName = settings.CommentAuthorName;
-        _vm.EnforceDocumentRestrictionsPreference = settings.EnforceDocumentRestrictions;
+        _vm.Permissions.EnforceDocumentRestrictionsPreference = settings.EnforceDocumentRestrictions;
         _vm.FasterPageTurns = settings.FasterPageTurns;
         _vm.ApplyAnnotationToolbarPreference(settings.AnnotationToolbarVisible);
         _vm.IsFormsToolbarVisible = settings.FormsToolbarVisible;
@@ -96,8 +96,8 @@ internal sealed class PerformancePreferenceActions
         settings.ReadingOrderStrategy = _vm.ReadingOrderStrategy.ToString();
         settings.WhitespaceMode = _vm.WhitespaceMode.ToString();
         settings.Redaction = _vm.RedactionPreferences;
-        settings.PrintScaling = _vm.PrintScaling.ToString();
-        settings.PrintAsImage = _vm.PrintAsImage;
+        settings.PrintScaling = _vm.Printing.PrintScaling.ToString();
+        settings.PrintAsImage = _vm.Printing.PrintAsImage;
         settings.DocumentOpenMode = _vm.DocumentOpenMode.ToString();
         settings.Appearance = _vm.Appearance.ToString();
         settings.Language = _vm.Language.ToString();
@@ -107,7 +107,7 @@ internal sealed class PerformancePreferenceActions
         settings.ReduceMotion = _vm.ReduceMotion;
         settings.TranslucentSidebar = _vm.TranslucentSidebar;
         settings.CommentAuthorName = _vm.CommentAuthorName;
-        settings.EnforceDocumentRestrictions = _vm.EnforceDocumentRestrictionsPreference;
+        settings.EnforceDocumentRestrictions = _vm.Permissions.EnforceDocumentRestrictionsPreference;
         settings.FasterPageTurns = _vm.FasterPageTurns;
         _settings.WriteTo(settings);
     }
