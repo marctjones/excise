@@ -6,7 +6,9 @@ semantic versioning.
 
 ## [Unreleased]
 
-## [3.56.0] - 2026-12-30
+## [3.56.0] - 2026-12-31
+
+3.37.0 to 3.55.0 were not published on their own, so this version brings their changes as well: read the sections below, first the one on redaction in 3.37.0.
 
 ### Changed
 
@@ -39,7 +41,7 @@ semantic versioning.
 
 - **`excise scan` recognizes more scripts that hide what they do**: scripts that turn a text they unpacked into a new script, that run what they joined from many scraps, or that put a comment inside a call. A cleaned copy also loses its attachments when a script saves one and the file starts a program.
 
-## [3.55.0] - 2026-12-30
+## [3.55.0] - 2026-12-31
 
 ### Changed
 
@@ -47,7 +49,7 @@ semantic versioning.
 - **Library: `Excise.Objects` and `Excise.Fonts` hold the lower part of Excise.Core**: the parser, filters, encryption and color spaces, and the fonts. `Excise.Core` brings both with it, so programs need no change.
 - **Library: `ContentStreamParser` and `TextExtractor` take a page through the new interface `IPdfPageContent`**, which `PdfPage` implements. Code that calls them stays the same but has to be compiled again.
 
-## [3.54.0] - 2026-12-30
+## [3.54.0] - 2026-12-31
 
 ### Changed
 
@@ -70,7 +72,7 @@ semantic versioning.
   - A page that states an impossible size is shown as a Letter page.
 - **Redacting a small file that unpacks to millions of drawing commands no longer uses up all memory.** The report says that the page couldn't be checked.
 
-## [3.53.0] - 2026-12-30
+## [3.53.0] - 2026-12-31
 
 ### Added
 
@@ -103,7 +105,7 @@ semantic versioning.
 - **Thumbnails show edits at once**, also a typed form value and a new note. Only the changed pages are drawn again, so the strip no longer goes blank after an edit to a comment.
 - **Library: a page's text follows form fields and annotations.** `PdfPage.Text`, `Letters` and everything that reads them see a field's new value, and a field, text box or stamp that was added or removed, in the open document. Before, a page that had been read once kept its old text.
 
-## [3.52.0] - 2026-12-29
+## [3.52.0] - 2026-12-31
 
 ### Added
 
@@ -152,7 +154,7 @@ semantic versioning.
 - **Preferences, the command line's help and the documents say what the default box shows**: within a line it is about as wide as the removed text. Before, they said its width was no measure.
 - **Fonts after a redaction look as if the removed letters had never been in them**: the lists of widths and characters are written again in one plain form, and a font whose letters were numbered in the order of the text gets them numbered by the alphabet. The page looks and copies as before.
 
-## [3.51.0] - 2026-12-29
+## [3.51.0] - 2026-12-31
 
 ### Added
 
@@ -185,7 +187,7 @@ semantic versioning.
 - **A highlight on a turned page stays on its line** (#2968). On text that runs up or down in the page's own space, as in many landscape scans, its rounded ends were a fifth as long as the line and covered the lines beside it. Highlights, underlines and strikeouts on a turned page whose text can't be read now follow the page as it shows.
 - **Notes stay upright when Rackmac turns a page.** The page program turned their signs with the page.
 
-## [3.50.0] - 2026-12-29
+## [3.50.0] - 2026-12-31
 
 ### Added
 
@@ -205,7 +207,7 @@ semantic versioning.
 - **Choice lists in forms store the answer the form expects** (#2966). Some lists show words but store a code, such as "Canada" for CA. Excise stored the words, so a program that reads the form got an answer it doesn't know. The page still shows the words. `excise fill-form` takes either.
 - **A damaged BMP picture no longer closes Excise.** A file whose header points far beyond its end stopped the whole program when it was opened, inserted, or shown in an XPS or OFD document or a form. It gets the usual message now, or is left out of the page.
 
-## [3.49.0] - 2026-12-29
+## [3.49.0] - 2026-12-31
 
 ### Added
 
@@ -249,7 +251,7 @@ semantic versioning.
 - **Blend modes on a page set up for print colors (CMYK) draw on empty paper** (#2935). Text, gray and RGB colors with a blend mode such as Screen or Overlay vanished there, or changed color, because Excise mixed them with white. The page now starts empty, as the PDF standard says and as other readers do.
 - **Patterns and gradients painted through a stencil picture are sharp and have the right strength** (#2934). A small stencil drawn large was blurred, opacity counted twice, a blend mode was ignored, and on a CMYK page a repeating pattern ignored the stencil altogether.
 
-## [3.48.0] - 2026-12-29
+## [3.48.0] - 2026-12-31
 
 There are no versions 3.40.0 to 3.47.0. What was planned for them is in this version. 3.37.0 and 3.39.0 were not published on their own, so this version brings their changes as well: read the two sections below, first the one on redaction in 3.37.0.
 
@@ -343,7 +345,7 @@ There are no versions 3.40.0 to 3.47.0. What was planned for them is in this ver
 - **Text in newer right-to-left scripts, such as Adlam, is treated as right to left everywhere.** Copying, reading order and typed comments each had their own list of these letters, and some lists left those scripts out. (#2914)
 - **Text in some embedded fonts is no longer drawn too large and overlapping.** Some fonts measure their letters on a finer grid than usual, and Excise ignored that. (#2717)
 
-## [3.39.0] - 2026-12-28
+## [3.39.0] - 2026-12-31
 
 There is no 3.38.0. What was planned for it is in this version.
 
@@ -374,7 +376,7 @@ There is no 3.38.0. What was planned for it is in this version.
 - **The question about unsaved changes names typed text after a save that failed.** It left that text out, or said only "changes". The text itself was kept, and still counted as unsaved.
 - **Changing the tool while selecting text no longer makes the new tool's first drag select text too.**
 
-## [3.37.0] - 2026-12-28
+## [3.37.0] - 2026-12-31
 
 **This release fixes redactions that left text in the file.** If you redacted PDFs with an earlier version, the first list says which files to check. Search the redacted copy for the word in another PDF reader, or redact the original again.
 
