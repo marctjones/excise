@@ -33,6 +33,10 @@ semantic versioning.
   | `Writing` | `Excise.Core.Writing`, as before | `PdfDocumentOptimizer`, its options and results, and `IPdfJpegCodec` are in `Excise.Assembly` |
   | `Xfa` | `Excise.Xfa` | |
 
+### Fixed
+
+- **`excise scan` recognizes more scripts that hide what they do**: scripts that turn a text they unpacked into a new script, that run what they joined from many scraps, or that put a comment inside a call. A cleaned copy also loses its attachments when a script saves one and the file starts a program.
+
 ## [3.55.0] - 2026-12-30
 
 ### Changed

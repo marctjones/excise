@@ -321,4 +321,15 @@ public class SafetyCleanerTests
 
         Raw(copy).Should().NotContain("hiddenTrick").And.NotContain("second").And.NotContain("setup.exe");
     }
+
+    [Fact]
+    public void AnAttachmentThatIsSavedAndThenStarted_Goes()
+    {
+        var copy = Clean(Pdf("/OpenAction << /S /JavaScript /JS (this.exportDataObject\\({cName:'a',nLaunch:0}\\)) >> /Names << /EmbeddedFiles << /Names [(a) 11 0 R] >> >>",
+            "/AA << /O << /S /Launch /F (setup.exe) >> >>",
+            (11, "<< /Type /Filespec /F (form.pdf) /EF << /F 13 0 R >> >>"), (13, RawPdf.Stream("the letter", "/Type /EmbeddedFile"))));
+
+        copy.AttachmentsRemoved.Should().Be(1);
+        Raw(copy).Should().NotContain("the letter");
+    }
 }
