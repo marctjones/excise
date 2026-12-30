@@ -24,7 +24,7 @@ internal sealed record TextOutline(string Operators, double Width)
         var primary = SystemFont.Value;
         var typeset = AnnotationTypesetter.Typeset(
             line, primary, UnitsPerEm, float.MaxValue,
-            codepoint => SKFontManager.Default.MatchCharacter(primary.FamilyName, codepoint), out _);
+            codepoint => BundledCjkFont.InstalledOrBundled(primary.FamilyName, codepoint), out _);
         if (typeset is not [var only])
             return null;
 

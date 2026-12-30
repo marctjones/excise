@@ -304,6 +304,25 @@
       "version": "1.1.348"
     },
     {
+      "copyright": "Original code copyright 2014 Foxit Software Inc. Copyright 2014 PDFium Authors.",
+      "description": "Draws the standard PDF fonts Symbol and ZapfDingbats when neither the document nor the computer has them.",
+      "id": "Foxit Symbol and Dingbats fonts",
+      "licenseName": "BSD 3-Clause License",
+      "spdx": "BSD-3-Clause",
+      "texts": [
+        {
+          "file": "Foxit-Symbol-and-Dingbats-fonts-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Foxit-Symbol-and-Dingbats-fonts-Provenance.txt",
+          "title": "Provenance"
+        }
+      ],
+      "url": "https://pdfium.googlesource.com/pdfium/",
+      "version": "from pdfjs-dist 6.5.438"
+    },
+    {
       "copyright": "© Microsoft Corporation. All rights reserved.",
       "description": "HarfBuzzSharp is a cross-platform OpenType text shaping engine for .NET platforms.",
       "id": "HarfBuzzSharp",
@@ -647,6 +666,25 @@
       ],
       "url": "https://dot.net/",
       "version": "10.0.16"
+    },
+    {
+      "copyright": "© 2014-2021 Adobe (http://www.adobe.com/).",
+      "description": "Draws Chinese, Japanese and Korean text when neither the document nor the computer has a font for it.",
+      "id": "Noto Sans CJK font",
+      "licenseName": "SIL Open Font License 1.1",
+      "spdx": "OFL-1.1",
+      "texts": [
+        {
+          "file": "Noto-Sans-CJK-font-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Noto-Sans-CJK-font-Provenance.txt",
+          "title": "Provenance"
+        }
+      ],
+      "url": "https://github.com/notofonts/noto-cjk",
+      "version": "2.004, commit f8d157532fbf"
     },
     {
       "copyright": "Copyright 2014 The PDFium Authors. Original code copyright 2014 Foxit Software Inc.",

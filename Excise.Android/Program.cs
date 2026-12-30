@@ -29,11 +29,29 @@ internal sealed class ExciseApplication(IntPtr handle, JniHandleOwnership owners
         InterfaceLanguages.Start(Excise.App.Models.WindowSettings.Load().Language);
         Excise.App.App.ContentDocuments = new AndroidContentDocuments(this);
         Excise.App.ViewModels.AboutWindowViewModel.LicenseSource = typeof(ExciseApplication).Assembly;
+        Excise.Rendering.Fonts.BundledCjkFont.FindFile = CjkFontFile;
         Excise.App.App.CreatePrinter = loggers =>
             new AndroidDocumentPrinter(() => MainActivity.Current, loggers.CreateLogger<AndroidDocumentPrinter>());
         return base.CustomizeAppBuilder(builder)
             .AfterSetup(_ => RxSchedulers.MainThreadScheduler = AvaloniaDispatcherScheduler.Instance)
             .LogToTrace();
+    }
+
+    /// <summary>
+    /// The font out of the package, which Skia can't read inside it. Only when a page first needs it. Android
+    /// empties this folder when the app is updated.
+    /// </summary>
+    private string CjkFontFile()
+    {
+        var file = System.IO.Path.Combine(CodeCacheDir!.AbsolutePath, "NotoSansCJK-Regular.ttc");
+        if (!System.IO.File.Exists(file))
+        {
+            using (var packed = Assets!.Open("fonts/NotoSansCJK-Regular.ttc"))
+            using (var unpacked = System.IO.File.Create(file + ".part"))
+                packed.CopyTo(unpacked);
+            System.IO.File.Move(file + ".part", file);
+        }
+        return file;
     }
 }
 
