@@ -74,8 +74,8 @@ public class VisualPolishAuditTests
 
             await vm.LoadDocumentAsync(pdfPath);
             vm.CurrentPageIndex = 1;
-            vm.IsThumbnailsSidebarVisible = true;
-            vm.IsOutlineSidebarVisible = true;
+            vm.Sidebar.IsThumbnailsSidebarVisible = true;
+            vm.Sidebar.IsOutlineSidebarVisible = true;
             captures.Add(await CaptureWindow(window, output, "02-document-navigation-page-organization.png",
                 "Document navigation, thumbnails, page organization controls, zoom, and rotate buttons.",
                 () => PageIsDrawn(window)));
@@ -132,17 +132,17 @@ public class VisualPolishAuditTests
             await vm.LoadDocumentAsync(QaFixturePdf.Write(Path.Combine(output, "ux-audit-qa.pdf")));
             captures.Add(await CaptureWindow(window, output, "02b-sidebar-outline.png",
                 "One sidebar, opened on the Outline the file asks for; the switcher offers Thumbnails, Outline and Attachments.",
-                () => vm.IsOutlineSidebarVisible && PageIsDrawn(window)));
-            vm.SelectSidebarPane(SidebarPane.Attachments);
+                () => vm.Sidebar.IsOutlineSidebarVisible && PageIsDrawn(window)));
+            vm.Sidebar.SelectSidebarPane(SidebarPane.Attachments);
             captures.Add(await CaptureWindow(window, output, "02c-sidebar-attachments.png",
                 "The same sidebar switched to Attachments.",
-                () => vm.IsAttachmentsSidebarVisible && PageIsDrawn(window)));
+                () => vm.Sidebar.IsAttachmentsSidebarVisible && PageIsDrawn(window)));
             vm.CopyHistory.Record("The parties agree that this Agreement is governed by the laws of Virginia.", 1);
             vm.CopyHistory.Record("Exhibit B, section 4.2", 3);
-            vm.SelectSidebarPane(SidebarPane.CopyHistory);
+            vm.Sidebar.SelectSidebarPane(SidebarPane.CopyHistory);
             captures.Add(await CaptureWindow(window, output, "02d-sidebar-copy-history.png",
                 "The same sidebar switched to Copy History, which View > Sidebar Panes > Copy History turns on.",
-                () => vm.IsCopyHistorySidebarVisible && PageIsDrawn(window)));
+                () => vm.Sidebar.IsCopyHistorySidebarVisible && PageIsDrawn(window)));
 
             window.Close();
 

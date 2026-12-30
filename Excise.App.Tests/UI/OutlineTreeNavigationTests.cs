@@ -80,13 +80,13 @@ public class OutlineTreeNavigationTests : IDisposable
     {
         var (vm, window) = await OpenAsync();
 
-        vm.OutlineNodes.Select(n => (n.Title, n.PageNumber)).Should().Equal(
+        vm.Outline.Nodes.Select(n => (n.Title, n.PageNumber)).Should().Equal(
             new (string, int?)[] { ("Chapter One", 1), ("Chapter Two", 3), ("Chapter Three", 6) },
             "the outline must load with each bookmark's /Dest resolved to its 1-based page");
 
         var tree = FindNamedDescendant<TreeView>(window, "OutlineTree");
         tree.Should().NotBeNull("OutlineTree must exist in MainWindow");
-        tree!.ItemsSource.Should().Be(vm.OutlineNodes,
+        tree!.ItemsSource.Should().Be(vm.Outline.Nodes,
             "the TreeView's ItemsSource binding should resolve to OutlineNodes");
     }
 
@@ -116,7 +116,7 @@ public class OutlineTreeNavigationTests : IDisposable
             return (view.ContinuousScrollViewer!.Offset.Y - slot.TopDip) / slot.DisplayHeight;
         }
 
-        vm.SelectedOutlineNode = vm.OutlineNodes.Single();
+        vm.SelectedOutlineNode = vm.Outline.Nodes.Single();
         await Task.Delay(200);
         window.UpdateLayout();
         FractionOfPage2().Should().BeApproximately(0.25, 0.01);
@@ -133,7 +133,7 @@ public class OutlineTreeNavigationTests : IDisposable
         var (vm, _) = await OpenAsync();
 
         // A bookmark that points beyond page 1, so navigation is observable.
-        var nav = vm.OutlineNodes.First(n => n.PageNumber > 1);
+        var nav = vm.Outline.Nodes.First(n => n.PageNumber > 1);
         vm.CurrentPageIndex.Should().Be(0, "the document opens on page 1");
 
         // Set the SelectedItem the way the TwoWay binding would when the
@@ -156,7 +156,7 @@ public class OutlineTreeNavigationTests : IDisposable
         // → the TwoWay binding should propagate to vm.SelectedOutlineNode →
         // its setter calls JumpToOutline. Catches binding-mode regressions.
         var (vm, window) = await OpenAsync();
-        var nav = vm.OutlineNodes.Last();
+        var nav = vm.Outline.Nodes.Last();
 
         var tree = FindNamedDescendant<TreeView>(window, "OutlineTree");
         tree.Should().NotBeNull();
@@ -180,7 +180,7 @@ public class OutlineTreeNavigationTests : IDisposable
         var (vm, window) = await OpenAsync();
         // #2511: since the one sidebar (#2452) the Outline pane shows only when it is chosen in the
         // pane switcher (or the file asks for it with /PageMode UseOutlines); this fixture does not.
-        await vm.SelectSidebarPaneCommand.Execute(SidebarPane.Outline);
+        await vm.Sidebar.SelectSidebarPaneCommand.Execute(SidebarPane.Outline);
         for (int i = 0; i < 10; i++) { await Task.Delay(50); window.UpdateLayout(); }
 
         var tree = FindNamedDescendant<TreeView>(window, "OutlineTree");
@@ -201,7 +201,7 @@ public class OutlineTreeNavigationTests : IDisposable
         // Click the row for a bookmark well away from page 1, found by
         // DataContext rather than visual position so row-height drift cannot
         // fool the test.
-        var targetNode = vm.OutlineNodes.First(n => n.PageNumber == 6);
+        var targetNode = vm.Outline.Nodes.First(n => n.PageNumber == 6);
         var targetItem = items.First(it => ReferenceEquals(it.DataContext, targetNode));
         _out.WriteLine($"Clicking item '{targetNode.Title}' at bounds {targetItem.Bounds}");
 

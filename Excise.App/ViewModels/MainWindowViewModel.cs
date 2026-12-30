@@ -119,7 +119,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         TextSelection.PropertyChanged += OnTextSelectionPropertyChanged;
         ContextMenu.PropertyChanged += OnContextMenuPropertyChanged;
         Outline = new DocumentOutline(_logger);
-        Outline.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(HasOutline));
+        Outline.PropertyChanged += (_, _) => Sidebar?.RaiseSidebarChanged();
         PageTool.Choosing += OnToolChoosing;
         PageTool.Changed += OnToolChanged;
         PageDisplay = new PageDisplayOptions(PageTool, RedactionWorkflow);
@@ -430,7 +430,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Sidebar = new SidebarActions(
             Document, FullScreen, Outline, BookmarksPane, CommentsPane, AttachmentsPane, Assistant);
         Sidebar.PropertyChanged += OnSidebarPropertyChanged;
-        HiddenReview = new HiddenContentActions(Document, Sidebar, HiddenContent);
+        HiddenReview = new HiddenContentActions(Document, Sidebar, HiddenContent, RedactionAudit);
         DocumentProperties = new DocumentPropertyActions(
             _logger, Document, _documentService, Permissions, Security, _history, ShowAppDialogAsync);
         ShareOut = new DocumentShareActions(
@@ -577,17 +577,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <inheritdoc cref="PageSelection.ContextClick"/>
     internal void SelectThumbnailForContextMenu(int pageIndex) => PageSelection.ContextClick(pageIndex);
 
-    /// <summary>
-    /// Top-level outline nodes (PDF table of contents). Empty when the
-    /// document has no /Outlines entry. Each node carries its own children
-    /// for nested chapters/sections; the View binds via TreeView.
-    /// </summary>
-    public ObservableCollection<Models.OutlineNode> OutlineNodes => Outline.Nodes;
-
-    internal DocumentOutline Outline { get; }
-
-    /// <summary>True when the loaded document has at least one outline entry.</summary>
-    public bool HasOutline => Outline.HasNodes;
+    public DocumentOutline Outline { get; }
 
     private Models.OutlineNode? _selectedOutlineNode;
     /// <summary>

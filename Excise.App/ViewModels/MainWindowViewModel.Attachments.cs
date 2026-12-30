@@ -18,9 +18,9 @@ internal partial class MainWindowViewModel : IDocumentAttachmentsHost
 
     Task<string?> IDocumentAttachmentsHost.PickFolderAsync(string title) => FilePicker.PickFolderAsync(title);
 
-    bool IDocumentAttachmentsHost.IsAttachmentsPaneShown => IsAttachmentsSidebarVisible;
+    bool IDocumentAttachmentsHost.IsAttachmentsPaneShown => Sidebar.IsAttachmentsSidebarVisible;
 
-    void IDocumentAttachmentsHost.ShowAttachmentsPane() => IsAttachmentsSidebarVisible = true;
+    void IDocumentAttachmentsHost.ShowAttachmentsPane() => Sidebar.IsAttachmentsSidebarVisible = true;
 
     void IDocumentAttachmentsHost.ReportAttachmentsChanged() => Document.ReportChange(DocumentChangeKinds.Comments);
 

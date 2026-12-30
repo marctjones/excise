@@ -75,13 +75,13 @@ internal partial class PagesSheet : UserControl
     {
         Thumbnails.ItemsSource = _viewModel.PageThumbnails.Chunk(ThumbnailsInRow).Select(pages => new ThumbnailRow(pages)).ToList();
         _outline.Clear();
-        foreach (var row in OutlineRows(_viewModel.OutlineNodes, _viewModel.DisplayPageNumber))
+        foreach (var row in OutlineRows(_viewModel.Outline.Nodes, _viewModel.DisplayPageNumber))
             _outline.Add(row);
         Bookmarks.ItemsSource = _viewModel.BookmarksPane.Rows;
         Comments.ItemsSource = _viewModel.CommentsPane.Rows;
         NoOutline.IsVisible = _outline.Count == 0;
-        NoBookmarks.IsVisible = !_viewModel.HasBookmarks;
-        NoComments.IsVisible = !_viewModel.HasComments;
+        NoBookmarks.IsVisible = !_viewModel.BookmarksPane.HasBookmarks;
+        NoComments.IsVisible = !_viewModel.CommentsPane.HasComments;
     }
 
     /// <summary>Once for all that changes together, as when a saved document is read again.</summary>
@@ -116,7 +116,7 @@ internal partial class PagesSheet : UserControl
 
     private void MarkCurrentEntry()
     {
-        var now = OutlineRows(_viewModel.OutlineNodes, _viewModel.DisplayPageNumber);
+        var now = OutlineRows(_viewModel.Outline.Nodes, _viewModel.DisplayPageNumber);
         for (var i = 0; i < Math.Min(now.Count, _outline.Count); i++)
         {
             if (_outline[i].IsCurrent != now[i].IsCurrent)
@@ -158,7 +158,7 @@ internal partial class PagesSheet : UserControl
         base.OnAttachedToVisualTree(e);
         _viewModel.PropertyChanged += OnDocumentChanged;
         _viewModel.PageThumbnails.CollectionChanged += FillSoon;
-        _viewModel.OutlineNodes.CollectionChanged += FillSoon;
+        _viewModel.Outline.Nodes.CollectionChanged += FillSoon;
         _viewModel.BookmarksPane.PropertyChanged += OnRowsChanged;
         _viewModel.CommentsPane.PropertyChanged += OnRowsChanged;
     }
@@ -168,7 +168,7 @@ internal partial class PagesSheet : UserControl
         base.OnDetachedFromVisualTree(e);
         _viewModel.PropertyChanged -= OnDocumentChanged;
         _viewModel.PageThumbnails.CollectionChanged -= FillSoon;
-        _viewModel.OutlineNodes.CollectionChanged -= FillSoon;
+        _viewModel.Outline.Nodes.CollectionChanged -= FillSoon;
         _viewModel.BookmarksPane.PropertyChanged -= OnRowsChanged;
         _viewModel.CommentsPane.PropertyChanged -= OnRowsChanged;
         // Or their pictures would stay in memory until another document is opened.

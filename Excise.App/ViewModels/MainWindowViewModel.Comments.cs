@@ -13,11 +13,8 @@ internal partial class MainWindowViewModel : ICommentsPaneHost
     /// <summary>The Comments pane; XAML binds to it directly.</summary>
     public CommentsPaneViewModel CommentsPane { get; private set; }
 
-    /// <inheritdoc cref="CommentsPaneViewModel.HasComments"/>
-    public bool HasComments => CommentsPane.HasComments;
-
     /// <summary>The place of the chosen comment for the viewer to mark, while the pane is open.</summary>
-    internal PdfPageRect? MarkedCommentArea => IsCommentsSidebarVisible ? CommentsPane.SelectedArea : null;
+    internal PdfPageRect? MarkedCommentArea => Sidebar.IsCommentsSidebarVisible ? CommentsPane.SelectedArea : null;
 
     /// <summary>The author written into new comments (#2509); empty writes none.</summary>
     public string CommentAuthorName
@@ -29,7 +26,7 @@ internal partial class MainWindowViewModel : ICommentsPaneHost
     private void OnCommentsPanePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(CommentsPaneViewModel.HasComments))
-            this.RaisePropertyChanged(nameof(HasComments));
+            Sidebar.RaiseSidebarChanged();
         else if (e.PropertyName == nameof(CommentsPaneViewModel.SelectedArea))
             this.RaisePropertyChanged(nameof(MarkedCommentArea));
     }

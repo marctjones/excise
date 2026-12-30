@@ -80,7 +80,7 @@ public class GuiToggleStateRegressionTests
 
             Click(thumbnails);
             await PumpAsync(window);
-            vm.IsThumbnailsSidebarVisible.Should().BeTrue();
+            vm.Sidebar.IsThumbnailsSidebarVisible.Should().BeTrue();
             thumbnails.IsChecked.Should().BeTrue();
             outline.IsChecked.Should().BeFalse();
             outlinePanel.IsVisible.Should().BeFalse();
@@ -88,14 +88,14 @@ public class GuiToggleStateRegressionTests
 
             Click(attachments);
             await PumpAsync(window);
-            vm.IsAttachmentsSidebarVisible.Should().BeTrue();
+            vm.Sidebar.IsAttachmentsSidebarVisible.Should().BeTrue();
             attachments.IsChecked.Should().BeTrue();
             thumbnailsPanel.IsVisible.Should().BeFalse();
             attachmentsPanel.IsVisible.Should().BeTrue();
 
             Click(attachments);
             await PumpAsync(window);
-            vm.IsAttachmentsSidebarVisible.Should().BeFalse(
+            vm.Sidebar.IsAttachmentsSidebarVisible.Should().BeFalse(
                 "a second click must toggle back — if MenuItem also flipped IsChecked itself, the item " +
                 "would double-toggle and land back where it started");
             attachments.IsChecked.Should().BeFalse();
@@ -217,12 +217,12 @@ public class GuiToggleStateRegressionTests
         formsToolbar.IsChecked.Should().BeFalse("#2410: opt-in, off by default");
 
         thumbnails.Command!.Execute(null);
-        vm.IsThumbnailsSidebarVisible.Should().BeFalse();
+        vm.Sidebar.IsThumbnailsSidebarVisible.Should().BeFalse();
         thumbnails.IsChecked.Should().BeFalse();
         sidebar.IsChecked.Should().BeFalse("choosing the pane already shown hides the sidebar");
 
         sidebar.Command!.Execute(null);
-        vm.IsSidebarOpen.Should().BeTrue();
+        vm.Sidebar.IsSidebarOpen.Should().BeTrue();
         sidebar.IsChecked.Should().BeTrue();
         thumbnails.IsChecked.Should().BeTrue();
 

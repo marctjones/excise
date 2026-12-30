@@ -86,7 +86,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
             }
 
             // Outline: same entries, nesting and destinations as qpdf reads.
-            var outline = Flatten(vm.OutlineNodes).ToList();
+            var outline = Flatten(vm.Outline.Nodes).ToList();
             outline.Select(o => (o.Node.Title, o.Node.PageNumber ?? -1, o.Depth))
                 .Should().Equal(QaFixturePdf.Outline);
             foreach (var (node, _) in outline)
@@ -187,7 +187,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
         var (vm, window, _) = await OpenAsync(pdf);
         try
         {
-            vm.IsThumbnailsSidebarVisible = true;
+            vm.Sidebar.IsThumbnailsSidebarVisible = true;
             await SettleAsync(window, passes: 5);
             var strip = window.ThumbnailsPanel.ThumbnailsItemsControl;
 

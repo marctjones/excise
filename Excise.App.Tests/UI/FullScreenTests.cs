@@ -47,7 +47,7 @@ public sealed class FullScreenTests : IDisposable
     {
         var (window, vm) = await ShowAsync();
         window.WindowState = WindowState.Maximized;
-        vm.IsSidebarVisible.Should().BeTrue();
+        vm.Sidebar.IsSidebarVisible.Should().BeTrue();
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         var before = viewer.Bounds.Size;
         var toasts = new List<string>();
@@ -60,8 +60,8 @@ public sealed class FullScreenTests : IDisposable
             .Should().BeTrue("the page gets the room");
         Shown(window, "ToolbarBorder").Should().BeFalse();
         Shown(window, "MainMenuBar").Should().BeFalse();
-        vm.IsSidebarVisible.Should().BeFalse();
-        vm.IsSidebarOpen.Should().BeTrue("the sidebar preference is not changed");
+        vm.Sidebar.IsSidebarVisible.Should().BeFalse();
+        vm.Sidebar.IsSidebarOpen.Should().BeTrue("the sidebar preference is not changed");
         toasts.Should().ContainSingle().Which.Should().StartWith("Press Esc or ");
 
         Press(window, Key.Right, PhysicalKey.ArrowRight);
@@ -72,7 +72,7 @@ public sealed class FullScreenTests : IDisposable
         Press(window, Key.Escape, PhysicalKey.Escape);
         window.WindowState.Should().Be(WindowState.Maximized);
         vm.IsFullScreen.Should().BeFalse();
-        vm.IsSidebarVisible.Should().BeTrue();
+        vm.Sidebar.IsSidebarVisible.Should().BeTrue();
         (await UiWait.UntilAsync(() => Shown(window, "ToolbarBorder"), window)).Should().BeTrue();
     }
 

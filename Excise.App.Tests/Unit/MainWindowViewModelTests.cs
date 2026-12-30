@@ -317,39 +317,39 @@ public class MainWindowViewModelTests
     // #2452: one sidebar, one pane at a time, offered only when the document can fill it.
 
     private void GiveTheDocumentAnOutline() =>
-        _viewModel.OutlineNodes.Add(new OutlineNode("Chapter 1", 1, new ObservableCollection<OutlineNode>()));
+        _viewModel.Outline.Nodes.Add(new OutlineNode("Chapter 1", 1, new ObservableCollection<OutlineNode>()));
 
     [Fact]
     public void Sidebar_IsOpenOnThumbnails_ByDefault_ButHiddenWithNoDocument()
     {
-        _viewModel.IsSidebarOpen.Should().BeTrue();
-        _viewModel.IsThumbnailsSidebarVisible.Should().BeTrue();
-        _viewModel.IsSidebarVisible.Should().BeFalse(
+        _viewModel.Sidebar.IsSidebarOpen.Should().BeTrue();
+        _viewModel.Sidebar.IsThumbnailsSidebarVisible.Should().BeTrue();
+        _viewModel.Sidebar.IsSidebarVisible.Should().BeFalse(
             "with no document there is nothing to show, so the page area gets the width");
     }
 
     [Fact]
     public void Outline_IsNotOffered_WhenTheDocumentHasNone()
     {
-        _viewModel.HasSidebarPaneChoice.Should().BeFalse("Thumbnails is the only pane, so no switcher");
+        _viewModel.Sidebar.HasSidebarPaneChoice.Should().BeFalse("Thumbnails is the only pane, so no switcher");
 
-        _viewModel.ToggleOutlineCommand.Execute().Subscribe();
+        _viewModel.Sidebar.ToggleOutlineCommand.Execute().Subscribe();
 
-        _viewModel.IsOutlineSidebarVisible.Should().BeFalse("Ctrl+Shift+O does nothing without an outline");
-        _viewModel.IsThumbnailsSidebarVisible.Should().BeTrue("and must not close the thumbnails");
+        _viewModel.Sidebar.IsOutlineSidebarVisible.Should().BeFalse("Ctrl+Shift+O does nothing without an outline");
+        _viewModel.Sidebar.IsThumbnailsSidebarVisible.Should().BeTrue("and must not close the thumbnails");
     }
 
     [Fact]
     public void ChoosingOutline_ShowsItInPlaceOfThumbnails()
     {
         GiveTheDocumentAnOutline();
-        _viewModel.HasSidebarPaneChoice.Should().BeTrue();
+        _viewModel.Sidebar.HasSidebarPaneChoice.Should().BeTrue();
 
-        _viewModel.SelectSidebarPaneCommand.Execute(SidebarPane.Outline).Subscribe();
+        _viewModel.Sidebar.SelectSidebarPaneCommand.Execute(SidebarPane.Outline).Subscribe();
 
-        _viewModel.IsOutlineSidebarVisible.Should().BeTrue();
-        _viewModel.IsThumbnailsSidebarVisible.Should().BeFalse("one pane at a time");
-        _viewModel.SidebarTitle.Should().Be("Outline");
+        _viewModel.Sidebar.IsOutlineSidebarVisible.Should().BeTrue();
+        _viewModel.Sidebar.IsThumbnailsSidebarVisible.Should().BeFalse("one pane at a time");
+        _viewModel.Sidebar.SidebarTitle.Should().Be("Outline");
     }
 
     [Fact]
@@ -357,48 +357,48 @@ public class MainWindowViewModelTests
     {
         GiveTheDocumentAnOutline();
 
-        _viewModel.ToggleOutlineCommand.Execute().Subscribe();
-        _viewModel.IsOutlineSidebarVisible.Should().BeTrue();
+        _viewModel.Sidebar.ToggleOutlineCommand.Execute().Subscribe();
+        _viewModel.Sidebar.IsOutlineSidebarVisible.Should().BeTrue();
 
-        _viewModel.ToggleOutlineCommand.Execute().Subscribe();
-        _viewModel.IsOutlineSidebarVisible.Should().BeFalse();
-        _viewModel.IsSidebarOpen.Should().BeFalse("choosing the pane already shown hides the sidebar");
+        _viewModel.Sidebar.ToggleOutlineCommand.Execute().Subscribe();
+        _viewModel.Sidebar.IsOutlineSidebarVisible.Should().BeFalse();
+        _viewModel.Sidebar.IsSidebarOpen.Should().BeFalse("choosing the pane already shown hides the sidebar");
     }
 
     [Fact]
     public void ToggleThumbnailsCommand_FlipsThumbnailsVisibility()
     {
-        var before = _viewModel.IsThumbnailsSidebarVisible;
-        _viewModel.ToggleThumbnailsCommand.Execute().Subscribe();
-        _viewModel.IsThumbnailsSidebarVisible.Should().Be(!before);
+        var before = _viewModel.Sidebar.IsThumbnailsSidebarVisible;
+        _viewModel.Sidebar.ToggleThumbnailsCommand.Execute().Subscribe();
+        _viewModel.Sidebar.IsThumbnailsSidebarVisible.Should().Be(!before);
     }
 
     [Fact]
     public void ToggleSidebarCommand_HidesAndShowsTheChosenPane()
     {
         GiveTheDocumentAnOutline();
-        _viewModel.IsOutlineSidebarVisible = true;
+        _viewModel.Sidebar.IsOutlineSidebarVisible = true;
 
-        _viewModel.ToggleSidebarCommand.Execute().Subscribe();
-        _viewModel.IsSidebarOpen.Should().BeFalse();
-        _viewModel.IsOutlineSidebarVisible.Should().BeFalse();
+        _viewModel.Sidebar.ToggleSidebarCommand.Execute().Subscribe();
+        _viewModel.Sidebar.IsSidebarOpen.Should().BeFalse();
+        _viewModel.Sidebar.IsOutlineSidebarVisible.Should().BeFalse();
 
-        _viewModel.ToggleSidebarCommand.Execute().Subscribe();
-        _viewModel.IsOutlineSidebarVisible.Should().BeTrue("the sidebar reopens on the pane last chosen");
+        _viewModel.Sidebar.ToggleSidebarCommand.Execute().Subscribe();
+        _viewModel.Sidebar.IsOutlineSidebarVisible.Should().BeTrue("the sidebar reopens on the pane last chosen");
     }
 
     [Fact]
     public void ChosenOutline_FallsBackToThumbnails_ForADocumentWithoutOne_AndIsRemembered()
     {
         GiveTheDocumentAnOutline();
-        _viewModel.IsOutlineSidebarVisible = true;
+        _viewModel.Sidebar.IsOutlineSidebarVisible = true;
 
-        _viewModel.OutlineNodes.Clear();
-        _viewModel.ActiveSidebarPane.Should().Be(SidebarPane.Thumbnails, "no empty Outline pane");
-        _viewModel.ChosenSidebarPaneName.Should().Be("Outline", "the next book still opens on its outline");
+        _viewModel.Outline.Nodes.Clear();
+        _viewModel.Sidebar.ActiveSidebarPane.Should().Be(SidebarPane.Thumbnails, "no empty Outline pane");
+        _viewModel.Sidebar.ChosenSidebarPaneName.Should().Be("Outline", "the next book still opens on its outline");
 
         GiveTheDocumentAnOutline();
-        _viewModel.ActiveSidebarPane.Should().Be(SidebarPane.Outline);
+        _viewModel.Sidebar.ActiveSidebarPane.Should().Be(SidebarPane.Outline);
     }
 
     [Fact]

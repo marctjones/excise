@@ -54,7 +54,7 @@ public sealed class CommentsPaneTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create(clipboard: _clipboard);
         await vm.LoadDocumentAsync(path ?? CommentedPdf());
-        (await UiWait.UntilAsync(() => vm.HasComments)).Should().BeTrue("the comments are read when a document opens");
+        (await UiWait.UntilAsync(() => vm.CommentsPane.HasComments)).Should().BeTrue("the comments are read when a document opens");
         return vm;
     }
 
@@ -126,8 +126,8 @@ public sealed class CommentsPaneTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create(clipboard: _clipboard);
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         await vm.LoadDocumentAsync(CommentedPdf());
-        (await UiWait.UntilAsync(() => vm.HasComments, window)).Should().BeTrue();
-        await vm.ToggleCommentsCommand.Execute();
+        (await UiWait.UntilAsync(() => vm.CommentsPane.HasComments, window)).Should().BeTrue();
+        await vm.Sidebar.ToggleCommentsCommand.Execute();
         var list = window.CommentsPanel.CommentsList;
         (await UiWait.UntilAsync(() => list.IsEffectivelyVisible && list.GetVisualDescendants().OfType<ListBoxItem>().Count() == 4, window))
             .Should().BeTrue("the pane lists the four rows");
@@ -140,7 +140,7 @@ public sealed class CommentsPaneTests : IDisposable
         revealed.Should().Be(vm.CommentsPane.Rows[3].Area);
         vm.MarkedCommentArea.Should().Be(revealed);
 
-        await vm.ToggleCommentsCommand.Execute();
+        await vm.Sidebar.ToggleCommentsCommand.Execute();
         vm.MarkedCommentArea.Should().BeNull("a closed pane marks nothing");
     }
 
@@ -234,7 +234,7 @@ public sealed class CommentsPaneTests : IDisposable
 
         await vm.CloseDocumentCommand.Execute();
 
-        vm.HasComments.Should().BeFalse();
+        vm.CommentsPane.HasComments.Should().BeFalse();
         vm.CommentsPane.Rows.Should().BeEmpty();
         vm.CommentsPane.Selected.Should().BeNull();
         vm.CommentsPane.Filter.Should().BeEmpty();

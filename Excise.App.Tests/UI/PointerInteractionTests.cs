@@ -964,7 +964,7 @@ public class PointerInteractionTests : IDisposable
     /// </summary>
     private async Task<ListBoxItem[]> SettleThumbs(Window window, MainWindowViewModel vm, params int[] pageIndices)
     {
-        vm.IsThumbnailsSidebarVisible.Should().BeTrue("thumbnails sidebar is visible by default");
+        vm.Sidebar.IsThumbnailsSidebarVisible.Should().BeTrue("thumbnails sidebar is visible by default");
         var deadline = DateTime.UtcNow.AddSeconds(15);
         ListBoxItem?[] found = new ListBoxItem?[pageIndices.Length];
         while (DateTime.UtcNow < deadline)

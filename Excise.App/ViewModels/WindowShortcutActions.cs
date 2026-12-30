@@ -64,10 +64,10 @@ internal sealed class WindowShortcutActions
         switch (action)
         {
             case WindowShortcut.ToggleOutline:
-                _vm.ToggleOutlineCommand?.Execute().Subscribe();
+                _vm.Sidebar.ToggleOutlineCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ToggleThumbnails:
-                _vm.ToggleThumbnailsCommand?.Execute().Subscribe();
+                _vm.Sidebar.ToggleThumbnailsCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ToggleFullScreen:
                 _vm.ToggleFullScreenCommand.Execute().Subscribe();

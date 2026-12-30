@@ -52,6 +52,8 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
         FreezePendingMarksOnPage(pageIndex);
 
 
+    bool IPageOrganizationHost.HasOutline => Outline.HasNodes;
+
     void IPageOrganizationHost.RaiseTotalPagesChanged() => this.RaisePropertyChanged(nameof(TotalPages));
 
     Task<IReadOnlyList<string>> IPageOrganizationHost.PickPageFilesAsync(string title, bool allowMultiple) =>

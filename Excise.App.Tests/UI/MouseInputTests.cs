@@ -147,7 +147,7 @@ public class MouseInputTests : IDisposable
         await vm.LoadDocumentAsync(outlined);
         await Task.Delay(300);
 
-        var targetNode = vm.OutlineNodes
+        var targetNode = vm.Outline.Nodes
             .FirstOrDefault(n => n.PageNumber.HasValue && n.PageNumber.Value > 5);
         targetNode.Should().NotBeNull("the synthetic document's second bookmark points at page 7");
 

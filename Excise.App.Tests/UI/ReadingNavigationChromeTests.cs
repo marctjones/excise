@@ -143,9 +143,9 @@ public sealed class ReadingNavigationChromeTests
         try
         {
             var button = window.FindControl<Button>("ToolbarSidebarButton")!;
-            var shown = vm.IsSidebarOpen;
+            var shown = vm.Sidebar.IsSidebarOpen;
             button.Command!.Execute(null);
-            vm.IsSidebarOpen.Should().Be(!shown);
+            vm.Sidebar.IsSidebarOpen.Should().Be(!shown);
 
             var menu = window.GetVisualDescendants().OfType<Menu>().First();
             var file = menu.Items.OfType<MenuItem>().Single(m => (m.Header as string) == "_File");
@@ -175,8 +175,8 @@ public sealed class ReadingNavigationChromeTests
             await UiWait.WindowReadyAsync(window);
             await vm.LoadDocumentAsync(QaFixturePdf.Write(Path.Combine(dir, "qa.pdf")));
             const string longTitle = "Chapter 1: A title long enough that no reasonable sidebar width can show all of it on one line";
-            vm.OutlineNodes[0] = new Excise.App.Models.OutlineNode(longTitle, 1, []);
-            vm.IsOutlineSidebarVisible = true;
+            vm.Outline.Nodes[0] = new Excise.App.Models.OutlineNode(longTitle, 1, []);
+            vm.Sidebar.IsOutlineSidebarVisible = true;
             await UiWait.UntilAsync(() => FindOutlineRow(window, longTitle) != null, window);
 
             var tree = window.OutlinePanel.OutlineTree;

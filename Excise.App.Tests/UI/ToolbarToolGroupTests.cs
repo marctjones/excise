@@ -73,7 +73,7 @@ public class ToolbarToolGroupTests
         try
         {
             await Flush(window);
-            vm.IsSidebarOpen.Should().BeTrue("the preference to show the sidebar is kept for the next document");
+            vm.Sidebar.IsSidebarOpen.Should().BeTrue("the preference to show the sidebar is kept for the next document");
             var sidebar = window.FindControl<ToggleButton>("ToolbarSidebarButton")!;
             sidebar.IsChecked.Should().BeFalse("no sidebar is on screen");
             sidebar.IsEnabled.Should().BeFalse();

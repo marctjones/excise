@@ -539,12 +539,12 @@ public class KeyboardShortcutEffectTests
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
         await vm.LoadDocumentAsync(path);
-        var before = vm.IsOutlineSidebarVisible;
+        var before = vm.Sidebar.IsOutlineSidebarVisible;
 
         await window.PressKeyAsync(Key.O, RawInputModifiers.Control | RawInputModifiers.Shift);
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        vm.IsOutlineSidebarVisible.Should().Be(!before, "Ctrl+Shift+O must toggle the outline sidebar");
+        vm.Sidebar.IsOutlineSidebarVisible.Should().Be(!before, "Ctrl+Shift+O must toggle the outline sidebar");
 
         window.Close();
     }
@@ -559,12 +559,12 @@ public class KeyboardShortcutEffectTests
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
         await vm.LoadDocumentAsync(path);
-        var before = vm.IsThumbnailsSidebarVisible;
+        var before = vm.Sidebar.IsThumbnailsSidebarVisible;
 
         await window.PressKeyAsync(Key.T, RawInputModifiers.Control | RawInputModifiers.Shift);
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        vm.IsThumbnailsSidebarVisible.Should().Be(!before, "Ctrl+Shift+T must toggle the thumbnails sidebar");
+        vm.Sidebar.IsThumbnailsSidebarVisible.Should().Be(!before, "Ctrl+Shift+T must toggle the thumbnails sidebar");
 
         window.Close();
     }

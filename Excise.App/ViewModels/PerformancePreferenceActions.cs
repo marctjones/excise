@@ -44,7 +44,7 @@ internal sealed class PerformancePreferenceActions
         _vm.ApplyContinuousScrollPreference(settings.ContinuousScrollEnabled);
         _vm.PageLayout.ApplyPageSpreadPreference(settings.TwoPageView, settings.CoverPageAlone);
         _vm.IsDarkPages = settings.DarkPages;
-        _vm.ApplySidebarPreference(settings.SidebarOpen, settings.SidebarPane);
+        _vm.Sidebar.ApplySidebarPreference(settings.SidebarOpen, settings.SidebarPane);
         if (Enum.TryParse<Excise.Content.Text.ReadingOrderStrategy>(
                 settings.ReadingOrderStrategy, out var strategy))
             _vm.ApplyReadingOrderStrategyPreference(strategy);
@@ -83,8 +83,8 @@ internal sealed class PerformancePreferenceActions
         settings.TwoPageView = _vm.IsTwoPageView;
         settings.CoverPageAlone = _vm.ShowCoverPageAlone;
         settings.DarkPages = _vm.IsDarkPages;
-        settings.SidebarOpen = _vm.IsSidebarOpen;
-        settings.SidebarPane = _vm.ChosenSidebarPaneName;
+        settings.SidebarOpen = _vm.Sidebar.IsSidebarOpen;
+        settings.SidebarPane = _vm.Sidebar.ChosenSidebarPaneName;
         settings.AnnotationToolbarVisible = _vm.IsAnnotationToolbarVisible;
         settings.FormsToolbarVisible = _vm.IsFormsToolbarVisible;
         WritePreferencesTo(settings);

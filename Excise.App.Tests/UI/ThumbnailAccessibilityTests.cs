@@ -52,7 +52,7 @@ public class ThumbnailAccessibilityTests
         try
         {
             await vm.LoadDocumentAsync(path);
-            vm.IsThumbnailsSidebarVisible = true;
+            vm.Sidebar.IsThumbnailsSidebarVisible = true;
             vm.CurrentPageIndex = 1;
             await SettleAsync(window);
             var items = window.ThumbnailsPanel.ThumbnailsItemsControl;
@@ -92,7 +92,7 @@ public class ThumbnailAccessibilityTests
         try
         {
             await vm.LoadDocumentAsync(path);
-            vm.IsThumbnailsSidebarVisible = true;
+            vm.Sidebar.IsThumbnailsSidebarVisible = true;
             await SettleAsync(window);
             var list = window.ThumbnailsPanel.ThumbnailsItemsControl;
             list.ContainerFromIndex(0)!.Focus(global::Avalonia.Input.NavigationMethod.Tab);

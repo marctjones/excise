@@ -363,8 +363,8 @@ public class FileOpsCommandTests
         await vm.LoadDocumentAsync(sourcePath);
 
         // Preconditions: the open path populated every panel under test.
-        vm.OutlineNodes.Should().HaveCount(2);
-        vm.HasOutline.Should().BeTrue();
+        vm.Outline.Nodes.Should().HaveCount(2);
+        vm.Outline.HasNodes.Should().BeTrue();
         vm.AttachmentsPane.HasAttachments.Should().BeTrue();
 
         vm.Search.SearchMatches = new System.Collections.ObjectModel.ObservableCollection<Excise.App.Models.SearchMatch>(
@@ -375,15 +375,16 @@ public class FileOpsCommandTests
 
         var raised = new List<string?>();
         vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        vm.Outline.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
         vm.AttachmentsPane.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
         await vm.CloseDocumentCommand.Execute();
 
         vm.IsDocumentLoaded.Should().BeFalse();
-        vm.OutlineNodes.Should().BeEmpty("the outline pane must not keep the closed document's bookmarks");
-        vm.HasOutline.Should().BeFalse();
-        raised.Should().Contain(nameof(MainWindowViewModel.HasOutline),
-            "the pane's visibility binds to HasOutline, which only updates when raised");
+        vm.Outline.Nodes.Should().BeEmpty("the outline pane must not keep the closed document's bookmarks");
+        vm.Outline.HasNodes.Should().BeFalse();
+        raised.Should().Contain(nameof(DocumentOutline.HasNodes),
+            "the pane's visibility binds to HasNodes, which only updates when raised");
         vm.AttachmentsPane.Attachments.Should().BeEmpty("the attachments list must not describe a closed document");
         vm.AttachmentsPane.HasAttachments.Should().BeFalse();
         raised.Should().Contain(nameof(DocumentAttachmentsViewModel.HasAttachments));

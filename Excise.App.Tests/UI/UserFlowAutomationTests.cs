@@ -465,14 +465,14 @@ public class UserFlowAutomationTests
         await vm.LoadDocumentAsync(pdfPath);
         await Task.Delay(50);
 
-        var initialVisibility = vm.IsThumbnailsSidebarVisible;
+        var initialVisibility = vm.Sidebar.IsThumbnailsSidebarVisible;
 
         // Act
-        vm.IsThumbnailsSidebarVisible = !vm.IsThumbnailsSidebarVisible;
+        vm.Sidebar.IsThumbnailsSidebarVisible = !vm.Sidebar.IsThumbnailsSidebarVisible;
         await Task.Delay(50);
 
         // Assert
-        vm.IsThumbnailsSidebarVisible.Should().NotBe(initialVisibility,
+        vm.Sidebar.IsThumbnailsSidebarVisible.Should().NotBe(initialVisibility,
             "thumbnail sidebar visibility should toggle");
     }
 
@@ -550,7 +550,7 @@ public class UserFlowAutomationTests
         await Task.Delay(50);
         var docStillOpen2 = vm.TotalPages > 0;
 
-        vm.IsThumbnailsSidebarVisible = false;
+        vm.Sidebar.IsThumbnailsSidebarVisible = false;
         await Task.Delay(50);
         var docStillOpen3 = vm.TotalPages > 0;
 

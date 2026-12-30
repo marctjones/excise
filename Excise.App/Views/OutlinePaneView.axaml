@@ -25,7 +25,7 @@
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
             <TreeView Name="OutlineTree"
                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                      ItemsSource="{Binding OutlineNodes}"
+                      ItemsSource="{Binding Outline.Nodes}"
                       SelectedItem="{Binding SelectedOutlineNode, Mode=TwoWay}"
                       Tapped="OnOutlineEntryTapped"
                       Background="Transparent"

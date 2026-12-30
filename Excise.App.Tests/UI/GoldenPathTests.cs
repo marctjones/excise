@@ -376,7 +376,7 @@ public class GoldenPathTests
         vm.TotalPages.Should().Be(0, "page count should be 0 if load failed");
         vm.PdfCoreDocument.Should().BeNull("a failed open must not retain a parser instance");
         vm.PageThumbnails.Should().BeEmpty("a failed open must not retain thumbnail state");
-        vm.OutlineNodes.Should().BeEmpty("a failed open must not retain outline state");
+        vm.Outline.Nodes.Should().BeEmpty("a failed open must not retain outline state");
         vm.OperationStatus.Should().BeEmpty("the failed operation has completed");
     }
 
@@ -402,7 +402,7 @@ public class GoldenPathTests
         vm.TotalPages.Should().Be(0);
         vm.PdfCoreDocument.Should().BeNull();
         vm.PageThumbnails.Should().BeEmpty();
-        vm.OutlineNodes.Should().BeEmpty();
+        vm.Outline.Nodes.Should().BeEmpty();
         vm.LastDocumentOpenTiming.Should().BeNull();
     }
 

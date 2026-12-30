@@ -74,14 +74,14 @@ public sealed class BookmarksPaneTests : IDisposable
         var path = Pdf();
         var bytes = File.ReadAllBytes(path);
         var vm = await OpenAsync(path);
-        vm.HasBookmarks.Should().BeFalse();
-        vm.IsSidebarPaneAvailable(SidebarPane.Bookmarks).Should().BeFalse("an empty pane is not offered");
+        vm.BookmarksPane.HasBookmarks.Should().BeFalse();
+        vm.Sidebar.IsSidebarPaneAvailable(SidebarPane.Bookmarks).Should().BeFalse("an empty pane is not offered");
 
         await BookmarkAsync(vm, 4, "Exhibit B");
         await BookmarkAsync(vm, 2);
 
         Rows(vm).Should().Equal((2, "Page 2"), (4, "Exhibit B"));
-        vm.IsSidebarPaneAvailable(SidebarPane.Bookmarks).Should().BeTrue();
+        vm.Sidebar.IsSidebarPaneAvailable(SidebarPane.Bookmarks).Should().BeTrue();
         vm.FileState.HasUnsavedChanges.Should().BeFalse("a bookmark is not an edit of the document");
 
         var again = await OpenAsync(path);
@@ -89,7 +89,7 @@ public sealed class BookmarksPaneTests : IDisposable
         File.ReadAllBytes(path).Should().Equal(bytes);
 
         await again.CloseDocumentCommand.Execute();
-        again.HasBookmarks.Should().BeFalse("another document has its own");
+        again.BookmarksPane.HasBookmarks.Should().BeFalse("another document has its own");
         Stored(path).Should().Equal((2, ""), (4, "Exhibit B"));
     }
 
@@ -106,7 +106,7 @@ public sealed class BookmarksPaneTests : IDisposable
 
         await vm.BookmarksPane.ToggleCurrentPageCommand.Execute();
 
-        vm.HasBookmarks.Should().BeFalse();
+        vm.BookmarksPane.HasBookmarks.Should().BeFalse();
         Stored(path).Should().BeEmpty();
     }
 
@@ -189,7 +189,7 @@ public sealed class BookmarksPaneTests : IDisposable
         await BookmarkAsync(await OpenAsync(path), 5);
         TestPdfGenerator.CreateMultiPagePdf(path, 2);
 
-        (await OpenAsync(path)).HasBookmarks.Should().BeFalse();
+        (await OpenAsync(path)).BookmarksPane.HasBookmarks.Should().BeFalse();
     }
 
     [FixedAvaloniaFact]
@@ -224,7 +224,7 @@ public sealed class BookmarksPaneTests : IDisposable
         await vm.LoadDocumentAsync(path);
         await BookmarkAsync(vm, 2);
         await BookmarkAsync(vm, 4);
-        await vm.ToggleBookmarksCommand.Execute();
+        await vm.Sidebar.ToggleBookmarksCommand.Execute();
         var list = window.BookmarksPanel.BookmarksList;
         (await UiWait.UntilAsync(() => list.IsEffectivelyVisible && list.GetVisualDescendants().OfType<ListBoxItem>().Count() == 2, window))
             .Should().BeTrue();

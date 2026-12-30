@@ -298,9 +298,9 @@ public class AttachmentsPanelTests : IDisposable
             // #2452: the sidebar opens on Thumbnails and the switcher offers Attachments.
             window.FindControl<Control>("SidebarAttachmentsButton")!.IsEffectivelyVisible.Should().BeTrue(
                 "a document with attachments offers the pane in the sidebar switcher");
-            vm.SelectSidebarPaneCommand.Execute(SidebarPane.Attachments).Subscribe();
+            vm.Sidebar.SelectSidebarPaneCommand.Execute(SidebarPane.Attachments).Subscribe();
             await PumpAsync(window);
-            vm.IsAttachmentsSidebarVisible.Should().BeTrue();
+            vm.Sidebar.IsAttachmentsSidebarVisible.Should().BeTrue();
             window.FindControl<Control>("LeftSidebarHost")!.IsVisible.Should().BeTrue();
             window.FindControl<Control>("AttachmentsPanel")!.IsEffectivelyVisible.Should().BeTrue();
 
@@ -345,7 +345,7 @@ public class AttachmentsPanelTests : IDisposable
         try
         {
             await vm.LoadDocumentAsync(PdfWithBothCarriers());
-            vm.IsAttachmentsSidebarVisible = true; // #2452: the sidebar opens on Thumbnails
+            vm.Sidebar.IsAttachmentsSidebarVisible = true; // #2452: the sidebar opens on Thumbnails
             await PumpAsync(window);
 
             var list = window.AttachmentsPanel.AttachmentsList;
@@ -411,7 +411,7 @@ public class AttachmentsPanelTests : IDisposable
             await vm.LoadDocumentAsync(PdfWithoutAttachment());
             await PumpAsync(window);
 
-            vm.IsAttachmentsSidebarVisible = true;
+            vm.Sidebar.IsAttachmentsSidebarVisible = true;
             await PumpAsync(window);
 
             window.FindControl<Control>("AttachmentsPanel")!.IsVisible.Should().BeFalse(
@@ -436,7 +436,7 @@ public class AttachmentsPanelTests : IDisposable
         try
         {
             await vm.LoadDocumentAsync(PdfWithAttachment());
-            vm.IsAttachmentsSidebarVisible = true;
+            vm.Sidebar.IsAttachmentsSidebarVisible = true;
             await PumpAsync(window);
             var pane = window.FindControl<Control>("AttachmentsPanel")!;
             var viewer = window.FindControl<Control>("PdfViewerControl")!;
@@ -471,14 +471,14 @@ public class AttachmentsPanelTests : IDisposable
 
             item.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
             await PumpAsync(window);
-            vm.IsAttachmentsSidebarVisible.Should().BeTrue();
+            vm.Sidebar.IsAttachmentsSidebarVisible.Should().BeTrue();
             item.IsChecked.Should().BeTrue();
             window.FindControl<Control>("AttachmentsPanel")!.IsVisible.Should().BeTrue();
             window.FindControl<Control>("ThumbnailsPanel")!.IsVisible.Should().BeFalse("one pane at a time");
 
             item.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
             await PumpAsync(window);
-            vm.IsAttachmentsSidebarVisible.Should().BeFalse();
+            vm.Sidebar.IsAttachmentsSidebarVisible.Should().BeFalse();
             item.IsChecked.Should().BeFalse();
             window.FindControl<Control>("LeftSidebarHost")!.IsVisible.Should().BeFalse(
                 "choosing the pane already shown hides the sidebar");
@@ -498,11 +498,11 @@ public class AttachmentsPanelTests : IDisposable
         window.Show();
         await PumpAsync(window);
 
-        vm.IsSidebarOpen.Should().BeFalse("a hidden sidebar stays hidden across sessions");
-        vm.ChosenSidebarPaneName.Should().Be("Attachments");
+        vm.Sidebar.IsSidebarOpen.Should().BeFalse("a hidden sidebar stays hidden across sessions");
+        vm.Sidebar.ChosenSidebarPaneName.Should().Be("Attachments");
 
-        vm.ToggleSidebar();
-        vm.IsThumbnailsSidebarVisible = true;
+        vm.Sidebar.ToggleSidebar();
+        vm.Sidebar.IsThumbnailsSidebarVisible = true;
         window.Close();
         store.Current.SidebarOpen.Should().BeTrue("closing the window writes the current choice");
         store.Current.SidebarPane.Should().Be("Thumbnails");
@@ -525,7 +525,7 @@ public class AttachmentsPanelTests : IDisposable
         try
         {
             await vm.LoadDocumentAsync(PdfWithAttachment());
-            vm.IsAttachmentsSidebarVisible = false;
+            vm.Sidebar.IsAttachmentsSidebarVisible = false;
             vm.AttachmentsPane.Attachments.Clear();
 
             var focusRequests = 0;
@@ -537,7 +537,7 @@ public class AttachmentsPanelTests : IDisposable
             await PumpAsync(window);
 
             observed.Should().Be(1, "the menu command must actually run");
-            vm.IsAttachmentsSidebarVisible.Should().BeTrue("Document ▸ Attachments shows the pane");
+            vm.Sidebar.IsAttachmentsSidebarVisible.Should().BeTrue("Document ▸ Attachments shows the pane");
             vm.AttachmentsPane.Attachments.Should().ContainSingle("the command re-reads the document rather than trusting stale state");
             focusRequests.Should().Be(1);
             var focused = window.FocusManager?.GetFocusedElement();
@@ -629,7 +629,7 @@ public class AttachmentsPanelTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(path);
 
-        vm.IsAttachmentsSidebarVisible.Should().BeTrue();
+        vm.Sidebar.IsAttachmentsSidebarVisible.Should().BeTrue();
         vm.AttachmentsPane.AttachmentsNoticeMessage.Should().EndWith("See the Attachments pane.");
     }
 
@@ -638,14 +638,14 @@ public class AttachmentsPanelTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(PdfWithAttachment());
-        vm.IsAttachmentsSidebarVisible = true;
+        vm.Sidebar.IsAttachmentsSidebarVisible = true;
 
         vm.AttachmentsPane.AttachmentsNoticeMessage.Should()
             .Be("1 embedded file travels with this PDF. See the Attachments pane.");
 
-        vm.ToggleAttachmentsSidebar();
+        vm.Sidebar.ToggleAttachmentsSidebar();
 
-        vm.IsAttachmentsSidebarVisible.Should().BeFalse("precondition");
+        vm.Sidebar.IsAttachmentsSidebarVisible.Should().BeFalse("precondition");
         vm.AttachmentsPane.IsAttachmentsNoticeOpen.Should().BeTrue("the banner stays until the reader closes it");
         vm.AttachmentsPane.AttachmentsNoticeMessage.Should()
             .Be("1 embedded file travels with this PDF. Show them with View ▸ Attachments.",

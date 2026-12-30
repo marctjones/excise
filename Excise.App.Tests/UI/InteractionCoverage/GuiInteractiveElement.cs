@@ -247,6 +247,11 @@ public static class GuiInteractionNaming
             if (MapCache.TryGetValue(dataContext, out var cached)) return cached;
 
             var map = new Dictionary<ICommand, string>();
+            if (dataContext is Excise.App.ViewModels.MainWindowViewModel window)
+            {
+                foreach (var (name, command) in Excise.App.Tests.Utilities.WindowCommands.Of(window))
+                    if (command != null) map[command] = name;
+            }
             foreach (var p in dataContext.GetType().GetProperties())
             {
                 if (!typeof(ICommand).IsAssignableFrom(p.PropertyType)) continue;

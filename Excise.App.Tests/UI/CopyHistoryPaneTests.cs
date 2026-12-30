@@ -96,16 +96,16 @@ public sealed class CopyHistoryPaneTests : IDisposable
     public void ThePane_IsOffByDefault_AndRememberedOnceChosen()
     {
         var vm = MainWindowViewModelTestFactory.Create();
-        vm.IsCopyHistoryOffered.Should().BeFalse();
-        vm.IsCopyHistorySidebarVisible.Should().BeFalse();
+        vm.Sidebar.IsCopyHistoryOffered.Should().BeFalse();
+        vm.Sidebar.IsCopyHistorySidebarVisible.Should().BeFalse();
 
-        vm.ToggleCopyHistorySidebar();
-        vm.IsCopyHistorySidebarVisible.Should().BeTrue();
+        vm.Sidebar.ToggleCopyHistorySidebar();
+        vm.Sidebar.IsCopyHistorySidebarVisible.Should().BeTrue();
 
         var next = MainWindowViewModelTestFactory.Create();
-        next.ApplySidebarPreference(open: true, vm.ChosenSidebarPaneName);
-        next.IsCopyHistorySidebarVisible.Should().BeTrue();
-        next.HasSidebarPaneChoice.Should().BeTrue("the switcher leads back to Thumbnails");
+        next.Sidebar.ApplySidebarPreference(open: true, vm.Sidebar.ChosenSidebarPaneName);
+        next.Sidebar.IsCopyHistorySidebarVisible.Should().BeTrue();
+        next.Sidebar.HasSidebarPaneChoice.Should().BeTrue("the switcher leads back to Thumbnails");
     }
 
     [Fact]

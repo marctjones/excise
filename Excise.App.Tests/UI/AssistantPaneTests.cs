@@ -31,7 +31,7 @@ public sealed class AssistantPaneTests : IDisposable
         });
         var vm = MainWindowViewModelTestFactory.Create(settingsStore: _settings, languageModels: _models, secretStore: _secrets);
         await vm.LoadDocumentAsync(Pdf("three.pdf"));
-        vm.IsAssistantSidebarVisible = true;
+        vm.Sidebar.IsAssistantSidebarVisible = true;
         return vm;
     }
 

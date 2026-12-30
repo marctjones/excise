@@ -437,60 +437,60 @@
                 <MenuItem x:Name="ViewSidebarMenuItem"
                           Header="{x:Static l:Strings.Sidebar_Menu}"
                           ToggleType="CheckBox"
-                          IsChecked="{Binding IsSidebarOpen, Mode=OneWay}"
-                          Command="{Binding ToggleSidebarCommand}"
+                          IsChecked="{Binding Sidebar.IsSidebarOpen, Mode=OneWay}"
+                          Command="{Binding Sidebar.ToggleSidebarCommand}"
                           access:CommandAccessibility.CommandId="view.toggleSidebar"/>
                 <MenuItem Header="{x:Static l:Strings.SidebarPanes_Menu}">
                     <MenuItem x:Name="ViewThumbnailsMenuItem"
                               Header="{x:Static l:Strings.Thumbnails_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding IsThumbnailsSidebarVisible, Mode=OneWay}"
-                              Command="{Binding ToggleThumbnailsCommand}"
+                              IsChecked="{Binding Sidebar.IsThumbnailsSidebarVisible, Mode=OneWay}"
+                              Command="{Binding Sidebar.ToggleThumbnailsCommand}"
                               InputGesture="Ctrl+Shift+T"
                               access:CommandAccessibility.CommandId="view.toggleThumbnails"/>
                     <MenuItem x:Name="ViewOutlineMenuItem"
                               Header="{x:Static l:Strings.Outline_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding IsOutlineSidebarVisible, Mode=OneWay}"
-                              Command="{Binding ToggleOutlineCommand}"
-                              IsEnabled="{Binding HasOutline}"
+                              IsChecked="{Binding Sidebar.IsOutlineSidebarVisible, Mode=OneWay}"
+                              Command="{Binding Sidebar.ToggleOutlineCommand}"
+                              IsEnabled="{Binding Outline.HasNodes}"
                               InputGesture="Ctrl+Shift+O"
                               access:CommandAccessibility.CommandId="view.toggleOutline"/>
                     <MenuItem x:Name="ViewBookmarksMenuItem"
                               Header="{x:Static l:Strings.Bookmarks_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding IsBookmarksSidebarVisible, Mode=OneWay}"
-                              Command="{Binding ToggleBookmarksCommand}"
-                              IsEnabled="{Binding HasBookmarks}"
+                              IsChecked="{Binding Sidebar.IsBookmarksSidebarVisible, Mode=OneWay}"
+                              Command="{Binding Sidebar.ToggleBookmarksCommand}"
+                              IsEnabled="{Binding BookmarksPane.HasBookmarks}"
                               access:CommandAccessibility.CommandId="view.toggleBookmarks"/>
                     <MenuItem x:Name="ViewCommentsMenuItem"
                               Header="{x:Static l:Strings.Comments2_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding IsCommentsSidebarVisible, Mode=OneWay}"
-                              Command="{Binding ToggleCommentsCommand}"
-                              IsEnabled="{Binding HasComments}"
+                              IsChecked="{Binding Sidebar.IsCommentsSidebarVisible, Mode=OneWay}"
+                              Command="{Binding Sidebar.ToggleCommentsCommand}"
+                              IsEnabled="{Binding CommentsPane.HasComments}"
                               access:CommandAccessibility.CommandId="view.toggleComments"/>
                     <MenuItem x:Name="ViewAttachmentsMenuItem"
                               Header="{x:Static l:Strings.Attachments_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding IsAttachmentsSidebarVisible, Mode=OneWay}"
-                              Command="{Binding ToggleAttachmentsCommand}"
+                              IsChecked="{Binding Sidebar.IsAttachmentsSidebarVisible, Mode=OneWay}"
+                              Command="{Binding Sidebar.ToggleAttachmentsCommand}"
                               IsEnabled="{Binding AttachmentsPane.HasAttachments}"
                               access:CommandAccessibility.CommandId="view.toggleAttachments"/>
                     <!-- #2540: off until chosen here; then the sidebar's switcher offers it too. -->
                     <MenuItem x:Name="ViewCopyHistoryMenuItem"
                               Header="{x:Static l:Strings.CopyHistory_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding IsCopyHistorySidebarVisible, Mode=OneWay}"
-                              Command="{Binding ToggleCopyHistoryCommand}"
+                              IsChecked="{Binding Sidebar.IsCopyHistorySidebarVisible, Mode=OneWay}"
+                              Command="{Binding Sidebar.ToggleCopyHistoryCommand}"
                               IsEnabled="{Binding IsDocumentLoaded}"
                               access:CommandAccessibility.CommandId="view.toggleCopyHistory"/>
                     <!-- Off until set up in Preferences. -->
                     <MenuItem x:Name="ViewAssistantMenuItem"
                               Header="{x:Static l:Strings.Assistant_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding IsAssistantSidebarVisible, Mode=OneWay}"
-                              Command="{Binding ToggleAssistantCommand}"
+                              IsChecked="{Binding Sidebar.IsAssistantSidebarVisible, Mode=OneWay}"
+                              Command="{Binding Sidebar.ToggleAssistantCommand}"
                               IsEnabled="{Binding IsDocumentLoaded}"
                               access:CommandAccessibility.CommandId="view.toggleAssistant"/>
                 </MenuItem>
@@ -800,14 +800,14 @@
                               Header="{x:Static l:Strings.ReviewHiddenContent_Menu}"
                               ToolTip.Tip="{x:Static l:Strings.ListWhatThisDocumentHoldsAnd}"
                               IsEnabled="{Binding IsDocumentLoaded}"
-                              Command="{Binding ReviewHiddenContentCommand}"
+                              Command="{Binding HiddenReview.ReviewHiddenContentCommand}"
                               access:CommandAccessibility.CommandId="tools.reviewHiddenContent"/>
                     <!-- #2962: goes from box to box and shows what can still be read. -->
                     <MenuItem x:Name="ReviewRedactionsMenuItem"
                               Header="{x:Static l:Strings.RedactionAudit_MenuItem}"
                               ToolTip.Tip="{x:Static l:Strings.RedactionAudit_MenuToolTip}"
                               IsEnabled="{Binding IsDocumentLoaded}"
-                              Command="{Binding ReviewRedactionsCommand}"
+                              Command="{Binding HiddenReview.ReviewRedactionsCommand}"
                               access:CommandAccessibility.CommandId="tools.reviewRedactions"/>
                     <Separator/>
                     <MenuItem x:Name="RevealHiddenTextMenuItem"
@@ -917,9 +917,9 @@
                          box's menu (#2453). -->
                     <toolbar:ToolbarToggleButton x:Name="ToolbarSidebarButton"
                             toolbar:PriorityToolbarPanel.Priority="60"
-                            Command="{Binding ToggleSidebarCommand}"
+                            Command="{Binding Sidebar.ToggleSidebarCommand}"
                             Classes="toggle toolbar-button"
-                            IsChecked="{Binding IsSidebarVisible, Mode=OneWay}"
+                            IsChecked="{Binding Sidebar.IsSidebarVisible, Mode=OneWay}"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="view.toggleSidebar"
                             ToolTip.Tip="{x:Static l:Strings.ShowOrHideTheSidebar}"
@@ -1854,7 +1854,7 @@
             <Border x:Name="LeftSidebarHost"
                     Grid.Column="0"
                     Width="220"
-                    IsVisible="{Binding IsSidebarVisible}"
+                    IsVisible="{Binding Sidebar.IsSidebarVisible}"
                     Classes="sidebar"
                     BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="0,0,1,0">
@@ -1863,97 +1863,97 @@
                 <Border x:Name="SidebarPaneSwitcher"
                         toolbar:ToolStrip.IsOneTabStop="True"
                         Grid.Row="0"
-                        IsVisible="{Binding HasSidebarPaneChoice}"
+                        IsVisible="{Binding Sidebar.HasSidebarPaneChoice}"
                         BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="0,0,0,1"
                         Padding="8,4">
                     <!-- #2454: the shown pane is announced as a toggle that is on. -->
                     <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
                         <toolbar:ToolbarToggleButton x:Name="SidebarThumbnailsButton"
-                                Command="{Binding SelectSidebarPaneCommand}"
+                                Command="{Binding Sidebar.SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Thumbnails}"
                                 Classes="toggle toolbar-button"
-                                IsChecked="{Binding IsThumbnailsSidebarVisible, Mode=OneWay}"
+                                IsChecked="{Binding Sidebar.IsThumbnailsSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="{x:Static l:Strings.Thumbnails}"
                                 AutomationProperties.Name="{x:Static l:Strings.Thumbnails}">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconThumbnails}"/>
                         </toolbar:ToolbarToggleButton>
                         <toolbar:ToolbarToggleButton x:Name="SidebarOutlineButton"
-                                Command="{Binding SelectSidebarPaneCommand}"
+                                Command="{Binding Sidebar.SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Outline}"
-                                IsVisible="{Binding HasOutline}"
+                                IsVisible="{Binding Outline.HasNodes}"
                                 Classes="toggle toolbar-button"
-                                IsChecked="{Binding IsOutlineSidebarVisible, Mode=OneWay}"
+                                IsChecked="{Binding Sidebar.IsOutlineSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="{x:Static l:Strings.Outline}"
                                 AutomationProperties.Name="{x:Static l:Strings.Outline}">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconOutline}"/>
                         </toolbar:ToolbarToggleButton>
                         <toolbar:ToolbarToggleButton x:Name="SidebarBookmarksButton"
-                                Command="{Binding SelectSidebarPaneCommand}"
+                                Command="{Binding Sidebar.SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Bookmarks}"
-                                IsVisible="{Binding HasBookmarks}"
+                                IsVisible="{Binding BookmarksPane.HasBookmarks}"
                                 Classes="toggle toolbar-button"
-                                IsChecked="{Binding IsBookmarksSidebarVisible, Mode=OneWay}"
+                                IsChecked="{Binding Sidebar.IsBookmarksSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="{x:Static l:Strings.Bookmarks}"
                                 AutomationProperties.Name="{x:Static l:Strings.Bookmarks}">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconBookmarks}"/>
                         </toolbar:ToolbarToggleButton>
                         <toolbar:ToolbarToggleButton x:Name="SidebarCommentsButton"
-                                Command="{Binding SelectSidebarPaneCommand}"
+                                Command="{Binding Sidebar.SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Comments}"
-                                IsVisible="{Binding HasComments}"
+                                IsVisible="{Binding CommentsPane.HasComments}"
                                 Classes="toggle toolbar-button"
-                                IsChecked="{Binding IsCommentsSidebarVisible, Mode=OneWay}"
+                                IsChecked="{Binding Sidebar.IsCommentsSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="{x:Static l:Strings.Comments}"
                                 AutomationProperties.Name="{x:Static l:Strings.Comments}">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconComments}"/>
                         </toolbar:ToolbarToggleButton>
                         <toolbar:ToolbarToggleButton x:Name="SidebarAttachmentsButton"
-                                Command="{Binding SelectSidebarPaneCommand}"
+                                Command="{Binding Sidebar.SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Attachments}"
                                 IsVisible="{Binding AttachmentsPane.HasAttachments}"
                                 Classes="toggle toolbar-button"
-                                IsChecked="{Binding IsAttachmentsSidebarVisible, Mode=OneWay}"
+                                IsChecked="{Binding Sidebar.IsAttachmentsSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="{x:Static l:Strings.Attachments}"
                                 AutomationProperties.Name="{x:Static l:Strings.Attachments}">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconAttachment}"/>
                         </toolbar:ToolbarToggleButton>
                         <toolbar:ToolbarToggleButton x:Name="SidebarCopyHistoryButton"
-                                Command="{Binding SelectSidebarPaneCommand}"
+                                Command="{Binding Sidebar.SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.CopyHistory}"
-                                IsVisible="{Binding IsCopyHistoryOffered}"
+                                IsVisible="{Binding Sidebar.IsCopyHistoryOffered}"
                                 Classes="toggle toolbar-button"
-                                IsChecked="{Binding IsCopyHistorySidebarVisible, Mode=OneWay}"
+                                IsChecked="{Binding Sidebar.IsCopyHistorySidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="{x:Static l:Strings.CopyHistory}"
                                 AutomationProperties.Name="{x:Static l:Strings.CopyHistory}">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconClipboard}"/>
                         </toolbar:ToolbarToggleButton>
                         <toolbar:ToolbarToggleButton x:Name="SidebarAssistantButton"
-                                Command="{Binding SelectSidebarPaneCommand}"
+                                Command="{Binding Sidebar.SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Assistant}"
-                                IsVisible="{Binding IsAssistantOffered}"
+                                IsVisible="{Binding Sidebar.IsAssistantOffered}"
                                 Classes="toggle toolbar-button"
-                                IsChecked="{Binding IsAssistantSidebarVisible, Mode=OneWay}"
+                                IsChecked="{Binding Sidebar.IsAssistantSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="{x:Static l:Strings.Assistant}"
                                 AutomationProperties.Name="{x:Static l:Strings.Assistant}">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconAssistant}"/>
                         </toolbar:ToolbarToggleButton>
                         <toolbar:ToolbarToggleButton x:Name="SidebarHiddenContentButton"
-                                Command="{Binding SelectSidebarPaneCommand}"
+                                Command="{Binding Sidebar.SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.HiddenContent}"
-                                IsVisible="{Binding IsHiddenContentOffered}"
+                                IsVisible="{Binding Sidebar.IsHiddenContentOffered}"
                                 Classes="toggle toolbar-button"
-                                IsChecked="{Binding IsHiddenContentSidebarVisible, Mode=OneWay}"
+                                IsChecked="{Binding Sidebar.IsHiddenContentSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="{x:Static l:Strings.HiddenContent}"
                                 AutomationProperties.Name="{x:Static l:Strings.HiddenContent}">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconHiddenContent}"/>
                         </toolbar:ToolbarToggleButton>
                         <toolbar:ToolbarToggleButton x:Name="SidebarRedactionAuditButton"
-                                Command="{Binding SelectSidebarPaneCommand}"
+                                Command="{Binding Sidebar.SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.RedactionAudit}"
-                                IsVisible="{Binding IsRedactionAuditOffered}"
+                                IsVisible="{Binding Sidebar.IsRedactionAuditOffered}"
                                 Classes="toggle toolbar-button"
-                                IsChecked="{Binding IsRedactionAuditSidebarVisible, Mode=OneWay}"
+                                IsChecked="{Binding Sidebar.IsRedactionAuditSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="{x:Static l:Strings.RedactionAudit_Title}"
                                 AutomationProperties.Name="{x:Static l:Strings.RedactionAudit_Title}">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRedact}"/>
@@ -1963,31 +1963,31 @@
 
                 <Grid Grid.Row="1">
                 <views:OutlinePaneView x:Name="OutlinePanel"
-                                      IsVisible="{Binding IsOutlineSidebarVisible}"/>
+                                      IsVisible="{Binding Sidebar.IsOutlineSidebarVisible}"/>
 
                 <views:ThumbnailsPaneView x:Name="ThumbnailsPanel"
-                                         IsVisible="{Binding IsThumbnailsSidebarVisible}"/>
+                                         IsVisible="{Binding Sidebar.IsThumbnailsSidebarVisible}"/>
 
                 <views:BookmarksPaneView x:Name="BookmarksPanel"
-                                        IsVisible="{Binding IsBookmarksSidebarVisible}"/>
+                                        IsVisible="{Binding Sidebar.IsBookmarksSidebarVisible}"/>
 
                 <views:CommentsPaneView x:Name="CommentsPanel"
-                                       IsVisible="{Binding IsCommentsSidebarVisible}"/>
+                                       IsVisible="{Binding Sidebar.IsCommentsSidebarVisible}"/>
 
                 <views:AttachmentsPaneView x:Name="AttachmentsPanel"
-                                          IsVisible="{Binding IsAttachmentsSidebarVisible}"/>
+                                          IsVisible="{Binding Sidebar.IsAttachmentsSidebarVisible}"/>
 
                 <views:CopyHistoryPaneView x:Name="CopyHistoryPanel"
-                                          IsVisible="{Binding IsCopyHistorySidebarVisible}"/>
+                                          IsVisible="{Binding Sidebar.IsCopyHistorySidebarVisible}"/>
 
                 <views:AssistantPaneView x:Name="AssistantPanel"
-                                        IsVisible="{Binding IsAssistantSidebarVisible}"/>
+                                        IsVisible="{Binding Sidebar.IsAssistantSidebarVisible}"/>
 
                 <views:HiddenContentPaneView x:Name="HiddenContentPanel"
-                                            IsVisible="{Binding IsHiddenContentSidebarVisible}"/>
+                                            IsVisible="{Binding Sidebar.IsHiddenContentSidebarVisible}"/>
 
                 <views:RedactionAuditPaneView x:Name="RedactionAuditPanel"
-                                             IsVisible="{Binding IsRedactionAuditSidebarVisible}"/>
+                                             IsVisible="{Binding Sidebar.IsRedactionAuditSidebarVisible}"/>
                 </Grid>
               </Grid>
             </Border>

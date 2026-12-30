@@ -49,7 +49,7 @@ public sealed class HiddenContentPaneTests : IDisposable
     private async Task<MainWindowViewModel> ReviewAsync(byte[]? pdf = null)
     {
         var vm = await OpenAsync(pdf);
-        await vm.ReviewHiddenContentCommand.Execute();
+        await vm.HiddenReview.ReviewHiddenContentCommand.Execute();
         await DoneAsync(vm);
         return vm;
     }
@@ -68,11 +68,11 @@ public sealed class HiddenContentPaneTests : IDisposable
     {
         var vm = await OpenAsync();
         vm.HiddenContent.HasResult.Should().BeFalse();
-        vm.IsHiddenContentOffered.Should().BeFalse();
+        vm.Sidebar.IsHiddenContentOffered.Should().BeFalse();
 
-        await vm.ReviewHiddenContentCommand.Execute();
+        await vm.HiddenReview.ReviewHiddenContentCommand.Execute();
 
-        vm.IsHiddenContentSidebarVisible.Should().BeTrue();
+        vm.Sidebar.IsHiddenContentSidebarVisible.Should().BeTrue();
         await DoneAsync(vm);
         vm.HiddenContent.HasResult.Should().BeTrue();
         vm.HiddenContent.IsOutOfDate.Should().BeFalse();
@@ -147,7 +147,7 @@ public sealed class HiddenContentPaneTests : IDisposable
         revealed!.Value.PageNumber.Should().Be(2);
         vm.MarkedHiddenContentArea.Should().Be(revealed);
 
-        vm.SelectSidebarPane(SidebarPane.Thumbnails);
+        vm.Sidebar.SelectSidebarPane(SidebarPane.Thumbnails);
         vm.MarkedHiddenContentArea.Should().BeNull("a closed pane marks nothing");
     }
 
@@ -175,7 +175,7 @@ public sealed class HiddenContentPaneTests : IDisposable
     {
         var vm = await OpenAsync(HiddenContentPdf.Scan());
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1200, Height = 900 });
-        await vm.ReviewHiddenContentCommand.Execute();
+        await vm.HiddenReview.ReviewHiddenContentCommand.Execute();
         await DoneAsync(vm);
 
         vm.HiddenContent.Rows.OfType<HiddenContentKindRow>().Select(r => (r.GroupTitle, r.Title, r.Count, r.IsTicked)).Should().Equal(
@@ -231,7 +231,7 @@ public sealed class HiddenContentPaneTests : IDisposable
 
         vm.HiddenContent.IsOutOfDate.Should().BeTrue();
         vm.HiddenContent.CanMark.Should().BeFalse("its places may have moved");
-        await vm.ReviewHiddenContentCommand.Execute();
+        await vm.HiddenReview.ReviewHiddenContentCommand.Execute();
         await DoneAsync(vm);
         vm.HiddenContent.IsOutOfDate.Should().BeFalse();
         Findings(vm).Should().NotContain(r => r.Kind == HiddenContentKind.CoveredText);
@@ -283,7 +283,7 @@ public sealed class HiddenContentPaneTests : IDisposable
     public async Task Stopping_LeavesNoListAndNoFile()
     {
         var vm = await OpenAsync(HiddenContentPdf.Plain(400));
-        await vm.ReviewHiddenContentCommand.Execute();
+        await vm.HiddenReview.ReviewHiddenContentCommand.Execute();
         vm.HiddenContent.IsBusy.Should().BeTrue();
         await vm.HiddenContent.StopCommand.Execute();
         await DoneAsync(vm);
@@ -303,14 +303,14 @@ public sealed class HiddenContentPaneTests : IDisposable
     public async Task ClosingTheDocument_TakesThePaneAway_AndBringsBackTheOneBefore()
     {
         var vm = await OpenAsync();
-        vm.IsCopyHistorySidebarVisible = true;
-        await vm.ReviewHiddenContentCommand.Execute();
-        vm.ChosenSidebarPaneName.Should().Be("CopyHistory", "the next start must not open this pane");
+        vm.Sidebar.IsCopyHistorySidebarVisible = true;
+        await vm.HiddenReview.ReviewHiddenContentCommand.Execute();
+        vm.Sidebar.ChosenSidebarPaneName.Should().Be("CopyHistory", "the next start must not open this pane");
 
         await vm.LoadDocumentAsync(Write(HiddenContentPdf.Plain(), "other.pdf"));
 
-        vm.IsHiddenContentOffered.Should().BeFalse();
-        vm.IsCopyHistorySidebarVisible.Should().BeTrue();
+        vm.Sidebar.IsHiddenContentOffered.Should().BeFalse();
+        vm.Sidebar.IsCopyHistorySidebarVisible.Should().BeTrue();
         vm.HiddenContent.IsBusy.Should().BeFalse();
         vm.HiddenContent.HasFindings.Should().BeFalse();
     }
@@ -339,7 +339,7 @@ public sealed class HiddenContentPaneTests : IDisposable
         var window = new MainWindow { DataContext = vm, Width = 1200, Height = 1400 };
         window.Styles.Add(new Fluent2Theme()); // rows need the theme's list box
         _windows.Show(window); // before the review: opening the window sets up the sidebar
-        await vm.ReviewHiddenContentCommand.Execute();
+        await vm.HiddenReview.ReviewHiddenContentCommand.Execute();
         await DoneAsync(vm);
         var pane = window.FindControl<HiddenContentPaneView>("HiddenContentPanel")!;
         (await UiWait.UntilAsync(() => pane.GetVisualDescendants().OfType<CheckBox>().Any(c => c.IsEffectivelyVisible), window))

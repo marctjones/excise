@@ -124,31 +124,11 @@ internal partial class MainWindowViewModel
     /// </summary>
     public ReactiveCommand<Unit, Unit> ToggleStickyNoteToolCommand { get; private set; } = null!;
 
-    /// <summary>#2452 — View ▸ Sidebar and the toolbar's sidebar button.</summary>
-    public ReactiveCommand<Unit, Unit> ToggleSidebarCommand { get; private set; } = null!;
-    /// <summary>#2452 — the switcher at the top of the sidebar.</summary>
-    public ReactiveCommand<SidebarPane, Unit> SelectSidebarPaneCommand { get; private set; } = null!;
-    /// <summary>View ▸ Outline; the menu item is enabled when the document has an outline (#2452).</summary>
-    public ReactiveCommand<Unit, Unit> ToggleOutlineCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleThumbnailsCommand { get; private set; } = null!;
-    /// <summary>#2379 — View ▸ Bookmarks; the menu item is enabled when the reader has bookmarked a page.</summary>
-    public ReactiveCommand<Unit, Unit> ToggleBookmarksCommand { get; private set; } = null!;
-    /// <summary>#2372 — View ▸ Comments; the menu item is enabled when the document has comments.</summary>
-    public ReactiveCommand<Unit, Unit> ToggleCommentsCommand { get; private set; } = null!;
-
-    /// <summary>#1563 — View ▸ Attachments; the menu item is enabled when the document has attachments (#2452).</summary>
-    public ReactiveCommand<Unit, Unit> ToggleAttachmentsCommand { get; private set; } = null!;
-
-    /// <summary>#2687 — Tools ▸ Audit ▸ Review Hidden Content.</summary>
-    public ReactiveCommand<Unit, Unit> ReviewHiddenContentCommand { get; private set; } = null!;
-
-    /// <summary>#2962 — Tools ▸ Audit ▸ Review Redactions.</summary>
-    public ReactiveCommand<Unit, Unit> ReviewRedactionsCommand { get; private set; } = null!;
 
 
-    /// <summary>#2540 — View ▸ Copy History.</summary>
-    public ReactiveCommand<Unit, Unit> ToggleCopyHistoryCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleAssistantCommand { get; private set; } = null!;
+
+
+
 
     /// <summary>Show or hide the page's annotations (#1022).</summary>
     public ReactiveCommand<Unit, Unit> ToggleAnnotationsCommand { get; private set; } = null!;
@@ -370,15 +350,6 @@ internal partial class MainWindowViewModel
         RotateViewLeftCommand = ReactiveCommand.Create(() => RotateView(-90));
         RotateViewRightCommand = ReactiveCommand.Create(() => RotateView(90));
         ResetViewRotationCommand = ReactiveCommand.Create(() => { ViewRotation = 0; });
-        ToggleSidebarCommand = ReactiveCommand.Create(ToggleSidebar);
-        SelectSidebarPaneCommand = ReactiveCommand.Create<SidebarPane>(SelectSidebarPane);
-        ToggleOutlineCommand = ReactiveCommand.Create(ToggleOutlineSidebar);
-        ToggleThumbnailsCommand = ReactiveCommand.Create(ToggleThumbnailsSidebar);
-        ToggleBookmarksCommand = ReactiveCommand.Create(ToggleBookmarksSidebar);
-        ToggleCommentsCommand = ReactiveCommand.Create(ToggleCommentsSidebar);
-        ToggleAttachmentsCommand = ReactiveCommand.Create(ToggleAttachmentsSidebar);
-        ToggleCopyHistoryCommand = ReactiveCommand.Create(ToggleCopyHistorySidebar);
-        ToggleAssistantCommand = ReactiveCommand.Create(ToggleAssistantSidebar);
         ToggleAnnotationsCommand = ReactiveCommand.Create(PageDisplay.ToggleAnnotationsVisible);
         ToggleCommentAnnotationsCommand = ReactiveCommand.Create(PageDisplay.ToggleCommentAnnotationsVisible);
         ToggleFieldAndLinkAnnotationsCommand = ReactiveCommand.Create(PageDisplay.ToggleFieldAndLinkAnnotationsVisible);
@@ -391,8 +362,6 @@ internal partial class MainWindowViewModel
         ToggleTwoPageViewCommand = ReactiveCommand.Create(PageLayout.ToggleTwoPageView);
         ToggleCoverPageCommand = ReactiveCommand.Create(PageLayout.ToggleCoverPage);
         ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
-        ReviewHiddenContentCommand = ReactiveCommand.Create(ReviewHiddenContent);
-        ReviewRedactionsCommand = ReactiveCommand.Create(ReviewRedactions);
         CopyTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.CopyAsync);
         SelectAllTextCommand = ReactiveCommand.Create(ClipboardEdit.SelectAllText);
         CutFocusedTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.CutAsync);
