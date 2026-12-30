@@ -111,7 +111,8 @@ internal static partial class ScriptCheck
     [GeneratedRegex(@"(\beval|\b(app|this|event|global)\s*\[\s*[\w$]+\s*\])\s*\(\s*[\w$]+\s*\)[\s;})]*\z", RegexOptions.CultureInvariant)]
     private static partial Regex EndsByRunningText();
 
-    [GeneratedRegex(@"\+=", RegexOptions.CultureInvariant)]
+    // A plus sign between two names or texts.
+    [GeneratedRegex(@"[\w$""'\])]\s*\+=?\s*(?=[\w$""'(])", RegexOptions.CultureInvariant)]
     private static partial Regex Joins();
 
     // Texts are matched as well, so that slashes in them, as in an address, don't count as a comment.
