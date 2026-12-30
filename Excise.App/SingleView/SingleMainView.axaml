@@ -91,9 +91,9 @@
             <Button x:Name="StartDocumentsButton" Classes="toolbar-button bar-button" HorizontalAlignment="Center"
                     IsVisible="False" Click="OnDocumentsClicked"/>
             <!-- Work a crash left behind that did not come back by itself (#2664). -->
-            <StackPanel Spacing="4" IsVisible="{Binding HasUnsavedWorkToRecover}">
+            <StackPanel Spacing="4" IsVisible="{Binding RecoveryActions.HasUnsavedWorkToRecover}">
                 <TextBlock Classes="field-label" Text="{x:Static l:Strings.UnsavedWork}"/>
-                <ItemsControl ItemsSource="{Binding UnsavedWork}">
+                <ItemsControl ItemsSource="{Binding RecoveryActions.UnsavedWork}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="recovery:UnsavedWorkItem">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
@@ -103,10 +103,10 @@
                                 </StackPanel>
                                 <Button Grid.Column="1" Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Recover}"
                                         IsVisible="{Binding CanRecover}"
-                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RecoverUnsavedWorkCommand}"
+                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RecoveryActions.RecoverUnsavedWorkCommand}"
                                         CommandParameter="{Binding}" AutomationProperties.Name="{Binding RecoverName}"/>
                                 <Button Grid.Column="2" Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Delete}"
-                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DeleteUnsavedWorkCommand}"
+                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RecoveryActions.DeleteUnsavedWorkCommand}"
                                         CommandParameter="{Binding}" AutomationProperties.Name="{Binding DeleteName}"/>
                             </Grid>
                         </DataTemplate>

@@ -20,7 +20,7 @@
         Width="1200" Height="800"
         Classes="document-window"
         ExtendClientAreaToDecorationsHint="{OnPlatform False, macOS=True}"
-        Classes.reduce-motion="{Binding ReduceMotion}">
+        Classes.reduce-motion="{Binding Session.ReduceMotion}">
 
     <Window.Resources>
         <ResourceDictionary>
@@ -222,7 +222,7 @@
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconFolderOpen}"/></MenuItem.Icon>
                 </MenuItem>
                 <!-- #2457: the strip's "+" needs two tabs to show; this opens the second one. -->
-                <MenuItem Header="{x:Static l:Strings.OpenInNewTab_Menu}" Command="{Binding OpenInNewTabCommand}" InputGesture="Ctrl+T"
+                <MenuItem Header="{x:Static l:Strings.OpenInNewTab_Menu}" Command="{Binding Session.OpenInNewTabCommand}" InputGesture="Ctrl+T"
                           access:CommandAccessibility.CommandId="app.openInNewTab"/>
                 <MenuItem Header="{Binding SaveButtonText, StringFormat='_{0}'}" Command="{Binding SaveFileCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+S"
                           access:CommandAccessibility.CommandId="app.save">
@@ -847,7 +847,7 @@
             <!-- WINDOW MENU (#1553): every open document; the view model builds
                  the entries as MenuEntry records, MenuEntryStyles makes them
                  MenuItems (macOS builds its native Window menu instead, MacNativeMenuBuilder). -->
-            <MenuItem Header="{x:Static l:Strings.Window_Menu}" Name="WindowMenu" Classes="menu-entries" ItemsSource="{Binding OpenDocumentMenuItems}"
+            <MenuItem Header="{x:Static l:Strings.Window_Menu}" Name="WindowMenu" Classes="menu-entries" ItemsSource="{Binding Session.OpenDocumentMenuItems}"
                       views:MacMenu.IsWindowMenu="True"/>
 
             <!-- HELP MENU -->
@@ -2037,14 +2037,14 @@
                                         </Grid>
                                     </Border>
                                     <!-- Work a crash left behind (#2664). -->
-                                    <StackPanel Spacing="4" IsVisible="{Binding HasUnsavedWorkToRecover}">
+                                    <StackPanel Spacing="4" IsVisible="{Binding RecoveryActions.HasUnsavedWorkToRecover}">
                                         <TextBlock Text="{x:Static l:Strings.UnsavedWork}"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                                    FontWeight="SemiBold"
                                                    Margin="12,0,0,0"/>
                                         <ScrollViewer MaxHeight="220" HorizontalScrollBarVisibility="Disabled">
                                             <ItemsControl x:Name="StartScreenUnsavedWork"
-                                                          ItemsSource="{Binding UnsavedWork}">
+                                                          ItemsSource="{Binding RecoveryActions.UnsavedWork}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="recovery:UnsavedWorkItem">
                                                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="12,8">
@@ -2060,13 +2060,13 @@
                                                                     Content="{x:Static l:Strings.Recover}"
                                                                     VerticalAlignment="Center"
                                                                     IsEnabled="{Binding CanRecover}"
-                                                                    Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RecoverUnsavedWorkCommand}"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RecoveryActions.RecoverUnsavedWorkCommand}"
                                                                     CommandParameter="{Binding}"
                                                                     AutomationProperties.Name="{Binding RecoverName}"/>
                                                             <Button Grid.Column="2"
                                                                     Content="{x:Static l:Strings.Delete}"
                                                                     VerticalAlignment="Center"
-                                                                    Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DeleteUnsavedWorkCommand}"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RecoveryActions.DeleteUnsavedWorkCommand}"
                                                                     CommandParameter="{Binding}"
                                                                     AutomationProperties.Name="{Binding DeleteName}"/>
                                                         </Grid>
@@ -2424,10 +2424,10 @@
                 <!-- #2664: work a crash left behind, when a document is open and the start screen
                      with its list is not. -->
                 <toolbar:NoticeBar x:Name="UnsavedWorkInfoBar" Classes="fade-in"
-                                   IsOpen="{Binding IsUnsavedWorkNoticeOpen, Mode=TwoWay}"
+                                   IsOpen="{Binding RecoveryActions.IsUnsavedWorkNoticeOpen, Mode=TwoWay}"
                                    Title="{x:Static l:Strings.UnsavedWork}"
-                                   Message="{Binding UnsavedWorkNoticeMessage}"
-                                   ActionLabel="{Binding UnsavedWorkNoticeAction}"
+                                   Message="{Binding RecoveryActions.UnsavedWorkNoticeMessage}"
+                                   ActionLabel="{Binding RecoveryActions.UnsavedWorkNoticeAction}"
                                    ActionRequested="OnUnsavedWorkNoticeAction"/>
 
                 <!-- #1547: persistent XFA notice. Stays until closed or the

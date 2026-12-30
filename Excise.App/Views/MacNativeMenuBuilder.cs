@@ -368,15 +368,15 @@ internal static class MacNativeMenuBuilder
             });
             menu.Items.Add(new NativeMenuItem(Strings.Zoom) { Command = new WindowCommand(source, ZoomWindow) });
             menu.Items.Add(new NativeMenuItemSeparator());
-            menu.Items.Add(TabItem(Strings.ShowPreviousTab, vm => vm.CanSwitchTabs, vm => vm.SwitchTab(-1),
+            menu.Items.Add(TabItem(Strings.ShowPreviousTab, vm => vm.Session.CanSwitchTabs, vm => vm.Session.SwitchTab(-1),
                 new KeyGesture(Key.Tab, KeyModifiers.Control | KeyModifiers.Shift)));
-            menu.Items.Add(TabItem(Strings.ShowNextTab, vm => vm.CanSwitchTabs, vm => vm.SwitchTab(+1),
+            menu.Items.Add(TabItem(Strings.ShowNextTab, vm => vm.Session.CanSwitchTabs, vm => vm.Session.SwitchTab(+1),
                 new KeyGesture(Key.Tab, KeyModifiers.Control)));
             // The same two actions as the in-window Window menu, on the same tabs (#2457).
             menu.Items.Add(TabItem(Strings.MoveTabToNewWindow,
-                vm => vm.SessionHost?.CanMoveToNewWindow == true, vm => vm.MoveToNewWindowCommand.Execute().Subscribe()));
+                vm => vm.Session.SessionHost?.CanMoveToNewWindow == true, vm => vm.Session.MoveToNewWindowCommand.Execute().Subscribe()));
             menu.Items.Add(TabItem(Strings.MergeAllWindows,
-                vm => vm.SessionHost?.CanMergeAllWindows == true, vm => vm.MergeAllWindowsCommand.Execute().Subscribe()));
+                vm => vm.Session.SessionHost?.CanMergeAllWindows == true, vm => vm.Session.MergeAllWindowsCommand.Execute().Subscribe()));
             menu.Items.Add(new NativeMenuItemSeparator());
             menu.Items.Add(new NativeMenuItem(Strings.BringAllToFront) { Command = new WindowCommand(source, BringAllToFront) });
             _fixedItemCount = menu.Items.Count;
@@ -395,7 +395,7 @@ internal static class MacNativeMenuBuilder
 
         public void OnEvent(object? sender, WeakEvent ev, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName is not (null or nameof(MainWindowViewModel.OpenDocuments)))
+            if (e.PropertyName is not (null or nameof(SessionActions.OpenDocuments)))
                 return;
             if (Dispatcher.UIThread.CheckAccess())
                 Refresh();
@@ -409,7 +409,7 @@ internal static class MacNativeMenuBuilder
             var viewModel = ViewModel;
             ObserveViewModel(viewModel);
 
-            var documents = viewModel?.OpenDocuments ?? [];
+            var documents = viewModel?.Session.OpenDocuments ?? [];
             // #1598: the tab items take their enabled state from their command,
             // because that is what a native key equivalent is validated against.
             foreach (var command in _tabCommands)
@@ -430,10 +430,10 @@ internal static class MacNativeMenuBuilder
             menu.Items.Add(new NativeMenuItemSeparator());
             foreach (var document in documents)
             {
-                menu.Items.Add(new NativeMenuItem(MainWindowViewModel.OpenDocumentMenuHeader(document))
+                menu.Items.Add(new NativeMenuItem(SessionActions.OpenDocumentMenuHeader(document))
                 {
                     ToolTip = document.FilePath,
-                    Command = viewModel.ActivateOpenDocumentCommand,
+                    Command = viewModel.Session.ActivateOpenDocumentCommand,
                     CommandParameter = document,
                     ToggleType = MenuItemToggleType.CheckBox,
                     IsChecked = document.IsCurrent,
@@ -448,11 +448,11 @@ internal static class MacNativeMenuBuilder
             if (ReferenceEquals(observed, viewModel))
                 return;
             if (observed is not null)
-                WeakEvents.ThreadSafePropertyChanged.Unsubscribe(observed, this);
+                WeakEvents.ThreadSafePropertyChanged.Unsubscribe(observed.Session, this);
             _observed = null;
             if (viewModel is null)
                 return;
-            WeakEvents.ThreadSafePropertyChanged.Subscribe(viewModel, this);
+            WeakEvents.ThreadSafePropertyChanged.Subscribe(viewModel.Session, this);
             _observed = new WeakReference<MainWindowViewModel>(viewModel);
         }
 

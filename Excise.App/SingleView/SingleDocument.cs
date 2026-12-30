@@ -64,7 +64,7 @@ internal sealed class SingleDocument : IDocumentSessionHost
         Host = (SingleViewHost)_scope.ServiceProvider.GetRequiredService<IWindowHost>();
         ViewModel.Copies = _scope.ServiceProvider.GetRequiredService<OpenedCopies>();
         ViewModel.SharedCopies = _scope.ServiceProvider.GetRequiredService<SharedCopies>();
-        ViewModel.SessionHost = this;
+        ViewModel.Session.SessionHost = this;
         return ViewModel;
     }
 
@@ -83,7 +83,7 @@ internal sealed class SingleDocument : IDocumentSessionHost
         {
             await prepare();
             if (ViewModel is { } viewModel && _path is { } path)
-                await (Work is { } work ? viewModel.RecoverHereAsync(work) : viewModel.LoadDocumentAsync(path));
+                await (Work is { } work ? viewModel.RecoveryActions.RecoverHereAsync(work) : viewModel.LoadDocumentAsync(path));
         }
         finally
         {
@@ -97,7 +97,7 @@ internal sealed class SingleDocument : IDocumentSessionHost
     {
         if (ViewModel is { } viewModel)
         {
-            viewModel.SessionHost = null;
+            viewModel.Session.SessionHost = null;
             viewModel.Printing.CancelPrintInProgress();
             viewModel.ReleaseSessionResources();
         }

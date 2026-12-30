@@ -89,7 +89,7 @@ public sealed class ReadingNavigationChromeTests
             viewer.PageSpread.Should().Be(Excise.Avalonia.Controls.PdfPageSpread.TwoPagesWithCover);
 
             var settings = new Excise.App.Models.WindowSettings();
-            vm.WriteWindowStateTo(settings);
+            vm.PerformancePrefs.WriteWindowStateTo(settings);
             settings.TwoPageView.Should().BeTrue();
             settings.CoverPageAlone.Should().BeTrue();
 

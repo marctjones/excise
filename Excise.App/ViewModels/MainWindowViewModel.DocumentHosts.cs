@@ -25,7 +25,7 @@ internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveH
         TextSelection.Clear();
     }
 
-    Task IDocumentLoadHost.RestoreUnsavedWorkAsync(RecoveredWork work) => RestoreUnsavedWorkAsync(work);
+    Task IDocumentLoadHost.RestoreUnsavedWorkAsync(RecoveredWork work) => RecoveryActions.RestoreUnsavedWorkAsync(work);
 
     bool IDocumentLoadHost.IsSearchVisible => Search.IsSearchVisible;
 

@@ -68,7 +68,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         {
             await harness.Workspace.OpenDocumentsAsync([path], harness.Workspace.ActiveSession);
             foreach (var session in harness.Workspace.Sessions)
-                session.ViewModel.DocumentOpenMode = DocumentOpenMode.NewTab;
+                session.ViewModel.Session.DocumentOpenMode = DocumentOpenMode.NewTab;
         }
         var window = (MainWindow)first.Window!;
         await FlushAsync();
@@ -300,7 +300,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         foreach (var session in harness.Workspace.Sessions)
             await session.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
 
-        await first.ViewModel.MergeAllWindowsCommand.Execute();
+        await first.ViewModel.Session.MergeAllWindowsCommand.Execute();
         await FlushAsync();
 
         harness.Dialog.UnsavedPrompts.Should().BeEmpty("merging closes no document");
@@ -716,7 +716,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         var second = harness.OpenWindow(DocumentOpenMode.NewTab);
         await harness.Workspace.OpenDocumentsAsync([NewPdf("b1.pdf", "B1")], second);
         foreach (var session in harness.Workspace.Sessions)
-            session.ViewModel.DocumentOpenMode = DocumentOpenMode.NewTab;
+            session.ViewModel.Session.DocumentOpenMode = DocumentOpenMode.NewTab;
         await harness.Workspace.OpenDocumentsAsync([NewPdf("b2.pdf", "B2")], second);
         await FlushAsync();
         var windowB = (MainWindow)second.Window!;

@@ -25,7 +25,7 @@ internal sealed class PreferencesActions
         // #2000: changes apply as they are made and once more when the window
         // closes, always on the UI thread (the viewer's cache setters VerifyAccess)
         // and always through the one path the old Save button used.
-        preferencesViewModel.ApplyRequested = () => _vm.ApplySavedPreferences(preferencesViewModel);
+        preferencesViewModel.ApplyRequested = () => _vm.PerformancePrefs.ApplySavedPreferences(preferencesViewModel);
         preferencesViewModel.ConfirmReset = () => _vm._dialogService.ShowConfirmAsync(
             Strings.ResetToDefaults,
             Strings.RestoreEveryPreferenceToItsDefault);

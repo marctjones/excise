@@ -28,7 +28,7 @@ internal sealed class WindowShortcutActions
                 _vm.OpenFileCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.OpenInNewTab:
-                _vm.OpenInNewTabCommand.Execute().Subscribe();
+                _vm.Session.OpenInNewTabCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.SaveFile:
                 _vm.SaveFileCommand?.Execute().Subscribe();

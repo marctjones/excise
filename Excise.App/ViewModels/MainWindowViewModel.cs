@@ -141,7 +141,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         ConstructAssistant(languageModels, secretStore);
         ConstructDocumentAndToolOwners();
         WireDocumentReactions();
-        InitializeSession(); // #2814: session state before recovery, which asks the host
         InitializeCommands();
         _history.Changed += OnHistoryChanged;
         InitializeRecovery(); // #2664
@@ -947,9 +946,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     public RepairNoticeViewModel RepairNotice { get; private set; } = null!;
 
     internal DocumentReloadActions DocumentReload { get; private set; } = null!;
-    internal void RaisePerformanceSettingsApplied(PerformanceSettings settings) =>
-        PerformanceSettingsApplied?.Invoke(this, settings);
-
     /// <summary>
     /// Clamp a viewer-originated zoom to the supported range. Both this method
     /// and direct <see cref="ZoomLevel"/> assignments explicitly end fit mode.

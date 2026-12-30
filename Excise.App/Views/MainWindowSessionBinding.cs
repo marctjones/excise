@@ -76,7 +76,7 @@ internal sealed class MainWindowSessionBinding
         _hasBoundViewModel = true;
         _boundViewModel = viewModel;
 
-        if (!viewModel.WindowPreferencesApplied)
+        if (!viewModel.Session.WindowPreferencesApplied)
         {
             // The first session shown by this window takes the settings loaded
             // when the window was built, exactly as before #1551. A session
@@ -90,7 +90,7 @@ internal sealed class MainWindowSessionBinding
         else
         {
             _window.Subscribe(viewModel);
-            _window.Preferences.OnPerformanceSettingsApplied(viewModel, viewModel.PerformanceSettings);
+            _window.Preferences.OnPerformanceSettingsApplied(viewModel, viewModel.PerformancePrefs.Settings);
         }
 
         // #2316: full screen and dark pages are the window's, so the session it shows next takes them over.

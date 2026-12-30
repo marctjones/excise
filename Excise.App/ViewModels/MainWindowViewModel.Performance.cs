@@ -4,22 +4,11 @@ using Excise.App.Models;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// Preferences → Performance: the memory/CPU trade-offs the user chose, applied
-/// to the running app at once. The thumbnail sidebar is owned here; the viewer
-/// and the cache-trim coordinator belong to the window and App, which listen to
-/// <see cref="PerformanceSettingsApplied"/>.
+/// The page a "current page" command acts on. Preferences ▸ Performance lives in
+/// <see cref="PerformancePreferenceActions"/>.
 /// </summary>
 internal partial class MainWindowViewModel
 {
-    /// <summary>The performance settings in force.</summary>
-    internal PerformanceSettings PerformanceSettings => PerformancePrefs.Settings;
-
-    /// <summary>
-    /// Raised on the UI thread after <see cref="ApplyPerformanceSettings"/>, so
-    /// the window can push the values into the viewer and the trim coordinator.
-    /// </summary>
-    internal event EventHandler<PerformanceSettings>? PerformanceSettingsApplied;
-
     /// <summary>
     /// #1650: the page a "current page" COMMAND acts on — the page with the
     /// greatest visible area in the viewport, supplied by the viewer.
@@ -55,53 +44,4 @@ internal partial class MainWindowViewModel
             return oneBased - 1;
         }
     }
-
-    /// <summary>
-    /// Apply <paramref name="settings"/> (clamped) now. UI thread.
-    /// <paramref name="fromPersistedStartup"/> is the window restoring
-    /// window.json: then thumbnail pre-render is only ever turned OFF, because
-    /// on is already the session default and a restore must not re-enable
-    /// work that the host (or a test) disabled before the window existed.
-    /// </summary>
-    internal void ApplyPerformanceSettings(PerformanceSettings settings, bool fromPersistedStartup = false) =>
-        PerformancePrefs.ApplyPerformanceSettings(settings, fromPersistedStartup);
-
-    /// <summary>
-    /// The Preferences dialog's Save: copy its values here, apply them, and
-    /// write window.json immediately rather than when the main window closes.
-    /// Runs on the UI thread (called from the dialog's Save command).
-    /// </summary>
-    internal void ApplySavedPreferences(PreferencesViewModel preferences) =>
-        PerformancePrefs.ApplySavedPreferences(preferences);
-
-    /// <summary>
-    /// The first window to show this session restores window.json's preferences into it: view
-    /// modes, panes, text and redaction options, printing, document opening, appearance and
-    /// FormCalc. The window then subscribes, restores the annotation palette, and calls
-    /// <see cref="ApplyPersistedPerformanceSettings"/>; that order is what lets the performance
-    /// restore reach the viewer through the path a Preferences save takes.
-    /// </summary>
-    internal void ApplyPersistedPreferences(WindowSettings settings) =>
-        PerformancePrefs.ApplyPersistedPreferences(settings);
-
-    /// <summary>
-    /// The last step of restoring window.json: the performance settings, then
-    /// <see cref="WindowPreferencesApplied"/>.
-    /// </summary>
-    internal void ApplyPersistedPerformanceSettings(WindowSettings settings) =>
-        PerformancePrefs.ApplyPersistedPerformanceSettings(settings);
-
-    /// <summary>
-    /// What a closing window writes for the session it shows: the view modes and panes it
-    /// restores next launch, and every preference.
-    /// </summary>
-    internal void WriteWindowStateTo(WindowSettings settings) =>
-        PerformancePrefs.WriteWindowStateTo(settings);
-
-    /// <summary>
-    /// Copy every Preferences-owned value into <paramref name="settings"/>.
-    /// Window geometry and document state are not touched; their writers own them.
-    /// </summary>
-    internal void WritePreferencesTo(WindowSettings settings) =>
-        PerformancePrefs.WritePreferencesTo(settings);
 }

@@ -250,7 +250,7 @@ internal partial class MainWindowViewModel
         if (chosen != RedactionPreferences)
         {
             RedactionPreferences = chosen;
-            SessionHost?.ApplyRedactionPreferencesToOtherSessions(chosen);
+            Session.SessionHost?.ApplyRedactionPreferencesToOtherSessions(chosen);
             _settingsStore.Update(settings => settings.Redaction = chosen with { });
         }
         return true;

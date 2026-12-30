@@ -52,7 +52,7 @@ public sealed class InvoiceDataWindowTests : IDisposable
     {
         var session = harness.OpenWindow(mode);
         await harness.Workspace.OpenDocumentsAsync([NewInvoice()], session);
-        session.ViewModel.DocumentOpenMode = mode;
+        session.ViewModel.Session.DocumentOpenMode = mode;
         await UntilAsync(() => session.ViewModel.AttachedInvoice.CanShow, "the file holds an invoice");
         await session.ViewModel.AttachedInvoice.ShowInvoiceDataCommand.Execute();
         InvoiceWindows(session.Window!).Length.Should().Be(1);

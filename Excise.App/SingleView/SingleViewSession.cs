@@ -142,7 +142,7 @@ internal sealed class SingleViewSession
         if (!work.Header.IsWholeDocument && _documents.FirstOrDefault(d => d.IsLoaded && d.Path == path) is { } open)
         {
             Show(open);
-            await open.ViewModel!.RecoverHereAsync(work);
+            await open.ViewModel!.RecoveryActions.RecoverHereAsync(work);
             return;
         }
 
@@ -316,7 +316,7 @@ internal sealed class SingleViewSession
     internal void SavePlaces()
     {
         foreach (var document in _documents.Where(document => document.IsLoaded))
-            document.ViewModel!.Recovery?.KeepNow();
+            document.ViewModel!.RecoveryActions.Recovery?.KeepNow();
         if (!IsRestored)
             return;
         RememberDocuments();

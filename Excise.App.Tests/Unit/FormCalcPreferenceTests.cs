@@ -21,7 +21,7 @@ public class FormCalcPreferenceTests
     {
         new WindowSettings().RunFormCalc.Should().BeTrue();
         new PreferencesViewModel().RunFormCalc.Should().BeTrue();
-        MainWindowViewModelTestFactory.Create().RunFormCalc.Should().BeTrue();
+        MainWindowViewModelTestFactory.Create().Session.RunFormCalc.Should().BeTrue();
         new PdfDocumentService(NullLogger<PdfDocumentService>.Instance).XfaLayoutOptionsForOpen().RunFormCalc
             .Should().BeTrue();
     }
@@ -38,20 +38,20 @@ public class FormCalcPreferenceTests
         preferences.RunFormCalc = false;
         preferences.SaveToMainViewModel(vm);
 
-        vm.RunFormCalc.Should().BeFalse();
+        vm.Session.RunFormCalc.Should().BeFalse();
         service.XfaLayoutOptionsForOpen().RunFormCalc.Should().BeFalse(
             "the next dynamic XFA form this session opens must be laid out without running its scripts");
 
         // Through window.json as the app writes and reads it.
         var settings = new WindowSettings();
-        vm.WritePreferencesTo(settings);
+        vm.PerformancePrefs.WritePreferencesTo(settings);
         var json = JsonSerializer.Serialize(settings, ExciseJsonContext.Default.WindowSettings);
         var restored = JsonSerializer.Deserialize(json, ExciseJsonContext.Default.WindowSettings)!;
         restored.RunFormCalc.Should().BeFalse();
 
         var relaunched = MainWindowViewModelTestFactory.Create();
-        relaunched.RunFormCalc = restored.RunFormCalc; // what MainWindow.ApplyPersistedPreferences does
-        relaunched.RunFormCalc.Should().BeFalse();
+        relaunched.Session.RunFormCalc = restored.RunFormCalc; // what MainWindow.ApplyPersistedPreferences does
+        relaunched.Session.RunFormCalc.Should().BeFalse();
     }
 
     [Fact]

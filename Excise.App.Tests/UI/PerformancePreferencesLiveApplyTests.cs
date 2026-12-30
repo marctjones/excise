@@ -148,20 +148,20 @@ public class PerformancePreferencesLiveApplyTests
             prewarm.Should().NotBeNull("fixture: pre-render starts with the document");
             prewarm!.IsCompleted.Should().BeFalse("fixture: 120 paced pages cannot be done yet");
 
-            vm.ApplyPerformanceSettings(PerformanceSettings.Lean);
+            vm.PerformancePrefs.ApplyPerformanceSettings(PerformanceSettings.Lean);
 
             vm.ThumbnailPrewarmEnabled.Should().BeFalse();
             vm.ThumbnailPrewarmTask.Should().BeNull();
             await prewarm.WaitAsync(TimeSpan.FromSeconds(5));   // cancelled, not left to run 120 pages
 
             // #1565: Balanced no longer turns it on, so use the preset that does.
-            vm.ApplyPerformanceSettings(PerformanceSettings.Responsive);
+            vm.PerformancePrefs.ApplyPerformanceSettings(PerformanceSettings.Responsive);
             vm.ThumbnailPrewarmTask.Should().NotBeNull("turning it back on restarts it for the open document");
-            vm.ApplyPerformanceSettings(PerformanceSettings.Lean);
+            vm.PerformancePrefs.ApplyPerformanceSettings(PerformanceSettings.Lean);
         }
         finally
         {
-            vm.ApplyPerformanceSettings(PerformanceSettings.Lean);
+            vm.PerformancePrefs.ApplyPerformanceSettings(PerformanceSettings.Lean);
             TestPdfGenerator.CleanupTestFile(path);
         }
     }
@@ -187,7 +187,7 @@ public class PerformancePreferencesLiveApplyTests
             await PumpForAsync(TimeSpan.FromMilliseconds(50));
             vm.PageThumbnails.Should().OnlyContain(t => t.ThumbnailImage != null, "fixture: the default keep margin (48) covers all 40");
 
-            vm.ApplyPerformanceSettings(PerformanceSettings.Lean with { ThumbnailPrewarm = false });
+            vm.PerformancePrefs.ApplyPerformanceSettings(PerformanceSettings.Lean with { ThumbnailPrewarm = false });
             await PumpForAsync(TimeSpan.FromMilliseconds(200));
 
             int keepTo = lastVisible + PerformanceSettings.Lean.ThumbnailKeepMargin;
@@ -256,13 +256,13 @@ public class PerformancePreferencesLiveApplyTests
             coordinator.OnActivity();
             coordinator.IdleTimerArmed.Should().BeTrue("fixture: Balanced has soft triggers on");
 
-            vm.ApplyPerformanceSettings(PerformanceSettings.Responsive);
+            vm.PerformancePrefs.ApplyPerformanceSettings(PerformanceSettings.Responsive);
             viewer.ContinuousTileCacheByteBudget.Should().Be(400 * MiB);
             viewer.ContinuousRenderConcurrency.Should().Be(PerformanceSettings.Responsive.RenderThreads);
             coordinator.IdleTimerArmed.Should().BeFalse("Responsive turns soft triggers off in the live coordinator");
             window.CacheTrimTarget().Policy.SoftTriggers.Should().BeFalse();
 
-            vm.ApplyPerformanceSettings(PerformanceSettings.Lean);
+            vm.PerformancePrefs.ApplyPerformanceSettings(PerformanceSettings.Lean);
             viewer.ContinuousTileCacheByteBudget.Should().Be(64 * MiB);
             viewer.ContinuousRenderConcurrency.Should().Be(2);
             window.CacheTrimTarget().Policy.IdleDelay.Should().Be(TimeSpan.FromSeconds(15));
@@ -284,7 +284,7 @@ public class PerformancePreferencesLiveApplyTests
         vm.WindowHost.MainWindowResolver = () => window;
         int uiThread = Environment.CurrentManagedThreadId;
         var applyThreads = new List<int>();
-        vm.PerformanceSettingsApplied += (_, _) => applyThreads.Add(Environment.CurrentManagedThreadId);
+        vm.PerformancePrefs.SettingsApplied += (_, _) => applyThreads.Add(Environment.CurrentManagedThreadId);
         var dispatcherErrors = new List<Exception>();
         DispatcherUnhandledExceptionEventHandler onError = (_, e) => dispatcherErrors.Add(e.Exception);
         Dispatcher.UIThread.UnhandledException += onError;

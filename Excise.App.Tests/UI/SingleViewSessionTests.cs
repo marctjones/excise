@@ -301,7 +301,7 @@ public sealed class SingleViewSessionTests : IDisposable
         await after.BringForwardAsync(lease);
         lease.ViewModel!.TotalPages.Should().Be(3);
         lease.HasUnsavedChanges.Should().BeTrue();
-        after.ViewModel.HasUnsavedWorkToRecover.Should().BeFalse();
+        after.ViewModel.RecoveryActions.HasUnsavedWorkToRecover.Should().BeFalse();
         first.Close();
         window.Close();
     }
@@ -347,13 +347,13 @@ public sealed class SingleViewSessionTests : IDisposable
 
         var (after, window) = await StartAsync();
         await UiWait.UntilAsync(() => after.ViewModel.RecentFiles.IsStartScreenVisible, window);
-        after.ViewModel.HasUnsavedWorkToRecover.Should().BeTrue();
+        after.ViewModel.RecoveryActions.HasUnsavedWorkToRecover.Should().BeTrue();
         await TapAsync(window, "Recover unsaved work on lease.pdf");
         await UiWait.UntilAsync(() => after.Current is { IsLoaded: true, IsLoading: false }, window);
         after.ViewModel.TotalPages.Should().Be(3);
         after.Current.HasUnsavedChanges.Should().BeTrue();
         after.Documents.Should().ContainSingle();
-        after.ViewModel.HasUnsavedWorkToRecover.Should().BeFalse();
+        after.ViewModel.RecoveryActions.HasUnsavedWorkToRecover.Should().BeFalse();
         first.Close();
         window.Close();
     }
@@ -391,21 +391,21 @@ public sealed class SingleViewSessionTests : IDisposable
         Change(before.Current);
         await before.OpenAsync(Pdf("form", pages: 1));
         before.SavePlaces();
-        await before.Documents[0].ViewModel!.Recovery!.Writing;
-        File.Copy(before.Documents[0].ViewModel!.Recovery!.CopyPath!, Path.Combine(AppPaths.RecoveryDir, $"{Guid.NewGuid():N}-1.recovery"));
+        await before.Documents[0].ViewModel!.RecoveryActions.Recovery!.Writing;
+        File.Copy(before.Documents[0].ViewModel!.RecoveryActions.Recovery!.CopyPath!, Path.Combine(AppPaths.RecoveryDir, $"{Guid.NewGuid():N}-1.recovery"));
         Pdf("lease", pages: 5);
 
         var (after, window) = await StartAsync();
         await UiWait.UntilAsync(() => after.Current is { IsLoaded: true, IsLoading: false }, window);
         after.Current.Path.Should().EndWith("form.pdf");
-        after.ViewModel.UnsavedWork.Should().ContainSingle().Which.CanRecover.Should().BeFalse();
+        after.ViewModel.RecoveryActions.UnsavedWork.Should().ContainSingle().Which.CanRecover.Should().BeFalse();
         after.Current.View!.Toast.Title.Should().Be("Unsaved work on “lease.pdf” did not come back");
 
-        after.ViewModel.KeepUnsavedWork = false;
+        after.ViewModel.RecoveryActions.KeepUnsavedWork = false;
         _settings.Update(settings => settings.KeepUnsavedWork = false);
         await after.BringForwardAsync(after.Documents.Single(document => document.Path == lease));
         await ShownAsync(after, window);
-        after.ViewModel.KeepUnsavedWork.Should().BeFalse();
+        after.ViewModel.RecoveryActions.KeepUnsavedWork.Should().BeFalse();
         first.Close();
         window.Close();
     }
@@ -421,7 +421,7 @@ public sealed class SingleViewSessionTests : IDisposable
         await ShownAsync(session, window);
         session.SavePlaces();
         foreach (var document in session.Documents)
-            await document.ViewModel!.Recovery!.Writing;
+            await document.ViewModel!.RecoveryActions.Recovery!.Writing;
         Directory.GetFiles(AppPaths.RecoveryDir, "*.recovery").Should().HaveCount(2);
 
         await SingleMainViewPagesAndFindTests.TapAsync(window, () => SingleMainViewPagesAndFindTests.ButtonWith(session.Current.View!.BottomBar, "More"));
@@ -432,10 +432,10 @@ public sealed class SingleViewSessionTests : IDisposable
         Directory.GetFiles(AppPaths.RecoveryDir, "*.recovery").Should().BeEmpty();
         await session.BringForwardAsync(session.Documents[0]);
         await ShownAsync(session, window);
-        session.ViewModel.KeepUnsavedWork.Should().BeFalse();
+        session.ViewModel.RecoveryActions.KeepUnsavedWork.Should().BeFalse();
         Change(session.Current);
         session.SavePlaces();
-        await session.ViewModel.Recovery!.Writing;
+        await session.ViewModel.RecoveryActions.Recovery!.Writing;
         Directory.GetFiles(AppPaths.RecoveryDir, "*.recovery").Should().BeEmpty();
         window.Close();
     }
@@ -445,7 +445,7 @@ public sealed class SingleViewSessionTests : IDisposable
     {
         foreach (var document in session.Documents)
         {
-            var recovery = document.ViewModel!.Recovery!;
+            var recovery = document.ViewModel!.RecoveryActions.Recovery!;
             await recovery.Writing;
             File.Copy(recovery.CopyPath!, Path.Combine(AppPaths.RecoveryDir, $"{Guid.NewGuid():N}-1.recovery"));
         }

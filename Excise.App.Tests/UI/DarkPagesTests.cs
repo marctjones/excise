@@ -132,7 +132,7 @@ public sealed class DarkPagesTests : IDisposable
         var (window, vm) = await ShowAsync(continuous: true);
         await vm.PageDisplay.ToggleDarkPagesCommand.Execute();
         var settings = new WindowSettings();
-        vm.WriteWindowStateTo(settings);
+        vm.PerformancePrefs.WriteWindowStateTo(settings);
         settings.DarkPages.Should().BeTrue();
 
         var next = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
@@ -144,7 +144,7 @@ public sealed class DarkPagesTests : IDisposable
         vm.PageDisplay.IsDarkPages.Should().BeFalse();
 
         var relaunched = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
-        relaunched.ApplyPersistedPreferences(settings);
+        relaunched.PerformancePrefs.ApplyPersistedPreferences(settings);
         relaunched.PageDisplay.IsDarkPages.Should().BeTrue();
     }
 }

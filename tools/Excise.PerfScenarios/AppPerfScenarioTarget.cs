@@ -334,7 +334,7 @@ internal sealed class AppPerfScenarioTarget : IPerfScenarioTarget
         var workspace = RequireWorkspace();
         var origin = workspace.ActiveSession
             ?? throw new InvalidOperationException("no active document to open from");
-        var host = origin.ViewModel.SessionHost
+        var host = origin.ViewModel.Session.SessionHost
             ?? throw new InvalidOperationException("the active document has no session host");
         var originWindow = origin.Window;
         var windowsBefore = workspace.Windows.Count;
@@ -403,7 +403,7 @@ internal sealed class AppPerfScenarioTarget : IPerfScenarioTarget
             var index = entries.FindIndex(e => ReferenceEquals(e.Key, current));
             var entry = entries[Modulo(index + offset, entries.Count)];
             target = (DocumentSession)entry.Key;
-            var host = current.ViewModel.SessionHost
+            var host = current.ViewModel.Session.SessionHost
                 ?? throw new InvalidOperationException("the active document has no session host");
             performSwitch = () => host.ActivateDocument(entry);
         }

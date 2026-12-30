@@ -85,7 +85,7 @@ public class ModernLookTests
         window.Show();
         try
         {
-            vm.ReduceMotion = reduce; // after Show: a new window loads the stored settings
+            vm.Session.ReduceMotion = reduce; // after Show: a new window loads the stored settings
             await KeyboardTestHelpers.FlushDispatcherAsync();
             var bar = window.FindControl<Border>("AnnotationToolbarBorder")!;
             var lowest = 1.0;
@@ -120,7 +120,7 @@ public class ModernLookTests
         window.Show();
         try
         {
-            vm.TranslucentSidebar = true;
+            vm.Session.TranslucentSidebar = true;
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
             window.Classes.Should().NotContain("translucent");
@@ -152,7 +152,7 @@ public class ModernLookTests
         prefs.TranslucentSidebar = true;
         prefs.SaveToMainViewModel(main);
         var settings = new WindowSettings();
-        main.WritePreferencesTo(settings);
+        main.PerformancePrefs.WritePreferencesTo(settings);
         settings.ReduceMotion.Should().BeTrue();
         settings.TranslucentSidebar.Should().BeTrue();
 

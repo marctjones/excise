@@ -13,6 +13,15 @@ internal sealed class PerformancePreferenceActions
 
     internal PerformancePreferenceActions(MainWindowViewModel vm) => _vm = vm;
 
+    /// <summary>
+    /// Raised on the UI thread after <see cref="ApplyPerformanceSettings"/>, so
+    /// the window can push the values into the viewer and the trim coordinator.
+    /// </summary>
+    internal event EventHandler<PerformanceSettings>? SettingsApplied;
+
+    /// <summary>The session is ending: nobody hears about later changes.</summary>
+    internal void Release() => SettingsApplied = null;
+
     internal PerformanceSettings Settings => _settings;
 
     internal void ApplyPerformanceSettings(PerformanceSettings settings, bool fromPersistedStartup = false)
@@ -26,14 +35,14 @@ internal sealed class PerformancePreferenceActions
         if (!fromPersistedStartup || !settings.ThumbnailPrewarm)
             _vm._thumbnailSession.PrewarmEnabled = settings.ThumbnailPrewarm;
 
-        _vm.RaisePerformanceSettingsApplied(settings);
+        SettingsApplied?.Invoke(_vm, settings);
     }
 
     internal void ApplySavedPreferences(PreferencesViewModel preferences)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         preferences.SaveToMainViewModel(_vm);
-        _vm.SessionHost?.ApplyPreferencesToOtherSessions(preferences);
+        _vm.Session.SessionHost?.ApplyPreferencesToOtherSessions(preferences);
         _vm._settingsStore.Update(WritePreferencesTo);
         _vm._logger.LogInformation("Preferences saved: performance preset {Preset}", _settings.DetectPreset());
     }
@@ -54,17 +63,17 @@ internal sealed class PerformancePreferenceActions
         _vm.RedactionPreferences = settings.Redaction;
         _vm.Printing.ApplyPrintScalingPreference(settings.PrintScaling);
         _vm.Printing.PrintAsImage = settings.PrintAsImage;
-        _vm.ApplyDocumentOpenModePreference(settings.DocumentOpenMode);
-        _vm.ApplyAppearancePreference(settings.Appearance);
-        _vm.Language = Enum.TryParse<InterfaceLanguage>(settings.Language, out var language) ? language : default;
-        _vm.RunFormCalc = settings.RunFormCalc;
-        _vm.KeepUnsavedWork = settings.KeepUnsavedWork;
+        _vm.Session.ApplyDocumentOpenModePreference(settings.DocumentOpenMode);
+        _vm.Session.ApplyAppearancePreference(settings.Appearance);
+        _vm.Session.Language = Enum.TryParse<InterfaceLanguage>(settings.Language, out var language) ? language : default;
+        _vm.Session.RunFormCalc = settings.RunFormCalc;
+        _vm.RecoveryActions.KeepUnsavedWork = settings.KeepUnsavedWork;
         _vm.OpenNotesOnHover = settings.OpenNotesOnHover;
-        _vm.ReduceMotion = settings.ReduceMotion;
-        _vm.TranslucentSidebar = settings.TranslucentSidebar;
+        _vm.Session.ReduceMotion = settings.ReduceMotion;
+        _vm.Session.TranslucentSidebar = settings.TranslucentSidebar;
         _vm.CommentAuthorName = settings.CommentAuthorName;
         _vm.Permissions.EnforceDocumentRestrictionsPreference = settings.EnforceDocumentRestrictions;
-        _vm.FasterPageTurns = settings.FasterPageTurns;
+        _vm.Session.FasterPageTurns = settings.FasterPageTurns;
         _vm.ApplyAnnotationToolbarPreference(settings.AnnotationToolbarVisible);
         _vm.IsFormsToolbarVisible = settings.FormsToolbarVisible;
     }
@@ -73,7 +82,7 @@ internal sealed class PerformancePreferenceActions
     {
         ArgumentNullException.ThrowIfNull(settings);
         ApplyPerformanceSettings(PerformanceSettings.FromWindowSettings(settings), fromPersistedStartup: true);
-        _vm.WindowPreferencesApplied = true;
+        _vm.Session.WindowPreferencesApplied = true;
     }
 
     internal void WriteWindowStateTo(WindowSettings settings)
@@ -98,17 +107,17 @@ internal sealed class PerformancePreferenceActions
         settings.Redaction = _vm.RedactionPreferences;
         settings.PrintScaling = _vm.Printing.PrintScaling.ToString();
         settings.PrintAsImage = _vm.Printing.PrintAsImage;
-        settings.DocumentOpenMode = _vm.DocumentOpenMode.ToString();
-        settings.Appearance = _vm.Appearance.ToString();
-        settings.Language = _vm.Language.ToString();
-        settings.RunFormCalc = _vm.RunFormCalc;
-        settings.KeepUnsavedWork = _vm.KeepUnsavedWork;
+        settings.DocumentOpenMode = _vm.Session.DocumentOpenMode.ToString();
+        settings.Appearance = _vm.Session.Appearance.ToString();
+        settings.Language = _vm.Session.Language.ToString();
+        settings.RunFormCalc = _vm.Session.RunFormCalc;
+        settings.KeepUnsavedWork = _vm.RecoveryActions.KeepUnsavedWork;
         settings.OpenNotesOnHover = _vm.OpenNotesOnHover;
-        settings.ReduceMotion = _vm.ReduceMotion;
-        settings.TranslucentSidebar = _vm.TranslucentSidebar;
+        settings.ReduceMotion = _vm.Session.ReduceMotion;
+        settings.TranslucentSidebar = _vm.Session.TranslucentSidebar;
         settings.CommentAuthorName = _vm.CommentAuthorName;
         settings.EnforceDocumentRestrictions = _vm.Permissions.EnforceDocumentRestrictionsPreference;
-        settings.FasterPageTurns = _vm.FasterPageTurns;
+        settings.FasterPageTurns = _vm.Session.FasterPageTurns;
         _settings.WriteTo(settings);
     }
 }

@@ -69,7 +69,7 @@ internal sealed class MainWindowToastSurface
     }
 
     internal void OnUnsavedWorkNoticeAction(object? sender, EventArgs e) =>
-        _ = (_window.DataContext as MainWindowViewModel)?.ActOnUnsavedWorkNoticeAsync();
+        _ = (_window.DataContext as MainWindowViewModel)?.RecoveryActions.ActOnUnsavedWorkNoticeAsync();
 
     /// <summary>The toast's button (#2598): the toast goes first, so its button works once.</summary>
     internal void OnToastActionRequested(object? sender, EventArgs e)

@@ -45,7 +45,7 @@ public class PerformancePreferencesTests
         fresh.CacheTrimSoftTriggers.Should().Be(PerformanceSettings.Balanced.SoftCacheTrims);
         fresh.CacheTrimIdleSeconds.Should().Be(PerformanceSettings.Balanced.IdleTrimSeconds);
         ThumbnailSidebarSession.KeepMargin.Should().Be(PerformanceSettings.Balanced.ThumbnailKeepMargin);
-        MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false).PerformanceSettings
+        MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false).PerformancePrefs.Settings
             .Should().Be(PerformanceSettings.Balanced, "a view model with no window.json applied runs Balanced");
     }
 
@@ -170,7 +170,7 @@ public class PerformancePreferencesTests
     {
         var manual = PerformanceSettings.Lean with { TileCacheBudgetMb = 72 };
         var main = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
-        main.ApplyPerformanceSettings(manual);
+        main.PerformancePrefs.ApplyPerformanceSettings(manual);
 
         var prefs = new PreferencesViewModel();
         prefs.LoadFromMainViewModel(main);
@@ -219,7 +219,7 @@ public class PerformancePreferencesTests
     public void Dialog_RoundTripsThroughTheMainViewModel()
     {
         var main = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
-        main.ApplyPerformanceSettings(PerformanceSettings.Responsive);
+        main.PerformancePrefs.ApplyPerformanceSettings(PerformanceSettings.Responsive);
 
         var prefs = new PreferencesViewModel();
         prefs.LoadFromMainViewModel(main);
@@ -228,7 +228,7 @@ public class PerformancePreferencesTests
         prefs.SelectedPerformancePreset = PerformancePreset.Lean;
         prefs.SaveToMainViewModel(main);
 
-        main.PerformanceSettings.Should().Be(PerformanceSettings.Lean);
+        main.PerformancePrefs.Settings.Should().Be(PerformanceSettings.Lean);
         main.ThumbnailPrewarmEnabled.Should().BeFalse();
     }
 
@@ -241,7 +241,7 @@ public class PerformancePreferencesTests
         prefs.LoadFromMainViewModel(main);
         prefs.SelectedPerformancePreset = PerformancePreset.Lean;
 
-        main.ApplySavedPreferences(prefs);
+        main.PerformancePrefs.ApplySavedPreferences(prefs);
 
         var onDisk = WindowSettings.Load();
         onDisk.PerformancePreset.Should().Be("Lean");
@@ -268,7 +268,7 @@ public class PerformancePreferencesTests
             var prefs = new PreferencesViewModel();
             prefs.LoadFromMainViewModel(main);
             prefs.SelectedPerformancePreset = PerformancePreset.Responsive;
-            main.ApplySavedPreferences(prefs);
+            main.PerformancePrefs.ApplySavedPreferences(prefs);
 
             WindowSettings.Update(s => s.UpdateDocumentState(doc, zoomLevel: 1.5, pageIndex: 3));
 
@@ -276,7 +276,7 @@ public class PerformancePreferencesTests
             afterBoth.PerformancePreset.Should().Be("Responsive", "the document-state write must keep the Preferences save");
             afterBoth.DocumentStates.Should().ContainSingle(d => d.LastPageIndex == 3);
 
-            main.ApplySavedPreferences(prefs);
+            main.PerformancePrefs.ApplySavedPreferences(prefs);
             WindowSettings.Load().DocumentStates.Should().ContainSingle(d => d.LastPageIndex == 3,
                 "a Preferences save must keep document states written after startup");
 

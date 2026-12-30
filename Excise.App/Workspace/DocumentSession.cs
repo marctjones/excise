@@ -125,7 +125,7 @@ internal sealed class DocumentSession : IDocumentSessionHost, IDisposable
             return;
         _disposed = true;
 
-        ViewModel.SessionHost = null;
+        ViewModel.Session.SessionHost = null;
         ViewModel.ReleaseSessionResources();
         WindowHost.MainWindowResolver = _fallbackOwner;
         Window = null;

@@ -685,11 +685,11 @@ public class DocumentPrintingTests : IDisposable
 
         var settings = new Excise.App.Models.WindowSettings();
         settings.EnforceDocumentRestrictions.Should().BeFalse("off by default");
-        h.Vm.WritePreferencesTo(settings);
+        h.Vm.PerformancePrefs.WritePreferencesTo(settings);
         settings.EnforceDocumentRestrictions.Should().BeTrue();
 
         h.Vm.Permissions.EnforceDocumentRestrictions = false;
-        h.Vm.WritePreferencesTo(settings);
+        h.Vm.PerformancePrefs.WritePreferencesTo(settings);
         settings.EnforceDocumentRestrictions.Should().BeTrue("the session toggle never changes the stored preference");
     }
 

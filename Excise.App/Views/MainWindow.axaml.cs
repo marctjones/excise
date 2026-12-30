@@ -152,7 +152,7 @@ internal partial class MainWindow : Window
 
         // Save settings on close, and guard unsaved document changes (#1233)
         this.Closing += (sender, e) => _closeGuard.OnWindowClosing(sender, e);
-        AddHandler(TextBox.TextChangedEvent, (_, _) => (DataContext as MainWindowViewModel)?.NoteTyping()); // #2664
+        AddHandler(TextBox.TextChangedEvent, (_, _) => (DataContext as MainWindowViewModel)?.RecoveryActions.NoteTyping()); // #2664
 
         // Drag-and-drop a PDF onto the window to open it (#1002). Registered
         // in code rather than as XAML attributes so the DragOver handler that
@@ -199,7 +199,7 @@ internal partial class MainWindow : Window
                 () =>
                 {
                     (DataContext as MainWindowViewModel)?.RecentFiles.AllowStartScreen();
-                    (DataContext as MainWindowViewModel)?.FindUnsavedWork(); // #2664
+                    (DataContext as MainWindowViewModel)?.RecoveryActions.FindUnsavedWork(); // #2664
                 },
                 DispatcherPriority.ContextIdle);
         };

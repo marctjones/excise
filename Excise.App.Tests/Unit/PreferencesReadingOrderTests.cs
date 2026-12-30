@@ -56,7 +56,7 @@ public class PreferencesReadingOrderTests
         vm.ApplyReadingOrderStrategyPreference(strategy);
         var settings = new WindowSettings();
 
-        vm.WritePreferencesTo(settings);
+        vm.PerformancePrefs.WritePreferencesTo(settings);
 
         Enum.TryParse<ReadingOrderStrategy>(settings.ReadingOrderStrategy, out var parsed)
             .Should().BeTrue("the writer must produce a name WritePreferencesTo's own reader can parse");

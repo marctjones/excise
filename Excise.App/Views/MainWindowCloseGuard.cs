@@ -96,7 +96,7 @@ internal sealed class MainWindowCloseGuard
 
         _window.SettingsStore.Update(settings =>
         {
-            viewModel?.WriteWindowStateTo(settings);
+            viewModel?.PerformancePrefs.WriteWindowStateTo(settings);
             settings.CaptureFrom(_window);
         });
         // Cancel any pending toast auto-dismiss so nothing is left queued on

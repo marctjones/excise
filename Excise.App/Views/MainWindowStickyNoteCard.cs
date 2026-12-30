@@ -198,7 +198,7 @@ internal sealed class MainWindowStickyNoteCard
 
         popup.Resize(ResizedCard(
             popup.DisplayRect, popup.CardWidthDips / page.DipsPerPoint, popup.CardHeightDips / page.DipsPerPoint, page.Rotation));
-        viewModel.NoteTyping();
+        viewModel.RecoveryActions.NoteTyping();
         RepositionStickyNotePopup(viewModel);
 
         var shown = new Point(PopupHost.Margin.Left, PopupHost.Margin.Top);

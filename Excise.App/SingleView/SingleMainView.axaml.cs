@@ -348,29 +348,34 @@ internal partial class SingleMainView : UserControl
     {
         _connected = viewModel;
 
-        viewModel.PerformanceSettingsApplied += OnPerformanceSettingsApplied;
-        _disconnect.Add(() => viewModel.PerformanceSettingsApplied -= OnPerformanceSettingsApplied);
+        viewModel.PerformancePrefs.SettingsApplied += OnPerformanceSettingsApplied;
+        _disconnect.Add(() => viewModel.PerformancePrefs.SettingsApplied -= OnPerformanceSettingsApplied);
         var settings = _settings.Load();
-        if (viewModel.WindowPreferencesApplied)
+        if (viewModel.Session.WindowPreferencesApplied)
         {
-            OnPerformanceSettingsApplied(viewModel, viewModel.PerformanceSettings);
+            OnPerformanceSettingsApplied(viewModel, viewModel.PerformancePrefs.Settings);
         }
         else
         {
-            viewModel.ApplyPersistedPreferences(settings);
-            viewModel.ApplyPersistedPerformanceSettings(settings);
+            viewModel.PerformancePrefs.ApplyPersistedPreferences(settings);
+            viewModel.PerformancePrefs.ApplyPersistedPerformanceSettings(settings);
         }
         // These may have been switched while another document was in front.
-        viewModel.KeepUnsavedWork = settings.KeepUnsavedWork;
+        viewModel.RecoveryActions.KeepUnsavedWork = settings.KeepUnsavedWork;
         viewModel.PageDisplay.IsDarkPages = settings.DarkPages;
         viewModel.Navigation.CropsMargins = settings.CropMargins;
 
-        AppearanceService.Apply(Application.Current, viewModel.Appearance);
+        AppearanceService.Apply(Application.Current, viewModel.Session.Appearance);
+        PropertyChangedEventHandler appearanceChanged = (_, e) =>
+        {
+            if (e.PropertyName == nameof(SessionActions.Appearance))
+                AppearanceService.Apply(Application.Current, viewModel.Session.Appearance);
+        };
+        viewModel.Session.PropertyChanged += appearanceChanged;
+        _disconnect.Add(() => viewModel.Session.PropertyChanged -= appearanceChanged);
         PropertyChangedEventHandler propertyChanged = (_, e) =>
         {
-            if (e.PropertyName == nameof(MainWindowViewModel.Appearance))
-                AppearanceService.Apply(Application.Current, viewModel.Appearance);
-            else if (e.PropertyName == nameof(MainWindowViewModel.IsDocumentLoaded))
+            if (e.PropertyName == nameof(MainWindowViewModel.IsDocumentLoaded))
             {
                 Bars.IsVisible = true; // a new document starts with its bars on show
                 _pagesBeside = false;
@@ -396,7 +401,7 @@ internal partial class SingleMainView : UserControl
         _disconnect.Add(() => viewModel.Search.PropertyChanged -= searchChanged);
 
         // #2664: what is being typed is unsaved work too.
-        EventHandler<TextChangedEventArgs> typed = (_, _) => viewModel.NoteTyping();
+        EventHandler<TextChangedEventArgs> typed = (_, _) => viewModel.RecoveryActions.NoteTyping();
         AddHandler(TextBox.TextChangedEvent, typed);
         _disconnect.Add(() => RemoveHandler(TextBox.TextChangedEvent, typed));
 

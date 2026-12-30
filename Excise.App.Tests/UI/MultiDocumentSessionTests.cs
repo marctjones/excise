@@ -104,7 +104,7 @@ public sealed class MultiDocumentSessionTests : IDisposable
             window.Height = 700;
             // The window applies window.json (the in-memory store here) on
             // bind; the mode under test is set after that.
-            session.ViewModel.DocumentOpenMode = mode;
+            session.ViewModel.Session.DocumentOpenMode = mode;
             return session;
         }
 
@@ -351,7 +351,7 @@ public sealed class MultiDocumentSessionTests : IDisposable
         preferences.LoadFromMainViewModel(a.ViewModel);
         preferences.RedactionPreferences.LinkUriPolicy = Excise.Redaction.CarrierScrubMode.Strip;
         preferences.RedactionPreferences.WholeWord = true;
-        a.ViewModel.ApplySavedPreferences(preferences);
+        a.ViewModel.PerformancePrefs.ApplySavedPreferences(preferences);
 
         b.ViewModel.RedactionPreferences.LinkUriPolicy.Should().Be(Excise.Redaction.CarrierScrubMode.Strip,
             "a redaction policy must never differ between two open windows");

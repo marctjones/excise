@@ -220,7 +220,7 @@
                 <Button x:Name="DocumentTabsNewButton"
                         Classes="tab-strip-action"
                         Content="+"
-                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenInNewTabCommand}"
+                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Session.OpenInNewTabCommand}"
                         ToolTip.Tip="{x:Static l:Strings.OpenAnotherDocumentInThisWindow}"
                         AutomationProperties.Name="{x:Static l:Strings.OpenAnotherDocumentInThisWindow}"/>
                 <Button x:Name="DocumentTabsOverflowButton"

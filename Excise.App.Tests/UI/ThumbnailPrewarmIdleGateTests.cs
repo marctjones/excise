@@ -172,7 +172,7 @@ public class ThumbnailPrewarmIdleGateTests
         }
         finally
         {
-            vm.ApplyPerformanceSettings(Excise.App.Models.PerformanceSettings.Lean);
+            vm.PerformancePrefs.ApplyPerformanceSettings(Excise.App.Models.PerformanceSettings.Lean);
             TestPdfGenerator.CleanupTestFile(path);
         }
     }
@@ -186,16 +186,16 @@ public class ThumbnailPrewarmIdleGateTests
     {
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
 
-        vm.ApplyPerformanceSettings(Excise.App.Models.PerformanceSettings.Balanced);
+        vm.PerformancePrefs.ApplyPerformanceSettings(Excise.App.Models.PerformanceSettings.Balanced);
         vm.ThumbnailPrewarmIdleDelay.Should().Be(
             TimeSpan.FromSeconds(Excise.App.Models.PerformanceSettings.Balanced.IdleTrimSeconds));
 
-        vm.ApplyPerformanceSettings(Excise.App.Models.PerformanceSettings.Lean);
+        vm.PerformancePrefs.ApplyPerformanceSettings(Excise.App.Models.PerformanceSettings.Lean);
         vm.ThumbnailPrewarmIdleDelay.Should().Be(
             TimeSpan.FromSeconds(Excise.App.Models.PerformanceSettings.Lean.IdleTrimSeconds),
             "lowering the idle delay makes thumbnails warm sooner, as Preferences says");
 
-        vm.ApplyPerformanceSettings(Excise.App.Models.PerformanceSettings.Balanced with
+        vm.PerformancePrefs.ApplyPerformanceSettings(Excise.App.Models.PerformanceSettings.Balanced with
         {
             IdleTrimSeconds = 45,
             SoftCacheTrims = false,
