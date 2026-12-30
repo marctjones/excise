@@ -327,7 +327,7 @@ public class GoldenPathTests
         await Task.Delay(100);
 
         // Assert step 1: File A appears in recent files
-        vm.RecentFiles.Should().Contain(pdfA, "recent files should contain A");
+        vm.RecentFiles.Files.Should().Contain(pdfA, "recent files should contain A");
         vm.IsDocumentLoaded.Should().BeTrue("document A should be loaded");
 
         // Step 2: Open file B
@@ -341,8 +341,8 @@ public class GoldenPathTests
         // Step 3: BOTH files are tracked. "A or B" was satisfied by step 1's
         // own assertion and so could never fail here (#1769); ordering is still
         // deliberately not asserted.
-        vm.RecentFiles.Should().Contain(pdfA, "opening A must have recorded it");
-        vm.RecentFiles.Should().Contain(pdfB, "opening B must have recorded it too");
+        vm.RecentFiles.Files.Should().Contain(pdfA, "opening A must have recorded it");
+        vm.RecentFiles.Files.Should().Contain(pdfB, "opening B must have recorded it too");
     }
 
     #endregion

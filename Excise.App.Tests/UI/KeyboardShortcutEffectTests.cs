@@ -511,7 +511,7 @@ public class KeyboardShortcutEffectTests
         await vm.LoadDocumentAsync(path);
 
         vm.IsRedactionMode = true;
-        vm.CurrentRedactionPageArea = PdfPageRect.FromContentPoints(1, new PdfRectangle(40, 660, 500, 740));
+        vm.RedactionArea.PageArea = PdfPageRect.FromContentPoints(1, new PdfRectangle(40, 660, 500, 740));
         vm.RedactionWorkflow.PendingCount.Should().Be(0, "nothing marked yet");
 
         await window.PressKeyAsync(Key.Return);

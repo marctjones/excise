@@ -77,17 +77,17 @@ public class AnnotationDisplayControlTests : IDisposable
     {
         var (window, vm) = Open();
 
-        vm.AreCommentAnnotationsVisible.Should().BeTrue("comments show by default");
-        vm.AreFieldAndLinkAnnotationsVisible.Should().BeTrue("fields and links show by default");
+        vm.PageDisplay.AreCommentAnnotationsVisible.Should().BeTrue("comments show by default");
+        vm.PageDisplay.AreFieldAndLinkAnnotationsVisible.Should().BeTrue("fields and links show by default");
 
         FindMenuItem(window, "ViewCommentAnnotationsMenuItem")!.Command!.Execute(null);
-        vm.AreCommentAnnotationsVisible.Should().BeFalse("the comments toggle must move its own property");
-        vm.AreFieldAndLinkAnnotationsVisible.Should().BeTrue(
+        vm.PageDisplay.AreCommentAnnotationsVisible.Should().BeFalse("the comments toggle must move its own property");
+        vm.PageDisplay.AreFieldAndLinkAnnotationsVisible.Should().BeTrue(
             "hiding comments must NOT hide form fields — that separation is the whole point of two groups");
 
         FindMenuItem(window, "ViewFieldAndLinkAnnotationsMenuItem")!.Command!.Execute(null);
-        vm.AreFieldAndLinkAnnotationsVisible.Should().BeFalse();
-        vm.AreCommentAnnotationsVisible.Should().BeFalse("and the two must not interfere in the other direction");
+        vm.PageDisplay.AreFieldAndLinkAnnotationsVisible.Should().BeFalse();
+        vm.PageDisplay.AreCommentAnnotationsVisible.Should().BeFalse("and the two must not interfere in the other direction");
     }
 
     [FixedAvaloniaFact]
@@ -99,9 +99,9 @@ public class AnnotationDisplayControlTests : IDisposable
         // conforming viewer shows; the field tint is ink nothing in the file
         // asks for. A redaction tool must open a document showing the page as
         // it really is.
-        vm.IsAnnotationAuditModeEnabled.Should().BeFalse(
+        vm.PageDisplay.IsAnnotationAuditModeEnabled.Should().BeFalse(
             "audit mode reveals annotations the file marks Hidden — never a default");
-        vm.AreFormFieldsHighlighted.Should().BeFalse(
+        vm.PageDisplay.AreFormFieldsHighlighted.Should().BeFalse(
             "field highlighting is viewer chrome — never a default");
     }
 
@@ -111,10 +111,10 @@ public class AnnotationDisplayControlTests : IDisposable
         var (window, vm) = Open();
 
         FindMenuItem(window, "ViewAnnotationAuditMenuItem")!.Command!.Execute(null);
-        vm.IsAnnotationAuditModeEnabled.Should().BeTrue();
+        vm.PageDisplay.IsAnnotationAuditModeEnabled.Should().BeTrue();
 
         FindMenuItem(window, "ViewHighlightFormFieldsMenuItem")!.Command!.Execute(null);
-        vm.AreFormFieldsHighlighted.Should().BeTrue();
+        vm.PageDisplay.AreFormFieldsHighlighted.Should().BeTrue();
     }
 
     [FixedAvaloniaFact]
@@ -127,10 +127,10 @@ public class AnnotationDisplayControlTests : IDisposable
         var viewer = window.GetLogicalDescendants().OfType<PdfViewerControl>().FirstOrDefault();
         viewer.Should().NotBeNull("the window must host a PdfViewerControl");
 
-        vm.AreCommentAnnotationsVisible = false;
-        vm.AreFieldAndLinkAnnotationsVisible = false;
-        vm.IsAnnotationAuditModeEnabled = true;
-        vm.AreFormFieldsHighlighted = true;
+        vm.PageDisplay.AreCommentAnnotationsVisible = false;
+        vm.PageDisplay.AreFieldAndLinkAnnotationsVisible = false;
+        vm.PageDisplay.IsAnnotationAuditModeEnabled = true;
+        vm.PageDisplay.AreFormFieldsHighlighted = true;
         window.UpdateLayout();
 
         viewer!.ShowCommentAnnotations.Should().BeFalse("ShowCommentAnnotations must be bound");

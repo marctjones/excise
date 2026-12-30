@@ -68,14 +68,14 @@ public sealed class ExtendedContentViewModeTests : IDisposable
     {
         var (window, vm, viewer) = await OpenAsync();
 
-        vm.IsExtendedContentViewEnabled.Should().BeFalse("the default view is the spec reading");
+        vm.PageDisplay.IsExtendedContentViewEnabled.Should().BeFalse("the default view is the spec reading");
         viewer.ShowExtendedOptionalContent.Should().BeFalse();
         HiddenSecretInk(viewer).Should().Be(0, "§14.6 ignores the form's stray EMC, so the span stays hidden");
 
         vm.ToggleRedactionModeCommand.Execute().Subscribe();
         window.UpdateLayout();
         vm.IsRedactionMode.Should().BeTrue();
-        vm.IsExtendedContentViewEnabled.Should().BeFalse("redaction mode does not change the user's choice");
+        vm.PageDisplay.IsExtendedContentViewEnabled.Should().BeFalse("redaction mode does not change the user's choice");
         viewer.ShowExtendedOptionalContent.Should().BeTrue("redaction mode forces the extended view");
         HiddenSecretInk(viewer).Should().BeGreaterThan(50,
             "a reviewer marking redactions must see text MuPDF and Ghostscript show a recipient");
@@ -188,7 +188,7 @@ public sealed class ExtendedContentViewModeTests : IDisposable
 
         item.Command!.Execute(null);
         window.UpdateLayout();
-        vm.IsExtendedContentViewEnabled.Should().BeTrue();
+        vm.PageDisplay.IsExtendedContentViewEnabled.Should().BeTrue();
         viewer.ShowExtendedOptionalContent.Should().BeTrue("the toggle must reach the viewer");
         HiddenSecretInk(viewer).Should().BeGreaterThan(50);
 

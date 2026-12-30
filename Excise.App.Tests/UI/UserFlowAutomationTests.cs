@@ -130,12 +130,12 @@ public class UserFlowAutomationTests
         window.Show();
 
         // Act
-        var initialCount = vm.RecentFiles.Count;
+        var initialCount = vm.RecentFiles.Files.Count;
         await vm.LoadDocumentAsync(pdfPath);
         await Task.Delay(100);
 
         // Assert
-        vm.RecentFiles.Should().Contain(pdfPath, "recent files should contain the loaded file");
+        vm.RecentFiles.Files.Should().Contain(pdfPath, "recent files should contain the loaded file");
     }
 
     #endregion

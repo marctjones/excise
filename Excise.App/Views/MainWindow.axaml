@@ -262,7 +262,7 @@
                           access:CommandAccessibility.KeepToolTip="True"
                           access:CommandAccessibility.CommandId="document.printToPdf"/>
                 <Separator/>
-                <MenuItem Header="{x:Static l:Strings.RecentFiles_Menu}" Name="RecentFilesMenu" Classes="menu-entries" ItemsSource="{Binding RecentFileMenuItems}"
+                <MenuItem Header="{x:Static l:Strings.RecentFiles_Menu}" Name="RecentFilesMenu" Classes="menu-entries" ItemsSource="{Binding RecentFiles.MenuItems}"
                           views:MacMenu.Header="{x:Static l:Strings.OpenRecent}" views:MacMenu.PlaceAfter="app.open">
                     <!-- Placeholder shown when menu has no items (ensures submenu arrow appears) -->
                     <MenuItem.Styles>
@@ -514,26 +514,26 @@
                     <MenuItem x:Name="ViewAnnotationsMenuItem"
                               Header="{x:Static l:Strings.ShowAnnotations_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding AreAnnotationsVisible, Mode=OneWay}"
+                              IsChecked="{Binding PageDisplay.AreAnnotationsVisible, Mode=OneWay}"
                               Command="{Binding ToggleAnnotationsCommand}"
                               access:CommandAccessibility.CommandId="view.toggleAnnotations"/>
                     <MenuItem x:Name="ViewCommentAnnotationsMenuItem"
                               Header="{x:Static l:Strings.ShowComments_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding AreCommentAnnotationsVisible, Mode=OneWay}"
+                              IsChecked="{Binding PageDisplay.AreCommentAnnotationsVisible, Mode=OneWay}"
                               Command="{Binding ToggleCommentAnnotationsCommand}"
                               access:CommandAccessibility.CommandId="view.toggleCommentAnnotations"/>
                     <MenuItem x:Name="ViewFieldAndLinkAnnotationsMenuItem"
                               Header="{x:Static l:Strings.ShowFormFieldsAndLinks_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding AreFieldAndLinkAnnotationsVisible, Mode=OneWay}"
+                              IsChecked="{Binding PageDisplay.AreFieldAndLinkAnnotationsVisible, Mode=OneWay}"
                               Command="{Binding ToggleFieldAndLinkAnnotationsCommand}"
                               access:CommandAccessibility.CommandId="view.toggleFieldAndLinkAnnotations"/>
                     <Separator/>
                     <MenuItem x:Name="ViewHighlightFormFieldsMenuItem"
                               Header="{x:Static l:Strings.HighlightFormFields_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding AreFormFieldsHighlighted, Mode=OneWay}"
+                              IsChecked="{Binding PageDisplay.AreFormFieldsHighlighted, Mode=OneWay}"
                               Command="{Binding ToggleFormFieldHighlightingCommand}"
                               access:CommandAccessibility.CommandId="view.toggleFormFieldHighlighting"/>
                 </MenuItem>
@@ -822,7 +822,7 @@
                     <MenuItem x:Name="ViewAnnotationAuditMenuItem"
                               Header="{x:Static l:Strings.RevealHiddenAnnotations_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding IsAnnotationAuditModeEnabled, Mode=OneWay}"
+                              IsChecked="{Binding PageDisplay.IsAnnotationAuditModeEnabled, Mode=OneWay}"
                               Command="{Binding ToggleAnnotationAuditModeCommand}"
                               access:CommandAccessibility.CommandId="view.toggleAnnotationAuditMode"/>
                     <!-- #2088: off = the ISO 32000-2 §14.6 reading (Poppler, PDFium); on = also
@@ -831,7 +831,7 @@
                               Header="{x:Static l:Strings.ShowExtendedLayerContent_Menu}"
                               ToolTip.Tip="{x:Static l:Strings.AlsoShowLayerContentThatSome}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding IsExtendedContentViewEnabled, Mode=OneWay}"
+                              IsChecked="{Binding PageDisplay.IsExtendedContentViewEnabled, Mode=OneWay}"
                               Command="{Binding ToggleExtendedContentViewCommand}"
                               access:CommandAccessibility.CommandId="view.toggleExtendedContent"/>
                 </MenuItem>
@@ -2010,7 +2010,7 @@
                     <ContentControl x:Name="StartScreen"
                                     Classes="fade-in"
                                     Content="{Binding}"
-                                    IsVisible="{Binding IsStartScreenVisible}"
+                                    IsVisible="{Binding RecentFiles.IsStartScreenVisible}"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center">
                         <ContentControl.ContentTemplate>
@@ -2075,13 +2075,13 @@
                                             </ItemsControl>
                                         </ScrollViewer>
                                     </StackPanel>
-                                    <StackPanel Spacing="4" IsVisible="{Binding HasRecentFiles}">
+                                    <StackPanel Spacing="4" IsVisible="{Binding RecentFiles.HasFiles}">
                                         <TextBlock Text="{x:Static l:Strings.RecentFiles}"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                                    FontWeight="SemiBold"
                                                    Margin="12,0,0,0"/>
                                         <ItemsControl x:Name="StartScreenRecentFiles"
-                                                      ItemsSource="{Binding StartScreenFiles}">
+                                                      ItemsSource="{Binding RecentFiles.StartScreenFiles}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:RecentDocument">
                                                     <Button Classes="toolbar-button"
@@ -2119,12 +2119,12 @@
                     <controls:PdfViewerControl x:Name="PdfViewerControl"
                                                IsVisible="{Binding IsDocumentLoaded}"
                                                Document="{Binding PdfCoreDocument}"
-                                               ShowAnnotations="{Binding AreAnnotationsVisible}"
-                                               ShowCommentAnnotations="{Binding AreCommentAnnotationsVisible}"
-                                               ShowFieldAndLinkAnnotations="{Binding AreFieldAndLinkAnnotationsVisible}"
-                                               RevealHiddenAnnotations="{Binding IsAnnotationAuditModeEnabled}"
-                                               ShowExtendedOptionalContent="{Binding ShowsExtendedOptionalContent}"
-                                               HighlightFormFields="{Binding AreFormFieldsHighlighted}"
+                                               ShowAnnotations="{Binding PageDisplay.AreAnnotationsVisible}"
+                                               ShowCommentAnnotations="{Binding PageDisplay.AreCommentAnnotationsVisible}"
+                                               ShowFieldAndLinkAnnotations="{Binding PageDisplay.AreFieldAndLinkAnnotationsVisible}"
+                                               RevealHiddenAnnotations="{Binding PageDisplay.IsAnnotationAuditModeEnabled}"
+                                               ShowExtendedOptionalContent="{Binding PageDisplay.ShowsExtendedOptionalContent}"
+                                               HighlightFormFields="{Binding PageDisplay.AreFormFieldsHighlighted}"
                                                InvertPages="{Binding ShowsDarkPages}"
                                                CurrentPage="{Binding CurrentPage}"
                                                ViewMode="{Binding ViewMode, Mode=TwoWay}"

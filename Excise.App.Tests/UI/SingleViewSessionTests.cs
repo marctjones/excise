@@ -122,8 +122,8 @@ public sealed class SingleViewSessionTests : IDisposable
         session.Current.Path.Should().EndWith("third.pdf", "the document that was in front before comes back");
 
         SingleMainViewTests.PressBack(window).Should().BeTrue();
-        await UiWait.UntilAsync(() => session.ViewModel.IsStartScreenVisible, window);
-        session.ViewModel.IsStartScreenVisible.Should().BeTrue("the last one leaves the start screen");
+        await UiWait.UntilAsync(() => session.ViewModel.RecentFiles.IsStartScreenVisible, window);
+        session.ViewModel.RecentFiles.IsStartScreenVisible.Should().BeTrue("the last one leaves the start screen");
         window.Close();
     }
 
@@ -322,7 +322,7 @@ public sealed class SingleViewSessionTests : IDisposable
         after.Current.IsLoaded.Should().BeTrue();
 
         var (again, window) = await StartAsync();
-        await UiWait.UntilAsync(() => again.ViewModel.IsStartScreenVisible, window);
+        await UiWait.UntilAsync(() => again.ViewModel.RecentFiles.IsStartScreenVisible, window);
         again.Documents.Should().OnlyContain(document => !document.IsLoaded, "the document may be what ended the app");
         again.Current.View!.StartDocumentsButton.Content.Should().Be("2 open documents");
         await SingleMainViewPagesAndFindTests.TapAsync(window, () => again.Current.View!.StartDocumentsButton);
@@ -346,7 +346,7 @@ public sealed class SingleViewSessionTests : IDisposable
         _settings.Update(settings => settings.OpenDocument = null);
 
         var (after, window) = await StartAsync();
-        await UiWait.UntilAsync(() => after.ViewModel.IsStartScreenVisible, window);
+        await UiWait.UntilAsync(() => after.ViewModel.RecentFiles.IsStartScreenVisible, window);
         after.ViewModel.HasUnsavedWorkToRecover.Should().BeTrue();
         await TapAsync(window, "Recover unsaved work on lease.pdf");
         await UiWait.UntilAsync(() => after.Current is { IsLoaded: true, IsLoading: false }, window);

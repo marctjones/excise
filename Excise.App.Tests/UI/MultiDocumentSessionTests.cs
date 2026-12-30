@@ -160,7 +160,7 @@ public sealed class MultiDocumentSessionTests : IDisposable
 
         // Redaction workflow: a mark in B is B's alone.
         b.ViewModel.IsRedactionMode = true;
-        b.ViewModel.CurrentRedactionPageArea =
+        b.ViewModel.RedactionArea.PageArea =
             PdfPageRect.FromContentPoints(1, new PdfRectangle(40, 660, 500, 740));
         await b.ViewModel.ApplyRedactionCommand!.Execute();
         b.ViewModel.RedactionWorkflow.PendingCount.Should().Be(1);
@@ -370,8 +370,8 @@ public sealed class MultiDocumentSessionTests : IDisposable
 
         await a.ViewModel.LoadDocumentAsync(path);
 
-        b.ViewModel.RecentFiles.Should().Contain(path);
-        b.ViewModel.HasRecentFiles.Should().BeTrue();
+        b.ViewModel.RecentFiles.Files.Should().Contain(path);
+        b.ViewModel.RecentFiles.HasFiles.Should().BeTrue();
     }
 
     [FixedAvaloniaFact(Timeout = 90000)]
@@ -427,7 +427,7 @@ public sealed class MultiDocumentSessionTests : IDisposable
         var menu = MacNativeMenuTestHost.Create(b.Window!);
         var path = NewPdf("shared-recent.pdf", "SHARED");
 
-        a.ViewModel.RecentFiles.Insert(0, path);
+        a.ViewModel.RecentFiles.Files.Insert(0, path);
         await FlushAsync();
 
         ToolbarOverflowMenuEntriesTests.NativeLeaves(menu).Should().Contain(

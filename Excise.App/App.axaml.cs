@@ -202,7 +202,7 @@ internal partial class App : Application
     /// </summary>
     [System.Runtime.Versioning.SupportedOSPlatform("macos")]
     private void SetDockMenu(MainWindowViewModel vm, ILogger logger) =>
-        NativeDock.SetMenu(this, Views.MacDockMenu.Create(vm.RecentFiles, path =>
+        NativeDock.SetMenu(this, Views.MacDockMenu.Create(vm.RecentFiles.Files, path =>
         {
             if (CurrentMainViewModel is { } current)
                 OpenForwardedPaths(current, [path], activationToken: null, logger);

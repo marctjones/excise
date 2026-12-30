@@ -198,7 +198,7 @@ internal partial class MainWindow : Window
             Dispatcher.UIThread.Post(
                 () =>
                 {
-                    (DataContext as MainWindowViewModel)?.AllowStartScreen();
+                    (DataContext as MainWindowViewModel)?.RecentFiles.AllowStartScreen();
                     (DataContext as MainWindowViewModel)?.FindUnsavedWork(); // #2664
                 },
                 DispatcherPriority.ContextIdle);
@@ -241,7 +241,7 @@ internal partial class MainWindow : Window
     internal void Subscribe(MainWindowViewModel viewModel)
     {
         if (_nativeMenu.IsNativeWindowOpened)
-            viewModel.AllowStartScreen(); // #2547: another tab's session; the first waits for Opened
+            viewModel.RecentFiles.AllowStartScreen(); // #2547: another tab's session; the first waits for Opened
 
         _preferences.SubscribeAppearance(viewModel, _sessionBinding.Remember);
         _preferences.SubscribePerformance(viewModel, _sessionBinding.Remember);

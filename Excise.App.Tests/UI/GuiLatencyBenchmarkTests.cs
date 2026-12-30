@@ -112,8 +112,8 @@ public class GuiLatencyBenchmarkTests
             results.Add(Bench("redaction-preview-state", () =>
             {
                 vm.IsRedactionMode = true;
-                vm.CurrentRedactionArea = new ViewerRect(20, 40, 160, 48);
-                vm.CurrentRedactionPageArea = PdfPageRect.ViewerDips(
+                vm.RedactionArea.Area = new ViewerRect(20, 40, 160, 48);
+                vm.RedactionArea.PageArea = PdfPageRect.ViewerDips(
                     vm.CurrentPage, 20, 40, 160, 48, MainWindowViewModel.DefaultViewerRenderDpi);
             }));
 

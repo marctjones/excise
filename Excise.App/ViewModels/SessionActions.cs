@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Collections.Specialized;
 using System.Linq;
 using System.Reactive;
 using Excise.App.Models;
@@ -11,37 +10,24 @@ using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 
-/// <summary>What <see cref="SessionActions"/> needs from the window beyond the document service.</summary>
-internal interface ISessionActionsHost
-{
-    /// <summary>Re-raise HasRecentFiles, RecentFileMenuItems and StartScreenFiles.</summary>
-    void RaiseRecentFileBindings();
-}
-
 /// <summary>
 /// This view model is one document session (#1551, #2814): the workspace host, the Window menu,
-/// open-mode and appearance preferences, and watching the shared recent-files list. Android's
+/// and the open-mode and appearance preferences. Android's
 /// several open documents live on <c>SingleViewSession</c>, not here. Moved out of the main
 /// view-model so the session owns its state.
 /// </summary>
 internal sealed class SessionActions : ViewModelBase
 {
     private readonly PdfDocumentService _documentService;
-    private readonly RecentFilesList _recentFilesList;
-    private readonly ISessionActionsHost _host;
-    private NotifyCollectionChangedEventHandler? _recentFilesChangedHandler;
-    private ObservableCollection<string>? _observedRecentFiles;
     private DocumentOpenMode _documentOpenMode = DocumentOpenMode.Automatic;
     private string? _openDocumentsSignature;
     private AppearanceMode _appearance = AppearanceMode.System;
     private bool _reduceMotion;
     private bool _translucentSidebar;
 
-    public SessionActions(PdfDocumentService documentService, RecentFilesList recentFilesList, ISessionActionsHost host)
+    public SessionActions(PdfDocumentService documentService)
     {
         _documentService = documentService;
-        _recentFilesList = recentFilesList;
-        _host = host;
         ActivateOpenDocumentCommand = ReactiveCommand.Create<OpenDocumentEntry>(
             entry => SessionHost?.ActivateDocument(entry));
         MoveToNewWindowCommand = ReactiveCommand.Create(() => SessionHost?.MoveToNewWindow());
@@ -254,31 +240,5 @@ internal sealed class SessionActions : ViewModelBase
     {
         if (Enum.TryParse<AppearanceMode>(mode, out var parsed) && Enum.IsDefined(parsed))
             Appearance = parsed;
-    }
-
-    /// <summary>
-    /// Keep HasRecentFiles and RecentFileMenuItems current when the collection
-    /// changes from anywhere. With one shared recent-files list per application,
-    /// the session that adds a file is not necessarily the one whose menu is open.
-    /// </summary>
-    internal void Initialize() => ObserveRecentFiles(_recentFilesList.Files);
-
-    /// <summary>Stop watching the shared recent-files list.</summary>
-    internal void Release() => ObserveRecentFiles(null);
-
-    private void ObserveRecentFiles(ObservableCollection<string>? collection)
-    {
-        if (ReferenceEquals(collection, _observedRecentFiles))
-            return;
-
-        if (_observedRecentFiles != null && _recentFilesChangedHandler != null)
-            _observedRecentFiles.CollectionChanged -= _recentFilesChangedHandler;
-
-        _observedRecentFiles = collection;
-        if (collection == null)
-            return;
-
-        _recentFilesChangedHandler ??= (_, _) => _host.RaiseRecentFileBindings();
-        collection.CollectionChanged += _recentFilesChangedHandler;
     }
 }

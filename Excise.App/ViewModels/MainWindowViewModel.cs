@@ -71,18 +71,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private Excise.Content.Text.WhitespaceMode _whitespaceMode =
         Excise.Content.Text.WhitespaceMode.Smart;
     private RedactionPreferences _redactionPreferences = new();
-    private PdfPageRect? _currentRedactionPageArea;
     private string _operationStatus = string.Empty;
     private readonly DocumentViewportSession _viewportSession = new();
     internal ThumbnailSidebarSession _thumbnailSession;
     internal Services.DocumentTextIndex? TextIndex => _textIndexSession.Current;
 
-    private bool _areAnnotationsVisible = true;
-    private bool _areCommentAnnotationsVisible = true;
-    private bool _areFieldAndLinkAnnotationsVisible = true;
-    private bool _isAnnotationAuditModeEnabled;
-    private bool _isExtendedContentViewEnabled;
-    private bool _areFormFieldsHighlighted;
 
     internal MainWindowViewModel(
         ILogger<MainWindowViewModel> logger,
@@ -129,6 +122,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Outline.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(HasOutline));
         PageTool.Choosing += OnToolChoosing;
         PageTool.Changed += OnToolChanged;
+        PageDisplay = new PageDisplayOptions(PageTool, RedactionWorkflow);
         History = new HistoryActions(_logger, Document, toastService);
         WindowShortcuts = new WindowShortcutActions(this);
         PerformancePrefs = new PerformancePreferenceActions(this);
@@ -203,12 +197,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         XfaNotice.PropertyChanged += OnXfaNoticePropertyChanged;
         Permissions = new DocumentPermissionGate(_logger, _documentService, _toastService, Document);
         Permissions.PropertyChanged += OnPermissionsPropertyChanged;
-        // #2088: pending marks are redactions under review, so they force the extended view.
         RedactionWorkflow.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(RedactionWorkflowManager.HasPendingRedactions))
-                this.RaisePropertyChanged(nameof(ShowsExtendedOptionalContent));
-            else if (e.PropertyName == nameof(RedactionWorkflowManager.HasGroups))
+            if (e.PropertyName == nameof(RedactionWorkflowManager.HasGroups))
                 RaiseTaskPanel();
         };
         _dialogService = dialogService;
@@ -297,6 +288,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         SignedFileContents = new SignedFileContentActions(
             _logger, signatureWorkflowService, _filePicker, _dialogService, _toastService);
         _recentFilesList = recentFilesList ?? throw new ArgumentNullException(nameof(recentFilesList));
+        RecentFiles = new RecentFilesViewModel(_recentFilesList, Document, () => LoadRecentFileCommand);
         Printing = new PrintActions(
             _logger, _documentService, printWorkflow ?? throw new ArgumentNullException(nameof(printWorkflow)),
             _dialogService, _toastService, _windowHost,
@@ -310,6 +302,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             Permissions, OutgoingCopies, _toastService, this);
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
         Navigation.PropertyChanged += OnNavigationPropertyChanged;
+        RedactionArea = new DrawnRedactionArea(Document, Navigation);
         Links = new LinkActions(_logger, _dialogService);
         Links.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(StatusBarText));
         Help = new HelpActions(_logger, _dialogs);
@@ -416,7 +409,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         DocumentSave = new DocumentSaveActions(
             _logger, Document, writer, WriteBack, OutgoingCopies, CertificateSigning, FilePicker,
             _filenameSuggestionService, _dialogService, _toastService, PageTyping, this);
-        Session = new SessionActions(_documentService, _recentFilesList, this);
+        Session = new SessionActions(_documentService);
         DocumentClose = new DocumentCloseActions(
             _logger, Document, _documentService, PageTool, Outline, ReadingPlace, Thumbnails, _textIndexSession,
             Search, HiddenText, AttachmentsPane, AnnotationInventory, Navigation, Lifecycle, Session, _windowHost,
@@ -771,126 +764,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
 
     /// <summary>
-    /// Whether the page's annotations are drawn. Default true, which is what
-    /// every conforming viewer does (§12.5) and what five of the six reference
-    /// renderers do by default.
-    ///
-    /// Off is not a fidelity setting — it answers a different question: what is
-    /// IN the page content stream, versus what is overlaid on top of it. That
-    /// distinction is the whole point for a redaction tool, because a FreeText
-    /// annotation looks like page content and is not, and a Widget's value is
-    /// real text living outside the content stream entirely.
-    /// </summary>
-    public bool AreAnnotationsVisible
-    {
-        get => _areAnnotationsVisible;
-        set => this.RaiseAndSetIfChanged(ref _areAnnotationsVisible, value);
-    }
-
-    public void ToggleAnnotationsVisible() =>
-        AreAnnotationsVisible = !AreAnnotationsVisible;
-
-    /// <summary>
-    /// Show COMMENT annotations — notes, FreeText, text markup, shapes, Ink,
-    /// Stamp, FileAttachment, Caret (#1021).
-    /// </summary>
-    /// <remarks>
-    /// Two groups rather than one switch or twenty-three: for a redaction tool
-    /// the split that matters is "content I must decide about" against "review
-    /// markup I may want out of the way". A field's VALUE is content; a
-    /// reviewer's sticky note is not.
-    /// </remarks>
-    public bool AreCommentAnnotationsVisible
-    {
-        get => _areCommentAnnotationsVisible;
-        set => this.RaiseAndSetIfChanged(ref _areCommentAnnotationsVisible, value);
-    }
-
-    public void ToggleCommentAnnotationsVisible() =>
-        AreCommentAnnotationsVisible = !AreCommentAnnotationsVisible;
-
-    /// <summary>Show form fields and links (#1021).</summary>
-    public bool AreFieldAndLinkAnnotationsVisible
-    {
-        get => _areFieldAndLinkAnnotationsVisible;
-        set => this.RaiseAndSetIfChanged(ref _areFieldAndLinkAnnotationsVisible, value);
-    }
-
-    public void ToggleFieldAndLinkAnnotationsVisible() =>
-        AreFieldAndLinkAnnotationsVisible = !AreFieldAndLinkAnnotationsVisible;
-
-    /// <summary>
-    /// AUDIT MODE: reveal annotations that <c>/F</c> Hidden or NoView
-    /// suppresses (§12.5.3).
-    /// </summary>
-    /// <remarks>
-    /// ⚠️ OFF by default and deliberately NOT one of the visibility toggles: it
-    /// renders what no conforming viewer shows. It exists because "there is
-    /// something here the viewer is not showing you" is what a person redacting
-    /// a document needs to know. It must never affect an export.
-    /// </remarks>
-    public bool IsAnnotationAuditModeEnabled
-    {
-        get => _isAnnotationAuditModeEnabled;
-        set => this.RaiseAndSetIfChanged(ref _isAnnotationAuditModeEnabled, value);
-    }
-
-    public void ToggleAnnotationAuditMode() =>
-        IsAnnotationAuditModeEnabled = !IsAnnotationAuditModeEnabled;
-
-    /// <summary>
-    /// View ▸ Show Extended Layer Content (#2088): the user's choice to paint optional
-    /// content that any reading of a form XObject's unbalanced marked content paints.
-    /// </summary>
-    /// <remarks>
-    /// OFF by default: the default view follows ISO 32000-2 §14.6, as Poppler and PDFium
-    /// do. MuPDF and Ghostscript read the same file differently and paint more. The viewer
-    /// is bound to <see cref="ShowsExtendedOptionalContent"/>, not to this.
-    /// </remarks>
-    public bool IsExtendedContentViewEnabled
-    {
-        get => _isExtendedContentViewEnabled;
-        set
-        {
-            if (_isExtendedContentViewEnabled == value)
-                return;
-            this.RaiseAndSetIfChanged(ref _isExtendedContentViewEnabled, value);
-            this.RaisePropertyChanged(nameof(ShowsExtendedOptionalContent));
-        }
-    }
-
-    public void ToggleExtendedContentView() =>
-        IsExtendedContentViewEnabled = !IsExtendedContentViewEnabled;
-
-    /// <summary>
-    /// What the viewer renders (#2088): the extended view when the user asked for it, and
-    /// ALWAYS while redactions are being marked or reviewed, whatever the toggle says, so a
-    /// reviewer never misses text another viewer would show a recipient. That is redaction
-    /// mode, and also any pending mark: Redact Selection marks outside the mode, and marks
-    /// outlive it until they are applied or cleared.
-    /// </summary>
-    public bool ShowsExtendedOptionalContent =>
-        IsExtendedContentViewEnabled || IsRedactionMode || RedactionWorkflow.HasPendingRedactions;
-
-    /// <summary>
-    /// Tint fillable form fields — Acrobat's "Highlight Existing Fields".
-    /// </summary>
-    /// <remarks>
-    /// ⚠️ OFF by default. Viewer chrome, not page content: a redaction tool must
-    /// be able to show the page as it really is, and this must never reach an
-    /// exported raster (#1005).
-    /// </remarks>
-    public bool AreFormFieldsHighlighted
-    {
-        get => _areFormFieldsHighlighted;
-        set => this.RaiseAndSetIfChanged(ref _areFormFieldsHighlighted, value);
-    }
-
-    public void ToggleFormFieldHighlighting() =>
-        AreFormFieldsHighlighted = !AreFormFieldsHighlighted;
-
-
-    /// <summary>
     /// Click handler for an outline tree row. Jumps to the node's page
     /// (1-based) if the destination resolved during parse; no-op otherwise.
     /// Called when <see cref="SelectedOutlineNode"/> changes.
@@ -909,83 +782,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         get => PageTool.Is(ActiveTool.Redaction);
         set => PageTool.Set(ActiveTool.Redaction, value);
     }
-
-    public ViewerRect CurrentRedactionArea
-    {
-        get => CurrentRedactionPageArea is { } area
-            ? ToViewerRect(ToViewerRedactionArea(area))
-            : default;
-        set => CurrentRedactionPageArea = value.Width > 0 && value.Height > 0
-            ? PdfPageRect.ViewerDips(
-                Math.Max(CurrentPageIndex + 1, 1),
-                value.X,
-                value.Y,
-                value.Width,
-                value.Height,
-                CurrentRedactionRenderDpi)
-            : null;
-    }
-
-    public int CurrentRedactionRenderDpi
-    {
-        get => CurrentRedactionPageArea is { Space: PdfCoordinateSpace.ViewerDips } area
-            ? (int)Math.Round(area.Dpi)
-            : DefaultViewerRenderDpi;
-        set
-        {
-            if (value <= 0)
-                throw new ArgumentOutOfRangeException(nameof(value), "Render DPI must be positive.");
-
-            if (_currentRedactionPageArea is { Space: PdfCoordinateSpace.ViewerDips } area)
-            {
-                SetCurrentRedactionPageArea(
-                    PdfPageRect.ViewerDips(
-                        area.PageNumber,
-                        area.X,
-                        area.Y,
-                        area.Width,
-                        area.Height,
-                        value));
-            }
-        }
-    }
-
-    public PdfPageRect? CurrentRedactionPageArea
-    {
-        get => _currentRedactionPageArea;
-        set => SetCurrentRedactionPageArea(value);
-    }
-
-    private void SetCurrentRedactionPageArea(PdfPageRect? area)
-    {
-        this.RaiseAndSetIfChanged(ref _currentRedactionPageArea, area);
-        this.RaisePropertyChanged(nameof(CurrentRedactionArea));
-        this.RaisePropertyChanged(nameof(CurrentRedactionRenderDpi));
-    }
-
-    private PdfPageRect ToViewerRedactionArea(PdfPageRect area)
-    {
-        if (area.Space == PdfCoordinateSpace.ViewerDips &&
-            Math.Abs(area.Dpi - DefaultViewerRenderDpi) < 0.000001)
-        {
-            return area;
-        }
-
-        if (PdfCoreDocument == null ||
-            area.PageNumber < 1 ||
-            area.PageNumber > PdfCoreDocument.PageCount)
-        {
-            return area;
-        }
-
-        return PdfCoordinateMapper.ToViewerDips(
-            PdfCoreDocument.GetPage(area.PageNumber),
-            area,
-            DefaultViewerRenderDpi);
-    }
-
-    private static ViewerRect ToViewerRect(PdfPageRect area) =>
-        new(area.X, area.Y, area.Width, area.Height);
 
     public bool IsTextSelectionMode
     {
@@ -1014,13 +810,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         // #2316: with no page to show, the window needs its menu and start screen back.
         if (e.PropertyName is nameof(IsDocumentLoaded) && !IsDocumentLoaded)
             IsFullScreen = false;
-        // #2451: the status line was last computed mid-open, before the document counted as
-        // loaded, and kept the file-state word "Original" for the whole session.
-        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(DocumentName))
-            this.RaisePropertyChanged(nameof(IsStartScreenVisible));
         if (e.PropertyName is nameof(IsDocumentLoaded))
         {
             this.RaisePropertyChanged(nameof(CanPaste)); // #2643: a page to paste on
+            // #2451: the status line was last computed mid-open, before the document counted as
+            // loaded, and kept the file-state word "Original" for the whole session.
             this.RaisePropertyChanged(nameof(StatusBarText));
             RedactionReview.RaiseCanStart();
         }
@@ -1060,66 +854,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         set => this.RaiseAndSetIfChanged(ref _operationStatus, value);
     }
 
-    /// <summary>The app's one recent-files list (#1551), shared by every window.</summary>
-    public ObservableCollection<string> RecentFiles => _recentFilesList.Files;
-
-    public bool HasRecentFiles => RecentFiles.Count > 0;
-
-    /// <summary>
-    /// File ▸ Recent Files: one entry per recent file (its name, the full path as the tooltip), or a
-    /// disabled placeholder. Plain records the view templates (#2150); built fresh on every read.
-    /// </summary>
-    public ObservableCollection<MenuEntry> RecentFileMenuItems
-    {
-        get
-        {
-            var items = new ObservableCollection<MenuEntry>();
-
-            if (RecentFiles.Count == 0)
-            {
-                // Show placeholder when no recent files
-                items.Add(new MenuEntry(Strings.NoRecentFiles) { IsEnabled = false });
-                return items;
-            }
-
-            var files = RecentFiles.ToList();
-            var labels = Services.RecentFilesList.MenuLabels(files);
-            for (var i = 0; i < files.Count; i++)
-            {
-                var filePath = files[i];
-                items.Add(new MenuEntry(labels[i])
-                {
-                    Command = LoadRecentFileCommand,
-                    CommandParameter = filePath,
-                    ToolTip = filePath, // the full path
-                });
-            }
-            return items;
-        }
-    }
-
-    private bool _isStartScreenAllowed;
-
-    /// <summary>
-    /// No document is open and none is on its way (#2547). False until the window allows it, so
-    /// launching with a PDF never spends time building a screen the page would replace.
-    /// </summary>
-    public bool IsStartScreenVisible =>
-        _isStartScreenAllowed && !IsDocumentLoaded && string.IsNullOrEmpty(Document.WorkingPath);
-
-    internal void AllowStartScreen()
-    {
-        _isStartScreenAllowed = true;
-        this.RaisePropertyChanged(nameof(IsStartScreenVisible));
-    }
-
-    /// <summary>
-    /// The start screen's recent files (#2547): the newest few, so the list fits a small window.
-    /// Names and folders only; a preview would open every file at launch.
-    /// </summary>
-    public IReadOnlyList<RecentDocument> StartScreenFiles =>
-        RecentFiles.Take(6).Select(RecentDocument.FromPath).ToList();
-
     // Viewport dimensions (set by the view for accurate zoom calculations); see PageNavigationViewModel.
     public double ViewportWidth
     {
@@ -1132,6 +866,15 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         get => Navigation.ViewportHeight;
         set => Navigation.ViewportHeight = value;
     }
+
+    /// <summary>What the pages show besides their content; XAML binds to it directly.</summary>
+    public PageDisplayOptions PageDisplay { get; }
+
+    /// <summary>The recent files, in the menu and on the start screen; XAML binds to it directly.</summary>
+    public RecentFilesViewModel RecentFiles { get; private set; } = null!;
+
+    /// <summary>The area being drawn for redaction, until it is marked.</summary>
+    internal DrawnRedactionArea RedactionArea { get; private set; } = null!;
 
     /// <summary>#2762: the open file holds Factur-X, ZUGFeRD or XRechnung invoice data.</summary>
     public bool CanShowInvoiceData => AttachedInvoice.CanShow;

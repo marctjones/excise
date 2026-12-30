@@ -84,8 +84,8 @@ public class SettingsStoreSeamTests
 
             var vm = MainWindowViewModelTestFactory.Create(recentFilesStore: store);
 
-            vm.RecentFiles.Should().ContainSingle().Which.Should().Be(present);
-            vm.HasRecentFiles.Should().BeTrue();
+            vm.RecentFiles.Files.Should().ContainSingle().Which.Should().Be(present);
+            vm.RecentFiles.HasFiles.Should().BeTrue();
         }
         finally
         {
@@ -108,8 +108,8 @@ public class SettingsStoreSeamTests
             var vm = MainWindowViewModelTestFactory.Create(
                 recentFilesStore: new InMemoryRecentFilesStore(created));
 
-            vm.RecentFiles.Should().HaveCount(10, "the MRU keeps at most ten entries");
-            vm.RecentFiles.Should().Equal(created[..10], "in stored order, newest first");
+            vm.RecentFiles.Files.Should().HaveCount(10, "the MRU keeps at most ten entries");
+            vm.RecentFiles.Files.Should().Equal(created[..10], "in stored order, newest first");
         }
         finally
         {

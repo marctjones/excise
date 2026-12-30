@@ -21,7 +21,7 @@ internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveH
 
     void IDocumentReplaceHost.ClearAreaAndTextSelection()
     {
-        CurrentRedactionArea = default;
+        RedactionArea.PageArea = null;
         TextSelection.Clear();
     }
 
@@ -43,10 +43,8 @@ internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveH
 
     void IDocumentCloseHost.RaiseClosedDocumentState()
     {
-        this.RaisePropertyChanged(nameof(CurrentRedactionArea));
         this.RaisePropertyChanged(nameof(CurrentTextSelectionPageArea));
         this.RaisePropertyChanged(nameof(IsRedactionMode));
-        this.RaisePropertyChanged(nameof(ShowsExtendedOptionalContent));
         this.RaisePropertyChanged(nameof(ShowsDarkPages));
         this.RaisePropertyChanged(nameof(IsTypewriterMode));
     }
