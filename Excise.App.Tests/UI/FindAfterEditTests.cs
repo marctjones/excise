@@ -154,6 +154,66 @@ public sealed class FindAfterEditTests : IAsyncLifetime
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task TextTypedOntoAPage_IsFoundBeforeItIsSaved_AndOnceAfter()
+    {
+        await OpenAndSearchAsync();
+        _vm.OnTypewriterTextCreated(new PdfRectangle(72, 300, 300, 330), 1);
+        var box = _vm.TypewriterTextOperations.Single();
+        await CountAsync("zebra", 0, "the box is empty");
+
+        _vm.OnTypewriterTextEdited(box.Id, "a zebra", 1);
+        _vm.Search.MatchesAreCurrent.Should().BeFalse("open results follow the typing");
+        await SettledAsync();
+        var match = _vm.SearchMatches.Should().ContainSingle().Subject;
+        (match.PageIndex, match.X, match.Y, match.Width, match.Height).Should().Be((0, 72, 300, 228, 30));
+        match.Context.Should().Contain("a zebra");
+
+        _vm.OnTypewriterTextBoundsChanged(box.Id, new PdfRectangle(72, 200, 300, 230), 2);
+        await SettledAsync();
+        _vm.SearchMatches.Should().ContainSingle().Which.PageIndex.Should().Be(1, "the box moved");
+
+        await _vm.UndoCommand.Execute();
+        await _vm.UndoCommand.Execute();
+        await SettledAsync();
+        _vm.SearchMatches.Should().BeEmpty("the text was undone");
+        await _vm.RedoCommand.Execute();
+        await SettledAsync();
+        _vm.SearchMatches.Should().ContainSingle();
+
+        var copy = Path.ChangeExtension(_path, ".copy.pdf");
+        try
+        {
+            await _vm.SaveFileAsAsync(copy);
+            await SettledAsync();
+            _vm.TypewriterTextOperations.Should().BeEmpty();
+            _vm.SearchMatches.Should().ContainSingle("it is on the page now, and only there");
+            await _vm.CloseDocumentCommand.Execute();
+        }
+        finally
+        {
+            File.Delete(copy);
+        }
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task TypedText_ComesInPageOrder_AndFollowsTheSearchOptions()
+    {
+        await OpenAndSearchAsync();
+        _vm.OnTypewriterTextCreated(new PdfRectangle(72, 300, 300, 330), 1);
+        _vm.OnTypewriterTextEdited(_vm.TypewriterTextOperations.Single().Id, "contracts", 1);
+
+        (await FoundAsync("Contract")).Select(m => m.PageIndex).Should().Equal(0, 0, 1);
+        _vm.SearchCaseSensitive = true;
+        await CountAsync("Contract", 2, "the typed word has a small letter");
+        _vm.SearchCaseSensitive = false;
+        _vm.SearchWholeWords = true;
+        await CountAsync("Contract", 2, "the typed word is longer");
+        _vm.SearchWholeWords = false;
+        _vm.SearchUseRegex = true;
+        await CountAsync("contracts$", 1, "a pattern reads it too");
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
     public async Task OpenResults_FollowAnEdit_AndTheReaderStaysOnThePage()
     {
         await OpenAndSearchAsync();

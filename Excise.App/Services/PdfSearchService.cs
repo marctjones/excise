@@ -2,6 +2,7 @@ using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging;
 using System.Text;
 using Excise.Core.Document;
+using Excise.Core.Editing;
 using Excise.Core.Redaction;
 using Excise.Core.Text;
 using System;
@@ -336,8 +337,8 @@ internal class PdfSearchService
             var contents = annot.Contents;
             if (!string.IsNullOrEmpty(contents))
             {
-                foreach (var m in MatchAnnotationText(
-                    contents!, annot, pageIndex, "annotation",
+                foreach (var m in MatchTextInBox(
+                    contents!, annot.Rect, pageIndex, "annotation",
                     searchTerm, rules, useRegex))
                     yield return m;
             }
@@ -350,8 +351,8 @@ internal class PdfSearchService
             {
                 if (!string.IsNullOrEmpty(vStr.Value))
                 {
-                    foreach (var m in MatchAnnotationText(
-                        vStr.Value, annot, pageIndex, "form value",
+                    foreach (var m in MatchTextInBox(
+                        vStr.Value, annot.Rect, pageIndex, "form value",
                         searchTerm, rules, useRegex))
                         yield return m;
                 }
@@ -360,23 +361,39 @@ internal class PdfSearchService
     }
 
     /// <summary>
+    /// Add the matches in text typed onto the pages and not saved, each after the other matches of its page.
+    /// </summary>
+    public void AddTypedText(
+        List<SearchMatch> matches, IReadOnlyList<PdfTypewriterTextOperation> typedText, DocumentSearchQuery query)
+    {
+        if (string.IsNullOrWhiteSpace(query.Text))
+            return;
+        foreach (var box in typedText)
+        {
+            var pageIndex = box.PageNumber - 1;
+            var found = MatchTextInBox(
+                box.Text, box.Bounds, pageIndex, "typed text", query.Text, query.Rules, query.UseRegex).ToList();
+            var next = matches.FindIndex(match => match.PageIndex > pageIndex);
+            matches.InsertRange(next < 0 ? matches.Count : next, found);
+        }
+    }
+
+    /// <summary>
     /// Apply the same matching mode (substring / whole-word / regex)
     /// the page-content path uses, but on a single annotation-text
-    /// blob. Each match emits a SearchMatch positioned at the
-    /// annotation's rect (caller doesn't have per-character positions
+    /// blob, or on a box of typed text. Each match emits a SearchMatch positioned at the
+    /// annotation's or the box's rect (caller doesn't have per-character positions
     /// in this text source).
     /// </summary>
-    private IEnumerable<SearchMatch> MatchAnnotationText(
+    private IEnumerable<SearchMatch> MatchTextInBox(
         string text,
-        PdfAnnotation annot,
+        PdfRectangle rect,
         int pageIndex,
         string source,
         string searchTerm,
         MatchRules rules,
         bool useRegex)
     {
-        var rect = annot.Rect;
-
         // Fold both sides into the canonical matching space — Arabic
         // presentation forms (#632), Latin ligatures (#722), canonical NFC
         // composition (#724); identity for other text. Indices below are
@@ -394,7 +411,7 @@ internal class PdfSearchService
             catch (ArgumentException) { yield break; }
             foreach (Match match in regex.Matches(text))
             {
-                yield return BuildAnnotationMatch(rect, pageIndex, match.Value, text, match.Index, match.Length, source);
+                yield return BuildMatchInBox(rect, pageIndex, match.Value, text, match.Index, match.Length, source);
             }
             yield break;
         }
@@ -407,7 +424,7 @@ internal class PdfSearchService
         {
             int found = TermMatch.IndexOf(text, searchTerm, rules, startIndex, out var length);
             if (found < 0) break;
-            yield return BuildAnnotationMatch(
+            yield return BuildMatchInBox(
                 rect, pageIndex,
                 text.Substring(found, length),
                 text, found, length, source);
@@ -435,8 +452,8 @@ internal class PdfSearchService
     private static string NormalizeNeedle(string searchTerm) =>
         MatchingNormalization.Fold(searchTerm).Trim();
 
-    private static SearchMatch BuildAnnotationMatch(
-        Excise.Core.Primitives.PdfRectangle rect,
+    private static SearchMatch BuildMatchInBox(
+        PdfRectangle rect,
         int pageIndex,
         string matched,
         string fullText,
@@ -449,7 +466,7 @@ internal class PdfSearchService
         {
             PageIndex = pageIndex,
             MatchedText = matched,
-            // Position: the annotation's /Rect (PDF Y-up). Normalize
+            // Position: the annotation's /Rect or the typed box (PDF Y-up). Normalize
             // so X/Y are the lower-left corner regardless of how the
             // PDF stored the rect ordering.
             X = Math.Min(rect.Left, rect.Right),

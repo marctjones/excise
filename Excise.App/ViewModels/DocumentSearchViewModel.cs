@@ -541,7 +541,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         }
 
         _underway = SearchReason.Asked;
-        var request = _searchSession.Begin(CurrentQuery);
+        var request = _searchSession.Begin(CurrentQuery, _host.UnsavedTypedText);
         _host.OperationStatus = Strings.Searching;
         _ = Task.Run(() => ExecuteSearchAsync(request, debounceDelay, SearchReason.Asked));
     }
@@ -562,7 +562,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
 
         _matchesAreCurrent = false;
         _underway = SearchReason.DocumentChanged;
-        var request = _searchSession.Begin(CurrentQuery);
+        var request = _searchSession.Begin(CurrentQuery, _host.UnsavedTypedText);
         _ = Task.Run(() => ExecuteSearchAsync(
             request, TimeSpan.FromMilliseconds(DocumentChangeDelayMs), SearchReason.DocumentChanged));
     }

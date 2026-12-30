@@ -47,7 +47,12 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
         _style = style;
         _host = host;
         if (lifecycle != null)
-            lifecycle.Closing += (_, _) => ClearPendingTypewriterText();
+            lifecycle.Closing += (_, _) =>
+            {
+                // Not a change to the document: Find must not search the one that is going, or coming.
+                DropBoxes();
+                CountBoxes();
+            };
 
         TextCreatedCommand = ViewerEventCommand.Create<TypewriterTextCreatedEventArgs>(
             e => OnTypewriterTextCreated(e.Rect, e.PageNumber));
@@ -223,11 +228,13 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
         return -1;
     }
 
+    /// <summary>The boxes that hold text, which the next save draws into the pages.</summary>
+    internal List<PdfTypewriterTextOperation> UnsavedText() =>
+        TypewriterTextOperations.Where(operation => operation.IsPending && operation.HasText).ToList();
+
     internal bool ApplyPendingTypewriterText(PdfDocument document)
     {
-        var pending = TypewriterTextOperations
-            .Where(operation => operation.IsPending && operation.HasText)
-            .ToList();
+        var pending = UnsavedText();
         if (pending.Count == 0)
             return false;
 
@@ -304,11 +311,16 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
 
     internal void ClearPendingTypewriterText()
     {
+        DropBoxes();
+        RefreshTypewriterEditState();
+    }
+
+    private void DropBoxes()
+    {
         if (TypewriterTextOperations.Count > 0)
             TypewriterTextOperations.Clear();
         _typewriterUnencodableWarned.Clear();
         _style.ClearActiveTypewriterOperation(); // #781
-        RefreshTypewriterEditState();
     }
 
     /// <summary>
@@ -363,6 +375,12 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
     }
 
     internal void RefreshTypewriterEditState()
+    {
+        CountBoxes();
+        _host.OnTypedTextChanged();
+    }
+
+    private void CountBoxes()
     {
         _fileState.TypewriterEditsCount = TypewriterTextOperations.Count(o => o.IsPending && o.HasText);
         _host.OnTypewriterEditStateChanged();

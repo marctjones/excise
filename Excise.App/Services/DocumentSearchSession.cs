@@ -1,5 +1,6 @@
 using Excise.App.Models;
 using Excise.Core.Document;
+using Excise.Core.Editing;
 using Excise.Core.Text;
 
 namespace Excise.App.Services;
@@ -22,7 +23,12 @@ internal sealed class DocumentSearchSession : IDisposable
         _searchService = searchService ?? throw new ArgumentNullException(nameof(searchService));
     }
 
-    public DocumentSearchRequest Begin(DocumentSearchQuery query)
+    /// <param name="typedText">
+    /// The boxes of text typed onto the pages and not saved: they are not in the document yet, so it is searched
+    /// without them, and they beside it.
+    /// </param>
+    public DocumentSearchRequest Begin(
+        DocumentSearchQuery query, IReadOnlyList<PdfTypewriterTextOperation>? typedText = null)
     {
         CancellationTokenSource? previousCancellation;
         CancellationTokenSource nextCancellation;
@@ -38,7 +44,7 @@ internal sealed class DocumentSearchSession : IDisposable
         }
 
         CancelAndDispose(previousCancellation);
-        return new DocumentSearchRequest(generation, query, nextCancellation.Token);
+        return new DocumentSearchRequest(generation, query, nextCancellation.Token) { TypedText = typedText ?? [] };
     }
 
     public bool IsCurrent(DocumentSearchRequest request)
@@ -102,6 +108,7 @@ internal sealed class DocumentSearchSession : IDisposable
             {
                 return DocumentSearchResult.NoSource;
             }
+            _searchService.AddTypedText(matches, request.TypedText, request.Query);
         }
         catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
         {
@@ -157,7 +164,11 @@ internal readonly record struct DocumentSearchQuery(
 internal sealed record DocumentSearchRequest(
     long Generation,
     DocumentSearchQuery Query,
-    CancellationToken CancellationToken);
+    CancellationToken CancellationToken)
+{
+    /// <summary>Text typed onto the pages and not saved, as it was when the search was asked for.</summary>
+    public IReadOnlyList<PdfTypewriterTextOperation> TypedText { get; init; } = [];
+}
 
 internal sealed record DocumentSearchResult(
     bool HasSource,

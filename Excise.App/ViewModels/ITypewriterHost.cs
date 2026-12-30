@@ -28,4 +28,7 @@ internal interface ITypewriterHost
 
     /// <summary>The pending-edit count changed: refresh the Save button and the status bar.</summary>
     void OnTypewriterEditStateChanged();
+
+    /// <summary>The boxes of typed text changed: refresh what Find shows.</summary>
+    void OnTypedTextChanged();
 }
