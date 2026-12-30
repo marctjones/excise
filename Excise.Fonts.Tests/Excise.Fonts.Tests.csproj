@@ -18,6 +18,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Inconsolata (SIL OFL 1.1), see ../Excise.Core.Tests/Fixtures/Fonts/NOTICE.md. -->
+    <EmbeddedResource Include="..\Excise.Core.Tests\Fixtures\Fonts\Inconsolata.cff" Link="Fixtures/Fonts/Inconsolata.cff" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Excise.Fonts\Excise.Fonts.csproj" />
     <ProjectReference Include="..\Excise.TestSupport\Excise.TestSupport.csproj" />
   </ItemGroup>
