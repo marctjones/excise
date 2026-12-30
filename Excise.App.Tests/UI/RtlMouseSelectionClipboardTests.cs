@@ -76,7 +76,7 @@ public class RtlMouseSelectionClipboardTests : IDisposable
 
         await DragAsync(window, page, ordered[0], ordered[^1]);
 
-        vm.SelectedText.Should().Be(ArabicWord,
+        vm.TextSelection.Text.Should().Be(ArabicWord,
             "a drag across a single RTL word must copy it in logical (reading) order");
 
         await CopyAsync(vm);
@@ -99,7 +99,7 @@ public class RtlMouseSelectionClipboardTests : IDisposable
         var ordered = TextSelectionEngine.SortReadingOrder(page.Letters);
         await DragAsync(window, page, ordered[0], ordered[^1]);
 
-        vm.SelectedText.Should().Be(phrase,
+        vm.TextSelection.Text.Should().Be(phrase,
             "a drag across an RTL phrase must copy both words in logical order with the word space preserved");
 
         await CopyAsync(vm);
@@ -120,7 +120,7 @@ public class RtlMouseSelectionClipboardTests : IDisposable
         var ordered = TextSelectionEngine.SortReadingOrder(page.Letters);
         await DragAsync(window, page, ordered[0], ordered[^1]);
 
-        vm.SelectedText.Should().Be(expected,
+        vm.TextSelection.Text.Should().Be(expected,
             "Latin text followed by a single RTL run must copy Latin-then-Arabic in logical order (#632/#766)");
 
         await CopyAsync(vm);
@@ -137,7 +137,7 @@ public class RtlMouseSelectionClipboardTests : IDisposable
         var ordered = TextSelectionEngine.SortReadingOrder(page.Letters);
         await DragAsync(window, page, ordered[0], ordered[^1]);
 
-        vm.SelectedText.Should().Be(expected,
+        vm.TextSelection.Text.Should().Be(expected,
             "Latin text followed by a single RTL run must copy Latin-then-Hebrew in logical order");
 
         await CopyAsync(vm);
@@ -163,7 +163,7 @@ public class RtlMouseSelectionClipboardTests : IDisposable
         var ordered = TextSelectionEngine.SortReadingOrder(page.Letters);
         await DragAsync(window, page, ordered[0], ordered[^1]);
 
-        vm.SelectedText.Should().Be(expected,
+        vm.TextSelection.Text.Should().Be(expected,
             "a genuinely wide, positioned gap between a Latin run and an RTL run must still " +
             "copy as a word space — the bidi-seam fix only silences a FABRICATED gap " +
             "(the RTL run's own mirrored width), not a real one");
@@ -202,10 +202,10 @@ public class RtlMouseSelectionClipboardTests : IDisposable
         await DragAsync(window, page, leftColumn[0], leftColumn[^1]);
 
         var expected = string.Join("\n", left0, left1, left2, left3);
-        vm.SelectedText.Should().Be(expected,
+        vm.TextSelection.Text.Should().Be(expected,
             "a column-local drag down the left RTL column must read each row logically, " +
             "top-to-bottom, without pulling in the right column");
-        vm.SelectedText.Should().NotContain(right0).And.NotContain(right1);
+        vm.TextSelection.Text.Should().NotContain(right0).And.NotContain(right1);
 
         await CopyAsync(vm);
         _clipboard.Text.Should().Be(expected);

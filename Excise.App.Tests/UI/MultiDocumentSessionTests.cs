@@ -154,9 +154,9 @@ public sealed class MultiDocumentSessionTests : IDisposable
         // Undo and unsaved state: an edit in A is A's alone.
         await a.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
         a.ViewModel.HasUnsavedDocumentChanges.Should().BeTrue();
-        a.ViewModel.CanUndo.Should().BeTrue();
+        a.ViewModel.History.CanUndo.Should().BeTrue();
         b.ViewModel.HasUnsavedDocumentChanges.Should().BeFalse("B was not edited");
-        b.ViewModel.CanUndo.Should().BeFalse("undo history is per document");
+        b.ViewModel.History.CanUndo.Should().BeFalse("undo history is per document");
 
         // Redaction workflow: a mark in B is B's alone.
         b.ViewModel.IsRedactionMode = true;

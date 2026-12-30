@@ -128,7 +128,7 @@ public class PendingMarksVsPageOperationsTests : IDisposable
         await vm.PageOrganization.RemovePagesCommand.Execute();
         vm.RedactionWorkflow.GetPendingForPage(MarkedOriginalPage - 1).Should().ContainSingle();
         vm.RedactionWorkflow.GetPendingForPage(MarkedOriginalPage).Should().BeEmpty();
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.RedactionWorkflow.GetPendingForPage(MarkedOriginalPage).Should().ContainSingle();
     }
 
@@ -209,7 +209,7 @@ public class PendingMarksVsPageOperationsTests : IDisposable
         var (vm, output) = await OpenAndMarkAsync();
         vm.ContextMenuPageNumber = 2;
         await vm.PageOrganization.RemovePagesCommand.Execute();
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.TotalPages.Should().Be(PageCount);
         await vm.ApplyAllRedactionsCommand!.Execute();
         AssertOnlyTheMarkedSecretIsGone(output);

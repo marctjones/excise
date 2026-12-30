@@ -265,7 +265,7 @@ public sealed class SingleMainViewTabletTests : IDisposable
         await SettleAsync(window);
         await TapAsync(window, () => Item("Select All"));
         await SettleAsync(window);
-        vm.HasTextSelection.Should().BeTrue();
+        vm.TextSelection.HasText.Should().BeTrue();
         window.Close();
     }
 }

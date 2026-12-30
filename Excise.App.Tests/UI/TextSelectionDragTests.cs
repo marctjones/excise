@@ -99,13 +99,13 @@ public class TextSelectionDragTests : IDisposable
         await Task.Delay(50);
         await Dispatcher.UIThread.InvokeAsync(() => window.MouseUp(end, MouseButton.Left));
 
-        for (var i = 0; i < 30 && string.IsNullOrEmpty(vm.SelectedText); i++)
+        for (var i = 0; i < 30 && string.IsNullOrEmpty(vm.TextSelection.Text); i++)
             await Task.Delay(100);
 
         // #1645: the drag SELECTS; it does not copy. What this test is
         // really about — column order rather than PDF paint order —
         // belongs to the selection, so it is asserted there first.
-        vm.SelectedText.Should().Be(expected,
+        vm.TextSelection.Text.Should().Be(expected,
             "a mouse selection must retain column order and line breaks, not PDF paint order");
         _clipboard.SetCount.Should().Be(historyBefore,
             "#1645: selecting must not copy");
@@ -171,16 +171,16 @@ public class TextSelectionDragTests : IDisposable
         for (int i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); }
 
         _out.WriteLine($"viewer reported: \"{viewerReportedText}\"");
-        _out.WriteLine($"vm.SelectedText: \"{vm.SelectedText}\"");
+        _out.WriteLine($"vm.SelectedText: \"{vm.TextSelection.Text}\"");
 
         viewerReportedText.Should().NotBeNull(
             "TextSelected must fire after a complete press/move/release sequence");
         viewerReportedText.Should().Be(expectedText,
             "the selection between two specific letters must yield the run between them in reading order");
 
-        for (int i = 0; i < 10 && string.IsNullOrEmpty(vm.SelectedText); i++)
+        for (int i = 0; i < 10 && string.IsNullOrEmpty(vm.TextSelection.Text); i++)
             await Task.Delay(50);
-        vm.SelectedText.Should().Be(expectedText);
+        vm.TextSelection.Text.Should().Be(expectedText);
     }
 
     [FixedAvaloniaFact]
@@ -213,9 +213,9 @@ public class TextSelectionDragTests : IDisposable
         await Dispatcher.UIThread.InvokeAsync(() => window.MouseMove(endWindow));
         await Task.Delay(50);
         await Dispatcher.UIThread.InvokeAsync(() => window.MouseUp(endWindow, MouseButton.Left));
-        for (int i = 0; i < 10 && string.IsNullOrEmpty(vm.SelectedText); i++)
+        for (int i = 0; i < 10 && string.IsNullOrEmpty(vm.TextSelection.Text); i++)
             await Task.Delay(50);
-        vm.SelectedText.Should().Be(expected, "the drag must select the run before it can be copied");
+        vm.TextSelection.Text.Should().Be(expected, "the drag must select the run before it can be copied");
 
         // The explicit Copy step (#1645: selection alone does not reach the
         // clipboard). CopyTextAsync runs async — wait for the clipboard to
@@ -274,7 +274,7 @@ public class TextSelectionDragTests : IDisposable
         for (int i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); }
 
         // After the selection, vm.SelectedText is "THREE".
-        vm.SelectedText.Should().Be(targetPhrase, "selection drag must produce the exact phrase first");
+        vm.TextSelection.Text.Should().Be(targetPhrase, "selection drag must produce the exact phrase first");
 
         // Now invoke Ctrl+C (the CopyTextCommand). The buggy code path
         // re-extracts text from CurrentTextSelectionPageArea instead of
@@ -293,12 +293,12 @@ public class TextSelectionDragTests : IDisposable
         for (int i = 0; i < 50 && _clipboard.SetCount == historyCountBeforeCopy; i++)
             await Task.Delay(100);
 
-        _out.WriteLine($"Ctrl+C: vm.SelectedText after copy = \"{vm.SelectedText}\"");
+        _out.WriteLine($"Ctrl+C: vm.SelectedText after copy = \"{vm.TextSelection.Text}\"");
         _out.WriteLine($"Ctrl+C: clipboard writes {historyCountBeforeCopy} → {_clipboard.SetCount}");
         if (_clipboard.SetCount > 0)
             _out.WriteLine($"  copied: \"{_clipboard.Text}\"");
 
-        vm.SelectedText.Should().Be(targetPhrase,
+        vm.TextSelection.Text.Should().Be(targetPhrase,
             "Ctrl+C must copy exactly the letter-run the user selected — not re-extract " +
             "from the run's bounding box, which can include extra glyphs the user didn't pick");
         _clipboard.SetCount.Should().BeGreaterThan(historyCountBeforeCopy,
@@ -336,8 +336,8 @@ public class TextSelectionDragTests : IDisposable
         window.MouseDown(At(0), MouseButton.Left);
         window.MouseMove(At(3), RawInputModifiers.LeftMouseButton);
         window.MouseUp(At(3), MouseButton.Left);
-        await UiWait.UntilAsync(() => vm.HasTextSelection, window);
-        var selected = vm.SelectedText;
+        await UiWait.UntilAsync(() => vm.TextSelection.HasText, window);
+        var selected = vm.TextSelection.Text;
         selected.Should().StartWith("LEF");
 
         string? dragged = null;
@@ -357,13 +357,13 @@ public class TextSelectionDragTests : IDisposable
 
         dragged.Should().Be(selected);
         effects.Should().Be(DragDropEffects.Copy, "the other app must not think it moved the text out of the PDF");
-        vm.SelectedText.Should().Be(selected, "a drag leaves the selection as it was");
+        vm.TextSelection.Text.Should().Be(selected, "a drag leaves the selection as it was");
 
         // Another letter, so the press is not the second of a double-click.
         window.MouseDown(At(3), MouseButton.Left);
         window.MouseUp(At(3), MouseButton.Left);
-        await UiWait.UntilAsync(() => !vm.HasTextSelection, window);
-        vm.HasTextSelection.Should().BeFalse("a click on the selection clears it");
+        await UiWait.UntilAsync(() => !vm.TextSelection.HasText, window);
+        vm.TextSelection.HasText.Should().BeFalse("a click on the selection clears it");
     }
 
     private async Task<(MainWindowViewModel Vm, MainWindow Window, PdfPage Page, System.Collections.Generic.IReadOnlyList<Letter> Ordered)> OpenTwoColumnDocAsync()

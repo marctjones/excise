@@ -172,7 +172,7 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
         annotation.Contents.Should().Be("Call the client (re: $500)");
         annotation.Rect.Normalize().Left.Should().BeApproximately(editor.Rect.Left, 0.01);
         annotation.Rect.Normalize().Top.Should().BeApproximately(editor.Rect.Top, 0.01);
-        vm.UndoMenuHeader.Should().Be("_Undo Add text box");
+        vm.History.UndoMenuHeader.Should().Be("_Undo Add text box");
 
         var output = Path.Combine(_dir, "out.pdf");
         await vm.SaveFileAsAsync(output);
@@ -198,7 +198,7 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
 
         vm.Annotations.FreeTextEditor.Should().BeNull("Escape ends editing");
         FreeTexts(vm).Should().BeEmpty("a box nobody typed in is one the user backed out of");
-        vm.CanUndo.Should().BeFalse("nothing happened to the document");
+        vm.History.CanUndo.Should().BeFalse("nothing happened to the document");
 
         await DragTextBoxAsync(window, viewer, vm);
         window.KeyTextInput("Kept by Escape");
@@ -322,11 +322,11 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
     public async Task StickyNoteTool_WithTextSelected_OpensTheNoteBesideTheSelection()
     {
         var (vm, window, _) = await OpenAsync();
-        vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+        vm.TextSelection.PageArea = PdfPageRect.ViewerDips(
             1, x: 120, y: 120, width: 180, height: 30,
             renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
-        vm.SelectedText = "Selected clause";
-        vm.HasTextSelection.Should().BeTrue("fixture sanity");
+        vm.TextSelection.Text = "Selected clause";
+        vm.TextSelection.HasText.Should().BeTrue("fixture sanity");
         vm.Annotations.TryGetNewStickyNoteAnchor(out _, out var anchorX, out var anchorY).Should().BeTrue();
 
         await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute();
@@ -341,8 +341,8 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
         await window.PressEscapeAsync();
         await SettleAsync(window);
 
-        vm.CurrentTextSelectionPageArea = null;
-        vm.SelectedText = string.Empty;
+        vm.TextSelection.PageArea = null;
+        vm.TextSelection.Text = string.Empty;
         await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute();
         vm.AnnotationTools.IsStickyNoteToolActive.Should().BeTrue("without a selection it arms the click-to-place tool");
         await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute();
@@ -466,8 +466,8 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
             await vm.StickyNotes.HoveredCommand.Execute(new StickyNoteHoveredEventArgs(0, null));
             for (var i = 0; i < 40 && vm.StickyNotes.StickyNotePopup != null; i++) await Task.Delay(25);
             vm.StickyNotes.StickyNotePopup.Should().BeNull("leaving the icon closes a card opened by hover");
-            vm.CanUndo.Should().BeTrue("fixture sanity: the note's add");
-            vm.UndoMenuHeader.Should().Be("_Undo Add sticky note", "reading a note by hover is not an edit");
+            vm.History.CanUndo.Should().BeTrue("fixture sanity: the note's add");
+            vm.History.UndoMenuHeader.Should().Be("_Undo Add sticky note", "reading a note by hover is not an edit");
 
             await vm.StickyNotes.HoveredCommand.Execute(new StickyNoteHoveredEventArgs(1, note.Rect));
             vm.StickyNotes.StickyNotePopup!.OpenedByHover = false; // what clicking into the card does

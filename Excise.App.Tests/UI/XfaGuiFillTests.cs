@@ -213,15 +213,15 @@ public sealed class XfaGuiFillTests : IDisposable
         await Type(vm, sink, FamilyName, "Hopper");
         await Pick(vm, sink, BirthCountry, "Albania");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Value(vm.PdfCoreDocument!, BirthCountry).Should().BeNullOrEmpty("undo cleared the country again");
         Value(vm.PdfCoreDocument!, FamilyName).Should().Be("Hopper");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Value(vm.PdfCoreDocument!, FamilyName).Should().BeNullOrEmpty();
         vm.FileState.HasUnsavedChanges.Should().BeFalse();
 
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         Value(vm.PdfCoreDocument!, FamilyName).Should().Be("Hopper",
             "redo sets the field the latest layout generated, found by its SOM path");
         sink.Rejections.Should().BeEmpty();

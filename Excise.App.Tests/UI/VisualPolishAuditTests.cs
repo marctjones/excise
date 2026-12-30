@@ -109,8 +109,8 @@ public class VisualPolishAuditTests
 
             vm.IsFormAuthoringMode = false;
             vm.IsTypewriterMode = true;
-            vm.SelectedText = "Page 2";
-            vm.CurrentTextSelectionPageArea = Excise.Core.Document.PdfPageRect.ViewerDips(2, 20, 20, 150, 24, 120);
+            vm.TextSelection.Text = "Page 2";
+            vm.TextSelection.PageArea = Excise.Core.Document.PdfPageRect.ViewerDips(2, 20, 20, 150, 24, 120);
             captures.Add(await CaptureWindow(window, output, "06-typewriter-annotations.png",
                 "Typewriter mode plus highlight and sticky-note annotation commands.",
                 () => vm.IsTypewriterMode && PageIsDrawn(window)));

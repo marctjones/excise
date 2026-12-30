@@ -124,7 +124,7 @@ public class TextMarkupAnnotationCommandTests
             mark.Subtype.ToString().Should().Be(subtype);
             mark.Contents.Should().Be("Clause under review");
             vm.AnnotationTools.IsMarkupAnnotationMode.Should().BeFalse("the selection was the target; no tool is left armed");
-            vm.HasTextSelection.Should().BeFalse("the redraw drops the selection's highlight");
+            vm.TextSelection.HasText.Should().BeFalse("the redraw drops the selection's highlight");
 
             await tool.Execute();
 
@@ -797,10 +797,10 @@ public class TextMarkupAnnotationCommandTests
 
     private static void SelectSomeText(MainWindowViewModel vm)
     {
-        vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+        vm.TextSelection.PageArea = PdfPageRect.ViewerDips(
             1, x: 120, y: 120, width: 180, height: 30,
             renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
-        vm.SelectedText = "Clause under review";
+        vm.TextSelection.Text = "Clause under review";
     }
 
     private static (string source, string output, string dir) MakePaths()

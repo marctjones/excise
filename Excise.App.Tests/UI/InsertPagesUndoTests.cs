@@ -52,9 +52,9 @@ public class InsertPagesUndoTests : IDisposable
 
         await vm.InsertPagesFromFileAsync(source, insertAtIndex: 1);
         vm.TotalPages.Should().Be(4);
-        vm.UndoMenuHeader.Should().Be("_Undo Insert pages");
+        vm.History.UndoMenuHeader.Should().Be("_Undo Insert pages");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.TotalPages.Should().Be(3);
 
         var saved = Path.Combine(_dir, "undone.pdf");
@@ -76,9 +76,9 @@ public class InsertPagesUndoTests : IDisposable
         var (vm, window, source) = await OpenAsync();
 
         await vm.InsertPagesFromFileAsync(source, insertAtIndex: 1);
-        await vm.UndoCommand.Execute();
-        vm.CanRedo.Should().BeTrue();
-        await vm.RedoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
+        vm.History.CanRedo.Should().BeTrue();
+        await vm.History.RedoCommand.Execute();
 
         var saved = Path.Combine(_dir, "redone.pdf");
         await vm.SaveFileAsAsync(saved);
@@ -97,9 +97,9 @@ public class InsertPagesUndoTests : IDisposable
 
         await vm.PageOrganization.AddPagesFromFileAsync(source);
         vm.TotalPages.Should().Be(4);
-        vm.UndoMenuHeader.Should().Be("_Undo Add pages");
+        vm.History.UndoMenuHeader.Should().Be("_Undo Add pages");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
 
         var saved = Path.Combine(_dir, "add-undone.pdf");
         await vm.SaveFileAsAsync(saved);

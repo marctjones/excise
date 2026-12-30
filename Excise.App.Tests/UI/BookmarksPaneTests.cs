@@ -173,7 +173,7 @@ public sealed class BookmarksPaneTests : IDisposable
         await vm.PageOrganization.RemovePagesCommand.Execute();
         Rows(vm).Should().Equal((3, "four"));
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         (await UiWait.UntilAsync(() => vm.BookmarksPane.Rows.Count == 2)).Should().BeTrue();
         Rows(vm).Should().Equal((2, "two"), (4, "four"));
 

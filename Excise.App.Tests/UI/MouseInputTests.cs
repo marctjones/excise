@@ -469,7 +469,7 @@ public class MouseInputTests : IDisposable
         _out.WriteLine($"LeftDrag offset {before} -> {sv.Offset}");
         sv.Offset.Y.Should().BeGreaterThan(before.Y,
             "dragging the page upward with the left button must scroll it down when no tool is active");
-        vm.SelectedText.Should().BeNullOrEmpty("a plain drag must not select text");
+        vm.TextSelection.Text.Should().BeNullOrEmpty("a plain drag must not select text");
     }
 
     /// <summary>
@@ -501,7 +501,7 @@ public class MouseInputTests : IDisposable
         await Dispatcher.UIThread.InvokeAsync(() => window.MouseMove(focusWindow, RawInputModifiers.LeftMouseButton));
         await Task.Delay(50);
         await Dispatcher.UIThread.InvokeAsync(() => window.MouseUp(focusWindow, MouseButton.Left));
-        await UiWait.UntilAsync(() => vm.HasTextSelection, window);
+        await UiWait.UntilAsync(() => vm.TextSelection.HasText, window);
 
         selectedText.Should().NotBeNullOrEmpty("a drag over text selects it with no tool active");
         vm.InteractionMode.Should().Be(InteractionMode.None, "selecting text must not switch tools");
@@ -520,8 +520,8 @@ public class MouseInputTests : IDisposable
             window.MouseDown(blank, MouseButton.Left);
             window.MouseUp(blank, MouseButton.Left);
         });
-        await UiWait.UntilAsync(() => !vm.HasTextSelection, window);
-        vm.HasTextSelection.Should().BeFalse("a click off text clears the selection");
+        await UiWait.UntilAsync(() => !vm.TextSelection.HasText, window);
+        vm.TextSelection.HasText.Should().BeFalse("a click off text clears the selection");
         vm.CanCopyText.Should().BeFalse();
     }
 
@@ -1063,10 +1063,10 @@ public class MouseInputTests : IDisposable
         // clipboard and pushed document fragments to every app that can read
         // it. The "not copied" half is the half that matters, so it is
         // asserted before the explicit copy below.
-        for (int i = 0; i < 30 && string.IsNullOrEmpty(vm.SelectedText); i++)
+        for (int i = 0; i < 30 && string.IsNullOrEmpty(vm.TextSelection.Text); i++)
             await Task.Delay(100);
 
-        vm.SelectedText.Should().Be(expectedText, "the drag selects the text");
+        vm.TextSelection.Text.Should().Be(expectedText, "the drag selects the text");
         _clipboard.SetCount.Should().Be(initialHistoryCount,
             "#1645: selecting must not copy — only an explicit Copy does");
 

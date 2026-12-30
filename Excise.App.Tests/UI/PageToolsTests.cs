@@ -99,12 +99,12 @@ public class PageToolsTests : IDisposable
     {
         var (vm, window) = await OpenAsync();
         await vm.PageOrganization.InsertBlankPageAfterCommand.Execute();
-        vm.UndoMenuHeader.Should().Be("_Undo Insert blank page");
+        vm.History.UndoMenuHeader.Should().Be("_Undo Insert blank page");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.TotalPages.Should().Be(3);
         vm.FileState.HasUnsavedChanges.Should().BeFalse("undo leaves nothing to save");
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
 
         var saved = await SaveAsync(vm);
         QpdfReferenceTool.PageCount(saved).Should().Be(4);
@@ -179,7 +179,7 @@ public class PageToolsTests : IDisposable
         await DragCropAsync(vm, window, 0.05, 0.02, 0.6, 0.4);
 
         vm.IsCropMode.Should().BeFalse("the tool is put down once pages are cropped");
-        vm.UndoMenuHeader.Should().Be("_Undo Crop pages");
+        vm.History.UndoMenuHeader.Should().Be("_Undo Crop pages");
         var page = vm.PdfCoreDocument!.GetPage(1);
         page.VisualWidth.Should().BeApproximately(page.MediaBox.Width * 0.55, 3);
         page.VisualHeight.Should().BeApproximately(page.MediaBox.Height * 0.38, 3);
@@ -204,11 +204,11 @@ public class PageToolsTests : IDisposable
         vm.PdfCoreDocument!.GetPage(1).CropBox.Width.Should().BeLessThan(full.Width);
         vm.PdfCoreDocument!.GetPage(2).Dictionary.ContainsKey("CropBox").Should().BeFalse("only this page was cropped");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.PdfCoreDocument!.GetPage(1).Dictionary.ContainsKey("CropBox").Should().BeFalse("the page had no /CropBox before");
         vm.FileState.HasUnsavedChanges.Should().BeFalse();
 
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         vm.PdfCoreDocument!.GetPage(1).CropBox.Width.Should().BeApproximately(full.Width * 0.8, 3);
         window.Close();
     }
@@ -220,7 +220,7 @@ public class PageToolsTests : IDisposable
         AnswerCrop(vm, target: null);
         await DragCropAsync(vm, window, 0.1, 0.1, 0.9, 0.9);
 
-        vm.CanUndo.Should().BeFalse();
+        vm.History.CanUndo.Should().BeFalse();
         vm.FileState.HasUnsavedChanges.Should().BeFalse();
         vm.IsCropMode.Should().BeTrue("another area can be dragged");
         window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
@@ -321,7 +321,7 @@ public class PageToolsTests : IDisposable
         File.WriteAllText(broken, "not an image");
         await vm.PageOrganization.InsertPagesFromFilesAsync([WriteImage("photo.jpg"), broken], 1);
         vm.TotalPages.Should().Be(3);
-        vm.CanUndo.Should().BeFalse();
+        vm.History.CanUndo.Should().BeFalse();
         window.Close();
     }
 

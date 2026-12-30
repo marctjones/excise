@@ -103,7 +103,7 @@ public sealed class FindAfterEditTests : IAsyncLifetime
         await OpenAndSearchAsync();
         await WriteNoteAsync("a zebra");
         await CountAsync("zebra", 1, "the new note says it");
-        await _vm.UndoCommand.Execute();
+        await _vm.History.UndoCommand.Execute();
         await CountAsync("zebra", 0, "the note is gone");
     }
 
@@ -115,7 +115,7 @@ public sealed class FindAfterEditTests : IAsyncLifetime
         TypeInField("zebra");
         await CountAsync("zebra", 2, "the field holds it now");
         await CountAsync("Alice", 0, "it was typed over");
-        await _vm.UndoCommand.Execute();
+        await _vm.History.UndoCommand.Execute();
         await CountAsync("Alice", 2, "undo put it back");
         await CountAsync("zebra", 0, "undo took it out");
     }
@@ -177,11 +177,11 @@ public sealed class FindAfterEditTests : IAsyncLifetime
         await SettledAsync();
         _vm.Search.SearchMatches.Should().ContainSingle().Which.PageIndex.Should().Be(1, "the box moved");
 
-        await _vm.UndoCommand.Execute();
-        await _vm.UndoCommand.Execute();
+        await _vm.History.UndoCommand.Execute();
+        await _vm.History.UndoCommand.Execute();
         await SettledAsync();
         _vm.Search.SearchMatches.Should().BeEmpty("the text was undone");
-        await _vm.RedoCommand.Execute();
+        await _vm.History.RedoCommand.Execute();
         await SettledAsync();
         _vm.Search.SearchMatches.Should().ContainSingle();
 

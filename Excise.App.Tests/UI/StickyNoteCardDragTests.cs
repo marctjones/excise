@@ -138,7 +138,7 @@ public sealed class StickyNoteCardDragTests : IDisposable
         after.Height.Should().BeApproximately(before.Height + 40, 1.5);
 
         await CloseCardAsync(vm, window);
-        vm.UndoMenuHeader.Should().Be("_Undo Resize sticky note");
+        vm.History.UndoMenuHeader.Should().Be("_Undo Resize sticky note");
         var output = Path.Combine(_dir, "resized.pdf");
         await vm.SaveFileAsAsync(output);
 
@@ -166,12 +166,12 @@ public sealed class StickyNoteCardDragTests : IDisposable
         var resized = Note(vm).PopupRect!.Value;
         resized.Width.Should().BeGreaterThan(Card.Width + 10);
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Note(vm).Contents.Should().Be("Existing text");
         ShouldBe(Note(vm).PopupRect!.Value, Card);
-        vm.CanUndo.Should().BeFalse("one step held both");
+        vm.History.CanUndo.Should().BeFalse("one step held both");
 
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         Note(vm).Contents.Should().Be("New text");
         ShouldBe(Note(vm).PopupRect!.Value, resized);
     }
@@ -199,7 +199,7 @@ public sealed class StickyNoteCardDragTests : IDisposable
         ShouldBe(Note(vm).Rect, Icon);
         ShouldBe(Note(vm).PopupRect!.Value, Card);
         vm.FileState.HasUnsavedChanges.Should().BeFalse("moving the open card is not an edit");
-        vm.CanUndo.Should().BeFalse();
+        vm.History.CanUndo.Should().BeFalse();
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
@@ -264,10 +264,10 @@ public sealed class StickyNoteCardDragTests : IDisposable
         await DragAsync(window, "NoteResizeGrip", new Vector(50, 30));
         await CloseCardAsync(vm, window);
         Note(vm).PopupRect.Should().NotBeNull();
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Should().ContainSingle()
             .Which.PopupRect.Should().BeNull();
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         Note(vm).PopupRect.Should().NotBeNull();
     }
 

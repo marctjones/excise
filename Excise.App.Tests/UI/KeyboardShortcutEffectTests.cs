@@ -371,7 +371,7 @@ public class KeyboardShortcutEffectTests
         // turn the default-on mode OFF).
         vm.IsTextSelectionMode = true;
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        vm.SelectedText = "Page 1 Content";        // stand in for a letter-walk selection
+        vm.TextSelection.Text = "Page 1 Content";        // stand in for a letter-walk selection
 
         await window.PressKeyAsync(Key.C, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();
@@ -449,8 +449,8 @@ public class KeyboardShortcutEffectTests
 
         var exported = false;
         using var sub = vm.PageImageExport.ExportCurrentPageCommand!.Subscribe(_ => exported = true);
-        vm.SelectedText = "  Page 1 ";
-        vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+        vm.TextSelection.Text = "  Page 1 ";
+        vm.TextSelection.PageArea = PdfPageRect.ViewerDips(
             pageNumber: 1, x: 10, y: 20, width: 30, height: 40,
             renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
 

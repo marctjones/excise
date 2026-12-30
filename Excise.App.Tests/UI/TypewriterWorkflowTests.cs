@@ -50,21 +50,21 @@ public class TypewriterWorkflowTests
             await window.TypeTextAsync("AFTER");
 
             // Native menu actions invoke the document command directly, bypassing window-key guards (#1977).
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be("BEFORE");
-            vm.CanRedo.Should().BeTrue("rehydrating the editor must not push a new edit");
+            vm.History.CanRedo.Should().BeTrue("rehydrating the editor must not push a new edit");
             for (var replay = 0; replay < 3; replay++)
             {
-                await vm.RedoCommand.Execute();
+                await vm.History.RedoCommand.Execute();
                 await KeyboardTestHelpers.FlushDispatcherAsync();
                 vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be("BEFOREAFTER");
                 viewer.PageLayerCanvas(PageLayer.Typewriter).GetVisualDescendants().OfType<TextBox>().Single()
                     .Text.Should().Be("BEFOREAFTER");
-                await vm.UndoCommand.Execute();
+                await vm.History.UndoCommand.Execute();
                 await KeyboardTestHelpers.FlushDispatcherAsync();
                 vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be("BEFORE");
-                vm.CanRedo.Should().BeTrue();
+                vm.History.CanRedo.Should().BeTrue();
             }
         }
         finally { window.Close(); }
@@ -94,7 +94,7 @@ public class TypewriterWorkflowTests
             File.Exists(outputPath).Should().BeFalse("an overflowing save must fail before writing");
             vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be(marker);
             vm.Typewriter.HasPendingTypewriterEdits.Should().BeTrue();
-            vm.CanUndo.Should().BeTrue("failed saves must retain edit history");
+            vm.History.CanUndo.Should().BeTrue("failed saves must retain edit history");
             details.Should().Contain("page 1").And.Contain("resize");
         }
         finally { window.Close(); }

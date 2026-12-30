@@ -90,14 +90,14 @@ public sealed class ViewRotationTests : IDisposable
         var (window, vm, viewer) = await ShowAsync(continuous);
         await vm.ClipboardEdit.SelectAllTextCommand.Execute();
         var page = vm.PdfCoreDocument!.GetPage(1);
-        var expected = PdfCoordinateMapper.ToContentPoints(page, vm.CurrentTextSelectionPageArea!.Value);
+        var expected = PdfCoordinateMapper.ToContentPoints(page, vm.TextSelection.PageArea!.Value);
 
         await vm.ViewTurn.RotateViewLeftCommand.Execute();
         await SettledAsync(window, viewer);
-        vm.HasTextSelection.Should().BeFalse("the highlight went with the page it was drawn on");
+        vm.TextSelection.HasText.Should().BeFalse("the highlight went with the page it was drawn on");
         await vm.ClipboardEdit.SelectAllTextCommand.Execute();
 
-        var area = PdfCoordinateMapper.ToContentPoints(page, vm.CurrentTextSelectionPageArea!.Value);
+        var area = PdfCoordinateMapper.ToContentPoints(page, vm.TextSelection.PageArea!.Value);
         area.X.Should().BeApproximately(expected.X, 0.5);
         area.Y.Should().BeApproximately(expected.Y, 0.5);
         area.Width.Should().BeApproximately(expected.Width, 0.5);

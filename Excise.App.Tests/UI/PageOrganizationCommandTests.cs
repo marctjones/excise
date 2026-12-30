@@ -177,9 +177,9 @@ public class PageOrganizationCommandTests
         PageOrder(vm).Should().Equal(2, 4, 1, 3, 5);
         vm.PageSelection.Indices.Should().Equal([2, 3], "the pages stay selected where they went");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         PageOrder(vm).Should().Equal(1, 2, 3, 4, 5);
-        vm.CanUndo.Should().BeFalse("the move was one step");
+        vm.History.CanUndo.Should().BeFalse("the move was one step");
 
         Close(window, dir);
     }
@@ -197,7 +197,7 @@ public class PageOrganizationCommandTests
         });
         await vm.PageOrganization.MovePagesToCommand.Execute();
         PageOrder(vm).Should().Equal(1, 2, 3);
-        vm.CanUndo.Should().BeFalse();
+        vm.History.CanUndo.Should().BeFalse();
 
         vm.AnswerDialog<MovePagesDialogViewModel>(async dialog =>
         {
@@ -244,7 +244,7 @@ public class PageOrganizationCommandTests
 
         Enumerable.Range(1, 4).Select(n => vm.PdfCoreDocument!.GetPage(n).Rotation)
             .Should().Equal(0, 90, 0, 90);
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Enumerable.Range(1, 4).Select(n => vm.PdfCoreDocument!.GetPage(n).Rotation)
             .Should().Equal(0, 0, 0, 0);
 
@@ -460,7 +460,7 @@ public class PageOrganizationCommandTests
         await vm.PageOrganization.InsertPagesCommand.Execute();
 
         vm.TotalPages.Should().Be(3, "cancelling the position choice inserts nothing");
-        vm.CanUndo.Should().BeFalse();
+        vm.History.CanUndo.Should().BeFalse();
 
         Close(window, dir);
     }
@@ -485,7 +485,7 @@ public class PageOrganizationCommandTests
         PageText(vm, 3).Should().Contain("Page 3 Content");
         PageText(vm, 4).Should().Contain("Page 1 Content");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.TotalPages.Should().Be(2, "undo removes exactly the inserted pages");
 
         Close(window, dir);

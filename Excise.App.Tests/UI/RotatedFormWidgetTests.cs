@@ -154,9 +154,9 @@ public sealed class RotatedFormWidgetTests : IDisposable
         Click(window, W(checkRegion));
         string? Agree() => vm.PdfCoreDocument!.GetAcroForm()!.FindField("agree")!.Value;
         await WaitAsync(() => Agree() == "Off", "the click to untick the checkbox");
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Agree().Should().Be("Yes", "Undo restores the tick");
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         Agree().Should().Be("Off", "Redo removes it again");
         var second = System.IO.Path.Combine(_tempDir, "second.pdf");
         await vm.SaveFileAsAsync(second);

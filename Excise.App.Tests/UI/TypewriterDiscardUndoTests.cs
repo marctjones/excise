@@ -34,13 +34,13 @@ public class TypewriterDiscardUndoTests
 
             vm.Typewriter.DiscardPendingTypewriterEdits();
             vm.Typewriter.TypewriterTextOperations.Should().BeEmpty("the discard removed the pending edit");
-            vm.UndoMenuHeader.Should().Be("_Undo Discard type-over edits");
+            vm.History.UndoMenuHeader.Should().Be("_Undo Discard type-over edits");
 
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             vm.Typewriter.TypewriterTextOperations.Should().ContainSingle().Which.Text.Should().Be("KEEPME",
                 "undo brings back the discarded edit, text included");
 
-            await vm.RedoCommand.Execute();
+            await vm.History.RedoCommand.Execute();
             vm.Typewriter.TypewriterTextOperations.Should().BeEmpty();
             window.Close();
         }
@@ -61,7 +61,7 @@ public class TypewriterDiscardUndoTests
 
             vm.Typewriter.DiscardPendingTypewriterEdits();
 
-            vm.CanUndo.Should().BeFalse("nothing was discarded, so there is nothing to undo");
+            vm.History.CanUndo.Should().BeFalse("nothing was discarded, so there is nothing to undo");
             window.Close();
         }
         finally { try { System.IO.File.Delete(path); } catch { } }

@@ -51,10 +51,10 @@ public class AnnotateAndDialogCommandTests
         window.Show();
         await vm.LoadDocumentAsync(source);
 
-        vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+        vm.TextSelection.PageArea = PdfPageRect.ViewerDips(
             1, x: 120, y: 120, width: 180, height: 30,
             renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
-        vm.SelectedText = "Selected clause";
+        vm.TextSelection.Text = "Selected clause";
 
         await vm.Annotations.AddHighlightAnnotationFromSelectionCommand.Execute();
 
@@ -175,11 +175,11 @@ public class AnnotateAndDialogCommandTests
         // sized area and text; the command also needs the area's page to
         // exist. A selection held across a page removal satisfies the first
         // and not the second.
-        vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+        vm.TextSelection.PageArea = PdfPageRect.ViewerDips(
             99, x: 120, y: 120, width: 180, height: 30,
             renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
-        vm.SelectedText = "Selected clause";
-        vm.HasTextSelection.Should().BeTrue("the menu item is enabled for this selection");
+        vm.TextSelection.Text = "Selected clause";
+        vm.TextSelection.HasText.Should().BeTrue("the menu item is enabled for this selection");
 
         var toasts = new List<string>();
         vm.ToastService.ToastRequested += (_, e) => toasts.Add(e.Message);

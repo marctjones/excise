@@ -158,8 +158,8 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
             case "blank page": await vm.PageOrganization.InsertBlankPageAfterCommand.Execute(); break;
             case "new field": vm.FormFields.OnFormFieldRectDrawn(new PdfRectangle(72, 500, 300, 524), 1); break;
             case "highlight":
-                vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(1, 120, 120, 180, 30, MainWindowViewModel.DefaultViewerRenderDpi);
-                vm.SelectedText = "Selected";
+                vm.TextSelection.PageArea = PdfPageRect.ViewerDips(1, 120, 120, 180, 30, MainWindowViewModel.DefaultViewerRenderDpi);
+                vm.TextSelection.Text = "Selected";
                 await vm.Annotations.AddHighlightAnnotationFromSelectionAsync();
                 break;
             case "bates": vm.Bates.ApplyBatesNumbering(new BatesOptions { Prefix = "BATES-", NumberOfDigits = 6 }); break;
@@ -206,7 +206,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         var recovered = await RecoverAsync(item);
 
         recovered.HasUnsavedDocumentChanges.Should().BeTrue();
-        recovered.CanUndo.Should().BeFalse("undo does not survive");
+        recovered.History.CanUndo.Should().BeFalse("undo does not survive");
         _list.Items.Should().BeEmpty();
         var output = Path.Combine(_dir, "recovered.pdf");
         await recovered.SaveFileAsAsync(output);
@@ -424,7 +424,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         var vm = await OpenAsync();
         await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileAsAsync(Path.Combine(_dir, "saved.pdf"));
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         var item = await CrashAsync(vm);
         item.Work.Header.IsWholeDocument.Should().BeTrue();
 
@@ -454,7 +454,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         File.Exists(saved.Copy).Should().BeFalse("saved");
 
         var undone = await EditedAsync();
-        await undone.Vm.UndoCommand.Execute();
+        await undone.Vm.History.UndoCommand.Execute();
         File.Exists(undone.Copy).Should().BeFalse("undone");
 
         var replaced = await EditedAsync();

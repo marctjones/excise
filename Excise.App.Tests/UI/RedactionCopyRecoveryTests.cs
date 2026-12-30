@@ -81,7 +81,7 @@ public class RedactionCopyRecoveryTests
             await DragSelect(window, anchorWindow, focusWindow);
             await CopyAndSettle(window, vm);
 
-            vm.SelectedText.Should().Contain(Secret,
+            vm.TextSelection.Text.Should().Contain(Secret,
                 "precondition: a real drag over the secret in the unredacted document must select it");
             _clipboard.Text.Should().Contain(Secret,
                 "precondition: Ctrl+C over the selected secret must place it on the clipboard — " +
@@ -104,14 +104,14 @@ public class RedactionCopyRecoveryTests
             await ViewerPages.WaitForPageShownAsync(window, viewer);
 
             var copiesBefore = _clipboard.SetCount;
-            vm.SelectedText = string.Empty;
+            vm.TextSelection.Text = string.Empty;
 
             // Same screen region the secret occupied — same window, same page
             // box, same zoom, so the pixels under the drag are identical.
             await DragSelect(window, anchorWindow, focusWindow);
             await CopyAndSettle(window, vm);
 
-            vm.SelectedText.Should().NotContain(Secret,
+            vm.TextSelection.Text.Should().NotContain(Secret,
                 "a drag over the redacted region must not select the removed term — there are no glyphs left");
             if (_clipboard.SetCount > copiesBefore)
                 _clipboard.Text.Should().NotContain(Secret,

@@ -69,11 +69,11 @@ public class AnnotationLockTests : IDisposable
 
         Item(viewer, "_Unlock Annotation").Command!.Execute(null);
         await Task.Delay(300);
-        vm.UndoMenuHeader.Should().Be("_Undo Unlock annotation");
+        vm.History.UndoMenuHeader.Should().Be("_Undo Unlock annotation");
         vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single().IsLocked.Should().BeFalse();
 
         // Saving ends the undo history (#782), so undo comes before the save.
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         (await SavedFlags(vm, "undone.pdf")).Should().Be((int)PdfAnnotationFlags.Print | LockBits, "undo locks it again");
 
         await RightClickAsync(window, point);

@@ -163,8 +163,8 @@ public class PageOrganizationSavePersistenceTests
         Select(vm, 1);
 
         await vm.PageOrganization.RemovePagesCommand.Execute();
-        vm.CanUndo.Should().BeTrue("a page removal must be undoable");
-        await vm.UndoCommand.Execute();
+        vm.History.CanUndo.Should().BeTrue("a page removal must be undoable");
+        await vm.History.UndoCommand.Execute();
 
         var saved = await SaveAsAsync(vm, dir, "undone.pdf");
 
@@ -235,12 +235,12 @@ public class PageOrganizationSavePersistenceTests
             }
             for (int turn = 3; turn >= 0; turn--)
             {
-                await vm.UndoCommand.Execute();
+                await vm.History.UndoCommand.Execute();
                 vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be((inheritedRotation + turn * 90) % 360);
             }
             for (int turn = 1; turn <= 4; turn++)
             {
-                await vm.RedoCommand.Execute();
+                await vm.History.RedoCommand.Execute();
                 vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be((inheritedRotation + turn * 90) % 360);
             }
             for (int turn = 0; turn < inheritedRotation / 90; turn++)

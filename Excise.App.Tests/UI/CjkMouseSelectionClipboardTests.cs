@@ -80,7 +80,7 @@ public class CjkMouseSelectionClipboardTests : IDisposable
         var focus = ordered[idx + expected.Length - 1];
         await DragAsync(window, page, anchor, focus);
 
-        vm.SelectedText.Should().Be(expected,
+        vm.TextSelection.Text.Should().Be(expected,
             "a drag across one real horizontal-CJK line must copy the exact known text, " +
             "including fullwidth punctuation, with no internal line break");
 
@@ -111,7 +111,7 @@ public class CjkMouseSelectionClipboardTests : IDisposable
         var focus = ordered[idx + plain.Length - 1];
         await DragAsync(window, page, anchor, focus);
 
-        vm.SelectedText.Should().Be(expectedWithBreak,
+        vm.TextSelection.Text.Should().Be(expectedWithBreak,
             "a drag spanning a real wrapped CJK line must reproduce the producer's own line break");
 
         await CopyAsync(vm);
@@ -162,7 +162,7 @@ public class CjkMouseSelectionClipboardTests : IDisposable
 
         // #1902: one line per column, the break at the column change.
         var expectedText = columnA + "\n" + columnB;
-        vm.SelectedText.Should().Be(expectedText,
+        vm.TextSelection.Text.Should().Be(expectedText,
             "a vertical two-column drag must copy each column as one line, in column-major order");
 
         await CopyAsync(vm);

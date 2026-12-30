@@ -81,7 +81,7 @@ public class UndoRedoContinuousKeyboardTests : IDisposable
         await WaitForAsync(() => vm.PdfCoreDocument!.GetPage(1).Rotation != before);
         var rotated = vm.PdfCoreDocument!.GetPage(1).Rotation;
         rotated.Should().NotBe(before, "the fixture edit must actually have happened");
-        vm.CanUndo.Should().BeTrue();
+        vm.History.CanUndo.Should().BeTrue();
 
         await window.PressKeyAsync(Key.Z, RawInputModifiers.Control);
         await WaitForAsync(() => vm.PdfCoreDocument!.GetPage(1).Rotation == before);
@@ -102,9 +102,9 @@ public class UndoRedoContinuousKeyboardTests : IDisposable
         await WaitForAsync(() => vm.PdfCoreDocument!.GetPage(1).Rotation != before);
         var rotated = vm.PdfCoreDocument!.GetPage(1).Rotation;
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         await WaitForAsync(() => vm.PdfCoreDocument!.GetPage(1).Rotation == before);
-        vm.CanRedo.Should().BeTrue();
+        vm.History.CanRedo.Should().BeTrue();
 
         await window.PressKeyAsync(Key.Y, RawInputModifiers.Control);
         await WaitForAsync(() => vm.PdfCoreDocument!.GetPage(1).Rotation == rotated);

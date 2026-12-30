@@ -108,7 +108,7 @@ public class DocumentOpenResetTests
 
         vm.RedactionWorkflow.HasPendingRedactions.Should().BeTrue("the setup must leave a pending mark");
         vm.Typewriter.TypewriterTextOperations.Should().NotBeEmpty("the setup must leave a typewriter box");
-        vm.CanUndo.Should().BeTrue("the setup must leave an undo step");
+        vm.History.CanUndo.Should().BeTrue("the setup must leave an undo step");
         vm.IsRedactionMode.Should().BeTrue();
     }
 
@@ -118,8 +118,8 @@ public class DocumentOpenResetTests
         vm.RedactionWorkflow.AppliedCount.Should().Be(0);
         vm.Typewriter.TypewriterTextOperations.Should().BeEmpty("a typewriter box belongs to the previous file");
         vm.Typewriter.HasPendingTypewriterEdits.Should().BeFalse();
-        vm.CanUndo.Should().BeFalse("undo would replay an edit of the previous file");
-        vm.CanRedo.Should().BeFalse();
+        vm.History.CanUndo.Should().BeFalse("undo would replay an edit of the previous file");
+        vm.History.CanRedo.Should().BeFalse();
         vm.IsRedactionMode.Should().BeFalse();
         vm.IsTypewriterMode.Should().BeFalse();
         vm.HasUnsavedDocumentChanges.Should().BeFalse();

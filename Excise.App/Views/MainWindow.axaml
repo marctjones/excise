@@ -287,11 +287,11 @@
 
             <!-- EDIT MENU (#2410: platform order, Undo / clipboard / Find, then the modes) -->
             <MenuItem Header="{x:Static l:Strings.Edit_Menu}">
-                <MenuItem Header="{Binding UndoMenuHeader}" Command="{Binding UndoCommand}" access:CommandAccessibility.CommandId="edit.undo" InputGesture="Ctrl+Z"
-                          IsEnabled="{Binding CanUndo}"
+                <MenuItem Header="{Binding History.UndoMenuHeader}" Command="{Binding History.UndoCommand}" access:CommandAccessibility.CommandId="edit.undo" InputGesture="Ctrl+Z"
+                          IsEnabled="{Binding History.CanUndo}"
                           AutomationProperties.Name="{x:Static l:Strings.Undo}"/>
-                <MenuItem Header="{Binding RedoMenuHeader}" Command="{Binding RedoCommand}" access:CommandAccessibility.CommandId="edit.redo" InputGesture="Ctrl+Y"
-                          IsEnabled="{Binding CanRedo}"
+                <MenuItem Header="{Binding History.RedoMenuHeader}" Command="{Binding History.RedoCommand}" access:CommandAccessibility.CommandId="edit.redo" InputGesture="Ctrl+Y"
+                          IsEnabled="{Binding History.CanRedo}"
                           AutomationProperties.Name="{x:Static l:Strings.Redo}"/>
                 <Separator/>
                 <MenuItem Header="{x:Static l:Strings.Cut_Menu}" Command="{Binding ClipboardEdit.CutFocusedTextCommand}" InputGesture="Ctrl+X"
@@ -327,7 +327,7 @@
                           access:CommandAccessibility.CommandId="search.next" views:MacMenu.Submenu="{x:Static l:Strings.Find}"/>
                 <MenuItem Header="{x:Static l:Strings.FindPrevious_Menu}" Command="{Binding Search.FindPreviousCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Shift+F3"
                           access:CommandAccessibility.CommandId="search.previous" views:MacMenu.Submenu="{x:Static l:Strings.Find}"/>
-                <MenuItem Header="{x:Static l:Strings.UseSelectionForFind_Menu}" Command="{Binding SelectionFind.UseSelectionForFindCommand}" IsEnabled="{Binding HasTextSelection}" InputGesture="Ctrl+E"
+                <MenuItem Header="{x:Static l:Strings.UseSelectionForFind_Menu}" Command="{Binding SelectionFind.UseSelectionForFindCommand}" IsEnabled="{Binding TextSelection.HasText}" InputGesture="Ctrl+E"
                           access:CommandAccessibility.CommandId="search.useSelection" views:MacMenu.Submenu="{x:Static l:Strings.Find}"/>
                 <Separator/>
                 <!-- #2410: the typewriter colours live only in the Type tool's style strip. -->
@@ -977,21 +977,21 @@
                     <Button x:Name="ToolbarUndoButton"
                             toolbar:PriorityToolbarPanel.Priority="70"
                             toolbar:PriorityToolbarPanel.IsAvailable="{OnPlatform True, macOS=False}"
-                            Command="{Binding UndoCommand}"
+                            Command="{Binding History.UndoCommand}"
                             Classes="toolbar-button"
-                            IsEnabled="{Binding CanUndo}"
+                            IsEnabled="{Binding History.CanUndo}"
                             access:CommandAccessibility.CommandId="edit.undo"
-                            access:CommandAccessibility.LabelOverride="{Binding UndoLabel}">
+                            access:CommandAccessibility.LabelOverride="{Binding History.UndoLabel}">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconUndo}"/>
                     </Button>
                     <Button x:Name="ToolbarRedoButton"
                             toolbar:PriorityToolbarPanel.Priority="70"
                             toolbar:PriorityToolbarPanel.IsAvailable="{OnPlatform True, macOS=False}"
-                            Command="{Binding RedoCommand}"
+                            Command="{Binding History.RedoCommand}"
                             Classes="toolbar-button"
-                            IsEnabled="{Binding CanRedo}"
+                            IsEnabled="{Binding History.CanRedo}"
                             access:CommandAccessibility.CommandId="edit.redo"
-                            access:CommandAccessibility.LabelOverride="{Binding RedoLabel}">
+                            access:CommandAccessibility.LabelOverride="{Binding History.RedoLabel}">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRedo}"/>
                     </Button>
 
@@ -2239,44 +2239,44 @@
                                 <Separator IsVisible="{Binding HasContextMenuAnnotation}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.copyText"
                                           Header="{x:Static l:Strings.Copy_Menu}" Command="{Binding ClipboardEdit.CopyTextCommand}"
-                                          IsVisible="{Binding HasCopyableSelection}"
+                                          IsVisible="{Binding TextSelection.IsCopyable}"
                                           IsEnabled="{Binding Permissions.CanCopyContent}"
                                           ToolTip.Tip="{Binding Permissions.CopyDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.addHighlight"
                                           Header="{x:Static l:Strings.Highlight_Menu}" Command="{Binding Annotations.AddHighlightAnnotationFromSelectionCommand}"
-                                          IsVisible="{Binding HasTextSelection}"
+                                          IsVisible="{Binding TextSelection.HasText}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.addUnderline"
                                           Header="{x:Static l:Strings.Underline_Menu}" Command="{Binding Annotations.AddUnderlineAnnotationFromSelectionCommand}"
-                                          IsVisible="{Binding HasTextSelection}"
+                                          IsVisible="{Binding TextSelection.HasText}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.addStrikeOut"
                                           Header="{x:Static l:Strings.Strikethrough_Menu}" Command="{Binding Annotations.AddStrikeOutAnnotationFromSelectionCommand}"
-                                          IsVisible="{Binding HasTextSelection}"
+                                          IsVisible="{Binding TextSelection.HasText}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.addSquiggly"
                                           Header="{x:Static l:Strings.Squiggly_Menu}" Command="{Binding Annotations.AddSquigglyAnnotationFromSelectionCommand}"
-                                          IsVisible="{Binding HasTextSelection}"
+                                          IsVisible="{Binding TextSelection.HasText}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.addStickyNote"
                                           Header="{x:Static l:Strings.AddStickyNote_Menu}" Command="{Binding AnnotationGestures.AddStickyNoteAnnotationCommand}"
-                                          IsVisible="{Binding HasTextSelection}"
+                                          IsVisible="{Binding TextSelection.HasText}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="redaction.markSelection"
                                           Header="{x:Static l:Strings.RedactSelection_Menu}" Command="{Binding RedactSelectionCommand}"
-                                          IsVisible="{Binding HasTextSelection}"/>
-                                <Separator IsVisible="{Binding HasCopyableSelection}"/>
+                                          IsVisible="{Binding TextSelection.HasText}"/>
+                                <Separator IsVisible="{Binding TextSelection.IsCopyable}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.paste"
                                           Header="{x:Static l:Strings.Paste_Menu}" Command="{Binding ClipboardEdit.PasteFocusedTextCommand}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"

@@ -67,8 +67,8 @@ public class GuiResponsivenessBudgetTests
             Measure(() =>
                 {
                     vm.IsTextSelectionMode = true;
-                    vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(1, 10, 20, 120, 24, 120);
-                    vm.SelectedText = "Page 1";
+                    vm.TextSelection.PageArea = PdfPageRect.ViewerDips(1, 10, 20, 120, 24, 120);
+                    vm.TextSelection.Text = "Page 1";
                 })
                 .Should().BeLessThan(DirectInputBudget,
                     "text selection feedback should be direct state publication, not document analysis");

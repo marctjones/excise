@@ -199,7 +199,7 @@ public sealed class SingleMainViewPagesAndFindTests : IDisposable
         var letter = vm.PdfCoreDocument!.GetPage(1).Letters[8].GlyphRectangle; // the h of "shall"
         var at = view.Viewer.TranslatePoint(view.Viewer.GetViewerPositionForPageRect(1, letter)!.Value.Center, window)!.Value;
         var finger = window.TouchBegin(at);
-        (await UiWait.UntilAsync(() => vm.SelectedText == "shall", window)).Should().BeTrue();
+        (await UiWait.UntilAsync(() => vm.TextSelection.Text == "shall", window)).Should().BeTrue();
         window.TouchEnd(finger, at);
 
         await TapAsync(window, () => ButtonWith(view.SelectionMenu, "Find"));

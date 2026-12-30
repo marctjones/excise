@@ -103,7 +103,7 @@ public class PageOrganizationPermissionTests : IDisposable
                 vm.CurrentPageIndex.Should().Be(1);
                 vm.PageThumbnails.Where(t => t.IsMarkedForPageOperation).Select(t => t.PageIndex)
                     .Should().Equal(1, 2);
-                vm.CanUndo.Should().BeFalse();
+                vm.History.CanUndo.Should().BeFalse();
                 vm.FileState.HasUnsavedChanges.Should().BeFalse();
                 pickerCalls.Should().Be(0, "denied insertion must be explained before asking for a source file");
                 preserveRequests.Should().Be(0, "a refusal must not change the reading-position workflow");
@@ -115,7 +115,7 @@ public class PageOrganizationPermissionTests : IDisposable
             else
             {
                 Arrangement(documentService.GetCurrentDocument()!).Should().Equal(ExpectedArrangement(operation));
-                vm.CanUndo.Should().BeTrue("an admitted mutation remains undoable");
+                vm.History.CanUndo.Should().BeTrue("an admitted mutation remains undoable");
                 vm.FileState.HasUnsavedChanges.Should().BeTrue();
                 toasts.Should().NotContain(t => t.Severity == ToastService.ToastSeverity.Error
                     || t.Message == "Blocked by document permissions");

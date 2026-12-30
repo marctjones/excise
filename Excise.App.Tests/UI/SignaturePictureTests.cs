@@ -100,9 +100,9 @@ public sealed class SignaturePictureTests : IDisposable
         bbox.GetDirectNumber(3).Should().BeApproximately(sideways ? rect.Width : rect.Height, 0.001);
         _store.Usual(initials: false)!.LastWidth.Should().BeGreaterThan(0);
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         SignatureOn(vm).Should().BeNull();
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         SignatureOn(vm).Should().NotBeNull();
     }
 
@@ -167,7 +167,7 @@ public sealed class SignaturePictureTests : IDisposable
         moved.RawDictionary.GetDirectInt("F", 0).Should().Be(flags);
         moved.Rect.Normalize().Left.Should().BeApproximately(before.Left + 25, 0.01);
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         SignatureOn(vm)!.Rect.Normalize().Left.Should().BeApproximately(before.Left, 0.01);
     }
 

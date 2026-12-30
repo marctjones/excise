@@ -106,14 +106,14 @@ public sealed class FilledFieldDrawnOnceTests : IDisposable
             colour.SelectedItem = "Red";
             await Settle(window);
             XfaFieldClickFocusTests.ValuesShouldShowOnce(window, viewer, "after a choice");
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             await Settle(window);
 
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             await Settle(window);
             PageInkUnder(window, Input(viewer, "Name")).Should().Be(oldInk);
             XfaFieldClickFocusTests.ValuesShouldShowOnce(window, viewer, "after Undo");
-            await vm.RedoCommand.Execute();
+            await vm.History.RedoCommand.Execute();
             await Settle(window);
             PageInkUnder(window, Input(viewer, "Name")).Should().Be(newInk);
             XfaFieldClickFocusTests.ValuesShouldShowOnce(window, viewer, "after Redo");

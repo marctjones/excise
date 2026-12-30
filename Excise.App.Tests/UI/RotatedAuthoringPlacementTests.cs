@@ -105,9 +105,9 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
             int Count() => vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
                 .Count(a => a.Subtype != PdfAnnotationSubtype.Popup);
             var placed = Count();
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             Count().Should().Be(placed - 1, "Undo removes the second placement");
-            await vm.RedoCommand.Execute();
+            await vm.History.RedoCommand.Execute();
             Count().Should().Be(placed, "Redo restores it");
         }
         var secondPath = System.IO.Path.Combine(_tempDir, "second.pdf");

@@ -147,15 +147,15 @@ public class ToolbarToolGroupTests
             await vm.PageOrganization.RotatePageLeftCommand.Execute();
             await Flush(window);
             undo.IsEnabled.Should().BeTrue();
-            AutomationProperties.GetName(undo).Should().Be(vm.UndoLabel);
-            vm.UndoLabel.Should().StartWith("Undo ").And.NotBe("Undo");
-            ToolTip.GetTip(undo)?.ToString().Should().Contain(vm.UndoLabel);
+            AutomationProperties.GetName(undo).Should().Be(vm.History.UndoLabel);
+            vm.History.UndoLabel.Should().StartWith("Undo ").And.NotBe("Undo");
+            ToolTip.GetTip(undo)?.ToString().Should().Contain(vm.History.UndoLabel);
 
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             await Flush(window);
             redo.IsEnabled.Should().BeTrue();
-            AutomationProperties.GetName(redo).Should().Be(vm.RedoLabel);
-            vm.RedoLabel.Should().StartWith("Redo ").And.NotBe("Redo");
+            AutomationProperties.GetName(redo).Should().Be(vm.History.RedoLabel);
+            vm.History.RedoLabel.Should().StartWith("Redo ").And.NotBe("Redo");
         }
         finally
         {

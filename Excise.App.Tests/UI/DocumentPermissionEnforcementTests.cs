@@ -117,7 +117,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
     {
         var fixturePath = SaveWithPermissions("Copy-forbidden generated text", -4 & ~16L); // bit 5 cleared: extraction not allowed
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath);
-        vm.SelectedText = "Copy-forbidden generated text";
+        vm.TextSelection.Text = "Copy-forbidden generated text";
 
         await vm.ClipboardEdit.CopyTextCommand.Execute();
 
@@ -205,7 +205,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         Assert.SkipWhen(fixturePath == null, TestRepoLayout.AbsenceReason("restricted poppler corpus fixture", RestrictedFixtureRelativePath));
 
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath!);
-        vm.SelectedText = "garçon";
+        vm.TextSelection.Text = "garçon";
 
         await vm.ClipboardEdit.CopyTextCommand.Execute();
 
@@ -225,7 +225,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
 
         await vm.SetSelectedTextAndCopyAsync("G'day garçon");
 
-        vm.SelectedText.Should().Be("G'day garçon",
+        vm.TextSelection.Text.Should().Be("G'day garçon",
             "the in-app selection stays available (it powers highlights and search)");
         _clipboard.SetCount.Should().Be(0);
         toasts.Should().Contain(t => t.Message.Contains("Blocked by document permissions"));
@@ -371,7 +371,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         await vm.PageOrganization.RotatePageRightCommand.Execute();
 
         vm.SaveDocumentForTests!.GetPage(1).Rotation.Should().Be(0, "the fixture denies /P bit 11 (assemble)");
-        vm.CanUndo.Should().BeFalse("a refused rotation records no undo step");
+        vm.History.CanUndo.Should().BeFalse("a refused rotation records no undo step");
         toasts.Should().ContainSingle(t => t.Message.Contains("Blocked by document permissions")
                 && t.Details != null && t.Details.Contains("/P bit 11"),
             "the rotate command used to log a failure and show nothing");
@@ -444,7 +444,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
             box.Text.Should().Be(lands ? "Typed" : "Original", "a refused edit must not stay on screen as if stored");
             checkBox.IsChecked.Should().Be(lands);
             combo.SelectedItem.Should().Be(lands ? "UK" : "US");
-            vm.CanUndo.Should().Be(lands, "a refused edit records no undo step");
+            vm.History.CanUndo.Should().Be(lands, "a refused edit records no undo step");
             vm.FileState.HasUnsavedChanges.Should().Be(lands);
             toasts.Where(t => t.Message.Contains("Blocked by document permissions")
                     && t.Details != null && t.Details.Contains("/P bit 6 or 9"))

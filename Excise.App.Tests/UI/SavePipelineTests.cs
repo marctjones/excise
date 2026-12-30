@@ -203,7 +203,7 @@ public sealed class SavePipelineTests : IDisposable
         await vm.SaveFileCommand.Execute();
         vm.HasUnsavedDocumentChanges.Should().BeFalse();
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         await vm.SaveFileCommand.Execute();
 
         vm.EditingState.IsSaveFailed.Should().BeFalse();

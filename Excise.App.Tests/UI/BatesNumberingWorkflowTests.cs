@@ -273,11 +273,11 @@ public class BatesNumberingWorkflowTests : IDisposable
         vm.Bates.OptionsOverride = () => new BatesOptions { Prefix = "DOE", StartNumber = 1 };
         await vm.Bates.BatesNumberingCommand.Execute();
 
-        vm.CanUndo.Should().BeTrue("Bates numbering must join the undo stack");
-        vm.UndoMenuHeader.Should().Be("_Undo Bates numbering",
+        vm.History.CanUndo.Should().BeTrue("Bates numbering must join the undo stack");
+        vm.History.UndoMenuHeader.Should().Be("_Undo Bates numbering",
             "Edit > Undo names what it will undo, the macOS convention");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
 
         var output = Path.Combine(_tempDir, "undo-out.pdf");
         await vm.SaveFileAsAsync(output);
@@ -300,9 +300,9 @@ public class BatesNumberingWorkflowTests : IDisposable
 
         vm.Bates.OptionsOverride = () => new BatesOptions { Prefix = "DOE", StartNumber = 1 };
         await vm.Bates.BatesNumberingCommand.Execute();
-        await vm.UndoCommand.Execute();
-        vm.CanRedo.Should().BeTrue();
-        await vm.RedoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
+        vm.History.CanRedo.Should().BeTrue();
+        await vm.History.RedoCommand.Execute();
 
         var output = Path.Combine(_tempDir, "redo-out.pdf");
         await vm.SaveFileAsAsync(output);

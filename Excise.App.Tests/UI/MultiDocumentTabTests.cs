@@ -167,14 +167,14 @@ public sealed class MultiDocumentTabTests : IDisposable
         tabs.SelectedTab = tabs.Tabs[1];
         await FlushAsync();
         window.DataContext.Should().BeSameAs(b);
-        b.CanUndo.Should().BeFalse();
+        b.History.CanUndo.Should().BeFalse();
         b.HasUnsavedDocumentChanges.Should().BeFalse();
 
         tabs.SelectedTab = tabs.Tabs[0];
         await FlushAsync();
         window.DataContext.Should().BeSameAs(a);
         a.CurrentPageIndex.Should().Be(2, "a tab switch must not reset the page");
-        a.CanUndo.Should().BeTrue();
+        a.History.CanUndo.Should().BeTrue();
         a.HasUnsavedDocumentChanges.Should().BeTrue();
         tabs.Tabs[0].DisplayTitle.Should().Be("pages-a.pdf •");
         tabs.Tabs[0].AccessibleName.Should().Be("pages-a.pdf, tab 1 of 2, unsaved changes");
@@ -283,7 +283,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         moving.Window.Should().NotBeSameAs(window);
         moving.Window!.DataContext.Should().BeSameAs(moving.ViewModel);
         moving.WindowHost.MainWindow.Should().BeSameAs(moving.Window, "its dialogs follow it to the new window");
-        moving.ViewModel.CanUndo.Should().BeTrue("undo moves with the tab");
+        moving.ViewModel.History.CanUndo.Should().BeTrue("undo moves with the tab");
         moving.ViewModel.HasUnsavedDocumentChanges.Should().BeTrue();
         window.DataContext.Should().BeSameAs(tabs.Tabs[0].Session.ViewModel);
     }

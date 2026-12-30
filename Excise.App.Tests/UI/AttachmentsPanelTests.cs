@@ -837,9 +837,9 @@ public class AttachmentsPanelTests : IDisposable
 
         vm.AttachmentsPane.StripAllAttachments();
         vm.AttachmentsPane.Attachments.Should().BeEmpty();
-        vm.CanUndo.Should().BeTrue();
+        vm.History.CanUndo.Should().BeTrue();
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.AttachmentsPane.Attachments.Should().ContainSingle(a => a.FileName == "invoice.xml", "undo puts the attachment back");
         vm.HasUnsavedDocumentChanges.Should().BeFalse("undoing the only edit leaves the document clean");
 
@@ -848,7 +848,7 @@ public class AttachmentsPanelTests : IDisposable
         (await File.ReadAllBytesAsync(restoredOut)).Should().Equal(DocumentPayload,
             "the restored attachment is the same file, not an empty shell");
 
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         vm.AttachmentsPane.Attachments.Should().BeEmpty("redo strips it again");
         vm.HasUnsavedDocumentChanges.Should().BeTrue();
     }
@@ -871,7 +871,7 @@ public class AttachmentsPanelTests : IDisposable
         vm.AttachmentsPane.Attachments.Should().BeEmpty("the page annotation's file is an attachment like any other (#1572)");
         toasts.Should().ContainSingle().Which.Message.Should().StartWith("2 attachments removed");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.AttachmentsPane.Attachments.Should().HaveCount(2, "undo restores the annotation as well as the document-level entry");
         vm.AttachmentsPane.Attachments.Should().ContainSingle(a => a.PageNumber == 2);
     }
@@ -888,7 +888,7 @@ public class AttachmentsPanelTests : IDisposable
 
         vm.AttachmentsPane.Attachments.Should().BeEmpty();
         vm.HasUnsavedDocumentChanges.Should().BeTrue();
-        vm.CanUndo.Should().BeTrue();
+        vm.History.CanUndo.Should().BeTrue();
         toasts.Should().ContainSingle(t => t.Message.StartsWith("1 attachment removed"));
     }
 

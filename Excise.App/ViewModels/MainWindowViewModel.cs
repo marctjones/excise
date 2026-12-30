@@ -389,7 +389,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             Document, _documentService, _history, Typewriter, RedactionWorkflow, BookmarksPane, Navigation, DocumentReload);
         var writer = new DocumentWriteActions(
             _logger, Document, _documentService, _saver, WriteBack, EditingState, undoPastSave, DocumentReload,
-            BookmarksPane, XfaNotice, _recentFilesList, _dialogService, _toastService, () => EditRevision, this);
+            BookmarksPane, XfaNotice, _recentFilesList, _dialogService, _toastService, () => History.EditRevision, this);
         DocumentSave = new DocumentSaveActions(
             _logger, Document, writer, WriteBack, OutgoingCopies, CertificateSigning, FilePicker,
             _filenameSuggestionService, _dialogService, _toastService, PageTyping, this);
@@ -721,7 +721,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// unless the keyboard is in a text box, whose own text Copy then takes.
     /// </summary>
     public bool CanCopyText =>
-        IsDocumentLoaded && (IsTextSelectionMode || HasCopyableSelection || ClipboardEdit.ActsOnSelectedAnnotation);
+        IsDocumentLoaded && (IsTextSelectionMode || TextSelection.IsCopyable || ClipboardEdit.ActsOnSelectedAnnotation);
 
     private void RaisePageCommandStateWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -749,7 +749,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     private void RaiseCanCopyTextWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(IsTextSelectionMode) or nameof(HasCopyableSelection))
+        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(IsTextSelectionMode))
             this.RaisePropertyChanged(nameof(CanCopyText));
     }
 

@@ -408,10 +408,10 @@
                 <StackPanel Orientation="Horizontal">
                     <Button Classes="toolbar-button bar-button" Focusable="False"
                             Foreground="{DynamicResource OverlayTextBrush}" Content="{x:Static l:Strings.Copy}" Click="OnCopySelectionClicked"
-                            IsVisible="{Binding HasTextSelection}"/>
+                            IsVisible="{Binding TextSelection.HasText}"/>
                     <Button Classes="toolbar-button bar-button" Focusable="False"
                             Foreground="{DynamicResource OverlayTextBrush}" Content="{x:Static l:Strings.Find}" Click="OnFindSelectionClicked"
-                            IsVisible="{Binding HasTextSelection}"/>
+                            IsVisible="{Binding TextSelection.HasText}"/>
                     <Button Classes="toolbar-button bar-button" Focusable="False"
                             Foreground="{DynamicResource OverlayTextBrush}" Content="{x:Static l:Strings.SelectAll}"
                             Command="{Binding ClipboardEdit.SelectAllTextCommand}"/>

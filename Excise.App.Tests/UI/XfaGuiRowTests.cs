@@ -155,15 +155,15 @@ public sealed class XfaGuiRowTests : IDisposable
 
         // Undo puts the removed row back with its value and in its place; the fill undone next lands
         // on the field it was made on.
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         OtherFields(vm).Rows.Should().HaveCount(start + 2);
         Value(vm.PdfCoreDocument!, second.Name).Should().Be(RemovedValue);
         Value(vm.PdfCoreDocument!, third.Name).Should().Be(KeptValue);
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Value(vm.PdfCoreDocument!, third.Name).Should().BeNullOrEmpty("the third row's fill was undone");
         Value(vm.PdfCoreDocument!, second.Name).Should().Be(RemovedValue);
-        await vm.RedoCommand.Execute();
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         OtherFields(vm).Rows.Should().HaveCount(start + 1);
         Value(vm.PdfCoreDocument!, second.Name).Should().Be(KeptValue, "redo removed the second row again");
         toasts.Where(t => t.Severity == ToastService.ToastSeverity.Error).Should().BeEmpty();
@@ -206,7 +206,7 @@ public sealed class XfaGuiRowTests : IDisposable
 
         vm.CurrentPageIndex = vm.TotalPages - 1;
         for (int i = 0; i < added; i++)
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
 
         OtherFields(vm).Rows.Should().HaveCount(1);
         vm.TotalPages.Should().Be(startPages);
@@ -239,7 +239,7 @@ public sealed class XfaGuiRowTests : IDisposable
         vm.FormFields.XfaRowSections.Single().Rows.Should().HaveCount(2);
         toasts.Should().Contain(t => t.Severity == ToastService.ToastSeverity.Error && t.Message.Contains("NOT changed"));
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.FormFields.XfaRowSections.Single().Rows.Should().HaveCount(1, "the refused change left no undo step");
         vm.FileState.HasUnsavedChanges.Should().BeFalse();
     }

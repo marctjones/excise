@@ -162,13 +162,13 @@ public sealed class PictureDropTests : IDisposable
         };
 
         Choose(window, "Add as _Watermark...");
-        await UntilAsync(window, () => vm.UndoCommand.CanExecute.FirstAsync().Wait());
+        await UntilAsync(window, () => vm.History.UndoCommand.CanExecute.FirstAsync().Wait());
 
         // Undone before any save, which starts the history again.
         HasImage(vm).Should().BeTrue();
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         HasImage(vm).Should().BeFalse("an undone picture must not stay in the file");
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
 
         foreach (var number in new[] { 1, 2 })
         {

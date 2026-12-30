@@ -109,10 +109,10 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
             viewer.PageCanvas(), turned, selectTerm, "after a further UI turn");
 
         // Undo restores the earlier geometry, and the highlights return with it.
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         var undone = await OracleAsync(vm, s.FinalRotation);
         await AssertSearchHighlightsAsync(window, viewer, undone, searchTerm, "after Undo");
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         var redone = await OracleAsync(vm, (s.FinalRotation + 90) % 360);
         await AssertSearchHighlightsAsync(window, viewer, redone, searchTerm, "after Redo");
     }
@@ -140,10 +140,10 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
 
         vm.IsTextSelectionMode = true;
         await Dispatcher.UIThread.InvokeAsync(() => window.UpdateLayout());
-        vm.SelectedText = "";
+        vm.TextSelection.Text = "";
         RaiseSelectionDrag(items, ToItems(chars[0][0]), ToItems(chars[0][^1]));
-        await WaitAsync(() => vm.SelectedText.Length > 0, "selected text");
-        vm.SelectedText.Should().Be(selectTerm, "dragging across MuPDF's glyphs of the word selects exactly that word");
+        await WaitAsync(() => vm.TextSelection.Text.Length > 0, "selected text");
+        vm.TextSelection.Text.Should().Be(selectTerm, "dragging across MuPDF's glyphs of the word selects exactly that word");
 
         window.UpdateLayout();
         // The page container draws only the selection's Rectangles (PdfViewerSelectionTests pins this).
@@ -389,22 +389,22 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
             c.CenterX / oracle.Width * img.Bounds.Width,
             c.CenterY / oracle.Height * img.Bounds.Height);
 
-        vm.SelectedText = "";
+        vm.TextSelection.Text = "";
         var start = ToOverlay(chars[0][0]);
         var end = ToOverlay(chars[0][^1]);
         RaiseSelectionDrag(overlay, start, end);
-        await WaitAsync(() => vm.SelectedText.Length > 0, "selected text");
+        await WaitAsync(() => vm.TextSelection.Text.Length > 0, "selected text");
         window.UpdateLayout();
         var rects = viewer.SelectionRectangles().ToList();
         _out.WriteLine($"drag {start} -> {end} in image {img.Bounds.Size} (mode {viewer.InteractionMode}); " +
-                       $"selected '{vm.SelectedText}'; rects {string.Join(" ", rects.Select(r => ToVisual(r, img, oracle)))}; " +
+                       $"selected '{vm.TextSelection.Text}'; rects {string.Join(" ", rects.Select(r => ToVisual(r, img, oracle)))}; " +
                        $"MuPDF chars {string.Join(" ", chars[0])}");
-        vm.SelectedText.Should().Be(term, "dragging across MuPDF's glyphs of the word selects exactly that word");
+        vm.TextSelection.Text.Should().Be(term, "dragging across MuPDF's glyphs of the word selects exactly that word");
 
         AssertRectsOnRegion(rects, img, oracle, oracle.Find(term)[0], "single-page selection");
 
         // The selection's page area (what Highlight/Underline will mark up) is the same region.
-        var area = vm.CurrentTextSelectionPageArea;
+        var area = vm.TextSelection.PageArea;
         area.Should().NotBeNull("a finished selection reports its page area");
         var visual = Excise.Core.Document.PdfCoordinateMapper.ToVisualPoints(
             vm.PdfCoreDocument!.GetPage(1), area!.Value);

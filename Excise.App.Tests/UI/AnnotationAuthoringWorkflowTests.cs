@@ -55,14 +55,14 @@ public class AnnotationAuthoringWorkflowTests : IDisposable
         var outputPath = Path.Combine(_tempDir, "highlight-output.pdf");
         var documentService = CreateLoadedDocumentService(filePath);
         var vm = CreateViewModel(documentService, filePath);
-        vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+        vm.TextSelection.PageArea = PdfPageRect.ViewerDips(
             1,
             x: 120,
             y: 120,
             width: 180,
             height: 30,
             renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
-        vm.SelectedText = "Selected clause";
+        vm.TextSelection.Text = "Selected clause";
 
         await vm.Annotations.AddHighlightAnnotationFromSelectionAsync();
 

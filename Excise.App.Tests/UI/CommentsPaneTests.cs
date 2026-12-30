@@ -160,9 +160,9 @@ public sealed class CommentsPaneTests : IDisposable
         pane.Selected.Should().BeSameAs(pane.Rows[3]);
         vm.FileState.HasUnsavedChanges.Should().BeTrue();
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         pane.Rows.Should().HaveCount(4);
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         pane.Rows.Should().HaveCount(5);
         pane.Rows[4].IsReply.Should().BeTrue();
     }
@@ -191,7 +191,7 @@ public sealed class CommentsPaneTests : IDisposable
         vm.CommentsPane.Selected.DetailText.Should().StartWith("Accepted");
         vm.CommentsPane.Rows.Should().HaveCount(4, "a status is not a comment of its own");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Row(vm, "Check the total").State.Should().Be(PdfReviewState.None);
     }
 
@@ -204,7 +204,7 @@ public sealed class CommentsPaneTests : IDisposable
         await vm.CommentsPane.DeleteCommand.Execute();
         vm.CommentsPane.Rows.Select(r => r.PageNumber).Should().Equal(2, 3);
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.CommentsPane.Rows.Where(r => r.PageNumber == 1).Select(r => (r.IsReply, r.Text)).Should().BeEquivalentTo(
             new[] { (false, "Check the total"), (true, "Looks right") });
     }

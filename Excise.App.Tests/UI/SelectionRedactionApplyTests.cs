@@ -117,9 +117,9 @@ public class SelectionRedactionApplyTests : IDisposable
         await vm.LoadDocumentAsync(source);
 
         // The selection the viewer publishes, then the context menu's Redact.
-        vm.CurrentTextSelectionPageArea = PdfPageRect.FromContentPoints(1, secretBox);
-        vm.SelectedText = Secret;
-        vm.HasTextSelection.Should().BeTrue();
+        vm.TextSelection.PageArea = PdfPageRect.FromContentPoints(1, secretBox);
+        vm.TextSelection.Text = Secret;
+        vm.TextSelection.HasText.Should().BeTrue();
         await vm.RedactSelectionCommand.Execute();
         vm.RedactionWorkflow.PendingRedactions.Should().ContainSingle()
             .Which.FromTextSelection.Should().BeTrue("a mark made from a text selection says so");

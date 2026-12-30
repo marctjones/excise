@@ -171,11 +171,11 @@ public class DefaultTextSelectionTests
             });
 
             var textDeadline = DateTime.UtcNow.AddSeconds(3);
-            while (DateTime.UtcNow < textDeadline && string.IsNullOrWhiteSpace(vm.SelectedText))
+            while (DateTime.UtcNow < textDeadline && string.IsNullOrWhiteSpace(vm.TextSelection.Text))
                 await Task.Delay(50);
-            vm.SelectedText.Should().NotBeNullOrWhiteSpace(
+            vm.TextSelection.Text.Should().NotBeNullOrWhiteSpace(
                 "the drag must also produce selected text on the VM so Copy works");
-            _out.WriteLine($"Selected text via default drag: '{vm.SelectedText}'");
+            _out.WriteLine($"Selected text via default drag: '{vm.TextSelection.Text}'");
 
             await Dispatcher.UIThread.InvokeAsync(() => window.Close());
         }

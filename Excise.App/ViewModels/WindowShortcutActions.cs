@@ -181,10 +181,10 @@ internal sealed class WindowShortcutActions
                 _vm.ClipboardEdit.ToggleTextSelectionModeCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.Undo:
-                _vm.UndoCommand?.Execute().Subscribe();
+                _vm.History.UndoCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.Redo:
-                _vm.RedoCommand?.Execute().Subscribe();
+                _vm.History.RedoCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.SelectAllText:
                 _vm.ClipboardEdit.SelectAllTextCommand.Execute().Subscribe();

@@ -317,8 +317,8 @@ public class ContinuousFormFillTests
             });
             await Task.Delay(100);
 
-            vm.UndoMenuHeader.Should().Be("_Undo Edit field 'name1'");
-            await vm.UndoCommand.Execute();
+            vm.History.UndoMenuHeader.Should().Be("_Undo Edit field 'name1'");
+            await vm.History.UndoCommand.Execute();
             FieldValue(vm, "name1").Should().BeNullOrEmpty("Undo puts back the value the field held before");
             await vm.SaveFileAsAsync(undone);
             MutoolTextExtractor.ExtractPage(undone, 1).Should().NotContain("Charlie3",
@@ -335,8 +335,8 @@ public class ContinuousFormFillTests
                 window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
             });
             await Task.Delay(100);
-            await vm.UndoCommand.Execute();
-            await vm.RedoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
+            await vm.History.RedoCommand.Execute();
             FieldValue(vm, "name1").Should().Be("Delta4");
             await vm.SaveFileAsAsync(redone);
             MutoolTextExtractor.ExtractPage(redone, 1).Should().Contain("Delta4");
@@ -404,16 +404,16 @@ public class ContinuousFormFillTests
             ClickAndType(await Box(), "Charlie3");
             FieldValue(vm, "name1").Should().Be("Charlie3", "fixture sanity: Enter stored the fill");
 
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             await Settle();
             FieldValue(vm, "name1").Should().BeNullOrEmpty();
             (await Box()).Text.Should().BeNullOrEmpty("the input shows the value Undo put back, not the undone text");
 
-            await vm.RedoCommand.Execute();
+            await vm.History.RedoCommand.Execute();
             await Settle();
             (await Box()).Text.Should().Be("Charlie3", "the input shows the value Redo put back");
 
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             await Settle();
             await vm.Navigation.ZoomInCommand.Execute(); // rebuilds every input, carrying over any uncommitted typing
             await Settle();
@@ -695,8 +695,8 @@ public class ContinuousFormFillTests
 
             await FillAsync(window, viewer, "Nobody", "Zulu1");
             await FillAsync(window, viewer, "Two", "Yankee2");
-            await vm.UndoCommand.Execute();
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             await vm.SaveFileAsAsync(saved);
 
             QpdfFormFields(saved).ValueByTooltip.Should().Equal(new System.Collections.Generic.Dictionary<string, string?>

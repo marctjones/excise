@@ -302,14 +302,14 @@ public class GuiFullResponsivenessCoverageTests
                 warnMs: 500,
                 phase: "gui.search.result-navigation");
 
-            vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+            vm.TextSelection.PageArea = PdfPageRect.ViewerDips(
                 pageNumber: Math.Max(1, vm.CurrentPage),
                 x: 100,
                 y: 100,
                 width: 180,
                 height: 28,
                 renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
-            vm.SelectedText = "Selected clause";
+            vm.TextSelection.Text = "Selected clause";
             var annotationMs = await MeasureAsync(() => vm.Annotations.AddHighlightAnnotationFromSelectionAsync());
             AddResult(results, "annotation-highlight-from-selection", annotationMs, 1_000, 3_000, "gui.annotation.highlight-from-selection");
 

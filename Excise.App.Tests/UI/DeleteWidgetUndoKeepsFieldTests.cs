@@ -97,7 +97,7 @@ public class DeleteWidgetUndoKeepsFieldTests : IDisposable
         File.WriteAllBytes(deleted, vm.PdfCoreDocument!.SaveToBytes());
         FieldTreeOf(deleted).Fields.Should().Equal("keepfield");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         var restored = Path.Combine(_dir, "restored.pdf");
         await vm.SaveFileAsAsync(restored);
 

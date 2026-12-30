@@ -98,11 +98,11 @@ public sealed class FormCalculationGuiTests : IDisposable
 
             Type(window, "Qty1", "2");
             Box(window, "Total").Text.Should().Be("$2,666.52");
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             await Settle(window);
             Box(window, "Qty1").Text.Should().Be("3");
             Box(window, "Total").Text.Should().Be("$3,999.78");
-            await vm.RedoCommand.Execute();
+            await vm.History.RedoCommand.Execute();
             await Settle(window);
             Box(window, "Total").Text.Should().Be("$2,666.52");
 

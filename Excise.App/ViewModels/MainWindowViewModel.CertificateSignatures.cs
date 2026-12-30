@@ -35,7 +35,7 @@ internal partial class MainWindowViewModel : ICertificateSigningHost, ISignature
 
     string ICertificateSigningHost.SuggestionPath => SuggestionPath;
 
-    (int, int) ICertificateSigningHost.EditRevision => EditRevision;
+    (int, int) ICertificateSigningHost.EditRevision => History.EditRevision;
 
     Task ICertificateSigningHost.FinishTypingOnPage() => PageTyping.Finish();
 

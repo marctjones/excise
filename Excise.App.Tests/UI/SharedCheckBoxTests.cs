@@ -59,12 +59,12 @@ public sealed class SharedCheckBoxTests
             (await Input(window, viewer, Individual)).IsChecked.Should().BeFalse("the rebuilt input shows Individual unchecked");
             await MarksShouldBe(window, viewer, on: SCorporation, off: Individual);
 
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             Value(SCorporation).Should().Be("Off", "Undo takes back the S corporation check");
             Value(Individual).Should().Be("1", "and puts back the Individual check it removed");
             await MarksShouldBe(window, viewer, on: Individual, off: SCorporation);
 
-            await vm.RedoCommand.Execute();
+            await vm.History.RedoCommand.Execute();
             Value(SCorporation).Should().Be("3", "Redo checks S corporation again");
             Value(Individual).Should().Be("Off", "and unchecks Individual again");
             await MarksShouldBe(window, viewer, on: SCorporation, off: Individual);

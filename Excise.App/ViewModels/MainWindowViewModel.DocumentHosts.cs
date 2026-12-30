@@ -45,7 +45,6 @@ internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveH
 
     void IDocumentCloseHost.RaiseClosedDocumentState()
     {
-        this.RaisePropertyChanged(nameof(CurrentTextSelectionPageArea));
         this.RaisePropertyChanged(nameof(IsRedactionMode));
         this.RaisePropertyChanged(nameof(IsTypewriterMode));
     }

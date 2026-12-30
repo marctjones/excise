@@ -62,11 +62,11 @@ public sealed class QuickMarkTests : IDisposable
         MarksOn(vm).Select(a => Math.Round((a.Rect.Left + a.Rect.Right) / 2)).Should().Equal(200, 300);
         PdfSignaturePictures.IsSignaturePicture(MarksOn(vm)[0]).Should().BeFalse("a flattened copy leaves it alone");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         MarksOn(vm).Should().ContainSingle();
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         MarksOn(vm).Should().BeEmpty();
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         MarksOn(vm).Should().ContainSingle();
     }
 

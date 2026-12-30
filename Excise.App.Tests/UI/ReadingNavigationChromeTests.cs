@@ -122,7 +122,7 @@ public sealed class ReadingNavigationChromeTests
             vm.Navigation.GoBackCommand.Execute().Subscribe();
             vm.CurrentPageIndex.Should().Be(7, "Back follows the page it left to its new place");
 
-            vm.UndoCommand.Execute().Subscribe();
+            vm.History.UndoCommand.Execute().Subscribe();
             await UiWait.UntilAsync(() => vm.CurrentPageIndex == 0, window);
             vm.CurrentPageIndex.Should().Be(0, "undoing the move takes the page, and the reader, back");
             vm.Navigation.CanGoForward.Should().BeTrue("the undo kept the history too");

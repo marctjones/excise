@@ -94,11 +94,11 @@ public sealed class XfaGuiScriptTests : IDisposable
         var (vm, _) = await OpenSlow();
         var first = Fill(vm, "A", "x");
         var second = Fill(vm, "B", "mine");
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
 
         (Value(vm, "A"), Value(vm, "B")).Should().Be(("x", "by script x"), "Undo takes back the last entry, not the one before");
         await Task.WhenAll(first, second);
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         (Value(vm, "A"), Value(vm, "B"), Value(vm, "F0")).Should().Be(("", "", "ready"));
         vm.FileState.HasUnsavedChanges.Should().BeFalse();
     }
@@ -152,7 +152,7 @@ public sealed class XfaGuiScriptTests : IDisposable
         toasts.Should().ContainSingle(t => t.Message == FormFieldActions.ScriptProblemToastTitle && t.Details!.Contains("Each"));
         vm.XfaNotice.HasXfaLayoutWarnings.Should().BeTrue();
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.XfaNotice.HasXfaLayoutWarnings.Should().BeFalse();
         Value(vm, "Each").Should().Be("25");
     }
@@ -165,11 +165,11 @@ public sealed class XfaGuiScriptTests : IDisposable
         await Fill(vm, "A", "x");
         Value(vm, "B").Should().Be("set by script");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         (Value(vm, "A"), Value(vm, "B")).Should().Be(("", "mine"));
         vm.FileState.HasUnsavedChanges.Should().BeFalse();
 
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         (Value(vm, "A"), Value(vm, "B")).Should().Be(("x", "set by script"));
     }
 
@@ -224,10 +224,10 @@ public sealed class XfaGuiScriptTests : IDisposable
         Value(vm, "A").Should().Be("cleared");
         vm.FileState.HasUnsavedChanges.Should().BeTrue();
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Value(vm, "A").Should().Be("mine");
         vm.FileState.HasUnsavedChanges.Should().BeFalse();
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         Value(vm, "A").Should().Be("cleared");
     }
 
@@ -258,9 +258,9 @@ public sealed class XfaGuiScriptTests : IDisposable
         vm.FormFields.XfaRowSections.Should().ContainSingle().Which.Rows.Should().HaveCount(2);
         vm.PdfCoreDocument!.GetAcroForm()!.FindField("form1[0].Row[1].Item[0]")!.Value.Should().Be("new");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.FormFields.XfaRowSections.Single().Rows.Should().HaveCount(1);
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         vm.FormFields.XfaRowSections.Single().Rows.Should().HaveCount(2);
     }
 }

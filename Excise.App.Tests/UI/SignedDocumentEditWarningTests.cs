@@ -247,8 +247,8 @@ public class SignedDocumentEditWarningTests : IDisposable
         FillIn(vm, "Name", "Bo Ek");
         await vm.SaveFileCommand.Execute();
 
-        await vm.UndoCommand.Execute();
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         await vm.SaveFileCommand.Execute();
 
         using var reopened = PdfDocument.Open(File.ReadAllBytes(output));
@@ -269,7 +269,7 @@ public class SignedDocumentEditWarningTests : IDisposable
         using (var saved = PdfDocument.Open(File.ReadAllBytes(output)))
             saved.GetAcroForm()!.FindField("Name")!.Value.Should().Be("Bo Ek");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.FileState.UndoneSavedEditsCount.Should().Be(0);
         await vm.SaveFileCommand.Execute();
 

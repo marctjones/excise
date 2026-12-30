@@ -234,7 +234,7 @@ public sealed class AnnotationSelectionTests : IDisposable
         await OpenAsync(d => d.AddSquareAnnotation(1, new PdfRectangle(140, 570, 400, 620)));
         await DragAsync((155, 595), (290, 595));
 
-        _vm.SelectedText.Should().Contain("Mark");
+        _vm.TextSelection.Text.Should().Contain("Mark");
         _vm.AnnotationSelection.Selected.Should().BeNull();
         Only().Rect.Should().Be(new PdfRectangle(140, 570, 400, 620));
     }
@@ -284,7 +284,7 @@ public sealed class AnnotationSelectionTests : IDisposable
         await _window.PressKeyAsync(Key.C, RawInputModifiers.Control);
         await UntilAsync(() => _clipboard.Annotation != null, "it is on the clipboard");
         await DragAsync((155, 595), (290, 595));
-        _vm.SelectedText.Should().Contain("Mark");
+        _vm.TextSelection.Text.Should().Contain("Mark");
         _vm.AnnotationSelection.Selected.Should().BeNull("selecting text drops the annotation");
 
         await _window.PressKeyAsync(Key.V, RawInputModifiers.Control);
@@ -292,8 +292,8 @@ public sealed class AnnotationSelectionTests : IDisposable
 
         Annotations().Should().HaveCount(2);
         _vm.AnnotationSelection.Selected.Should().NotBeNull();
-        _vm.SelectedText.Should().BeNullOrEmpty();
-        _vm.HasCopyableSelection.Should().BeFalse();
+        _vm.TextSelection.Text.Should().BeNullOrEmpty();
+        _vm.TextSelection.IsCopyable.Should().BeFalse();
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
@@ -303,7 +303,7 @@ public sealed class AnnotationSelectionTests : IDisposable
         await ClickAsync(210, 670);
         await _window.PressKeyAsync(Key.X, RawInputModifiers.Control);
         await UntilAsync(() => Annotations().Length == 0, "it is cut");
-        _vm.UndoMenuHeader.Should().Contain("Cut stamp");
+        _vm.History.UndoMenuHeader.Should().Contain("Cut stamp");
 
         _viewer.CurrentPage = 2;
         await PageShownAsync();

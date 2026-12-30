@@ -303,11 +303,11 @@ public class MainWindowViewModelTests
     {
         var pageArea = PdfPageRect.ViewerDips(1, 50, 100, 200, 75, 120);
 
-        _viewModel.CurrentTextSelectionPageArea = pageArea;
-        _viewModel.SelectedText = "Selected content";
+        _viewModel.TextSelection.PageArea = pageArea;
+        _viewModel.TextSelection.Text = "Selected content";
 
-        _viewModel.CurrentTextSelectionPageArea.Should().Be(pageArea);
-        _viewModel.HasTextSelection.Should().BeTrue();
+        _viewModel.TextSelection.PageArea.Should().Be(pageArea);
+        _viewModel.TextSelection.HasText.Should().BeTrue();
     }
 
     #endregion
@@ -643,8 +643,8 @@ public class MainWindowViewModelTests
     public void CurrentPageIndex_SamePageFeedbackDoesNotClearSelectionOrRaiseChanges()
     {
         _viewModel.CurrentPageIndex = 2;
-        _viewModel.SelectedText = "keep this selection";
-        _viewModel.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+        _viewModel.TextSelection.Text = "keep this selection";
+        _viewModel.TextSelection.PageArea = PdfPageRect.ViewerDips(
             pageNumber: 3,
             x: 10,
             y: 20,
@@ -656,8 +656,8 @@ public class MainWindowViewModelTests
 
         _viewModel.CurrentPageIndex = 2;
 
-        _viewModel.SelectedText.Should().Be("keep this selection");
-        _viewModel.CurrentTextSelectionPageArea.Should().NotBeNull();
+        _viewModel.TextSelection.Text.Should().Be("keep this selection");
+        _viewModel.TextSelection.PageArea.Should().NotBeNull();
         changedProperties.Should().BeEmpty(
             "viewer page feedback for the already-current page is not a navigation transition");
     }

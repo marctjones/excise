@@ -116,9 +116,9 @@ public class ThumbnailDropTests : IDisposable
         await SettleAsync(window, () => vm.TotalPages == 4);
 
         vm.FileState.CurrentFilePath.Should().EndWith("base.pdf", "the open document stays open");
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.TotalPages.Should().Be(3);
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         (await SavedPagesAsync(vm))[expected].Should().Contain("DROPPED");
         window.Close();
     }
@@ -266,14 +266,14 @@ public class ThumbnailDropTests : IDisposable
             Raise(window, DragDrop.DropEvent, t, At(window, strip, 2, 0.9));
             return DragDropEffects.Copy;
         });
-        await SettleAsync(window, () => vm.UndoCommand.CanExecute.FirstAsync().Wait());
+        await SettleAsync(window, () => vm.History.UndoCommand.CanExecute.FirstAsync().Wait());
 
         vm.TotalPages.Should().Be(3, "they move, they are not copied");
         vm.PageSelection.Indices.Should().Equal(1, 2);
         vm.CurrentPageIndex.Should().Be(1, "the page on screen went with them");
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.PageSelection.Indices.Should().Equal(0, 1);
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         (await SavedPagesAsync(vm)).Select(p => p.Split('\n')[0].Trim()).Should().Equal(
             "Page 3 Content", "Page 1 Content", "Page 2 Content");
         window.Close();
@@ -300,7 +300,7 @@ public class ThumbnailDropTests : IDisposable
         vm.FileState.HasUnsavedChanges.Should().Be(expected != "ABCDE");
         if (expected == "ABCDE")
             return;
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Order().Should().Be("ABCDE");
     }
 
@@ -361,7 +361,7 @@ public class ThumbnailDropTests : IDisposable
         await SettleAsync(window, () => vm.CurrentPageIndex == 0);
 
         Order(vm).Should().Be("1,2,3");
-        vm.CanUndo.Should().BeFalse();
+        vm.History.CanUndo.Should().BeFalse();
         window.Close();
     }
 
@@ -382,10 +382,10 @@ public class ThumbnailDropTests : IDisposable
         line.IsVisible.Should().BeFalse();
         await SettleAsync(window, () => Order(vm) == expected);
 
-        vm.CanUndo.Should().Be(expected != "1,2,3", "a drop where the page already is adds no undo step");
-        if (vm.CanUndo)
+        vm.History.CanUndo.Should().Be(expected != "1,2,3", "a drop where the page already is adds no undo step");
+        if (vm.History.CanUndo)
         {
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             Order(vm).Should().Be("1,2,3");
         }
         window.Close();
@@ -409,7 +409,7 @@ public class ThumbnailDropTests : IDisposable
         Dispatcher.UIThread.RunJobs();
 
         Order(vm).Should().Be("1,2,3");
-        vm.CanUndo.Should().BeFalse();
+        vm.History.CanUndo.Should().BeFalse();
         vm.PageCommands.SelectedPageCount.Should().Be(2, "Escape ended the drag and nothing else");
         strip.ContainerFromIndex(0)!.Focus();
         Escape();
@@ -428,7 +428,7 @@ public class ThumbnailDropTests : IDisposable
         var scroller = strip.FindDescendantOfType<ScrollViewer>()!;
         await SettleAsync(window, () => scroller.Offset.Y > strip.Bounds.Height * 2);
         window.MouseUp(edge, MouseButton.Left);
-        await SettleAsync(window, () => vm.CanUndo);
+        await SettleAsync(window, () => vm.History.CanUndo);
 
         var landed = Array.IndexOf(Order(vm).Split(','), "1");
         landed.Should().BeGreaterThan(5, "the page went past those first in view");

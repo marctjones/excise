@@ -150,9 +150,9 @@ public class AnnotationContextMenuTests : IDisposable
 
         Item(viewer, "_Delete Annotation").Command!.Execute(null);
         await Task.Delay(400);
-        vm.UndoMenuHeader.Should().Be("_Undo Delete annotation");
+        vm.History.UndoMenuHeader.Should().Be("_Undo Delete annotation");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         var restored = Path.Combine(_dir, "restored.pdf");
         await vm.SaveFileAsAsync(restored);
         var json = QpdfJson(restored);
@@ -188,8 +188,8 @@ public class AnnotationContextMenuTests : IDisposable
         Item(viewer, "_Delete Annotation").Command!.Execute(null);
         await Task.Delay(400);
 
-        await vm.UndoCommand.Execute();
-        await vm.RedoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
 
         var saved = Path.Combine(_dir, "redeleted.pdf");
         await vm.SaveFileAsAsync(saved);
@@ -235,7 +235,7 @@ public class AnnotationContextMenuTests : IDisposable
         Item(viewer, "_Delete Annotation").Command!.Execute(null);
         await Task.Delay(400);
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
 
         var json = await SaveAndReadAsync(vm, Path.Combine(_dir, "note-restored.pdf"));
         json.Should().Contain("STICKYCONTENT");

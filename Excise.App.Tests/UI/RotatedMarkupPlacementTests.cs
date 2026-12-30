@@ -122,9 +122,9 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         await MarkWordAsync(window, viewer, vm, kind, SecondWord);
         int Count() => vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Count(a => a.Subtype.ToString() == kind.ToString());
         Count().Should().Be(2);
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Count().Should().Be(1, "Undo removes the second markup");
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         Count().Should().Be(2, "Redo restores it");
         var second = System.IO.Path.Combine(_tempDir, "second.pdf");
         await vm.SaveFileAsAsync(second);
@@ -292,7 +292,7 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         RaiseSelectionDrag(overlay, ToOverlay(chars[0][0]), ToOverlay(endChars[0][^1]));
         await WaitAsync(() => vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Count == before + 1,
             $"the {kind} on '{word}' to be applied on mouse-up");
-        _out.WriteLine($"marked '{word}' (selected '{vm.SelectedText}')");
+        _out.WriteLine($"marked '{word}' (selected '{vm.TextSelection.Text}')");
     }
 
     private void AssertSaved(string path, MarkupAnnotationKind kind, int rotation, IReadOnlyList<string> words)

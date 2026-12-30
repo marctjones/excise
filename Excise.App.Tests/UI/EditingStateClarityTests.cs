@@ -258,31 +258,31 @@ public class EditingStateClarityTests : IDisposable
         using var h = await OpenAsync(source);
         var vm = h.Vm;
 
-        vm.UndoLabel.Should().Be("Undo");
-        vm.RedoLabel.Should().Be("Redo");
+        vm.History.UndoLabel.Should().Be("Undo");
+        vm.History.RedoLabel.Should().Be("Redo");
 
         await vm.PageOrganization.RotatePageLeftCommand.Execute();
-        vm.UndoLabel.Should().Be("Undo Rotate page left");
-        vm.UndoMenuHeader.Should().Be("_Undo Rotate page left");
+        vm.History.UndoLabel.Should().Be("Undo Rotate page left");
+        vm.History.UndoMenuHeader.Should().Be("_Undo Rotate page left");
 
-        await vm.UndoCommand.Execute();
-        vm.UndoLabel.Should().Be("Undo");
-        vm.RedoLabel.Should().Be("Redo Rotate page left");
+        await vm.History.UndoCommand.Execute();
+        vm.History.UndoLabel.Should().Be("Undo");
+        vm.History.RedoLabel.Should().Be("Redo Rotate page left");
 
-        await vm.RedoCommand.Execute();
-        vm.UndoLabel.Should().Be("Undo Rotate page left");
-        vm.RedoLabel.Should().Be("Redo");
+        await vm.History.RedoCommand.Execute();
+        vm.History.UndoLabel.Should().Be("Undo Rotate page left");
+        vm.History.RedoLabel.Should().Be("Redo");
 
         // #1979: a typewriter undo rebuilds its editor; after the UI settles Redo still
         // names the edit and still works.
         await vm.ToggleTypewriterModeCommand.Execute();
         vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
         vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single().Id, "Label me", 1);
-        vm.UndoLabel.Should().Be("Undo Edit text");
-        await vm.UndoCommand.Execute();
+        vm.History.UndoLabel.Should().Be("Undo Edit text");
+        await vm.History.UndoCommand.Execute();
         await FlushAsync();
-        vm.RedoLabel.Should().Be("Redo Edit text");
-        await vm.RedoCommand.Execute();
+        vm.History.RedoLabel.Should().Be("Redo Edit text");
+        await vm.History.RedoCommand.Execute();
         vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be("Label me");
     }
 

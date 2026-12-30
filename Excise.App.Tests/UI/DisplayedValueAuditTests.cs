@@ -262,11 +262,11 @@ public sealed class DisplayedValueAuditTests : IDisposable
 
             // Undo every edit: the document is as opened, with nothing unsaved (#2437).
             for (var i = 0; i < 4; i++)
-                await vm.UndoCommand.Execute();
+                await vm.History.UndoCommand.Execute();
             expectedPages = 6; expectedEdits = 0;
             await CheckAsync("undo all four edits");
 
-            await vm.RedoCommand.Execute();
+            await vm.History.RedoCommand.Execute();
             expectedEdits = 1;
             await CheckAsync("redo the rotate");
 
