@@ -323,6 +323,17 @@ public class SafetyScannerTests
     }
 
     [Fact]
+    public void AWordBuiltFromManyPieces_IsSuspiciousWhenItRuns()
+    {
+        var pieces = string.Concat(Enumerable.Range(0, 30).Select(i => $"var x{i}=a+ \"\"+b+ \"\"+\"r\" /*{i}*/ +\"\"+c;"));
+        var chain = string.Concat(Enumerable.Repeat("A+=" + string.Join('+', "abcdefghijklmnop".AsEnumerable()) + ";", 10));
+
+        Suspicious(ScriptOnOpening(pieces + "eval(x1);")).Should().Equal(SafetyFindingKind.AttackScript);
+        Suspicious(ScriptOnOpening(chain + "if(1){eval(A);}eval(A);")).Should().Equal(SafetyFindingKind.AttackScript);
+        Scan(ScriptOnOpening(chain + "event.value=A;")).Result.Should().Be(SafetyResult.NothingFound);
+    }
+
+    [Fact]
     public void AMissingPage_DoesNotHideWhatTheFileDoes()
     {
         var pdf = new RawPdf();
