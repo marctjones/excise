@@ -88,18 +88,18 @@ internal static class LineSpacingRecovery
         foreach (var op in operators)
         {
             if (op.Category != OperatorCategory.TextShowing) continue;
-            if (WidthClosureLedger.UnitOf(op) is not { } unit) { Close(); continue; }
+            if (TextAdvance.UnitOf(op) is not { } unit) { Close(); continue; }
             var start = op.TextTransform!.Value.Multiply(op.GraphicsTransform!.Value);
             if (Math.Abs(start.F - baseline) > 100 * unit) Close();
             baseline = start.F;
 
             if (op.ExecutedOperands is not [PdfArray array])
             {
-                if (!CutText.IsAdvance(op)) Close();
+                if (!TextAdvance.Is(op)) Close();
                 continue;
             }
 
-            var advance = -CutText.NumberOf(op) * unit;
+            var advance = -TextAdvance.NumberOf(op) * unit;
             var here = op.BoundingBox?.Normalize() ??
                        new PdfRectangle(start.E, start.F, start.E + Math.Max(advance, unit), start.F + 700 * unit);
             for (var i = 0; i < array.Count; i++)

@@ -28,8 +28,8 @@ internal static class StructTreeCarrierScrubber
             if (document.Resolve(stack.Pop()) is not PdfDictionary node || !visited.Add(node))
                 continue;
             // #1583: /T, the element title, is in this list too — see
-            // StructureTreeRedactionScrubber.StructureElementTextCarriers.
-            foreach (var key in Excise.Core.Redaction.StructureTreeRedactionScrubber.StructureElementTextCarriers)
+            // StructureTreeContent.TextKeys.
+            foreach (var key in StructureTreeContent.TextKeys)
             {
                 if (document.Resolve(node.GetOptional(key) ?? PdfNull.Instance) is not PdfString str)
                     continue;

@@ -2,6 +2,7 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 using Excise.Core.Xfa;
 using Excise.TestSupport;
 
@@ -274,7 +275,7 @@ public class XfaGeneratedWidgetTests
     {
         using var document = LaidOut(out _);
 
-        var row = PdfXfaLayout.FlattenGeneratedXfaFields(document);
+        var row = XfaFormRedaction.FlattenGeneratedFields(document);
 
         row.Should().StartWith("generated XFA fields flattened");
         document.RedactionLedger.XfaRemovals.Should().Contain(row);

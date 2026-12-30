@@ -20,7 +20,41 @@ internal enum WholeFilePlace
 /// <param name="Page">The page it belongs to, or null.</param>
 /// <param name="ObjectNumber">The object it is in, or 0 for the trailer.</param>
 /// <param name="Entry">The dictionary entry that holds it, or null for a stream's own data.</param>
-internal sealed record WholeFileFinding(WholeFilePlace Place, int? Page, int ObjectNumber, string? Entry);
+internal sealed record WholeFileFinding(WholeFilePlace Place, int? Page, int ObjectNumber, string? Entry)
+{
+    /// <summary>The place in words, for a report.</summary>
+    internal string Describe()
+    {
+        var place = Place switch
+        {
+            WholeFilePlace.Comment => Messages.WholeFilePlaceComment,
+            WholeFilePlace.FormField => Messages.WholeFilePlaceFormField,
+            WholeFilePlace.Bookmark => Messages.WholeFilePlaceBookmark,
+            WholeFilePlace.DocumentProperties => Messages.WholeFilePlaceDocumentProperties,
+            WholeFilePlace.Metadata => Messages.WholeFilePlaceMetadata,
+            WholeFilePlace.Tag => Messages.WholeFilePlaceTag,
+            WholeFilePlace.Layer => Messages.WholeFilePlaceLayer,
+            WholeFilePlace.Destination => Messages.WholeFilePlaceDestination,
+            WholeFilePlace.PageLabel => Messages.WholeFilePlacePageLabel,
+            WholeFilePlace.Attachment => Messages.WholeFilePlaceAttachment,
+            WholeFilePlace.XfaForm => Messages.WholeFilePlaceXfaForm,
+            WholeFilePlace.Signature => Messages.WholeFilePlaceSignature,
+            WholeFilePlace.ProgramData => Messages.WholeFilePlaceProgramData,
+            WholeFilePlace.Font => Messages.WholeFilePlaceFont,
+            WholeFilePlace.Color => Messages.WholeFilePlaceColor,
+            WholeFilePlace.Picture => Messages.WholeFilePlacePicture,
+            WholeFilePlace.PageContent => Messages.WholeFilePlacePageContent,
+            WholeFilePlace.Script => Messages.WholeFilePlaceScript,
+            _ => Messages.WholeFilePlaceOther,
+        };
+        if (Page is { } page) place = MessageText.Format(Messages.WholeFileOnPage, place, page);
+        if (ObjectNumber == 0) return place;
+        // A key can itself hold the redacted text, so only PDF's own are named.
+        return Entry is { } entry && PdfKeywords.Contains(entry)
+            ? MessageText.Format(Messages.WholeFileObjectEntry, place, ObjectNumber, entry)
+            : MessageText.Format(Messages.WholeFileObject, place, ObjectNumber);
+    }
+}
 
 /// <param name="Found">Every place that still holds a redacted word.</param>
 /// <param name="Unread">Every place that may hold text and couldn't be read, so nobody knows what it holds.</param>
@@ -30,7 +64,7 @@ internal sealed record WholeFileResult(IReadOnlyList<WholeFileFinding> Found, IR
 /// One last look through everything a redacted file holds, for the redacted words, wherever they are.
 /// </summary>
 /// <remarks>
-/// <para>The scrubs and <see cref="RedactionCarrierAudit"/> know a list of places. This knows none: it reads every
+/// <para>The scrubs and <c>RedactionCarrierAudit</c> know a list of places. This knows none: it reads every
 /// string, name and text stream, so a place nobody thought of is reported too. It removes nothing.</para>
 /// <para>It leaves out what can't be a leak or would only be noise: PDF's own keywords
 /// (<see cref="PdfKeywords"/>), font names, fonts, colour profiles, certificates, dates and identifiers. Content
@@ -48,7 +82,7 @@ internal sealed class WholeFileCheck
     private readonly PdfDocument _document;
     private readonly Func<string, bool> _holds;
     private readonly byte[][] _inBinary;
-    private readonly KeptCarriers? _kept;
+    private readonly Func<PdfDictionary, bool>? _isKept;
     private readonly List<WholeFileFinding> _findings = [];
     private readonly List<WholeFileFinding> _unread = [];
     private readonly Queue<Node> _queue = new();
@@ -59,10 +93,10 @@ internal sealed class WholeFileCheck
     /// <summary>An object, how it was reached, and the numbered object it is in.</summary>
     private sealed record Node(PdfObject Value, Node? Parent, string? Key, int Number);
 
-    private WholeFileCheck(PdfDocument document, IReadOnlyList<TermQuery> queries, KeptCarriers? kept)
+    private WholeFileCheck(PdfDocument document, IReadOnlyList<TermQuery> queries, Func<PdfDictionary, bool>? isKept)
     {
         _document = document;
-        _kept = kept;
+        _isKept = isKept;
         _holds = text => queries.Any(q => q.IsIn(text)) || (PercentDecoded(text) is { } plain && queries.Any(q => q.IsIn(plain)));
         _inBinary = [.. queries.Where(q => q.Text.Length >= ShortestInBinary)
             .SelectMany(q => new[] { Encoding.UTF8, Encoding.BigEndianUnicode, Encoding.Unicode }.Select(e => e.GetBytes(q.Text)))];
@@ -71,12 +105,12 @@ internal sealed class WholeFileCheck
     /// <summary>Every place in <paramref name="document"/> that still holds one of the terms, or can't be read.</summary>
     /// <param name="document">The redacted document, or the file it was saved to, opened again.</param>
     /// <param name="queries">The redacted words, each under the rules it was redacted with. With none, only what can't be read is listed.</param>
-    /// <param name="kept">Comments and fields the user chose to leave.</param>
+    /// <param name="isKept">Whether the user chose to leave this comment or field.</param>
     /// <param name="isSavedFile">Read objects that nothing refers to as well. A save leaves those of the open document out.</param>
     internal static WholeFileResult Find(
-        PdfDocument document, IReadOnlyList<TermQuery> queries, KeptCarriers? kept, bool isSavedFile)
+        PdfDocument document, IReadOnlyList<TermQuery> queries, Func<PdfDictionary, bool>? isKept, bool isSavedFile)
     {
-        var check = new WholeFileCheck(document, queries, kept);
+        var check = new WholeFileCheck(document, queries, isKept);
         check.Walk(isSavedFile);
         return new WholeFileResult([.. check._findings.Distinct()], [.. check._unread.Distinct()]);
     }
@@ -144,7 +178,7 @@ internal sealed class WholeFileCheck
                 foreach (var item in array) Push(item, node);
                 break;
             case PdfDictionary dictionary when _seen.Add(dictionary):
-                if (_kept?.Holds(dictionary) == true || IsSkipped(dictionary)) break;
+                if (_isKept?.Invoke(dictionary) == true || IsSkipped(dictionary)) break;
                 foreach (var (key, value) in dictionary)
                 {
                     var entry = new Node(value, node, key.Value, node.Number);

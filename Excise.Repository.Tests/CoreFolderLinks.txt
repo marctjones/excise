@@ -13,7 +13,6 @@ Content -> Fonts
 Content -> Graphics
 Content -> Parsing
 Content -> Primitives
-Document -> Authoring
 Document -> ColorSpaces
 Document -> Content
 Document -> Encryption
@@ -23,7 +22,6 @@ Document -> Forms
 Document -> Graphics
 Document -> IO
 Document -> Localization
-Document -> Operations
 Document -> Parsing
 Document -> Primitives
 Document -> Redaction
@@ -119,7 +117,6 @@ Text -> Fonts
 Text -> Graphics
 Text -> Primitives
 Text -> Redaction
-Validation -> Authoring
 Validation -> Content
 Validation -> Document
 Validation -> Primitives
@@ -139,6 +136,5 @@ Xfa -> Fonts
 Xfa -> Graphics
 Xfa -> Localization
 Xfa -> Primitives
-Xfa -> Redaction
 Xfa -> Signatures
 Xfa -> Text

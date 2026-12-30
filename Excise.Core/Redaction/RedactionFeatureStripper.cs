@@ -51,8 +51,6 @@ internal static class RedactionFeatureStripper
 {
     internal const string CutItemsRow = StructureTreeObjectCut.CutItemsRow;
 
-    internal static readonly string[] SignerKeys = SignatureDictionaryRemover.SignerKeys;
-
     /// <summary>
     /// Apply <paramref name="options"/>' profile removals to
     /// <paramref name="document"/>, in place. Returns one row per feature that
@@ -261,15 +259,6 @@ internal static class RedactionFeatureStripper
     internal static (int Signatures, int Dss) RemoveSignatures(
         PdfDocument document, bool hadSignatures, ICollection<CarrierResult> refusals)
         => SignatureDictionaryRemover.RemoveSignatures(document, hadSignatures, refusals);
-
-    internal static bool IsSignatureDictionary(PdfDocument document, PdfDictionary dict) =>
-        SignatureDictionaryRemover.IsSignatureDictionary(document, dict);
-
-    internal static List<PdfDictionary> SignatureDictionaries(PdfDocument document) =>
-        SignatureDictionaryRemover.SignatureDictionaries(document);
-
-    internal static IEnumerable<byte[]> CertificateData(PdfDocument document, IEnumerable<PdfDictionary> signatures) =>
-        SignatureDictionaryRemover.CertificateData(document, signatures);
 
     internal static int CountUnlinkedAlternateText(PdfDocument document) =>
         UnlinkedAlternateText.CountUnlinkedAlternateText(document);

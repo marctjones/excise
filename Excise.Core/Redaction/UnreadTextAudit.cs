@@ -121,7 +121,7 @@ internal static class UnreadTextAudit
     private static CarrierResult? UnusedContent(PdfDocument document, PdfStream stream, Search search)
     {
         if (document.PageCount == 0 || OtherStreamKeys.Any(key => stream.ContainsKey(key))) return null;
-        // One that can't be unpacked is listed by RedactedCopyWholeFileCheck.UnreadRows.
+        // One that can't be unpacked is listed by WholeFileCheck.
         if (CarrierTextRecovery.SafeDecoded(stream) is not { Length: > 0 } bytes
             || !CarrierTextRecovery.LooksLikeContentStream(bytes)) return null;
 

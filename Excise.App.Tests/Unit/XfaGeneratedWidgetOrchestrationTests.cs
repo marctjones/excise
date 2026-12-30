@@ -18,7 +18,7 @@ namespace Excise.App.Tests.Unit;
 /// <summary>
 /// #2028 (XFA Phase 3 S1) at the orchestration layer. Decision 17: the AcroForm widgets excise
 /// generated for a dynamic XFA form are baked into their pages BEFORE a redaction runs. Since #2037
-/// the engine does it (<c>PdfXfaLayout.RemoveXfaFormForRedaction</c>), so these check that the
+/// the engine does it (<c>XfaFormRedaction.Remove</c>), so these check that the
 /// orchestrators (<see cref="RedactionService"/> for areas, <see cref="TermRedactionRunner"/> for
 /// terms, which the CLI also runs) still get it and still tell the user. And the form overlay offers
 /// the shown generated fields while this session can fill them (S3, #2030), and leaves them out of a

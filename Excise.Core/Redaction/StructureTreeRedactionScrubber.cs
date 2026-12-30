@@ -46,17 +46,6 @@ namespace Excise.Core.Redaction;
 internal static class StructureTreeRedactionScrubber
 {
     /// <summary>
-    /// Text carriers on a STRUCTURE ELEMENT (§14.7.2 Table 355), in scrub
-    /// order. <c>/T</c> is the element's human-readable title — "Section
-    /// Quillfeather" — and #1583 measured it surviving a redaction that
-    /// cleared <c>/ActualText</c>, <c>/Alt</c> and <c>/E</c> around it. It is
-    /// shown in Acrobat's tag tree and read by assistive technology, so it is
-    /// a carrier in exactly the sense #636 was filed for.
-    /// </summary>
-    internal static readonly string[] StructureElementTextCarriers =
-        { "ActualText", "Alt", "E", "T" };
-
-    /// <summary>
     /// Shortest removed run we will content-match on. One- and two-character
     /// fragments ("a", "of") match almost any alternate description and would
     /// turn pass 2 into "delete the structure tree".
@@ -152,7 +141,7 @@ internal static class StructureTreeRedactionScrubber
         HashSet<int> affectedMcids,
         IReadOnlyList<string> removedText)
     {
-        var carriers = StructureElementTextCarriers.Where(elem.ContainsKey).ToList();
+        var carriers = StructureTreeContent.TextKeys.Where(elem.ContainsKey).ToList();
         if (carriers.Count == 0) return false;
 
         // Only touch elements belonging to the page we are redacting. An element

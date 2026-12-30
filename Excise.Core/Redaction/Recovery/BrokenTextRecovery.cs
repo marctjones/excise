@@ -92,7 +92,7 @@ internal static class BrokenTextRecovery
 
     private static List<BrokenNames.Name> Names(PdfDocument document, IEnumerable<CarrierTextRecovery.CarrierText> data)
     {
-        var titles = OutlineCarrierScrubber.OutlineItems(document)
+        var titles = PdfOutlineParser.AllItems(document)
             .Select(item => (Name: DestinationOf(document, item), Title: TextOf(document, item, "Title")))
             .Where(item => item.Name != null).DistinctBy(item => item.Name).ToDictionary(item => item.Name!, item => item.Title);
         return
@@ -107,7 +107,7 @@ internal static class BrokenTextRecovery
     private static HashSet<string> Destinations(PdfDocument document)
     {
         var tree = document.Catalog.ResolveDictionary(document, "Names")?.ResolveDictionary(document, "Dests");
-        var names = NameTreeKeyCarrierScrubber.KeyTexts(document, tree);
+        var names = PdfNameTree.KeyTexts(document, tree);
         names.UnionWith(document.Catalog.ResolveDictionary(document, "Dests")?.Keys.Select(key => key.Value) ?? []);
         return names;
     }
@@ -117,7 +117,7 @@ internal static class BrokenTextRecovery
     {
         var names = Destinations(document);
         if (names.Count == 0) yield break;
-        var jumps = OutlineCarrierScrubber.OutlineItems(document).Select(item => (Name: DestinationOf(document, item), Page: 0));
+        var jumps = PdfOutlineParser.AllItems(document).Select(item => (Name: DestinationOf(document, item), Page: 0));
         for (var page = 1; page <= document.PageCount; page++)
         {
             var number = page;

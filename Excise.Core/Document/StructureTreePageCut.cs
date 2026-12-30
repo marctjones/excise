@@ -157,7 +157,7 @@ internal sealed class StructureTreePageCut
             _undo.BeforeSetting(dictionary, "Pg");
             dictionary.Remove("Pg");
         }
-        foreach (var carrier in StructureTreeRedactionScrubber.StructureElementTextCarriers)
+        foreach (var carrier in StructureTreeContent.TextKeys)
         {
             _undo.BeforeSetting(dictionary, carrier);
             if (dictionary.Remove(carrier))

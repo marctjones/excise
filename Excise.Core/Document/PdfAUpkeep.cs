@@ -1,8 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text;
-using Excise.Core.Authoring;
 using Excise.Core.Fonts;
-using Excise.Core.Operations;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Document;
@@ -61,7 +59,20 @@ internal static class PdfAUpkeep
     public static string? EmbeddedNameOf(string standardFont) => FaceFor(standardFont)?.Name;
 
     /// <summary>Takes the PDF/A claim out of the metadata.</summary>
-    public static void DropClaim(PdfDocument document) => AssembledFileClaims.DropPdfA(document);
+    public static void DropClaim(PdfDocument document)
+    {
+        if (document.Catalog.ResolveStream(document, "Metadata") is not { } stream
+            || (stream.IsFiltered && !stream.TryEnsureDecoded()) || XmpDescription.Load(stream.DecodedData) is not { } packet)
+        {
+            document.Catalog.Remove("Metadata");
+        }
+        else if (XmpProperties.Remove(packet, XmpProperties.PdfAId))
+        {
+            var saved = XmpDescription.Save(packet);
+            stream.ReplaceEncoding(saved, saved, filter: null);
+        }
+        document.InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
+    }
 
     private static bool SettleForm(PdfDocument document, PdfStream form, int colors, int depth)
     {
@@ -104,10 +115,10 @@ internal static class PdfAUpkeep
     /// </summary>
     private static int Colors(PdfDocument document)
     {
-        if (AssembledFileClaims.OutputColorCount(document) is { } count)
+        if (PdfAOutputIntent.ColorCount(document) is { } count)
             return count;
         document.Catalog.Remove("OutputIntents");
-        PdfAWriter.WriteOutputIntent(document);
+        PdfAOutputIntent.Write(document);
         return 3;
     }
 
@@ -117,7 +128,7 @@ internal static class PdfAUpkeep
         if (resources.ResolveDictionary(document, "ColorSpace") is not { } spaces)
             resources["ColorSpace"] = spaces = new PdfDictionary();
         if (!spaces.ContainsKey("DefaultRGB"))
-            spaces["DefaultRGB"] = new PdfArray { (PdfObject)new PdfName("ICCBased"), (PdfObject)PdfAWriter.AddSrgbProfile(document) };
+            spaces["DefaultRGB"] = new PdfArray { (PdfObject)new PdfName("ICCBased"), (PdfObject)PdfAOutputIntent.AddSrgbProfile(document) };
     }
 
     private static bool SettleFont(PdfDocument document, PdfDictionary font)

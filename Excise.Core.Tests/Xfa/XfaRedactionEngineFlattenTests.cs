@@ -11,7 +11,7 @@ namespace Excise.Core.Tests.Xfa;
 
 /// <summary>
 /// #2037: decision 17's flatten of the AcroForm widgets excise generated for a dynamic XFA form runs
-/// inside the redaction engine (<c>PdfXfaLayout.RemoveXfaFormForRedaction</c>, the first step of every
+/// inside the redaction engine (<c>XfaFormRedaction.Remove</c>, the first step of every
 /// <c>RedactArea</c>/<c>RedactAreas</c>/<c>RedactText</c>), so a library caller cannot skip it. The leak
 /// checks here use the inflating byte scanner; mutool, qpdf and mutool pixels read the same cases in
 /// Excise.Rendering.Tests (XfaGeneratedWidgetOracleTests), with the planted runs that prove the order.
@@ -170,7 +170,7 @@ public class XfaRedactionEngineFlattenTests
 
         document.SaveToBytes().Should().Equal(before, "the flatten step wrote nothing");
         document.RedactionLedger.XfaRemovals.Should().BeEmpty();
-        PdfXfaLayout.RemoveXfaFormForRedaction(document).Should().NotContain(r => r.StartsWith(FlattenRow, StringComparison.Ordinal));
+        XfaFormRedaction.Remove(document).Should().NotContain(r => r.StartsWith(FlattenRow, StringComparison.Ordinal));
         document.RedactionLedger.XfaRemovals.Should().NotContain(r => r.StartsWith(FlattenRow, StringComparison.Ordinal));
     }
 

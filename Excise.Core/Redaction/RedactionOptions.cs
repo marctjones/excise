@@ -235,6 +235,9 @@ public sealed record RedactionOptions
         CaseSensitive, WholeWord,
         new Excise.Core.Text.SeparatorMatching(MatchHyphenAsSpace, MatchClosedCompounds, IgnoreAccents, WordForms: MatchWordForms));
 
+    /// <summary><paramref name="term"/> under <see cref="Rules"/>.</summary>
+    internal TermQuery QueryFor(string term) => new(term, Rules);
+
     /// <summary>Which glyph/image overlap rule selects content for removal.
     /// Default <see cref="GlyphRemovalStrategy.AnyOverlap"/>. Enforced by: Core.</summary>
     public GlyphRemovalStrategy Strategy { get; init; } = GlyphRemovalStrategy.AnyOverlap;

@@ -52,10 +52,10 @@ internal static class CutText
             dy += y;
         }
 
-        var numbers = gap.Skip(lastPosition + 1).Where(IsAdvance).ToList();
+        var numbers = gap.Skip(lastPosition + 1).Where(TextAdvance.Is).ToList();
         var merge = numbers.All(op => scales.TryGetValue(op, out var scale) &&
                                       next is { } n && n.Vertical == scale.Vertical && Math.Abs(n.Size) > 1e-9);
-        var number = merge ? numbers.Sum(op => NumberOf(op) * scales[op].Size / next!.Value.Size) : 0;
+        var number = merge ? numbers.Sum(op => TextAdvance.NumberOf(op) * scales[op].Size / next!.Value.Size) : 0;
 
         var result = new List<ContentOperator>(gap.Count);
         for (var i = 0; i < gap.Count; i++)
@@ -92,7 +92,7 @@ internal static class CutText
                     if (!dead) result.Add(op);
                     break;
                 default:
-                    if (IsAdvance(op) && (i < lastPosition || merge)) break;
+                    if (TextAdvance.Is(op) && (i < lastPosition || merge)) break;
                     if (merge && IsReplacedLater(gap, i)) break;
                     result.Add(op);
                     break;
@@ -225,7 +225,7 @@ internal static class CutText
         var averages = lineOf
             .SelectMany(show => KerningIn(show.Key).Select(at => (Line: show.Value, Number: NumberAt(show.Key, at))))
             .GroupBy(n => n.Line, n => n.Number, ReferenceEqualityComparer.Instance)
-            .ToDictionary(g => g.Key!, g => Number(g.Average()), ReferenceEqualityComparer.Instance);
+            .ToDictionary(g => g.Key!, g => TextAdvance.Number(g.Average()), ReferenceEqualityComparer.Instance);
         for (var i = 0; i < output.Count; i++)
         {
             var show = output[i];
@@ -251,23 +251,8 @@ internal static class CutText
         return between;
     }
 
-    /// <summary>A show without a glyph: it only moves the pen.</summary>
-    public static bool IsAdvance(ContentOperator op) =>
-        op.Name is "Tj" or "TJ" && op.ExecutedOperands is [var operand] && operand switch
-        {
-            PdfString text => text.Bytes.Length == 0,
-            PdfArray array => array.All(e => e is not PdfString s || s.Bytes.Length == 0),
-            _ => false,
-        };
-
-    public static double NumberOf(ContentOperator advance) =>
-        advance.ExecutedOperands is [PdfArray array] ? array.Sum(e => e.TryGetNumber(out var n) ? n : 0) : 0;
-
     /// <summary>A numeric-only <c>TJ</c>.</summary>
-    public static ContentOperator Advance(double number) => new("TJ", [new PdfArray([Number(number)])]);
-
-    /// <summary>A TJ number, to a thousandth of the font size.</summary>
-    public static PdfObject Number(double number) => new PdfInteger((int)Math.Round(number));
+    public static ContentOperator Advance(double number) => new("TJ", [new PdfArray([TextAdvance.Number(number)])]);
 
     /// <summary>Whether the same text state is set again before any text is shown.</summary>
     private static bool IsReplacedLater(List<ContentOperator> gap, int index)

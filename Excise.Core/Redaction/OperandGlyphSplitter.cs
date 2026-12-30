@@ -22,7 +22,7 @@ namespace Excise.Core.Redaction;
 /// was removing operators and appending new blocks. Untouched bytes are spliced
 /// through VERBATIM; only the matched glyphs' bytes are cut, located by the
 /// #1092 per-glyph operand byte offset (so this is correct for Type0/CID, where
-/// a decoded index is NOT a byte offset — exactly where <see cref="GlyphBlanker"/>
+/// a decoded index is NOT a byte offset — exactly where <c>GlyphBlanker</c>
 /// refuses).</para>
 ///
 /// <para><b>#1045 width policy.</b> A removed contiguous run is replaced by ONE
@@ -263,7 +263,7 @@ internal static class OperandGlyphSplitter
             if (_first == null)
                 elements.AddRange(_source);
             else if (Number() is var number && Math.Abs(number) >= 0.5)
-                elements.Add(CutText.Number(number));
+                elements.Add(TextAdvance.Number(number));
             _source.Clear();
             _first = null;
             _advance = _before = _inside = _after = 0;

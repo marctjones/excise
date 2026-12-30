@@ -138,7 +138,7 @@ internal sealed class PageAreaRedaction(
         // duplicate widget elsewhere keeps a copy of it. The rows go on the
         // redaction ledger; RedactAreasWithReport reports them.
         _originals = RetainedOriginals.XfaPackets(document);   // #2656
-        Excise.Core.Xfa.PdfXfaLayout.RemoveXfaFormForRedaction(document);
+        XfaFormRedaction.Remove(document);
 
         // #1572: an area has no term to test an attachment with, so every
         // attachment goes (idempotent across the passes of one redaction).

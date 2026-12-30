@@ -277,7 +277,7 @@ internal static class MarkedContentTextRecovery
         int pageNumber, List<(MarkedContentText Text, string? Name)> found)
     {
         // #1892: every text entry, a key no spec names included, as the scrub masks.
-        foreach (var (carrier, value, _) in MarkedContentCarrierScrubber.TextEntries(document, props))
+        foreach (var (carrier, value, _) in PropertyListText.Entries(document, props))
         {
             if (string.IsNullOrWhiteSpace(value)) continue;
             found.Add((new MarkedContentText(

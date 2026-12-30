@@ -74,94 +74,8 @@ internal static class MarkedContentCarrierScrubber
                     if (document.Resolve(list) is PdfDictionary props)
                         changed |= Mask(document, props, apply);
 
-        changed |= RewriteEveryContentStream(document, MayHoldPropertyList,
+        changed |= DocumentContentStreams.Rewrite(document, MayHoldPropertyList,
             content => MaskInline(document, content.Operators, apply) ? content : null, out unreadable);
-        return changed;
-    }
-
-    /// <summary>
-    /// Give every content stream in the document to <paramref name="edit"/> and
-    /// write back each one it returns a stream for (null: unchanged): each
-    /// page's content, and every form XObject, tiling pattern, Type 3 glyph and
-    /// appearance stream reachable from the object graph. A stream whose bytes
-    /// <paramref name="mayHold"/> rules out is not parsed. Each stream is parsed
-    /// without operator metadata. <paramref name="unreadable"/> counts the
-    /// streams that could not be read. Shared by the term stages that read
-    /// content streams (#1854, #2256), so they examine the same streams.
-    ///
-    /// <para>Each stream is first parsed WITHOUT source spans and given to
-    /// <paramref name="edit"/>; most streams hold no term, so the edit returns
-    /// null and nothing is written. Recording spans hashes every operator
-    /// (SHA-256, the #1093 guard): on a 6-page form about 13% of the redaction's
-    /// time went to streams this method never wrote back (#2075). Only a stream the edit
-    /// changes is parsed again WITH spans and edited again, and that second
-    /// result is written, so every operator the edit leaves alone is still
-    /// copied verbatim. The two parses read the same bytes and differ only in
-    /// the spans, which no edit reads; an edit changes only the operands of the
-    /// parse it is given and <c>CarrierScrub.TryApply</c>'s found flag, so the
-    /// second run sees what the first saw and decides the same. The page
-    /// hidden-layer pass does the same (<c>RedactionFeatureStripper</c>).</para>
-    /// </summary>
-    internal static bool RewriteEveryContentStream(
-        PdfDocument document, System.Func<byte[], bool>? mayHold,
-        System.Func<ContentStream, ContentStream?> edit, out int unreadable)
-    {
-        var changed = false;
-        var streams = new HashSet<PdfStream>(System.Collections.Generic.ReferenceEqualityComparer.Instance);
-        foreach (var dict in RedactionFeatureStripper.ReachableDictionaries(document))
-        {
-            if (dict is PdfStream stream
-                && (stream.ResolveName(document, "Subtype") == "Form" || stream.ResolveInt(document, "PatternType", 0) == 1))
-                streams.Add(stream);
-            // Type 3 glyphs, and appearance streams whether or not they declare /Subtype /Form.
-            foreach (var key in new[] { "CharProcs", "AP" })
-                if (dict.ResolveDictionary(document, key) is { } procs)
-                    foreach (var (_, value) in procs)
-                        switch (document.Resolve(value))
-                        {
-                            case PdfStream s: streams.Add(s); break;
-                            case PdfDictionary states:
-                                foreach (var (_, state) in states)
-                                    if (document.Resolve(state) is PdfStream a) streams.Add(a);
-                                break;
-                        }
-        }
-
-        unreadable = 0;
-        for (var p = 1; p <= document.PageCount; p++)
-        {
-            try
-            {
-                var page = document.GetPage(p);   // a page tree that cannot be walked is an unreadable page
-                if (mayHold != null && !mayHold(page.GetContentStreamBytes())) continue;
-                if (edit(page.GetContentStream(trackSourceSpans: false, computeOperatorMetadata: false)) is null) continue;
-                var content = page.GetContentStream(trackSourceSpans: true, computeOperatorMetadata: false);
-                if (edit(content) is not { } edited) continue;
-                page.SetContentStream(edited);
-                changed = true;
-            }
-            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { unreadable++; }
-        }
-
-        foreach (var stream in streams)
-        {
-            try
-            {
-                if (stream.IsFiltered && !stream.TryEnsureDecoded()) { unreadable++; continue; }
-                var bytes = stream.DecodedData;
-                if (mayHold != null && !mayHold(bytes)) continue;
-                if (edit(new ContentStreamParser(bytes) { ComputeOperatorMetadata = false }.Parse()) is null) continue;
-                var content = new ContentStreamParser(bytes)
-                {
-                    TrackSourceSpans = true,
-                    ComputeOperatorMetadata = false,
-                }.Parse();
-                if (edit(content) is not { } edited) continue;
-                stream.DecodedData = new ContentStreamWriter().Write(edited, bytes);
-                changed = true;
-            }
-            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { unreadable++; }
-        }
         return changed;
     }
 
@@ -186,79 +100,13 @@ internal static class MarkedContentCarrierScrubber
         PdfDocument document, PdfDictionary props, System.Func<string?, string?> apply, System.Func<PdfReference, bool>? follow = null)
     {
         var changed = false;
-        foreach (var (_, value, set) in TextEntries(document, props, follow))
+        foreach (var (_, value, set) in PropertyListText.Entries(document, props, follow))
         {
             if (apply(value) is not { } replacement) continue;
             set(replacement);
             changed = true;
         }
         return changed;
-    }
-
-    /// <summary>
-    /// The text a property list carries, by walking its entries rather than
-    /// naming them (#1892): every string, under a key no spec names too, and
-    /// one nested in a direct array or dictionary, each with the top-level key
-    /// it sits under and a setter (empty drops it). A string may be indirect
-    /// (#1155), and so may a container (#2659): <paramref name="follow"/> decides, or every one is read.
-    /// Not one with a <c>/Type</c> or <c>/Subtype</c>, which is an object of its own that another pass owns.
-    /// Not <c>/Lang</c>, a language tag (§14.9.2), and nothing of an
-    /// optional-content group or membership dictionary (§8.11.3.2): its
-    /// <c>/Name</c> is the <see cref="Excise.Core.Redaction.RedactionCarriers.OptionalContent"/>
-    /// carrier's (#1862), which a caller may have switched off.
-    /// </summary>
-    internal static List<(string Key, string Value, System.Action<string> Set)> TextEntries(
-        PdfDocument document, PdfDictionary props, System.Func<PdfReference, bool>? follow = null)
-    {
-        var found = new List<(string, string, System.Action<string>)>();
-        var visited = new HashSet<PdfObject>(System.Collections.Generic.ReferenceEqualityComparer.Instance) { props };
-        if (props.ResolveName(document, "Type") is "OCG" or "OCMD") return found;
-        foreach (var key in props.Keys.Select(k => k.Value).Where(k => k != "Lang").ToList())
-            Walk(key, props.GetOptional(key)!, Setter(props, key), 0);
-        return found;
-
-        void Walk(string key, PdfObject value, System.Action<string> set, int depth)
-        {
-            if (depth > 32) return;
-            if (value is PdfReference reference)
-            {
-                var target = document.Resolve(reference);
-                if (target is PdfArray || (target is PdfDictionary own and not PdfStream
-                                           && own.GetOptional("Type") == null && own.GetOptional("Subtype") == null))
-                {
-                    if (follow?.Invoke(reference) == false) return;
-                    value = target;
-                }
-            }
-            if (value is PdfArray or PdfDictionary && !visited.Add(value)) return;
-            switch (value)
-            {
-                case PdfArray array:
-                    for (var i = 0; i < array.Count; i++)
-                    {
-                        var at = i;
-                        Walk(key, array[i], r => { array[at] = new PdfString(r); Touch(key); }, depth + 1);
-                    }
-                    break;
-                case PdfDictionary dict:
-                    // Links back to a structure element or a page are not its content.
-                    foreach (var k in dict.Keys.Select(n => n.Value).Where(n => n is not ("P" or "Parent" or "Pg")).ToList())
-                        Walk(key, dict.GetOptional(k)!, r => { Setter(dict, k)(r); Touch(key); }, depth + 1);
-                    break;
-                default:
-                    if (document.Resolve(value) is PdfString s) found.Add((key, s.Value, set));
-                    break;
-            }
-        }
-
-        static System.Action<string> Setter(PdfDictionary dict, string key) => r =>
-        {
-            if (r.Length == 0) dict.Remove(key);
-            else dict[key] = new PdfString(r);
-        };
-
-        // A nested edit leaves the list itself pristine, and the object store may re-parse a pristine object.
-        void Touch(string key) => props[key] = props.GetOptional(key)!;
     }
 
     /// <summary>
@@ -448,5 +296,5 @@ internal static class MarkedContentCarrierScrubber
     // affected and the dictionary is never reachable.
     private static bool HasTextCarrier(ContentOperator bdc, PdfPage page) =>
         PropertyList(bdc, page.Document, PagePropertyLists(page)) is { } props
-        && TextEntries(page.Document, props).Count > 0;
+        && PropertyListText.Entries(page.Document, props).Count > 0;
 }

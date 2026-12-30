@@ -186,7 +186,7 @@ public static partial class CarrierTextRecovery
         {
             foreach (var (_, value) in PdfNumberTree.Enumerate(doc, doc.Catalog?.GetOptional("PageLabels")))
                 if (doc.Resolve(value) is PdfDictionary label) parts.Add(ReadText(doc, label, "P") ?? "");
-            parts.AddRange(Excise.Core.Redaction.PdfDocumentSanitizer.OptionalContentStrings(doc)
+            parts.AddRange(OptionalContentText.Strings(doc)
                 .Where(s => s.Key is "Name" or "Order").Select(s => s.Text));
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
