@@ -31,7 +31,7 @@ public class ToolbarToggleAccessibilityTests
         try
         {
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.IsAnnotationToolbarVisible = true;
+            vm.AnnotationTools.IsAnnotationToolbarVisible = true;
             vm.IsFormsToolbarVisible = true;
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
@@ -60,7 +60,7 @@ public class ToolbarToggleAccessibilityTests
             var annotateIcon = annotate.GetVisualDescendants().OfType<PathIcon>().First();
             var iconWhenOn = annotateIcon.Data;
             iconWhenOn.Should().NotBeNull();
-            vm.IsAnnotationToolbarVisible = false;
+            vm.AnnotationTools.IsAnnotationToolbarVisible = false;
             await KeyboardTestHelpers.FlushDispatcherAsync();
             ControlAutomationPeer.CreatePeerForElement(annotate).GetProvider<IToggleProvider>()!
                 .ToggleState.Should().Be(ToggleState.Off);

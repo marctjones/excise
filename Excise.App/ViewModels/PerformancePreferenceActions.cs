@@ -68,13 +68,13 @@ internal sealed class PerformancePreferenceActions
         _vm.Session.Language = Enum.TryParse<InterfaceLanguage>(settings.Language, out var language) ? language : default;
         _vm.Session.RunFormCalc = settings.RunFormCalc;
         _vm.RecoveryActions.KeepUnsavedWork = settings.KeepUnsavedWork;
-        _vm.OpenNotesOnHover = settings.OpenNotesOnHover;
+        _vm.StickyNotes.OpenOnHover = settings.OpenNotesOnHover;
         _vm.Session.ReduceMotion = settings.ReduceMotion;
         _vm.Session.TranslucentSidebar = settings.TranslucentSidebar;
         _vm.CommentAuthorName = settings.CommentAuthorName;
         _vm.Permissions.EnforceDocumentRestrictionsPreference = settings.EnforceDocumentRestrictions;
         _vm.Session.FasterPageTurns = settings.FasterPageTurns;
-        _vm.ApplyAnnotationToolbarPreference(settings.AnnotationToolbarVisible);
+        _vm.AnnotationTools.ApplyAnnotationToolbarPreference(settings.AnnotationToolbarVisible);
         _vm.IsFormsToolbarVisible = settings.FormsToolbarVisible;
     }
 
@@ -94,7 +94,7 @@ internal sealed class PerformancePreferenceActions
         settings.DarkPages = _vm.PageDisplay.IsDarkPages;
         settings.SidebarOpen = _vm.Sidebar.IsSidebarOpen;
         settings.SidebarPane = _vm.Sidebar.ChosenSidebarPaneName;
-        settings.AnnotationToolbarVisible = _vm.IsAnnotationToolbarVisible;
+        settings.AnnotationToolbarVisible = _vm.AnnotationTools.IsAnnotationToolbarVisible;
         settings.FormsToolbarVisible = _vm.IsFormsToolbarVisible;
         WritePreferencesTo(settings);
     }
@@ -112,7 +112,7 @@ internal sealed class PerformancePreferenceActions
         settings.Language = _vm.Session.Language.ToString();
         settings.RunFormCalc = _vm.Session.RunFormCalc;
         settings.KeepUnsavedWork = _vm.RecoveryActions.KeepUnsavedWork;
-        settings.OpenNotesOnHover = _vm.OpenNotesOnHover;
+        settings.OpenNotesOnHover = _vm.StickyNotes.OpenOnHover;
         settings.ReduceMotion = _vm.Session.ReduceMotion;
         settings.TranslucentSidebar = _vm.Session.TranslucentSidebar;
         settings.CommentAuthorName = _vm.CommentAuthorName;

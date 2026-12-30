@@ -6,10 +6,7 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel
 {
     /// <summary>The click-to-place frame (#2586).</summary>
-    internal PlacementActions Placing { get; private set; }
-
-    /// <inheritdoc cref="PlacementActions.Placement"/>
-    public PagePlacementViewModel? Placement => Placing.Placement;
+    public PlacementActions Placing { get; private set; }
 
     /// <summary>Finish anything being typed on the page, then open the frame on the page shown.</summary>
     internal async System.Threading.Tasks.Task BeginPlacementAsync(PlacementRequest request, int? pageNumber = null)
@@ -38,7 +35,6 @@ internal partial class MainWindowViewModel
             _watchedPlacement.PropertyChanged += OnPlacementPropertyChanged;
 
         ViewTurn.RefreshShownViewRotation(); // #2324: before the frame is laid over the page
-        this.RaisePropertyChanged(e.PropertyName);
         RaisePlacementText();
     }
 

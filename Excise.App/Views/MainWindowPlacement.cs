@@ -32,16 +32,16 @@ internal sealed class MainWindowPlacement
         documentArea.AddHandler(InputElement.PointerMovedEvent, OnPlacementMoved, RoutingStrategies.Tunnel);
         documentArea.AddHandler(InputElement.PointerReleasedEvent, OnPlacementReleased, RoutingStrategies.Tunnel);
         documentArea.AddHandler(InputElement.PointerReleasedEvent, _window.OnSignatureFieldReleased, RoutingStrategies.Tunnel);
-        documentArea.PointerCaptureLost += (_, _) => (_window.DataContext as MainWindowViewModel)?.Placement?.EndDrag();
+        documentArea.PointerCaptureLost += (_, _) => (_window.DataContext as MainWindowViewModel)?.Placing.Placement?.EndDrag();
     }
 
     internal void OnPlacementViewChanged(MainWindowViewModel viewModel, string? propertyName)
     {
-        if (!ReferenceEquals(_shownPlacement, viewModel.Placement))
+        if (!ReferenceEquals(_shownPlacement, viewModel.Placing.Placement))
         {
             if (_shownPlacement != null)
                 _shownPlacement.FrameChanged -= OnPlacementChanged;
-            _shownPlacement = viewModel.Placement;
+            _shownPlacement = viewModel.Placing.Placement;
             _placementPointer = null;
             if (_shownPlacement != null)
             {
@@ -50,7 +50,7 @@ internal sealed class MainWindowPlacement
                 // The host builds its view when the binding runs, which may be after this.
                 Dispatcher.UIThread.Post(HookPlacementKeys);
             }
-            else if (propertyName == nameof(viewModel.Placement))
+            else if (propertyName == nameof(viewModel.Placing.Placement))
             {
                 _window.Viewer?.Focus();
             }
@@ -108,7 +108,7 @@ internal sealed class MainWindowPlacement
 
     private void RepositionPlacement(MainWindowViewModel viewModel)
     {
-        if (viewModel.Placement is not { } placement || _window.Viewer is not { } viewer)
+        if (viewModel.Placing.Placement is not { } placement || _window.Viewer is not { } viewer)
             return;
         if (_window.FindControl<Border>("PlacementHost") is not { } host || _window.FindControl<Control>("DocumentArea") is not { } area)
             return;
@@ -141,7 +141,7 @@ internal sealed class MainWindowPlacement
     /// <summary>The page moved under the pointer: an item still following it stays with the pointer, one put down stays with its page.</summary>
     internal void FollowPlacementAfterScroll(MainWindowViewModel viewModel)
     {
-        if (viewModel.Placement is not { } placement)
+        if (viewModel.Placing.Placement is not { } placement)
             return;
         if (!placement.IsPlaced && _placementPointer is { } point
             && _window.Viewer?.TryGetPagePoint(point, out var page, out var x, out var y) == true)
@@ -153,7 +153,7 @@ internal sealed class MainWindowPlacement
 
     private void OnPlacementMoved(object? sender, PointerEventArgs e)
     {
-        if (_window.DataContext is not MainWindowViewModel { Placement: { } placement } || _window.Viewer is not { } viewer)
+        if (_window.DataContext is not MainWindowViewModel { Placing.Placement: { } placement } || _window.Viewer is not { } viewer)
             return;
         var point = e.GetPosition(viewer);
         if (!placement.IsPlaced)
@@ -166,7 +166,7 @@ internal sealed class MainWindowPlacement
 
     private void OnPlacementReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (_window.DataContext is not MainWindowViewModel { Placement: { IsDragging: true } placement })
+        if (_window.DataContext is not MainWindowViewModel { Placing.Placement: { IsDragging: true } placement })
             return;
         placement.EndDrag();
         e.Pointer.Capture(null);
@@ -176,7 +176,7 @@ internal sealed class MainWindowPlacement
     /// <summary>A press while the frame is open. One on the page is the frame's; a scroll bar, a notice or another button's press is not.</summary>
     internal void OnPlacementPressed(MainWindowViewModel viewModel, PointerPressedEventArgs e)
     {
-        if (viewModel.Placement is not { } placement || _window.Viewer is not { } viewer
+        if (viewModel.Placing.Placement is not { } placement || _window.Viewer is not { } viewer
             || _window.FindControl<Control>("DocumentArea") is not { } area
             || e.Source is not Visual source || !e.GetCurrentPoint(viewer).Properties.IsLeftButtonPressed)
             return;

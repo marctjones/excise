@@ -47,7 +47,7 @@ internal sealed class SingleMainViewSigning
             edit: async () =>
             {
                 await viewModel.Signatures.ManageAsync();
-                if (viewModel.Placement == null && viewModel.IsDocumentLoaded)
+                if (viewModel.Placing.Placement == null && viewModel.IsDocumentLoaded)
                     ShowSignSheet(); // with what was changed
             });
         var sheet = _view.Panels.CreateSheet(Strings.Sign, sign);
@@ -72,15 +72,15 @@ internal sealed class SingleMainViewSigning
     {
         EventHandler<(PlacementCorner? Corner, Point At)> started = (_, drag) =>
         {
-            if (viewModel.Placement is { } placement && PagePointAt(drag.At) is { } p)
+            if (viewModel.Placing.Placement is { } placement && PagePointAt(drag.At) is { } p)
                 placement.BeginDrag(p.Page, p.X, p.Y, drag.Corner);
         };
         EventHandler<Point> dragged = (_, at) =>
         {
-            if (viewModel.Placement is { } placement && PagePointAt(at) is { } p)
+            if (viewModel.Placing.Placement is { } placement && PagePointAt(at) is { } p)
                 placement.PointerAt(p.Page, p.X, p.Y);
         };
-        EventHandler ended = (_, _) => viewModel.Placement?.EndDrag();
+        EventHandler ended = (_, _) => viewModel.Placing.Placement?.EndDrag();
         _view.Frame.DragStarted += started;
         _view.Frame.Dragged += dragged;
         _view.Frame.DragEnded += ended;
@@ -109,11 +109,11 @@ internal sealed class SingleMainViewSigning
     /// <summary>Opens or closes the frame and its bar, to match the view model.</summary>
     internal void ShowPlacement(MainWindowViewModel viewModel)
     {
-        if (ReferenceEquals(Placement, viewModel.Placement))
+        if (ReferenceEquals(Placement, viewModel.Placing.Placement))
             return;
-        if (viewModel.Placement != null && _view.FormBar.IsVisible)
+        if (viewModel.Placing.Placement != null && _view.FormBar.IsVisible)
             _view.FinishFillingIn();
-        Watch(viewModel.Placement);
+        Watch(viewModel.Placing.Placement);
         var open = Placement != null;
         if (open)
         {

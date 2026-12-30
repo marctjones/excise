@@ -233,7 +233,7 @@ public class EditingStateClarityTests : IDisposable
         using var h = await OpenAsync(source);
         var vm = h.Vm;
 
-        await vm.AddStickyNoteAnnotationAsync("Unsaved note");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
         vm.EditingState.ChangesIndicatorText.Should().Be("1 unsaved change");
         vm.EditingState.IsChangesUnsaved.Should().BeTrue();
 
@@ -300,7 +300,7 @@ public class EditingStateClarityTests : IDisposable
         await vm.ToggleTypewriterModeCommand.Execute();
         vm.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
         vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "Pending text", 1);
-        await vm.AddStickyNoteAnnotationAsync("Unsaved note");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
         var annotationsBefore = vm.FileState.AnnotationEditsCount;
 
         foreach (var step in new Action[]

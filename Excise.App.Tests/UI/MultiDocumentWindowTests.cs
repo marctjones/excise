@@ -123,7 +123,7 @@ public sealed class MultiDocumentWindowTests : IDisposable
         await harness.Workspace.OpenDocumentsAsync([NewPdf("menu-a.pdf", "A")], a);
         await harness.Workspace.OpenDocumentsAsync([NewPdf("menu-b.pdf", "B")], a);
         var b = harness.Workspace.Sessions.Single(s => !ReferenceEquals(s, a));
-        await b.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+        await b.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
 
         var all = a.ViewModel.Session.OpenDocumentMenuItems;
         all.Take(3).Select(i => i.Header).Should().Equal("Move Tab to New Window", "Merge All Windows", "-");
@@ -155,7 +155,7 @@ public sealed class MultiDocumentWindowTests : IDisposable
         await harness.Workspace.OpenDocumentsAsync([pathA], a);
         await harness.Workspace.OpenDocumentsAsync([pathB], a);
         var b = harness.Workspace.Sessions.Single(s => !ReferenceEquals(s, a));
-        await b.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+        await b.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
         var window = a.Window!;
         window.FindControl<Menu>("MainMenuBar")!.IsVisible = true;
         var menu = window.FindControl<MenuItem>("WindowMenu")!;
@@ -319,7 +319,7 @@ public sealed class MultiDocumentWindowTests : IDisposable
             await vm.LoadDocumentAsync(NewPdf("titled.pdf", "TITLE"));
             window.Title.Should().Be(DocumentWindowTitle.For("titled.pdf", false));
 
-            await vm.AddStickyNoteAnnotationAsync("Unsaved note");
+            await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
             window.Title.Should().Be(DocumentWindowTitle.For("titled.pdf", true));
         }
         finally

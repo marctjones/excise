@@ -309,7 +309,7 @@ internal partial class MainWindow : Window
             // case above) moves/resizes that rect just as much as opening or
             // closing the popup does.
             if (args.PropertyName is null
-                or nameof(viewModel.StickyNotePopup)
+                or nameof(viewModel.StickyNotes.StickyNotePopup)
                 or nameof(viewModel.ZoomLevel)
                 or nameof(viewModel.PageLayout.ViewMode))
             {
@@ -317,12 +317,12 @@ internal partial class MainWindow : Window
             }
 
             // A closed card or text box takes the focus with it, and no other control gains it.
-            if (args.PropertyName is nameof(viewModel.StickyNotePopup) or nameof(viewModel.FreeTextEditor))
+            if (args.PropertyName is nameof(viewModel.StickyNotes.StickyNotePopup) or nameof(viewModel.Annotations.FreeTextEditor))
                 Dispatcher.UIThread.Post(() => _keyboard.NoteWhetherTyping(FocusManager?.GetFocusedElement()), DispatcherPriority.Background);
 
             // #2455: the text box being typed tracks its page rect the same way.
             if (args.PropertyName is null
-                or nameof(viewModel.FreeTextEditor)
+                or nameof(viewModel.Annotations.FreeTextEditor)
                 or nameof(viewModel.ZoomLevel)
                 or nameof(viewModel.PageLayout.ViewMode))
             {
@@ -330,7 +330,7 @@ internal partial class MainWindow : Window
             }
 
             if (args.PropertyName is null
-                or nameof(viewModel.Placement)
+                or nameof(viewModel.Placing.Placement)
                 or nameof(viewModel.ZoomLevel)
                 or nameof(viewModel.PageLayout.ViewMode)
                 or nameof(viewModel.CurrentPageIndex))
@@ -338,10 +338,14 @@ internal partial class MainWindow : Window
                 _placement.OnPlacementViewChanged(viewModel, args.PropertyName);
             }
         };
-        viewModel.PropertyChanged += pageChanged;
-        _sessionBinding.Remember(() => viewModel.PropertyChanged -= pageChanged);
-        viewModel.PageLayout.PropertyChanged += pageChanged;
-        _sessionBinding.Remember(() => viewModel.PageLayout.PropertyChanged -= pageChanged);
+        foreach (var watched in new ViewModelBase[]
+                 {
+                     viewModel, viewModel.PageLayout, viewModel.StickyNotes, viewModel.Annotations, viewModel.Placing,
+                 })
+        {
+            watched.PropertyChanged += pageChanged;
+            _sessionBinding.Remember(() => watched.PropertyChanged -= pageChanged);
+        }
     }
 
     // ── #1554: in-app document tabs ─────────────────────────────────────────
@@ -466,7 +470,7 @@ internal partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel viewModel)
             return;
 
-        if (viewModel.Placement != null)
+        if (viewModel.Placing.Placement != null)
         {
             _placement.OnPlacementPressed(viewModel, e);
             return;
@@ -474,12 +478,12 @@ internal partial class MainWindow : Window
         _signatureField.NoteSignatureFieldPress(viewModel, e);
 
         // #2455: the text box being typed ends the same way, on a press outside it.
-        if (viewModel.FreeTextEditor != null && !PressedInside("FreeTextEditorHost", e))
-            _ = viewModel.CommitOpenFreeTextEditorAsync();
+        if (viewModel.Annotations.FreeTextEditor != null && !PressedInside("FreeTextEditorHost", e))
+            _ = viewModel.Annotations.CommitOpenFreeTextEditorAsync();
 
         // The card is on its own layer over this area (#1647), so a press here is outside it.
-        if (viewModel.StickyNotePopup != null)
-            viewModel.CommitOpenStickyNotePopup();
+        if (viewModel.StickyNotes.StickyNotePopup != null)
+            viewModel.StickyNotes.CommitOpenStickyNotePopup();
     }
 
     internal bool PressedInside(string hostName, PointerPressedEventArgs e)

@@ -310,7 +310,7 @@ public class GuiFullResponsivenessCoverageTests
                 height: 28,
                 renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
             vm.SelectedText = "Selected clause";
-            var annotationMs = await MeasureAsync(() => vm.AddHighlightAnnotationFromSelectionAsync());
+            var annotationMs = await MeasureAsync(() => vm.Annotations.AddHighlightAnnotationFromSelectionAsync());
             AddResult(results, "annotation-highlight-from-selection", annotationMs, 1_000, 3_000, "gui.annotation.highlight-from-selection");
 
             var formAuthoringMs = Measure(() =>

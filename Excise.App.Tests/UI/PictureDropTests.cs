@@ -119,8 +119,8 @@ public sealed class PictureDropTests : IDisposable
         var (vm, window) = await DropAsync(Picture(), singlePage);
 
         Choose(window, "Add _Picture Here");
-        await UntilAsync(window, () => vm.Placement != null);
-        vm.Placement!.IsPlaced.Should().BeTrue("the drop said where");
+        await UntilAsync(window, () => vm.Placing.Placement != null);
+        vm.Placing.Placement!.IsPlaced.Should().BeTrue("the drop said where");
         vm.Placing.Finish();
 
         using var page = await SavedPageAsync(vm, 1);
@@ -137,10 +137,10 @@ public sealed class PictureDropTests : IDisposable
         var (vm, window) = await DropAsync(Picture());
 
         Choose(window, "Place as _Signature");
-        await UntilAsync(window, () => vm.Placement != null);
+        await UntilAsync(window, () => vm.Placing.Placement != null);
 
-        vm.Placement!.Request.IsSignature.Should().BeTrue();
-        var rect = vm.Placement.ContentRect!.Value;
+        vm.Placing.Placement!.Request.IsSignature.Should().BeTrue();
+        var rect = vm.Placing.Placement.ContentRect!.Value;
         ((rect.Left + rect.Right) / 2).Should().BeApproximately(205, 1);
         ((rect.Bottom + rect.Top) / 2).Should().BeApproximately(405, 1);
         vm.Placing.Cancel();

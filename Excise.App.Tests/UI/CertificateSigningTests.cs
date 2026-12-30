@@ -158,7 +158,7 @@ public sealed class CertificateSigningTests : IDisposable
         _picker.WillSave(Output);
 
         await vm.CertificateSigning.SignAsync();
-        vm.Placement.Should().NotBeNull();
+        vm.Placing.Placement.Should().NotBeNull();
         vm.Placing.ClickPage(1, 300, 400);
         vm.Placing.Finish();
         await vm.CertificateSigning.Signing;
@@ -194,7 +194,7 @@ public sealed class CertificateSigningTests : IDisposable
 
         await vm.CertificateSigning.SignAsync();
 
-        vm.Placement.Should().BeNull("an invisible signature is not placed");
+        vm.Placing.Placement.Should().BeNull("an invisible signature is not placed");
         MustBeValid(Output);
         using var signed = PdfDocument.Open(Output);
         var field = OnlySignature(signed);
@@ -218,7 +218,7 @@ public sealed class CertificateSigningTests : IDisposable
 
         await vm.CertificateSigning.SignAsync("Buyer");
 
-        vm.Placement.Should().BeNull();
+        vm.Placing.Placement.Should().BeNull();
         MustBeValid(Output);
         using var signed = PdfDocument.Open(Output);
         var field = OnlySignature(signed);
@@ -272,7 +272,7 @@ public sealed class CertificateSigningTests : IDisposable
         }
         await vm.CertificateSigning.Signing;
 
-        vm.Placement.Should().BeNull();
+        vm.Placing.Placement.Should().BeNull();
         Directory.GetFiles(_dir, "*.pdf").Should().ContainSingle();
         _picker.SaveRequests.Should().HaveCount(step == "saving" ? 1 : 0);
     }
@@ -385,7 +385,7 @@ public sealed class CertificateSigningTests : IDisposable
 
         ((ISaveParticipant)vm.Placing).PrepareForSave(vm.PdfCoreDocument!).Should().BeFalse();
 
-        vm.Placement.Should().BeNull();
+        vm.Placing.Placement.Should().BeNull();
         await vm.CertificateSigning.Signing;
         _picker.SaveRequests.Should().BeEmpty();
     }
@@ -397,13 +397,13 @@ public sealed class CertificateSigningTests : IDisposable
         WillChoose(CertificateFile("Ann Lee"));
         await vm.CertificateSigning.SignAsync();
         vm.Placing.ClickPage(1, 300, 400);
-        vm.Placement!.ScaleBy(0.2);
+        vm.Placing.Placement!.ScaleBy(0.2);
 
         vm.Placing.Finish();
         await vm.CertificateSigning.Signing;
 
         _asker.Confirmations.Should().Equal("Too Small to Read");
-        vm.Placement.Should().NotBeNull();
+        vm.Placing.Placement.Should().NotBeNull();
         _picker.SaveRequests.Should().BeEmpty();
         vm.Placing.Cancel();
     }

@@ -28,7 +28,7 @@ internal partial class MainWindowViewModel : IRedactionReviewHost
 
     IEnumerable<PdfTypewriterTextOperation> IRedactionReviewHost.TypewriterTextOperations => TypewriterTextOperations;
 
-    Task IRedactionReviewHost.FinishTypingOnPage() => FinishTypingOnPage();
+    Task IRedactionReviewHost.FinishTypingOnPage() => PageTyping.Finish();
 
     Task IRedactionReviewHost.WaitForAllPagesAsync() => _documentService.WaitForAllPagesAsync();
 

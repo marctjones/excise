@@ -132,8 +132,8 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
         switch (tool)
         {
             case "Typewriter": if (!vm.IsTypewriterMode) await vm.ToggleTypewriterModeCommand.Execute(); break;
-            case "Square": if (!vm.IsShapeAnnotationMode) await vm.ToggleSquareModeCommand.Execute(); break;
-            default: if (!vm.IsStickyNoteToolActive) await vm.ToggleStickyNoteToolCommand.Execute(); break;
+            case "Square": if (!vm.AnnotationTools.IsShapeAnnotationMode) await vm.AnnotationTools.ToggleSquareModeCommand.Execute(); break;
+            default: if (!vm.AnnotationTools.IsStickyNoteToolActive) await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute(); break;
         }
         await ViewerPages.WaitForPageShownAsync(window, viewer);
         await WaitAsync(() =>
@@ -172,9 +172,9 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
         else if (tool == "StickyNote")
         {
             // #2455: the click opens an empty card; the note is written when it closes with text.
-            await WaitAsync(() => vm.StickyNotePopup != null, "the note card");
-            vm.StickyNotePopup!.Text = word;
-            vm.CommitOpenStickyNotePopup();
+            await WaitAsync(() => vm.StickyNotes.StickyNotePopup != null, "the note card");
+            vm.StickyNotes.StickyNotePopup!.Text = word;
+            vm.StickyNotes.CommitOpenStickyNotePopup();
             await WaitAsync(() => vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Count > annots, $"the {tool}");
         }
         else

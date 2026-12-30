@@ -89,13 +89,13 @@ public sealed class SingleMainViewSigningTests : IDisposable
         await TapAsync(window, () => ButtonWith(view.Panels, "Save and Place"));
 
         (await FrameShows(window, view)).Should().BeTrue();
-        var placed = vm.Placement!.ContentRect!.Value;
+        var placed = vm.Placing.Placement!.ContentRect!.Value;
         placed.Left.Should().BeApproximately(72, 1);
         placed.Bottom.Should().BeInRange(285, 300, "it stands on the line");
 
         var scale = view.Viewer.GetViewerPositionForPageRect(1, new PdfRectangle(0, 0, 100, 100))!.Value.Width / 100;
         Finger(window, view, view.Frame.Outline.Center, new Vector(20, -30));
-        var moved = vm.Placement.ContentRect!.Value;
+        var moved = vm.Placing.Placement.ContentRect!.Value;
         (moved.Left - placed.Left).Should().BeApproximately(20 / scale, 1);
         (moved.Bottom - placed.Bottom).Should().BeApproximately(30 / scale, 1);
         moved.Width.Should().BeApproximately(placed.Width, 0.01);
@@ -103,15 +103,15 @@ public sealed class SingleMainViewSigningTests : IDisposable
         // The middle of the dot, and then outside it, where most of a fingertip is.
         foreach (var beside in new[] { 0, 15 })
         {
-            var before = vm.Placement.ContentRect!.Value;
+            var before = vm.Placing.Placement.ContentRect!.Value;
             Finger(window, view, view.Frame.Outline.BottomRight + new Vector(beside, beside), new Vector(30, 10));
-            var after = vm.Placement.ContentRect!.Value;
+            var after = vm.Placing.Placement.ContentRect!.Value;
             (after.Width - before.Width).Should().BeApproximately(30 / scale, 1);
             (after.Width / after.Height).Should().BeApproximately(before.Width / before.Height, 0.01);
             after.Left.Should().BeApproximately(before.Left, 0.01);
             after.Top.Should().BeApproximately(before.Top, 0.01);
         }
-        var final = vm.Placement.ContentRect!.Value;
+        var final = vm.Placing.Placement.ContentRect!.Value;
 
         await TapAsync(window, () => ButtonWith(view.PlacementBar, "Done"));
         view.Frame.IsVisible.Should().BeFalse();
@@ -127,7 +127,7 @@ public sealed class SingleMainViewSigningTests : IDisposable
         await TapAsync(window, () => ButtonWith(view.BottomBar, "Sign"));
         await TapAsync(window, () => Named(view.Panels, "My Signature"));
         (await FrameShows(window, view)).Should().BeTrue("it is kept");
-        vm.Placement!.ContentRect!.Value.Bottom.Should().NotBeInRange(285, 300, "the line has a signature already");
+        vm.Placing.Placement!.ContentRect!.Value.Bottom.Should().NotBeInRange(285, 300, "the line has a signature already");
         window.Close();
     }
 
@@ -145,11 +145,11 @@ public sealed class SingleMainViewSigningTests : IDisposable
         ((TextBox)window.FocusManager!.GetFocusedElement()!).Text = "48 Harbor Road\nMillbrook";
         await TapAsync(window, () => ButtonWith(view.Panels, "Place"));
         (await FrameShows(window, view)).Should().BeTrue();
-        var width = vm.Placement!.Width;
-        width.Should().BeGreaterThan(vm.Placement.Height * 2, "two short lines, as the page is seen");
+        var width = vm.Placing.Placement!.Width;
+        width.Should().BeGreaterThan(vm.Placing.Placement.Height * 2, "two short lines, as the page is seen");
 
         Finger(window, view, view.Frame.Outline.BottomRight, new Vector(60, 20));
-        var larger = vm.Placement.Width / width;
+        var larger = vm.Placing.Placement.Width / width;
         larger.Should().BeGreaterThan(1.2);
         await TapAsync(window, () => ButtonWith(view.PlacementBar, "Done"));
 
@@ -181,14 +181,14 @@ public sealed class SingleMainViewSigningTests : IDisposable
         await UiWait.UntilAsync(() => false, window, TimeSpan.FromMilliseconds(700));
         view.FormBar.IsVisible.Should().BeFalse();
         view.Bars.IsVisible.Should().BeTrue("the tap was for the mark");
-        var mark = vm.Placement!.ContentRect!.Value;
+        var mark = vm.Placing.Placement!.ContentRect!.Value;
         ((mark.Left + mark.Right) / 2).Should().BeApproximately(100, 1);
         ((mark.Bottom + mark.Top) / 2).Should().BeApproximately(510, 1);
 
         var frame = view.Frame.Outline;
         Finger(window, view, At(250, 300), new Vector(0, -150));
         (await UiWait.UntilAsync(() => view.Frame.Outline.Top < frame.Top - 50, window)).Should().BeTrue("the frame goes with its page");
-        vm.Placement.ContentRect.Should().Be(mark);
+        vm.Placing.Placement.ContentRect.Should().Be(mark);
 
         SingleMainViewTests.PressBack(window).Should().BeTrue();
         view.Frame.IsVisible.Should().BeFalse();
@@ -207,7 +207,7 @@ public sealed class SingleMainViewSigningTests : IDisposable
         view.Frame.IsVisible.Should().BeFalse("the arrow is Back");
         vm.IsDocumentLoaded.Should().BeTrue();
         Added(vm, PdfAnnotationSubtype.Stamp).Should().ContainSingle();
-        vm.Placement.Should().BeNull("one at a time");
+        vm.Placing.Placement.Should().BeNull("one at a time");
         window.Close();
     }
 

@@ -45,10 +45,10 @@ public class ToolbarToolGroupTests
             await vm.ToggleTypewriterModeCommand.Execute();
             AssertSelected(window, "ToolbarTypeButton", "the Type tool was chosen");
 
-            await vm.ToggleHighlightModeCommand.Execute();
+            await vm.AnnotationGestures.ToggleHighlightModeCommand.Execute();
             AssertSelected(window, "ToolbarHighlightButton", "choosing Highlight replaces Type");
 
-            await vm.ToggleStickyNoteToolCommand.Execute();
+            await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute();
             AssertSelected(window, "ToolbarNoteButton", "the Note button arms the click-to-place tool");
 
             await vm.ToggleRedactionModeCommand.Execute();
@@ -122,7 +122,7 @@ public class ToolbarToolGroupTests
             apply.IsVisible.Should().BeFalse("Apply belongs to Redact, not to Add Text");
             hint.Text.Should().StartWith("Add Text:");
 
-            await vm.ToggleHighlightModeCommand.Execute();
+            await vm.AnnotationGestures.ToggleHighlightModeCommand.Execute();
             await Flush(window);
             strip.IsVisible.Should().BeFalse("Highlight has no settings in the strip");
         }

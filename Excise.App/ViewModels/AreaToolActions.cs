@@ -1,3 +1,5 @@
+using Excise.App.Services;
+using Excise.Avalonia.Controls;
 using ReactiveUI;
 using System;
 using System.Reactive;
@@ -14,7 +16,7 @@ internal sealed class AreaToolActions
     private readonly PageImageCopyActions _imageCopy;
     private readonly PageCropActions _crop;
 
-    internal AreaToolActions(OpenDocument document, PageTool tool, PageImageCopyActions imageCopy, PageCropActions crop)
+    internal AreaToolActions(OpenDocument document, PageTool tool, PageImageCopyActions imageCopy, PageCropActions crop, ToastService toastService)
     {
         _document = document;
         _tool = tool;
@@ -22,7 +24,11 @@ internal sealed class AreaToolActions
         _crop = crop;
         ToggleCropModeCommand = ReactiveCommand.Create(ToggleCropMode);
         ToggleCopyAreaModeCommand = ReactiveCommand.Create(ToggleCopyAreaMode);
+        CropRectDrawnCommand = ViewerEventCommand.CreateFromTask<CropRectDrawnEventArgs>(
+            toastService, Strings.Cropping, e => OnCropRectDrawnAsync(e.Rect, e.PageNumber));
     }
+
+    public ReactiveCommand<CropRectDrawnEventArgs, Unit> CropRectDrawnCommand { get; }
 
     /// <summary>Document > Crop Pages (#2375): arm or put down the Crop tool.</summary>
     public ReactiveCommand<Unit, Unit> ToggleCropModeCommand { get; }

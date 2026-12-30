@@ -161,7 +161,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         await FlushAsync();
         a.PageLayout.ViewMode = Excise.Avalonia.Controls.PdfViewMode.SinglePage;
         await a.Navigation.GoToPageCommand.Execute(2);
-        await a.AddStickyNoteAnnotationAsync("Unsaved note");
+        await a.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
         await FlushAsync();
 
         tabs.SelectedTab = tabs.Tabs[1];
@@ -236,7 +236,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         using var harness = new Harness();
         var (_, _, tabs) = await OpenTabsAsync(harness, NewPdf("d1.pdf", "D1"), NewPdf("d2.pdf", "D2"));
         var dirty = tabs.Tabs[0];
-        await dirty.Session.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+        await dirty.Session.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
 
         harness.Dialog.Decisions.Enqueue(UnsavedChangesDecision.Cancel);
         await dirty.CloseCommand.Execute();
@@ -253,7 +253,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         using var harness = new Harness();
         var (_, window, tabs) = await OpenTabsAsync(harness, NewPdf("w1.pdf", "W1"), NewPdf("w2.pdf", "W2"));
         foreach (var tab in tabs.Tabs)
-            await tab.Session.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+            await tab.Session.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
 
         harness.Dialog.Decisions.Enqueue(UnsavedChangesDecision.Discard);
         harness.Dialog.Decisions.Enqueue(UnsavedChangesDecision.Cancel);
@@ -272,7 +272,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         using var harness = new Harness();
         var (_, window, tabs) = await OpenTabsAsync(harness, NewPdf("m1.pdf", "M1"), NewPdf("m2.pdf", "M2"));
         var moving = tabs.Tabs[1].Session;
-        await moving.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+        await moving.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
 
         await tabs.Tabs[1].MoveToNewWindowCommand.Execute();
         await FlushAsync();
@@ -298,7 +298,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         await harness.Workspace.OpenDocumentsAsync([NewPdf("g3.pdf", "G3")], first);
         harness.Workspace.Windows.Should().HaveCount(3);
         foreach (var session in harness.Workspace.Sessions)
-            await session.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+            await session.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
 
         await first.ViewModel.Session.MergeAllWindowsCommand.Execute();
         await FlushAsync();

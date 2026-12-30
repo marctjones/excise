@@ -354,7 +354,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
 
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath!);
 
-        await vm.AddStickyNoteAnnotationAsync("note text");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("note text");
 
         toasts.Should().ContainSingle(t => t.Message.Contains("Blocked by document permissions"),
             "the fixture denies /P bit 6 (annotate)");

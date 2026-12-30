@@ -126,8 +126,8 @@ public class ContinuousSearchAndNoteOverFieldTests
             });
             await SettleAsync(window);
 
-            vm.StickyNotePopup.Should().NotBeNull("a click on the note's icon opens the note");
-            vm.StickyNotePopup!.Text.Should().Be("Read me");
+            vm.StickyNotes.StickyNotePopup.Should().NotBeNull("a click on the note's icon opens the note");
+            vm.StickyNotes.StickyNotePopup!.Text.Should().Be("Read me");
             box.IsFocused.Should().BeFalse("the field under the icon does not take the click");
             vm.FileState.HasUnsavedChanges.Should().BeFalse("opening a note is not an edit");
         }

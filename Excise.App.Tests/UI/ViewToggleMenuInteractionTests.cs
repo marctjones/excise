@@ -45,7 +45,7 @@ public class ViewToggleMenuInteractionTests
     [InlineData("RevealHiddenTextMenuItem", "ToggleRevealHiddenTextCommand", "RevealHiddenText")]
     [InlineData("ViewSidebarMenuItem", "ToggleSidebarCommand", "Sidebar.IsSidebarOpen")]
     [InlineData("ViewThumbnailsMenuItem", "ToggleThumbnailsCommand", "Sidebar.IsThumbnailsSidebarVisible")]
-    [InlineData("ViewAnnotationToolbarMenuItem", "ToggleAnnotationToolbarCommand", "IsAnnotationToolbarVisible")]
+    [InlineData("ViewAnnotationToolbarMenuItem", "ToggleAnnotationToolbarCommand", "AnnotationTools.IsAnnotationToolbarVisible")]
     [InlineData("ViewFormsToolbarMenuItem", "ToggleFormsToolbarCommand", "IsFormsToolbarVisible")]
     [FixedAvaloniaTheory]
     public async Task PointerAndClick_OnToggleMenuItem_FlipsBoundViewModelState(

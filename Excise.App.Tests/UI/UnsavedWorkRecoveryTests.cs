@@ -138,7 +138,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         switch (edit)
         {
             case "rotate": await vm.PageOrganization.RotatePageRightCommand.Execute(); break;
-            case "note": await vm.AddStickyNoteAnnotationAsync(Typed); break;
+            case "note": await vm.AnnotationGestures.AddStickyNoteAnnotationAsync(Typed); break;
             case "text box": TypeInBox(vm, Typed); break;
             case "move page": await vm.PageOrganization.MovePageAsync(0, 2); break;
             case "remove page":
@@ -160,7 +160,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
             case "highlight":
                 vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(1, 120, 120, 180, 30, MainWindowViewModel.DefaultViewerRenderDpi);
                 vm.SelectedText = "Selected";
-                await vm.AddHighlightAnnotationFromSelectionAsync();
+                await vm.Annotations.AddHighlightAnnotationFromSelectionAsync();
                 break;
             case "bates": vm.Bates.ApplyBatesNumbering(new BatesOptions { Prefix = "BATES-", NumberOfDigits = 6 }); break;
             case "several":
@@ -244,7 +244,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     public async Task AnOpenNoteThatWasOnlyResized_KeepsItsNewSize()
     {
         var vm = await OpenAsync();
-        await vm.AddStickyNoteAnnotationAsync(Typed);
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync(Typed);
         var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Contents == Typed);
         var size = new PdfRectangle(100, 200, 400, 500);
         vm.StickyNotes.RestoreUnwrittenNote(1, note.Rect, size, Typed, isNew: false, isResized: true);
@@ -308,7 +308,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         File.Copy(TiffSamples.Fixture("three-pages.tif"), image);
         var vm = NewViewModel();
         await vm.LoadDocumentAsync(image);
-        await vm.AddStickyNoteAnnotationAsync(Typed);
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync(Typed);
         var item = await CrashAsync(vm);
         item.Name.Should().Be("scan.tif");
         vm.Dispose(); // deletes the converted copy, as a restart of the computer may
@@ -378,7 +378,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         {
             var vm = await OpenAsync();
             TypeInBox(vm, Typed);
-            await vm.AddStickyNoteAnnotationAsync("NOTE2664");
+            await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("NOTE2664");
             vm.RedactionWorkflow.MarkArea(
                 PdfPageRect.FromContentPoints(1, new PdfRectangle(40, 675, 500, 750)), "PREVIEW2664");
             var left = await CrashAsync(vm);

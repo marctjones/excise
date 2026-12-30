@@ -209,9 +209,9 @@ public class AnnotationContextMenuTests : IDisposable
         // Choosing an item closes the menu in the app; executing its command here does not. Closing a
         // card without a change no longer rewrites the page (#2524), which used to close it in passing.
         viewer.ContextMenu!.Close();
-        vm.StickyNotePopup.Should().NotBeNull("Edit reopens the note's card for typing");
-        vm.CommitOpenStickyNotePopup();
-        for (var i = 0; i < 40 && vm.StickyNotePopup != null; i++) await Task.Delay(50);
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull("Edit reopens the note's card for typing");
+        vm.StickyNotes.CommitOpenStickyNotePopup();
+        for (var i = 0; i < 40 && vm.StickyNotes.StickyNotePopup != null; i++) await Task.Delay(50);
         await Task.Delay(200);
 
         await RightClickAsync(window, await WindowPointOfAsync(window, viewer, vm, NoteRect));

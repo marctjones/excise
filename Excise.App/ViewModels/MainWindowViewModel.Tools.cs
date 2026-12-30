@@ -43,7 +43,7 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
         // What the user was in the middle of ends with the tool that was doing it, and is kept: a
         // polyline not yet finished, and the click-to-place frame, which takes every click on the
         // page while it is open and so would go on stamping under the next tool.
-        FinishDrawing();
+        PageTyping.FinishDrawing();
         Placing.Finish();
     }
 
@@ -82,9 +82,6 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
             case ActiveTool.Redaction: this.RaisePropertyChanged(nameof(IsRedactionMode)); break;
             case ActiveTool.FormAuthoring: this.RaisePropertyChanged(nameof(IsFormAuthoringMode)); break;
             case ActiveTool.Typewriter: this.RaisePropertyChanged(nameof(IsTypewriterMode)); break;
-            case ActiveTool.PathAnnotation: this.RaisePropertyChanged(nameof(IsPathAnnotationMode)); break;
-            case ActiveTool.StickyNote: this.RaisePropertyChanged(nameof(IsStickyNoteToolActive)); break;
-            case ActiveTool.ShapeAnnotation: this.RaisePropertyChanged(nameof(IsShapeAnnotationMode)); break;
             case ActiveTool.Crop: this.RaisePropertyChanged(nameof(IsCropMode)); break;
             case ActiveTool.CopyArea: this.RaisePropertyChanged(nameof(IsCopyAreaMode)); break;
         }
@@ -92,6 +89,8 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
 
     bool IAnnotationToolHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
         Permissions.EnsureDocumentPermission(action, actionDescription);
+
+    void IAnnotationToolHost.FinishDrawing() => PageTyping.FinishDrawing();
 
     void IAnnotationToolHost.RaiseArmedToolChanged()
     {

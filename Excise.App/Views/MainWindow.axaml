@@ -499,8 +499,8 @@
                     <MenuItem x:Name="ViewAnnotationToolbarMenuItem"
                               Header="{x:Static l:Strings.Annotation_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding IsAnnotationToolbarVisible, Mode=OneWay}"
-                              Command="{Binding ToggleAnnotationToolbarCommand}"
+                              IsChecked="{Binding AnnotationTools.IsAnnotationToolbarVisible, Mode=OneWay}"
+                              Command="{Binding AnnotationTools.ToggleAnnotationToolbarCommand}"
                               access:CommandAccessibility.CommandId="view.toggleAnnotationToolbar"/>
                     <MenuItem x:Name="ViewFormsToolbarMenuItem"
                               Header="{x:Static l:Strings.Forms_Menu}"
@@ -543,57 +543,57 @@
                  and stamp ISO 32000-2 defines stays, lower down in submenus. -->
             <!-- #2454: one tool is armed at a time, so the tools are a radio group. -->
             <MenuItem Header="{x:Static l:Strings.Annotate_Menu}">
-                <MenuItem Header="{x:Static l:Strings.Highlight_Menu}" Command="{Binding ToggleHighlightModeCommand}"
+                <MenuItem Header="{x:Static l:Strings.Highlight_Menu}" Command="{Binding AnnotationGestures.ToggleHighlightModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Highlight}"
                           access:CommandAccessibility.CommandId="annotation.toggleHighlightMode"/>
-                <MenuItem Header="{x:Static l:Strings.Underline_Menu}" Command="{Binding ToggleUnderlineModeCommand}"
+                <MenuItem Header="{x:Static l:Strings.Underline_Menu}" Command="{Binding AnnotationGestures.ToggleUnderlineModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Underline}"
                           access:CommandAccessibility.CommandId="annotation.toggleUnderlineMode"/>
-                <MenuItem Header="{x:Static l:Strings.Strikethrough_Menu}" Command="{Binding ToggleStrikeOutModeCommand}"
+                <MenuItem Header="{x:Static l:Strings.Strikethrough_Menu}" Command="{Binding AnnotationGestures.ToggleStrikeOutModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.StrikeOut}"
                           access:CommandAccessibility.CommandId="annotation.toggleStrikeOutMode"/>
-                <MenuItem Header="{x:Static l:Strings.StickyNote_Menu}" Command="{Binding ToggleStickyNoteToolCommand}"
+                <MenuItem Header="{x:Static l:Strings.StickyNote_Menu}" Command="{Binding AnnotationGestures.ToggleStickyNoteToolCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=StickyNote}"
                           access:CommandAccessibility.CommandId="annotation.toggleStickyNoteTool"/>
-                <MenuItem x:Name="AnnotateTextBoxMenuItem" Header="{x:Static l:Strings.TextBox_Menu}" Command="{Binding ToggleFreeTextModeCommand}"
+                <MenuItem x:Name="AnnotateTextBoxMenuItem" Header="{x:Static l:Strings.TextBox_Menu}" Command="{Binding AnnotationTools.ToggleFreeTextModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.FreeText}"
                           access:CommandAccessibility.CommandId="annotation.toggleFreeTextMode"/>
-                <MenuItem Header="{x:Static l:Strings.DrawInk_Menu}" Command="{Binding ToggleFreehandModeCommand}"
+                <MenuItem Header="{x:Static l:Strings.DrawInk_Menu}" Command="{Binding AnnotationTools.ToggleFreehandModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Ink}"
                           access:CommandAccessibility.CommandId="annotation.toggleDrawMode"/>
-                <MenuItem Header="{x:Static l:Strings.Square_Menu}" Command="{Binding ToggleSquareModeCommand}"
+                <MenuItem Header="{x:Static l:Strings.Square_Menu}" Command="{Binding AnnotationTools.ToggleSquareModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Square}"
                           access:CommandAccessibility.CommandId="annotation.toggleSquareMode"/>
-                <MenuItem Header="{x:Static l:Strings.Circle_Menu}" Command="{Binding ToggleCircleModeCommand}"
+                <MenuItem Header="{x:Static l:Strings.Circle_Menu}" Command="{Binding AnnotationTools.ToggleCircleModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Circle}"
                           access:CommandAccessibility.CommandId="annotation.toggleCircleMode"/>
-                <MenuItem Header="{x:Static l:Strings.Line_Menu}" Command="{Binding ToggleLineModeCommand}"
+                <MenuItem Header="{x:Static l:Strings.Line_Menu}" Command="{Binding AnnotationTools.ToggleLineModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Line}"
                           access:CommandAccessibility.CommandId="annotation.toggleLineMode"/>
-                <MenuItem Header="{x:Static l:Strings.Arrow_Menu}" Command="{Binding ToggleArrowModeCommand}"
+                <MenuItem Header="{x:Static l:Strings.Arrow_Menu}" Command="{Binding AnnotationTools.ToggleArrowModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Arrow}"
                           access:CommandAccessibility.CommandId="annotation.toggleArrowMode"/>
-                <MenuItem Header="{x:Static l:Strings.ImageStamp_Menu}" Command="{Binding ToggleImageStampModeCommand}"
+                <MenuItem Header="{x:Static l:Strings.ImageStamp_Menu}" Command="{Binding AnnotationGestures.ToggleImageStampModeCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.ImageStamp}"
@@ -623,53 +623,53 @@
                     <MenuItem Header="{x:Static l:Strings.TodaysDate_Menu}" Command="{Binding QuickMarks.PlaceQuickMarkCommand}" access:CommandAccessibility.CommandId="annotation.placeQuickMark"
                               CommandParameter="Date"/>
                     <Separator/>
-                    <MenuItem Header="{x:Static l:Strings.Approved}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                    <MenuItem Header="{x:Static l:Strings.Approved}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                               CommandParameter="Approved"/>
-                    <MenuItem Header="{x:Static l:Strings.Draft}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                    <MenuItem Header="{x:Static l:Strings.Draft}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                               CommandParameter="Draft"/>
-                    <MenuItem Header="{x:Static l:Strings.Confidential}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                    <MenuItem Header="{x:Static l:Strings.Confidential}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                               CommandParameter="Confidential"/>
-                    <MenuItem Header="{x:Static l:Strings.Final}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                    <MenuItem Header="{x:Static l:Strings.Final}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                               CommandParameter="Final"/>
                     <Separator/>
                     <MenuItem Header="{x:Static l:Strings.MoreStamps_Menu}">
-                        <MenuItem Header="{x:Static l:Strings.Experimental}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                        <MenuItem Header="{x:Static l:Strings.Experimental}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                                   CommandParameter="Experimental"/>
-                        <MenuItem Header="{x:Static l:Strings.NotApproved}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                        <MenuItem Header="{x:Static l:Strings.NotApproved}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                                   CommandParameter="NotApproved"/>
-                        <MenuItem Header="{x:Static l:Strings.AsIs}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                        <MenuItem Header="{x:Static l:Strings.AsIs}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                                   CommandParameter="AsIs"/>
-                        <MenuItem Header="{x:Static l:Strings.Expired}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                        <MenuItem Header="{x:Static l:Strings.Expired}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                                   CommandParameter="Expired"/>
-                        <MenuItem Header="{x:Static l:Strings.NotForPublicRelease}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                        <MenuItem Header="{x:Static l:Strings.NotForPublicRelease}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                                   CommandParameter="NotForPublicRelease"/>
-                        <MenuItem Header="{x:Static l:Strings.Sold}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                        <MenuItem Header="{x:Static l:Strings.Sold}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                                   CommandParameter="Sold"/>
-                        <MenuItem Header="{x:Static l:Strings.Departmental}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                        <MenuItem Header="{x:Static l:Strings.Departmental}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                                   CommandParameter="Departmental"/>
-                        <MenuItem Header="{x:Static l:Strings.TopSecret}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                        <MenuItem Header="{x:Static l:Strings.TopSecret}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                                   CommandParameter="TopSecret"/>
-                        <MenuItem Header="{x:Static l:Strings.ForComment}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                        <MenuItem Header="{x:Static l:Strings.ForComment}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                                   CommandParameter="ForComment"/>
-                        <MenuItem Header="{x:Static l:Strings.ForPublicRelease}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                        <MenuItem Header="{x:Static l:Strings.ForPublicRelease}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                                   CommandParameter="ForPublicRelease"/>
-                        <MenuItem Header="{x:Static l:Strings.InformationOnly}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
+                        <MenuItem Header="{x:Static l:Strings.InformationOnly}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
                                   CommandParameter="InformationOnly"/>
                     </MenuItem>
                 </MenuItem>
                 <Separator/>
                 <MenuItem Header="{x:Static l:Strings.MoreTools_Menu}">
-                    <MenuItem Header="{x:Static l:Strings.Squiggly_Menu}" Command="{Binding ToggleSquigglyModeCommand}"
+                    <MenuItem Header="{x:Static l:Strings.Squiggly_Menu}" Command="{Binding AnnotationGestures.ToggleSquigglyModeCommand}"
                               IsEnabled="{Binding IsDocumentLoaded}"
                               ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Squiggly}"
                           access:CommandAccessibility.CommandId="annotation.toggleSquigglyMode"/>
-                    <MenuItem Header="{x:Static l:Strings.Polygon_Menu}" Command="{Binding TogglePolygonModeCommand}"
+                    <MenuItem Header="{x:Static l:Strings.Polygon_Menu}" Command="{Binding AnnotationTools.TogglePolygonModeCommand}"
                               IsEnabled="{Binding IsDocumentLoaded}"
                               ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Polygon}"
                           access:CommandAccessibility.CommandId="annotation.togglePolygonMode"/>
-                    <MenuItem Header="{x:Static l:Strings.Polyline_Menu}" Command="{Binding TogglePolyLineModeCommand}"
+                    <MenuItem Header="{x:Static l:Strings.Polyline_Menu}" Command="{Binding AnnotationTools.TogglePolyLineModeCommand}"
                               IsEnabled="{Binding IsDocumentLoaded}"
                               ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.PolyLine}"
@@ -1035,7 +1035,7 @@
                     </toolbar:ToolbarToggleButton>
                     <toolbar:ToolbarToggleButton x:Name="ToolbarHighlightButton"
                             toolbar:PriorityToolbarPanel.Priority="50"
-                            Command="{Binding ToggleHighlightModeCommand}"
+                            Command="{Binding AnnotationGestures.ToggleHighlightModeCommand}"
                             Classes="toggle toolbar-button labelled tool"
                             IsChecked="{Binding IsHighlightToolSelected, Mode=OneWay}"
                             access:CommandAccessibility.IsSelected="{Binding IsHighlightToolSelected}"
@@ -1054,10 +1054,10 @@
                     </toolbar:ToolbarToggleButton>
                     <toolbar:ToolbarToggleButton x:Name="ToolbarNoteButton"
                             toolbar:PriorityToolbarPanel.Priority="50"
-                            Command="{Binding ToggleStickyNoteToolCommand}"
+                            Command="{Binding AnnotationGestures.ToggleStickyNoteToolCommand}"
                             Classes="toggle toolbar-button labelled tool"
-                            IsChecked="{Binding IsStickyNoteToolActive, Mode=OneWay}"
-                            access:CommandAccessibility.IsSelected="{Binding IsStickyNoteToolActive}"
+                            IsChecked="{Binding AnnotationTools.IsStickyNoteToolActive, Mode=OneWay}"
+                            access:CommandAccessibility.IsSelected="{Binding AnnotationTools.IsStickyNoteToolActive}"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="annotation.toggleStickyNoteTool"
                             ToolTip.Tip="{x:Static l:Strings.NoteToolClickThePageTo}"
@@ -1073,9 +1073,9 @@
                          Preview's markup button does. -->
                     <toolbar:ToolbarToggleButton x:Name="ToolbarAnnotateButton"
                             toolbar:PriorityToolbarPanel.Priority="50"
-                            Command="{Binding ToggleAnnotationToolbarCommand}"
+                            Command="{Binding AnnotationTools.ToggleAnnotationToolbarCommand}"
                             Classes="toggle toolbar-button labelled"
-                            IsChecked="{Binding IsAnnotationToolbarVisible, Mode=OneWay}"
+                            IsChecked="{Binding AnnotationTools.IsAnnotationToolbarVisible, Mode=OneWay}"
                             access:CommandAccessibility.CommandId="view.toggleAnnotationToolbar"
                             AutomationProperties.Name="{x:Static l:Strings.AnnotationToolbar}">
                         <StackPanel Classes="icon-label" Orientation="Horizontal">
@@ -1236,13 +1236,13 @@
         <Border x:Name="AnnotationToolbarBorder"
                 toolbar:ToolStrip.IsOneTabStop="True"
                 Classes="tool-strip fade-in"
-                IsVisible="{Binding IsAnnotationToolbarVisible}">
+                IsVisible="{Binding AnnotationTools.IsAnnotationToolbarVisible}">
             <toolbar:PriorityToolbarPanel x:Name="AnnotationToolbarPanel"
                                           MinHeight="32"
                                           ClipToBounds="True">
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarHighlightButton"
                         toolbar:PriorityToolbarPanel.Priority="100"
-                        Command="{Binding ToggleHighlightModeCommand}"
+                        Command="{Binding AnnotationGestures.ToggleHighlightModeCommand}"
                         Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Highlight, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
@@ -1256,7 +1256,7 @@
                 </toolbar:ToolbarToggleButton>
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarUnderlineButton"
                         toolbar:PriorityToolbarPanel.Priority="95"
-                        Command="{Binding ToggleUnderlineModeCommand}"
+                        Command="{Binding AnnotationGestures.ToggleUnderlineModeCommand}"
                         Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Underline, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
@@ -1267,7 +1267,7 @@
                 </toolbar:ToolbarToggleButton>
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarStrikeOutButton"
                         toolbar:PriorityToolbarPanel.Priority="90"
-                        Command="{Binding ToggleStrikeOutModeCommand}"
+                        Command="{Binding AnnotationGestures.ToggleStrikeOutModeCommand}"
                         Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.StrikeOut, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
@@ -1278,7 +1278,7 @@
                 </toolbar:ToolbarToggleButton>
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarSquigglyButton"
                         toolbar:PriorityToolbarPanel.Priority="85"
-                        Command="{Binding ToggleSquigglyModeCommand}"
+                        Command="{Binding AnnotationGestures.ToggleSquigglyModeCommand}"
                         Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Markup.Squiggly, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
@@ -1292,7 +1292,7 @@
 
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarSquareButton"
                         toolbar:PriorityToolbarPanel.Priority="80"
-                        Command="{Binding ToggleSquareModeCommand}"
+                        Command="{Binding AnnotationTools.ToggleSquareModeCommand}"
                         Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Square, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
@@ -1303,7 +1303,7 @@
                 </toolbar:ToolbarToggleButton>
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarCircleButton"
                         toolbar:PriorityToolbarPanel.Priority="75"
-                        Command="{Binding ToggleCircleModeCommand}"
+                        Command="{Binding AnnotationTools.ToggleCircleModeCommand}"
                         Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.Circle, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
@@ -1314,7 +1314,7 @@
                 </toolbar:ToolbarToggleButton>
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarFreeTextButton"
                         toolbar:PriorityToolbarPanel.Priority="70"
-                        Command="{Binding ToggleFreeTextModeCommand}"
+                        Command="{Binding AnnotationTools.ToggleFreeTextModeCommand}"
                         Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.FreeText, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
@@ -1340,21 +1340,21 @@
                                 <Button Content="{x:Static l:Strings.Dot}" Command="{Binding QuickMarks.PlaceQuickMarkCommand}" CommandParameter="Dot" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
                                 <Button Content="{x:Static l:Strings.TodaysDate}" Command="{Binding QuickMarks.PlaceQuickMarkCommand}" CommandParameter="Date" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
                                 <Separator/>
-                                <Button Content="{x:Static l:Strings.Approved}" Command="{Binding ToggleStampModeCommand}" CommandParameter="Approved" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
-                                <Button Content="{x:Static l:Strings.Experimental}" Command="{Binding ToggleStampModeCommand}" CommandParameter="Experimental" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
-                                <Button Content="{x:Static l:Strings.NotApproved}" Command="{Binding ToggleStampModeCommand}" CommandParameter="NotApproved" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
-                                <Button Content="{x:Static l:Strings.AsIs}" Command="{Binding ToggleStampModeCommand}" CommandParameter="AsIs" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
-                                <Button Content="{x:Static l:Strings.Expired}" Command="{Binding ToggleStampModeCommand}" CommandParameter="Expired" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
-                                <Button Content="{x:Static l:Strings.NotForPublicRelease}" Command="{Binding ToggleStampModeCommand}" CommandParameter="NotForPublicRelease" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
-                                <Button Content="{x:Static l:Strings.Confidential}" Command="{Binding ToggleStampModeCommand}" CommandParameter="Confidential" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
-                                <Button Content="{x:Static l:Strings.Sold}" Command="{Binding ToggleStampModeCommand}" CommandParameter="Sold" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
-                                <Button Content="{x:Static l:Strings.Departmental}" Command="{Binding ToggleStampModeCommand}" CommandParameter="Departmental" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
-                                <Button Content="{x:Static l:Strings.TopSecret}" Command="{Binding ToggleStampModeCommand}" CommandParameter="TopSecret" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
-                                <Button Content="{x:Static l:Strings.Draft}" Command="{Binding ToggleStampModeCommand}" CommandParameter="Draft" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
-                                <Button Content="{x:Static l:Strings.ForComment}" Command="{Binding ToggleStampModeCommand}" CommandParameter="ForComment" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
-                                <Button Content="{x:Static l:Strings.Final}" Command="{Binding ToggleStampModeCommand}" CommandParameter="Final" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
-                                <Button Content="{x:Static l:Strings.ForPublicRelease}" Command="{Binding ToggleStampModeCommand}" CommandParameter="ForPublicRelease" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
-                                <Button Content="{x:Static l:Strings.InformationOnly}" Command="{Binding ToggleStampModeCommand}" CommandParameter="InformationOnly" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
+                                <Button Content="{x:Static l:Strings.Approved}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" CommandParameter="Approved" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
+                                <Button Content="{x:Static l:Strings.Experimental}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" CommandParameter="Experimental" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
+                                <Button Content="{x:Static l:Strings.NotApproved}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" CommandParameter="NotApproved" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
+                                <Button Content="{x:Static l:Strings.AsIs}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" CommandParameter="AsIs" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
+                                <Button Content="{x:Static l:Strings.Expired}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" CommandParameter="Expired" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
+                                <Button Content="{x:Static l:Strings.NotForPublicRelease}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" CommandParameter="NotForPublicRelease" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
+                                <Button Content="{x:Static l:Strings.Confidential}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" CommandParameter="Confidential" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
+                                <Button Content="{x:Static l:Strings.Sold}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" CommandParameter="Sold" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
+                                <Button Content="{x:Static l:Strings.Departmental}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" CommandParameter="Departmental" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
+                                <Button Content="{x:Static l:Strings.TopSecret}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" CommandParameter="TopSecret" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
+                                <Button Content="{x:Static l:Strings.Draft}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" CommandParameter="Draft" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
+                                <Button Content="{x:Static l:Strings.ForComment}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" CommandParameter="ForComment" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
+                                <Button Content="{x:Static l:Strings.Final}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" CommandParameter="Final" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
+                                <Button Content="{x:Static l:Strings.ForPublicRelease}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" CommandParameter="ForPublicRelease" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
+                                <Button Content="{x:Static l:Strings.InformationOnly}" Command="{Binding AnnotationTools.ToggleStampModeCommand}" CommandParameter="InformationOnly" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
                             </StackPanel>
                         </Flyout>
                     </Button.Flyout>
@@ -1371,7 +1371,7 @@
                 </Button>
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarImageStampButton"
                         toolbar:PriorityToolbarPanel.Priority="60"
-                        Command="{Binding ToggleImageStampModeCommand}"
+                        Command="{Binding AnnotationGestures.ToggleImageStampModeCommand}"
                         Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.ImageStamp, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
@@ -1385,7 +1385,7 @@
 
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarInkButton"
                         toolbar:PriorityToolbarPanel.Priority="55"
-                        Command="{Binding ToggleFreehandModeCommand}"
+                        Command="{Binding AnnotationTools.ToggleFreehandModeCommand}"
                         Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Ink, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
@@ -1396,7 +1396,7 @@
                 </toolbar:ToolbarToggleButton>
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarLineButton"
                         toolbar:PriorityToolbarPanel.Priority="50"
-                        Command="{Binding ToggleLineModeCommand}"
+                        Command="{Binding AnnotationTools.ToggleLineModeCommand}"
                         Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Line, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
@@ -1407,7 +1407,7 @@
                 </toolbar:ToolbarToggleButton>
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarArrowButton"
                         toolbar:PriorityToolbarPanel.Priority="45"
-                        Command="{Binding ToggleArrowModeCommand}"
+                        Command="{Binding AnnotationTools.ToggleArrowModeCommand}"
                         Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Arrow, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
@@ -1418,7 +1418,7 @@
                 </toolbar:ToolbarToggleButton>
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarPolygonButton"
                         toolbar:PriorityToolbarPanel.Priority="40"
-                        Command="{Binding TogglePolygonModeCommand}"
+                        Command="{Binding AnnotationTools.TogglePolygonModeCommand}"
                         Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.Polygon, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
@@ -1429,7 +1429,7 @@
                 </toolbar:ToolbarToggleButton>
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarPolyLineButton"
                         toolbar:PriorityToolbarPanel.Priority="35"
-                        Command="{Binding TogglePolyLineModeCommand}"
+                        Command="{Binding AnnotationTools.TogglePolyLineModeCommand}"
                         Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Path.PolyLine, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
@@ -1443,7 +1443,7 @@
 
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarStickyNoteButton"
                         toolbar:PriorityToolbarPanel.Priority="30"
-                        Command="{Binding ToggleStickyNoteToolCommand}"
+                        Command="{Binding AnnotationGestures.ToggleStickyNoteToolCommand}"
                         Classes="toolbar-button toggle"
                         IsChecked="{Binding ArmedAnnotationTool, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=StickyNote, Mode=OneWay}"
                         IsEnabled="{Binding IsDocumentLoaded}"
@@ -2144,8 +2144,8 @@
                                                ContextMenuAnnotation="{Binding ContextMenuAnnotation, Mode=OneWayToSource}"
                                                TypewriterTextOperations="{Binding TypewriterTextOperations}"
                                                RedactionDrawnCommand="{Binding RedactionDrawnCommand}"
-                                               TextSelectedCommand="{Binding TextSelectedCommand}"
-                                               IsSelectionDragEnabled="{Binding !IsMarkupAnnotationMode}"
+                                               TextSelectedCommand="{Binding AnnotationGestures.TextSelectedCommand}"
+                                               IsSelectionDragEnabled="{Binding !AnnotationTools.IsMarkupAnnotationMode}"
                                                SelectionDragRequested="OnSelectionDragRequested"
                                                LinkClickedCommand="{Binding Navigation.LinkClickedCommand}"
                                                ExternalLinkClickedCommand="{Binding Links.ExternalLinkClickedCommand}"
@@ -2160,14 +2160,14 @@
                                                SelectedAnnotation="{Binding AnnotationSelection.Selected, Mode=TwoWay}"
                                                AnnotationMovedCommand="{Binding AnnotationSelection.MovedCommand}"
                                                ShowAnnotationLockBadge="True"
-                                               AnnotationLockToggleRequestedCommand="{Binding AnnotationLockToggleRequestedCommand}"
+                                               AnnotationLockToggleRequestedCommand="{Binding Annotations.AnnotationLockToggleRequestedCommand}"
                                                FormFieldEditedCommand="{Binding FormFields.EditedCommand}"
                                                FormFieldEditRejectedCommand="{Binding FormFields.EditRejectedCommand}"
                                                FormFieldRectDrawnCommand="{Binding FormFields.RectDrawnCommand}"
-                                               AnnotationPathDrawnCommand="{Binding AnnotationPathDrawnCommand}"
-                                               ShapeAnnotationRectDrawnCommand="{Binding ShapeAnnotationRectDrawnCommand}"
-                                               CropRectDrawnCommand="{Binding CropRectDrawnCommand}"
-                                               PathCaptureKind="{Binding PathCaptureKind}"
+                                               AnnotationPathDrawnCommand="{Binding AnnotationGestures.AnnotationPathDrawnCommand}"
+                                               ShapeAnnotationRectDrawnCommand="{Binding AnnotationGestures.ShapeAnnotationRectDrawnCommand}"
+                                               CropRectDrawnCommand="{Binding AreaTools.CropRectDrawnCommand}"
+                                               PathCaptureKind="{Binding AnnotationTools.PathCaptureKind}"
                                                TypewriterTextCreatedCommand="{Binding Typewriter.TextCreatedCommand}"
                                                TypewriterTextEditedCommand="{Binding Typewriter.TextEditedCommand}"
                                                TypewriterTextBoundsChangedCommand="{Binding Typewriter.TextBoundsChangedCommand}"
@@ -2244,31 +2244,31 @@
                                           ToolTip.Tip="{Binding Permissions.CopyDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.addHighlight"
-                                          Header="{x:Static l:Strings.Highlight_Menu}" Command="{Binding AddHighlightAnnotationFromSelectionCommand}"
+                                          Header="{x:Static l:Strings.Highlight_Menu}" Command="{Binding Annotations.AddHighlightAnnotationFromSelectionCommand}"
                                           IsVisible="{Binding HasTextSelection}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.addUnderline"
-                                          Header="{x:Static l:Strings.Underline_Menu}" Command="{Binding AddUnderlineAnnotationFromSelectionCommand}"
+                                          Header="{x:Static l:Strings.Underline_Menu}" Command="{Binding Annotations.AddUnderlineAnnotationFromSelectionCommand}"
                                           IsVisible="{Binding HasTextSelection}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.addStrikeOut"
-                                          Header="{x:Static l:Strings.Strikethrough_Menu}" Command="{Binding AddStrikeOutAnnotationFromSelectionCommand}"
+                                          Header="{x:Static l:Strings.Strikethrough_Menu}" Command="{Binding Annotations.AddStrikeOutAnnotationFromSelectionCommand}"
                                           IsVisible="{Binding HasTextSelection}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.addSquiggly"
-                                          Header="{x:Static l:Strings.Squiggly_Menu}" Command="{Binding AddSquigglyAnnotationFromSelectionCommand}"
+                                          Header="{x:Static l:Strings.Squiggly_Menu}" Command="{Binding Annotations.AddSquigglyAnnotationFromSelectionCommand}"
                                           IsVisible="{Binding HasTextSelection}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.addStickyNote"
-                                          Header="{x:Static l:Strings.AddStickyNote_Menu}" Command="{Binding AddStickyNoteAnnotationCommand}"
+                                          Header="{x:Static l:Strings.AddStickyNote_Menu}" Command="{Binding AnnotationGestures.AddStickyNoteAnnotationCommand}"
                                           IsVisible="{Binding HasTextSelection}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
@@ -2321,11 +2321,11 @@
                     <!-- #2455: a text box being typed on the page. Same overlay shape, light
                          dismiss and "no child while null" ContentControl as the note card above. -->
                     <Border x:Name="FreeTextEditorHost"
-                            IsVisible="{Binding FreeTextEditor, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            IsVisible="{Binding Annotations.FreeTextEditor, Converter={x:Static ObjectConverters.IsNotNull}}"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Top"
                             ZIndex="30">
-                        <ContentControl Content="{Binding FreeTextEditor}">
+                        <ContentControl Content="{Binding Annotations.FreeTextEditor}">
                             <ContentControl.ContentTemplate>
                                 <DataTemplate>
                                     <views:FreeTextEditorView/>
@@ -2336,11 +2336,11 @@
 
                     <!-- #2586: the click-to-place frame, laid over the page by MainWindow.Placement.cs. -->
                     <Border x:Name="PlacementHost"
-                            IsVisible="{Binding Placement, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            IsVisible="{Binding Placing.Placement, Converter={x:Static ObjectConverters.IsNotNull}}"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Top"
                             ZIndex="30">
-                        <ContentControl Content="{Binding Placement}">
+                        <ContentControl Content="{Binding Placing.Placement}">
                             <ContentControl.ContentTemplate>
                                 <DataTemplate>
                                     <views:PagePlacementView/>
@@ -2384,11 +2384,11 @@
                    ZIndex="5"
                    ClipToBounds="True">
                 <Border x:Name="StickyNotePopupHost"
-                        IsVisible="{Binding StickyNotePopup, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        IsVisible="{Binding StickyNotes.StickyNotePopup, Converter={x:Static ObjectConverters.IsNotNull}}"
                         HorizontalAlignment="Left"
                         VerticalAlignment="Top"
                         ZIndex="30">
-                    <ContentControl Content="{Binding StickyNotePopup}">
+                    <ContentControl Content="{Binding StickyNotes.StickyNotePopup}">
                         <ContentControl.ContentTemplate>
                             <DataTemplate>
                                 <views:StickyNotePopupView/>

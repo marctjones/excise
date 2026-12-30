@@ -35,7 +35,7 @@ public sealed class SingleMainViewPagesAndFindTests : IDisposable
         vm.CurrentPageIndex = 4;
         await vm.BookmarksPane.ToggleCurrentPageCommand.Execute();
         vm.CurrentPageIndex = 1;
-        await vm.AddStickyNoteAnnotationAsync("Check this with the landlord");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("Check this with the landlord");
         vm.CurrentPageIndex = 0;
 
         await GoAsync("Thumbnails", "Page 4", page: 4);

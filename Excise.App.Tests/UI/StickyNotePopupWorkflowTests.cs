@@ -62,8 +62,8 @@ public class StickyNotePopupWorkflowTests
         await vm.LoadDocumentAsync(sourcePath);
         await Task.Delay(400);
 
-        await vm.ToggleStickyNoteToolCommand.Execute();
-        vm.IsStickyNoteToolActive.Should().BeTrue();
+        await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute();
+        vm.AnnotationTools.IsStickyNoteToolActive.Should().BeTrue();
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
         viewer.Should().NotBeNull();
@@ -79,13 +79,13 @@ public class StickyNotePopupWorkflowTests
         });
         for (var i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); }
 
-        vm.StickyNotePopup.Should().NotBeNull(
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull(
             "placing a note must open it in edit mode immediately for typing, not just drop a resting card");
-        vm.StickyNotePopup!.Text.Should().BeEmpty("#2455: a new note starts empty, with no placeholder text");
-        vm.StickyNotePopup!.CardWidthDips.Should().BeGreaterThan(0,
+        vm.StickyNotes.StickyNotePopup!.Text.Should().BeEmpty("#2455: a new note starts empty, with no placeholder text");
+        vm.StickyNotes.StickyNotePopup!.CardWidthDips.Should().BeGreaterThan(0,
             "the editing overlay must be sized from the note's actual rect (#1794) — a zero/default " +
             "size would mean RepositionStickyNotePopup never ran");
-        vm.StickyNotePopup!.CardHeightDips.Should().BeGreaterThan(0);
+        vm.StickyNotes.StickyNotePopup!.CardHeightDips.Should().BeGreaterThan(0);
         vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
             .Should().NotContain(a => a.Subtype == PdfAnnotationSubtype.Text,
                 "#2455: nothing is written until the card closes with text in it");
@@ -114,10 +114,10 @@ public class StickyNotePopupWorkflowTests
         var popupRect = notes[0].PopupRect;
         popupRect.Should().NotBeNull("a freshly-placed note must have a linked /Popup with its own /Rect");
         (popupRect!.Value.Right - popupRect.Value.Left).Should().BeApproximately(
-            MainWindowViewModel.DefaultStickyNoteCardWidth, 0.01,
+            StickyNoteActions.DefaultStickyNoteCardWidth, 0.01,
             "the CARD (the popup's /Rect) must default to the post-it size, not the icon size");
         (popupRect.Value.Top - popupRect.Value.Bottom).Should().BeApproximately(
-            MainWindowViewModel.DefaultStickyNoteCardHeight, 0.01);
+            StickyNoteActions.DefaultStickyNoteCardHeight, 0.01);
         popupRect.Value.Left.Should().BeApproximately(rect.Left, 0.01,
             "the card must start where the note was placed, same left edge as the anchor");
         popupRect.Value.Top.Should().BeGreaterThanOrEqualTo(rect.Top - 0.01,
@@ -141,7 +141,7 @@ public class StickyNotePopupWorkflowTests
         await vm.LoadDocumentAsync(sourcePath);
         await Task.Delay(400);
 
-        await vm.ToggleStickyNoteToolCommand.Execute();
+        await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute();
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
         await ViewerPages.WaitForPageShownAsync(window, viewer!);
 
@@ -152,7 +152,7 @@ public class StickyNotePopupWorkflowTests
             window.MouseUp(center, MouseButton.Left);
         });
         for (var i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); }
-        vm.StickyNotePopup.Should().NotBeNull("precondition: the card must be open before typing into it");
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull("precondition: the card must be open before typing into it");
 
         // The card's own code-behind focuses and select-alls its TextBox on
         // open (deferred via Dispatcher.Post) — give it a beat, then type a
@@ -161,7 +161,7 @@ public class StickyNotePopupWorkflowTests
         window.KeyTextInput("Please verify the totals on page 3");
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        vm.StickyNotePopup!.Text.Should().Be("Please verify the totals on page 3");
+        vm.StickyNotes.StickyNotePopup!.Text.Should().Be("Please verify the totals on page 3");
 
         // Click away: a point on the document area far from the card. A REAL
         // press, driving MainWindow's light-dismiss tunnel handler exactly as
@@ -174,7 +174,7 @@ public class StickyNotePopupWorkflowTests
         });
         for (var i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); }
 
-        vm.StickyNotePopup.Should().BeNull("clicking away must collapse the card back to its resting rendering");
+        vm.StickyNotes.StickyNotePopup.Should().BeNull("clicking away must collapse the card back to its resting rendering");
 
         var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
             .Single(a => a.Subtype == PdfAnnotationSubtype.Text);
@@ -203,7 +203,7 @@ public class StickyNotePopupWorkflowTests
         await vm.LoadDocumentAsync(sourcePath);
         await Task.Delay(400);
 
-        await vm.ToggleStickyNoteToolCommand.Execute();
+        await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute();
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
         await ViewerPages.WaitForPageShownAsync(window, viewer!);
 
@@ -214,7 +214,7 @@ public class StickyNotePopupWorkflowTests
             window.MouseUp(center, MouseButton.Left);
         });
         for (var i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); Dispatcher.UIThread.RunJobs(); }
-        vm.StickyNotePopup.Should().NotBeNull("precondition: the card must be open before typing into it");
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull("precondition: the card must be open before typing into it");
 
         window.KeyTextInput("Committed via Escape");
         await KeyboardTestHelpers.FlushDispatcherAsync();
@@ -222,7 +222,7 @@ public class StickyNotePopupWorkflowTests
         await window.PressEscapeAsync();
         for (var i = 0; i < 5; i++) { await Task.Delay(50); window.UpdateLayout(); Dispatcher.UIThread.RunJobs(); }
 
-        vm.StickyNotePopup.Should().BeNull("Escape must commit and collapse the card, same as clicking away");
+        vm.StickyNotes.StickyNotePopup.Should().BeNull("Escape must commit and collapse the card, same as clicking away");
 
         var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
             .Single(a => a.Subtype == PdfAnnotationSubtype.Text);
@@ -248,7 +248,7 @@ public class StickyNotePopupWorkflowTests
 
         // Create the note directly — this test's own subject is reopening a
         // note that already exists, not how it got there.
-        await vm.AddStickyNoteAnnotationAsync("Existing note text");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("Existing note text");
         vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
             .Count(a => a.Subtype == PdfAnnotationSubtype.Text).Should().Be(1, "precondition");
 
@@ -268,7 +268,7 @@ public class StickyNotePopupWorkflowTests
         var windowPoint = PdfPointToWindow(window, viewer!, vm, pointInsideCardPdf);
         windowPoint.Should().NotBeNull();
 
-        vm.StickyNotePopup.Should().BeNull("precondition: nothing open yet");
+        vm.StickyNotes.StickyNotePopup.Should().BeNull("precondition: nothing open yet");
 
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
@@ -277,12 +277,12 @@ public class StickyNotePopupWorkflowTests
         });
         for (var i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); }
 
-        vm.StickyNotePopup.Should().NotBeNull(
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull(
             "a real plain click (no drag) on an EXISTING note's card must reopen it for " +
             "editing in place — ambient, regardless of which tool is currently active");
-        vm.StickyNotePopup!.Text.Should().Be("Existing note text",
+        vm.StickyNotes.StickyNotePopup!.Text.Should().Be("Existing note text",
             "the reopened card must be pre-filled with the note's CURRENT text");
-        vm.StickyNotePopup!.Rect.Should().Be(noteAnnotation.Rect,
+        vm.StickyNotes.StickyNotePopup!.Rect.Should().Be(noteAnnotation.Rect,
             "editing in place means the SAME rect — no visual jump to a different position/size");
 
         window.Close();
@@ -314,11 +314,11 @@ public class StickyNotePopupWorkflowTests
         });
         for (var i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); }
 
-        vm.StickyNotePopup.Should().NotBeNull(
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull(
             "a press/release with no movement on a resting note's icon must open it, not move it");
         // originalRect (from PlaceCardThenReturnToRestAsync) is the CARD's rect (the linked
         // /Popup's /Rect): a click opens the card there and changes neither rect.
-        vm.StickyNotePopup!.DisplayRect.Should().Be(originalRect, "the card opens at its /Popup /Rect");
+        vm.StickyNotes.StickyNotePopup!.DisplayRect.Should().Be(originalRect, "the card opens at its /Popup /Rect");
 
         var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
             .Single(a => a.Subtype == PdfAnnotationSubtype.Text);
@@ -355,7 +355,7 @@ public class StickyNotePopupWorkflowTests
         await Dispatcher.UIThread.InvokeAsync(() => window.MouseUp(dragEnd, MouseButton.Left));
         for (var i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); }
 
-        vm.StickyNotePopup.Should().BeNull("a drag must move the note, not open it");
+        vm.StickyNotes.StickyNotePopup.Should().BeNull("a drag must move the note, not open it");
 
         var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
             .Single(a => a.Subtype == PdfAnnotationSubtype.Text);
@@ -414,7 +414,7 @@ public class StickyNotePopupWorkflowTests
         // — found by its Command binding, same as the coverage inventory does
         // when a static XAML scan cannot otherwise name it.
         var menuItem = window.GetLogicalDescendants().OfType<MenuItem>()
-            .FirstOrDefault(m => m.Command == vm.ToggleStickyNoteToolCommand);
+            .FirstOrDefault(m => m.Command == vm.AnnotationGestures.ToggleStickyNoteToolCommand);
         menuItem.Should().NotBeNull("MainWindow.axaml must still bind a menu item to ToggleStickyNoteToolCommand");
 
         RaisePointerPressRelease(menuItem!, window);
@@ -425,7 +425,7 @@ public class StickyNotePopupWorkflowTests
         menuItem!.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        vm.IsStickyNoteToolActive.Should().BeTrue(
+        vm.AnnotationTools.IsStickyNoteToolActive.Should().BeTrue(
             "a real click on \"Place Sticky Note (click page)\" must enter sticky-note mode");
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
@@ -437,7 +437,7 @@ public class StickyNotePopupWorkflowTests
             window.MouseUp(center, MouseButton.Left);
         });
         for (var i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); Dispatcher.UIThread.RunJobs(); }
-        vm.StickyNotePopup.Should().NotBeNull("precondition: the card must be open before typing into it");
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull("precondition: the card must be open before typing into it");
 
         window.KeyTextInput("Committed via Escape from the menu flow");
         await KeyboardTestHelpers.FlushDispatcherAsync();
@@ -445,7 +445,7 @@ public class StickyNotePopupWorkflowTests
         await window.PressEscapeAsync();
         for (var i = 0; i < 5; i++) { await Task.Delay(50); window.UpdateLayout(); Dispatcher.UIThread.RunJobs(); }
 
-        vm.StickyNotePopup.Should().BeNull("Escape must collapse the card, same as click-away");
+        vm.StickyNotes.StickyNotePopup.Should().BeNull("Escape must collapse the card, same as click-away");
 
         await vm.SaveFileAsAsync(outputPath);
         using var reopened = PdfDocument.Open(File.ReadAllBytes(outputPath));
@@ -475,7 +475,7 @@ public class StickyNotePopupWorkflowTests
         await vm.LoadDocumentAsync(sourcePath);
         await Task.Delay(400);
 
-        await vm.ToggleStickyNoteToolCommand.Execute();
+        await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute();
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
         await ViewerPages.WaitForPageShownAsync(window, viewer!);
 
@@ -493,7 +493,7 @@ public class StickyNotePopupWorkflowTests
         // Save WITHOUT clicking away first — proving the pre-save flush (#1788:
         // "a note left open persists as open") carries the still-open card's
         // latest text into the saved file.
-        vm.StickyNotePopup.Should().NotBeNull("precondition: still open when Save runs");
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull("precondition: still open when Save runs");
         await vm.SaveFileAsAsync(outputPath);
 
         using var reopened = PdfDocument.Open(File.ReadAllBytes(outputPath));
@@ -536,7 +536,7 @@ public class StickyNotePopupWorkflowTests
         await vm.LoadDocumentAsync(sourcePath);
         await Task.Delay(400);
 
-        await vm.ToggleStickyNoteToolCommand.Execute();
+        await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute();
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
         await ViewerPages.WaitForPageShownAsync(window, viewer!);
         var center = PageCenterInWindow(window, viewer!, vm)!.Value;
@@ -549,7 +549,7 @@ public class StickyNotePopupWorkflowTests
 
         window.KeyTextInput("Seen independently by qpdf");
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        vm.CommitOpenStickyNotePopup();
+        vm.StickyNotes.CommitOpenStickyNotePopup();
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         await vm.SaveFileAsAsync(outputPath);
@@ -755,7 +755,7 @@ public class StickyNotePopupWorkflowTests
         await vm.LoadDocumentAsync(sourcePath);
         await Task.Delay(400);
 
-        await vm.ToggleStickyNoteToolCommand.Execute();
+        await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute();
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         await ViewerPages.WaitForPageShownAsync(window, viewer);
 
@@ -766,9 +766,9 @@ public class StickyNotePopupWorkflowTests
             window.MouseUp(center, MouseButton.Left);
         });
         for (var i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); Dispatcher.UIThread.RunJobs(); }
-        vm.StickyNotePopup.Should().NotBeNull("precondition: placing opens the card in edit mode");
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull("precondition: placing opens the card in edit mode");
         // #2455: a new card closed empty leaves no note, so give it text.
-        vm.StickyNotePopup!.Text = "Resting note";
+        vm.StickyNotes.StickyNotePopup!.Text = "Resting note";
 
         var away = AwayFromCenter(window, viewer);
         await Dispatcher.UIThread.InvokeAsync(() =>
@@ -777,7 +777,7 @@ public class StickyNotePopupWorkflowTests
             window.MouseUp(away, MouseButton.Left);
         });
         for (var i = 0; i < 5; i++) { await Task.Delay(100); window.UpdateLayout(); }
-        vm.StickyNotePopup.Should().BeNull("precondition: back to resting before the test's own gesture");
+        vm.StickyNotes.StickyNotePopup.Should().BeNull("precondition: back to resting before the test's own gesture");
 
         // #1797: callers use this rect to compute where to click/drag the
         // RESTING CARD on screen — that's the linked /Popup's own /Rect now,

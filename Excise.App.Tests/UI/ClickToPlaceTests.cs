@@ -100,7 +100,7 @@ public sealed class ClickToPlaceTests : IDisposable
         window.MouseDown(target, MouseButton.Left);
         window.MouseUp(target, MouseButton.Left);
         await SettleAsync(window);
-        vm.Placement!.IsPlaced.Should().BeTrue();
+        vm.Placing.Placement!.IsPlaced.Should().BeTrue();
         FrameInWindow(window).Center.X.Should().BeApproximately(target.X, 1.5);
         FrameInWindow(window).Center.Y.Should().BeApproximately(target.Y, 1.5);
 
@@ -149,7 +149,7 @@ public sealed class ClickToPlaceTests : IDisposable
         await vm.BeginPlacementAsync(Request(written));
         await SettleAsync(window);
 
-        var before = vm.Placement!.ContentRect!.Value;
+        var before = vm.Placing.Placement!.ContentRect!.Value;
         window.KeyPress(Key.Right, RawInputModifiers.Shift, PhysicalKey.ArrowRight, null);
         window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
         await SettleAsync(window);
@@ -159,7 +159,7 @@ public sealed class ClickToPlaceTests : IDisposable
         await SettleAsync(window);
         window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
         await SettleAsync(window);
-        vm.Placement.Should().BeNull();
+        vm.Placing.Placement.Should().BeNull();
         written.Should().HaveCount(1);
     }
 }

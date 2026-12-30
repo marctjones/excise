@@ -324,7 +324,7 @@ public sealed class AnnotationSelectionTests : IDisposable
     {
         await OpenAsync(d => d.AddReply(1, Add(d, "Note"), "An answer"));
         await ClickAsync(156, 650); // opens its card, which takes the keyboard
-        _vm.StickyNotePopup.Should().NotBeNull();
+        _vm.StickyNotes.StickyNotePopup.Should().NotBeNull();
 
         await RightClickAndChooseAsync(156, 650, "Cu_t");
         await UntilAsync(() => Annotations().Length == 0, "the note is cut");
@@ -356,7 +356,7 @@ public sealed class AnnotationSelectionTests : IDisposable
         _clipboard.Annotation.Should().BeNull();
 
         await _window.PressEscapeAsync();
-        await UntilAsync(() => _vm.StickyNotePopup == null, "Escape closes the card");
+        await UntilAsync(() => _vm.StickyNotes.StickyNotePopup == null, "Escape closes the card");
         _vm.CanCopyText.Should().BeTrue("the note is still selected, and nothing is being typed");
         await _window.PressKeyAsync(Key.C, RawInputModifiers.Control);
         await UntilAsync(() => _clipboard.Annotation != null, "it is on the clipboard");

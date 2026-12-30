@@ -74,7 +74,7 @@ public class AnnotationPlacementAccuracyTests
             if (manualZoom is { } z) vm.ZoomLevel = z;
             await WaitForIdleLayout(window);
 
-            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleAnnotationToolbarCommand.Execute().Subscribe();
             await WaitForIdleLayout(window);
             var squareButton = window.FindControl<Button>("AnnotationToolbarSquareButton")!;
             var buttonCenter = squareButton.TranslatePoint(
@@ -86,7 +86,7 @@ public class AnnotationPlacementAccuracyTests
             window.MouseMove(new Point(2, 2));
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
-            vm.IsShapeAnnotationMode.Should().BeTrue("a real click on the annotation toolbar's Square button arms the tool");
+            vm.AnnotationTools.IsShapeAnnotationMode.Should().BeTrue("a real click on the annotation toolbar's Square button arms the tool");
             await ViewerPages.WaitForPageShownAsync(window, viewer);
             await WaitForIdleLayout(window);
             await WaitForFinalSinglePageRender(window, viewer);

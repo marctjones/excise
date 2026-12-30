@@ -395,7 +395,7 @@ public class FileOpsCommandTests
         vm.HiddenTextHighlights.Should().BeEmpty();
         vm.OperationStatus.Should().BeEmpty();
         vm.IsFormAuthoringMode.Should().BeFalse();
-        vm.IsPathAnnotationMode.Should().BeFalse();
+        vm.AnnotationTools.IsPathAnnotationMode.Should().BeFalse();
 
         Cleanup(tempDir);
     }

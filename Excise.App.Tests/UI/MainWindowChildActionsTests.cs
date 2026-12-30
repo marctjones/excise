@@ -241,7 +241,7 @@ public sealed class MainWindowChildActionsTests : IDisposable
         vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
         // The viewer gives no area for a selection that runs over pages (#832).
-        await vm.OnTextSelectedAsync(null, [], "end of one\nstart of two");
+        await vm.AnnotationGestures.OnTextSelectedAsync(null, [], "end of one\nstart of two");
 
         vm.CanCopyText.Should().BeTrue();
         raised.Should().Contain(nameof(vm.CanCopyText), "the menu and shortcut follow it");
@@ -249,7 +249,7 @@ public sealed class MainWindowChildActionsTests : IDisposable
         await vm.TextCopy.CopyTextAsync();
         clipboard.Text.Should().Be("end of one\nstart of two");
 
-        await vm.OnTextSelectedAsync(null, [], null);
+        await vm.AnnotationGestures.OnTextSelectedAsync(null, [], null);
         vm.CanCopyText.Should().BeFalse("a click off the text clears the selection");
     }
 

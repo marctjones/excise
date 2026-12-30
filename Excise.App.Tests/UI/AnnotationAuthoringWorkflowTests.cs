@@ -44,8 +44,8 @@ public class AnnotationAuthoringWorkflowTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create();
 
-        vm.AddHighlightAnnotationFromSelectionCommand.Should().NotBeNull();
-        vm.AddStickyNoteAnnotationCommand.Should().NotBeNull();
+        vm.Annotations.AddHighlightAnnotationFromSelectionCommand.Should().NotBeNull();
+        vm.AnnotationGestures.AddStickyNoteAnnotationCommand.Should().NotBeNull();
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public class AnnotationAuthoringWorkflowTests : IDisposable
             renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
         vm.SelectedText = "Selected clause";
 
-        await vm.AddHighlightAnnotationFromSelectionAsync();
+        await vm.Annotations.AddHighlightAnnotationFromSelectionAsync();
 
         vm.FileState.AnnotationEditsCount.Should().Be(1);
         vm.FileState.HasUnsavedChanges.Should().BeTrue();
@@ -83,7 +83,7 @@ public class AnnotationAuthoringWorkflowTests : IDisposable
         var documentService = CreateLoadedDocumentService(filePath);
         var vm = CreateViewModel(documentService, filePath);
 
-        await vm.AddStickyNoteAnnotationAsync("Office review note");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("Office review note");
 
         vm.FileState.AnnotationEditsCount.Should().Be(1);
         vm.FileState.HasUnsavedChanges.Should().BeTrue();

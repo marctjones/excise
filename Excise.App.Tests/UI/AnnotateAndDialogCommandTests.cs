@@ -56,7 +56,7 @@ public class AnnotateAndDialogCommandTests
             renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
         vm.SelectedText = "Selected clause";
 
-        await vm.AddHighlightAnnotationFromSelectionCommand.Execute();
+        await vm.Annotations.AddHighlightAnnotationFromSelectionCommand.Execute();
 
         await vm.SaveFileAsAsync(output);
         using var saved = PdfDocument.Open(output);
@@ -82,10 +82,10 @@ public class AnnotateAndDialogCommandTests
         // No override parameter — this is exactly what the toolbar button and
         // menu item invoke. #2455: it opens an empty card on the page, no dialog;
         // the note is written when the card closes with text in it.
-        await vm.AddStickyNoteAnnotationCommand.Execute();
-        vm.StickyNotePopup.Should().NotBeNull("Add Note opens the card to type in");
-        vm.StickyNotePopup!.Text.Should().BeEmpty();
-        vm.StickyNotePopup!.Text = "Typed on the page";
+        await vm.AnnotationGestures.AddStickyNoteAnnotationCommand.Execute();
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull("Add Note opens the card to type in");
+        vm.StickyNotes.StickyNotePopup!.Text.Should().BeEmpty();
+        vm.StickyNotes.StickyNotePopup!.Text = "Typed on the page";
 
         await vm.SaveFileAsAsync(output);
         using var saved = PdfDocument.Open(output);
@@ -183,7 +183,7 @@ public class AnnotateAndDialogCommandTests
 
         var toasts = new List<string>();
         vm.ToastService.ToastRequested += (_, e) => toasts.Add(e.Message);
-        await vm.AddHighlightAnnotationFromSelectionCommand.Execute();
+        await vm.Annotations.AddHighlightAnnotationFromSelectionCommand.Execute();
 
         dialog.Messages.Should().BeEmpty("there is nothing to answer, so no dialog interrupts (#2459)");
         toasts.Should().Equal("Select text before adding a highlight.");

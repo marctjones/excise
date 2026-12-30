@@ -96,10 +96,10 @@ public sealed class UndoPastSaveTests : IDisposable
         await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileAsAsync(Output);
         await vm.UndoCommand.Execute();
-        await vm.AddStickyNoteAnnotationAsync("NEWNOTE");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("NEWNOTE");
         await vm.UndoCommand.Execute();
         vm.HasUnsavedDocumentChanges.Should().BeTrue("the rotation is still undone");
-        await vm.AddStickyNoteAnnotationAsync("SECONDNOTE");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("SECONDNOTE");
 
         await vm.SaveFileCommand.Execute();
 
@@ -219,8 +219,8 @@ public sealed class UndoPastSaveTests : IDisposable
     {
         var vm = await OpenAsync();
         await vm.PageOrganization.RotatePageRightCommand.Execute();
-        await vm.PlaceStickyNoteAsync(1, 100, 500);
-        vm.StickyNotePopup!.Text = "OPENNOTE";
+        await vm.StickyNotes.PlaceStickyNoteAsync(1, 100, 500);
+        vm.StickyNotes.StickyNotePopup!.Text = "OPENNOTE";
         await vm.SaveFileAsAsync(Output);
         Saved(d => d.GetPage(1).GetAnnotations().Count(a => a.Contents == "OPENNOTE")).Should().Be(1);
 

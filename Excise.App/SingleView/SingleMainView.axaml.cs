@@ -371,6 +371,13 @@ internal partial class SingleMainView : UserControl
             if (e.PropertyName == nameof(SessionActions.Appearance))
                 AppearanceService.Apply(Application.Current, viewModel.Session.Appearance);
         };
+        PropertyChangedEventHandler placementChanged = (_, e) =>
+        {
+            if (e.PropertyName == nameof(PlacementActions.Placement))
+                _signing.ShowPlacement(viewModel);
+        };
+        viewModel.Placing.PropertyChanged += placementChanged;
+        _disconnect.Add(() => viewModel.Placing.PropertyChanged -= placementChanged);
         viewModel.Session.PropertyChanged += appearanceChanged;
         _disconnect.Add(() => viewModel.Session.PropertyChanged -= appearanceChanged);
         PropertyChangedEventHandler propertyChanged = (_, e) =>
@@ -385,8 +392,6 @@ internal partial class SingleMainView : UserControl
                     CloseToast(); // it was about a document that did not open
                 _pagesTab = 0;
             }
-            else if (e.PropertyName == nameof(MainWindowViewModel.Placement))
-                _signing.ShowPlacement(viewModel);
             else if (e.PropertyName == nameof(MainWindowViewModel.OperationStatus))
                 _print.ShowPrintStatus(viewModel);
         };
@@ -682,7 +687,7 @@ internal partial class SingleMainView : UserControl
         if (_connected is not { } viewModel || Session is not { } session)
             return;
 
-        _ = viewModel.FinishTypingOnPage(); // so the list knows of it
+        _ = viewModel.PageTyping.Finish(); // so the list knows of it
         Action close = () => { };
         var sheet = Panels.CreateSheet(Strings.OpenDocuments, new OpenDocumentsSheet(session, next =>
         {

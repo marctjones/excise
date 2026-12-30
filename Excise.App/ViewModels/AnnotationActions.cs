@@ -1,3 +1,5 @@
+using System;
+using System.Reactive;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using Excise.App.Services.Host;
@@ -56,7 +58,39 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
             if (e.PropertyName == nameof(FreeTextAnnotationActions.FreeTextEditor))
                 this.RaisePropertyChanged(nameof(FreeTextEditor));
         };
+        AddHighlightAnnotationFromSelectionCommand = ReactiveCommand.CreateFromTask(AddHighlightAnnotationFromSelectionAsync);
+        AddUnderlineAnnotationFromSelectionCommand = ReactiveCommand.CreateFromTask(AddUnderlineAnnotationFromSelectionAsync);
+        AddStrikeOutAnnotationFromSelectionCommand = ReactiveCommand.CreateFromTask(AddStrikeOutAnnotationFromSelectionAsync);
+        AddSquigglyAnnotationFromSelectionCommand = ReactiveCommand.CreateFromTask(AddSquigglyAnnotationFromSelectionAsync);
+        AddSquareAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(AddSquareAnnotationFromDragAsync);
+        AddCircleAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(AddCircleAnnotationFromDragAsync);
+        AddFreeTextAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(AddFreeTextAnnotationFromDragAsync);
+        AddStampAnnotationFromDragCommand = ReactiveCommand.CreateFromTask<string>(AddStampAnnotationFromDragAsync);
+        AddImageStampAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(() => AddImageStampAnnotationFromDragAsync(null));
+        AnnotationLockToggleRequestedCommand = ReactiveCommand.CreateFromTask<AnnotationLockToggleRequestedEventArgs>(
+            e => ToggleAnnotationLockAsync(e.PageNumber, e.Annotation));
     }
+
+    public ReactiveCommand<Unit, Unit> AddHighlightAnnotationFromSelectionCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> AddUnderlineAnnotationFromSelectionCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> AddStrikeOutAnnotationFromSelectionCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> AddSquigglyAnnotationFromSelectionCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> AddSquareAnnotationFromDragCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> AddCircleAnnotationFromDragCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> AddFreeTextAnnotationFromDragCommand { get; }
+
+    public ReactiveCommand<string, Unit> AddStampAnnotationFromDragCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> AddImageStampAnnotationFromDragCommand { get; }
+
+    /// <summary>Lock or unlock an annotation from its lock badge on the page (#2508).</summary>
+    public ReactiveCommand<AnnotationLockToggleRequestedEventArgs, Unit> AnnotationLockToggleRequestedCommand { get; }
 
     internal const double DefaultStickyNoteWidth = NoteAnnotationActions.DefaultStickyNoteWidth;
     internal const double DefaultStickyNoteHeight = NoteAnnotationActions.DefaultStickyNoteHeight;

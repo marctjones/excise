@@ -115,8 +115,8 @@ public sealed class SavePipelineTests : IDisposable
             vm.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
             Dispatcher.UIThread.RunJobs(); // the new box reports its empty text first
             vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "TYPEDINPLACE", 1);
-            await vm.PlaceStickyNoteAsync(1, 100, 700);
-            vm.StickyNotePopup!.Text = "Left open at save";
+            await vm.StickyNotes.PlaceStickyNoteAsync(1, 100, 700);
+            vm.StickyNotes.StickyNotePopup!.Text = "Left open at save";
             var shownBefore = vm.PdfCoreDocument;
 
             await vm.SaveFileCommand.Execute();

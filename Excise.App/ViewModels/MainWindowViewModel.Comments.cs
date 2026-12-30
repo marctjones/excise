@@ -44,5 +44,5 @@ internal partial class MainWindowViewModel : ICommentsPaneHost
     }
 
     Task ICommentsPaneHost.DeleteAnnotationAsync(int pageNumber, PdfAnnotation annotation) =>
-        DeleteAnnotationAsync(pageNumber, annotation);
+        Annotations.DeleteAnnotationAsync(pageNumber, annotation);
 }

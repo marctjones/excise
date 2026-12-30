@@ -169,7 +169,7 @@ internal sealed class WindowShortcutActions
         switch (action)
         {
             case WindowShortcut.DisarmAnnotationTool:
-                _vm.DisarmAnnotationTool();
+                _vm.AnnotationGestures.DisarmAnnotationTool();
                 return true;
             case WindowShortcut.ApplyRedaction:
                 _vm.ApplyRedactionCommand?.Execute().Subscribe();

@@ -101,7 +101,7 @@ public class UnsavedChangesOnCloseTests : IDisposable
     /// </summary>
     private static async Task MakeDirtyAsync(MainWindowViewModel vm)
     {
-        await vm.AddStickyNoteAnnotationAsync("Unsaved note");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
         vm.HasUnsavedDocumentChanges.Should().BeTrue(
             "the fixture must actually be dirty or the test proves nothing");
     }

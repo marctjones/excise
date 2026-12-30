@@ -91,9 +91,9 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
 
     private static async Task DragTextBoxAsync(Window window, PdfViewerControl viewer, MainWindowViewModel vm)
     {
-        if (!(vm.IsShapeAnnotationMode && vm.ShapeAnnotationKind == ShapeAnnotationKind.FreeText))
-            await vm.ToggleFreeTextModeCommand.Execute();
-        vm.IsShapeAnnotationMode.Should().BeTrue("precondition: the text box tool is armed");
+        if (!(vm.AnnotationTools.IsShapeAnnotationMode && vm.AnnotationTools.ShapeAnnotationKind == ShapeAnnotationKind.FreeText))
+            await vm.AnnotationTools.ToggleFreeTextModeCommand.Execute();
+        vm.AnnotationTools.IsShapeAnnotationMode.Should().BeTrue("precondition: the text box tool is armed");
 
         var target = TargetInWindow(window, viewer);
         await Dispatcher.UIThread.InvokeAsync(() => window.MouseMove(target.TopLeft));
@@ -139,7 +139,7 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
 
         await DragTextBoxAsync(window, viewer, vm);
 
-        var editor = vm.FreeTextEditor;
+        var editor = vm.Annotations.FreeTextEditor;
         editor.Should().NotBeNull("a dragged text box opens for typing on the page, with no dialog");
         FreeTexts(vm).Should().BeEmpty("nothing is written while the box is being typed");
         editor!.Rect.Left.Should().BeApproximately(Target.Left, 1.5, $"the box is where it was dragged: {editor.Rect}");
@@ -167,7 +167,7 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
 
         await ClickAwayAsync(window);
 
-        vm.FreeTextEditor.Should().BeNull("clicking away ends editing");
+        vm.Annotations.FreeTextEditor.Should().BeNull("clicking away ends editing");
         var annotation = FreeTexts(vm).Should().ContainSingle().Subject;
         annotation.Contents.Should().Be("Call the client (re: $500)");
         annotation.Rect.Normalize().Left.Should().BeApproximately(editor.Rect.Left, 0.01);
@@ -192,11 +192,11 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
         var (vm, window, viewer) = await OpenAsync();
 
         await DragTextBoxAsync(window, viewer, vm);
-        vm.FreeTextEditor.Should().NotBeNull();
+        vm.Annotations.FreeTextEditor.Should().NotBeNull();
         await window.PressEscapeAsync();
         await SettleAsync(window);
 
-        vm.FreeTextEditor.Should().BeNull("Escape ends editing");
+        vm.Annotations.FreeTextEditor.Should().BeNull("Escape ends editing");
         FreeTexts(vm).Should().BeEmpty("a box nobody typed in is one the user backed out of");
         vm.CanUndo.Should().BeFalse("nothing happened to the document");
 
@@ -206,7 +206,7 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
         await window.PressEscapeAsync();
         await SettleAsync(window);
 
-        vm.FreeTextEditor.Should().BeNull();
+        vm.Annotations.FreeTextEditor.Should().BeNull();
         FreeTexts(vm).Should().ContainSingle(a => a.Contents == "Kept by Escape");
         window.Close();
     }
@@ -240,25 +240,25 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
         Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed [requires: tool:qpdf]");
         var (vm, window, viewer) = await OpenAsync(continuous);
 
-        await vm.AddStickyNoteAnnotationCommand.Execute();
+        await vm.AnnotationGestures.AddStickyNoteAnnotationCommand.Execute();
         await SettleAsync(window);
 
-        vm.StickyNotePopup.Should().NotBeNull("Add Note opens a card to type in, not a dialog");
-        vm.StickyNotePopup!.Text.Should().BeEmpty("a new note starts empty, with no placeholder text");
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull("Add Note opens a card to type in, not a dialog");
+        vm.StickyNotes.StickyNotePopup!.Text.Should().BeEmpty("a new note starts empty, with no placeholder text");
 
         // The card sits on its page in either view.
-        var card = viewer.GetViewerPositionForPageRect(1, vm.StickyNotePopup.DisplayRect)!.Value;
+        var card = viewer.GetViewerPositionForPageRect(1, vm.StickyNotes.StickyNotePopup.DisplayRect)!.Value;
         var cardInWindow = viewer.TranslatePoint(card.TopLeft, window)!.Value;
         var hostTopLeft = window.FindControl<Border>("StickyNotePopupHost")!.TranslatePoint(default, window)!.Value;
         hostTopLeft.X.Should().BeApproximately(cardInWindow.X, 3);
         hostTopLeft.Y.Should().BeApproximately(cardInWindow.Y, 3);
         await window.PressEscapeAsync();
         await SettleAsync(window);
-        vm.StickyNotePopup.Should().BeNull();
+        vm.StickyNotes.StickyNotePopup.Should().BeNull();
         vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Should().NotContain(a => a.Subtype == PdfAnnotationSubtype.Text,
             "a note closed empty is discarded");
 
-        await vm.AddStickyNoteAnnotationCommand.Execute();
+        await vm.AnnotationGestures.AddStickyNoteAnnotationCommand.Execute();
         await SettleAsync(window);
         window.KeyTextInput("Ask about clause 4");
         await KeyboardTestHelpers.FlushDispatcherAsync();
@@ -287,7 +287,7 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
         var (vm, window, viewer) = await OpenAsync();
 
         await DragTextBoxAsync(window, viewer, vm);
-        var editor = vm.FreeTextEditor!;
+        var editor = vm.Annotations.FreeTextEditor!;
         var lines = new[] { "First line", "Second line", "Third line", "Fourth line", "Fifth line", "Sixth line" };
         editor.Text = string.Join("\n", lines);
         await SettleAsync(window);
@@ -329,11 +329,11 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
         vm.HasTextSelection.Should().BeTrue("fixture sanity");
         vm.Annotations.TryGetNewStickyNoteAnchor(out _, out var anchorX, out var anchorY).Should().BeTrue();
 
-        await vm.ToggleStickyNoteToolCommand.Execute();
+        await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute();
         await SettleAsync(window);
 
-        vm.IsStickyNoteToolActive.Should().BeFalse("with a selection the note goes on it, as Add Note does");
-        var popup = vm.StickyNotePopup;
+        vm.AnnotationTools.IsStickyNoteToolActive.Should().BeFalse("with a selection the note goes on it, as Add Note does");
+        var popup = vm.StickyNotes.StickyNotePopup;
         popup.Should().NotBeNull();
         popup!.Text.Should().BeEmpty();
         popup.Rect.Left.Should().BeApproximately(anchorX, 0.5, "the note is anchored at the selection");
@@ -343,10 +343,10 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
 
         vm.CurrentTextSelectionPageArea = null;
         vm.SelectedText = string.Empty;
-        await vm.ToggleStickyNoteToolCommand.Execute();
-        vm.IsStickyNoteToolActive.Should().BeTrue("without a selection it arms the click-to-place tool");
-        await vm.ToggleStickyNoteToolCommand.Execute();
-        vm.IsStickyNoteToolActive.Should().BeFalse("choosing it again turns it off");
+        await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute();
+        vm.AnnotationTools.IsStickyNoteToolActive.Should().BeTrue("without a selection it arms the click-to-place tool");
+        await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute();
+        vm.AnnotationTools.IsStickyNoteToolActive.Should().BeFalse("choosing it again turns it off");
         window.Close();
     }
 
@@ -372,7 +372,7 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
             "a new card opens fully inside the window");
 
         // It is on the page where the card was drawn, so the saved card is where it was typed.
-        var displayRect = vm.StickyNotePopup!.DisplayRect;
+        var displayRect = vm.StickyNotes.StickyNotePopup!.DisplayRect;
         var card = viewer.GetViewerPositionForPageRect(1, displayRect)!.Value;
         var cardInArea = viewer.TranslatePoint(card.TopLeft, area)!.Value;
         hostInArea.X.Should().BeApproximately(cardInArea.X, 3);
@@ -400,9 +400,9 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
     {
         Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed [requires: tool:qpdf]");
         var (vm, window, _) = await OpenAsync();
-        await vm.AddStickyNoteAnnotationCommand.Execute();
+        await vm.AnnotationGestures.AddStickyNoteAnnotationCommand.Execute();
         await SettleAsync(window);
-        var cardRect = vm.StickyNotePopup!.DisplayRect.Normalize();
+        var cardRect = vm.StickyNotes.StickyNotePopup!.DisplayRect.Normalize();
         window.KeyTextInput("Spec note");
         await KeyboardTestHelpers.FlushDispatcherAsync();
         await window.PressEscapeAsync();
@@ -444,36 +444,36 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
     public async Task OpenNotesOnHover_OpensTheCardOnTheIcon_AndClosesItOnLeave()
     {
         var (vm, window, _) = await OpenAsync();
-        await vm.AddStickyNoteAnnotationAsync("Hover me");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("Hover me");
         await SettleAsync(window);
         var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
         var previousDelay = StickyNoteActions.HoverCloseDelay;
         StickyNoteActions.HoverCloseDelay = TimeSpan.FromMilliseconds(20);
         try
         {
-            vm.OpenNotesOnHover.Should().BeFalse("off by default");
+            vm.StickyNotes.OpenOnHover.Should().BeFalse("off by default");
             await vm.StickyNotes.HoveredCommand.Execute(new StickyNoteHoveredEventArgs(1, note.Rect));
-            vm.StickyNotePopup.Should().BeNull("with the setting off, hovering opens nothing");
+            vm.StickyNotes.StickyNotePopup.Should().BeNull("with the setting off, hovering opens nothing");
 
-            vm.OpenNotesOnHover = true;
+            vm.StickyNotes.OpenOnHover = true;
             await vm.StickyNotes.HoveredCommand.Execute(new StickyNoteHoveredEventArgs(1, note.Rect));
             await SettleAsync(window);
-            vm.StickyNotePopup.Should().NotBeNull("resting on the icon opens the card");
-            vm.StickyNotePopup!.Text.Should().Be("Hover me");
+            vm.StickyNotes.StickyNotePopup.Should().NotBeNull("resting on the icon opens the card");
+            vm.StickyNotes.StickyNotePopup!.Text.Should().Be("Hover me");
             window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "NoteTextBox").IsFocused
                 .Should().BeFalse("a card opened by hover is for reading; it takes focus only when clicked");
 
             await vm.StickyNotes.HoveredCommand.Execute(new StickyNoteHoveredEventArgs(0, null));
-            for (var i = 0; i < 40 && vm.StickyNotePopup != null; i++) await Task.Delay(25);
-            vm.StickyNotePopup.Should().BeNull("leaving the icon closes a card opened by hover");
+            for (var i = 0; i < 40 && vm.StickyNotes.StickyNotePopup != null; i++) await Task.Delay(25);
+            vm.StickyNotes.StickyNotePopup.Should().BeNull("leaving the icon closes a card opened by hover");
             vm.CanUndo.Should().BeTrue("fixture sanity: the note's add");
             vm.UndoMenuHeader.Should().Be("_Undo Add sticky note", "reading a note by hover is not an edit");
 
             await vm.StickyNotes.HoveredCommand.Execute(new StickyNoteHoveredEventArgs(1, note.Rect));
-            vm.StickyNotePopup!.OpenedByHover = false; // what clicking into the card does
+            vm.StickyNotes.StickyNotePopup!.OpenedByHover = false; // what clicking into the card does
             await vm.StickyNotes.HoveredCommand.Execute(new StickyNoteHoveredEventArgs(0, null));
             await Task.Delay(200);
-            vm.StickyNotePopup.Should().NotBeNull("a card the user clicked into stays open for editing");
+            vm.StickyNotes.StickyNotePopup.Should().NotBeNull("a card the user clicked into stays open for editing");
         }
         finally
         {

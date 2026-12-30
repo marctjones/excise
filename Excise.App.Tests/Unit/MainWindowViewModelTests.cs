@@ -109,18 +109,18 @@ public class MainWindowViewModelTests
     [Fact]
     public void MarkupIsArmedOnTextSelection_AndAnyOtherToolDisarmsIt()
     {
-        _viewModel.IsMarkupAnnotationMode = true;
+        _viewModel.AnnotationTools.IsMarkupAnnotationMode = true;
         _viewModel.ActiveTool.Should().Be(ActiveTool.TextSelection, "markup is text selection with a kind armed");
 
         _viewModel.IsTypewriterMode = true;
 
-        _viewModel.IsMarkupAnnotationMode.Should().BeFalse();
+        _viewModel.AnnotationTools.IsMarkupAnnotationMode.Should().BeFalse();
         _viewModel.ActiveTool.Should().Be(ActiveTool.Typewriter);
 
         _viewModel.IsTextSelectionMode = true;
-        _viewModel.IsMarkupAnnotationMode = true;
+        _viewModel.AnnotationTools.IsMarkupAnnotationMode = true;
         _viewModel.IsTextSelectionMode = false;
-        _viewModel.IsMarkupAnnotationMode.Should().BeFalse("markup cannot stay armed without text selection");
+        _viewModel.AnnotationTools.IsMarkupAnnotationMode.Should().BeFalse("markup cannot stay armed without text selection");
     }
 
     [Fact]
@@ -476,7 +476,7 @@ public class MainWindowViewModelTests
         _viewModel.IsRedactionMode = false;
         _viewModel.IsFormAuthoringMode = false;
         _viewModel.IsTypewriterMode = false;
-        _viewModel.IsPathAnnotationMode = false;
+        _viewModel.AnnotationTools.IsPathAnnotationMode = false;
         _viewModel.IsTextSelectionMode = true;
 
         _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.SinglePage,

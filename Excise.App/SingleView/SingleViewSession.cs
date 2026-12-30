@@ -253,7 +253,7 @@ internal sealed class SingleViewSession
         document.Start(_services);
         var before = _current;
         if (before != document && before.IsLoaded)
-            _ = before.ViewModel!.FinishTypingOnPage();
+            _ = before.ViewModel!.PageTyping.Finish();
 
         _current = document;
         document.LastShown = ++_shown;

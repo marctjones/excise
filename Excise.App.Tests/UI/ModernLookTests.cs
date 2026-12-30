@@ -95,7 +95,7 @@ public class ModernLookTests
                     lowest = Math.Min(lowest, bar.Opacity);
             };
 
-            vm.IsAnnotationToolbarVisible = true;
+            vm.AnnotationTools.IsAnnotationToolbarVisible = true;
             await Task.Delay(400);
             await KeyboardTestHelpers.FlushDispatcherAsync();
 

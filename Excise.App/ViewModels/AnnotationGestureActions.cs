@@ -1,3 +1,5 @@
+using Excise.App.Services;
+using System.Reactive;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -29,7 +31,8 @@ internal sealed class AnnotationGestureActions
         StickyNoteActions stickyNotes,
         PlacementActions placing,
         TextCopyActions textCopy,
-        DocumentPermissionGate permissions)
+        DocumentPermissionGate permissions,
+        ToastService toastService)
     {
         _selection = selection;
         _tool = tool;
@@ -39,25 +42,70 @@ internal sealed class AnnotationGestureActions
         _placing = placing;
         _textCopy = textCopy;
         _permissions = permissions;
+        ToggleHighlightModeCommand = ReactiveCommand.CreateFromTask(() => ChooseMarkupToolAsync(MarkupAnnotationKind.Highlight));
+        ToggleUnderlineModeCommand = ReactiveCommand.CreateFromTask(() => ChooseMarkupToolAsync(MarkupAnnotationKind.Underline));
+        ToggleStrikeOutModeCommand = ReactiveCommand.CreateFromTask(() => ChooseMarkupToolAsync(MarkupAnnotationKind.StrikeOut));
+        ToggleSquigglyModeCommand = ReactiveCommand.CreateFromTask(() => ChooseMarkupToolAsync(MarkupAnnotationKind.Squiggly));
+        ToggleImageStampModeCommand = ReactiveCommand.CreateFromTask(ToggleImageStampModeAsync);
+        AddStickyNoteAnnotationCommand = ReactiveCommand.CreateFromTask(() => AddStickyNoteAnnotationAsync());
+        ToggleStickyNoteToolCommand = ReactiveCommand.CreateFromTask(ToggleStickyNoteToolAsync);
+        TextSelectedCommand = ViewerEventCommand.CreateFromTask<TextSelectedEventArgs>(
+            toastService, Strings.TextSelection, e => OnTextSelectedAsync(e.PageArea, e.LineRectangles, e.Text, e.Format));
+        AnnotationPathDrawnCommand = ViewerEventCommand.CreateFromTask<AnnotationPathDrawnEventArgs>(
+            toastService, Strings.AddingTheAnnotation, e => OnAnnotationPathDrawnAsync(e.Strokes, e.PageNumber));
+        ShapeAnnotationRectDrawnCommand = ViewerEventCommand.CreateFromTask<ShapeAnnotationRectDrawnEventArgs>(
+            toastService, Strings.AddingTheAnnotation, e => OnShapeAnnotationRectDrawnAsync(e.Rect, e.PageNumber));
     }
+
+    /// <summary>
+    /// Arms/disarms markup-annotation mode for the kind named in each
+    /// property (#1792 follow-up) — select text while armed and the markup
+    /// applies the instant the selection finishes, no separate "select then
+    /// click Add" step. With text already selected it is marked up at once and
+    /// nothing is armed (#2601). The direct Add*FromSelectionCommand above (apply to
+    /// whatever's already selected) is unchanged and still available. See
+    /// <see cref="IsMarkupAnnotationMode"/>.
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> ToggleHighlightModeCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleUnderlineModeCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleStrikeOutModeCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleSquigglyModeCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleImageStampModeCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> AddStickyNoteAnnotationCommand { get; }
+
+    /// <summary>
+    /// Annotate ▸ Sticky Note and the toolbar's Note: with text selected, a note on the selection,
+    /// as Add Note does; otherwise arms/disarms the click-to-place sticky-note tool (#1788, #2455).
+    /// See <see cref="IsStickyNoteToolActive"/>.
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> ToggleStickyNoteToolCommand { get; }
+
+    public ReactiveCommand<TextSelectedEventArgs, Unit> TextSelectedCommand { get; }
+
+    public ReactiveCommand<AnnotationPathDrawnEventArgs, Unit> AnnotationPathDrawnCommand { get; }
+
+    public ReactiveCommand<ShapeAnnotationRectDrawnEventArgs, Unit> ShapeAnnotationRectDrawnCommand { get; }
 
     /// <summary>
     /// #2494: Image Stamp asks for the image first, so arming it says at once what a drag will
     /// place. Cancelling the picker leaves the tool unarmed; toggling an armed tool disarms it.
     /// </summary>
-    /// <returns>False when the tool was not armed: annotating is not allowed, or no image was chosen.</returns>
-    internal async Task<bool> ToggleImageStampModeAsync()
+    internal async Task ToggleImageStampModeAsync()
     {
         var armed = _annotationTools.IsShapeAnnotationMode && _annotationTools.ShapeAnnotationKind == ShapeAnnotationKind.ImageStamp;
         if (!armed)
         {
             if (!_permissions.EnsureDocumentPermission(DocumentAction.Annotate, Strings.AddingAnImageStamp))
-                return false;
+                return;
             if (!await _annotations.StageImageStampAsync())
-                return false;
+                return;
         }
-        _annotationTools.ToggleShapeMode(ShapeAnnotationKind.ImageStamp);
-        return true;
+        _annotationTools.ToggleShapeMode(ShapeAnnotationKind.ImageStamp); // the mode text names the image
     }
 
     /// <summary>#2494: Escape puts down the armed annotation tool, as in other editors, and the Crop tool.</summary>
@@ -164,6 +212,26 @@ internal sealed class AnnotationGestureActions
         }
     }
 
+    /// <summary>
+    /// The viewer finished a free-form stroke (<see cref="AnnotationPathDrawnCommand"/>): it becomes the
+    /// armed <see cref="AnnotationToolModes.PathAnnotationKind"/>.
+    /// </summary>
+    internal Task OnAnnotationPathDrawnAsync(IReadOnlyList<IReadOnlyList<(double X, double Y)>> strokes, int pageNumber) =>
+        _annotations.OnAnnotationPathDrawnAsync(strokes, pageNumber, _annotationTools.PathAnnotationKind);
+
+    /// <summary>
+    /// The viewer finished a rectangle (<see cref="ShapeAnnotationRectDrawnCommand"/>): it becomes the armed
+    /// <see cref="AnnotationToolModes.ShapeAnnotationKind"/> (with
+    /// <see cref="AnnotationToolModes.StagedStampName"/> for a stamp).
+    /// </summary>
+    internal Task OnShapeAnnotationRectDrawnAsync(PdfRectangle rect, int pageNumber) =>
+        _annotations.OnShapeAnnotationRectDrawnAsync(
+            rect, pageNumber, _annotationTools.ShapeAnnotationKind, _annotationTools.StagedStampName);
+
+    /// <summary>
+    /// A note on the text selection when there is one and the tool is not already armed (the same card
+    /// Add Note opens, #2455), else the tool toggles.
+    /// </summary>
     internal Task ToggleStickyNoteToolAsync()
     {
         if (!_annotationTools.IsStickyNoteToolActive && _selection.HasText)
@@ -172,6 +240,11 @@ internal sealed class AnnotationGestureActions
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Add Note (#2455): opens an empty card beside the text selection, or near the top of the
+    /// page shown, to type the note on the page. With <paramref name="contentsOverride"/> (the
+    /// automation path) the note is added at once with that text.
+    /// </summary>
     internal Task AddStickyNoteAnnotationAsync(string? contentsOverride = null)
     {
         if (contentsOverride != null)

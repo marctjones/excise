@@ -84,8 +84,8 @@ public sealed class FindAfterEditTests : IAsyncLifetime
 
     private async Task WriteNoteAsync(string text)
     {
-        await _vm.PlaceStickyNoteAsync(1, Icon.Left, Icon.Top);
-        _vm.StickyNotePopup!.Text = text;
+        await _vm.StickyNotes.PlaceStickyNoteAsync(1, Icon.Left, Icon.Top);
+        _vm.StickyNotes.StickyNotePopup!.Text = text;
         await _vm.StickyNotes.CommitOpenStickyNotePopupAsync();
     }
 
@@ -140,7 +140,7 @@ public sealed class FindAfterEditTests : IAsyncLifetime
 
         var note = _vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
         _vm.StickyNotes.ReopenStickyNote(1, note.Rect);
-        _vm.StickyNotePopup!.Text = "a zebra";
+        _vm.StickyNotes.StickyNotePopup!.Text = "a zebra";
         await _vm.StickyNotes.CommitOpenStickyNotePopupAsync();
         await CountAsync("zebra", 1, "the note was rewritten");
         await CountAsync("horse", 0, "it was typed over");

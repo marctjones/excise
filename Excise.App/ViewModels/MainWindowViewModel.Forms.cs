@@ -38,7 +38,7 @@ internal partial class MainWindowViewModel : IFormFieldHost
     /// (#2589), the one just put down included.
     /// </summary>
     public bool CanSaveFlattenedCopy =>
-        HasFormFields || AnnotationInventory.HasSignaturePictures || Placement is { IsPlaced: true, Request.IsSignature: true };
+        HasFormFields || AnnotationInventory.HasSignaturePictures || Placing.Placement is { IsPlaced: true, Request.IsSignature: true };
 
     /// <inheritdoc cref="FormFieldActions.FormFieldsForPage"/>
     public Func<int, IReadOnlyList<PdfField>> FormFieldsForPage => FormFields.FormFieldsForPage;

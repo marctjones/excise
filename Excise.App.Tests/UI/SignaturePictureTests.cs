@@ -124,7 +124,7 @@ public sealed class SignaturePictureTests : IDisposable
 
         await vm.Signatures.PlaceSignatureCommand.Execute();
 
-        vm.Placement.Should().NotBeNull();
+        vm.Placing.Placement.Should().NotBeNull();
         _store.List().Select(s => s.Name).Should().Equal(keep ? ["Ann Example"] : []);
         vm.Placing.Cancel();
     }
@@ -134,7 +134,7 @@ public sealed class SignaturePictureTests : IDisposable
     {
         var vm = await OpenAsync(new Presenter(dialog => ((NewSignatureDialogViewModel)dialog).CancelCommand.Execute().Subscribe()));
         await vm.Signatures.PlaceInitialsCommand.Execute();
-        vm.Placement.Should().BeNull();
+        vm.Placing.Placement.Should().BeNull();
         _store.List().Should().BeEmpty();
     }
 
@@ -154,14 +154,14 @@ public sealed class SignaturePictureTests : IDisposable
         vm.ContextMenuAnnotation = placed;
         vm.ContextMenuAnnotationIsSignature.Should().BeTrue();
         await vm.Signatures.MoveContextSignatureCommand.Execute();
-        vm.Placement!.ContentRect!.Value.Left.Should().BeApproximately(before.Left, 0.01);
+        vm.Placing.Placement!.ContentRect!.Value.Left.Should().BeApproximately(before.Left, 0.01);
         (SignatureOn(vm)!.RawDictionary.GetDirectInt("F", 0) & (int)PdfAnnotationFlags.Hidden).Should().NotBe(0, "the frame shows it");
         vm.Placing.Cancel();
         SignatureOn(vm)!.RawDictionary.GetDirectInt("F", 0).Should().Be(flags);
         SignatureOn(vm)!.Rect.Normalize().Should().Be(before);
 
         await vm.Signatures.MoveContextSignatureCommand.Execute();
-        vm.Placement!.Nudge(25, 0);
+        vm.Placing.Placement!.Nudge(25, 0);
         vm.Placing.Finish();
         var moved = SignatureOn(vm)!;
         moved.RawDictionary.GetDirectInt("F", 0).Should().Be(flags);

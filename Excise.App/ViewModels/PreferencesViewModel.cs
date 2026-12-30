@@ -407,7 +407,7 @@ internal class PreferencesViewModel : ViewModelBase
         SelectedLanguage = mainViewModel.Session.Language;
         RunFormCalc = mainViewModel.Session.RunFormCalc;
         KeepUnsavedWork = mainViewModel.RecoveryActions.KeepUnsavedWork;
-        OpenNotesOnHover = mainViewModel.OpenNotesOnHover;
+        OpenNotesOnHover = mainViewModel.StickyNotes.OpenOnHover;
         ReduceMotion = mainViewModel.Session.ReduceMotion;
         TranslucentSidebar = mainViewModel.Session.TranslucentSidebar;
         CommentAuthorName = mainViewModel.CommentAuthorName;
@@ -428,7 +428,7 @@ internal class PreferencesViewModel : ViewModelBase
         mainViewModel.Session.Language = SelectedLanguage;
         mainViewModel.Session.RunFormCalc = RunFormCalc;
         mainViewModel.RecoveryActions.KeepUnsavedWork = KeepUnsavedWork;
-        mainViewModel.OpenNotesOnHover = OpenNotesOnHover;
+        mainViewModel.StickyNotes.OpenOnHover = OpenNotesOnHover;
         mainViewModel.Session.ReduceMotion = ReduceMotion;
         mainViewModel.Session.TranslucentSidebar = TranslucentSidebar;
         mainViewModel.CommentAuthorName = CommentAuthorName;

@@ -50,7 +50,7 @@ internal sealed class MainWindowStickyNoteCard
 
     internal void RepositionStickyNotePopup(MainWindowViewModel viewModel)
     {
-        var popup = viewModel.StickyNotePopup;
+        var popup = viewModel.StickyNotes.StickyNotePopup;
         if (popup == null)
             _cardDrag = CardDrag.None;
         if (popup == null || _window.Viewer == null || _cardDrag != CardDrag.None)
@@ -122,7 +122,7 @@ internal sealed class MainWindowStickyNoteCard
 
     private void OnCardPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (_window.DataContext is not MainWindowViewModel { StickyNotePopup: { } popup } viewModel ||
+        if (_window.DataContext is not MainWindowViewModel { StickyNotes.StickyNotePopup: { } popup } viewModel ||
             !e.GetCurrentPoint(_window).Properties.IsLeftButtonPressed || e.Source is not Visual source)
         {
             return;
@@ -146,7 +146,7 @@ internal sealed class MainWindowStickyNoteCard
 
     private void OnCardPointerMoved(object? sender, PointerEventArgs e)
     {
-        if (_cardDrag == CardDrag.None || _window.DataContext is not MainWindowViewModel { StickyNotePopup: { } popup })
+        if (_cardDrag == CardDrag.None || _window.DataContext is not MainWindowViewModel { StickyNotes.StickyNotePopup: { } popup })
             return;
 
         e.Handled = true;
@@ -180,7 +180,7 @@ internal sealed class MainWindowStickyNoteCard
             return;
         _cardDrag = CardDrag.None;
         pointer?.Capture(null);
-        if (_window.DataContext is not MainWindowViewModel { StickyNotePopup: { } popup } viewModel)
+        if (_window.DataContext is not MainWindowViewModel { StickyNotes.StickyNotePopup: { } popup } viewModel)
             return;
 
         if (drag == CardDrag.Resize)

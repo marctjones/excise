@@ -388,7 +388,7 @@ public sealed class AnnotationToolUsabilityTests : IDisposable
         }
 
         _vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
-        _vm.SetImageStampPathProviderForTests(() => Task.FromResult<string?>(picture));
+        _vm.Annotations.SetImageStampPathProviderForTests(() => Task.FromResult<string?>(picture));
         _window = new MainWindow(new InMemorySettingsStore()) { DataContext = _vm, Width = 1200, Height = 560 };
         _window.Show();
         _viewer = _window.FindControl<PdfViewerControl>("PdfViewerControl")!;

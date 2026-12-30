@@ -227,7 +227,7 @@ public class GuiToggleStateRegressionTests
         thumbnails.IsChecked.Should().BeTrue();
 
         annotationToolbar.Command!.Execute(null);
-        vm.IsAnnotationToolbarVisible.Should().BeTrue();
+        vm.AnnotationTools.IsAnnotationToolbarVisible.Should().BeTrue();
         annotationToolbar.IsChecked.Should().BeTrue();
 
         formsToolbar.Command!.Execute(null);

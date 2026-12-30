@@ -68,9 +68,9 @@ public sealed class StickyNoteCardDragTests : IDisposable
         if (rotate != 0)
             vm.ZoomLevel = 0.8; // the turned page puts the note low; keep it in the window
         await SettleAsync(_window);
-        vm.ReopenStickyNote(1, Note(vm).Rect);
+        vm.StickyNotes.ReopenStickyNote(1, Note(vm).Rect);
         await SettleAsync(_window);
-        vm.StickyNotePopup.Should().NotBeNull("precondition: the note's card is open");
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull("precondition: the note's card is open");
         return (vm, _window);
     }
 
@@ -106,7 +106,7 @@ public sealed class StickyNoteCardDragTests : IDisposable
     {
         await window.PressEscapeAsync();
         await SettleAsync(window);
-        vm.StickyNotePopup.Should().BeNull("Escape still closes the card after a drag");
+        vm.StickyNotes.StickyNotePopup.Should().BeNull("Escape still closes the card after a drag");
     }
 
     private static void ShouldBe(PdfRectangle actual, PdfRectangle expected)
@@ -161,7 +161,7 @@ public sealed class StickyNoteCardDragTests : IDisposable
     {
         var (vm, window) = await OpenCardAsync(Card);
         await DragAsync(window, "NoteResizeGrip", new Vector(50, 30));
-        vm.StickyNotePopup!.Text = "New text";
+        vm.StickyNotes.StickyNotePopup!.Text = "New text";
         await CloseCardAsync(vm, window);
         var resized = Note(vm).PopupRect!.Value;
         resized.Width.Should().BeGreaterThan(Card.Width + 10);
@@ -239,11 +239,11 @@ public sealed class StickyNoteCardDragTests : IDisposable
     {
         RequireQpdf();
         var (vm, window) = await OpenCardAsync(card: null);
-        ShouldBe(vm.StickyNotePopup!.DisplayRect, Card);
+        ShouldBe(vm.StickyNotes.StickyNotePopup!.DisplayRect, Card);
         await CloseCardAsync(vm, window);
         vm.FileState.HasUnsavedChanges.Should().BeFalse("reading the note adds nothing to the file");
 
-        vm.ReopenStickyNote(1, Note(vm).Rect);
+        vm.StickyNotes.ReopenStickyNote(1, Note(vm).Rect);
         await SettleAsync(window);
         await DragAsync(window, "NoteResizeGrip", new Vector(50, 30));
         await CloseCardAsync(vm, window);
@@ -288,7 +288,7 @@ public sealed class StickyNoteCardDragTests : IDisposable
     {
         var (vm, window) = await OpenCardAsync(Card);
         await CloseCardAsync(vm, window);
-        await vm.PlaceStickyNoteAsync(1, 100, 700);
+        await vm.StickyNotes.PlaceStickyNoteAsync(1, 100, 700);
         await SettleAsync(window);
         await DragAsync(window, "NoteResizeGrip", new Vector(50, 30));
         window.KeyTextInput("Typed after the drag");

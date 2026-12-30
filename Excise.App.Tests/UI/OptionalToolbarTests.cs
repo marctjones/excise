@@ -36,7 +36,7 @@ public class OptionalToolbarTests
         {
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
-            vm.IsAnnotationToolbarVisible.Should().BeFalse("opt-in convenience, not a default surface");
+            vm.AnnotationTools.IsAnnotationToolbarVisible.Should().BeFalse("opt-in convenience, not a default surface");
             vm.IsFormsToolbarVisible.Should().BeFalse("opt-in convenience, not a default surface");
             window.FindControl<Control>("AnnotationToolbarBorder")!.IsVisible.Should().BeFalse();
             window.FindControl<Control>("FormsToolbarBorder")!.IsVisible.Should().BeFalse();
@@ -59,7 +59,7 @@ public class OptionalToolbarTests
             var annotations = window.FindControl<Control>("AnnotationToolbarBorder")!;
             var forms = window.FindControl<Control>("FormsToolbarBorder")!;
 
-            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleAnnotationToolbarCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             annotations.IsVisible.Should().BeTrue();
             forms.IsVisible.Should().BeFalse("the annotation toggle leaves the forms row alone");
@@ -69,7 +69,7 @@ public class OptionalToolbarTests
             annotations.IsVisible.Should().BeTrue("both may be on at once");
             forms.IsVisible.Should().BeTrue();
 
-            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleAnnotationToolbarCommand.Execute().Subscribe();
             vm.ToggleFormsToolbarCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             annotations.IsVisible.Should().BeFalse();
@@ -118,24 +118,24 @@ public class OptionalToolbarTests
         window.Show();
         try
         {
-            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleAnnotationToolbarCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             var square = window.FindControl<Button>("AnnotationToolbarSquareButton")!;
             var arrow = window.FindControl<Button>("AnnotationToolbarArrowButton")!;
             square.Classes.Should().NotContain("active", "no tool is armed yet");
             arrow.Classes.Should().NotContain("active", "no tool is armed yet");
 
-            vm.ToggleSquareModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleSquareModeCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             square.Classes.Should().Contain("active");
             arrow.Classes.Should().NotContain("active");
 
-            vm.ToggleArrowModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleArrowModeCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             square.Classes.Should().NotContain("active", "arming another tool disarms Square");
             arrow.Classes.Should().Contain("active");
 
-            vm.ToggleArrowModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleArrowModeCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             arrow.Classes.Should().NotContain("active", "toggling the armed tool off disarms it");
         }
@@ -157,31 +157,31 @@ public class OptionalToolbarTests
         // #2494: Image Stamp asks for its image before it arms.
         var png = Path.Combine(Path.GetTempPath(), $"excise-2494-{Guid.NewGuid():N}.png");
         WritePng(png);
-        vm.SetImageStampPathProviderForTests(() => Task.FromResult<string?>(png));
+        vm.Annotations.SetImageStampPathProviderForTests(() => Task.FromResult<string?>(png));
         var window = new MainWindow(new InMemorySettingsStore()) { DataContext = vm, Width = 1200, Height = 900 };
         window.Show();
         try
         {
-            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleAnnotationToolbarCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
             var tools = new (string Tool, string Key, Action Arm)[]
             {
-                ("Highlight", "Markup.Highlight", () => vm.ToggleHighlightModeCommand.Execute().Subscribe()),
-                ("Underline", "Markup.Underline", () => vm.ToggleUnderlineModeCommand.Execute().Subscribe()),
-                ("StrikeOut", "Markup.StrikeOut", () => vm.ToggleStrikeOutModeCommand.Execute().Subscribe()),
-                ("Squiggly", "Markup.Squiggly", () => vm.ToggleSquigglyModeCommand.Execute().Subscribe()),
-                ("Square", "Shape.Square", () => vm.ToggleSquareModeCommand.Execute().Subscribe()),
-                ("Circle", "Shape.Circle", () => vm.ToggleCircleModeCommand.Execute().Subscribe()),
-                ("FreeText", "Shape.FreeText", () => vm.ToggleFreeTextModeCommand.Execute().Subscribe()),
-                ("Stamp", "Shape.Stamp", () => vm.ToggleStampModeCommand.Execute("Confidential").Subscribe()),
-                ("ImageStamp", "Shape.ImageStamp", () => vm.ToggleImageStampModeCommand.Execute().Subscribe()),
-                ("Ink", "Path.Ink", () => vm.ToggleFreehandModeCommand.Execute().Subscribe()),
-                ("Line", "Path.Line", () => vm.ToggleLineModeCommand.Execute().Subscribe()),
-                ("Arrow", "Path.Arrow", () => vm.ToggleArrowModeCommand.Execute().Subscribe()),
-                ("Polygon", "Path.Polygon", () => vm.TogglePolygonModeCommand.Execute().Subscribe()),
-                ("PolyLine", "Path.PolyLine", () => vm.TogglePolyLineModeCommand.Execute().Subscribe()),
-                ("StickyNote", "StickyNote", () => vm.ToggleStickyNoteToolCommand.Execute().Subscribe()),
+                ("Highlight", "Markup.Highlight", () => vm.AnnotationGestures.ToggleHighlightModeCommand.Execute().Subscribe()),
+                ("Underline", "Markup.Underline", () => vm.AnnotationGestures.ToggleUnderlineModeCommand.Execute().Subscribe()),
+                ("StrikeOut", "Markup.StrikeOut", () => vm.AnnotationGestures.ToggleStrikeOutModeCommand.Execute().Subscribe()),
+                ("Squiggly", "Markup.Squiggly", () => vm.AnnotationGestures.ToggleSquigglyModeCommand.Execute().Subscribe()),
+                ("Square", "Shape.Square", () => vm.AnnotationTools.ToggleSquareModeCommand.Execute().Subscribe()),
+                ("Circle", "Shape.Circle", () => vm.AnnotationTools.ToggleCircleModeCommand.Execute().Subscribe()),
+                ("FreeText", "Shape.FreeText", () => vm.AnnotationTools.ToggleFreeTextModeCommand.Execute().Subscribe()),
+                ("Stamp", "Shape.Stamp", () => vm.AnnotationTools.ToggleStampModeCommand.Execute("Confidential").Subscribe()),
+                ("ImageStamp", "Shape.ImageStamp", () => vm.AnnotationGestures.ToggleImageStampModeCommand.Execute().Subscribe()),
+                ("Ink", "Path.Ink", () => vm.AnnotationTools.ToggleFreehandModeCommand.Execute().Subscribe()),
+                ("Line", "Path.Line", () => vm.AnnotationTools.ToggleLineModeCommand.Execute().Subscribe()),
+                ("Arrow", "Path.Arrow", () => vm.AnnotationTools.ToggleArrowModeCommand.Execute().Subscribe()),
+                ("Polygon", "Path.Polygon", () => vm.AnnotationTools.TogglePolygonModeCommand.Execute().Subscribe()),
+                ("PolyLine", "Path.PolyLine", () => vm.AnnotationTools.TogglePolyLineModeCommand.Execute().Subscribe()),
+                ("StickyNote", "StickyNote", () => vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute().Subscribe()),
             };
             var toolbar = tools.ToDictionary(t => t.Tool, t => window.FindControl<Button>($"AnnotationToolbar{t.Tool}Button")!);
 
@@ -216,7 +216,7 @@ public class OptionalToolbarTests
         window.Show();
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
+        vm.AnnotationTools.ToggleAnnotationToolbarCommand.Execute().Subscribe();
         vm.ToggleFormsToolbarCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
@@ -232,7 +232,7 @@ public class OptionalToolbarTests
         {
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
-            reopened.IsAnnotationToolbarVisible.Should().BeTrue("restored from window.json");
+            reopened.AnnotationTools.IsAnnotationToolbarVisible.Should().BeTrue("restored from window.json");
             reopened.IsFormsToolbarVisible.Should().BeTrue("restored from window.json");
         }
         finally
@@ -276,7 +276,7 @@ public class OptionalToolbarTests
         var (vm, window, pdf) = await OpenWithDocumentAsync();
         try
         {
-            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleAnnotationToolbarCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             window.UpdateLayout();
 
@@ -286,8 +286,8 @@ public class OptionalToolbarTests
 
             await ClickAsync(button!, window);
 
-            vm.IsPathAnnotationMode.Should().BeTrue($"a real click on {buttonName} must enter path-annotation mode");
-            vm.PathAnnotationKind.Should().Be(kind);
+            vm.AnnotationTools.IsPathAnnotationMode.Should().BeTrue($"a real click on {buttonName} must enter path-annotation mode");
+            vm.AnnotationTools.PathAnnotationKind.Should().Be(kind);
         }
         finally
         {
@@ -320,7 +320,7 @@ public class OptionalToolbarTests
         var (vm, window, pdf) = await OpenWithDocumentAsync();
         try
         {
-            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleAnnotationToolbarCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             window.UpdateLayout();
 
@@ -358,7 +358,7 @@ public class OptionalToolbarTests
         var (vm, window, pdf) = await OpenWithDocumentAsync();
         try
         {
-            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleAnnotationToolbarCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             window.UpdateLayout();
 
@@ -376,21 +376,21 @@ public class OptionalToolbarTests
             var confidential = content!.GetLogicalDescendants().OfType<Button>()
                 .FirstOrDefault(b => b.Content as string == "Confidential");
             confidential.Should().NotBeNull("the flyout must offer the same 15 stamps the Annotate menu does");
-            confidential!.Command.Should().Be(vm.ToggleStampModeCommand);
+            confidential!.Command.Should().Be(vm.AnnotationTools.ToggleStampModeCommand);
             confidential.CommandParameter.Should().Be("Confidential");
 
             await ClickAsync(confidential, window);
 
-            vm.IsShapeAnnotationMode.Should().BeTrue("a real click on a stamp choice must arm shape-annotation mode");
-            vm.ShapeAnnotationKind.Should().Be(ShapeAnnotationKind.Stamp);
-            vm.StagedStampName.Should().Be("Confidential");
+            vm.AnnotationTools.IsShapeAnnotationMode.Should().BeTrue("a real click on a stamp choice must arm shape-annotation mode");
+            vm.AnnotationTools.ShapeAnnotationKind.Should().Be(ShapeAnnotationKind.Stamp);
+            vm.AnnotationTools.StagedStampName.Should().Be("Confidential");
             stampButton.Flyout.IsOpen.Should().BeFalse("the list closes, so the next click reaches the page");
 
             // #2588: the marks in the same list are placed by a click.
             await ClickAsync(stampButton, window);
             await ClickAsync(content.GetLogicalDescendants().OfType<Button>().Single(b => b.Content as string == "Check"), window);
             stampButton.Flyout.IsOpen.Should().BeFalse();
-            vm.Placement.Should().NotBeNull("the check mark follows the pointer");
+            vm.Placing.Placement.Should().NotBeNull("the check mark follows the pointer");
         }
         finally
         {
@@ -421,7 +421,7 @@ public class OptionalToolbarTests
         var (vm, window, pdf) = await OpenWithDocumentAsync();
         try
         {
-            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleAnnotationToolbarCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             window.UpdateLayout();
             Window host = window;
@@ -434,8 +434,8 @@ public class OptionalToolbarTests
 
             await ClickAsync(button, host);
 
-            vm.IsMarkupAnnotationMode.Should().BeTrue($"a real click on {buttonName} must arm markup mode");
-            vm.MarkupAnnotationKind.Should().Be(expectedKind);
+            vm.AnnotationTools.IsMarkupAnnotationMode.Should().BeTrue($"a real click on {buttonName} must arm markup mode");
+            vm.AnnotationTools.MarkupAnnotationKind.Should().Be(expectedKind);
         }
         finally
         {

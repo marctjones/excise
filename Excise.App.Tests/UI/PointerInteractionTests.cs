@@ -211,7 +211,7 @@ public class PointerInteractionTests : IDisposable
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
-            vm.ToggleFreehandModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleFreehandModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.InteractionMode.Should().Be(InteractionMode.PathAnnotation);
             await ViewerPages.WaitForPageShownAsync(window, viewer);
@@ -282,7 +282,7 @@ public class PointerInteractionTests : IDisposable
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
-            vm.ToggleFreehandModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleFreehandModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             await ViewerPages.WaitForPageShownAsync(window, viewer);
 
@@ -329,7 +329,7 @@ public class PointerInteractionTests : IDisposable
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
-            (arrow ? vm.ToggleArrowModeCommand : vm.ToggleLineModeCommand).Execute().Subscribe();
+            (arrow ? vm.AnnotationTools.ToggleArrowModeCommand : vm.AnnotationTools.ToggleLineModeCommand).Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.InteractionMode.Should().Be(InteractionMode.PathAnnotation);
             viewer.PathCaptureKind.Should().Be(PathCaptureKind.Segment,
@@ -411,29 +411,29 @@ public class PointerInteractionTests : IDisposable
             await vm.LoadDocumentAsync(path);
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
 
-            vm.ToggleFreehandModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleFreehandModeCommand.Execute().Subscribe();
             await Settle(window);
             viewer.PathCaptureKind.Should().Be(PathCaptureKind.Freehand, "ink is a freehand gesture");
 
             // Ink -> Line: the mode stays on, the gesture changes.
-            vm.ToggleLineModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleLineModeCommand.Execute().Subscribe();
             await Settle(window);
-            vm.IsPathAnnotationMode.Should().BeTrue(
+            vm.AnnotationTools.IsPathAnnotationMode.Should().BeTrue(
                 "picking another kind selects it — it must not switch drawing off");
             viewer.InteractionMode.Should().Be(InteractionMode.PathAnnotation);
             viewer.PathCaptureKind.Should().Be(PathCaptureKind.Segment,
                 "the viewer must learn the new gesture, or a line would be captured as a scribble");
 
             // Line -> Arrow: same kind of switch, both segment gestures.
-            vm.ToggleArrowModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleArrowModeCommand.Execute().Subscribe();
             await Settle(window);
-            vm.IsPathAnnotationMode.Should().BeTrue();
-            vm.PathAnnotationKind.Should().Be(PathAnnotationKind.Arrow);
+            vm.AnnotationTools.IsPathAnnotationMode.Should().BeTrue();
+            vm.AnnotationTools.PathAnnotationKind.Should().Be(PathAnnotationKind.Arrow);
 
             // Re-picking the ACTIVE kind is what leaves drawing.
-            vm.ToggleArrowModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleArrowModeCommand.Execute().Subscribe();
             await Settle(window);
-            vm.IsPathAnnotationMode.Should().BeFalse("re-picking the active kind toggles the mode off");
+            vm.AnnotationTools.IsPathAnnotationMode.Should().BeFalse("re-picking the active kind toggles the mode off");
             viewer.InteractionMode.Should().NotBe(InteractionMode.PathAnnotation);
         }
         finally { TryDelete(path); }
@@ -470,7 +470,7 @@ public class PointerInteractionTests : IDisposable
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
-            (polygon ? vm.TogglePolygonModeCommand : vm.TogglePolyLineModeCommand)
+            (polygon ? vm.AnnotationTools.TogglePolygonModeCommand : vm.AnnotationTools.TogglePolyLineModeCommand)
                 .Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.PathCaptureKind.Should().Be(PathCaptureKind.Vertices,
@@ -531,7 +531,7 @@ public class PointerInteractionTests : IDisposable
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
-            vm.TogglePolygonModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.TogglePolygonModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             await ViewerPages.WaitForPageShownAsync(window, viewer);
 
@@ -591,7 +591,7 @@ public class PointerInteractionTests : IDisposable
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
-            vm.TogglePolygonModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.TogglePolygonModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             await ViewerPages.WaitForPageShownAsync(window, viewer);
 

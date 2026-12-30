@@ -33,11 +33,6 @@ internal partial class MainWindowViewModel
     /// </summary>
     public string? ArmedAnnotationTool => WindowMode.ArmedAnnotationTool;
 
-    public ReactiveCommand<Unit, Unit> ToggleFreehandModeCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleLineModeCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleArrowModeCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> TogglePolygonModeCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> TogglePolyLineModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> OpenFileCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> SaveFileCommand { get; private set; } = null!;
     // #2411: each page command acts on the pages selected in the thumbnails, or on the
@@ -56,56 +51,6 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> DiscardPendingTypewriterEditsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> GoToNextPendingTypewriterEditCommand { get; private set; } = null!;
     public ReactiveCommand<string, Unit> SetTypewriterColorCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> AddHighlightAnnotationFromSelectionCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> AddUnderlineAnnotationFromSelectionCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> AddStrikeOutAnnotationFromSelectionCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> AddSquigglyAnnotationFromSelectionCommand { get; private set; } = null!;
-
-    /// <summary>
-    /// Arms/disarms markup-annotation mode for the kind named in each
-    /// property (#1792 follow-up) — select text while armed and the markup
-    /// applies the instant the selection finishes, no separate "select then
-    /// click Add" step. With text already selected it is marked up at once and
-    /// nothing is armed (#2601). The direct Add*FromSelectionCommand above (apply to
-    /// whatever's already selected) is unchanged and still available. See
-    /// <see cref="IsMarkupAnnotationMode"/>.
-    /// </summary>
-    public ReactiveCommand<Unit, Unit> ToggleHighlightModeCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleUnderlineModeCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleStrikeOutModeCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleSquigglyModeCommand { get; private set; } = null!;
-
-    public ReactiveCommand<Unit, Unit> AddSquareAnnotationFromDragCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> AddCircleAnnotationFromDragCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> AddFreeTextAnnotationFromDragCommand { get; private set; } = null!;
-    public ReactiveCommand<string, Unit> AddStampAnnotationFromDragCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> AddImageStampAnnotationFromDragCommand { get; private set; } = null!;
-
-    /// <summary>
-    /// Arms/disarms shape-annotation mode (#1792) for the kind named in each
-    /// property — a drag on the page directly places the annotation, the
-    /// same one-gesture path <see cref="ToggleLineModeCommand"/> and its
-    /// siblings already have. See <see cref="IsShapeAnnotationMode"/>.
-    /// </summary>
-    public ReactiveCommand<Unit, Unit> ToggleSquareModeCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleCircleModeCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleFreeTextModeCommand { get; private set; } = null!;
-
-    /// <summary>As the others, but the parameter selects which of the 15 preset stamps.</summary>
-    public ReactiveCommand<string, Unit> ToggleStampModeCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleImageStampModeCommand { get; private set; } = null!;
-
-    public ReactiveCommand<Unit, Unit> AddStickyNoteAnnotationCommand { get; private set; } = null!;
-
-    /// <summary>
-    /// Annotate ▸ Sticky Note and the toolbar's Note: with text selected, a note on the selection,
-    /// as Add Note does; otherwise arms/disarms the click-to-place sticky-note tool (#1788, #2455).
-    /// See <see cref="IsStickyNoteToolActive"/>.
-    /// </summary>
-    public ReactiveCommand<Unit, Unit> ToggleStickyNoteToolCommand { get; private set; } = null!;
-
-    /// <summary>#1789 — View ▸ Annotation Toolbar (a second, optional toolbar row).</summary>
-    public ReactiveCommand<Unit, Unit> ToggleAnnotationToolbarCommand { get; private set; } = null!;
 
     /// <summary>#2410 — View ▸ Toolbars ▸ Forms (Form Authoring and Auto-detect Fields).</summary>
     public ReactiveCommand<Unit, Unit> ToggleFormsToolbarCommand { get; private set; } = null!;
@@ -125,8 +70,6 @@ internal partial class MainWindowViewModel
     /// <summary>Mark the selected text as a pending redaction (the right-click menu's Redact, #1659).</summary>
     public ReactiveCommand<Unit, Unit> RedactSelectionCommand { get; private set; } = null!;
 
-    /// <summary>Lock or unlock an annotation from its lock badge on the page (#2508).</summary>
-    public ReactiveCommand<AnnotationLockToggleRequestedEventArgs, Unit> AnnotationLockToggleRequestedCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> SaveAsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> CloseDocumentCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ExitCommand { get; private set; } = null!;
@@ -139,7 +82,6 @@ internal partial class MainWindowViewModel
         InitializeFileAndPageCommands();
         InitializeRedactionCommands();
         InitializeEditingModeCommands();
-        InitializeAnnotationCommands();
         InitializeViewAndNavigationCommands();
         InitializeDocumentUtilityCommands();
         InitializeViewerEventCommands();
@@ -149,23 +91,10 @@ internal partial class MainWindowViewModel
     // (#2431). Typewriter, form-field, sticky-note and internal-link events bind to the
     // commands of the feature that owns them (Typewriter, FormFields, StickyNotes, Navigation).
     public ReactiveCommand<RedactionDrawnEventArgs, Unit> RedactionDrawnCommand { get; private set; } = null!;
-    public ReactiveCommand<TextSelectedEventArgs, Unit> TextSelectedCommand { get; private set; } = null!;
-    public ReactiveCommand<AnnotationPathDrawnEventArgs, Unit> AnnotationPathDrawnCommand { get; private set; } = null!;
-    public ReactiveCommand<ShapeAnnotationRectDrawnEventArgs, Unit> ShapeAnnotationRectDrawnCommand { get; private set; } = null!;
-    public ReactiveCommand<CropRectDrawnEventArgs, Unit> CropRectDrawnCommand { get; private set; } = null!;
 
     private void InitializeViewerEventCommands()
     {
         RedactionDrawnCommand = ViewerEventCommand.Create<RedactionDrawnEventArgs>(e => OnRedactionAreaDrawn(e.PageArea));
-        TextSelectedCommand = ViewerEventCommand.CreateFromTask<TextSelectedEventArgs>(
-            _toastService, Strings.TextSelection, e => OnTextSelectedAsync(e.PageArea, e.LineRectangles, e.Text, e.Format));
-        // Confirmation and navigation stay in OpenExternalLinkCommand (#625).
-        AnnotationPathDrawnCommand = ViewerEventCommand.CreateFromTask<AnnotationPathDrawnEventArgs>(
-            _toastService, Strings.AddingTheAnnotation, e => OnAnnotationPathDrawnAsync(e.Strokes, e.PageNumber));
-        CropRectDrawnCommand = ViewerEventCommand.CreateFromTask<CropRectDrawnEventArgs>(
-            _toastService, Strings.Cropping, e => AreaTools.OnCropRectDrawnAsync(e.Rect, e.PageNumber));
-        ShapeAnnotationRectDrawnCommand = ViewerEventCommand.CreateFromTask<ShapeAnnotationRectDrawnEventArgs>(
-            _toastService, Strings.AddingTheAnnotation, e => OnShapeAnnotationRectDrawnAsync(e.Rect, e.PageNumber));
     }
 
     private void InitializeFileAndPageCommands()
@@ -201,53 +130,16 @@ internal partial class MainWindowViewModel
             IsFormAuthoringMode = !IsFormAuthoringMode;
         });
         ToggleTypewriterModeCommand = ReactiveCommand.Create(ToggleTypewriterMode);
-        // #934 D: drawing ink is annotating — /P bit 6, same gate the other
-        // annotation commands use. Blocked on entering; leaving is free.
-        ToggleFreehandModeCommand = ReactiveCommand.Create(() => TogglePathMode(PathAnnotationKind.Ink));
-        ToggleLineModeCommand = ReactiveCommand.Create(() => TogglePathMode(PathAnnotationKind.Line));
-        ToggleArrowModeCommand = ReactiveCommand.Create(() => TogglePathMode(PathAnnotationKind.Arrow));
-        TogglePolygonModeCommand = ReactiveCommand.Create(() => TogglePathMode(PathAnnotationKind.Polygon));
-        TogglePolyLineModeCommand = ReactiveCommand.Create(() => TogglePathMode(PathAnnotationKind.PolyLine));
         DiscardPendingTypewriterEditsCommand = ReactiveCommand.Create(DiscardPendingTypewriterEdits);
         GoToNextPendingTypewriterEditCommand = ReactiveCommand.Create(GoToNextPendingTypewriterEdit);
         SetTypewriterColorCommand = ReactiveCommand.Create<string>(hex => SetTypewriterColor(hex));
     }
 
-    private void InitializeAnnotationCommands()
-    {
-        AddHighlightAnnotationFromSelectionCommand = ReactiveCommand.CreateFromTask(AddHighlightAnnotationFromSelectionAsync);
-        // #912: three of the thirteen subtypes Core could author and the app
-        // could not reach. Same selection gesture as Highlight above.
-        AddUnderlineAnnotationFromSelectionCommand = ReactiveCommand.CreateFromTask(AddUnderlineAnnotationFromSelectionAsync);
-        AddStrikeOutAnnotationFromSelectionCommand = ReactiveCommand.CreateFromTask(AddStrikeOutAnnotationFromSelectionAsync);
-        AddSquigglyAnnotationFromSelectionCommand = ReactiveCommand.CreateFromTask(AddSquigglyAnnotationFromSelectionAsync);
-        ToggleHighlightModeCommand = ReactiveCommand.CreateFromTask(() => ChooseMarkupToolAsync(MarkupAnnotationKind.Highlight));
-        ToggleUnderlineModeCommand = ReactiveCommand.CreateFromTask(() => ChooseMarkupToolAsync(MarkupAnnotationKind.Underline));
-        ToggleStrikeOutModeCommand = ReactiveCommand.CreateFromTask(() => ChooseMarkupToolAsync(MarkupAnnotationKind.StrikeOut));
-        ToggleSquigglyModeCommand = ReactiveCommand.CreateFromTask(() => ChooseMarkupToolAsync(MarkupAnnotationKind.Squiggly));
-        AddSquareAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(AddSquareAnnotationFromDragAsync);
-        AddCircleAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(AddCircleAnnotationFromDragAsync);
-        AddFreeTextAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(AddFreeTextAnnotationFromDragAsync);
-        AddStampAnnotationFromDragCommand = ReactiveCommand.CreateFromTask<string>(AddStampAnnotationFromDragAsync);
-        AddImageStampAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(() => AddImageStampAnnotationFromDragAsync(null));
-        ToggleSquareModeCommand = ReactiveCommand.Create(() => ToggleShapeMode(ShapeAnnotationKind.Square));
-        ToggleCircleModeCommand = ReactiveCommand.Create(() => ToggleShapeMode(ShapeAnnotationKind.Circle));
-        ToggleFreeTextModeCommand = ReactiveCommand.Create(() => ToggleShapeMode(ShapeAnnotationKind.FreeText));
-        ToggleStampModeCommand = ReactiveCommand.Create<string>(
-            stampName => ToggleShapeMode(ShapeAnnotationKind.Stamp, stampName));
-        ToggleImageStampModeCommand = ReactiveCommand.CreateFromTask(ToggleImageStampModeAsync);
-        AddStickyNoteAnnotationCommand = ReactiveCommand.CreateFromTask(() => AddStickyNoteAnnotationAsync());
-        ToggleStickyNoteToolCommand = ReactiveCommand.CreateFromTask(ToggleStickyNoteToolAsync);
-    }
-
     private void InitializeViewAndNavigationCommands()
     {
-        ToggleAnnotationToolbarCommand = ReactiveCommand.Create(ToggleAnnotationToolbar);
         ToggleFormsToolbarCommand = ReactiveCommand.Create(ToggleFormsToolbar);
         ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
         RedactSelectionCommand = ReactiveCommand.CreateFromTask(RedactSelectionAsync);
-        AnnotationLockToggleRequestedCommand = ReactiveCommand.CreateFromTask<AnnotationLockToggleRequestedEventArgs>(
-            e => Annotations.ToggleAnnotationLockAsync(e.PageNumber, e.Annotation));
     }
 
     private void InitializeDocumentUtilityCommands()

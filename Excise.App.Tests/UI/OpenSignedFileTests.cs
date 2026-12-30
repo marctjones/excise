@@ -183,7 +183,7 @@ public sealed class OpenSignedFileTests : IDisposable
         var signed = Write("contract.pdf.p7m", bytes);
         var vm = NewWindow(_ann);
         await vm.LoadDocumentAsync(signed);
-        await vm.AddStickyNoteAnnotationAsync("Seen");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("Seen");
         var output = Path.Combine(_dir, "contract.pdf");
         _picker.WillSave(output);
 

@@ -152,7 +152,7 @@ public sealed class MultiDocumentSessionTests : IDisposable
         b.ViewModel.DocumentName.Should().Be("b.pdf");
 
         // Undo and unsaved state: an edit in A is A's alone.
-        await a.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+        await a.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
         a.ViewModel.HasUnsavedDocumentChanges.Should().BeTrue();
         a.ViewModel.CanUndo.Should().BeTrue();
         b.ViewModel.HasUnsavedDocumentChanges.Should().BeFalse("B was not edited");
@@ -215,7 +215,7 @@ public sealed class MultiDocumentSessionTests : IDisposable
         using var harness = new Harness();
         var session = harness.OpenWindow(DocumentOpenMode.ReplaceCurrent);
         await harness.Workspace.OpenDocumentsAsync([NewPdf("keep.pdf", "KEEP")], session);
-        await session.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+        await session.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
 
         harness.Dialog.Decisions.Enqueue(UnsavedChangesDecision.Cancel);
         await harness.Workspace.OpenDocumentsAsync([NewPdf("other.pdf", "OTHER")], session);
@@ -236,7 +236,7 @@ public sealed class MultiDocumentSessionTests : IDisposable
 
         await harness.Workspace.OpenDocumentsAsync([first], origin);
         origin.ViewModel.DocumentName.Should().Be("one.pdf", "an empty window takes the file itself");
-        await origin.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+        await origin.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
 
         await harness.Workspace.OpenDocumentsAsync([second, third], origin);
 
@@ -273,7 +273,7 @@ public sealed class MultiDocumentSessionTests : IDisposable
         using var harness = new Harness(picker);
         var origin = harness.OpenWindow();
         await harness.Workspace.OpenDocumentsAsync([NewPdf("base.pdf", "BASE")], origin);
-        await origin.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+        await origin.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
 
         await origin.ViewModel.OpenFileCommand.Execute();
 
@@ -315,8 +315,8 @@ public sealed class MultiDocumentSessionTests : IDisposable
         await harness.Workspace.OpenDocumentsAsync([NewPdf("quit-a.pdf", "A")], a);
         await harness.Workspace.OpenDocumentsAsync([NewPdf("quit-b.pdf", "B")], a);
         var b = harness.Workspace.Sessions.Single(s => !ReferenceEquals(s, a));
-        await a.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
-        await b.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+        await a.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
+        await b.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
 
         // Discard A, cancel at B: the quit is abandoned and B keeps its edit.
         harness.Dialog.Decisions.Enqueue(UnsavedChangesDecision.Discard);

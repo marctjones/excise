@@ -272,8 +272,8 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         var chars = stext.FindChars(word);
         chars.Should().NotBeEmpty($"MuPDF must find '{word}'");
 
-        vm.MarkupAnnotationKind = kind;
-        vm.IsMarkupAnnotationMode = true;
+        vm.AnnotationTools.MarkupAnnotationKind = kind;
+        vm.AnnotationTools.IsMarkupAnnotationMode = true;
         await ViewerPages.WaitForPageShownAsync(window, viewer);
         await WaitAsync(() =>
         {

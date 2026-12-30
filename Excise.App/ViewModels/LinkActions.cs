@@ -29,6 +29,7 @@ internal sealed class LinkActions : ViewModelBase
         _dialogService = dialogService;
         OpenExternalLinkCommand = ReactiveCommand.CreateFromTask<string>(OpenExternalLinkAsync);
         ShowDangerousLinkRefusalCommand = ReactiveCommand.CreateFromTask<string>(ShowDangerousLinkRefusalAsync);
+        // Confirmation and navigation stay in OpenExternalLinkCommand (#625).
         ExternalLinkClickedCommand = ViewerEventCommand.Create<ExternalLinkClickedEventArgs>(
             e => OpenExternalLinkCommand.Execute(e.Uri).Subscribe());
         DangerousLinkClickedCommand = ViewerEventCommand.Create<DangerousLinkClickedEventArgs>(

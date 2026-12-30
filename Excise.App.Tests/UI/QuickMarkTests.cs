@@ -53,10 +53,10 @@ public sealed class QuickMarkTests : IDisposable
         await vm.QuickMarks.PlaceQuickMarkCommand.Execute(mark);
         vm.Placing.ClickPage(1, 200, 400);
         vm.Placing.ClickPage(1, 300, 400);
-        vm.Placement.Should().NotBeNull("the tool stays on");
+        vm.Placing.Placement.Should().NotBeNull("the tool stays on");
         vm.Placing.Escape();
 
-        vm.Placement.Should().BeNull();
+        vm.Placing.Placement.Should().BeNull();
         MarksOn(vm).Should().HaveCount(2).And.OnlyContain(a =>
             a.Subtype == PdfAnnotationSubtype.Stamp && !a.RawDictionary.ContainsKey("T"));
         MarksOn(vm).Select(a => Math.Round((a.Rect.Left + a.Rect.Right) / 2)).Should().Equal(200, 300);
@@ -76,7 +76,7 @@ public sealed class QuickMarkTests : IDisposable
         var vm = await OpenAsync();
         await vm.QuickMarks.PlaceQuickMarkCommand.Execute("Check");
         vm.Placing.ClickPage(1, 200, 400);
-        var frame = vm.Placement!;
+        var frame = vm.Placing.Placement!;
         var before = frame.Width;
         frame.BeginDrag(1, 200 + before / 2, 400 - before / 2, PlacementCorner.BottomRight);
         frame.PointerAt(1, 200 + before / 2 + 10, 400 - before / 2 - 10);
@@ -88,7 +88,7 @@ public sealed class QuickMarkTests : IDisposable
         var other = await OpenAsync();
         await other.QuickMarks.PlaceQuickMarkCommand.Execute("Cross");
 
-        other.Placement!.Width.Should().BeApproximately(size, 0.01);
+        other.Placing.Placement!.Width.Should().BeApproximately(size, 0.01);
         other.Placing.Cancel();
     }
 

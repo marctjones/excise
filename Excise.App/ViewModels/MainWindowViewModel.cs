@@ -239,7 +239,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         History.BeforeReplay = FormFields.XfaRuns.SettledAsync;
         Permissions.IsFormBusy = () => FormFields.XfaRuns.IsBusy;
         AnnotationTools = new AnnotationToolModes(PageTool, this);
-        AnnotationTools.PropertyChanged += OnAnnotationToolsPropertyChanged;
         _saver = new DocumentSaver(_documentService, _logger);
         Placing = new PlacementActions(_documentService, Lifecycle);
         Placing.PropertyChanged += OnPlacingPropertyChanged;
@@ -347,12 +346,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             Permissions, Navigation, AnnotationTools);
         StickyNotes = new StickyNoteActions(
             _logger, _documentService, _annotationWorkflow, _toastService, _history, AnnotationEdits);
-        StickyNotes.PropertyChanged += OnStickyNotesPropertyChanged;
         // #2381: an open note's text first, then the typed text, as before (#1788, #1989).
         _saver.Register(StickyNotes);
         Annotations = new AnnotationActions(
             _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, AnnotationEdits);
-        Annotations.PropertyChanged += OnAnnotationsPropertyChanged;
         // #2455: a text box still being typed is written before the typed text is flattened.
         _saver.Register(Annotations);
         _saver.Register(Placing);
@@ -384,7 +381,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         ReadingPlace = new ReadingPlaceActions(_logger, Document, Navigation, _settingsStore, WriteBack);
         PageTyping = new PageTyping(Document, AnnotationTools, Annotations, Placing, StickyNotes, FormFields.XfaRuns);
         AnnotationGestures = new AnnotationGestureActions(
-            TextSelection, PageTool, AnnotationTools, Annotations, StickyNotes, Placing, TextCopy, Permissions);
+            TextSelection, PageTool, AnnotationTools, Annotations, StickyNotes, Placing, TextCopy, Permissions,
+            _toastService);
         ContextAnnotation = new ContextAnnotationActions(ContextMenu, Annotations, StickyNotes);
         ClipboardEdit = new ClipboardEditActions(
             _logger, Document, TextSelection, AnnotationSelection, TextCopy, ContextMenu, PageTool, AnnotationTools);
@@ -431,7 +429,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             _logger, Document, _documentService, _filePicker, _dialogs, _dialogService, status => OperationStatus = status);
         WindowMode = new WindowModeActions(
             PageTool, AnnotationTools, Placing, Annotations, PageLayout);
-        AreaTools = new AreaToolActions(Document, PageTool, PageImageCopy, PageCrop);
+        AreaTools = new AreaToolActions(Document, PageTool, PageImageCopy, PageCrop, _toastService);
         Bates = new BatesActions(_logger, Document, _documentService, DocumentReload, _dialogs, _history, _toastService);
     }
 

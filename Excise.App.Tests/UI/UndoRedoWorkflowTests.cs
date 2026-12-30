@@ -76,7 +76,7 @@ public class UndoRedoWorkflowTests
         window.Show();
 
         await vm.LoadDocumentAsync(sourcePath);
-        await vm.AddStickyNoteAnnotationAsync("NOTE782");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("NOTE782");
 
         vm.FileState.AnnotationEditsCount.Should().Be(1);
         AnnotationContents(vm).Should().Contain("NOTE782");

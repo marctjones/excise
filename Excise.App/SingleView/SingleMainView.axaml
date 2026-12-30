@@ -71,7 +71,7 @@
                                    FormFields="{Binding CurrentPageFormFields}"
                                    PageFormFieldsProvider="{Binding FormFieldsForPage}"
                                    FormFieldEditGate="{Binding FormFieldEditGate}"
-                                   TextSelectedCommand="{Binding TextSelectedCommand}"
+                                   TextSelectedCommand="{Binding AnnotationGestures.TextSelectedCommand}"
                                    LinkClickedCommand="{Binding Navigation.LinkClickedCommand}"
                                    ExternalLinkClickedCommand="{Binding Links.ExternalLinkClickedCommand}"
                                    DangerousLinkClickedCommand="{Binding Links.DangerousLinkClickedCommand}"

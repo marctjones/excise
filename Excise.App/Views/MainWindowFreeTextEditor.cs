@@ -26,7 +26,7 @@ internal sealed class MainWindowFreeTextEditor
     /// </summary>
     internal void RepositionFreeTextEditor(MainWindowViewModel viewModel)
     {
-        var editor = viewModel.FreeTextEditor;
+        var editor = viewModel.Annotations.FreeTextEditor;
         if (editor == null)
             return;
 
