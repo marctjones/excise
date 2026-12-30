@@ -91,7 +91,7 @@ internal static class OperatorVariantCases
     // Object 5 is the font dictionary, 6 its descriptor, 7 the font program.
     private static string[] EmbeddedTrueType()
     {
-        var (bytes, _, width) = Font("Excise.Core/Resources/StandardFonts/LiberationSans-Bold.ttf");
+        var (bytes, _, width) = Font("Excise.Fonts/Resources/StandardFonts/LiberationSans-Bold.ttf");
         return
         [
             $"<< /Type /Font /Subtype /TrueType /BaseFont /LiberationSans-Bold /FirstChar 72 /LastChar 72 " +
@@ -349,7 +349,7 @@ internal static class OperatorVariantCases
         // Type0 fonts, Identity-H: the two-byte code is the CID, and with
         // /CIDToGIDMap /Identity (CIDFontType2) or a non-CID-keyed CFF
         // (CIDFontType0, §9.7.4.2) the CID is the glyph id.
-        var (ttf, ttfGid, ttfWidth) = Font("Excise.Core/Resources/StandardFonts/LiberationSans-Bold.ttf");
+        var (ttf, ttfGid, ttfWidth) = Font("Excise.Fonts/Resources/StandardFonts/LiberationSans-Bold.ttf");
         yield return new("Tf:Type0-CIDFontType2", Page($"0 0 1 rg BT /F0 150 Tf 30 45 Td <{ttfGid:X4}> Tj ET", res,
             "<< /Type /Font /Subtype /Type0 /BaseFont /LiberationSans-Bold /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
             "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /LiberationSans-Bold " +
@@ -403,7 +403,7 @@ internal static class OperatorVariantCases
     /// code 32 declared too, so Tw has a space to act on.</summary>
     private static string[] EmbeddedTrueTypeWithSpace()
     {
-        const string path = "Excise.Core/Resources/StandardFonts/LiberationSans-Bold.ttf";
+        const string path = "Excise.Fonts/Resources/StandardFonts/LiberationSans-Bold.ttf";
         var (bytes, _, width) = Font(path);
         using var typeface = SkiaSharp.SKTypeface.FromFile(TestRepoLayout.FindFile(path)!);
         using var skFont = new SkiaSharp.SKFont(typeface, 1000);

@@ -9,6 +9,7 @@ internal static class Program
 
     private static int Main()
     {
+        Excise.Core.Xfa.XfaForms.Enable();
         using var input = Console.OpenStandardInput();
         using var output = Console.OpenStandardOutput();
         // Only answers may go to standard output, so anything a library prints goes to standard error.

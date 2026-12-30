@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ExciseDoesntKnowTheFormatThe" xml:space="preserve">
+    <value>excise doesn't know the format the form saves it in</value>
+  </data>
+  <data name="ExciseDoesntRunButtonsInA" xml:space="preserve">
+    <value>excise doesn't run buttons in a page's header or footer</value>
+  </data>
+  <data name="ItGoesOnlineWhichAForm" xml:space="preserve">
+    <value>it goes online, which a form can't do in excise</value>
+  </data>
+  <data name="ItHasNoScriptThatExcise" xml:space="preserve">
+    <value>it has no script that excise runs</value>
+  </data>
+  <data name="ItIsNotAButton" xml:space="preserve">
+    <value>it is not a button</value>
+  </data>
+  <data name="ItIsPartOfThePages" xml:space="preserve">
+    <value>it is part of the page's header or footer</value>
+  </data>
+  <data name="ItSendsTheFormWhichExcise" xml:space="preserve">
+    <value>it sends the form, which excise never does</value>
+  </data>
+  <data name="TheFormChangedInTo" xml:space="preserve">
+    <value>The form changed "{0}" in '{1}' to "{2}".</value>
+  </data>
+  <data name="TheFormDoesNotAcceptAll" xml:space="preserve">
+    <value>The form does not accept all you typed in '{0}'.</value>
+  </data>
+  <data name="TheFormDoesNotAcceptIn" xml:space="preserve">
+    <value>The form does not accept "{0}" in '{1}'.</value>
+  </data>
+  <data name="TheFormHasNoPlaceTo" xml:space="preserve">
+    <value>the form has no place to save a value for it</value>
+  </data>
+  <data name="TheFormIsDigitallySigned" xml:space="preserve">
+    <value>the form is digitally signed</value>
+  </data>
+  <data name="TheFormKeepsThisButtonLocked" xml:space="preserve">
+    <value>the form keeps this button locked</value>
+  </data>
+  <data name="TheFormKeepsThisFieldLocked" xml:space="preserve">
+    <value>the form keeps this field locked</value>
+  </data>
+  <data name="TheFormWorksThisValueOut" xml:space="preserve">
+    <value>the form works this value out itself</value>
+  </data>
+  <data name="ThisFieldTakesNoTypedValue" xml:space="preserve">
+    <value>this field takes no typed value</value>
+  </data>
+</root>

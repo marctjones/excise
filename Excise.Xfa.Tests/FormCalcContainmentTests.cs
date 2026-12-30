@@ -10,12 +10,13 @@ namespace Excise.Core.Tests.Xfa;
 /// </summary>
 public class FormCalcContainmentTests
 {
-    /// <summary>Core, what is built on it, and the libraries that were folders of Core until 3.53.0.</summary>
+    /// <summary>Core, what is built on it, and the libraries that were folders of Core until 3.54.0.</summary>
     private static readonly string[] EveryProject =
     [
         "Excise.Core", "Excise.Cli", "Excise.App", "Excise.Rendering", "Excise.Avalonia", "Excise.Redaction",
         "Excise.Commands", "Excise.Signatures", "Excise.Interchange", "Excise.Validation", "Excise.Authoring",
         "Excise.Assembly", "Excise.HiddenContent", "Excise.Unredact", "Excise.Safety",
+        "Excise.Objects", "Excise.Fonts", "Excise.Xfa",
     ];
 
     private static IEnumerable<(string Path, string Text)> Sources(params string[] roots)
@@ -73,7 +74,7 @@ public class FormCalcContainmentTests
     {
         var offenders = Sources(
                 "Excise.Redaction", "Excise.HiddenContent", "Excise.Unredact", "Excise.Core/Text",
-                "Excise.Core/Writing", "Excise.Core/IO", "Excise.Assembly", "Excise.Authoring")
+                "Excise.Core/Writing", "Excise.Objects/IO", "Excise.Assembly", "Excise.Authoring")
             .Where(s => Path.GetFileName(s.Path) != "HiddenContentCleaner.cs") // has to lay a form out to see what it hides
             .Where(s => s.Text.Contains("ApplyXfaLayout", StringComparison.Ordinal) || s.Text.Contains("Relayout(", StringComparison.Ordinal))
             .Select(s => s.Path).ToList();

@@ -25,6 +25,7 @@ internal sealed class ExciseApplication(IntPtr handle, JniHandleOwnership owners
     // As Excise.Desktop's Program.cs does, and before any command is created.
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
     {
+        Excise.Core.Xfa.XfaForms.Enable();
         InterfaceLanguages.Start(Excise.App.Models.WindowSettings.Load().Language);
         Excise.App.App.ContentDocuments = new AndroidContentDocuments(this);
         Excise.App.ViewModels.AboutWindowViewModel.LicenseSource = typeof(ExciseApplication).Assembly;

@@ -21,7 +21,7 @@ public class IccBasedColorSpaceCacheTests
     public void Parse_IccBased_ReturnsTheSameInstanceForTheSameProfileStream()
     {
         using var doc = PdfDocument.CreateNew();
-        var reference = doc.AddIndirectObject(IccStream(PdfIccProfileTests.BuildLut16CmykProfile(), 4));
+        var reference = doc.AddIndirectObject(IccStream(IccProfiles.BuildLut16CmykProfile(), 4));
 
         var first = PdfColorSpace.Parse(new PdfArray(new PdfName("ICCBased"), reference), doc);
         var second = PdfColorSpace.Parse(new PdfArray(new PdfName("ICCBased"), reference), doc);
@@ -39,7 +39,7 @@ public class IccBasedColorSpaceCacheTests
     public void Parse_IccBased_DifferentProfileStreamsGetDifferentInstances()
     {
         using var doc = PdfDocument.CreateNew();
-        var profile = PdfIccProfileTests.BuildLut16CmykProfile();
+        var profile = IccProfiles.BuildLut16CmykProfile();
 
         var a = PdfColorSpace.Parse(new PdfArray(new PdfName("ICCBased"), doc.AddIndirectObject(IccStream(profile, 4))), doc);
         var b = PdfColorSpace.Parse(new PdfArray(new PdfName("ICCBased"), doc.AddIndirectObject(IccStream(profile, 4))), doc);
@@ -52,7 +52,7 @@ public class IccBasedColorSpaceCacheTests
     {
         // The parsed space embeds the document's OutputIntent profile, so a
         // stream object reachable from two documents must not share an answer.
-        var stream = IccStream(PdfIccProfileTests.BuildLut16CmykProfile(), 4);
+        var stream = IccStream(IccProfiles.BuildLut16CmykProfile(), 4);
         using var docA = PdfDocument.CreateNew();
         using var docB = PdfDocument.CreateNew();
 
@@ -100,7 +100,7 @@ public class IccBasedColorSpaceCacheTests
     public void Parse_IccBased_StreamWhoseBytesWereReplacedIsParsedAgain()
     {
         using var doc = PdfDocument.CreateNew();
-        var stream = IccStream(PdfIccProfileTests.BuildLut16CmykProfile(), 4);
+        var stream = IccStream(IccProfiles.BuildLut16CmykProfile(), 4);
         var reference = doc.AddIndirectObject(stream);
 
         var before = PdfColorSpace.Parse(new PdfArray(new PdfName("ICCBased"), reference), doc);
@@ -118,7 +118,7 @@ public class IccBasedColorSpaceCacheTests
     public void Parse_IccBased_ConcurrentCallersAllReceiveOneInstance()
     {
         using var doc = PdfDocument.CreateNew();
-        var reference = doc.AddIndirectObject(IccStream(PdfIccProfileTests.BuildLut16CmykProfile(), 4));
+        var reference = doc.AddIndirectObject(IccStream(IccProfiles.BuildLut16CmykProfile(), 4));
         var results = new PdfColorSpace[64];
 
         Parallel.For(

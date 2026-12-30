@@ -155,7 +155,7 @@ public class Jbig2RetainedContextTests
     private static Report? ClassifyFirstJbig2Stream(string path)
     {
         using var doc = PdfDocument.Open(path);
-        var asm = typeof(PdfDocument).Assembly;
+        var asm = typeof(Excise.Core.Filters.PdfFilterRegistry).Assembly;
         var classifier = asm.GetType("Excise.Core.Filters.Jbig2.Jbig2CapabilityClassifier");
         classifier.Should().NotBeNull("the classifier type must still exist under that name");
         var analyze = classifier!.GetMethod("Analyze",

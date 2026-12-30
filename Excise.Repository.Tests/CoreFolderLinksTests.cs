@@ -37,12 +37,13 @@ public partial class CoreFolderLinksTests
     {
         var core = new ArchLoader().LoadAssembly(typeof(PdfDocument).Assembly).Build();
         var folders = Folders();
+        var own = core.Types.Select(type => type.FullName).ToHashSet(StringComparer.Ordinal);
         var links = new SortedDictionary<string, string>(StringComparer.Ordinal);
         foreach (var type in core.Types)
         {
             if (FolderOf(type, folders) is not { } from)
                 continue;
-            foreach (var target in type.Dependencies.Select(dependency => dependency.Target))
+            foreach (var target in type.Dependencies.Select(dependency => dependency.Target).Where(target => own.Contains(target.FullName)))
             {
                 if (FolderOf(target, folders) is { } to && to != from)
                     links.TryAdd($"{from} -> {to}", $"{type.FullName} uses {target.FullName}");

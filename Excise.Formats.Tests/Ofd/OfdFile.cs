@@ -40,7 +40,7 @@ internal sealed class OfdFile : IDisposable
 
     public static byte[] SansFont()
     {
-        using var resource = typeof(PdfDocument).Assembly.GetManifestResourceStream("StandardFonts/LiberationSans-Regular.ttf")!;
+        using var resource = typeof(Excise.Core.Fonts.AdobeGlyphList).Assembly.GetManifestResourceStream("StandardFonts/LiberationSans-Regular.ttf")!;
         using var copy = new MemoryStream();
         resource.CopyTo(copy);
         return copy.ToArray();

@@ -15,6 +15,9 @@
       "Excise.HiddenContent.Tests\\Excise.HiddenContent.Tests.csproj",
       "Excise.Unredact.Tests\\Excise.Unredact.Tests.csproj",
       "Excise.Safety.Tests\\Excise.Safety.Tests.csproj",
+      "Excise.Objects.Tests\\Excise.Objects.Tests.csproj",
+      "Excise.Fonts.Tests\\Excise.Fonts.Tests.csproj",
+      "Excise.Xfa.Tests\\Excise.Xfa.Tests.csproj",
       "Excise.Pages.Tests\\Excise.Pages.Tests.csproj",
       "Excise.XfaJavaScript.Tests\\Excise.XfaJavaScript.Tests.csproj",
       "Excise.Formats.Tests\\Excise.Formats.Tests.csproj"

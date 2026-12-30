@@ -221,8 +221,8 @@ public class RenderingIntentTests
     public void RelativeColorimetric_MatrixProfile_IsUnchangedByCompensation()
     {
         // A matrix/TRC profile's black is PCS zero; compensating to sRGB's zero is the identity.
-        var profile = PdfIccProfile.TryParse(PdfIccProfileTests.BuildMatrixRgbProfile(
-            PdfIccProfileTests.CurveKind.Gamma, PdfIccProfileTests.CurveKind.Gamma, PdfIccProfileTests.CurveKind.Gamma))!;
+        var profile = PdfIccProfile.TryParse(IccProfiles.BuildMatrixRgbProfile(
+            CurveKind.Gamma, CurveKind.Gamma, CurveKind.Gamma))!;
         double[] colour = [0.2, 0.6, 0.3];
 
         profile.ToRgb(colour, PdfRenderingIntent.RelativeColorimetric)

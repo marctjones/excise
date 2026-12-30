@@ -28,6 +28,7 @@ internal static class Program
 
     private static int Main(string[] args)
     {
+        Excise.Core.Xfa.XfaForms.Enable();
         if (args.Length == 0) return Usage();
         switch (args[0])
         {

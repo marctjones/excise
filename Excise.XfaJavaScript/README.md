@@ -1,7 +1,7 @@
 # Excise.XfaJavaScript
 
 A small interpreter for the part of JavaScript that XFA form scripts use (#2754, #2878).
-This library is only for XFA forms. `Excise.Core/Xfa/XfaScripts.JavaScript.cs` connects it to them
+This library is only for XFA forms. `Excise.Xfa/XfaScripts.JavaScript.cs` connects it to them
 and decides what a script reaches; the library itself does not
 open a PDF, talk to a form, or reach a file, the network or the computer.
 

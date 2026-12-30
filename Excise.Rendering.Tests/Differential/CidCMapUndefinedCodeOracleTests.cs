@@ -404,7 +404,7 @@ public class CidCMapUndefinedCodeOracleTests
 
     private static byte[] LettersFont()
     {
-        using var font = typeof(PdfDocument).Assembly
+        using var font = typeof(Excise.Core.Fonts.AdobeGlyphList).Assembly
             .GetManifestResourceStream("StandardFonts/LiberationSans-Regular.ttf")!;
         using var bytes = new MemoryStream();
         font.CopyTo(bytes);

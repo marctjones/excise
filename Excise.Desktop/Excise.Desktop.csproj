@@ -117,6 +117,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.App\Excise.App.csproj" />
+    <ProjectReference Include="..\Excise.Xfa\Excise.Xfa.csproj" />
   </ItemGroup>
 
   <!-- #2877: a build for measuring, which runs tools/Excise.PerfScenarios when asked through the environment.

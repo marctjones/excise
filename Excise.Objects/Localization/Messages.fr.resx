@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AnnotationPermissionPBit6" xml:space="preserve">
+    <value>autorisation d'annoter (bit 6 de /P)</value>
+  </data>
+  <data name="CopyExtractPermissionPBit5" xml:space="preserve">
+    <value>autorisation de copier et d'extraire (bit 5 de /P)</value>
+  </data>
+  <data name="ExtractForAccessibilityPermissionPBit" xml:space="preserve">
+    <value>autorisation d'extraire pour l'accessibilité (bit 10 de /P)</value>
+  </data>
+  <data name="FormFieldCreationPermissionPBits" xml:space="preserve">
+    <value>autorisation de créer des champs de formulaire (bits 4 et 6 de /P)</value>
+  </data>
+  <data name="FormFillInPermissionPBit" xml:space="preserve">
+    <value>autorisation de remplir les formulaires (bit 6 ou 9 de /P)</value>
+  </data>
+  <data name="FullQualityPrintingPermissionPBit" xml:space="preserve">
+    <value>autorisation d'imprimer en pleine qualité (bit 12 de /P)</value>
+  </data>
+  <data name="ModifyPermissionPBit4" xml:space="preserve">
+    <value>autorisation de modifier (bit 4 de /P)</value>
+  </data>
+  <data name="PageAssemblyPermissionPBit11" xml:space="preserve">
+    <value>autorisation d'assembler les pages (bit 11 de /P)</value>
+  </data>
+  <data name="PrintingPermissionPBit3" xml:space="preserve">
+    <value>autorisation d'imprimer (bit 3 de /P)</value>
+  </data>
+</root>

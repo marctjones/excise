@@ -11,7 +11,7 @@ namespace Excise.Core.Tests.ColorSpaces;
 /// §14.11.5): a document-level <c>/OutputIntents</c> ICC profile becomes
 /// the rendering intent for bare <c>DeviceCMYK</c> content. Previously
 /// exercised only by corpus fixtures CI does not download; these use the
-/// same synthetic ICC builders as <see cref="PdfIccProfileTests"/>, so the
+/// same synthetic ICC builders as <see cref="IccProfiles"/>, so the
 /// coverage is environment-independent.
 /// </summary>
 public class OutputIntentColorSpaceTests
@@ -46,7 +46,7 @@ public class OutputIntentColorSpaceTests
     [Fact]
     public void FromName_DeviceCmykWithOutputIntentProfile_UsesTheIccProfile()
     {
-        var icc = PdfIccProfileTests.BuildLut16CmykProfile();
+        var icc = IccProfiles.BuildLut16CmykProfile();
         using var doc = WithOutputIntent(icc);
 
         var cs = PdfColorSpace.FromName("DeviceCMYK", doc);
@@ -65,7 +65,7 @@ public class OutputIntentColorSpaceTests
     [Fact]
     public void FromName_DeviceCmykOutputIntentProfile_IsCachedPerDocument()
     {
-        var icc = PdfIccProfileTests.BuildLut16CmykProfile();
+        var icc = IccProfiles.BuildLut16CmykProfile();
         using var doc = WithOutputIntent(icc);
 
         var first = PdfColorSpace.FromName("DeviceCMYK", doc).ToRgb([0.1, 0.2, 0.3, 0.0]);
@@ -87,7 +87,7 @@ public class OutputIntentColorSpaceTests
         // and produces identical ToRgb output. This is called once per
         // RenderContext construction, i.e. once per transparency-group child
         // -- dozens of times on a real page.
-        var icc = PdfIccProfileTests.BuildLut16CmykProfile();
+        var icc = IccProfiles.BuildLut16CmykProfile();
         using var doc = WithOutputIntent(icc);
 
         var first = PdfColorSpace.FromName("DeviceCMYK", doc);
@@ -104,7 +104,7 @@ public class OutputIntentColorSpaceTests
         // The cache must be per-document, not global -- two documents with
         // their own (even identical-content) OutputIntent profiles must not
         // share a PdfColorSpace instance.
-        var icc = PdfIccProfileTests.BuildLut16CmykProfile();
+        var icc = IccProfiles.BuildLut16CmykProfile();
         using var docA = WithOutputIntent(icc);
         using var docB = WithOutputIntent(icc);
 
@@ -147,10 +147,10 @@ public class OutputIntentColorSpaceTests
         // the common choice. It cannot interpret four DeviceCMYK numbers: used anyway, it
         // read (C, M, Y) as (R, G, B), so 0.01 0.2 0.3 0 k (a pale peach) rendered as a
         // near-black blue (#2171; veraPDF and Isartor PDF/A fixtures on every reference).
-        var rgbProfile = PdfIccProfileTests.BuildMatrixRgbProfile(
-            PdfIccProfileTests.CurveKind.Gamma,
-            PdfIccProfileTests.CurveKind.Gamma,
-            PdfIccProfileTests.CurveKind.Gamma);
+        var rgbProfile = IccProfiles.BuildMatrixRgbProfile(
+            CurveKind.Gamma,
+            CurveKind.Gamma,
+            CurveKind.Gamma);
         using var doc = WithOutputIntent(rgbProfile);
 
         var cs = PdfColorSpace.FromName("DeviceCMYK", doc);

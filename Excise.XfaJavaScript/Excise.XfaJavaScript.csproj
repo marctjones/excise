@@ -1,17 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- #2754: a small JavaScript interpreter for XFA forms only. Excise.Core runs the scripts of a dynamic
+  <!-- #2754: a small JavaScript interpreter for XFA forms only. Excise.Xfa runs the scripts of a dynamic
        XFA form with it; nothing else references it. -->
   <PropertyGroup>
     <IsAotCompatible>true</IsAotCompatible>
     <RootNamespace>Excise.XfaJavaScript</RootNamespace>
   </PropertyGroup>
 
-  <!-- For the Excise.Core package, which depends on this one. -->
+  <!-- For the Excise.Xfa package, which depends on this one. -->
   <PropertyGroup>
     <PackageId>Excise.XfaJavaScript</PackageId>
     <Authors>Marc Jones</Authors>
-    <Description>The small JavaScript interpreter Excise.Core uses for the scripts of XFA forms.</Description>
+    <Description>The small JavaScript interpreter Excise.Xfa uses for the scripts of XFA forms.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/marctjones/excise</RepositoryUrl>
@@ -24,7 +24,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Excise.XfaJavaScript.Tests" />
-    <InternalsVisibleTo Include="Excise.Core" />
+    <InternalsVisibleTo Include="Excise.Xfa" />
     <InternalsVisibleTo Include="Excise.Unredact" /> <!-- finds words that a redaction cut out of a script -->
   </ItemGroup>
 

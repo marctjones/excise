@@ -14,7 +14,10 @@ The PDF engine is our own; PdfPig, PDFsharp and PDFtoImage were removed on purpo
 
 | Project | Role |
 |---|---|
-| `Excise.Core` | The document: parsing, saving, pages, text, fonts, encryption and forms. Pure managed code |
+| `Excise.Objects` | What a PDF file is made of: objects, parser, filters, encryption, color spaces. Refers to no other library |
+| `Excise.Fonts` | Reading and changing fonts, and the bundled standard fonts |
+| `Excise.Core` | The document: opening, saving, pages, text and forms. Pure managed code |
+| `Excise.Xfa` | XFA forms: layout, filling in and scripts. A program switches it on with `XfaForms.Enable()` |
 | `Excise.Authoring` | Making new PDFs, typewriter text, Bates numbers, tags |
 | `Excise.Assembly` | Merging, splitting and Reduce File Size |
 | `Excise.Signatures` | Signing with a certificate and checking signatures |
@@ -35,7 +38,7 @@ The PDF engine is our own; PdfPig, PDFsharp and PDFtoImage were removed on purpo
 | `Excise.Pages` | A program without a window that draws a PDF's pages for another program. Its messages are Rackmac's, so read its `README.md` before changing one |
 | `Excise.Native` | A C ABI over `Excise.Core` for other languages. See `docs/native-api.md` |
 | `Excise.Formats` | Turns XPS, OFD, DjVu and picture files into PDF pages when they are opened. Each format has its own folder; `Shared/` is what XPS and OFD have in common. Read its `README.md`, and the folder's, before changing it |
-| `Excise.XfaJavaScript` | A small JavaScript interpreter for XFA forms only. Only `Excise.Core/Xfa` and `Excise.Unredact` use it. See its `README.md` |
+| `Excise.XfaJavaScript` | A small JavaScript interpreter for XFA forms only. Only `Excise.Xfa` and `Excise.Unredact` use it. See its `README.md` |
 | `Excise.ReferenceTools` | Other PDF tools to compare against, for development only |
 | `Excise.Benchmarks` | Performance benchmarks. Not in `excise.sln`; run it from `bench/README.md` |
 | `tools/Excise.ImageTools` | Image inspection for development. Not in `excise.sln` |

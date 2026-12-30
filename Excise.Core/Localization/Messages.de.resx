@@ -30,9 +30,6 @@
   <data name="AllowedNoNewSignatureFieldsSign" xml:space="preserve">
     <value>{0} hat keine neuen Signaturfelder erlaubt. Signieren Sie eines der leeren.</value>
   </data>
-  <data name="AnnotationPermissionPBit6" xml:space="preserve">
-    <value>Recht zum Kommentieren (/P-Bit 6)</value>
-  </data>
   <data name="ANumberSuchAs" xml:space="preserve">
     <value>eine Zahl, etwa {0}</value>
   </data>
@@ -81,9 +78,6 @@
   <data name="ContinuousReadingView" xml:space="preserve">
     <value>fortlaufende Leseansicht</value>
   </data>
-  <data name="CopyExtractPermissionPBit5" xml:space="preserve">
-    <value>Recht zum Kopieren und Entnehmen (/P-Bit 5)</value>
-  </data>
   <data name="CurrentPageTextPreview" xml:space="preserve">
     <value>{0}. Textvorschau der aktuellen Seite: {1}. {2}</value>
   </data>
@@ -93,17 +87,8 @@
   <data name="Enter" xml:space="preserve">
     <value>Geben Sie Folgendes ein: {0}.</value>
   </data>
-  <data name="ExciseDoesntKnowTheFormatThe" xml:space="preserve">
-    <value>Excise kennt das Format nicht, in dem das Formular ihn speichert</value>
-  </data>
-  <data name="ExciseDoesntRunButtonsInA" xml:space="preserve">
-    <value>Excise führt keine Schaltflächen in der Kopf- oder Fußzeile einer Seite aus</value>
-  </data>
   <data name="ExternalLink" xml:space="preserve">
     <value>Externer Link</value>
-  </data>
-  <data name="ExtractForAccessibilityPermissionPBit" xml:space="preserve">
-    <value>Recht zum Entnehmen für Barrierefreiheit (/P-Bit 10)</value>
   </data>
   <data name="FailedToRenderPage" xml:space="preserve">
     <value>Seite konnte nicht dargestellt werden: {0}</value>
@@ -129,15 +114,6 @@
   <data name="FigureDescription" xml:space="preserve">
     <value>Bildbeschreibung</value>
   </data>
-  <data name="FormFieldCreationPermissionPBits" xml:space="preserve">
-    <value>Recht zum Anlegen von Formularfeldern (/P-Bits 4 und 6)</value>
-  </data>
-  <data name="FormFillInPermissionPBit" xml:space="preserve">
-    <value>Recht zum Ausfüllen von Formularen (/P-Bit 6 oder 9)</value>
-  </data>
-  <data name="FullQualityPrintingPermissionPBit" xml:space="preserve">
-    <value>Recht zum Drucken in voller Qualität (/P-Bit 12)</value>
-  </data>
   <data name="GoToPage2" xml:space="preserve">
     <value>Gehe zu Seite {0}</value>
   </data>
@@ -152,21 +128,6 @@
   </data>
   <data name="IsTooLargeXPixels" xml:space="preserve">
     <value>{0} ist zu groß: {1} x {2} Pixel.</value>
-  </data>
-  <data name="ItGoesOnlineWhichAForm" xml:space="preserve">
-    <value>es geht ins Internet, was ein Formular in Excise nicht kann</value>
-  </data>
-  <data name="ItHasNoScriptThatExcise" xml:space="preserve">
-    <value>es hat kein Skript, das Excise ausführt</value>
-  </data>
-  <data name="ItIsNotAButton" xml:space="preserve">
-    <value>es ist keine Schaltfläche</value>
-  </data>
-  <data name="ItIsPartOfThePages" xml:space="preserve">
-    <value>es gehört zur Kopf- oder Fußzeile der Seite</value>
-  </data>
-  <data name="ItSendsTheFormWhichExcise" xml:space="preserve">
-    <value>es sendet das Formular, was Excise nie tut</value>
   </data>
   <data name="KeptNOTCheckedMayContainThe" xml:space="preserve">
     <value>behalten; NICHT geprüft – kann den Begriff enthalten</value>
@@ -213,9 +174,6 @@
   <data name="LockedThisSignatureFieldWhenSigning" xml:space="preserve">
     <value>{0} hat dieses Signaturfeld beim Signieren gesperrt.</value>
   </data>
-  <data name="ModifyPermissionPBit4" xml:space="preserve">
-    <value>Recht zum Ändern (/P-Bit 4)</value>
-  </data>
   <data name="NoDocument" xml:space="preserve">
     <value>Kein Dokument</value>
   </data>
@@ -228,9 +186,6 @@
   <data name="Page3" xml:space="preserve">
     <value>{0}, Seite {1}</value>
   </data>
-  <data name="PageAssemblyPermissionPBit11" xml:space="preserve">
-    <value>Recht zum Zusammenstellen von Seiten (/P-Bit 11)</value>
-  </data>
   <data name="PageOfZoom" xml:space="preserve">
     <value>Seite {0} von {1}; Zoom {2:P0}; {3}</value>
   </data>
@@ -242,9 +197,6 @@
   </data>
   <data name="PDFViewerPageOf" xml:space="preserve">
     <value>PDF-Ansicht, Seite {0} von {1}</value>
-  </data>
-  <data name="PrintingPermissionPBit3" xml:space="preserve">
-    <value>Recht zum Drucken (/P-Bit 3)</value>
   </data>
   <data name="ReadOnly" xml:space="preserve">
     <value>Schreibgeschützt: {0}.</value>
@@ -300,30 +252,6 @@
   <data name="TheFileStoresAPartThat" xml:space="preserve">
     <value>Die Datei speichert einen Teil, der geändert werden muss, an einer Stelle, an der nichts hinzugefügt werden kann.</value>
   </data>
-  <data name="TheFormChangedInTo" xml:space="preserve">
-    <value>Das Formular hat „{0}“ in „{1}“ zu „{2}“ geändert.</value>
-  </data>
-  <data name="TheFormDoesNotAcceptAll" xml:space="preserve">
-    <value>Das Formular akzeptiert nicht alles, was Sie in „{0}“ eingegeben haben.</value>
-  </data>
-  <data name="TheFormDoesNotAcceptIn" xml:space="preserve">
-    <value>Das Formular akzeptiert „{0}“ in „{1}“ nicht.</value>
-  </data>
-  <data name="TheFormHasNoPlaceTo" xml:space="preserve">
-    <value>das Formular hat keinen Platz, um einen Wert dafür zu speichern</value>
-  </data>
-  <data name="TheFormIsDigitallySigned" xml:space="preserve">
-    <value>das Formular ist digital signiert</value>
-  </data>
-  <data name="TheFormKeepsThisButtonLocked" xml:space="preserve">
-    <value>das Formular hält diese Schaltfläche gesperrt</value>
-  </data>
-  <data name="TheFormKeepsThisFieldLocked" xml:space="preserve">
-    <value>das Formular hält dieses Feld gesperrt</value>
-  </data>
-  <data name="TheFormWorksThisValueOut" xml:space="preserve">
-    <value>das Formular berechnet diesen Wert selbst</value>
-  </data>
   <data name="TheSigner" xml:space="preserve">
     <value>der Unterzeichner</value>
   </data>
@@ -335,9 +263,6 @@
   </data>
   <data name="TheValueMustBeOrMore" xml:space="preserve">
     <value>Der Wert muss mindestens {0} sein.</value>
-  </data>
-  <data name="ThisFieldTakesNoTypedValue" xml:space="preserve">
-    <value>dieses Feld nimmt keinen eingegebenen Wert an</value>
   </data>
   <data name="ThisFileHasNoEmptySignature" xml:space="preserve">
     <value>Diese Datei hat kein leeres Signaturfeld, und {0} hat keine neuen erlaubt.</value>

@@ -26,6 +26,7 @@ partial class Program
 
     internal static Task<int> RunAsync(string[] args)
     {
+        Excise.Core.Xfa.XfaForms.Enable();
         Environment.ExitCode = 0;
         var rootCommand = new RootCommand("excise renderer/conformance utility commands")
         {

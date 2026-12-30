@@ -63,7 +63,9 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         _stream = stream;
         _ownsStream = ownsStream;
         _xref = xref;
+#pragma warning disable CA2000 // This lexer doesn't own the stream, so it has nothing to dispose.
         _parser = new PdfParser(new PdfLexer(stream, ownsStream: false));
+#pragma warning restore CA2000
 
         // LibreOffice and other producers may write an indirect /Length.
         // PdfParser preserves/restores its lexer position around this callback.

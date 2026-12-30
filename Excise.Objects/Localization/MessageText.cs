@@ -4,8 +4,8 @@ using System.Resources;
 namespace Excise.Core.Localization;
 
 /// <summary>
-/// Puts values into the texts that a person reads: <see cref="Messages"/>, and those of the libraries above
-/// this one. The language of <see cref="Messages"/> holds for all of them.
+/// Puts values into the texts that a person reads: those of this library and of the ones above it. The language
+/// of this library's texts holds for all of them.
 /// </summary>
 internal static class MessageText
 {

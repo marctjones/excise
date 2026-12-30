@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Xfa\Excise.Xfa.csproj" />
     <ProjectReference Include="..\Excise.Assembly\Excise.Assembly.csproj" />
     <ProjectReference Include="..\Excise.Authoring\Excise.Authoring.csproj" />
     <ProjectReference Include="..\Excise.HiddenContent\Excise.HiddenContent.csproj" />
@@ -56,6 +57,10 @@
          branch) — #603, #648. Libertinus Serif (SIL OFL 1.1) — see
          Fixtures/Fonts/NOTICE.md. -->
     <EmbeddedResource Include="Fixtures/Fonts/LibertinusSerif-Regular.otf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Excise.TestSupport\XfaAtStart.cs" Link="XfaAtStart.cs" />
   </ItemGroup>
 
 </Project>

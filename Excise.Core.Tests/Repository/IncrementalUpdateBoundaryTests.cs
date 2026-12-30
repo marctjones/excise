@@ -26,6 +26,7 @@ public class IncrementalUpdateBoundaryTests
         [
             "Excise.Core", "Excise.Commands", "Excise.Signatures", "Excise.Interchange", "Excise.Validation", "Excise.Authoring",
             "Excise.Assembly", "Excise.HiddenContent", "Excise.Unredact", "Excise.Safety",
+            "Excise.Objects", "Excise.Fonts", "Excise.Xfa",
             "Excise.Redaction", "Excise.Rendering", "Excise.Avalonia", "Excise.App", "Excise.Cli", "Excise.Pages",
         ];
 

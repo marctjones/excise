@@ -16,6 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Excise.Cli\Excise.Cli.csproj" />
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Xfa\Excise.Xfa.csproj" />
     <ProjectReference Include="..\Excise.Authoring\Excise.Authoring.csproj" />
     <ProjectReference Include="..\Excise.TestSupport\Excise.TestSupport.csproj" />
     <ProjectReference Include="..\Excise.ReferenceTools\Excise.ReferenceTools.csproj" />
@@ -26,6 +27,10 @@
   <ItemGroup>
     <!-- #1527/#1674: the ONE fixture locator. Linked the same way it is into
          Excise.App.Tests and Excise.Rendering.Tests. -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Excise.TestSupport\XfaAtStart.cs" Link="XfaAtStart.cs" />
   </ItemGroup>
 
 </Project>

@@ -18,6 +18,7 @@ from typing import Any
 
 DEFAULT_ATOMIC_ROOTS = [
     "Excise.Core.Tests",
+    "Excise.Objects.Tests",
     "Excise.Rendering.Tests",
     "Excise.Cli.Tests",
     "test-pdfs/rendering-contracts",

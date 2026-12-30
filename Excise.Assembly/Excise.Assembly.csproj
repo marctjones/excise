@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Xfa\Excise.Xfa.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -55,6 +55,7 @@
   <ItemGroup>
     <!-- Reference to main project -->
     <ProjectReference Include="..\Excise.App\Excise.App.csproj" />
+    <ProjectReference Include="..\Excise.Xfa\Excise.Xfa.csproj" />
     <ProjectReference Include="..\Excise.Desktop\Excise.Desktop.csproj" />
     <ProjectReference Include="..\tools\Excise.PerfScenarios\Excise.PerfScenarios.csproj" />
     <!-- Started by the printing tests on a Mac. -->
@@ -92,6 +93,10 @@
   <ItemGroup>
     <ProjectReference Include="..\Excise.TestSupport\Excise.TestSupport.csproj" />
     <ProjectReference Include="..\Excise.ReferenceTools\Excise.ReferenceTools.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Excise.TestSupport\XfaAtStart.cs" Link="XfaAtStart.cs" />
   </ItemGroup>
 
 </Project>

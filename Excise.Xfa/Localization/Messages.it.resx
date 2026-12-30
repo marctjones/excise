@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ExciseDoesntKnowTheFormatThe" xml:space="preserve">
+    <value>Excise non conosce il formato in cui il modulo lo salva</value>
+  </data>
+  <data name="ExciseDoesntRunButtonsInA" xml:space="preserve">
+    <value>Excise non esegue pulsanti nell'intestazione o nel piè di pagina</value>
+  </data>
+  <data name="ItGoesOnlineWhichAForm" xml:space="preserve">
+    <value>va su Internet, cosa che un modulo non può fare in Excise</value>
+  </data>
+  <data name="ItHasNoScriptThatExcise" xml:space="preserve">
+    <value>non ha uno script che Excise esegue</value>
+  </data>
+  <data name="ItIsNotAButton" xml:space="preserve">
+    <value>non è un pulsante</value>
+  </data>
+  <data name="ItIsPartOfThePages" xml:space="preserve">
+    <value>fa parte dell'intestazione o del piè di pagina</value>
+  </data>
+  <data name="ItSendsTheFormWhichExcise" xml:space="preserve">
+    <value>invia il modulo, cosa che Excise non fa mai</value>
+  </data>
+  <data name="TheFormChangedInTo" xml:space="preserve">
+    <value>Il modulo ha cambiato «{0}» in «{1}» con «{2}».</value>
+  </data>
+  <data name="TheFormDoesNotAcceptAll" xml:space="preserve">
+    <value>Il modulo non accetta tutto ciò che hai digitato in «{0}».</value>
+  </data>
+  <data name="TheFormDoesNotAcceptIn" xml:space="preserve">
+    <value>Il modulo non accetta «{0}» in «{1}».</value>
+  </data>
+  <data name="TheFormHasNoPlaceTo" xml:space="preserve">
+    <value>il modulo non ha un posto in cui salvarne il valore</value>
+  </data>
+  <data name="TheFormIsDigitallySigned" xml:space="preserve">
+    <value>il modulo è firmato digitalmente</value>
+  </data>
+  <data name="TheFormKeepsThisButtonLocked" xml:space="preserve">
+    <value>il modulo tiene bloccato questo pulsante</value>
+  </data>
+  <data name="TheFormKeepsThisFieldLocked" xml:space="preserve">
+    <value>il modulo tiene bloccato questo campo</value>
+  </data>
+  <data name="TheFormWorksThisValueOut" xml:space="preserve">
+    <value>il modulo calcola da sé questo valore</value>
+  </data>
+  <data name="ThisFieldTakesNoTypedValue" xml:space="preserve">
+    <value>questo campo non accetta un valore digitato</value>
+  </data>
+</root>

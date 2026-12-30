@@ -88,7 +88,7 @@ public class Cff2RefusalTests
 
     // The parser-level safety property — that a CFF2 header yields NOTHING
     // rather than a map of wrong glyph indices — is pinned directly on the
-    // parser in Excise.Core.Tests/Fonts/Cff2RefusalTests.cs, where the real
+    // parser in Excise.Fonts.Tests/Cff2RefusalTests.cs, where the real
     // Inconsolata.cff fixture allows the discriminating one-byte comparison.
 
     private static SKBitmap Render(PdfDocument doc) =>

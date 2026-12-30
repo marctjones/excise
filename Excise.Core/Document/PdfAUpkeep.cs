@@ -178,7 +178,7 @@ internal static class PdfAUpkeep
             _ => null, // Symbol and ZapfDingbats: Excise has no font for them.
         };
         using var resource = file == null ? null
-            : typeof(PdfAUpkeep).Assembly.GetManifestResourceStream($"StandardFonts/{file}.ttf");
+            : typeof(Excise.Core.Fonts.AdobeGlyphList).Assembly.GetManifestResourceStream($"StandardFonts/{file}.ttf");
         if (resource == null)
             return null;
         using var buffer = new MemoryStream();

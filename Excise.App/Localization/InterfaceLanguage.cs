@@ -54,6 +54,7 @@ internal static class InterfaceLanguages
     internal static void SetTexts(CultureInfo texts)
     {
         Strings.Culture = Messages.Culture = CommandsMessages.Culture = texts;
+        ObjectsMessages.Culture = XfaMessages.Culture = texts;
         AssemblyMessages.Culture = HiddenContentMessages.Culture = InterchangeMessages.Culture = texts;
         RedactionMessages.Culture = SafetyMessages.Culture = SignaturesMessages.Culture = texts;
     }

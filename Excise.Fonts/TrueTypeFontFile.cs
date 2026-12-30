@@ -1,5 +1,4 @@
 using System.Text;
-using Excise.Core.Text;
 
 namespace Excise.Core.Fonts;
 

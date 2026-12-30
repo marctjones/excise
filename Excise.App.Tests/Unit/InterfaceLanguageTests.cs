@@ -108,7 +108,7 @@ public partial class InterfaceLanguageTests
 
     private static ResourceManager[] AllTexts() =>
     [
-        Strings.ResourceManager, Messages.ResourceManager, CommandsMessages.ResourceManager,
+        Strings.ResourceManager, Messages.ResourceManager, CommandsMessages.ResourceManager, ObjectsMessages.ResourceManager, XfaMessages.ResourceManager,
         HiddenContentMessages.ResourceManager, InterchangeMessages.ResourceManager, RedactionMessages.ResourceManager,
         SafetyMessages.ResourceManager, SignaturesMessages.ResourceManager, AssemblyMessages.ResourceManager,
     ];

@@ -11,8 +11,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.Pages\Excise.Pages.csproj" />
+    <ProjectReference Include="..\Excise.Xfa\Excise.Xfa.csproj" />
     <ProjectReference Include="..\Excise.Signatures\Excise.Signatures.csproj" />
     <ProjectReference Include="..\Excise.TestSupport\Excise.TestSupport.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Excise.TestSupport\XfaAtStart.cs" Link="XfaAtStart.cs" />
   </ItemGroup>
 
 </Project>

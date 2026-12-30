@@ -84,7 +84,7 @@ public class OddFontDrawingTests
 
     private static byte[] LiberationSans()
     {
-        using var resource = typeof(PdfDocument).Assembly.GetManifestResourceStream("StandardFonts/LiberationSans-Regular.ttf")!;
+        using var resource = typeof(Excise.Core.Fonts.AdobeGlyphList).Assembly.GetManifestResourceStream("StandardFonts/LiberationSans-Regular.ttf")!;
         using var program = new MemoryStream();
         resource.CopyTo(program);
         return program.ToArray();

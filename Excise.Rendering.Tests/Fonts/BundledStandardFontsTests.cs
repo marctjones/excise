@@ -194,7 +194,7 @@ public sealed partial class BundledStandardFontsTests
     private static SKTypeface FreshLiberation(string file)
     {
         // A private copy: ChooseStandardFace may be handed any system face, and the test owns it.
-        using var stream = typeof(Excise.Core.Document.PdfDocument).Assembly.GetManifestResourceStream($"StandardFonts/{file}.ttf")!;
+        using var stream = typeof(Excise.Core.Fonts.AdobeGlyphList).Assembly.GetManifestResourceStream($"StandardFonts/{file}.ttf")!;
         return SKTypeface.FromStream(stream)!;
     }
 
@@ -209,13 +209,13 @@ public sealed partial class BundledStandardFontsTests
     {
         // The font files are never edited. LICENSE.md records each file's SHA-256 as downloaded;
         // the bytes in the assembly must match it, and every recorded file must be embedded.
-        var licencePath = TestRepoLayout.FindFileInLocalCheckout("Excise.Core/Resources/StandardFonts/LICENSE.md");
+        var licencePath = TestRepoLayout.FindFileInLocalCheckout("Excise.Fonts/Resources/StandardFonts/LICENSE.md");
         licencePath.Should().NotBeNull("the font provenance record lives beside the fonts");
         var licence = File.ReadAllText(licencePath!);
         var recorded = HashRow().Matches(licence).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
         recorded.Should().HaveCount(12);
 
-        var assembly = typeof(Excise.Core.Document.PdfDocument).Assembly;
+        var assembly = typeof(Excise.Core.Fonts.AdobeGlyphList).Assembly;
         var embedded = assembly.GetManifestResourceNames().Where(n => n.StartsWith("StandardFonts/", StringComparison.Ordinal)).ToList();
         embedded.Select(n => n["StandardFonts/".Length..]).Should().BeEquivalentTo(recorded.Keys);
 

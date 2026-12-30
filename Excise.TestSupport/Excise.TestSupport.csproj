@@ -11,6 +11,9 @@
        keep seeing them rather than every helper becoming public API. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Excise.Core.Tests" />
+    <InternalsVisibleTo Include="Excise.Objects.Tests" />
+    <InternalsVisibleTo Include="Excise.Fonts.Tests" />
+    <InternalsVisibleTo Include="Excise.Xfa.Tests" />
     <InternalsVisibleTo Include="Excise.Commands.Tests" />
     <InternalsVisibleTo Include="Excise.Signatures.Tests" />
     <InternalsVisibleTo Include="Excise.Interchange.Tests" />
@@ -33,12 +36,17 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Remove="XfaAtStart.cs" /> <!-- the test projects compile it -->
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="AwesomeAssertions" />
     <PackageReference Include="xunit.v3.assert" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Xfa\Excise.Xfa.csproj" />
     <ProjectReference Include="..\Excise.Unredact\Excise.Unredact.csproj" />
   </ItemGroup>
 

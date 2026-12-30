@@ -11,6 +11,9 @@ same type names and namespaces: `Excise.Redaction` (`page.RedactArea`, `doc.Reda
 (`PdfDocumentBuilder`), `Excise.Assembly` (merge, split, shrink), `Excise.Signatures`, `Excise.Interchange`,
 `Excise.Validation`, `Excise.HiddenContent`, `Excise.Unredact`, `Excise.Safety` and `Excise.Commands`.
 
+Up to version 3.54.0 it also held XFA forms. To fill them in, add `Excise.Xfa` and call `XfaForms.Enable()` once when
+your program starts. Without it, setting a field of an XFA form throws.
+
 For rendering to bitmaps see
 [`Excise.Rendering`](https://www.nuget.org/packages/Excise.Rendering); for an Avalonia viewer
 control see [`Excise.Avalonia`](https://www.nuget.org/packages/Excise.Avalonia).

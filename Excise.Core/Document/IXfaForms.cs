@@ -35,8 +35,46 @@ internal interface IXfaForms
     IReadOnlyList<PdfFieldLinkedChange> TakeValue(PdfDocument document, PdfField field, string? value);
 }
 
-/// <summary>The one <see cref="IXfaForms"/> that all documents use.</summary>
+/// <summary>
+/// The one <see cref="IXfaForms"/> that all documents use. A program sets it at most once, at its start, with
+/// <c>XfaForms.Enable</c> of Excise.Xfa. It is the exception that AD-007 names, and holds nothing about a document.
+/// </summary>
 internal static class XfaSupport
 {
-    internal static IXfaForms Current { get; set; } = new XfaFormFields();
+    internal static IXfaForms Current { get; set; } = new WithoutXfa();
+}
+
+/// <summary>For a program without Excise.Xfa: the fields of an XFA form can be read, and take no value.</summary>
+internal sealed class WithoutXfa : IXfaForms
+{
+    private static readonly IReadOnlySet<string> NoNames = new HashSet<string>();
+
+    public bool IsFilledThroughData(PdfDocument document) => false;
+
+    public IReadOnlySet<string> MultilineFieldNames(PdfDocument document) => NoNames;
+
+    public XfaFieldEditInfo? Describe(PdfDocument document, PdfField field) => null;
+
+    public string? DisplayText(PdfDocument document, PdfField field) => null;
+
+    public bool TrySetValue(PdfDocument document, PdfField field, string? value, bool held = false)
+    {
+        Refuse(document);
+        return false;
+    }
+
+    public void EnsureValueWritable(PdfDocument document, string? value, string fieldName) => Refuse(document);
+
+    public IReadOnlyList<PdfFieldLinkedChange> TakeValue(PdfDocument document, PdfField field, string? value)
+    {
+        Refuse(document);
+        return [];
+    }
+
+    /// <summary>A value set in the field alone would leave the form's own data with the old one, unseen.</summary>
+    private static void Refuse(PdfDocument document)
+    {
+        if (document.DetectXfaForm() != PdfXfaFormKind.None)
+            throw new InvalidOperationException("This PDF has an XFA form. Refer to the package Excise.Xfa and call XfaForms.Enable() at the start of the program to fill it in.");
+    }
 }

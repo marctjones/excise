@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using Excise.Core.Text;
 using static Excise.Core.Fonts.CMapTokenizer;
 
 namespace Excise.Core.Fonts;

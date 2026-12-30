@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\Packaging.props" />
+
+  <PropertyGroup>
+    <!-- #2362: the trim, AOT and single-file analyzers run on this library's own code. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- Files keep the namespaces they had in Excise.Core, so that code that uses them still compiles. -->
+    <RootNamespace>Excise.Core</RootNamespace>
+    <PackageId>Excise.Fonts</PackageId>
+    <Authors>Marc Jones</Authors>
+    <Description>Reading and changing the fonts of a PDF: encodings, character maps, widths and font files. Part of Excise, a pure-managed PDF library for .NET.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/marctjones/excise</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/marctjones/excise</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <!-- Predefined (registered) CJK CMaps — Adobe cmap-resources / mapping-resources-pdf,
+       BSD-3-Clause (see Resources/CMaps/LICENSE.md). Loaded by PredefinedCMapProvider. #515 -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\CMaps\*.gz" LogicalName="CMaps/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Adobe Glyph List, BSD-3-Clause (see Resources/AGL/LICENSE.md). Loaded by AdobeGlyphList. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\AGL\glyphlist.txt" LogicalName="AGL/glyphlist.txt" />
+  </ItemGroup>
+
+  <!-- #2191: Liberation 2.1.5 (SIL OFL 1.1), unmodified, for the 12 Latin standard fonts: the renderer
+       draws with them when a PDF does not embed them, and an edit of a PDF/A file embeds them (#2757).
+       See Resources/StandardFonts/LICENSE.md. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\StandardFonts\*.ttf" LogicalName="StandardFonts/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Excise.Objects\Excise.Objects.csproj" />
+  </ItemGroup>
+
+  <!-- The projects that use this library's internals. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Excise.App.Tests" />
+    <InternalsVisibleTo Include="Excise.Authoring" />
+    <InternalsVisibleTo Include="Excise.Core" />
+    <InternalsVisibleTo Include="Excise.Core.Tests" />
+    <InternalsVisibleTo Include="Excise.Fonts.Tests" />
+    <InternalsVisibleTo Include="Excise.Formats" />
+    <InternalsVisibleTo Include="Excise.Formats.Tests" />
+    <InternalsVisibleTo Include="Excise.Fuzz" />
+    <InternalsVisibleTo Include="Excise.HiddenContent" />
+    <InternalsVisibleTo Include="Excise.Redaction" />
+    <InternalsVisibleTo Include="Excise.Redaction.Tests" />
+    <InternalsVisibleTo Include="Excise.Rendering" />
+    <InternalsVisibleTo Include="Excise.Rendering.Tests" />
+    <InternalsVisibleTo Include="Excise.Unredact" />
+    <InternalsVisibleTo Include="Excise.Unredact.Tests" />
+    <InternalsVisibleTo Include="Excise.Xfa" />
+  </ItemGroup>
+
+</Project>

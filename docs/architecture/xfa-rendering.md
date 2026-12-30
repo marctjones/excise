@@ -61,7 +61,7 @@ named below), not to this page.
    not reach; decision 17 flattens them before the redaction. The `form` packet
    (decision 14) is removed with `/XFA`.
 6. **FormCalc runs: `initialize`, `calculate` (#1570) and the scripts of a field a person fills (#2690).**
-   JavaScript is decision 16. The interpreter is a tree-walker over our own AST under `Excise.Core/Xfa/FormCalc/`
+   JavaScript is decision 16. The interpreter is a tree-walker over our own AST under `Excise.Xfa/FormCalc/`
    (no reflection, no dynamic code, no `Get`/`Post`/`Put` and no host functions: absent, not
    stubbed). A script reaches the form only through `IFcHost`/`IFcObject`, and can write three
    things: a field's value, in `initialize` and `calculate` a field's or label's text color
@@ -387,8 +387,8 @@ datasets ────────►  XfaMerge         form DOM: occur instances
                   XfaPdfWriter       boxes → content streams on new pages
 ```
 
-All code lives in `Excise.Core/Xfa` (namespace `Excise.Core.Xfa`). It is
-internal except `PdfDocument.ApplyXfaLayout(...)` with its options and result
+All code lives in `Excise.Xfa` (namespace `Excise.Core.Xfa`). It is
+internal except `XfaForms.Enable()`, which a program calls once at its start, `PdfDocument.ApplyXfaLayout(...)` with its options and result
 types, `PdfDocument.HasXfaLayoutPages()` and `PdfDocument.RemoveXfaForm()`.
 
 ### Packets

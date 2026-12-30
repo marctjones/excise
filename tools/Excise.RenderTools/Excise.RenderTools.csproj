@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\..\Excise.Xfa\Excise.Xfa.csproj" />
     <ProjectReference Include="..\..\Excise.Assembly\Excise.Assembly.csproj" />
     <ProjectReference Include="..\..\Excise.Redaction\Excise.Redaction.csproj" />
     <ProjectReference Include="..\..\Excise.Rendering\Excise.Rendering.csproj" />

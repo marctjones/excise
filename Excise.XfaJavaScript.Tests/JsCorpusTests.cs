@@ -63,7 +63,7 @@ public class JsCorpusTests
             .Where(p =>
             {
                 var dir = Path.GetFileName(Path.GetDirectoryName(p));
-                return dir is not ("Excise.Core" or "Excise.XfaJavaScript" or "Excise.XfaJavaScript.Tests")
+                return dir is not ("Excise.Xfa" or "Excise.XfaJavaScript" or "Excise.XfaJavaScript.Tests")
                        && File.ReadAllText(p).Contains("Excise.XfaJavaScript.csproj", StringComparison.Ordinal);
             })
             .ToList();
@@ -80,7 +80,7 @@ public class JsCorpusTests
             files.AddRange(Directory.EnumerateFiles(dir, "*.pdf", SearchOption.AllDirectories));
         }
 
-        var packetsType = typeof(PdfDocument).Assembly.GetType("Excise.Core.Xfa.XfaPackets")!;
+        var packetsType = typeof(Excise.Core.Xfa.XfaForms).Assembly.GetType("Excise.Core.Xfa.XfaPackets")!;
         packetsType.Should().NotBeNull("the reader of XFA packets moved; point this test at it");
         var tryRead = packetsType.GetMethod("TryRead", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static,
             [typeof(PdfDocument), packetsType.MakeByRefType(), typeof(string).MakeByRefType()]);

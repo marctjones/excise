@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AnnotationPermissionPBit6" xml:space="preserve">
+    <value>Recht zum Kommentieren (/P-Bit 6)</value>
+  </data>
+  <data name="CopyExtractPermissionPBit5" xml:space="preserve">
+    <value>Recht zum Kopieren und Entnehmen (/P-Bit 5)</value>
+  </data>
+  <data name="ExtractForAccessibilityPermissionPBit" xml:space="preserve">
+    <value>Recht zum Entnehmen für Barrierefreiheit (/P-Bit 10)</value>
+  </data>
+  <data name="FormFieldCreationPermissionPBits" xml:space="preserve">
+    <value>Recht zum Anlegen von Formularfeldern (/P-Bits 4 und 6)</value>
+  </data>
+  <data name="FormFillInPermissionPBit" xml:space="preserve">
+    <value>Recht zum Ausfüllen von Formularen (/P-Bit 6 oder 9)</value>
+  </data>
+  <data name="FullQualityPrintingPermissionPBit" xml:space="preserve">
+    <value>Recht zum Drucken in voller Qualität (/P-Bit 12)</value>
+  </data>
+  <data name="ModifyPermissionPBit4" xml:space="preserve">
+    <value>Recht zum Ändern (/P-Bit 4)</value>
+  </data>
+  <data name="PageAssemblyPermissionPBit11" xml:space="preserve">
+    <value>Recht zum Zusammenstellen von Seiten (/P-Bit 11)</value>
+  </data>
+  <data name="PrintingPermissionPBit3" xml:space="preserve">
+    <value>Recht zum Drucken (/P-Bit 3)</value>
+  </data>
+</root>

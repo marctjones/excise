@@ -85,7 +85,7 @@ public class FilterSupportMapTests
     public void ExciseOwnedFilters_AreNotMarkedDelegated(string filter)
     {
         FilterSupportMap.Find(filter)!.Owner.Should().Be(FilterDecoderOwner.Excise,
-            $"{filter} is implemented in Excise.Core/Filters — a defect here is ours to fix");
+            $"{filter} is implemented in Excise.Objects/Filters — a defect here is ours to fix");
         FilterSupportMap.IsDelegated(filter).Should().BeFalse();
     }
 

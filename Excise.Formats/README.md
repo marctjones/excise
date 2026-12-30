@@ -28,7 +28,7 @@ data and comments for a PDF that is already there.
 | `PdfImagePixelConverter` | Takes the pixels out of a Skia bitmap, for WebP and the kinds of JPEG that a PDF can't hold |
 
 A JPEG goes into the PDF as it is, without its metadata. Skia decodes WebP and the rare kinds of JPEG. PNG files are
-written by `PngWriter` in `Excise.Core/Pictures`.
+written by `PngWriter` in `Excise.Objects/Pictures`.
 
 These files come from anywhere. A header is checked before memory is asked for. A file that ends early shows what it
 has, and the rest of the picture stays empty; one with impossible data is refused.

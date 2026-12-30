@@ -6,8 +6,6 @@
   <PropertyGroup>
     <!-- #2362: the trim, AOT and single-file analyzers run on this library's own code. -->
     <IsAotCompatible>true</IsAotCompatible>
-    <!-- LibraryImport's generated stubs are unsafe code: libc xattr calls (#1802). -->
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -26,39 +24,20 @@
     <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
-  <!-- Predefined (registered) CJK CMaps — Adobe cmap-resources / mapping-resources-pdf,
-       BSD-3-Clause (see Resources/CMaps/LICENSE.md). Loaded by PredefinedCMapProvider. #515 -->
-  <ItemGroup>
-    <EmbeddedResource Include="Resources\CMaps\*.gz" LogicalName="CMaps/%(Filename)%(Extension)" />
-  </ItemGroup>
-
-  <!-- Adobe Glyph List, BSD-3-Clause (see Resources/AGL/LICENSE.md). Loaded by AdobeGlyphList. -->
-  <ItemGroup>
-    <EmbeddedResource Include="Resources\AGL\glyphlist.txt" LogicalName="AGL/glyphlist.txt" />
-  </ItemGroup>
-
-  <!-- #2191: Liberation 2.1.5 (SIL OFL 1.1), unmodified, for the 12 Latin standard fonts: the renderer
-       draws with them when a PDF does not embed them, and an edit of a PDF/A file embeds them (#2757).
-       See Resources/StandardFonts/LICENSE.md. -->
-  <ItemGroup>
-    <EmbeddedResource Include="Resources\StandardFonts\*.ttf" LogicalName="StandardFonts/%(Filename)%(Extension)" />
-  </ItemGroup>
-
   <!-- English irregular word forms, written for excise (see Resources/WordForms/LICENSE.md). Loaded by EnglishWordForms. #2067 -->
   <ItemGroup>
     <EmbeddedResource Include="Resources\WordForms\english-irregular-forms.txt" LogicalName="WordForms/english-irregular-forms.txt" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="CoreJ2K" />
     <!-- Digital signatures (Excise.Core.Signatures). Pure managed, MIT. 2.7.0 tightened
          CmsSignedData byte[] parsing; see SignatureContentsReader and #1494. Do NOT pin back to 2.6.2. -->
     <PackageReference Include="BouncyCastle.Cryptography" />
   </ItemGroup>
 
-  <!-- #2754: the scripts of dynamic XFA forms. Managed code that reaches only what Core hands it. -->
   <ItemGroup>
-    <ProjectReference Include="..\Excise.XfaJavaScript\Excise.XfaJavaScript.csproj" />
+    <ProjectReference Include="..\Excise.Objects\Excise.Objects.csproj" />
+    <ProjectReference Include="..\Excise.Fonts\Excise.Fonts.csproj" />
   </ItemGroup>
 
   <!--
@@ -67,7 +46,8 @@
     grant and reading the compiler errors. After the walker became the one content path (#2813) and
     hidden-text detection joined that walk (#2819), Rendering and Avalonia still need these internals
     (#2815):
-      Excise.Rendering   font and image decoders (CidCMap, CffParser, JpxImage, ...), PdfFunctionEvaluator
+      Excise.Rendering   the content walker, form and comment drawing. (The font and image decoders it uses are in
+                         Excise.Fonts and Excise.Objects, which have friend lists of their own.)
       Excise.Avalonia    TextSelectionEngine, BidiReorderer, decoded-image release
       Excise.App         SeparatorMatching and a few view helpers
       Excise.Redaction and excise (the CLI): the shared redact-a-file workflow (TermRedactionRunner), which works on
@@ -139,6 +119,9 @@
     <InternalsVisibleTo Include="Excise.Redaction.Tests" />
     <InternalsVisibleTo Include="Excise.Safety" />
     <InternalsVisibleTo Include="Excise.Safety.Tests" />
+    <InternalsVisibleTo Include="Excise.Xfa" />
+    <InternalsVisibleTo Include="Excise.Xfa.Tests" />
+    <InternalsVisibleTo Include="Excise.XfaJavaScript.Tests" />
   </ItemGroup>
 
 </Project>

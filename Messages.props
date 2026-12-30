@@ -20,7 +20,7 @@
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Excise.Core'">
     <Using Include="Excise.Core.Localization.$(MessagesClass)" Alias="Messages" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Excise.Core'">
-    <Compile Include="$(MSBuildThisFileDirectory)Excise.Core/Localization/StartInEnglish.cs" Link="Localization/StartInEnglish.cs" />
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Excise.Objects'">
+    <Compile Include="$(MSBuildThisFileDirectory)Excise.Objects/Localization/StartInEnglish.cs" Link="Localization/StartInEnglish.cs" />
   </ItemGroup>
 </Project>

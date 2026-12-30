@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ExciseDoesntKnowTheFormatThe" xml:space="preserve">
+    <value>Excise ne connaît pas le format dans lequel le formulaire l'enregistre</value>
+  </data>
+  <data name="ExciseDoesntRunButtonsInA" xml:space="preserve">
+    <value>Excise n'exécute pas les boutons de l'en-tête ou du pied de page</value>
+  </data>
+  <data name="ItGoesOnlineWhichAForm" xml:space="preserve">
+    <value>il se connecte à Internet, ce qu'un formulaire ne peut pas faire dans Excise</value>
+  </data>
+  <data name="ItHasNoScriptThatExcise" xml:space="preserve">
+    <value>il n'a aucun script qu'Excise exécute</value>
+  </data>
+  <data name="ItIsNotAButton" xml:space="preserve">
+    <value>ce n'est pas un bouton</value>
+  </data>
+  <data name="ItIsPartOfThePages" xml:space="preserve">
+    <value>il fait partie de l'en-tête ou du pied de page</value>
+  </data>
+  <data name="ItSendsTheFormWhichExcise" xml:space="preserve">
+    <value>il envoie le formulaire, ce qu'Excise ne fait jamais</value>
+  </data>
+  <data name="TheFormChangedInTo" xml:space="preserve">
+    <value>Le formulaire a changé « {0} » dans « {1} » en « {2} ».</value>
+  </data>
+  <data name="TheFormDoesNotAcceptAll" xml:space="preserve">
+    <value>Le formulaire n'accepte pas tout ce que vous avez saisi dans « {0} ».</value>
+  </data>
+  <data name="TheFormDoesNotAcceptIn" xml:space="preserve">
+    <value>Le formulaire n'accepte pas « {0} » dans « {1} ».</value>
+  </data>
+  <data name="TheFormHasNoPlaceTo" xml:space="preserve">
+    <value>le formulaire n'a pas d'emplacement pour en enregistrer la valeur</value>
+  </data>
+  <data name="TheFormIsDigitallySigned" xml:space="preserve">
+    <value>le formulaire est signé numériquement</value>
+  </data>
+  <data name="TheFormKeepsThisButtonLocked" xml:space="preserve">
+    <value>le formulaire garde ce bouton verrouillé</value>
+  </data>
+  <data name="TheFormKeepsThisFieldLocked" xml:space="preserve">
+    <value>le formulaire garde ce champ verrouillé</value>
+  </data>
+  <data name="TheFormWorksThisValueOut" xml:space="preserve">
+    <value>le formulaire calcule lui-même cette valeur</value>
+  </data>
+  <data name="ThisFieldTakesNoTypedValue" xml:space="preserve">
+    <value>ce champ n'accepte pas de valeur saisie</value>
+  </data>
+</root>

@@ -9,9 +9,10 @@ relevant enforcement and tests.
 
 **Status:** accepted
 
-PDF object, parsing, content, font, text, mutation and writing behavior belongs in
-`Excise.Core`. Each other job has a library of its own on top of it (Marc's decision,
-2026-12-30): `Excise.Authoring`, `Excise.Assembly`, `Excise.Signatures`,
+Content, text, mutation and writing behavior belongs in `Excise.Core`. Below it are
+`Excise.Objects` (objects, parsing, filters, encryption, color spaces), which refers to no
+other library, and `Excise.Fonts`. Each other job has a library of its own on top of Core
+(Marc's decision, 2026-12-30): `Excise.Xfa`, `Excise.Authoring`, `Excise.Assembly`, `Excise.Signatures`,
 `Excise.Interchange`, `Excise.Validation`, `Excise.HiddenContent`, `Excise.Unredact`,
 `Excise.Redaction`, `Excise.Safety` and `Excise.Commands`. A library is named after what
 it is for. `Excise.Redaction` and `Excise.Unredact` don't refer to each other, and
@@ -86,6 +87,10 @@ implementations.
 Documents, render contexts, caches, mutation services, and native handles have
 explicit owners and lifetimes. Static immutable lookup data is permitted;
 mutable singleton workflow or document state is not.
+
+One exception: `XfaForms.Enable()` connects `Excise.Xfa` to `Excise.Core` for the whole
+program. Each program calls it once, before it opens a document. It holds no document state.
+Without it, Core refuses to fill in an XFA form, whose second copy of the values it can't write.
 
 ## AD-008 — Architecture status is structured and evidence-backed
 

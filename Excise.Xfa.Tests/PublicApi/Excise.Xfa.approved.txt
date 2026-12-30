@@ -1,0 +1,57 @@
+namespace Excise.Core.Xfa
+{
+    public interface IXfaImageDecoder
+    {
+        Excise.Core.Xfa.XfaDecodedImage? Decode(byte[] bytes);
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Width",
+                "Height"})]
+        System.ValueTuple<int, int>? ReadSize(byte[] bytes);
+    }
+    public static class PdfXfaLayout
+    {
+        public static Excise.Core.Xfa.XfaLayoutResult ApplyXfaLayout(this Excise.Core.Document.PdfDocument document, Excise.Core.Xfa.XfaLayoutOptions? options = null, System.Threading.CancellationToken cancellationToken = default) { }
+        public static bool HasXfaLayoutPages(this Excise.Core.Document.PdfDocument document) { }
+        public static bool RemoveXfaForm(this Excise.Core.Document.PdfDocument document) { }
+    }
+    public sealed class XfaDecodedImage : System.IEquatable<Excise.Core.Xfa.XfaDecodedImage>
+    {
+        public XfaDecodedImage(int Width, int Height, byte[] Rgb, byte[]? Alpha) { }
+        public byte[]? Alpha { get; init; }
+        public int Height { get; init; }
+        public byte[] Rgb { get; init; }
+        public int Width { get; init; }
+    }
+    public static class XfaForms
+    {
+        public static void Enable() { }
+    }
+    public sealed class XfaLayoutOptions
+    {
+        public XfaLayoutOptions() { }
+        public Excise.Core.Xfa.IXfaImageDecoder? ImageDecoder { get; init; }
+        public bool RunFormCalc { get; init; }
+        public System.TimeSpan TimeLimit { get; init; }
+    }
+    public sealed class XfaLayoutResult
+    {
+        public XfaLayoutResult() { }
+        public string? FailureReason { get; init; }
+        public System.Collections.Generic.IReadOnlyCollection<string> FieldsWrittenByScripts { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> Omissions { get; init; }
+        public int PageCount { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> ScriptFailures { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> ScriptMessages { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, int> ScriptsNotRun { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, int> ScriptsRun { get; init; }
+        public bool ShowsForm { get; }
+        public Excise.Core.Xfa.XfaLayoutStatus Status { get; init; }
+    }
+    public enum XfaLayoutStatus
+    {
+        NotDynamicXfa = 0,
+        AlreadyLaidOut = 1,
+        LaidOut = 2,
+        Failed = 3,
+    }
+}

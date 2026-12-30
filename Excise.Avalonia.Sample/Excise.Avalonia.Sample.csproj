@@ -12,6 +12,7 @@
   <ItemGroup>
     <!-- The whole point: an app needs only Excise.Core (document) + Excise.Avalonia (control). -->
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Xfa\Excise.Xfa.csproj" />
     <ProjectReference Include="..\Excise.Avalonia\Excise.Avalonia.csproj" />
   </ItemGroup>
 
