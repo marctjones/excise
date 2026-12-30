@@ -104,11 +104,11 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
         // A save can replace the document's objects, so a reference held from now would go stale.
         var locator = PdfAnnotationLocator.For(document, pageNumber, annotation);
         after.MoveTo(annotation);
-        _host.MarkAnnotationEdited();
+        _host.MarkAnnotationEdited(pageNumber);
         _history.Push(UiText.Format(Strings.Move2, name),
             () => MoveAgainAsync(locator, before, dirtyDelta: -1),
             () => MoveAgainAsync(locator, after, dirtyDelta: +1));
-        await _host.RefreshAfterDocumentMutationAsync();
+        await _host.RefreshViewerAsync();
     }
 
     private async Task MoveAgainAsync(PdfAnnotationLocator locator, AnnotationGeometry place, int dirtyDelta)
@@ -116,8 +116,8 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
         if (_documentService.GetCurrentDocument() is not { } document || locator.Find(document) is not { } target)
             throw new InvalidOperationException(Strings.TheAnnotationIsNoLongerIn);
         place.MoveTo(target);
-        _host.AdjustAnnotationBookkeeping(dirtyDelta);
-        await _host.RefreshAfterDocumentMutationAsync();
+        _host.AdjustAnnotationBookkeeping(dirtyDelta, locator.PageNumber);
+        await _host.RefreshViewerAsync();
     }
 
     // ── cut, copy, paste, delete ────────────────────────────────────────────
@@ -212,22 +212,22 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
             }
 
             var locator = PdfAnnotationLocator.For(document, pageNumber, added);
-            _host.MarkAnnotationEdited();
+            _host.MarkAnnotationEdited(pageNumber);
             _history.Push(UiText.Format(Strings.Paste, NameOf(added)),
                 undo: async () =>
                 {
                     if (_documentService.GetCurrentDocument() is not { } now || locator.Find(now) is not { } pasted)
                         throw new InvalidOperationException(Strings.TheAnnotationIsNoLongerIn);
                     now.RemoveAnnotationThread(pageNumber, pasted);
-                    await RefreshAsync(-1);
+                    await RefreshAsync(-1, pageNumber);
                 },
                 redo: async () =>
                 {
                     var now = _documentService.GetCurrentDocument() ?? throw new InvalidOperationException(Strings.NoDocumentIsOpen);
                     locator = PdfAnnotationLocator.For(now, pageNumber, PdfAnnotationTransfer.Paste(now, pageNumber, copied, at)!);
-                    await RefreshAsync(+1);
+                    await RefreshAsync(+1, pageNumber);
                 });
-            await _host.RefreshAfterDocumentMutationAsync();
+            await _host.RefreshViewerAsync();
             Selected = new PageAnnotation(pageNumber, added);
             _window.RevealOnPage(PdfPageRect.FromContentPoints(pageNumber, added.Rect.Normalize()));
         }
@@ -240,11 +240,10 @@ internal sealed class AnnotationSelectionActions : ViewModelBase
 #pragma warning restore CA1031
     }
 
-    private async Task RefreshAsync(int dirtyDelta)
+    private async Task RefreshAsync(int dirtyDelta, int pageNumber)
     {
-        _host.AdjustAnnotationBookkeeping(dirtyDelta);
-        await _host.RefreshAfterDocumentMutationAsync();
-        _host.RefreshAnnotationInventory();
+        _host.AdjustAnnotationBookkeeping(dirtyDelta, pageNumber);
+        await _host.RefreshViewerAsync();
     }
 
     /// <summary>What the Annotate menu calls it.</summary>

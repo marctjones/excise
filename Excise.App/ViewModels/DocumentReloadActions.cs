@@ -6,29 +6,22 @@ using ReactiveUI;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// Re-pointing the window at the open document after its pages changed or a save reopened it:
-/// what is derived from the pages (thumbnails, the text index) starts again.
+/// Re-pointing the window at the open document after its pages changed or a save reopened it.
+/// What is made from the pages follows <see cref="OpenDocument.Edited"/>.
 /// </summary>
 internal sealed class DocumentReloadActions
 {
     private readonly OpenDocument _document;
     private readonly PdfDocumentService _documentService;
     private readonly PageNavigationViewModel _navigation;
-    private readonly DocumentThumbnails _thumbnails;
-    private readonly DocumentTextIndexSession _textIndex;
-    private readonly AnnotationInventory _annotations;
     private readonly RedactionWorkflowManager _redactions;
     private readonly SignatureNoticeViewModel _signatureNotice;
     private readonly IDocumentReloadHost _host;
-    private long _mutationVersion;
 
     internal DocumentReloadActions(
         OpenDocument document,
         PdfDocumentService documentService,
         PageNavigationViewModel navigation,
-        DocumentThumbnails thumbnails,
-        DocumentTextIndexSession textIndex,
-        AnnotationInventory annotations,
         RedactionWorkflowManager redactions,
         SignatureNoticeViewModel signatureNotice,
         IDocumentReloadHost host)
@@ -36,51 +29,32 @@ internal sealed class DocumentReloadActions
         _document = document;
         _documentService = documentService;
         _navigation = navigation;
-        _thumbnails = thumbnails;
-        _textIndex = textIndex;
-        _annotations = annotations;
         _redactions = redactions;
         _signatureNotice = signatureNotice;
         _host = host;
     }
 
-    internal async Task RefreshAfterDocumentMutationAsync()
+    /// <summary>
+    /// Have the viewer show the open document again after an edit, and report the edit
+    /// (<see cref="OpenDocument.ReportChange"/>).
+    /// </summary>
+    /// <param name="kinds">What the edit changed; <see cref="DocumentChangeKinds.None"/> when it was reported already.</param>
+    internal Task RefreshAfterDocumentMutationAsync(DocumentChangeKinds kinds)
     {
-        await ReloadPdfCoreDocumentFromCurrentDocumentAsync();
+        if (_documentService.GetCurrentDocument() is { } current)
+        {
+            if (!ReferenceEquals(current, _document.Pdf))
+                _document.Pdf = current;
+
+            _host.RaiseDocumentStructureChanged();
+            _navigation.CurrentPageIndex = Math.Clamp(_navigation.CurrentPageIndex, 0, Math.Max(0, _documentService.PageCount - 1));
+            if (kinds != DocumentChangeKinds.None)
+                _document.ReportChange(kinds);
+            _host.RefreshCurrentPageBindings();
+        }
         _navigation.ReapplyFitModeIfNeeded();
         _document.RaisePropertyChanged(nameof(OpenDocument.PageCount));
-        _annotations.Refresh();
         _host.RaiseStatusBarText();
-    }
-
-    internal Task ReloadPdfCoreDocumentFromCurrentDocumentAsync()
-    {
-        var current = _documentService.GetCurrentDocument();
-        if (current == null)
-            return Task.CompletedTask;
-
-        if (!ReferenceEquals(current, _document.Pdf))
-            _document.Pdf = current;
-
-        _host.RaiseDocumentStructureChanged();
-
-        _navigation.CurrentPageIndex = Math.Clamp(_navigation.CurrentPageIndex, 0, Math.Max(0, _documentService.PageCount - 1));
-        var mutationVersion = System.Threading.Interlocked.Increment(ref _mutationVersion);
-        if (!string.IsNullOrWhiteSpace(_document.WorkingPath))
-        {
-            _thumbnails.Start(
-                _document.WorkingPath,
-                _document.Pdf!,
-                cacheSalt: $"memory-version-{mutationVersion}");
-        }
-        else
-        {
-            _thumbnails.Reset();
-        }
-
-        _textIndex.Start(_document.Pdf!);
-
-        _host.RefreshCurrentPageBindings();
         return Task.CompletedTask;
     }
 
@@ -101,8 +75,7 @@ internal sealed class DocumentReloadActions
             _host.RaiseKeepPagesOnScreen(saved);
         _document.Pdf = saved;
         _navigation.CurrentPageIndex = pageIndex;
-        _thumbnails.Start(_document.WorkingPath, saved);
-        _textIndex.Start(saved);
+        _document.ReportChange(DocumentChangeKinds.Saved);
         _signatureNotice.StartCheck(); // #2558: the file on disk is another one now
         _document.RaisePropertyChanged(nameof(OpenDocument.PageCount));
         _host.RefreshCurrentPageBindings();

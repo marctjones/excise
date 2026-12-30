@@ -402,6 +402,7 @@ internal sealed class FormFieldActions : ViewModelBase
             .Select(c => (c.Field, c.Field.Value)).ToList();
         _fileState.FormFieldEditsCount++;
         NotifyFormDirtyStateChanged();
+        _host.ReportFieldsChanged(PagesOf(linked.Select(c => c.Field).Prepend(field)));
         var shownName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(field.FullName);
         _history.Push(
             UiText.Format(Strings.EditField, shownName),
@@ -417,6 +418,23 @@ internal sealed class FormFieldActions : ViewModelBase
 
         if (field.FieldType == PdfFieldType.Button)
             CheckBoxRedraw = RedrawAfterCheckBoxEditAsync();
+    }
+
+    /// <summary>The numbers of the pages that show <paramref name="fields"/>; null when one does not say.</summary>
+    private static HashSet<int>? PagesOf(IEnumerable<PdfField> fields)
+    {
+        var pages = new HashSet<int>();
+        foreach (var field in fields)
+        {
+            IReadOnlyList<int?> shownOn = field.WidgetPageNumbers.Count > 0 ? field.WidgetPageNumbers : [field.PageNumber];
+            foreach (var page in shownOn)
+            {
+                if ((page ?? field.PageNumber) is not { } number)
+                    return null;
+                pages.Add(number);
+            }
+        }
+        return pages;
     }
 
     /// <summary>
@@ -469,7 +487,7 @@ internal sealed class FormFieldActions : ViewModelBase
     private async Task RedrawAfterCheckBoxEditAsync()
     {
         await Task.Yield();
-        await _host.RefreshAfterContentChangeAsync();
+        await _host.RedrawPagesAsync();
     }
 
     /// <summary>What follows from the changes to a dynamic XFA form so far, the view rebuilt included. Tests await it.</summary>
@@ -691,6 +709,7 @@ internal sealed class FormFieldActions : ViewModelBase
             _fileState.FormFieldEditsCount++;
             this.RaisePropertyChanged(nameof(CurrentPageFormFields));
             NotifyFormDirtyStateChanged();
+            _host.ReportFieldsChanged([pageNumber]);
 
             // #1811: undo removes the field again; redo authors the same field under the same name.
             var authoredType = FormAuthoringFieldType;
@@ -733,6 +752,7 @@ internal sealed class FormFieldActions : ViewModelBase
             _fileState.FormFieldEditsCount += count;
             this.RaisePropertyChanged(nameof(CurrentPageFormFields));
             NotifyFormDirtyStateChanged();
+            _host.ReportFieldsChanged(suggestions.Select(s => s.PageNumber).ToHashSet());
 
             // #1811: the fields the detector added are the names that were not there before.
             var added = FieldNames(document).Except(namesBefore, StringComparer.Ordinal).ToArray();

@@ -15,14 +15,16 @@ namespace Excise.Core.Document;
 /// </remarks>
 public sealed class PageAnnotationsSnapshot
 {
-    private readonly int _pageNumber;
     private readonly IReadOnlyList<PdfObject> _entries;
     private readonly FieldTreeLinkSnapshot _fieldTree;
+
+    /// <summary>The page's number, from 1.</summary>
+    internal int PageNumber { get; }
 
     private PageAnnotationsSnapshot(
         int pageNumber, IReadOnlyList<PdfObject> entries, FieldTreeLinkSnapshot fieldTree)
     {
-        _pageNumber = pageNumber;
+        PageNumber = pageNumber;
         _entries = entries;
         _fieldTree = fieldTree;
     }
@@ -54,10 +56,11 @@ public sealed class PageAnnotationsSnapshot
     public void Restore(PdfDocument? current)
     {
         if (current != null &&
-            current.GetPage(_pageNumber).Dictionary.ResolveArray(current, "Annots") is { } annots)
+            current.GetPage(PageNumber).Dictionary.ResolveArray(current, "Annots") is { } annots)
         {
             while (annots.Count > 0) annots.RemoveAt(annots.Count - 1);
             foreach (var entry in _entries) annots.Add(entry);
+            current.GetPage(PageNumber).InvalidateTextExtractionCache();
         }
 
         _fieldTree.Restore();

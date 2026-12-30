@@ -176,7 +176,7 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
             var result = _support.Workflow.AddRect(new TextBoxRequest(
                 editor.PageNumber, FitFreeTextRect(editor.Rect, editor.Text.Trim()),
                 editor.Text.Trim(), FontSize: DefaultFreeTextFontSize));
-            _support.Host.MarkAnnotationEdited();
+            _support.Host.MarkAnnotationEdited(result.Request.PageNumber);
             _support.Host.RecordAnnotationAdd(
                 result.HistoryDescription,
                 result.Request.PageNumber,

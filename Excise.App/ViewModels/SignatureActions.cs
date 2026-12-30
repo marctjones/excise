@@ -253,7 +253,7 @@ internal sealed class SignatureActions
         try
         {
             var annotation = AddTo();
-            _host.MarkAnnotationEdited();
+            _host.MarkAnnotationEdited(pageNumber);
             _host.RecordAnnotationAdd(initials ? Strings.PlaceInitials : Strings.PlaceSignature, pageNumber, annotation, AddTo);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
@@ -332,7 +332,7 @@ internal sealed class SignatureActions
         // A save can replace the document's objects, so a reference held from now would go stale.
         var locator = PdfAnnotationLocator.For(document, pageNumber, annotation);
         PdfSignaturePictures.MoveTo(annotation, after);
-        _host.MarkAnnotationEdited();
+        _host.MarkAnnotationEdited(pageNumber);
         _history.Push(Strings.MoveSignature,
             () => MoveAgainAsync(locator, before, dirtyDelta: -1),
             () => MoveAgainAsync(locator, after, dirtyDelta: +1));
@@ -343,7 +343,7 @@ internal sealed class SignatureActions
         if (_documentService.GetCurrentDocument() is not { } document || locator.Find(document) is not { } target)
             throw new InvalidOperationException(Strings.TheSignatureIsNoLongerIn);
         PdfSignaturePictures.MoveTo(target, rect);
-        _host.AdjustAnnotationBookkeeping(dirtyDelta);
-        await _host.RefreshAfterDocumentMutationAsync();
+        _host.AdjustAnnotationBookkeeping(dirtyDelta, locator.PageNumber);
+        await _host.RefreshViewerAsync();
     }
 }

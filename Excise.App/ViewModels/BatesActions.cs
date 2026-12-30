@@ -141,7 +141,7 @@ internal sealed class BatesActions
 
             _document.FileState.PageEditsCount = Math.Max(0, _document.FileState.PageEditsCount + dirtyDelta);
             _document.RaiseEditsChanged();
-            await _reload.RefreshAfterDocumentMutationAsync();
+            await _reload.RefreshAfterDocumentMutationAsync(DocumentChangeKinds.PageContent);
         }
 
         _history.Push(Strings.BatesNumbering2,
@@ -175,6 +175,7 @@ internal sealed class BatesActions
 
             _document.RaiseEditsChanged();
             _document.RequestRender();
+            _document.ReportChange(DocumentChangeKinds.PageContent);
 
             var last = options.StartNumber + document.Pages.Count - 1;
             _toastService.ShowSuccess(

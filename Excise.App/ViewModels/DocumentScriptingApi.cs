@@ -235,7 +235,7 @@ internal sealed class DocumentScriptingApi
         // points PdfCoreDocument at it (open, every save, close). This one
         // didn't, so the view model kept the PREVIOUS document - which the
         // service had just disposed - until something else happened to call
-        // ReloadPdfCoreDocumentFromCurrentDocumentAsync. One document, one
+        // RefreshAfterDocumentMutationAsync. One document, one
         // instance: nothing left to mirror.
         _host.PdfCoreDocument = _documentService.GetCurrentDocument();
 

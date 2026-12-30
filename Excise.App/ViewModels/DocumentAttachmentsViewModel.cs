@@ -477,7 +477,11 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         }
     }
 
-    private void RaiseStripBookkeeping() => _host.RaiseDirtyStateChanged();
+    private void RaiseStripBookkeeping()
+    {
+        _host.RaiseDirtyStateChanged();
+        _host.ReportAttachmentsChanged();
+    }
 
     /// <summary>Title of the attachments banner.</summary>
     internal static string AttachmentsNoticeTitleText => Strings.DocumentHasAttachments;

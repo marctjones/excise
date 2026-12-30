@@ -92,7 +92,7 @@ internal sealed class AnnotationCommandSupport
         try
         {
             var result = Workflow.AddRect(request);
-            await MarkAnnotationChangedAsync(result.SuccessMessage);
+            await MarkAnnotationChangedAsync(result.Request.PageNumber, result.SuccessMessage);
             Host.RecordAnnotationAdd(
                 result.HistoryDescription,
                 result.Request.PageNumber,
@@ -108,9 +108,9 @@ internal sealed class AnnotationCommandSupport
 #pragma warning restore CA1031
     }
 
-    public Task MarkAnnotationChangedAsync(string toastMessage)
+    public Task MarkAnnotationChangedAsync(int pageNumber, string toastMessage)
     {
-        Host.MarkAnnotationEdited();
+        Host.MarkAnnotationEdited(pageNumber);
         Toasts.ShowSuccess(toastMessage);
         return Task.CompletedTask;
     }

@@ -42,7 +42,26 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     }
 
     /// <summary>Cancels any pending or in-flight search without touching the results.</summary>
-    internal void Cancel() => _searchSession.Cancel();
+    internal void Cancel()
+    {
+        _underway = SearchReason.None;
+        _searchSession.Cancel();
+    }
+
+    /// <summary>Why the search that is waiting or running was started.</summary>
+    private enum SearchReason
+    {
+        /// <summary>None is.</summary>
+        None,
+
+        /// <summary>Someone asked: the text or an option changed, or Find was pressed. It goes to the first match.</summary>
+        Asked,
+
+        /// <summary>The document changed under the results: they are brought up to date where they are.</summary>
+        DocumentChanged,
+    }
+
+    private SearchReason _underway;
 
     private string _searchText = string.Empty;
     private bool _searchCaseSensitive;
@@ -71,12 +90,17 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     // sluggish; 150 ms is short enough to feel "live" but still cancels
     // intermediate keystrokes when typing a multi-letter word at speed.
     private const int SearchDebounceMs = 150;
+    // After an edit, so that typing from field to field searches once.
+    private const int DocumentChangeDelayMs = 300;
     private bool _isSearching;
     // The matches are for the text and options as they are now: false from any change until
     // the search it starts has published.
     private bool _matchesAreCurrent;
     private bool _patternTimedOut;
     private string _searchProgressText = string.Empty;
+
+    /// <summary>The matches are for the text, options and document as they are now. Tests await it.</summary>
+    internal bool MatchesAreCurrent => _matchesAreCurrent;
 
     internal long LastSearchWorkerElapsedMs { get; private set; }
     internal long LastSearchUiQueueElapsedMs { get; private set; }
@@ -446,7 +470,8 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     /// </summary>
     public void FindFromSearchBox(bool backwards)
     {
-        if (!_matchesAreCurrent || SearchMatches.Count == 0)
+        // While an edit's search runs, the matches from before it are shown and as good as any to go on from.
+        if (SearchMatches.Count == 0 || (!_matchesAreCurrent && _underway != SearchReason.DocumentChanged))
             FindNow();
         else if (backwards)
             FindPrevious();
@@ -483,7 +508,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     /// </summary>
     private void CloseSearch()
     {
-        _searchSession.Cancel();
+        Cancel();
         IsSearchVisible = false;
         ClearSearch();
         _logger.LogInformation("Search closed");
@@ -510,19 +535,42 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         _patternTimedOut = false;
         if (string.IsNullOrWhiteSpace(_searchText))
         {
-            _searchSession.Cancel();
+            Cancel();
             ClearSearch();
             return;
         }
 
+        _underway = SearchReason.Asked;
         var request = _searchSession.Begin(CurrentQuery);
         _host.OperationStatus = Strings.Searching;
-        _ = Task.Run(() => ExecuteSearchAsync(request, debounceDelay));
+        _ = Task.Run(() => ExecuteSearchAsync(request, debounceDelay, SearchReason.Asked));
+    }
+
+    /// <summary>
+    /// An edit changed the document: search it again for what the results show. The search says nothing while it runs, and
+    /// the reader stays where they are. A search that was running read the document from before, so it starts again.
+    /// </summary>
+    internal void DocumentChanged()
+    {
+        if (_underway == SearchReason.Asked)
+        {
+            StartSearch(TimeSpan.FromMilliseconds(SearchDebounceMs));
+            return;
+        }
+        if (!_matchesAreCurrent && _underway == SearchReason.None)
+            return; // nothing is shown
+
+        _matchesAreCurrent = false;
+        _underway = SearchReason.DocumentChanged;
+        var request = _searchSession.Begin(CurrentQuery);
+        _ = Task.Run(() => ExecuteSearchAsync(
+            request, TimeSpan.FromMilliseconds(DocumentChangeDelayMs), SearchReason.DocumentChanged));
     }
 
     private async Task ExecuteSearchAsync(
         DocumentSearchRequest request,
-        TimeSpan debounceDelay)
+        TimeSpan debounceDelay,
+        SearchReason reason)
     {
         try
         {
@@ -538,20 +586,22 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
                 request.Query.Rules.WholeWord,
                 request.Query.UseRegex);
 
-            PostSearchStarted(request);
+            var isAsked = reason == SearchReason.Asked;
+            if (isAsked)
+                PostSearchStarted(request);
             var result = _searchSession.Execute(
                 request,
                 _host.TextIndex,
                 _host.PdfCoreDocument,
                 _host.CurrentFilePath,
-                CreateSearchProgress(request));
+                isAsked ? CreateSearchProgress(request) : null);
             if (!result.HasSource)
             {
                 PostClearSearchStatus(request);
                 return;
             }
 
-            QueueSearchResults(request, result, searchStartedTimestamp);
+            QueueSearchResults(request, result, searchStartedTimestamp, reason);
             _logger.LogInformation("Found {MatchCount} matches", result.Matches.Count);
         }
         catch (OperationCanceledException)
@@ -602,7 +652,8 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     private void QueueSearchResults(
         DocumentSearchRequest request,
         DocumentSearchResult result,
-        long searchStartedTimestamp)
+        long searchStartedTimestamp,
+        SearchReason reason)
     {
         LastSearchWorkerElapsedMs = result.WorkerElapsedMilliseconds;
         var publishQueuedTimestamp = Stopwatch.GetTimestamp();
@@ -610,30 +661,37 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
             request,
             result,
             searchStartedTimestamp,
-            publishQueuedTimestamp));
+            publishQueuedTimestamp,
+            reason));
     }
 
     private void PublishSearchResults(
         DocumentSearchRequest request,
         DocumentSearchResult result,
         long searchStartedTimestamp,
-        long publishQueuedTimestamp)
+        long publishQueuedTimestamp,
+        SearchReason reason)
     {
         if (!_searchSession.IsCurrent(request)) return;
         LastSearchUiQueueElapsedMs = ElapsedMillisecondsSince(publishQueuedTimestamp);
         var publishStartedTimestamp = Stopwatch.GetTimestamp();
 
-        SearchMatches = new ObservableCollection<SearchMatch>(result.Matches);
         _matchesAreCurrent = true;
         _patternTimedOut = result.PatternTimedOut;
         _coverage = result.Coverage;
-        CurrentSearchMatchIndex = SearchMatches.Count > 0 ? 0 : -1;
+        if (reason == SearchReason.DocumentChanged)
+            UpdateMatches(result.Matches);
+        else
+        {
+            SearchMatches = new ObservableCollection<SearchMatch>(result.Matches);
+            CurrentSearchMatchIndex = SearchMatches.Count > 0 ? 0 : -1;
+        }
         this.RaisePropertyChanged(nameof(SearchResultText));
         ClearSearchStatus();
         LastSearchUiPublishElapsedMs = ElapsedMillisecondsSince(publishStartedTimestamp);
         LastSearchTotalElapsedMs = ElapsedMillisecondsSince(searchStartedTimestamp);
 
-        if (SearchMatches.Count > 0)
+        if (reason == SearchReason.Asked && SearchMatches.Count > 0)
         {
             var firstMatch = SearchMatches[0];
             _uiThread.PostBackground(
@@ -649,6 +707,32 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
                 });
         }
     }
+
+    /// <summary>
+    /// The matches after an edit. The current one stays current, or the one that took its place in the list; without a
+    /// current one none becomes it, so Find Next goes to the first. Nothing scrolls, and the same matches change nothing.
+    /// </summary>
+    private void UpdateMatches(System.Collections.Generic.IReadOnlyList<SearchMatch> matches)
+    {
+        if (matches.Count == SearchMatches.Count && matches.Zip(SearchMatches).All(pair => IsSame(pair.First, pair.Second)))
+            return;
+
+        var index = -1;
+        if (SelectedSearchMatch is { } current)
+        {
+            index = matches.Select((match, i) => IsSame(match, current) ? i : -1).FirstOrDefault(i => i >= 0, -1);
+            if (index < 0)
+                index = Math.Min(_currentSearchMatchIndex, matches.Count - 1);
+        }
+        // Before the matches: a list bound to them must not see the old index with the new matches.
+        _currentSearchMatchIndex = index;
+        SearchMatches = new ObservableCollection<SearchMatch>(matches);
+        this.RaisePropertyChanged(nameof(CurrentSearchMatchIndex));
+    }
+
+    private static bool IsSame(SearchMatch a, SearchMatch b) =>
+        a.PageIndex == b.PageIndex && a.X == b.X && a.Y == b.Y && a.Width == b.Width && a.Height == b.Height
+        && a.MatchedText == b.MatchedText && a.Context == b.Context;
 
     private static long ElapsedMillisecondsSince(long startTimestamp) =>
         (long)Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
@@ -722,6 +806,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     /// </summary>
     internal void ClearSearch()
     {
+        _matchesAreCurrent = false;
         SearchMatches.Clear();
         _matchesByPage.Clear();
         CurrentSearchMatchIndex = -1;
@@ -743,6 +828,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
 
     private void ClearSearchStatus()
     {
+        _underway = SearchReason.None;
         IsSearching = false;
         SearchProgressText = string.Empty;
         if (IsSearchOperationStatus(_host.OperationStatus))

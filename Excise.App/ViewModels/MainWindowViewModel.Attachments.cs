@@ -104,6 +104,8 @@ internal partial class MainWindowViewModel : IDocumentAttachmentsHost
 
     void IDocumentAttachmentsHost.ShowAttachmentsPane() => IsAttachmentsSidebarVisible = true;
 
+    void IDocumentAttachmentsHost.ReportAttachmentsChanged() => Document.ReportChange(DocumentChangeKinds.Comments);
+
     void IDocumentAttachmentsHost.RaiseDirtyStateChanged()
     {
         this.RaisePropertyChanged(nameof(SaveButtonText));

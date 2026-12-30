@@ -18,7 +18,6 @@ internal sealed class AnnotationEdits : IAnnotationHost
     private readonly PdfDocumentService _documentService;
     private readonly EditHistoryService _history;
     private readonly PageTextSelection _selection;
-    private readonly AnnotationInventory _inventory;
     private readonly DocumentReloadActions _reload;
     private readonly DocumentPermissionGate _permissions;
     private readonly PageNavigationViewModel _navigation;
@@ -29,7 +28,6 @@ internal sealed class AnnotationEdits : IAnnotationHost
         PdfDocumentService documentService,
         EditHistoryService history,
         PageTextSelection selection,
-        AnnotationInventory inventory,
         DocumentReloadActions reload,
         DocumentPermissionGate permissions,
         PageNavigationViewModel navigation,
@@ -39,7 +37,6 @@ internal sealed class AnnotationEdits : IAnnotationHost
         _documentService = documentService;
         _history = history;
         _selection = selection;
-        _inventory = inventory;
         _reload = reload;
         _permissions = permissions;
         _navigation = navigation;
@@ -51,7 +48,7 @@ internal sealed class AnnotationEdits : IAnnotationHost
 
     /// <summary>
     /// One more annotation edit: count it, tell the Save button and status bar, raise
-    /// <see cref="Changed"/> and redraw the viewer.
+    /// <see cref="Changed"/>, redraw the viewer and report the change of the page.
     /// </summary>
     /// <remarks>
     /// #1794: unlike the old ~17pt icon (whose look never depended on
@@ -62,22 +59,26 @@ internal sealed class AnnotationEdits : IAnnotationHost
     /// selected text, so the selection goes too: a markup tool chosen next must not
     /// act on text that no longer looks selected (#2601).
     /// </remarks>
-    public void MarkAnnotationEdited()
+    public void MarkAnnotationEdited(int pageNumber)
     {
         _selection.Clear();
         _document.FileState.AnnotationEditsCount++;
         _document.RaiseEditsChanged();
         Changed?.Invoke(this, EventArgs.Empty);
         _document.RequestRender();
-        _inventory.Refresh();
+        _document.ReportChange(DocumentChangeKinds.Comments, [pageNumber]);
     }
 
-    /// <summary>Undo or redo moved the edit count by <paramref name="delta"/>.</summary>
-    public void AdjustAnnotationBookkeeping(int delta)
+    /// <summary>
+    /// An edit, or its undo or redo, that is drawn again otherwise: move the edit count by
+    /// <paramref name="delta"/> and report the change of the page, or of any page.
+    /// </summary>
+    public void AdjustAnnotationBookkeeping(int delta, int? pageNumber)
     {
         _document.FileState.AnnotationEditsCount = Math.Max(0, _document.FileState.AnnotationEditsCount + delta);
         _document.RaiseEditsChanged();
         Changed?.Invoke(this, EventArgs.Empty);
+        _document.ReportChange(DocumentChangeKinds.Comments, pageNumber is { } page ? [page] : null);
     }
 
     /// <summary>
@@ -95,20 +96,18 @@ internal sealed class AnnotationEdits : IAnnotationHost
             undo: async () =>
             {
                 _documentService.GetCurrentDocument()?.RemoveAnnotation(pageNumber, current);
-                AdjustAnnotationBookkeeping(-1);
-                await RefreshAfterDocumentMutationAsync();
+                AdjustAnnotationBookkeeping(-1, pageNumber);
+                await RefreshViewerAsync();
             },
             redo: async () =>
             {
                 current = reAdd();
-                AdjustAnnotationBookkeeping(1);
-                await RefreshAfterDocumentMutationAsync();
+                AdjustAnnotationBookkeeping(1, pageNumber);
+                await RefreshViewerAsync();
             });
     }
 
-    public Task RefreshAfterDocumentMutationAsync() => _reload.RefreshAfterDocumentMutationAsync();
-
-    public void RefreshAnnotationInventory() => _inventory.Refresh();
+    public Task RefreshViewerAsync() => _reload.RefreshAfterDocumentMutationAsync(DocumentChangeKinds.None);
 
     public bool EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
         _permissions.EnsureDocumentPermission(action, actionDescription);

@@ -317,11 +317,11 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
                 _annotationWorkflow.UpdateTextNote(pageNumber, rect, trimmed, open: false);
             if (resized)
                 _annotationWorkflow.SetTextNoteCard(pageNumber, rect, card);
-            _host.MarkAnnotationEdited();
+            _host.MarkAnnotationEdited(pageNumber);
             if (before is { } previous)
                 RecordNoteEdit(pageNumber, rect, previous,
                     textChanged ? (trimmed, false) : null, resized ? card : null);
-            await _host.RefreshAfterDocumentMutationAsync();
+            await _host.RefreshViewerAsync();
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -349,7 +349,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
             popup.PageNumber, popup.Rect, contents,
             Open: open, PopupRect: popup.DisplayRect);
         var result = _annotationWorkflow.AddRect(request);
-        _host.MarkAnnotationEdited();
+        _host.MarkAnnotationEdited(result.Request.PageNumber);
         _toastService.ShowSuccess(result.SuccessMessage);
         _host.RecordAnnotationAdd(
             result.HistoryDescription,
@@ -386,7 +386,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
                 .Any(a => a.Subtype == PdfAnnotationSubtype.Text && a.Rect.Equals(iconRect) && a.IsLocked))
         {
             _toastService.ShowWarning(Strings.ThisNoteIsLocked, Strings.ItsAuthorLockedItSoIt);
-            await _host.RefreshAfterDocumentMutationAsync();
+            await _host.RefreshViewerAsync();
             return;
         }
 
@@ -394,13 +394,13 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         {
             var before = _annotationWorkflow.GetTextNoteState(pageNumber, iconRect);
             _annotationWorkflow.MoveTextNote(pageNumber, iconRect, newIconRect, newPopupRect);
-            _host.MarkAnnotationEdited();
+            _host.MarkAnnotationEdited(pageNumber);
             // #1810: undo puts the note, and its card, back where they were.
             var oldPopupRect = before?.PopupRect ?? iconRect;
             _history.Push(Strings.MoveStickyNote,
                 () => ApplyStickyNoteMoveAsync(pageNumber, newIconRect, iconRect, oldPopupRect, dirtyDelta: -1),
                 () => ApplyStickyNoteMoveAsync(pageNumber, iconRect, newIconRect, newPopupRect, dirtyDelta: +1));
-            await _host.RefreshAfterDocumentMutationAsync();
+            await _host.RefreshViewerAsync();
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -475,7 +475,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
                     _annotationWorkflow.SetTextNoteCard(popup.PageNumber, popup.Rect, size);
                 if (textChanged || card is not null)
                 {
-                    _host.MarkAnnotationEdited();
+                    _host.MarkAnnotationEdited(popup.PageNumber);
                     if (before is { } held)
                         RecordNoteEdit(popup.PageNumber, popup.Rect, held, textChanged ? (text, true) : null, card);
                 }
@@ -523,8 +523,8 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
             _annotationWorkflow.SetTextNoteCard(pageNumber, rect, size);
         else if (resized)
             _annotationWorkflow.RemoveTextNoteCard(pageNumber, rect);
-        _host.AdjustAnnotationBookkeeping(dirtyDelta);
-        await _host.RefreshAfterDocumentMutationAsync();
+        _host.AdjustAnnotationBookkeeping(dirtyDelta, pageNumber);
+        await _host.RefreshViewerAsync();
     }
 
     /// <summary>Undo/redo of a sticky-note card move.</summary>
@@ -532,7 +532,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         int pageNumber, PdfRectangle fromIconRect, PdfRectangle toIconRect, PdfRectangle popupRect, int dirtyDelta)
     {
         _annotationWorkflow.MoveTextNote(pageNumber, fromIconRect, toIconRect, popupRect);
-        _host.AdjustAnnotationBookkeeping(dirtyDelta);
-        await _host.RefreshAfterDocumentMutationAsync();
+        _host.AdjustAnnotationBookkeeping(dirtyDelta, pageNumber);
+        await _host.RefreshViewerAsync();
     }
 }

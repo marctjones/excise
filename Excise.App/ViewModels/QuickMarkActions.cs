@@ -106,7 +106,7 @@ internal sealed class QuickMarkActions
         try
         {
             var annotation = AddTo();
-            _host.MarkAnnotationEdited();
+            _host.MarkAnnotationEdited(pageNumber);
             _host.RecordAnnotationAdd(UiText.Format(Strings.Place2, name), pageNumber, annotation, AddTo);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)

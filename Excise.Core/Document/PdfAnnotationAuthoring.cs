@@ -1395,6 +1395,8 @@ public static class PdfAnnotationAuthoring
                 removedAny = true;
             }
         }
+        if (removedAny)
+            page.InvalidateTextExtractionCache();
         return removedAny;
     }
 
@@ -1716,6 +1718,7 @@ public static class PdfAnnotationAuthoring
         annots.Add(annotRef);
         if (popupRef != null)
             annots.Add(popupRef);
+        document.GetPage(pageNumber).InvalidateTextExtractionCache(); // a text box or stamp is part of the page's text
         return annotRef;
     }
 

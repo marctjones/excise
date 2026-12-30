@@ -56,20 +56,18 @@ public sealed class StickyNoteActionsTests : IDisposable
             return Permit;
         }
 
-        public void MarkAnnotationEdited() => Edits++;
+        public void MarkAnnotationEdited(int pageNumber) => Edits++;
 
         public void RecordAnnotationAdd(string description, int pageNumber, PdfAnnotation added, Func<PdfAnnotation> reAdd) =>
             RecordedAdds.Add(description);
 
-        public void AdjustAnnotationBookkeeping(int delta) => Adjustments.Add(delta);
+        public void AdjustAnnotationBookkeeping(int delta, int? pageNumber) => Adjustments.Add(delta);
 
-        public Task RefreshAfterDocumentMutationAsync()
+        public Task RefreshViewerAsync()
         {
             Refreshes++;
             return Task.CompletedTask;
         }
-
-        public void RefreshAnnotationInventory() { }
 
         public void DisarmStickyNoteTool() => Disarms++;
     }

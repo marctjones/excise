@@ -621,6 +621,7 @@ public static class AcroFormAuthoring
                     if (annots[i] is PdfReference removedRef)
                         document.Pages.RecordRemovedAnnotation(removedRef.ObjectNum);
                     annots.RemoveAt(i);
+                    document.GetPage(pageNumber).InvalidateTextExtractionCache();
                     removed = true;
                 }
             }
@@ -698,6 +699,7 @@ public static class AcroFormAuthoring
             acroForm["Fields"] = fields;
         }
         fields.Add(widgetRef);
+        page.InvalidateTextExtractionCache();
 
         // 4. No /NeedAppearances: the Add* method already wrote this widget's
         // /AP (#1444). The flag is forbidden by PDF/A (ISO 19005-2 6.4.1) and

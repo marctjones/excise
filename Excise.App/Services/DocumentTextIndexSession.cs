@@ -72,21 +72,45 @@ internal sealed class DocumentTextIndexSession : IDisposable
         IProgress<(int Done, int Total)>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(document);
+        return Replace(document, _ => new DocumentTextIndex(document, _logger), progress);
+    }
 
+    /// <summary>
+    /// An edit changed <paramref name="document"/>, or replaced it: from now on there is a new index, and a build that was
+    /// running starts again with it. The pages the edit left alone are not read again.
+    /// </summary>
+    public void Follow(PdfDocument document, ViewModels.DocumentChange change)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        Replace(document, before => change is { KeepsOtherPages: true, Pages: { } pages } && before?.IsOf(document) == true
+            ? new DocumentTextIndex(before, pages, _logger)
+            : new DocumentTextIndex(document, _logger), progress: null, QuietTime);
+    }
+
+    /// <summary>
+    /// How long after an edit its pages are read again, so that reading does not slow the page turn or the next edit
+    /// that comes right after. A search reads what it needs sooner.
+    /// </summary>
+    private static readonly TimeSpan QuietTime = TimeSpan.FromMilliseconds(500);
+
+    private DocumentTextIndex Replace(
+        PdfDocument document, Func<DocumentTextIndex?, DocumentTextIndex> make,
+        IProgress<(int Done, int Total)>? progress, TimeSpan delay = default)
+    {
         DocumentTextIndex nextIndex;
         CancellationTokenSource? previousCancellation;
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            nextIndex = new DocumentTextIndex(document, _logger);
+            nextIndex = make(_current);
             previousCancellation = _buildCancellation;
             _buildCancellation = null;
             _buildCompletion = Task.CompletedTask;
             _current = nextIndex;
             _currentDocument = document;
             _progress = progress;
-            if (_buildRequested)
-                StartBuildLocked();
+            if (_buildRequested && !nextIndex.IsReady)
+                StartBuildLocked(delay);
         }
 
         CancelAndDispose(previousCancellation);
@@ -113,7 +137,7 @@ internal sealed class DocumentTextIndexSession : IDisposable
 
     public void Dispose() => Stop(markDisposed: true);
 
-    private void StartBuildLocked()
+    private void StartBuildLocked(TimeSpan delay = default)
     {
 #pragma warning disable CA2000 // #2363: owned by _buildCancellation from here; the next Start or Stop disposes it
         var cancellation = new CancellationTokenSource();
@@ -121,18 +145,21 @@ internal sealed class DocumentTextIndexSession : IDisposable
         _buildCancellation = cancellation;
         // #2384: the build keeps the document reachable until it ends.
         var work = _currentDocument is { } document ? WorkTracker?.BeginWork(document) : null;
-        _buildCompletion = BuildInBackgroundAsync(_current!, _progress, work, cancellation.Token);
+        _buildCompletion = BuildInBackgroundAsync(_current!, _progress, work, delay, cancellation.Token);
     }
 
     private static async Task BuildInBackgroundAsync(
         DocumentTextIndex index,
         IProgress<(int Done, int Total)>? progress,
         IDisposable? work,
+        TimeSpan delay,
         CancellationToken cancellationToken)
     {
         using var _ = work;
         try
         {
+            if (delay > TimeSpan.Zero)
+                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
             await index.BuildAsync(progress, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)

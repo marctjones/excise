@@ -41,6 +41,10 @@ internal sealed class ThumbnailCacheService : IDisposable
     // that no late write brings back a folder a newer version of the file deleted.
     private readonly object _publishLock = new();
 
+    // How often each page (from 0) was changed since the file was read. The disk has pictures of the file, so a page
+    // in here is drawn from the document and its picture is not kept there. Written under _publishLock.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, int> _changes = new();
+
     // Renders are serialised on a single SemaphoreSlim because the
     // underlying PdfDocument's parser holds shared lexer state — two
     // concurrent GetPage calls would corrupt it. Disk-cache hits skip
@@ -245,6 +249,22 @@ internal sealed class ThumbnailCacheService : IDisposable
         }
     }
 
+    /// <summary>
+    /// An unsaved edit changed the page (from 0): the next picture of it is drawn again. A picture asked for before may
+    /// still show the old page, which <see cref="ChangesOf"/> tells whoever asked.
+    /// </summary>
+    internal void PageChanged(int pageIndex)
+    {
+        lock (_publishLock)
+            _changes.AddOrUpdate(pageIndex, 1, (_, count) => count + 1);
+        // Nobody else joins a load that may have the old page.
+        lock (_lock)
+            _inFlight.Remove(pageIndex);
+    }
+
+    /// <summary>A number that moves whenever the page (from 0) is changed.</summary>
+    internal int ChangesOf(int pageIndex) => _changes.GetValueOrDefault(pageIndex);
+
     /// <summary>Path on disk where this document's thumbnails are stored.</summary>
     public string CacheDir => _cacheDir;
 
@@ -276,7 +296,7 @@ internal sealed class ThumbnailCacheService : IDisposable
     /// </remarks>
     internal async Task WarmAsync(int pageIndex, CancellationToken cancellationToken = default)
     {
-        if (!_keepsOnDisk || _disposed || pageIndex < 0 || pageIndex >= _doc.PageCount)
+        if (!_keepsOnDisk || _disposed || pageIndex < 0 || pageIndex >= _doc.PageCount || ChangesOf(pageIndex) > 0)
             return;
 
         var cachePath = CachePathFor(pageIndex);
@@ -320,7 +340,7 @@ internal sealed class ThumbnailCacheService : IDisposable
                 // Encoded inside the gate, unlike QueueCacheWrite: a warm has
                 // no caller waiting on pixels, and the alternative is the copy
                 // this method exists to avoid.
-                TryWriteCache(cachePath, bmp);
+                TryWriteCache(pageIndex, cachePath, bmp);
             }
             finally { _renderGate.Release(); }
         }
@@ -413,8 +433,8 @@ internal sealed class ThumbnailCacheService : IDisposable
     /// <summary>
     /// The load has completed: take the entry out of <see cref="_inFlight"/> so
     /// no further caller can join, then release the master if nobody still holds
-    /// a claim on it. The single point of retirement — nothing else removes an
-    /// entry.
+    /// a claim on it. The single point of retirement: <see cref="PageChanged"/> only
+    /// takes an entry out of the map early.
     /// </summary>
     private void RetireInFlight(int pageIndex, InFlightThumbnail entry)
     {
@@ -466,7 +486,7 @@ internal sealed class ThumbnailCacheService : IDisposable
         {
             // 1) Disk cache hit. Common path on re-open.
             var cachePath = CachePathFor(pageIndex);
-            if (_keepsOnDisk && File.Exists(cachePath))
+            if (_keepsOnDisk && ChangesOf(pageIndex) == 0 && File.Exists(cachePath))
             {
                 try
                 {
@@ -515,7 +535,7 @@ internal sealed class ThumbnailCacheService : IDisposable
                 // 3) Best-effort write to disk after returning the pixels to
                 // the UI. WebP encoding can dominate first-visible-thumbnail
                 // latency, while cache persistence is only an optimization.
-                QueueCacheWrite(cachePath, bmp);
+                QueueCacheWrite(pageIndex, cachePath, bmp);
                 return bmp;
             }
             finally { _renderGate.Release(); }
@@ -536,9 +556,9 @@ internal sealed class ThumbnailCacheService : IDisposable
     // The write task gets its own copy, taken synchronously before the master is
     // published to any caller, and disposes it itself — so it never aliases the
     // master or a caller's copy.
-    private void QueueCacheWrite(string path, SKBitmap bmp)
+    private void QueueCacheWrite(int pageIndex, string path, SKBitmap bmp)
     {
-        if (!_keepsOnDisk)
+        if (!_keepsOnDisk || ChangesOf(pageIndex) > 0)
             return;
 
         var cacheBitmap = bmp.Copy();
@@ -549,12 +569,12 @@ internal sealed class ThumbnailCacheService : IDisposable
         {
             using (cacheBitmap)
             {
-                TryWriteCache(path, cacheBitmap);
+                TryWriteCache(pageIndex, path, cacheBitmap);
             }
         });
     }
 
-    private void TryWriteCache(string path, SKBitmap bmp)
+    private void TryWriteCache(int pageIndex, string path, SKBitmap bmp)
     {
         string? tempPath = null;
         try
@@ -574,7 +594,7 @@ internal sealed class ThumbnailCacheService : IDisposable
                 data.SaveTo(fs);
             lock (_publishLock)
             {
-                if (_disposed)
+                if (_disposed || ChangesOf(pageIndex) > 0)
                     return;
                 File.Move(tempPath, path, overwrite: true);
             }

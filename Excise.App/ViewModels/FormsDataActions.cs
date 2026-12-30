@@ -322,7 +322,7 @@ internal sealed class FormsDataActions
         if (fields)
             _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + step);
         if (comments)
-            _annotationEdits.AdjustAnnotationBookkeeping(step);
+            _annotationEdits.AdjustAnnotationBookkeeping(step, pageNumber: null);
         _host.RaiseDirtyStateChanged();
     }
 

@@ -169,7 +169,7 @@ internal sealed class DocumentWriteActions
     private async Task RedrawAfterFailureAsync(SaveOutcome outcome)
     {
         if (outcome.NeedsRerender)
-            await _reload.RefreshAfterDocumentMutationAsync();
+            await _reload.RefreshAfterDocumentMutationAsync(DocumentChangeKinds.Everything);
     }
 
     /// <summary>The window shows the file as written.</summary>

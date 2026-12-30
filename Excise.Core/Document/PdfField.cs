@@ -640,6 +640,7 @@ public sealed class PdfField
             return false;
         RawDictionary.Set("V", StateNamed(state));
         SetButtonAppearanceState(state);
+        ForgetPageText();
         return true;
     }
 
@@ -702,7 +703,36 @@ public sealed class PdfField
 
         if (!allRedrawn)
             _document.SetAcroFormNeedAppearances();
+        ForgetPageText();
     }
+
+    /// <summary>
+    /// Have every page that shows the field read its text again: a page's text includes the values its fields
+    /// show, and searching and redacting the same open document must see the new one.
+    /// </summary>
+    private void ForgetPageText()
+    {
+        IReadOnlyList<PdfDictionary> widgets = WidgetDictionaries.Count > 0 ? WidgetDictionaries : [RawDictionary];
+        for (var i = 0; i < widgets.Count; i++)
+        {
+            var number = (i < WidgetPageNumbers.Count ? WidgetPageNumbers[i] : null) ?? PageNumber;
+            if (number is { } known && known >= 1 && known <= _document.PageCount && Lists(_document.GetPage(known), widgets[i]))
+            {
+                _document.GetPage(known).InvalidateTextExtractionCache();
+                continue;
+            }
+            // The pages were moved since this field was read, or the file does not say which page it is.
+            for (var page = 1; page <= _document.PageCount; page++)
+            {
+                if (Lists(_document.GetPage(page), widgets[i]))
+                    _document.GetPage(page).InvalidateTextExtractionCache();
+            }
+        }
+    }
+
+    private bool Lists(PdfPage page, PdfDictionary widget) =>
+        page.Dictionary.ResolveArray(_document, "Annots") is { } annotations &&
+        annotations.Any(entry => ReferenceEquals(_document.Resolve(entry), widget));
 
     /// <summary>The <c>/Resources</c> of the widget's current <c>/AP /N</c> stream, read before it is detached.</summary>
     private PdfDictionary? PreviousAppearanceResources(PdfDictionary widget)

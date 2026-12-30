@@ -39,8 +39,6 @@ internal sealed class RedactionWorkflowService
                 // page mismatch and the preview was silently empty for an area
                 // that Apply (which uses PageArea.PageNumber) still redacts.
                 var page = document.GetPage(request.PageArea.PageNumber);
-                // #2562: filling in a form field does not clear the page's cached text.
-                page.InvalidateTextExtractionCache();
                 var area = PdfCoordinateMapper.ToContentPoints(page, request.PageArea).ToPdfRectangle();
                 // #1834: this text is the carrier-scrub term list, so it takes
                 // the letters RedactionService.RedactArea removes (AnyOverlap)

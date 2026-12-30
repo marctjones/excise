@@ -238,7 +238,12 @@ internal static class PdfAttachmentGraph
                 var index = i;
                 var removed = annots[i];
                 annots.RemoveAt(i);
-                undo?.Add(() => annots.Insert(index, removed));
+                page.InvalidateTextExtractionCache();
+                undo?.Add(() =>
+                {
+                    annots.Insert(index, removed);
+                    page.InvalidateTextExtractionCache();
+                });
 
                 // A structure element may still reach the annotation through
                 // /OBJR, which keeps it in the saved file. Reduce it to a stub

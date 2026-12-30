@@ -70,6 +70,13 @@ internal sealed class AnnotationInventory : ViewModelBase
         Publish(Read(_documentService.GetCurrentDocument()));
     }
 
+    /// <summary>Read the document again if <paramref name="change"/> can have changed its comments.</summary>
+    internal void Follow(DocumentChange change)
+    {
+        if ((change.Kinds & (DocumentChangeKinds.Comments | DocumentChangeKinds.PageOrder)) != 0)
+            Refresh();
+    }
+
     /// <summary>
     /// Read a document just opened off the UI thread (#2077): its first walk loads every page of a book.
     /// The result is published on the UI context, unless the document changed or an edit read it meanwhile.
