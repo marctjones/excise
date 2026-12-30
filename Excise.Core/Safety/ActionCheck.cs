@@ -39,10 +39,11 @@ internal sealed class ActionCheck(
         Fields(catalog.ResolveDictionary(document, "AcroForm")?.GetOptional("Fields"));
         Bookmarks(catalog.ResolveDictionary(document, "Outlines"));
 
-        for (var i = 0; i < document.Pages.Count; i++)
+        var pages = document.Pages.LoadedLeaves;
+        for (var i = 0; i < pages.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var page = document.Pages[i].Dictionary;
+            var page = pages[i].Dictionary;
             FollowTriggers(page, PageTriggers, i + 1);
             attachments.OfPage(page, i + 1);
             if (page.ResolveArray(document, "Annots") is not { } comments)
@@ -55,6 +56,9 @@ internal sealed class ActionCheck(
                     attachments.OfComment(comment, i + 1);
                 }
         }
+        // Says which page is missing. Last, so that the pages the file has are checked.
+        if (document.Pages.Count > pages.Count)
+            _ = document.Pages[pages.Count];
     }
 
     /// <param name="owner">What has the <c>/AA</c>.</param>

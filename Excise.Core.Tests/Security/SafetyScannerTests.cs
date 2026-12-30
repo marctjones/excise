@@ -275,4 +275,37 @@ public class SafetyScannerTests
             text.Should().NotBe(kind.ToString()).And.NotContain("{0}");
         }
     }
+
+    private const string Decoder = "function d(s){var o='';for(var i=0;i<s.length;i+=2)o+=String.fromCharCode(parseInt(s.substr(i,2),16));return o;}";
+
+    [Theory]
+    [InlineData("""app["a"+(![]+[])[!+[]+!+[]]+"ert"]("x"+({}+[])[[+!+[]]+[+!+[]]]+(!![]+[])[+[]]);""")]
+    [InlineData(Decoder + "eval(d('6170702e62656570'));")]
+    [InlineData(Decoder + "var n='ev'+'al';app[n](d('6170702e62656570'));")]
+    [InlineData("var s=this.getAnnots({nPage:0})[0].subject.split(/-/),b='',f='ev';for(var i=1;i<s.length;i++)b+=String.fromCharCode('0x'+s[i]);f+='al';app[f](b);")]
+    [InlineData("var n=new Uint8Array([0x6B,0x65,0x72,0x6E,0x65,0x6C,0x33,0x32,0x2E,0x64,0x6C,0x6C,0]);")]
+    public void AScriptThatHidesWhatItDoes_IsSuspicious(string script) =>
+        Suspicious(ScriptOnOpening(script)).Should().Equal(SafetyFindingKind.AttackScript);
+
+    [Theory]
+    [InlineData("this.getField('Sum').value = eval(this.getField('Formula').value);")]
+    [InlineData(Decoder + "this.getField('Code').value = d('4142');")]
+    [InlineData("var fields = ['a', 'b']; var sums = {}; for (var i = 0; i < fields.length; i++) sums[fields[i]](1);")]
+    [InlineData("var table = new Array(0x00000000, 0x77073096, 0xEE0E612C, 0x990951BA, 0x076DC419); if (!table[0]) table = [];")]
+    public void OrdinaryUsesOfTheSameFunctions_AreOnlyNoted(string script) =>
+        Scan(ScriptOnOpening(script)).Result.Should().Be(SafetyResult.NothingFound);
+
+    [Fact]
+    public void AMissingPage_DoesNotHideWhatTheFileDoes()
+    {
+        var pdf = new RawPdf();
+        pdf.Set(1, "<< /Type /Catalog /Pages 2 0 R /OpenAction << /S /JavaScript /JS (app.beep\\(\\)) >> >>");
+        pdf.Set(2, "<< /Type /Pages /Kids [3 0 R] /Count 2 /MediaBox [0 0 300 400] >>");
+        pdf.Set(3, RawPdf.Page("/AA << /O << /S /Launch /F (setup.exe) >> >>", "/Font << /F1 4 0 R >>"));
+
+        var kinds = Scan(pdf.Build()).Findings.Select(f => f.Kind);
+
+        kinds.Should().Contain(SafetyFindingKind.Scripts).And.Contain(SafetyFindingKind.ProgramStartsByItself)
+            .And.Contain(SafetyFindingKind.UnreadablePages);
+    }
 }

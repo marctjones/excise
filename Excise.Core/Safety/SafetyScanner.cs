@@ -76,9 +76,15 @@ internal static class SafetyScanner
         Part(() =>
         {
             var actions = new ActionCheck(document, findings, attachments, cancellationToken);
-            actions.Run();
-            if (actions.Scripts > 0)
-                findings.Add(SafetyFindingKind.Scripts, count: actions.Scripts);
+            try
+            {
+                actions.Run();
+            }
+            finally
+            {
+                if (actions.Scripts > 0)
+                    findings.Add(SafetyFindingKind.Scripts, count: actions.Scripts);
+            }
         });
         if (depth == SafetyScanDepth.WholeFile)
             Part(new StoredDataCheck(document, findings, attachments, cancellationToken).Run);
@@ -112,7 +118,7 @@ internal static class SafetyScanner
             var text = Encoding.Latin1.GetString(data);
             if (ExternalEntity(text) is { } outside)
                 findings.Add(SafetyFindingKind.FormReadsOutsideFile, outside);
-            if (ScriptCheck.FindAttack(text) is { } attack)
+            if (ScriptCheck.FindKnownAttack(text) is { } attack)
                 findings.Add(SafetyFindingKind.AttackScript, attack);
         }
     }

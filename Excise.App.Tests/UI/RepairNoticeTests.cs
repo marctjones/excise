@@ -261,7 +261,7 @@ public sealed class RepairNoticeTests : IDisposable
     {
         TextOf(SafetyCopyActions.Question([Program], wasRepaired: false, hasXfa: false, hasSignatures: false))
             .Should().NotContain("The copy also loses").And.NotContain("could read");
-        TextOf(SafetyCopyActions.Question([Script, Attached], wasRepaired: false, hasXfa: false, hasSignatures: true))
+        TextOf(SafetyCopyActions.Question([Script, Attached, new(SafetyFindingKind.Attachments)], wasRepaired: false, hasXfa: false, hasSignatures: true))
             .Should().Contain("All scripts").And.Contain("All attachments").And.Contain("certificate signatures");
         TextOf(SafetyCopyActions.Question([Program], wasRepaired: false, hasXfa: true, hasSignatures: false)).Should().Contain("All scripts");
         TextOf(SafetyCopyActions.Question([], wasRepaired: true, hasXfa: true, hasSignatures: false))
