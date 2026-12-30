@@ -114,100 +114,7 @@ internal sealed class ImageDecoder
         {
             var filters = imageStream.Filters;
             if (IsTerminalDctFilter(filters))
-            {
-                var (targetWidth, targetHeight) = DecodeSize(imageStream, width, height, target.DeviceWidth, target.DeviceHeight);
-                var dctData = GetTerminalDctData(imageStream, filters);
-                var decodeParametersColorTransform = GetTerminalDctDecodeParmsColorTransform(imageStream, filters, _document);
-
-                // #2182 / #2223 — an Indexed, Separation or DeviceN DCT image:
-                // the decoded bytes are palette indices or colorant tints
-                // (§8.6.6.3-5). The generic decode below would paint the JPEG's
-                // own components as RGB and skip the lookup table or tint
-                // transform.
-                if (_colorSpaces.TryResolveColorants(imageStream) is { } colorantColorSpace)
-                {
-#pragma warning disable CA2000 // #2363: returned to the caller, which owns it
-                    var colorants = DctImageDecoder.DecodeColorantSamples(new DctColorantDecodeRequest(
-#pragma warning restore CA2000
-                        dctData,
-                        width,
-                        height,
-                        targetWidth,
-                        targetHeight,
-                        colorantColorSpace,
-                        decodeParametersColorTransform,
-                        GetImageDecodeArray(_document, imageStream),
-                        TryGetColorKeyMask(_document, imageStream, colorantColorSpace.Components),
-                        _cancellationToken,
-                        TargetWindow: target.Window),
-                        out var colorantFailure,
-                        out var colorantReducedForCeiling);
-                    if (colorantFailure == DctImageDecoder.DctDecodeFailure.ComponentCountContradictsColorSpace)
-                    {
-                        AddDiagnostic(
-                            "recovered malformation: DCTDecode image refused — its SOF has fewer " +
-                            $"components than the dictionary's /ColorSpace ({colorantColorSpace.Type}, " +
-                            $"{colorantColorSpace.Components}) needs; no image drawn (#2223)");
-                        return null;
-                    }
-
-                    return NoteCeilingReducedDecode(colorants, colorantReducedForCeiling, width, height);
-                }
-
-                if (DctImageDecoder.ResolveColorTransform(
-                        dctData,
-                        colorSpace,
-                        decodeParametersColorTransform) is { } colorTransform)
-                {
-                    var resolvedColorSpace = _colorSpaces.ResolveForSamples(imageStream, colorSpace);
-                    var decoded = DctImageDecoder.Decode(new DctImageDecodeRequest(
-                        dctData,
-                        width,
-                        height,
-                        targetWidth,
-                        targetHeight,
-                        colorSpace,
-                        colorTransform,
-                        resolvedColorSpace,
-                        GetImageDecodeArray(_document, imageStream),
-                        TryGetColorKeyMask(_document, imageStream, resolvedColorSpace.Components),
-                        _cancellationToken),
-                        out var dctFailure,
-                        out var dctReducedForCeiling);
-                    if (decoded != null)
-                    {
-                        return NoteCeilingReducedDecode(
-                            InterpretDecodedJpegSamples(decoded, imageStream, resolvedColorSpace),
-                            dctReducedForCeiling, width, height);
-                    }
-
-                    // #1383 — a JPEG whose component count contradicts the
-                    // dictionary's /ColorSpace describes two incompatible
-                    // images, not one ambiguous one. Draw NOTHING rather than
-                    // handing it to a generic decode that ignores the
-                    // dictionary and paints the codec's 0x80 fill as a flat grey
-                    // rectangle the reader cannot distinguish from content.
-                    if (dctFailure == DctImageDecoder.DctDecodeFailure
-                            .ComponentCountContradictsColorSpace)
-                    {
-                        AddDiagnostic(
-                            "recovered malformation: DCTDecode image refused — its SOF " +
-                            "component count contradicts the dictionary's /ColorSpace " +
-                            $"({colorSpace}); no image drawn (#1383)");
-                        return null;
-                    }
-                }
-
-                var encoded = EncodedImageDecoder.Decode(
-                    new EncodedImageDecodeRequest(
-                        dctData,
-                        GetDecodeSize(width, height, targetWidth, targetHeight),
-                        _cancellationToken),
-                    out var encodedReducedForCeiling);
-                if (encoded != null)
-                    encoded = InterpretDecodedJpegSamples(encoded, imageStream, _colorSpaces.ResolveForSamples(imageStream, colorSpace));
-                return NoteCeilingReducedDecode(encoded, encodedReducedForCeiling, width, height);
-            }
+                return DecodeJpegPicture(image, filters, target);
 
             if (filters.Contains("JPXDecode"))
             {
@@ -295,6 +202,103 @@ internal sealed class ImageDecoder
         {
             return null;
         }
+    }
+
+    private SKBitmap? DecodeJpegPicture(PdfImage image, IReadOnlyList<string> filters, ImageDecodeTarget target)
+    {
+        var (imageStream, width, height, _, colorSpace) = image;
+        var (targetWidth, targetHeight) = DecodeSize(imageStream, width, height, target.DeviceWidth, target.DeviceHeight);
+        var dctData = GetTerminalDctData(imageStream, filters);
+        var decodeParametersColorTransform = GetTerminalDctDecodeParmsColorTransform(imageStream, filters, _document);
+
+        // #2182 / #2223 — an Indexed, Separation or DeviceN DCT image:
+        // the decoded bytes are palette indices or colorant tints
+        // (§8.6.6.3-5). The generic decode below would paint the JPEG's
+        // own components as RGB and skip the lookup table or tint
+        // transform.
+        if (_colorSpaces.TryResolveColorants(imageStream) is { } colorantColorSpace)
+        {
+#pragma warning disable CA2000 // #2363: returned to the caller, which owns it
+            var colorants = DctImageDecoder.DecodeColorantSamples(new DctColorantDecodeRequest(
+#pragma warning restore CA2000
+                dctData,
+                width,
+                height,
+                targetWidth,
+                targetHeight,
+                colorantColorSpace,
+                decodeParametersColorTransform,
+                GetImageDecodeArray(_document, imageStream),
+                TryGetColorKeyMask(_document, imageStream, colorantColorSpace.Components),
+                _cancellationToken,
+                TargetWindow: target.Window),
+                out var colorantFailure,
+                out var colorantReducedForCeiling);
+            if (colorantFailure == DctImageDecoder.DctDecodeFailure.ComponentCountContradictsColorSpace)
+            {
+                AddDiagnostic(
+                    "recovered malformation: DCTDecode image refused — its SOF has fewer " +
+                    $"components than the dictionary's /ColorSpace ({colorantColorSpace.Type}, " +
+                    $"{colorantColorSpace.Components}) needs; no image drawn (#2223)");
+                return null;
+            }
+
+            return NoteCeilingReducedDecode(colorants, colorantReducedForCeiling, width, height);
+        }
+
+        if (DctImageDecoder.ResolveColorTransform(
+                dctData,
+                colorSpace,
+                decodeParametersColorTransform) is { } colorTransform)
+        {
+            var resolvedColorSpace = _colorSpaces.ResolveForSamples(imageStream, colorSpace);
+            var decoded = DctImageDecoder.Decode(new DctImageDecodeRequest(
+                dctData,
+                width,
+                height,
+                targetWidth,
+                targetHeight,
+                colorSpace,
+                colorTransform,
+                resolvedColorSpace,
+                GetImageDecodeArray(_document, imageStream),
+                TryGetColorKeyMask(_document, imageStream, resolvedColorSpace.Components),
+                _cancellationToken),
+                out var dctFailure,
+                out var dctReducedForCeiling);
+            if (decoded != null)
+            {
+                return NoteCeilingReducedDecode(
+                    InterpretDecodedJpegSamples(decoded, imageStream, resolvedColorSpace),
+                    dctReducedForCeiling, width, height);
+            }
+
+            // #1383 — a JPEG whose component count contradicts the
+            // dictionary's /ColorSpace describes two incompatible
+            // images, not one ambiguous one. Draw NOTHING rather than
+            // handing it to a generic decode that ignores the
+            // dictionary and paints the codec's 0x80 fill as a flat grey
+            // rectangle the reader cannot distinguish from content.
+            if (dctFailure == DctImageDecoder.DctDecodeFailure
+                    .ComponentCountContradictsColorSpace)
+            {
+                AddDiagnostic(
+                    "recovered malformation: DCTDecode image refused — its SOF " +
+                    "component count contradicts the dictionary's /ColorSpace " +
+                    $"({colorSpace}); no image drawn (#1383)");
+                return null;
+            }
+        }
+
+        var encoded = EncodedImageDecoder.Decode(
+            new EncodedImageDecodeRequest(
+                dctData,
+                GetDecodeSize(width, height, targetWidth, targetHeight),
+                _cancellationToken),
+            out var encodedReducedForCeiling);
+        if (encoded != null)
+            encoded = InterpretDecodedJpegSamples(encoded, imageStream, _colorSpaces.ResolveForSamples(imageStream, colorSpace));
+        return NoteCeilingReducedDecode(encoded, encodedReducedForCeiling, width, height);
     }
 
     /// <summary>
