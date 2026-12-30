@@ -14,7 +14,7 @@ internal partial class MainWindowViewModel : IOutgoingCopyHost
 
     void IOutgoingCopyHost.SyncPendingRedactionPages() => SyncPendingRedactionPages();
 
-    IEnumerable<PdfTypewriterTextOperation> IOutgoingCopyHost.TypewriterTextOperations => TypewriterTextOperations;
+    IEnumerable<PdfTypewriterTextOperation> IOutgoingCopyHost.TypewriterTextOperations => Typewriter.TypewriterTextOperations;
 
     RedactionOptions IOutgoingCopyHost.RedactionOptions => RedactionPreferences.ToOptions();
 }

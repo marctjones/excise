@@ -94,7 +94,7 @@ public sealed class FindAfterEditTests : IAsyncLifetime
         var field = _vm.PdfCoreDocument!.GetPage(1).GetFormFields().Single();
         var before = field.Value;
         field.Fill(value);
-        _vm.OnFormFieldEdited(field, field.Value, before);
+        _vm.FormFields.OnFormFieldEdited(field, field.Value, before);
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
@@ -162,18 +162,18 @@ public sealed class FindAfterEditTests : IAsyncLifetime
     public async Task TextTypedOntoAPage_IsFoundBeforeItIsSaved_AndOnceAfter()
     {
         await OpenAndSearchAsync();
-        _vm.OnTypewriterTextCreated(new PdfRectangle(72, 300, 300, 330), 1);
-        var box = _vm.TypewriterTextOperations.Single();
+        _vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 300, 300, 330), 1);
+        var box = _vm.Typewriter.TypewriterTextOperations.Single();
         await CountAsync("zebra", 0, "the box is empty");
 
-        _vm.OnTypewriterTextEdited(box.Id, "a zebra", 1);
+        _vm.Typewriter.OnTypewriterTextEdited(box.Id, "a zebra", 1);
         _vm.Search.MatchesAreCurrent.Should().BeFalse("open results follow the typing");
         await SettledAsync();
         var match = _vm.Search.SearchMatches.Should().ContainSingle().Subject;
         (match.PageIndex, match.X, match.Y, match.Width, match.Height).Should().Be((0, 72, 300, 228, 30));
         match.Context.Should().Contain("a zebra");
 
-        _vm.OnTypewriterTextBoundsChanged(box.Id, new PdfRectangle(72, 200, 300, 230), 2);
+        _vm.Typewriter.OnTypewriterTextBoundsChanged(box.Id, new PdfRectangle(72, 200, 300, 230), 2);
         await SettledAsync();
         _vm.Search.SearchMatches.Should().ContainSingle().Which.PageIndex.Should().Be(1, "the box moved");
 
@@ -190,7 +190,7 @@ public sealed class FindAfterEditTests : IAsyncLifetime
         {
             await _vm.SaveFileAsAsync(copy);
             await SettledAsync();
-            _vm.TypewriterTextOperations.Should().BeEmpty();
+            _vm.Typewriter.TypewriterTextOperations.Should().BeEmpty();
             _vm.Search.SearchMatches.Should().ContainSingle("it is on the page now, and only there");
             await _vm.CloseDocumentCommand.Execute();
         }
@@ -204,8 +204,8 @@ public sealed class FindAfterEditTests : IAsyncLifetime
     public async Task TypedText_ComesInPageOrder_AndFollowsTheSearchOptions()
     {
         await OpenAndSearchAsync();
-        _vm.OnTypewriterTextCreated(new PdfRectangle(72, 300, 300, 330), 1);
-        _vm.OnTypewriterTextEdited(_vm.TypewriterTextOperations.Single().Id, "contracts", 1);
+        _vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 300, 300, 330), 1);
+        _vm.Typewriter.OnTypewriterTextEdited(_vm.Typewriter.TypewriterTextOperations.Single().Id, "contracts", 1);
 
         (await FoundAsync("Contract")).Select(m => m.PageIndex).Should().Equal(0, 0, 1);
         _vm.Search.SearchCaseSensitive = true;

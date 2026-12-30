@@ -19,7 +19,7 @@ internal partial class MainWindowViewModel : IPrintHost
 
     string IPrintHost.CurrentFilePath => CurrentFilePath;
 
-    IEnumerable<PdfTypewriterTextOperation> IPrintHost.TypewriterTextOperations => TypewriterTextOperations;
+    IEnumerable<PdfTypewriterTextOperation> IPrintHost.TypewriterTextOperations => Typewriter.TypewriterTextOperations;
 
     RedactionOptions IPrintHost.PrintRedactionOptions => RedactionPreferences.ToOptions();
 

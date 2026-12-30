@@ -84,13 +84,13 @@ public class GuiResponsivenessBudgetTests
             Measure(() =>
                 {
                     vm.IsFormAuthoringMode = true;
-                    vm.FormAuthoringFieldType = PdfFieldType.Text;
-                    vm.OnFormFieldRectDrawn(new PdfRectangle(72, 700, 300, 720), pageNumber: 1);
+                    vm.FormFields.FormAuthoringFieldType = PdfFieldType.Text;
+                    vm.FormFields.OnFormFieldRectDrawn(new PdfRectangle(72, 700, 300, 720), pageNumber: 1);
                 })
                 .Should().BeLessThan(DirectInputBudget,
                     "form authoring should create the field and update overlays without a page rerender");
 
-            Measure(() => vm.OnFormFieldEdited(vm.PdfCoreDocument!.GetAcroForm()!.Fields.Single(), "Alice", oldValue: null))
+            Measure(() => vm.FormFields.OnFormFieldEdited(vm.PdfCoreDocument!.GetAcroForm()!.Fields.Single(), "Alice", oldValue: null))
                 .Should().BeLessThan(DirectInputBudget,
                     "form edits should mark state dirty without blocking on save or flattening");
 

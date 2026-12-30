@@ -184,7 +184,7 @@ internal partial class MainWindowViewModel
             var request = RedactedCopyRequest.Capture(
                 snapshotDocument,
                 RedactionWorkflow.PendingRedactions,
-                TypewriterTextOperations,
+                Typewriter.TypewriterTextOperations,
                 saveFilePath,
                 _documentService.GetReEncryptionOptions(),
                 RedactionPreferences.ToOptions(),
@@ -274,7 +274,7 @@ internal partial class MainWindowViewModel
         var sourcePath = DocumentPath;
         RedactionWorkflow.MoveToApplied();
         FileState.PendingRedactionsCount = 0;
-        ClearPendingTypewriterText();
+        Typewriter.ClearPendingTypewriterText();
         ClearEditHistory();
         this.RaisePropertyChanged(nameof(SaveButtonText));
         this.RaisePropertyChanged(nameof(StatusBarText));

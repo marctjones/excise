@@ -163,7 +163,7 @@ internal sealed class SingleMainViewSigning
                 continue;
             try
             {
-                var fields = initials || page.Rotation != 0 || !viewModel.HasFormFields ? [] : viewModel.FormFieldsForPage(number)
+                var fields = initials || page.Rotation != 0 || !viewModel.FormFields.HasFormFields ? [] : viewModel.FormFields.FormFieldsForPage(number)
                     .Where(f => f.FieldType == PdfFieldType.Signature && !f.RawDictionary.ContainsKey("V"))
                     .Select(f => f.Rect?.Normalize()).OfType<PdfRectangle>()
                     .Select(box => box with { Top = box.Bottom });

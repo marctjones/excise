@@ -146,8 +146,8 @@ public class TypewriterColorPresetAccessibilityTests
             red.Command!.Execute(red.CommandParameter);
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
-            vm.TypewriterColor.Should().Be(ArgbColor.FromRgb(0xD0, 0x02, 0x1B));
-            vm.TypewriterTextOperations.Single().Style.Color.R
+            vm.TypewriterStyle.TypewriterColor.Should().Be(ArgbColor.FromRgb(0xD0, 0x02, 0x1B));
+            vm.Typewriter.TypewriterTextOperations.Single().Style.Color.R
                 .Should().BeApproximately(0xD0 / 255.0, 0.01, "the swatch must restyle the active box");
 
             InteractionCoverage.GuiInteractionRecorder.ObservedIds.Should().Contain(
@@ -201,7 +201,7 @@ public class TypewriterColorPresetAccessibilityTests
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         vm.IsTypewriterMode = true;
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
         await KeyboardTestHelpers.FlushDispatcherAsync();
         window.UpdateLayout();
         return (vm, window, pdf);

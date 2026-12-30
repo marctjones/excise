@@ -19,21 +19,6 @@ internal partial class MainWindowViewModel : IAnnotationSelectionHost
     /// <summary>What the viewer's gestures become, and arming a tool for them.</summary>
     public AnnotationGestureActions AnnotationGestures { get; private set; } = null!;
 
-    private bool _isFormsToolbarVisible;
-
-    /// <summary>
-    /// View ▸ Toolbars ▸ Forms (#2410): a toolbar row with Form Authoring and Auto-detect Fields,
-    /// which left the main toolbar. Off by default; persisted in <c>window.json</c>.
-    /// </summary>
-    public bool IsFormsToolbarVisible
-    {
-        get => _isFormsToolbarVisible;
-        set => this.RaiseAndSetIfChanged(ref _isFormsToolbarVisible, value);
-    }
-
-    /// <summary>View ▸ Toolbars ▸ Forms.</summary>
-    public void ToggleFormsToolbar() => IsFormsToolbarVisible = !IsFormsToolbarVisible;
-
     /// <summary>Markup, shapes, stamps, paths, the modal sticky note, and deleting an annotation.</summary>
     public AnnotationActions Annotations { get; private set; }
 

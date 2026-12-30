@@ -1,3 +1,4 @@
+using System.Reactive;
 using Excise.Core.Document;
 using Excise.HiddenContent;
 using Microsoft.Extensions.Logging;
@@ -30,7 +31,10 @@ internal sealed class HiddenTextRevealViewModel : ViewModelBase
         _uiThread = uiThread ?? AvaloniaUiThread.Instance;
         _logger = logger;
         _host = host;
+        ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
     }
+
+    public ReactiveCommand<Unit, Unit> ToggleRevealHiddenTextCommand { get; }
 
     private bool _revealHiddenText;
     private bool _isHiddenTextScanInProgress;

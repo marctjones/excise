@@ -30,7 +30,7 @@ internal partial class MainWindowViewModel : ISignatureHost
 
     Task ISignatureHost.BeginPlacementAsync(PlacementRequest request, int? pageNumber) => BeginPlacementAsync(request, pageNumber);
 
-    bool ISignatureHost.HasFormFields => HasFormFields;
+    bool ISignatureHost.HasFormFields => FormFields.HasFormFields;
 
-    Func<int, IReadOnlyList<PdfField>> ISignatureHost.FormFieldsForPage => FormFieldsForPage;
+    Func<int, IReadOnlyList<PdfField>> ISignatureHost.FormFieldsForPage => FormFields.FormFieldsForPage;
 }

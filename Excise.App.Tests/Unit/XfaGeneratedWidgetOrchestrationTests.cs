@@ -99,11 +99,11 @@ public sealed class XfaGeneratedWidgetOrchestrationTests : IDisposable
 
         // #2030 (S3): the overlay offers the field the user can see; the hidden dataRef copy, whose one
         // widget is hidden and zero-size (#2028), gets no input.
-        MainWindowViewModel.OverlayFields(page).Select(f => f.FullName).Should().Equal(new[] { "form1[0].FullName[0]" },
+        FormFieldActions.OverlayFields(page).Select(f => f.FullName).Should().Equal(new[] { "form1[0].FullName[0]" },
             "S3 fills a dynamic form in the GUI through PdfField.SetValue's datasets write and re-layout (#2029)");
 
         document.AddTextField(1, new PdfRectangle(400, 100, 550, 120), "UserNote");
-        MainWindowViewModel.OverlayFields(document.GetPage(1)).Select(f => f.FullName)
+        FormFieldActions.OverlayFields(document.GetPage(1)).Select(f => f.FullName)
             .Should().BeEquivalentTo(new[] { "form1[0].FullName[0]", "UserNote" });
 
         // #2031: a form excise saved reopens with a fill session, so its generated fields are offered again.
@@ -113,7 +113,7 @@ public sealed class XfaGeneratedWidgetOrchestrationTests : IDisposable
         {
             reopened.ApplyXfaLayout();
             reopened.XfaFillSession.Should().NotBeNull();
-            MainWindowViewModel.OverlayFields(reopened.GetPage(1)).Select(f => f.FullName)
+            FormFieldActions.OverlayFields(reopened.GetPage(1)).Select(f => f.FullName)
                 .Should().BeEquivalentTo(new[] { "form1[0].FullName[0]", "UserNote" });
         }
 
@@ -126,6 +126,6 @@ public sealed class XfaGeneratedWidgetOrchestrationTests : IDisposable
         using var reopenedGrown = PdfDocument.Open(File.ReadAllBytes(grownPath));
         reopenedGrown.ApplyXfaLayout();
         reopenedGrown.XfaFillSession.Should().BeNull("pages were added since excise laid the form out");
-        MainWindowViewModel.OverlayFields(reopenedGrown.GetPage(1)).Select(f => f.FullName).Should().Equal("UserNote");
+        FormFieldActions.OverlayFields(reopenedGrown.GetPage(1)).Select(f => f.FullName).Should().Equal("UserNote");
     }
 }

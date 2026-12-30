@@ -68,9 +68,9 @@
                                    RenderVersion="{Binding RenderVersion}"
                                    ZoomLevel="{Binding ZoomLevel, Mode=TwoWay}"
                                    InteractionMode="{Binding InteractionMode}"
-                                   FormFields="{Binding CurrentPageFormFields}"
-                                   PageFormFieldsProvider="{Binding FormFieldsForPage}"
-                                   FormFieldEditGate="{Binding FormFieldEditGate}"
+                                   FormFields="{Binding FormFields.CurrentPageFormFields}"
+                                   PageFormFieldsProvider="{Binding FormFields.FormFieldsForPage}"
+                                   FormFieldEditGate="{Binding FormFields.FormFieldEditGate}"
                                    TextSelectedCommand="{Binding AnnotationGestures.TextSelectedCommand}"
                                    LinkClickedCommand="{Binding Navigation.LinkClickedCommand}"
                                    ExternalLinkClickedCommand="{Binding Links.ExternalLinkClickedCommand}"
@@ -421,7 +421,7 @@
 
         <!-- #2754: the scripts of an XFA form are taking noticeably long. -->
         <ctl:NoticeBar x:Name="XfaScriptsInfoBar" VerticalAlignment="Bottom" Margin="16"
-                       IsOpen="{Binding IsXfaScriptNoticeOpen, Mode=OneWay}"
+                       IsOpen="{Binding FormFields.XfaRuns.IsNoticeOpen, Mode=OneWay}"
                        IsClosable="False"
                        Title="{x:Static l:Strings.TheFormIsWorkingOutIts}"
                        Message="{x:Static l:Strings.YouCanKeepReadingAndTyping}"

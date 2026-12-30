@@ -42,11 +42,11 @@ public class ViewToggleMenuInteractionTests
     [InlineData("ViewHighlightFormFieldsMenuItem", "ToggleFormFieldHighlightingCommand", "PageDisplay.AreFormFieldsHighlighted")]
     [InlineData("ViewAnnotationAuditMenuItem", "ToggleAnnotationAuditModeCommand", "PageDisplay.IsAnnotationAuditModeEnabled")]
     [InlineData("ViewExtendedContentMenuItem", "ToggleExtendedContentViewCommand", "PageDisplay.IsExtendedContentViewEnabled")]
-    [InlineData("RevealHiddenTextMenuItem", "ToggleRevealHiddenTextCommand", "RevealHiddenText")]
+    [InlineData("RevealHiddenTextMenuItem", "ToggleRevealHiddenTextCommand", "HiddenText.RevealHiddenText")]
     [InlineData("ViewSidebarMenuItem", "ToggleSidebarCommand", "Sidebar.IsSidebarOpen")]
     [InlineData("ViewThumbnailsMenuItem", "ToggleThumbnailsCommand", "Sidebar.IsThumbnailsSidebarVisible")]
     [InlineData("ViewAnnotationToolbarMenuItem", "ToggleAnnotationToolbarCommand", "AnnotationTools.IsAnnotationToolbarVisible")]
-    [InlineData("ViewFormsToolbarMenuItem", "ToggleFormsToolbarCommand", "IsFormsToolbarVisible")]
+    [InlineData("ViewFormsToolbarMenuItem", "ToggleFormsToolbarCommand", "FormFields.IsFormsToolbarVisible")]
     [FixedAvaloniaTheory]
     public async Task PointerAndClick_OnToggleMenuItem_FlipsBoundViewModelState(
         string menuItemName, string commandProperty, string stateProperty)

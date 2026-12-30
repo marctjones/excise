@@ -28,20 +28,20 @@ public class TypewriterDiscardUndoTests
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             window.Show();
             await vm.LoadDocumentAsync(path);
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
-            var id = vm.TypewriterTextOperations.Single().Id;
-            vm.OnTypewriterTextEdited(id, "KEEPME", 1);
+            vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+            var id = vm.Typewriter.TypewriterTextOperations.Single().Id;
+            vm.Typewriter.OnTypewriterTextEdited(id, "KEEPME", 1);
 
-            vm.DiscardPendingTypewriterEdits();
-            vm.TypewriterTextOperations.Should().BeEmpty("the discard removed the pending edit");
+            vm.Typewriter.DiscardPendingTypewriterEdits();
+            vm.Typewriter.TypewriterTextOperations.Should().BeEmpty("the discard removed the pending edit");
             vm.UndoMenuHeader.Should().Be("_Undo Discard type-over edits");
 
             await vm.UndoCommand.Execute();
-            vm.TypewriterTextOperations.Should().ContainSingle().Which.Text.Should().Be("KEEPME",
+            vm.Typewriter.TypewriterTextOperations.Should().ContainSingle().Which.Text.Should().Be("KEEPME",
                 "undo brings back the discarded edit, text included");
 
             await vm.RedoCommand.Execute();
-            vm.TypewriterTextOperations.Should().BeEmpty();
+            vm.Typewriter.TypewriterTextOperations.Should().BeEmpty();
             window.Close();
         }
         finally { try { System.IO.File.Delete(path); } catch { } }
@@ -59,7 +59,7 @@ public class TypewriterDiscardUndoTests
             window.Show();
             await vm.LoadDocumentAsync(path);
 
-            vm.DiscardPendingTypewriterEdits();
+            vm.Typewriter.DiscardPendingTypewriterEdits();
 
             vm.CanUndo.Should().BeFalse("nothing was discarded, so there is nothing to undo");
             window.Close();

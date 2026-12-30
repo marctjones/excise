@@ -299,7 +299,7 @@ public sealed class XfaFieldClickFocusTests
         try
         {
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            vm.IsXfaNoticeOpen = false;
+            vm.XfaNotice.IsXfaNoticeOpen = false;
             ClickTypeAndTab(window, await WaitForBox(window, viewer, "form1[0].Top[0]"), "Hopper");
             await vm.FormFields.XfaRefresh;
             for (int i = 0; i < 20; i++)

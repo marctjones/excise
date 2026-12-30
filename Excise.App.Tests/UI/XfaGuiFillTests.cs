@@ -64,12 +64,12 @@ public sealed class XfaGuiFillTests : IDisposable
         private readonly MainWindowViewModel _vm;
         public ViewModelSink(MainWindowViewModel vm) => _vm = vm;
         public List<string> Rejections { get; } = new();
-        public bool AdmitEdit() => _vm.FormFieldEditGate();
-        public void EditStored(PdfField field, string? newValue, string? oldValue) => _vm.OnFormFieldEdited(field, newValue, oldValue);
+        public bool AdmitEdit() => _vm.FormFields.FormFieldEditGate();
+        public void EditStored(PdfField field, string? newValue, string? oldValue) => _vm.FormFields.OnFormFieldEdited(field, newValue, oldValue);
         public void EditRejected(string fieldName, string message)
         {
             Rejections.Add(message);
-            _vm.OnFormFieldEditRejected(fieldName, message);
+            _vm.FormFields.OnFormFieldEditRejected(fieldName, message);
         }
     }
 
@@ -86,12 +86,12 @@ public sealed class XfaGuiFillTests : IDisposable
         toasts.ToastRequested += (_, e) => seen.Add(e);
         var vm = MainWindowViewModelTestFactory.Create(toastService: toasts, dialogService: new YesDialogs());
         await vm.LoadDocumentAsync(path);
-        vm.IsXfaFormLaidOut.Should().BeTrue("fixture sanity: #1824 lays the form out");
+        vm.XfaNotice.IsXfaFormLaidOut.Should().BeTrue("fixture sanity: #1824 lays the form out");
         return (vm, seen);
     }
 
     private static PdfField Overlay(MainWindowViewModel vm, int page, string name)
-        => MainWindowViewModel.OverlayFields(vm.PdfCoreDocument!.GetPage(page)).Single(f => f.FullName == name);
+        => FormFieldActions.OverlayFields(vm.PdfCoreDocument!.GetPage(page)).Single(f => f.FullName == name);
 
     /// <summary>The input the overlay builds for the field now (a fill replaced the old one).</summary>
     private static Control Input(MainWindowViewModel vm, IFormFieldEditSink sink, string name, int page = 1)
@@ -186,9 +186,9 @@ public sealed class XfaGuiFillTests : IDisposable
         Value(again, BirthCountry).Should().Be("081");
         Value(again, Sex).Should().Be("Female");
         Value(again, FromDate).Should().Be("2020-01-31");
-        reopened.XfaNoticeMessage.Should().NotContain(XfaNoticeViewModel.SavedCopyXfaNoticeSentence,
+        reopened.XfaNotice.XfaNoticeMessage.Should().NotContain(XfaNoticeViewModel.SavedCopyXfaNoticeSentence,
             "a form excise saved reopens fillable (#2031)");
-        MainWindowViewModel.OverlayFields(again.GetPage(1))
+        FormFieldActions.OverlayFields(again.GetPage(1))
             .Should().Contain(f => f.FullName == FamilyName, "#2031: the reopened copy is filled like the original");
 
         // #2031: a second round on the reopened copy, saved and checked again.
@@ -233,7 +233,7 @@ public sealed class XfaGuiFillTests : IDisposable
         var (vm, _) = await Open("imm5257e.pdf");
         var sink = new ViewModelSink(vm);
 
-        var readOnly = MainWindowViewModel.OverlayFields(vm.PdfCoreDocument!.GetPage(1)).First(f => f.XfaEditInfo is { Editable: false });
+        var readOnly = FormFieldActions.OverlayFields(vm.PdfCoreDocument!.GetPage(1)).First(f => f.XfaEditInfo is { Editable: false });
         var input = FormFieldInputFactory.Build(readOnly, 200, 20, 0, sink)!;
         input.IsEnabled.Should().BeFalse();
         ToolTip.GetShowOnDisabled(input).Should().BeTrue("a disabled input's reason must still be readable");
@@ -273,10 +273,10 @@ public sealed class XfaGuiFillTests : IDisposable
         const string County = "ElectCollect[0].CountyName[0]";
         await Pick(vm, sink, County, "Ashland");
         var countyPage = Enumerable.Range(1, vm.TotalPages)
-            .First(p => MainWindowViewModel.OverlayFields(vm.PdfCoreDocument!.GetPage(p)).Any(f => f.FullName.EndsWith(County, StringComparison.Ordinal)));
+            .First(p => FormFieldActions.OverlayFields(vm.PdfCoreDocument!.GetPage(p)).Any(f => f.FullName.EndsWith(County, StringComparison.Ordinal)));
         // A number field with a format picture (num.currency{}) and no bind picture: stored as typed.
         var number = Enumerable.Range(1, vm.TotalPages)
-            .SelectMany(p => MainWindowViewModel.OverlayFields(vm.PdfCoreDocument!.GetPage(p)).Select(f => (Page: p, Field: f)))
+            .SelectMany(p => FormFieldActions.OverlayFields(vm.PdfCoreDocument!.GetPage(p)).Select(f => (Page: p, Field: f)))
             .First(x => x.Field.FullName.EndsWith(FilingFees, StringComparison.Ordinal));
         await Commit(vm, (TextBox)FormFieldInputFactory.Build(number.Field, 200, 20, 0, sink)!, "12.5");
 
@@ -310,7 +310,7 @@ public sealed class XfaGuiFillTests : IDisposable
         var (vm, _) = await Open("ohio-expense-report.pdf");
         var sink = new ViewModelSink(vm);
         var fields = Enumerable.Range(1, vm.TotalPages)
-            .SelectMany(p => MainWindowViewModel.OverlayFields(vm.PdfCoreDocument!.GetPage(p)))
+            .SelectMany(p => FormFieldActions.OverlayFields(vm.PdfCoreDocument!.GetPage(p)))
             .ToList();
         var fee = fields.First(f => f.FullName.EndsWith(FilingFees, StringComparison.Ordinal));
         await Commit(vm, (TextBox)FormFieldInputFactory.Build(fee, 200, 20, 0, sink)!, "1234.5");
@@ -318,7 +318,7 @@ public sealed class XfaGuiFillTests : IDisposable
 
         var feeName = fee.FullName;
         fee = Enumerable.Range(1, vm.TotalPages)
-            .SelectMany(p => MainWindowViewModel.OverlayFields(vm.PdfCoreDocument!.GetPage(p)))
+            .SelectMany(p => FormFieldActions.OverlayFields(vm.PdfCoreDocument!.GetPage(p)))
             .First(f => f.FullName == feeName);
         fee.Value.Should().Be("1234.5", "the field keeps the canonical value");
         var box = (TextBox)FormFieldInputFactory.Build(fee, 200, 20, 0, sink)!;

@@ -63,7 +63,13 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
             e => OnTypewriterTextBoundsChanged(e.OperationId, e.Rect, e.PageNumber));
         TextDeletedCommand = ViewerEventCommand.Create<TypewriterTextDeletedEventArgs>(
             e => OnTypewriterTextDeleted(e.OperationId));
+        DiscardPendingTypewriterEditsCommand = ReactiveCommand.Create(DiscardPendingTypewriterEdits);
+        GoToNextPendingTypewriterEditCommand = ReactiveCommand.Create(GoToNextPendingTypewriterEdit);
     }
+
+    public ReactiveCommand<Unit, Unit> DiscardPendingTypewriterEditsCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> GoToNextPendingTypewriterEditCommand { get; }
 
     // The viewer's typewriter events, bound in MainWindow.axaml (#2431).
     public ReactiveCommand<TypewriterTextCreatedEventArgs, Unit> TextCreatedCommand { get; }

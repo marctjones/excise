@@ -75,7 +75,7 @@ internal sealed class PerformancePreferenceActions
         _vm.Permissions.EnforceDocumentRestrictionsPreference = settings.EnforceDocumentRestrictions;
         _vm.Session.FasterPageTurns = settings.FasterPageTurns;
         _vm.AnnotationTools.ApplyAnnotationToolbarPreference(settings.AnnotationToolbarVisible);
-        _vm.IsFormsToolbarVisible = settings.FormsToolbarVisible;
+        _vm.FormFields.IsFormsToolbarVisible = settings.FormsToolbarVisible;
     }
 
     internal void ApplyPersistedPerformanceSettings(WindowSettings settings)
@@ -95,7 +95,7 @@ internal sealed class PerformancePreferenceActions
         settings.SidebarOpen = _vm.Sidebar.IsSidebarOpen;
         settings.SidebarPane = _vm.Sidebar.ChosenSidebarPaneName;
         settings.AnnotationToolbarVisible = _vm.AnnotationTools.IsAnnotationToolbarVisible;
-        settings.FormsToolbarVisible = _vm.IsFormsToolbarVisible;
+        settings.FormsToolbarVisible = _vm.FormFields.IsFormsToolbarVisible;
         WritePreferencesTo(settings);
     }
 

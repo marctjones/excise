@@ -231,7 +231,7 @@ public class GuiToggleStateRegressionTests
         annotationToolbar.IsChecked.Should().BeTrue();
 
         formsToolbar.Command!.Execute(null);
-        vm.IsFormsToolbarVisible.Should().BeTrue();
+        vm.FormFields.IsFormsToolbarVisible.Should().BeTrue();
         formsToolbar.IsChecked.Should().BeTrue();
 
         continuous.Command!.Execute(null);
@@ -240,7 +240,7 @@ public class GuiToggleStateRegressionTests
         continuous.IsChecked.Should().BeFalse();
 
         revealHidden.Command!.Execute(null);
-        vm.RevealHiddenText.Should().BeTrue();
+        vm.HiddenText.RevealHiddenText.Should().BeTrue();
         revealHidden.IsChecked.Should().BeTrue();
     }
 

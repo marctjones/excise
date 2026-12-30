@@ -34,29 +34,29 @@ public class UndoRedoWorkflowTests
         window.Show();
 
         await vm.LoadDocumentAsync(sourcePath);
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
-        var opId = vm.TypewriterTextOperations.Single().Id;
-        vm.OnTypewriterTextEdited(opId, "HELLO782", 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        var opId = vm.Typewriter.TypewriterTextOperations.Single().Id;
+        vm.Typewriter.OnTypewriterTextEdited(opId, "HELLO782", 1);
 
-        vm.TypewriterTextOperations.Single().Text.Should().Be("HELLO782");
+        vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be("HELLO782");
         vm.CanUndo.Should().BeTrue();
 
         // Undo the edit → box remains, text reverts to the pre-edit (empty) state.
         await vm.UndoCommand.Execute();
-        vm.TypewriterTextOperations.Should().HaveCount(1);
-        vm.TypewriterTextOperations.Single().HasText.Should().BeFalse();
+        vm.Typewriter.TypewriterTextOperations.Should().HaveCount(1);
+        vm.Typewriter.TypewriterTextOperations.Single().HasText.Should().BeFalse();
 
         // Undo the create → collection is empty again (exact prior state).
         await vm.UndoCommand.Execute();
-        vm.TypewriterTextOperations.Should().BeEmpty();
+        vm.Typewriter.TypewriterTextOperations.Should().BeEmpty();
         vm.CanUndo.Should().BeFalse();
         vm.CanRedo.Should().BeTrue();
 
         // Redo re-applies both, in order.
         await vm.RedoCommand.Execute();
-        vm.TypewriterTextOperations.Should().HaveCount(1);
+        vm.Typewriter.TypewriterTextOperations.Should().HaveCount(1);
         await vm.RedoCommand.Execute();
-        vm.TypewriterTextOperations.Single().Text.Should().Be("HELLO782");
+        vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be("HELLO782");
         vm.CanRedo.Should().BeFalse();
 
         window.Close();
@@ -283,7 +283,7 @@ public class UndoRedoWorkflowTests
         window.Show();
 
         await vm.LoadDocumentAsync(sourcePath);
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
         vm.CanUndo.Should().BeTrue();
 
         await vm.LoadDocumentAsync(secondPath);

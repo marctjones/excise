@@ -109,11 +109,11 @@ public class AnnotateAndDialogCommandTests
         await vm.LoadDocumentAsync(source);
 
         vm.IsTypewriterMode = true;
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
 
-        await vm.SetTypewriterColorCommand.Execute("#00FF00");
+        await vm.TypewriterStyle.SetTypewriterColorCommand.Execute("#00FF00");
 
-        var op = vm.TypewriterTextOperations.Single();
+        var op = vm.Typewriter.TypewriterTextOperations.Single();
         op.Style.Color.R.Should().BeApproximately(0.0, 0.01);
         op.Style.Color.G.Should().BeApproximately(1.0, 0.01);
         op.Style.Color.B.Should().BeApproximately(0.0, 0.01);
@@ -154,7 +154,7 @@ public class AnnotateAndDialogCommandTests
         var vm = MainWindowViewModelTestFactory.Create(dialogService: dialog, filePicker: picker);
         await vm.LoadDocumentAsync(source);
 
-        await vm.SaveFlattenedFormCopyCommand.Execute();
+        await vm.FormFields.SaveFlattenedFormCopyCommand.Execute();
 
         dialog.Messages.Should().BeEmpty("the disabled menu item's tooltip says why (#2459)");
         picker.SaveRequests.Should().BeEmpty("there is nothing to flatten, so no file is asked for");

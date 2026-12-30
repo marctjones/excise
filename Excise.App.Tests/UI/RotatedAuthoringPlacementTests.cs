@@ -146,7 +146,7 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
         Point W(double x, double y) => overlay.TranslatePoint(
             new Point(x / stext.Width * overlay.Bounds.Width, y / stext.Height * overlay.Bounds.Height), window)!.Value;
 
-        int ops = vm.TypewriterTextOperations.Count;
+        int ops = vm.Typewriter.TypewriterTextOperations.Count;
         int annots = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Count;
         var start = W(region.Left, region.Top);
         var end = W(region.Right, region.Bottom);
@@ -166,8 +166,8 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
 
         if (tool == "Typewriter")
         {
-            await WaitAsync(() => vm.TypewriterTextOperations.Count == ops + 1, "the typewriter box");
-            vm.OnTypewriterTextEdited(vm.TypewriterTextOperations[^1].Id, word, 1);
+            await WaitAsync(() => vm.Typewriter.TypewriterTextOperations.Count == ops + 1, "the typewriter box");
+            vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations[^1].Id, word, 1);
         }
         else if (tool == "StickyNote")
         {

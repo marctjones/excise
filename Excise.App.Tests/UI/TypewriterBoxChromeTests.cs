@@ -102,15 +102,15 @@ public sealed class TypewriterBoxChromeTests
         var (vm, window, pdf) = await OpenAsync();
         try
         {
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+            vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.TypewriterTextOperations.Should().HaveCount(1);
+            vm.Typewriter.TypewriterTextOperations.Should().HaveCount(1);
 
             // Place a second box without typing in the first.
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 520, 300, 560), 1);
+            vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 520, 300, 560), 1);
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
-            vm.TypewriterTextOperations.Should().HaveCount(1,
+            vm.Typewriter.TypewriterTextOperations.Should().HaveCount(1,
                 "an empty box the user moved on from is a click they backed out of; keeping it "
                 + "leaves an invisible artefact that only reappears next time they enter the mode");
         }
@@ -126,20 +126,20 @@ public sealed class TypewriterBoxChromeTests
         var (vm, window, pdf) = await OpenAsync();
         try
         {
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+            vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            var typed = vm.TypewriterTextOperations.Single();
-            vm.OnTypewriterTextEdited(typed.Id, "kept", 1);
+            var typed = vm.Typewriter.TypewriterTextOperations.Single();
+            vm.Typewriter.OnTypewriterTextEdited(typed.Id, "kept", 1);
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 520, 300, 560), 1);
+            vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 520, 300, 560), 1);
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.TypewriterTextOperations.Should().HaveCount(2, "one typed, one empty");
+            vm.Typewriter.TypewriterTextOperations.Should().HaveCount(2, "one typed, one empty");
 
             vm.IsTypewriterMode = false;
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
-            vm.TypewriterTextOperations.Select(o => o.Text).Should().Equal(["kept"],
+            vm.Typewriter.TypewriterTextOperations.Select(o => o.Text).Should().Equal(["kept"],
                 "leaving the mode drops what nobody typed in and keeps what they did");
         }
         finally
@@ -159,9 +159,9 @@ public sealed class TypewriterBoxChromeTests
         var (vm, window, pdf) = await OpenAsync();
         try
         {
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+            vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "typed", 1);
+            vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single().Id, "typed", 1);
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
             vm.IsTypewriterMode = false;
@@ -238,14 +238,14 @@ public sealed class TypewriterBoxChromeTests
             editor.IsFocused.Should().BeTrue("fixture: the box is being edited");
             editor.Text = "typed in the box";
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.TypewriterTextOperations.Last().Text.Should().Be("typed in the box", "fixture: typing reached the operation");
+            vm.Typewriter.TypewriterTextOperations.Last().Text.Should().Be("typed in the box", "fixture: typing reached the operation");
 
             editor.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape, Source = editor });
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
             editor.IsFocused.Should().BeFalse("Esc on a box with text leaves editing");
             Chrome(second).Should().BeFalse("and the box goes back to looking like the document");
-            vm.TypewriterTextOperations.Select(o => o.Text).Should().Equal(["first", "typed in the box"],
+            vm.Typewriter.TypewriterTextOperations.Select(o => o.Text).Should().Equal(["first", "typed in the box"],
                 "Esc must never drop text the user typed");
         }
         finally
@@ -301,15 +301,15 @@ public sealed class TypewriterBoxChromeTests
     private static async Task<(MainWindowViewModel Vm, MainWindow Window, string Pdf)> OpenWithTwoBoxesAsync()
     {
         var opened = await OpenAsync();
-        opened.Vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        opened.Vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        var first = opened.Vm.TypewriterTextOperations.Single();
-        opened.Vm.OnTypewriterTextEdited(first.Id, "first", 1);
+        var first = opened.Vm.Typewriter.TypewriterTextOperations.Single();
+        opened.Vm.Typewriter.OnTypewriterTextEdited(first.Id, "first", 1);
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        opened.Vm.OnTypewriterTextCreated(new PdfRectangle(72, 520, 300, 560), 1);
+        opened.Vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 520, 300, 560), 1);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        opened.Vm.OnTypewriterTextEdited(opened.Vm.TypewriterTextOperations.Last().Id, "second", 1);
+        opened.Vm.Typewriter.OnTypewriterTextEdited(opened.Vm.Typewriter.TypewriterTextOperations.Last().Id, "second", 1);
         await KeyboardTestHelpers.FlushDispatcherAsync();
         opened.Window.UpdateLayout();
         return opened;

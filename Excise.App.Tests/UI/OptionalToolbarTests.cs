@@ -37,7 +37,7 @@ public class OptionalToolbarTests
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
             vm.AnnotationTools.IsAnnotationToolbarVisible.Should().BeFalse("opt-in convenience, not a default surface");
-            vm.IsFormsToolbarVisible.Should().BeFalse("opt-in convenience, not a default surface");
+            vm.FormFields.IsFormsToolbarVisible.Should().BeFalse("opt-in convenience, not a default surface");
             window.FindControl<Control>("AnnotationToolbarBorder")!.IsVisible.Should().BeFalse();
             window.FindControl<Control>("FormsToolbarBorder")!.IsVisible.Should().BeFalse();
         }
@@ -64,13 +64,13 @@ public class OptionalToolbarTests
             annotations.IsVisible.Should().BeTrue();
             forms.IsVisible.Should().BeFalse("the annotation toggle leaves the forms row alone");
 
-            vm.ToggleFormsToolbarCommand.Execute().Subscribe();
+            vm.FormFields.ToggleFormsToolbarCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             annotations.IsVisible.Should().BeTrue("both may be on at once");
             forms.IsVisible.Should().BeTrue();
 
             vm.AnnotationTools.ToggleAnnotationToolbarCommand.Execute().Subscribe();
-            vm.ToggleFormsToolbarCommand.Execute().Subscribe();
+            vm.FormFields.ToggleFormsToolbarCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             annotations.IsVisible.Should().BeFalse();
             forms.IsVisible.Should().BeFalse();
@@ -92,16 +92,16 @@ public class OptionalToolbarTests
         try
         {
             window.FindControl<Control>("ToolbarActionsPanel")!.GetLogicalDescendants().OfType<Button>()
-                .Should().NotContain(b => b.Command == vm.ToggleFormAuthoringModeCommand || b.Command == vm.AutoDetectFieldsCommand,
+                .Should().NotContain(b => b.Command == vm.ToggleFormAuthoringModeCommand || b.Command == vm.FormFields.AutoDetectFieldsCommand,
                     "the form tools live on the Forms toolbar now, not the main toolbar");
 
-            vm.ToggleFormsToolbarCommand.Execute().Subscribe();
+            vm.FormFields.ToggleFormsToolbarCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             window.UpdateLayout();
 
             await ClickAsync(window.FindControl<Button>("FormsToolbarAuthoringButton")!, window);
             vm.IsFormAuthoringMode.Should().BeTrue("a real click on the forms toolbar's Form Authoring button enters the mode");
-            window.FindControl<Button>("FormsToolbarAutoDetectButton")!.Command.Should().Be(vm.AutoDetectFieldsCommand);
+            window.FindControl<Button>("FormsToolbarAutoDetectButton")!.Command.Should().Be(vm.FormFields.AutoDetectFieldsCommand);
         }
         finally
         {
@@ -217,7 +217,7 @@ public class OptionalToolbarTests
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         vm.AnnotationTools.ToggleAnnotationToolbarCommand.Execute().Subscribe();
-        vm.ToggleFormsToolbarCommand.Execute().Subscribe();
+        vm.FormFields.ToggleFormsToolbarCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         window.Close();
@@ -233,7 +233,7 @@ public class OptionalToolbarTests
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
             reopened.AnnotationTools.IsAnnotationToolbarVisible.Should().BeTrue("restored from window.json");
-            reopened.IsFormsToolbarVisible.Should().BeTrue("restored from window.json");
+            reopened.FormFields.IsFormsToolbarVisible.Should().BeTrue("restored from window.json");
         }
         finally
         {

@@ -172,7 +172,7 @@ public class UnsavedChangesOnCloseTests : IDisposable
         TypeOnThePage(vm, "Second");
 
         await vm.SaveFileAsAsync(Path.Combine(_tempDir, "no-such-dir", "out.pdf"));
-        vm.TypewriterTextOperations.Should().BeEmpty("the failed save must have drawn the text, or this proves nothing");
+        vm.Typewriter.TypewriterTextOperations.Should().BeEmpty("the failed save must have drawn the text, or this proves nothing");
         await vm.ConfirmDiscardUnsavedChangesAsync("close this document");
         dialog.LastMessage.Should().Contain("has 2 typewriter edits not yet saved.");
 
@@ -183,8 +183,8 @@ public class UnsavedChangesOnCloseTests : IDisposable
 
     private static void TypeOnThePage(MainWindowViewModel vm, string text)
     {
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
-        vm.OnTypewriterTextEdited(vm.TypewriterTextOperations[^1].Id, text, 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations[^1].Id, text, 1);
     }
 
     // ---------------------------------------------------------------- window close

@@ -26,7 +26,7 @@ internal partial class MainWindowViewModel : IRedactionReviewHost
 
     RedactionOptions IRedactionReviewHost.RedactionOptions => RedactionPreferences.ToOptions();
 
-    IEnumerable<PdfTypewriterTextOperation> IRedactionReviewHost.TypewriterTextOperations => TypewriterTextOperations;
+    IEnumerable<PdfTypewriterTextOperation> IRedactionReviewHost.TypewriterTextOperations => Typewriter.TypewriterTextOperations;
 
     Task IRedactionReviewHost.FinishTypingOnPage() => PageTyping.Finish();
 

@@ -178,7 +178,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(
             SaveFormWithPermissions(-4 & ~(32L | 256L)));
 
-        vm.FormFieldEditGate().Should().BeFalse("the viewer asks this BEFORE a field stores the edit (#1874)");
+        vm.FormFields.FormFieldEditGate().Should().BeFalse("the viewer asks this BEFORE a field stores the edit (#1874)");
 
         toasts.Should().ContainSingle(t => t.Message.Contains("Blocked by document permissions") &&
                                            (t.Details ?? "").Contains("Filling form fields"),
@@ -192,7 +192,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(
             SaveFormWithPermissions(-4 & ~8L));
 
-        vm.FormFieldEditGate().Should().BeTrue();
+        vm.FormFields.FormFieldEditGate().Should().BeTrue();
         toasts.Should().BeEmpty();
     }
 

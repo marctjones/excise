@@ -65,7 +65,7 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
         ViewTurn.RefreshShownViewRotation(); // #2324
         this.RaisePropertyChanged(nameof(CurrentModeText));
         this.RaisePropertyChanged(nameof(ArmedAnnotationTool));
-        this.RaisePropertyChanged(nameof(IsTypewriterStyleInspectorVisible));
+        TypewriterStyle.RaiseVisibility();
         // The right sidebar's panel selector depends on redaction mode, and so does whether the
         // host shows at all (#1654).
         this.RaisePropertyChanged(nameof(ShowPendingRedactionsPanel));

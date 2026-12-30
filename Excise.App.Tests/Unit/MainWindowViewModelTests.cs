@@ -179,18 +179,18 @@ public class MainWindowViewModelTests
         _viewModel.PdfCoreDocument = doc;
         _viewModel.FileState.SetDocument("/test/file.pdf");
 
-        _viewModel.OnTypewriterTextCreated(new PdfRectangle(40, 250, 240, 290), 1);
-        var operationId = _viewModel.TypewriterTextOperations.Single().Id;
+        _viewModel.Typewriter.OnTypewriterTextCreated(new PdfRectangle(40, 250, 240, 290), 1);
+        var operationId = _viewModel.Typewriter.TypewriterTextOperations.Single().Id;
 
         _viewModel.FileState.TypewriterEditsCount.Should().Be(0);
 
-        _viewModel.OnTypewriterTextEdited(operationId, "Office note", 1);
+        _viewModel.Typewriter.OnTypewriterTextEdited(operationId, "Office note", 1);
 
-        _viewModel.TypewriterTextOperations.Single().Text.Should().Be("Office note");
+        _viewModel.Typewriter.TypewriterTextOperations.Single().Text.Should().Be("Office note");
         _viewModel.FileState.TypewriterEditsCount.Should().Be(1);
         _viewModel.SaveButtonText.Should().Be("Save");
 
-        _viewModel.OnTypewriterTextEdited(operationId, string.Empty, 1);
+        _viewModel.Typewriter.OnTypewriterTextEdited(operationId, string.Empty, 1);
 
         _viewModel.FileState.TypewriterEditsCount.Should().Be(0);
     }
@@ -202,12 +202,12 @@ public class MainWindowViewModelTests
         doc.Pages.AddBlank(300, 400);
         _viewModel.PdfCoreDocument = doc;
 
-        _viewModel.OnTypewriterTextCreated(new PdfRectangle(40, 250, 240, 290), 1);
-        var operationId = _viewModel.TypewriterTextOperations.Single().Id;
+        _viewModel.Typewriter.OnTypewriterTextCreated(new PdfRectangle(40, 250, 240, 290), 1);
+        var operationId = _viewModel.Typewriter.TypewriterTextOperations.Single().Id;
 
-        _viewModel.OnTypewriterTextDeleted(operationId);
+        _viewModel.Typewriter.OnTypewriterTextDeleted(operationId);
 
-        _viewModel.TypewriterTextOperations.Should().BeEmpty();
+        _viewModel.Typewriter.TypewriterTextOperations.Should().BeEmpty();
     }
 
     #endregion

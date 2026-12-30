@@ -65,8 +65,8 @@ public class FormAuthoringUndoTests : IDisposable
     {
         RequireQpdf();
         var (vm, window) = await OpenAsync();
-        vm.FormAuthoringFieldType = PdfFieldType.Text;
-        vm.OnFormFieldRectDrawn(new PdfRectangle(100, 600, 300, 620), 1);
+        vm.FormFields.FormAuthoringFieldType = PdfFieldType.Text;
+        vm.FormFields.OnFormFieldRectDrawn(new PdfRectangle(100, 600, 300, 620), 1);
         var name = vm.PdfCoreDocument!.GetAcroForm()!.Fields.Single().FullName;
         vm.UndoMenuHeader.Should().StartWith("_Undo Add form field");
 
@@ -87,8 +87,8 @@ public class FormAuthoringUndoTests : IDisposable
     {
         RequireQpdf();
         var (vm, window) = await OpenAsync();
-        vm.FormAuthoringFieldType = PdfFieldType.Text;
-        vm.OnFormFieldRectDrawn(new PdfRectangle(100, 600, 300, 620), 1);
+        vm.FormFields.FormAuthoringFieldType = PdfFieldType.Text;
+        vm.FormFields.OnFormFieldRectDrawn(new PdfRectangle(100, 600, 300, 620), 1);
         var name = vm.PdfCoreDocument!.GetAcroForm()!.Fields.Single().FullName;
 
         await vm.UndoCommand.Execute();
@@ -108,7 +108,7 @@ public class FormAuthoringUndoTests : IDisposable
     {
         RequireQpdf();
         var (vm, window) = await OpenAsync("100 700 m 300 700 l S\n320 700 12 12 re S");
-        var created = await vm.AutoDetectFieldsCommand.Execute().FirstAsync();
+        var created = await vm.FormFields.AutoDetectFieldsCommand.Execute().FirstAsync();
         created.Should().Be(2);
         vm.UndoMenuHeader.Should().Be("_Undo Auto-detect 2 form field(s)");
 
@@ -127,7 +127,7 @@ public class FormAuthoringUndoTests : IDisposable
     {
         RequireQpdf();
         var (vm, window) = await OpenAsync("100 700 m 300 700 l S\n320 700 12 12 re S");
-        await vm.AutoDetectFieldsCommand.Execute().FirstAsync();
+        await vm.FormFields.AutoDetectFieldsCommand.Execute().FirstAsync();
 
         await vm.UndoCommand.Execute();
         await vm.RedoCommand.Execute();

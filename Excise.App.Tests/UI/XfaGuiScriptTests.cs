@@ -49,7 +49,7 @@ public sealed class XfaGuiScriptTests : IDisposable
         toasts.ToastRequested += (_, e) => seen.Add(e);
         var vm = MainWindowViewModelTestFactory.Create(toastService: toasts);
         await vm.LoadDocumentAsync(path);
-        vm.IsXfaFormLaidOut.Should().BeTrue("fixture sanity");
+        vm.XfaNotice.IsXfaFormLaidOut.Should().BeTrue("fixture sanity");
         return (vm, seen);
     }
 
@@ -113,7 +113,7 @@ public sealed class XfaGuiScriptTests : IDisposable
 
         (Value(vm, "A"), Value(vm, "B"), Value(vm, "F59")).Should().Be(("x", "", "ready"));
         toasts.Should().ContainSingle(t => t.Details != null && t.Details.Contains("out of date"));
-        vm.IsXfaScriptNoticeOpen.Should().BeFalse();
+        vm.FormFields.XfaRuns.IsNoticeOpen.Should().BeFalse();
     }
 
     [FixedAvaloniaFact]
@@ -145,15 +145,15 @@ public sealed class XfaGuiScriptTests : IDisposable
     public async Task AFormulaThatFailsAfterAFill_WarnsAndMarksTheNotice_AndUndoClearsIt()
     {
         var (vm, toasts) = await Open(Text("Count", 1) + Text("Each", 2, $"<calculate>{Script("100 / Count")}</calculate>"), "<Count>4</Count>");
-        vm.HasXfaLayoutWarnings.Should().BeFalse("fixture sanity");
+        vm.XfaNotice.HasXfaLayoutWarnings.Should().BeFalse("fixture sanity");
 
         await Fill(vm, "Count", "0");
 
         toasts.Should().ContainSingle(t => t.Message == FormFieldActions.ScriptProblemToastTitle && t.Details!.Contains("Each"));
-        vm.HasXfaLayoutWarnings.Should().BeTrue();
+        vm.XfaNotice.HasXfaLayoutWarnings.Should().BeTrue();
 
         await vm.UndoCommand.Execute();
-        vm.HasXfaLayoutWarnings.Should().BeFalse();
+        vm.XfaNotice.HasXfaLayoutWarnings.Should().BeFalse();
         Value(vm, "Each").Should().Be("25");
     }
 
@@ -187,10 +187,10 @@ public sealed class XfaGuiScriptTests : IDisposable
     private sealed class ViewModelSink(MainWindowViewModel vm) : IFormFieldEditSink
     {
         public Task Pressed { get; private set; } = Task.CompletedTask;
-        public bool AdmitEdit() => vm.FormFieldEditGate();
+        public bool AdmitEdit() => vm.FormFields.FormFieldEditGate();
         public Task? StoreInHost(PdfField field, string? value) => Pressed = vm.FormFields.StoreXfaValue(field, value)!;
         public void EditStored(PdfField field, string? newValue, string? oldValue) => throw new InvalidOperationException("a button has no value");
-        public void EditRejected(string fieldName, string message) => vm.OnFormFieldEditRejected(fieldName, message);
+        public void EditRejected(string fieldName, string message) => vm.FormFields.OnFormFieldEditRejected(fieldName, message);
     }
 
     private static string Button(string name, int row, string script) =>
@@ -255,12 +255,12 @@ public sealed class XfaGuiScriptTests : IDisposable
             + $"<subform name=\"Row\" x=\"1in\" y=\"4in\" w=\"4in\" h=\"0.4in\"><occur min=\"1\" max=\"-1\"/>{Text("Item", 0)}</subform>", "<Row><Item>first</Item></Row>");
         await Click(vm, "Add");
         toasts.Should().BeEmpty();
-        vm.XfaRowSections.Should().ContainSingle().Which.Rows.Should().HaveCount(2);
+        vm.FormFields.XfaRowSections.Should().ContainSingle().Which.Rows.Should().HaveCount(2);
         vm.PdfCoreDocument!.GetAcroForm()!.FindField("form1[0].Row[1].Item[0]")!.Value.Should().Be("new");
 
         await vm.UndoCommand.Execute();
-        vm.XfaRowSections.Single().Rows.Should().HaveCount(1);
+        vm.FormFields.XfaRowSections.Single().Rows.Should().HaveCount(1);
         await vm.RedoCommand.Execute();
-        vm.XfaRowSections.Single().Rows.Should().HaveCount(2);
+        vm.FormFields.XfaRowSections.Single().Rows.Should().HaveCount(2);
     }
 }

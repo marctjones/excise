@@ -172,9 +172,9 @@ public class EditingStateClarityTests : IDisposable
         var vm = h.Vm;
 
         await vm.ToggleTypewriterModeCommand.Execute();
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
         Dispatcher.UIThread.RunJobs(); // the new box reports its empty text first
-        vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "TYPEDONCE", 1);
+        vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single().Id, "TYPEDONCE", 1);
 
         await vm.SaveFileAsAsync(bad);
         await FlushAsync();
@@ -208,8 +208,8 @@ public class EditingStateClarityTests : IDisposable
         var vm = h.Vm;
 
         await vm.ToggleTypewriterModeCommand.Execute();
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 600, 110, 615), 1);
-        vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id,
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 600, 110, 615), 1);
+        vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single().Id,
             string.Join(' ', Enumerable.Repeat("overflowing", 40)), 1);
 
         await vm.SaveFileAsAsync(Path.Combine(_tempDir, "overflow-out.pdf"));
@@ -218,7 +218,7 @@ public class EditingStateClarityTests : IDisposable
         vm.EditingState.IsSaveFailed.Should().BeTrue();
         vm.EditingState.ChangesIndicatorText.Should().Contain("does not fit its box")
             .And.EndWith("Nothing was written and edits are kept.");
-        vm.TypewriterTextOperations.Single().IsPending.Should().BeTrue("the #1978 preflight changes nothing");
+        vm.Typewriter.TypewriterTextOperations.Single().IsPending.Should().BeTrue("the #1978 preflight changes nothing");
         File.Exists(Path.Combine(_tempDir, "overflow-out.pdf")).Should().BeFalse();
     }
 
@@ -276,14 +276,14 @@ public class EditingStateClarityTests : IDisposable
         // #1979: a typewriter undo rebuilds its editor; after the UI settles Redo still
         // names the edit and still works.
         await vm.ToggleTypewriterModeCommand.Execute();
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
-        vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "Label me", 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
+        vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single().Id, "Label me", 1);
         vm.UndoLabel.Should().Be("Undo Edit text");
         await vm.UndoCommand.Execute();
         await FlushAsync();
         vm.RedoLabel.Should().Be("Redo Edit text");
         await vm.RedoCommand.Execute();
-        vm.TypewriterTextOperations.Single().Text.Should().Be("Label me");
+        vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be("Label me");
     }
 
     // ── switching tools ────────────────────────────────────────────────────
@@ -298,8 +298,8 @@ public class EditingStateClarityTests : IDisposable
         vm.IsRedactionMode = true;
         MarkWholePage(vm);
         await vm.ToggleTypewriterModeCommand.Execute();
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
-        vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "Pending text", 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
+        vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single().Id, "Pending text", 1);
         await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
         var annotationsBefore = vm.FileState.AnnotationEditsCount;
 
@@ -317,7 +317,7 @@ public class EditingStateClarityTests : IDisposable
             vm.RedactionWorkflow.PendingCount.Should().Be(1, $"after switching to {vm.ActiveTool} the mark is still pending");
             vm.EditingState.RedactionIndicatorText.Should().Be("1 area marked for redaction, not yet removed",
                 $"the indicator still says so in {vm.ActiveTool}");
-            vm.TypewriterTextOperations.Should().ContainSingle(o => o.IsPending && o.Text == "Pending text");
+            vm.Typewriter.TypewriterTextOperations.Should().ContainSingle(o => o.IsPending && o.Text == "Pending text");
             vm.FileState.AnnotationEditsCount.Should().Be(annotationsBefore);
             vm.PdfCoreDocument!.GetPage(1).Text.Should().Contain(Secret,
                 "switching tools must never apply a redaction");

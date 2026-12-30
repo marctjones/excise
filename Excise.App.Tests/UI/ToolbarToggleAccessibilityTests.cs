@@ -32,7 +32,7 @@ public class ToolbarToggleAccessibilityTests
         {
             await KeyboardTestHelpers.FlushDispatcherAsync();
             vm.AnnotationTools.IsAnnotationToolbarVisible = true;
-            vm.IsFormsToolbarVisible = true;
+            vm.FormFields.IsFormsToolbarVisible = true;
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
             var rows = new[] { "ToolbarActionsPanel", "AnnotationToolbarPanel", "FormsToolbarBorder" }

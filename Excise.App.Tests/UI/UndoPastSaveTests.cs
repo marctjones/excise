@@ -59,8 +59,8 @@ public sealed class UndoPastSaveTests : IDisposable
 
     private static void Type(MainWindowViewModel vm, string text)
     {
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 300, 400, 360), 1);
-        vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single(o => !o.HasText).Id, text, 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 300, 400, 360), 1);
+        vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single(o => !o.HasText).Id, text, 1);
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
@@ -114,7 +114,7 @@ public sealed class UndoPastSaveTests : IDisposable
         var vm = await OpenAsync();
         Type(vm, "TYPED2617");
         await vm.SaveFileAsAsync(Output);
-        vm.TypewriterTextOperations.Should().BeEmpty();
+        vm.Typewriter.TypewriterTextOperations.Should().BeEmpty();
         Saved(d => d.GetPage(1).Text).Should().Contain("TYPED2617");
 
         await vm.UndoCommand.Execute(); // the text
@@ -136,7 +136,7 @@ public sealed class UndoPastSaveTests : IDisposable
         await vm.RedoCommand.Execute();
         await vm.RedoCommand.Execute();
         vm.HasUnsavedDocumentChanges.Should().BeFalse();
-        vm.TypewriterTextOperations.Should().BeEmpty("the text is part of the page again");
+        vm.Typewriter.TypewriterTextOperations.Should().BeEmpty("the text is part of the page again");
 
         await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileCommand.Execute();
@@ -204,7 +204,7 @@ public sealed class UndoPastSaveTests : IDisposable
         var field = vm.PdfCoreDocument!.GetAcroForm()!.FindField("name")!;
         var old = field.Value;
         field.SetValue("Alpha");
-        vm.OnFormFieldEdited(field, "Alpha", old);
+        vm.FormFields.OnFormFieldEdited(field, "Alpha", old);
         await vm.SaveFileAsAsync(Output);
 
         await vm.UndoCommand.Execute();

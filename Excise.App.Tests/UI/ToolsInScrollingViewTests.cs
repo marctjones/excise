@@ -132,8 +132,8 @@ public sealed class ToolsInScrollingViewTests : IDisposable
         window.KeyTextInput("second");
         await SettleAsync(window);
 
-        vm.TypewriterTextOperations.Select(o => (o.PageNumber, o.Text)).Should().Equal((1, "first"), (2, "second"));
-        ShouldBeNear(vm.TypewriterTextOperations[1].Bounds, onSecond);
+        vm.Typewriter.TypewriterTextOperations.Select(o => (o.PageNumber, o.Text)).Should().Equal((1, "first"), (2, "second"));
+        ShouldBeNear(vm.Typewriter.TypewriterTextOperations[1].Bounds, onSecond);
         ShownText(viewer, 1).Should().Equal("first");
         ShownText(viewer, 2).Should().Equal("second");
 

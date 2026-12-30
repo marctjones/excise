@@ -1,3 +1,4 @@
+using System.Reactive;
 using System;
 using Excise.App.Models;
 using Excise.App.Services;
@@ -24,7 +25,10 @@ internal sealed class TypewriterStyleInspector : ViewModelBase
     public TypewriterStyleInspector(ITypewriterStyleHost host)
     {
         _host = host;
+        SetTypewriterColorCommand = ReactiveCommand.Create<string>(hex => SetTypewriterColor(hex));
     }
+
+    public ReactiveCommand<string, Unit> SetTypewriterColorCommand { get; }
 
     /// <summary>The box the inspector styles, or <c>null</c> when none is active.</summary>
     internal Guid? ActiveTypewriterOperationId => _activeTypewriterOperationId;
@@ -114,6 +118,9 @@ internal sealed class TypewriterStyleInspector : ViewModelBase
 
         this.RaisePropertyChanged(nameof(IsTypewriterStyleInspectorVisible));
     }
+
+    /// <summary>The tool changed: the inspector shows only with the typewriter.</summary>
+    internal void RaiseVisibility() => this.RaisePropertyChanged(nameof(IsTypewriterStyleInspectorVisible));
 
     internal void ClearActiveTypewriterOperation() => SetActiveTypewriterOperation(null);
 

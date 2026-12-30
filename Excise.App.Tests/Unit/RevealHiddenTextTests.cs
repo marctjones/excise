@@ -45,16 +45,16 @@ public class RevealHiddenTextTests : IDisposable
         // Act: simulate the user's workflow — load the PDF, flip the toggle.
         await vm.LoadDocumentHeadlessAsync(path);
         vm.CurrentPageIndex = 0;
-        vm.RevealHiddenText.Should().BeFalse("default off");
-        vm.HiddenTextHighlights.Should().BeEmpty("nothing populated until revealed");
+        vm.HiddenText.RevealHiddenText.Should().BeFalse("default off");
+        vm.HiddenText.HiddenTextHighlights.Should().BeEmpty("nothing populated until revealed");
 
-        vm.RevealHiddenText = true;
-        await WaitForHiddenTextScanAsync(vm, () => vm.HiddenTextHighlights.Count == 1);
+        vm.HiddenText.RevealHiddenText = true;
+        await WaitForHiddenTextScanAsync(vm, () => vm.HiddenText.HiddenTextHighlights.Count == 1);
 
         // Assert: the hidden text surfaces, with a non-zero on-screen
         // bounding box so the overlay can actually draw it.
-        vm.HiddenTextHighlights.Should().HaveCount(1);
-        var h = vm.HiddenTextHighlights[0];
+        vm.HiddenText.HiddenTextHighlights.Should().HaveCount(1);
+        var h = vm.HiddenText.HiddenTextHighlights[0];
         h.Text.Should().Be("SECRET INFO 12345");
         h.HiddenBy.Should().Contain("filled rectangle");
         h.Bounds.Space.Should().Be(PdfCoordinateSpace.ContentPoints,
@@ -64,8 +64,8 @@ public class RevealHiddenTextTests : IDisposable
         h.Bounds.Height.Should().BeGreaterThan(0);
 
         // And: flipping off clears the overlay.
-        vm.RevealHiddenText = false;
-        vm.HiddenTextHighlights.Should().BeEmpty();
+        vm.HiddenText.RevealHiddenText = false;
+        vm.HiddenText.HiddenTextHighlights.Should().BeEmpty();
     }
 
     private static async Task WaitForHiddenTextScanAsync(
@@ -75,12 +75,12 @@ public class RevealHiddenTextTests : IDisposable
         var deadline = DateTime.UtcNow.AddSeconds(10);
         while (DateTime.UtcNow < deadline)
         {
-            if (!vm.IsHiddenTextScanInProgress && predicate())
+            if (!vm.HiddenText.IsHiddenTextScanInProgress && predicate())
                 return;
             await Task.Delay(25);
         }
 
-        vm.IsHiddenTextScanInProgress.Should().BeFalse("hidden-text scan should complete");
+        vm.HiddenText.IsHiddenTextScanInProgress.Should().BeFalse("hidden-text scan should complete");
         predicate().Should().BeTrue("hidden-text scan should publish expected results");
     }
 

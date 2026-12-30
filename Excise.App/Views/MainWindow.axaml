@@ -230,7 +230,7 @@
                 </MenuItem>
                 <MenuItem Header="{x:Static l:Strings.SaveAs_Menu}" Command="{Binding SaveAsCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+S"
                           access:CommandAccessibility.CommandId="app.saveAs"/>
-                <MenuItem Header="{x:Static l:Strings.SaveFlattenedCopy_Menu}" Command="{Binding SaveFlattenedFormCopyCommand}" IsEnabled="{Binding CanSaveFlattenedCopy}"
+                <MenuItem Header="{x:Static l:Strings.SaveFlattenedCopy_Menu}" Command="{Binding FormFields.SaveFlattenedFormCopyCommand}" IsEnabled="{Binding CanSaveFlattenedCopy}"
                           access:CommandAccessibility.CommandId="form.saveFlattenedCopy"/>
                 <MenuItem Header="{x:Static l:Strings.SignWithCertificate_Menu}" Command="{Binding CertificateSigning.SignDocumentCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="app.signDocument"/>
@@ -346,12 +346,12 @@
                      typewriter mode. These affordances make them impossible to lose
                      silently: reach every off-page edit, or explicitly discard. -->
                 <MenuItem Header="{x:Static l:Strings.GoToNextPendingTypeOver}"
-                          Command="{Binding GoToNextPendingTypewriterEditCommand}" access:CommandAccessibility.CommandId="typewriter.goToNextPendingEdit"
-                          IsEnabled="{Binding HasPendingTypewriterEdits}"
+                          Command="{Binding Typewriter.GoToNextPendingTypewriterEditCommand}" access:CommandAccessibility.CommandId="typewriter.goToNextPendingEdit"
+                          IsEnabled="{Binding Typewriter.HasPendingTypewriterEdits}"
                           AutomationProperties.Name="{x:Static l:Strings.GoToNextPendingTypeOverEdit}"/>
                 <MenuItem Header="{x:Static l:Strings.DiscardPendingTypeOverEdits}"
-                          Command="{Binding DiscardPendingTypewriterEditsCommand}" access:CommandAccessibility.CommandId="typewriter.discardPendingEdits"
-                          IsEnabled="{Binding HasPendingTypewriterEdits}"
+                          Command="{Binding Typewriter.DiscardPendingTypewriterEditsCommand}" access:CommandAccessibility.CommandId="typewriter.discardPendingEdits"
+                          IsEnabled="{Binding Typewriter.HasPendingTypewriterEdits}"
                           AutomationProperties.Name="{x:Static l:Strings.DiscardPendingTypeOverEdits2}"/>
             </MenuItem>
 
@@ -505,8 +505,8 @@
                     <MenuItem x:Name="ViewFormsToolbarMenuItem"
                               Header="{x:Static l:Strings.Forms_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding IsFormsToolbarVisible, Mode=OneWay}"
-                              Command="{Binding ToggleFormsToolbarCommand}"
+                              IsChecked="{Binding FormFields.IsFormsToolbarVisible, Mode=OneWay}"
+                              Command="{Binding FormFields.ToggleFormsToolbarCommand}"
                               access:CommandAccessibility.CommandId="view.toggleFormsToolbar"/>
                 </MenuItem>
                 <Separator/>
@@ -783,7 +783,7 @@
                 <MenuItem Header="{x:Static l:Strings.Certificates_Menu}" Command="{Binding Certificates.ManageCertificatesCommand}"
                           access:CommandAccessibility.CommandId="tools.manageCertificates"/>
                 <!-- #1476: the auto-detect button sits on the optional Forms toolbar, so it needs a menu home. -->
-                <MenuItem Header="{x:Static l:Strings.AutoDetectFormFields_Menu}" Command="{Binding AutoDetectFieldsCommand}"
+                <MenuItem Header="{x:Static l:Strings.AutoDetectFormFields_Menu}" Command="{Binding FormFields.AutoDetectFieldsCommand}"
                           ToolTip.Tip="{x:Static l:Strings.HeuristicallyAddFormFieldsWhereThe}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="form.autoDetectFields"/>
@@ -816,8 +816,8 @@
                               ToolTip.Tip="{x:Static l:Strings.SurfaceTextThatIsPresentIn}"
                               IsEnabled="{Binding IsDocumentLoaded}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding RevealHiddenText, Mode=OneWay}"
-                              Command="{Binding ToggleRevealHiddenTextCommand}"
+                              IsChecked="{Binding HiddenText.RevealHiddenText, Mode=OneWay}"
+                              Command="{Binding HiddenText.ToggleRevealHiddenTextCommand}"
                               access:CommandAccessibility.CommandId="tools.revealHiddenText"/>
                     <MenuItem x:Name="ViewAnnotationAuditMenuItem"
                               Header="{x:Static l:Strings.RevealHiddenAnnotations_Menu}"
@@ -1490,7 +1490,7 @@
                          toolbar, so the :icon-only style would hide it while the
                          flyout is open. -->
                     <Button x:Name="TypewriterStyleFlyoutButton"
-                            IsVisible="{Binding IsTypewriterStyleInspectorVisible}"
+                            IsVisible="{Binding TypewriterStyle.IsTypewriterStyleInspectorVisible}"
                             Classes="toolbar-button"
                             VerticalAlignment="Center"
                             AutomationProperties.Name="{x:Static l:Strings.TypewriterTextStyle}"
@@ -1501,7 +1501,7 @@
                             <Border Width="10" Height="16" CornerRadius="2"
                                     BorderThickness="1"
                                     BorderBrush="{DynamicResource DividerBrush}"
-                                    Background="{Binding TypewriterColor, Converter={x:Static conv:ArgbColorToBrushConverter.Instance}}"
+                                    Background="{Binding TypewriterStyle.TypewriterColor, Converter={x:Static conv:ArgbColorToBrushConverter.Instance}}"
                                     AutomationProperties.Name="{x:Static l:Strings.ActiveTypewriterTextColor}"/>
                             <TextBlock Classes="toolbar-label" Text="{x:Static l:Strings.Style}" VerticalAlignment="Center"/>
                         </StackPanel>
@@ -1514,7 +1514,7 @@
                                                 VerticalAlignment="Center">
                                         <TextBlock Classes="caption" Text="{x:Static l:Strings.Size}" VerticalAlignment="Center"/>
                                         <NumericUpDown x:Name="TypewriterFontSizeUpDown"
-                                                       Value="{Binding TypewriterFontSize}"
+                                                       Value="{Binding TypewriterStyle.TypewriterFontSize}"
                                                        Minimum="4" Maximum="96" Increment="1"
                                                        FormatString="0" Width="130"
                                                        VerticalAlignment="Center"
@@ -1523,7 +1523,7 @@
                                                        ToolTip.Tip="{x:Static l:Strings.FontSizeOfTheActiveText}"/>
                                     </StackPanel>
                                     <ComboBox x:Name="TypewriterAlignmentComboBox"
-                                              SelectedIndex="{Binding TypewriterAlignmentIndex}"
+                                              SelectedIndex="{Binding TypewriterStyle.TypewriterAlignmentIndex}"
                                               HorizontalAlignment="Stretch"
                                               MinWidth="92" VerticalAlignment="Center"
                                               AutomationProperties.Name="{x:Static l:Strings.TypewriterTextAlignment}"
@@ -1547,49 +1547,49 @@
                                          than the runtime tree and so cannot see the registry's label. -->
                                     <WrapPanel ItemSpacing="4" LineSpacing="4">
                                         <Button x:Name="TypewriterColorSwatchBlack" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
+                                                Command="{Binding TypewriterStyle.SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.black"
                                                 CommandParameter="#000000">
                                             <Border Background="#000000"/>
                                         </Button>
                                         <Button x:Name="TypewriterColorSwatchGray" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
+                                                Command="{Binding TypewriterStyle.SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.gray"
                                                 CommandParameter="#555555">
                                             <Border Background="#555555"/>
                                         </Button>
                                         <Button x:Name="TypewriterColorSwatchRed" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
+                                                Command="{Binding TypewriterStyle.SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.red"
                                                 CommandParameter="#D0021B">
                                             <Border Background="#D0021B"/>
                                         </Button>
                                         <Button x:Name="TypewriterColorSwatchOrange" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
+                                                Command="{Binding TypewriterStyle.SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.orange"
                                                 CommandParameter="#F5A623">
                                             <Border Background="#F5A623"/>
                                         </Button>
                                         <Button x:Name="TypewriterColorSwatchGreen" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
+                                                Command="{Binding TypewriterStyle.SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.green"
                                                 CommandParameter="#2E7D32">
                                             <Border Background="#2E7D32"/>
                                         </Button>
                                         <Button x:Name="TypewriterColorSwatchBlue" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
+                                                Command="{Binding TypewriterStyle.SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.blue"
                                                 CommandParameter="#1565C0">
                                             <Border Background="#1565C0"/>
                                         </Button>
                                         <Button x:Name="TypewriterColorSwatchPurple" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
+                                                Command="{Binding TypewriterStyle.SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.purple"
                                                 CommandParameter="#6A1B9A">
                                             <Border Background="#6A1B9A"/>
                                         </Button>
                                         <Button x:Name="TypewriterColorSwatchWhite" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
+                                                Command="{Binding TypewriterStyle.SetTypewriterColorCommand}"
                                                 access:CommandAccessibility.CommandId="typewriter.setColor.white"
                                                 CommandParameter="#FFFFFF">
                                             <Border Background="#FFFFFF"/>
@@ -1603,8 +1603,8 @@
                     <ComboBox x:Name="FormFieldTypeComboBox"
                               Classes="enum-labels"
                               IsVisible="{Binding IsFormAuthoringMode}"
-                              ItemsSource="{Binding AuthorableFieldTypes}"
-                              SelectedItem="{Binding FormAuthoringFieldType}"
+                              ItemsSource="{x:Static vm:FormFieldActions.AuthorableFieldTypes}"
+                              SelectedItem="{Binding FormFields.FormAuthoringFieldType}"
                               IsEnabled="{Binding IsDocumentLoaded}"
                               ToolTip.Tip="{x:Static l:Strings.FieldTypeForTheNextDrag}"
                               MinWidth="100"/>
@@ -1633,7 +1633,7 @@
         <Border x:Name="FormsToolbarBorder"
                 toolbar:ToolStrip.IsOneTabStop="True"
                 Classes="tool-strip fade-in"
-                IsVisible="{Binding IsFormsToolbarVisible}"
+                IsVisible="{Binding FormFields.IsFormsToolbarVisible}"
                 AutomationProperties.Name="{x:Static l:Strings.FormsToolbar}">
             <StackPanel Orientation="Horizontal" Spacing="4" MinHeight="32">
                 <toolbar:ToolbarToggleButton x:Name="FormsToolbarAuthoringButton"
@@ -1650,7 +1650,7 @@
                     </StackPanel>
                 </toolbar:ToolbarToggleButton>
                 <Button x:Name="FormsToolbarAutoDetectButton"
-                        Command="{Binding AutoDetectFieldsCommand}"
+                        Command="{Binding FormFields.AutoDetectFieldsCommand}"
                         Classes="toolbar-button labelled"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="form.autoDetectFields"
@@ -1665,7 +1665,7 @@
                      commands rather than on the main toolbar. Also File > Save Flattened
                      Copy. -->
                 <Button x:Name="FormsToolbarFlattenButton"
-                        Command="{Binding SaveFlattenedFormCopyCommand}"
+                        Command="{Binding FormFields.SaveFlattenedFormCopyCommand}"
                         Classes="toolbar-button labelled"
                         IsEnabled="{Binding CanSaveFlattenedCopy}"
                         access:CommandAccessibility.CommandId="form.saveFlattenedCopy"
@@ -2135,14 +2135,14 @@
                                                RenderVersion="{Binding RenderVersion}"
                                                ZoomLevel="{Binding ZoomLevel, Mode=TwoWay}"
                                                InteractionMode="{Binding InteractionMode}"
-                                               HiddenTextHighlights="{Binding HiddenTextHighlights}"
-                                               FormFields="{Binding CurrentPageFormFields}"
-                                               PageFormFieldsProvider="{Binding FormFieldsForPage}"
-                                               FormFieldEditGate="{Binding FormFieldEditGate}"
+                                               HiddenTextHighlights="{Binding HiddenText.HiddenTextHighlights}"
+                                               FormFields="{Binding FormFields.CurrentPageFormFields}"
+                                               PageFormFieldsProvider="{Binding FormFields.FormFieldsForPage}"
+                                               FormFieldEditGate="{Binding FormFields.FormFieldEditGate}"
                                                ContextMenuPageNumber="{Binding ContextMenuPageNumber, Mode=OneWayToSource}"
                                                ContextMenuPagePoint="{Binding ContextMenuPagePoint, Mode=OneWayToSource}"
                                                ContextMenuAnnotation="{Binding ContextMenuAnnotation, Mode=OneWayToSource}"
-                                               TypewriterTextOperations="{Binding TypewriterTextOperations}"
+                                               TypewriterTextOperations="{Binding Typewriter.TypewriterTextOperations}"
                                                RedactionDrawnCommand="{Binding RedactionDrawnCommand}"
                                                TextSelectedCommand="{Binding AnnotationGestures.TextSelectedCommand}"
                                                IsSelectionDragEnabled="{Binding !AnnotationTools.IsMarkupAnnotationMode}"
@@ -2434,14 +2434,14 @@
                      document changes, because a dynamic XFA placeholder page
                      stays on screen too. -->
                 <toolbar:NoticeBar x:Name="XfaFormInfoBar" Classes="fade-in"
-                                   IsOpen="{Binding IsXfaNoticeOpen, Mode=TwoWay}"
-                                   Severity="{Binding XfaNoticeSeverity}"
-                                   Title="{Binding XfaNoticeTitle}"
-                                   Message="{Binding XfaNoticeMessage}"/>
+                                   IsOpen="{Binding XfaNotice.IsXfaNoticeOpen, Mode=TwoWay}"
+                                   Severity="{Binding XfaNotice.XfaNoticeSeverity}"
+                                   Title="{Binding XfaNotice.XfaNoticeTitle}"
+                                   Message="{Binding XfaNotice.XfaNoticeMessage}"/>
 
                 <!-- #2754: the scripts of an XFA form are taking noticeably long. -->
                 <toolbar:NoticeBar x:Name="XfaScriptsInfoBar" Classes="fade-in"
-                                   IsOpen="{Binding IsXfaScriptNoticeOpen, Mode=OneWay}"
+                                   IsOpen="{Binding FormFields.XfaRuns.IsNoticeOpen, Mode=OneWay}"
                                    IsClosable="False"
                                    Title="{x:Static l:Strings.TheFormIsWorkingOutIts}"
                                    Message="{x:Static l:Strings.YouCanKeepReadingAndTyping}"
@@ -2454,7 +2454,7 @@
                      covers little of the page. -->
                 <Border x:Name="XfaRowsPanel"
                         Classes="fade-in"
-                        IsVisible="{Binding HasXfaRowSections}"
+                        IsVisible="{Binding FormFields.HasXfaRowSections}"
                         HorizontalAlignment="Right"
                         Width="340"
                         Background="{DynamicResource SecondaryBackgroundBrush}"
@@ -2467,7 +2467,7 @@
                               AutomationProperties.Name="{x:Static l:Strings.FormRows}">
                         <ScrollViewer MaxHeight="320" HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl x:Name="XfaRowSectionsList"
-                                          ItemsSource="{Binding XfaRowSections}">
+                                          ItemsSource="{Binding FormFields.XfaRowSections}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="models:XfaRowSection">
                                         <StackPanel Spacing="2" Margin="0,4">
@@ -2480,7 +2480,7 @@
                                                         ToolTip.Tip="{Binding AddToolTip}"
                                                         ToolTip.ShowOnDisabled="True"
                                                         AutomationProperties.Name="{Binding AddAutomationName}"
-                                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).AddXfaRowCommand}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).FormFields.AddXfaRowCommand}"
                                                         CommandParameter="{Binding}"/>
                                                 <StackPanel Spacing="2">
                                                     <TextBlock Classes="pane-title" Text="{Binding Title}"
@@ -2499,7 +2499,7 @@
                                                                     ToolTip.Tip="{Binding RemoveToolTip}"
                                                                     ToolTip.ShowOnDisabled="True"
                                                                     AutomationProperties.Name="{Binding RemoveAutomationName}"
-                                                                    Command="{Binding $parent[ItemsControl;1].((vm:MainWindowViewModel)DataContext).RemoveXfaRowCommand}"
+                                                                    Command="{Binding $parent[ItemsControl;1].((vm:MainWindowViewModel)DataContext).FormFields.RemoveXfaRowCommand}"
                                                                     CommandParameter="{Binding}"/>
                                                             <!-- #2553: the row's name goes to the row. -->
                                                             <Button Classes="toolbar-button small xfaShowRow"
@@ -2508,7 +2508,7 @@
                                                                     ToolTip.Tip="{Binding ShowToolTip}"
                                                                     ToolTip.ShowOnDisabled="True"
                                                                     AutomationProperties.Name="{Binding ShowAutomationName}"
-                                                                    Command="{Binding $parent[ItemsControl;1].((vm:MainWindowViewModel)DataContext).ShowXfaRowCommand}"
+                                                                    Command="{Binding $parent[ItemsControl;1].((vm:MainWindowViewModel)DataContext).FormFields.ShowXfaRowCommand}"
                                                                     CommandParameter="{Binding}">
                                                                 <TextBlock Classes="pane-text" Text="{Binding Label}"/>
                                                             </Button>

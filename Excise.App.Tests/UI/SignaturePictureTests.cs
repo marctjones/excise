@@ -210,7 +210,7 @@ public sealed class SignaturePictureTests : IDisposable
         vm.PdfCoreDocument.AddStampAnnotation(1, new PdfRectangle(50, 50, 150, 90), "Approved");
         var output = Path.Combine(_dir, "flat.pdf");
 
-        await vm.SaveFlattenedFormCopyAsAsync(output);
+        await vm.FormFields.SaveFlattenedFormCopyAsAsync(output);
 
         SignatureOn(vm).Should().NotBeNull("the open document keeps it");
         vm.CanSaveFlattenedCopy.Should().BeTrue();

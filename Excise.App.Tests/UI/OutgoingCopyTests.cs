@@ -106,7 +106,7 @@ public sealed class OutgoingCopyTests : IDisposable
         }
 
         if (typed)
-            vm.TypewriterTextOperations.Add(PdfTypewriterTextOperation.Create(
+            vm.Typewriter.TypewriterTextOperations.Add(PdfTypewriterTextOperation.Create(
                 1, new PdfRectangle(100, 400, 400, 430), TypedText));
         return vm;
     }
@@ -270,7 +270,7 @@ public sealed class OutgoingCopyTests : IDisposable
         };
 
         if (flattened)
-            await vm.SaveFlattenedFormCopyAsAsync(output);
+            await vm.FormFields.SaveFlattenedFormCopyAsAsync(output);
         else
             (await vm.Security.ApplySecurityWithPickerAsync("", "owner", permissions: -4)).Should().Be(output);
 
@@ -307,7 +307,7 @@ public sealed class OutgoingCopyTests : IDisposable
         written.IsEncrypted.Should().BeTrue();
         written.Permissions.RawValue.Should().Be(-3392);
         written.GetPage(1).Text.Should().Contain(TypedText);
-        vm.TypewriterTextOperations.Should().ContainSingle("the open document keeps its typed text");
+        vm.Typewriter.TypewriterTextOperations.Should().ContainSingle("the open document keeps its typed text");
     }
 
     // ------------------------------------------------------- Extract and Split
@@ -419,7 +419,7 @@ public sealed class OutgoingCopyTests : IDisposable
         _dialogs.Answer = MarkedAreasDecision.Keep;
         var output = Target("flat-kept.pdf");
 
-        await vm.SaveFlattenedFormCopyAsAsync(output);
+        await vm.FormFields.SaveFlattenedFormCopyAsAsync(output);
 
         TextOf(output).Should().Contain(Secret(2));
         vm.FileState.CurrentFilePath.Should().Be(Target("source.pdf"));
@@ -434,7 +434,7 @@ public sealed class OutgoingCopyTests : IDisposable
         _dialogs.Answer = MarkedAreasDecision.Redact;
         var output = Target("flat-redacted.pdf");
 
-        await vm.SaveFlattenedFormCopyAsAsync(output);
+        await vm.FormFields.SaveFlattenedFormCopyAsAsync(output);
 
         Holds(output, Secret(2)).Should().BeFalse();
         TextOf(output).Should().Contain(Secret(1));
@@ -457,7 +457,7 @@ public sealed class OutgoingCopyTests : IDisposable
         vm.ToastService.ToastRequested += (_, e) => toasts.Add(e.Details);
         await vm.LoadDocumentAsync(signed);
 
-        await vm.SaveFlattenedFormCopyAsAsync(output);
+        await vm.FormFields.SaveFlattenedFormCopyAsAsync(output);
 
         System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(output)).Should().NotContain("/ByteRange");
         using var flat = PdfDocument.Open(output);
@@ -475,7 +475,7 @@ public sealed class OutgoingCopyTests : IDisposable
         var source = Target("source.pdf");
         var before = File.ReadAllBytes(source);
 
-        await vm.SaveFlattenedFormCopyAsAsync(source);
+        await vm.FormFields.SaveFlattenedFormCopyAsAsync(source);
 
         File.ReadAllBytes(source).Should().Equal(before);
     }

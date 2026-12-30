@@ -126,8 +126,8 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
 
     private static void TypeInBox(MainWindowViewModel vm, string text)
     {
-        vm.OnTypewriterTextCreated(Box, 1);
-        vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single(o => !o.HasText).Id, text, 1);
+        vm.Typewriter.OnTypewriterTextCreated(Box, 1);
+        vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single(o => !o.HasText).Id, text, 1);
     }
 
     private static PdfField NameField(MainWindowViewModel vm) =>
@@ -149,14 +149,14 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
                 var field = NameField(vm);
                 var before = field.Value;
                 field.Fill(Typed);
-                vm.OnFormFieldEdited(field, field.Value, before);
+                vm.FormFields.OnFormFieldEdited(field, field.Value, before);
                 break;
             case "insert pages":
                 var other = TestPdfGenerator.CreateSimpleTextPdf(Path.Combine(Path.GetDirectoryName(vm.CurrentFilePath)!, "other.pdf"), "INSERTED");
                 await vm.PageOrganization.InsertPagesFromFilesAsync([other], 1);
                 break;
             case "blank page": await vm.PageOrganization.InsertBlankPageAfterCommand.Execute(); break;
-            case "new field": vm.OnFormFieldRectDrawn(new PdfRectangle(72, 500, 300, 524), 1); break;
+            case "new field": vm.FormFields.OnFormFieldRectDrawn(new PdfRectangle(72, 500, 300, 524), 1); break;
             case "highlight":
                 vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(1, 120, 120, 180, 30, MainWindowViewModel.DefaultViewerRenderDpi);
                 vm.SelectedText = "Selected";
@@ -334,14 +334,14 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         Assert.SkipWhen(form == null || !File.Exists(form), "xfa-real corpus (scripts/download-xfa-real-corpus.sh)");
         File.Copy(form!, Source);
         var vm = await OpenAsync();
-        vm.IsXfaFormLaidOut.Should().BeTrue();
+        vm.XfaNotice.IsXfaFormLaidOut.Should().BeTrue();
         static PdfField Fees(MainWindowViewModel shown) => Enumerable.Range(1, shown.TotalPages)
-            .SelectMany(p => MainWindowViewModel.OverlayFields(shown.PdfCoreDocument!.GetPage(p)))
+            .SelectMany(p => FormFieldActions.OverlayFields(shown.PdfCoreDocument!.GetPage(p)))
             .First(f => f.FullName.EndsWith("Filing_Fees_Primary[0]", StringComparison.Ordinal));
         var field = Fees(vm);
         var empty = field.Value;
         field.SetValue("12.5");
-        vm.OnFormFieldEdited(field, "12.5", empty);
+        vm.FormFields.OnFormFieldEdited(field, "12.5", empty);
         await vm.FormFields.XfaRefresh;
         var item = await CrashAsync(vm);
 
@@ -414,7 +414,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         _dialog.Passwords.Enqueue("letmein");
         var recovered = await RecoverAsync(item);
         _dialog.Prompts.Should().HaveCount(3, "the password is asked for once");
-        recovered.TypewriterTextOperations.Single().Text.Should().Be(Typed);
+        recovered.Typewriter.TypewriterTextOperations.Single().Text.Should().Be(Typed);
         recovered.RedactionWorkflow.PendingCount.Should().Be(1);
     }
 
@@ -650,7 +650,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
             new Thread(() => throw new InvalidOperationException("the crash")).Start(); // no catch: the process ends itself
         for (var i = 0; ; i++)
         {
-            vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, $"{Typed} {i}", 1);
+            vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single().Id, $"{Typed} {i}", 1);
             await KeepAsync(vm);
         }
     }
@@ -702,6 +702,6 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
             File.Copy(file, Path.Combine(AppPaths.RecoveryDir, Path.GetFileName(file)));
         await _list.ReadAsync();
         var recovered = await RecoverAsync(_list.Items.Should().ContainSingle().Subject);
-        recovered.TypewriterTextOperations.Single().Text.Should().StartWith(Typed);
+        recovered.Typewriter.TypewriterTextOperations.Single().Text.Should().StartWith(Typed);
     }
 }

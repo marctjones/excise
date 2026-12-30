@@ -61,8 +61,8 @@ public sealed class XfaGuiRowTests : IDisposable
         private readonly MainWindowViewModel _vm;
         public ViewModelSink(MainWindowViewModel vm) => _vm = vm;
         public List<string> Rejections { get; } = new();
-        public bool AdmitEdit() => _vm.FormFieldEditGate();
-        public void EditStored(PdfField field, string? newValue, string? oldValue) => _vm.OnFormFieldEdited(field, newValue, oldValue);
+        public bool AdmitEdit() => _vm.FormFields.FormFieldEditGate();
+        public void EditStored(PdfField field, string? newValue, string? oldValue) => _vm.FormFields.OnFormFieldEdited(field, newValue, oldValue);
         public void EditRejected(string fieldName, string message) => Rejections.Add(message);
     }
 
@@ -76,13 +76,13 @@ public sealed class XfaGuiRowTests : IDisposable
         toasts.ToastRequested += (_, e) => seen.Add(e);
         var vm = MainWindowViewModelTestFactory.Create(toastService: toasts, dialogService: new YesDialogs());
         await vm.LoadDocumentAsync(path);
-        vm.IsXfaFormLaidOut.Should().BeTrue("fixture sanity: the form is laid out on open");
+        vm.XfaNotice.IsXfaFormLaidOut.Should().BeTrue("fixture sanity: the form is laid out on open");
         return (vm, seen);
     }
 
     /// <summary>Ohio's first OtherFields section, as the panel lists it now.</summary>
     private static XfaRowSection OtherFields(MainWindowViewModel vm)
-        => vm.XfaRowSections.First(s => s.Title == "OtherFields");
+        => vm.FormFields.XfaRowSections.First(s => s.Title == "OtherFields");
 
     /// <summary>The first fillable text field of a row (an instance), by the session's field map.</summary>
     private static (string Name, int Page) TextFieldOf(MainWindowViewModel vm, string rowPath)
@@ -100,7 +100,7 @@ public sealed class XfaGuiRowTests : IDisposable
     /// <summary>Type into the field's overlay input and Tab out of it, as a user commits.</summary>
     private static async Task Fill(MainWindowViewModel vm, IFormFieldEditSink sink, (string Name, int Page) field, string text)
     {
-        var pdfField = MainWindowViewModel.OverlayFields(vm.PdfCoreDocument!.GetPage(field.Page)).Single(f => f.FullName == field.Name);
+        var pdfField = FormFieldActions.OverlayFields(vm.PdfCoreDocument!.GetPage(field.Page)).Single(f => f.FullName == field.Name);
         var box = (TextBox)FormFieldInputFactory.Build(pdfField, 200, 20, 0, sink)!;
         var next = new TextBox();
         var window = new Window { Width = 400, Height = 100, Content = new StackPanel { Children = { box, next } } };
@@ -129,15 +129,15 @@ public sealed class XfaGuiRowTests : IDisposable
         var (vm, toasts) = await OpenPath(Corpus(Ohio));
         var sink = new ViewModelSink(vm);
 
-        vm.HasXfaRowSections.Should().BeTrue("Ohio has repeating sections");
+        vm.FormFields.HasXfaRowSections.Should().BeTrue("Ohio has repeating sections");
         var section = OtherFields(vm);
         var start = section.Rows.Count;
         start.Should().Be(1, "fixture sanity: OtherFields is occur min 1 with one row of data");
         section.CanAdd.Should().BeTrue("max is unbounded");
         section.Rows.Should().OnlyContain(r => !r.CanRemove, "one row is occur min: Remove is disabled");
 
-        await vm.AddXfaRowCommand.Execute(section);
-        await vm.AddXfaRowCommand.Execute(OtherFields(vm));
+        await vm.FormFields.AddXfaRowCommand.Execute(section);
+        await vm.FormFields.AddXfaRowCommand.Execute(OtherFields(vm));
         section = OtherFields(vm);
         section.Rows.Should().HaveCount(start + 2);
         section.Rows.Should().OnlyContain(r => r.CanRemove);
@@ -149,7 +149,7 @@ public sealed class XfaGuiRowTests : IDisposable
         await Fill(vm, sink, third, KeptValue);
         sink.Rejections.Should().BeEmpty();
 
-        await vm.RemoveXfaRowCommand.Execute(OtherFields(vm).Rows[1]);
+        await vm.FormFields.RemoveXfaRowCommand.Execute(OtherFields(vm).Rows[1]);
         OtherFields(vm).Rows.Should().HaveCount(start + 1);
         Value(vm.PdfCoreDocument!, second.Name).Should().Be(KeptValue, "the third row moved up into the second place");
 
@@ -198,7 +198,7 @@ public sealed class XfaGuiRowTests : IDisposable
         int added = 0;
         while (vm.TotalPages == startPages && added < 60)
         {
-            await vm.AddXfaRowCommand.Execute(OtherFields(vm));
+            await vm.FormFields.AddXfaRowCommand.Execute(OtherFields(vm));
             added++;
         }
         vm.TotalPages.Should().BeGreaterThan(startPages, $"fixture sanity: {added} rows flow onto a new page");
@@ -226,21 +226,21 @@ public sealed class XfaGuiRowTests : IDisposable
         File.WriteAllBytes(path, Excise.TestSupport.XfaTestForms.BuildPdf(template, Excise.TestSupport.XfaTestForms.Data("<Row><Item>a</Item></Row>")));
         var (vm, toasts) = await OpenPath(path);
 
-        var section = vm.XfaRowSections.Should().ContainSingle().Subject;
+        var section = vm.FormFields.XfaRowSections.Should().ContainSingle().Subject;
         (section.CanAdd, section.Rows.Single().CanRemove).Should().Be((true, false));
-        await vm.AddXfaRowCommand.Execute(section);
-        section = vm.XfaRowSections.Single();
+        await vm.FormFields.AddXfaRowCommand.Execute(section);
+        section = vm.FormFields.XfaRowSections.Single();
         section.Rows.Should().HaveCount(2);
         section.CanAdd.Should().BeFalse("two rows are occur max");
         section.AddToolTip.Should().Contain("at most 2");
 
         // A stale item (the button was enabled a moment ago) reaches the engine, which refuses.
-        await vm.AddXfaRowCommand.Execute(section);
-        vm.XfaRowSections.Single().Rows.Should().HaveCount(2);
+        await vm.FormFields.AddXfaRowCommand.Execute(section);
+        vm.FormFields.XfaRowSections.Single().Rows.Should().HaveCount(2);
         toasts.Should().Contain(t => t.Severity == ToastService.ToastSeverity.Error && t.Message.Contains("NOT changed"));
 
         await vm.UndoCommand.Execute();
-        vm.XfaRowSections.Single().Rows.Should().HaveCount(1, "the refused change left no undo step");
+        vm.FormFields.XfaRowSections.Single().Rows.Should().HaveCount(1, "the refused change left no undo step");
         vm.FileState.HasUnsavedChanges.Should().BeFalse();
     }
 
@@ -263,8 +263,8 @@ public sealed class XfaGuiRowTests : IDisposable
             window.FindControl<Expander>("XfaRowsExpander")!.IsExpanded = true;
             window.UpdateLayout();
 
-            await vm.AddXfaRowCommand.Execute(vm.XfaRowSections.First(s => s.Title == title));
-            var area = vm.XfaRowSections.First(s => s.Title == title).Rows[^1].Area;
+            await vm.FormFields.AddXfaRowCommand.Execute(vm.FormFields.XfaRowSections.First(s => s.Title == title));
+            var area = vm.FormFields.XfaRowSections.First(s => s.Title == title).Rows[^1].Area;
             area.Should().NotBeNull("fixture sanity: the row shows fields");
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             var rect = PdfCoordinateMapper

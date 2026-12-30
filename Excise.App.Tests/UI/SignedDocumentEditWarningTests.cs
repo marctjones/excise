@@ -293,7 +293,7 @@ public class SignedDocumentEditWarningTests : IDisposable
         // An answer that got there some other way still warns before it breaks the signature.
         var before = field.Value;
         field.RestoreValue("Bo Ek");
-        vm.OnFormFieldEdited(field, "Bo Ek", before);
+        vm.FormFields.OnFormFieldEdited(field, "Bo Ek", before);
         await vm.SaveFileAsAsync(Path.Combine(_tempDir, "locked.pdf"));
         dialog.LastMessage.Should().StartWith("Ann Lee locked this field when signing. Saving will break Ann Lee's signature.");
     }
@@ -340,7 +340,7 @@ public class SignedDocumentEditWarningTests : IDisposable
         var field = vm.PdfCoreDocument!.GetAcroForm()!.FindField(name)!;
         var before = field.Value;
         field.Fill(value);
-        vm.OnFormFieldEdited(field, value, before);
+        vm.FormFields.OnFormFieldEdited(field, value, before);
     }
 
     private string CreateSignedForm(string? locked = null)

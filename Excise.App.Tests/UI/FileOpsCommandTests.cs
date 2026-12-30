@@ -166,11 +166,11 @@ public class FileOpsCommandTests
 
         var field = vm.PdfCoreDocument!.GetAcroForm()!.FindField("Name")!;
         field.SetValue("Dana");
-        vm.OnFormFieldEdited(field, "Dana", oldValue: null);
+        vm.FormFields.OnFormFieldEdited(field, "Dana", oldValue: null);
 
         host.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
 
-        await vm.SaveFlattenedFormCopyCommand.Execute();
+        await vm.FormFields.SaveFlattenedFormCopyCommand.Execute();
 
         File.Exists(outputPath).Should().BeTrue("the command must actually write the flattened copy the dialog targeted");
         using var reopened = PdfDocument.Open(outputPath);
@@ -195,7 +195,7 @@ public class FileOpsCommandTests
         var vm = MainWindowViewModelTestFactory.Create(filePicker: picker);
         await vm.LoadDocumentAsync(sourcePath);
 
-        await vm.SaveFlattenedFormCopyCommand.Execute();
+        await vm.FormFields.SaveFlattenedFormCopyCommand.Execute();
 
         var request = picker.LastSaveRequest;
         request.Should().NotBeNull();
@@ -212,11 +212,11 @@ public class FileOpsCommandTests
     {
         var path = Path.Combine(Path.GetTempPath(), "some folder", "report.pdf");
 
-        MainWindowViewModel.SuggestFlattenedFormFilename(path).Should().Be("report_flattened.pdf");
+        FormFieldActions.SuggestFlattenedFormFilename(path).Should().Be("report_flattened.pdf");
         ReduceFileSizeActions.SuggestReducedFilename(path).Should().Be("report_reduced.pdf");
         CertificateSigningActions.SuggestSignedFilename(path).Should().Be("report_signed.pdf");
-        MainWindowViewModel.SuggestedStartDirectoryOf(path).Should().Be(Path.GetDirectoryName(path));
-        MainWindowViewModel.SuggestedStartDirectoryOf("").Should().BeNull();
+        FormFieldActions.SuggestedStartDirectoryOf(path).Should().Be(Path.GetDirectoryName(path));
+        FormFieldActions.SuggestedStartDirectoryOf("").Should().BeNull();
     }
 
     [Theory]
@@ -234,10 +234,10 @@ public class FileOpsCommandTests
             directory = directory?.Replace('/', '\\');
         }
 
-        var suggested = MainWindowViewModel.SuggestFlattenedFormFilename(current);
+        var suggested = FormFieldActions.SuggestFlattenedFormFilename(current);
         suggested.Should().Be(name);
         suggested.Should().NotContain("/").And.NotContain("\\");
-        MainWindowViewModel.SuggestedStartDirectoryOf(current).Should().Be(directory);
+        FormFieldActions.SuggestedStartDirectoryOf(current).Should().Be(directory);
     }
 
     // ── ExportCurrentPageCommand ─────────────────────────────────────────
@@ -392,7 +392,7 @@ public class FileOpsCommandTests
         vm.Search.MatchesByPageIndexForBenchmark.Should().BeEmpty(
             "a stale per-page index would re-highlight the old matches on the next document");
         vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Should().BeEmpty();
-        vm.HiddenTextHighlights.Should().BeEmpty();
+        vm.HiddenText.HiddenTextHighlights.Should().BeEmpty();
         vm.OperationStatus.Should().BeEmpty();
         vm.IsFormAuthoringMode.Should().BeFalse();
         vm.AnnotationTools.IsPathAnnotationMode.Should().BeFalse();

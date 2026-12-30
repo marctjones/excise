@@ -66,7 +66,7 @@ public class UnencodableTextSurfacedTests
             window.Show();
             await Task.Delay(100);
             await vm.LoadDocumentAsync(path);
-            vm.OnFormFieldRectDrawn(new PdfRectangle(72, 600, 300, 620), 1);
+            vm.FormFields.OnFormFieldRectDrawn(new PdfRectangle(72, 600, 300, 620), 1);
             var editsBefore = vm.FileState.FormFieldEditsCount;
 
             var textBox = await FindFieldTextBoxAsync(window);
@@ -99,7 +99,7 @@ public class UnencodableTextSurfacedTests
             window.Show();
             await Task.Delay(100);
             await vm.LoadDocumentAsync(path);
-            vm.OnFormFieldRectDrawn(new PdfRectangle(72, 600, 300, 620), 1);
+            vm.FormFields.OnFormFieldRectDrawn(new PdfRectangle(72, 600, 300, 620), 1);
 
             var textBox = await FindFieldTextBoxAsync(window);
             textBox.Text = "José Müller";
@@ -126,10 +126,10 @@ public class UnencodableTextSurfacedTests
         {
             var (vm, toasts) = CreateViewModel();
             await vm.LoadDocumentAsync(path);
-            vm.OnFormFieldRectDrawn(new PdfRectangle(72, 600, 300, 620), 1);
+            vm.FormFields.OnFormFieldRectDrawn(new PdfRectangle(72, 600, 300, 620), 1);
             var field = vm.PdfCoreDocument!.GetAcroForm()!.Fields.Single();
 
-            vm.OnFormFieldEdited(field, Polish, oldValue: null);
+            vm.FormFields.OnFormFieldEdited(field, Polish, oldValue: null);
 
             toasts.Should().ContainSingle(t => t.Severity == ToastService.ToastSeverity.Error)
                 .Which.Message.Should().Contain("NOT saved");
@@ -176,21 +176,21 @@ public class UnencodableTextSurfacedTests
         {
             var (vm, toasts) = CreateViewModel();
             await vm.LoadDocumentAsync(path);
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 600, 300, 640), 1);
-            var id = vm.TypewriterTextOperations.Single().Id;
+            vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 600, 300, 640), 1);
+            var id = vm.Typewriter.TypewriterTextOperations.Single().Id;
 
-            vm.OnTypewriterTextEdited(id, "Ł", 1);
-            vm.OnTypewriterTextEdited(id, "Łu", 1);
-            vm.OnTypewriterTextEdited(id, "Łuk", 1);
+            vm.Typewriter.OnTypewriterTextEdited(id, "Ł", 1);
+            vm.Typewriter.OnTypewriterTextEdited(id, "Łu", 1);
+            vm.Typewriter.OnTypewriterTextEdited(id, "Łuk", 1);
 
             var warning = toasts.Should().ContainSingle(t => t.Severity == ToastService.ToastSeverity.Warning,
                 "one warning per stretch of unencodable text, not one per keystroke").Subject;
             warning.Details.Should().Contain("U+0141").And.Contain("refused");
 
-            vm.OnTypewriterTextEdited(id, "José", 1);
+            vm.Typewriter.OnTypewriterTextEdited(id, "José", 1);
             toasts.Should().HaveCount(1, "text the font can draw is not warned about");
 
-            vm.OnTypewriterTextEdited(id, "Ł", 1);
+            vm.Typewriter.OnTypewriterTextEdited(id, "Ł", 1);
             toasts.Where(t => t.Severity == ToastService.ToastSeverity.Warning).Should().HaveCount(2,
                 "a box fixed and then broken again warns again");
         }

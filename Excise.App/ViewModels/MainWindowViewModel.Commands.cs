@@ -48,24 +48,6 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> ApplyAllRedactionsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleFormAuthoringModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleTypewriterModeCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> DiscardPendingTypewriterEditsCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> GoToNextPendingTypewriterEditCommand { get; private set; } = null!;
-    public ReactiveCommand<string, Unit> SetTypewriterColorCommand { get; private set; } = null!;
-
-    /// <summary>#2410 — View ▸ Toolbars ▸ Forms (Form Authoring and Auto-detect Fields).</summary>
-    public ReactiveCommand<Unit, Unit> ToggleFormsToolbarCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleRevealHiddenTextCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, int> AutoDetectFieldsCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> SaveFlattenedFormCopyCommand { get; private set; } = null!;
-
-    /// <summary>#2032: add a row to a repeating section of the dynamic XFA form (the Form rows panel).</summary>
-    public ReactiveCommand<Excise.App.Models.XfaRowSection, Unit> AddXfaRowCommand { get; private set; } = null!;
-
-    /// <summary>#2032: remove one row of a repeating section of the dynamic XFA form.</summary>
-    public ReactiveCommand<Excise.App.Models.XfaRow, Unit> RemoveXfaRowCommand { get; private set; } = null!;
-
-    /// <summary>#2553: go to one row of a repeating section of the dynamic XFA form.</summary>
-    public ReactiveCommand<Excise.App.Models.XfaRow, Unit> ShowXfaRowCommand { get; private set; } = null!;
 
     /// <summary>Mark the selected text as a pending redaction (the right-click menu's Redact, #1659).</summary>
     public ReactiveCommand<Unit, Unit> RedactSelectionCommand { get; private set; } = null!;
@@ -130,26 +112,15 @@ internal partial class MainWindowViewModel
             IsFormAuthoringMode = !IsFormAuthoringMode;
         });
         ToggleTypewriterModeCommand = ReactiveCommand.Create(ToggleTypewriterMode);
-        DiscardPendingTypewriterEditsCommand = ReactiveCommand.Create(DiscardPendingTypewriterEdits);
-        GoToNextPendingTypewriterEditCommand = ReactiveCommand.Create(GoToNextPendingTypewriterEdit);
-        SetTypewriterColorCommand = ReactiveCommand.Create<string>(hex => SetTypewriterColor(hex));
     }
 
     private void InitializeViewAndNavigationCommands()
     {
-        ToggleFormsToolbarCommand = ReactiveCommand.Create(ToggleFormsToolbar);
-        ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
         RedactSelectionCommand = ReactiveCommand.CreateFromTask(RedactSelectionAsync);
     }
 
     private void InitializeDocumentUtilityCommands()
     {
-        AutoDetectFieldsCommand = ReactiveCommand.CreateFromTask(AutoDetectAndApplyFormFieldsAsync);
-        SaveFlattenedFormCopyCommand = ReactiveCommand.CreateFromTask(SaveFlattenedFormCopyAsync);
-        AddXfaRowCommand = ReactiveCommand.CreateFromTask<Excise.App.Models.XfaRowSection>(section => FormFields.AddXfaRowAsync(section));
-        RemoveXfaRowCommand = ReactiveCommand.CreateFromTask<Excise.App.Models.XfaRow>(row => FormFields.RemoveXfaRowAsync(row));
-        ShowXfaRowCommand = ReactiveCommand.Create<Excise.App.Models.XfaRow>(row => FormFields.ShowXfaRow(row));
-
         SaveAsCommand = ReactiveCommand.CreateFromTask(DocumentSave.SaveAsAsync);
         // #1233: both of these destroy unsaved edits, so both are async now —
         // they have to await the unsaved-changes prompt before proceeding.

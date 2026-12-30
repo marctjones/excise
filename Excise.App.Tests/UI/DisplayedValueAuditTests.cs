@@ -104,7 +104,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
 
             // Form fields: the values the viewer would show are the values qpdf reads.
             var qpdfFields = QpdfReferenceTool.AcroFormFieldValues(pdf)!;
-            var fields = vm.FormFieldsForPage(3);
+            var fields = vm.FormFields.FormFieldsForPage(3);
             fields.Select(f => f.FullName).Should().BeEquivalentTo(qpdfFields.Keys);
             foreach (var field in fields)
                 NormaliseName(field.Value).Should().Be(NormaliseName(qpdfFields[field.FullName]), $"field '{field.FullName}'");
@@ -483,12 +483,12 @@ public sealed class DisplayedValueAuditTests : IDisposable
         var (vm, window, _) = await OpenAsync(plain);
         try
         {
-            vm.HasFormFields.Should().BeFalse("a document without an AcroForm has nothing to flatten");
+            vm.FormFields.HasFormFields.Should().BeFalse("a document without an AcroForm has nothing to flatten");
             FlattenMenuItem(window).IsEnabled.Should().BeFalse("the menu item must be greyed out with no form");
 
             await vm.LoadDocumentAsync(QaFixturePdf.Write(Path.Combine(_dir, "form.pdf")));
             await SettleAsync(window);
-            vm.HasFormFields.Should().BeTrue("the fixture has two form fields");
+            vm.FormFields.HasFormFields.Should().BeTrue("the fixture has two form fields");
             FlattenMenuItem(window).IsEnabled.Should().BeTrue("a document with a form can be flattened");
         }
         finally

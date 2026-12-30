@@ -172,9 +172,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         SelectionFind = new SelectionFindActions(TextSelection, Search);
         Search.PropertyChanged += OnSearchPropertyChanged;
         HiddenText = new HiddenTextRevealViewModel(_logger, this, _uiThread);
-        HiddenText.PropertyChanged += OnHiddenTextPropertyChanged;
         TypewriterStyle = new TypewriterStyleInspector(this);
-        TypewriterStyle.PropertyChanged += OnTypewriterStylePropertyChanged;
         Scripting = new DocumentScriptingApi(
             _logger, _documentService, _redactionWorkflowService, _textExtractionService,
             FileState, RedactionWorkflow, this);
@@ -189,9 +187,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             SignatureNotice!.Clear(); // #2558
         };
         Typewriter = new TypewriterActions(_logger, _toastService, _history, FileState, TypewriterStyle, this, Lifecycle);
-        Typewriter.PropertyChanged += OnTypewriterPropertyChanged;
         XfaNotice = new XfaNoticeViewModel(_logger, _documentService, _toastService, Document, Lifecycle);
-        XfaNotice.PropertyChanged += OnXfaNoticePropertyChanged;
         Permissions = new DocumentPermissionGate(_logger, _documentService, _toastService, Document);
         RedactionWorkflow.PropertyChanged += (_, e) =>
         {
@@ -233,7 +229,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         FormFields = new FormFieldActions(
             _logger, _documentService, _filePicker, _toastService, FileState, _history, OutgoingCopies, this, Lifecycle);
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
-        FormFields.XfaRuns.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(IsXfaScriptNoticeOpen));
         FormFields.XfaRuns.Ask = question => _dialogService.AskForFormAsync(
             FormFieldActions.FormQuestionTitle, Excise.Objects.Primitives.UnicodeTextSafety.EscapeForDisplay(question.Text), question.Buttons);
         History.BeforeReplay = FormFields.XfaRuns.SettledAsync;
@@ -628,7 +623,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         // notification, thumbnail clicks updated the index but the viewer
         // stayed on the previous page.
         this.RaisePropertyChanged(nameof(CurrentPage));
-        this.RaisePropertyChanged(nameof(CurrentPageFormFields));
+        FormFields.RaisePageFields();
         UpdateThumbnailSelection();
         HiddenText.RefreshHiddenTextHighlights();
         TextSelection.Clear();
@@ -730,11 +725,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     private void RaisePageCommandStateWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(PdfCoreDocument) or nameof(HasXfaRowSections))
-        {
-            this.RaisePropertyChanged(nameof(HasFormFields));
-            this.RaisePropertyChanged(nameof(CanSaveFlattenedCopy));
-        }
+        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(PdfCoreDocument))
+            RaiseFormAvailability();
         // #2316: with no page to show, the window needs its menu and start screen back.
         if (e.PropertyName is nameof(IsDocumentLoaded) && !IsDocumentLoaded)
             FullScreen.IsOn = false;

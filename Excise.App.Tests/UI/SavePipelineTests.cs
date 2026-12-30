@@ -112,9 +112,9 @@ public sealed class SavePipelineTests : IDisposable
             await vm.SaveFileAsAsync(copy);
             vm.FileState.CurrentFilePath.Should().Be(copy, "fixture: Save now writes in place");
 
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
+            vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
             Dispatcher.UIThread.RunJobs(); // the new box reports its empty text first
-            vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "TYPEDINPLACE", 1);
+            vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single().Id, "TYPEDINPLACE", 1);
             await vm.StickyNotes.PlaceStickyNoteAsync(1, 100, 700);
             vm.StickyNotes.StickyNotePopup!.Text = "Left open at save";
             var shownBefore = vm.PdfCoreDocument;
@@ -128,7 +128,7 @@ public sealed class SavePipelineTests : IDisposable
                 note.Contents.Should().Be("Left open at save");
                 note.IsOpen.Should().BeTrue("a note left open persists as open (#1788)");
             }
-            vm.TypewriterTextOperations.Should().BeEmpty("the typed text is in the file now");
+            vm.Typewriter.TypewriterTextOperations.Should().BeEmpty("the typed text is in the file now");
             vm.HasUnsavedDocumentChanges.Should().BeFalse();
             vm.EditingState.IsSaveFailed.Should().BeFalse();
             vm.PdfCoreDocument.Should().NotBeSameAs(shownBefore, "the save reopened the file and the window shows that instance (#1877)");
@@ -229,14 +229,14 @@ public sealed class SavePipelineTests : IDisposable
             return Task.FromResult<string?>(null);
         };
         await vm.LoadDocumentAsync(source);
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
-        vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "NOTWRITTEN", 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
+        vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single().Id, "NOTWRITTEN", 1);
 
         await vm.SaveFileCommand.Execute();
 
         picked.Should().Be(pickers);
         File.ReadAllBytes(source).Should().Equal(originalBytes);
-        vm.TypewriterTextOperations.Should().ContainSingle("a cancelled save keeps the edit pending");
+        vm.Typewriter.TypewriterTextOperations.Should().ContainSingle("a cancelled save keeps the edit pending");
         vm.HasUnsavedDocumentChanges.Should().BeTrue();
         vm.FileState.MayReplaceOriginal.Should().BeFalse("the next save asks again");
     }

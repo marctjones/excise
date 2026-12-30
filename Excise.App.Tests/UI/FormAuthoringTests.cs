@@ -77,9 +77,9 @@ public class FormAuthoringTests
             await Task.Delay(100);
             await vm.LoadDocumentAsync(path);
 
-            vm.FormAuthoringFieldType = PdfFieldType.Text;
-            vm.OnFormFieldRectDrawn(new PdfRectangle(72, 700, 300, 720), pageNumber: 1);
-            vm.OnFormFieldRectDrawn(new PdfRectangle(72, 670, 300, 690), pageNumber: 1);
+            vm.FormFields.FormAuthoringFieldType = PdfFieldType.Text;
+            vm.FormFields.OnFormFieldRectDrawn(new PdfRectangle(72, 700, 300, 720), pageNumber: 1);
+            vm.FormFields.OnFormFieldRectDrawn(new PdfRectangle(72, 670, 300, 690), pageNumber: 1);
 
             var fields = vm.PdfCoreDocument!.GetAcroForm()!.Fields;
             fields.Should().HaveCount(2);
@@ -102,8 +102,8 @@ public class FormAuthoringTests
             await Task.Delay(100);
             await vm.LoadDocumentAsync(path);
 
-            vm.FormAuthoringFieldType = PdfFieldType.Button;
-            vm.OnFormFieldRectDrawn(new PdfRectangle(100, 700, 112, 712), pageNumber: 1);
+            vm.FormFields.FormAuthoringFieldType = PdfFieldType.Button;
+            vm.FormFields.OnFormFieldRectDrawn(new PdfRectangle(100, 700, 112, 712), pageNumber: 1);
 
             var f = vm.PdfCoreDocument!.GetAcroForm()!.Fields.Single();
             f.FieldType.Should().Be(PdfFieldType.Button);
@@ -125,7 +125,7 @@ public class FormAuthoringTests
             await Task.Delay(100);
             await vm.LoadDocumentAsync(path);
 
-            int created = await vm.AutoDetectFieldsCommand.Execute().FirstAsync();
+            int created = await vm.FormFields.AutoDetectFieldsCommand.Execute().FirstAsync();
 
             created.Should().Be(2);
             var fields = vm.PdfCoreDocument!.GetAcroForm()!.Fields;

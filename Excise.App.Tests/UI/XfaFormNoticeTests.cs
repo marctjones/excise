@@ -81,19 +81,19 @@ public class XfaFormNoticeTests : IDisposable
             await vm.LoadDocumentAsync(Pdf(Shape.Dynamic));
             Dispatcher.UIThread.RunJobs();
 
-            vm.XfaFormKind.Should().Be(PdfXfaFormKind.Dynamic);
-            vm.IsXfaNoticeOpen.Should().BeTrue();
+            vm.XfaNotice.XfaFormKind.Should().Be(PdfXfaFormKind.Dynamic);
+            vm.XfaNotice.IsXfaNoticeOpen.Should().BeTrue();
 
             var banner = window.GetVisualDescendants().OfType<Excise.App.Controls.NoticeBar>()
                 .Single(b => b.Name == "XfaFormInfoBar");
             banner.IsOpen.Should().BeTrue("the banner must be visible, not just the view-model flag");
             banner.Severity.Should().Be(Excise.App.Models.NoticeSeverity.Warning);
-            banner.Title.Should().Be(MainWindowViewModel.DynamicXfaNoticeTitle);
+            banner.Title.Should().Be(XfaNoticeViewModel.DynamicXfaNoticeTitle);
             banner.Message.Should().Contain("Adobe Acrobat Reader").And.Contain("Firefox");
 
             // Closable: the user's close writes back to the view model.
             banner.IsOpen = false;
-            vm.IsXfaNoticeOpen.Should().BeFalse();
+            vm.XfaNotice.IsXfaNoticeOpen.Should().BeFalse();
         }
         finally
         {
@@ -111,15 +111,15 @@ public class XfaFormNoticeTests : IDisposable
 
         await vm.LoadDocumentAsync(path);
 
-        vm.XfaFormKind.Should().Be(PdfXfaFormKind.Dynamic);
-        vm.IsXfaFormLaidOut.Should().BeTrue();
+        vm.XfaNotice.XfaFormKind.Should().Be(PdfXfaFormKind.Dynamic);
+        vm.XfaNotice.IsXfaFormLaidOut.Should().BeTrue();
         vm.PdfCoreDocument!.HasXfaLayoutPages().Should().BeTrue(
             "the view model shows the laid-out pages, not the placeholder");
-        vm.IsXfaNoticeOpen.Should().BeTrue();
-        vm.XfaNoticeSeverity.Should().Be(NoticeSeverity.Informational);
-        vm.XfaNoticeTitle.Should().Be(MainWindowViewModel.LaidOutXfaNoticeTitle);
-        vm.XfaNoticeMessage.Should().Be(MainWindowViewModel.LaidOutXfaNoticeMessage);
-        vm.XfaNoticeMessage.Should().Contain("can't run every script");
+        vm.XfaNotice.IsXfaNoticeOpen.Should().BeTrue();
+        vm.XfaNotice.XfaNoticeSeverity.Should().Be(NoticeSeverity.Informational);
+        vm.XfaNotice.XfaNoticeTitle.Should().Be(XfaNoticeViewModel.LaidOutXfaNoticeTitle);
+        vm.XfaNotice.XfaNoticeMessage.Should().Be(XfaNoticeViewModel.LaidOutXfaNoticeMessage);
+        vm.XfaNotice.XfaNoticeMessage.Should().Contain("can't run every script");
         vm.HasUnsavedDocumentChanges.Should().BeFalse("laying out the form is not an edit");
     }
 
@@ -129,12 +129,12 @@ public class XfaFormNoticeTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(Pdf(Shape.Static));
 
-        vm.XfaFormKind.Should().Be(PdfXfaFormKind.Static);
-        vm.IsXfaNoticeOpen.Should().BeTrue();
-        vm.XfaNoticeSeverity.Should().Be(NoticeSeverity.Informational);
-        vm.XfaNoticeTitle.Should().Be(MainWindowViewModel.StaticXfaNoticeTitle);
+        vm.XfaNotice.XfaFormKind.Should().Be(PdfXfaFormKind.Static);
+        vm.XfaNotice.IsXfaNoticeOpen.Should().BeTrue();
+        vm.XfaNotice.XfaNoticeSeverity.Should().Be(NoticeSeverity.Informational);
+        vm.XfaNotice.XfaNoticeTitle.Should().Be(XfaNoticeViewModel.StaticXfaNoticeTitle);
         // #2044: a fill keeps the XFA datasets in step, so the notice must not warn of a differing XFA copy.
-        vm.XfaNoticeMessage.Should().Be(MainWindowViewModel.StaticXfaNoticeMessage)
+        vm.XfaNotice.XfaNoticeMessage.Should().Be(XfaNoticeViewModel.StaticXfaNoticeMessage)
             .And.NotContain("may show");
     }
 
@@ -156,7 +156,7 @@ public class XfaFormNoticeTests : IDisposable
             await vm.LoadDocumentAsync(path);
             Dispatcher.UIThread.RunJobs();
 
-            vm.IsXfaFormLaidOut.Should().BeTrue("layout success must not hide an omission warning");
+            vm.XfaNotice.IsXfaFormLaidOut.Should().BeTrue("layout success must not hide an omission warning");
             var banner = window.GetVisualDescendants().OfType<Excise.App.Controls.NoticeBar>()
                 .Single(b => b.Name == "XfaFormInfoBar");
             banner.IsOpen.Should().BeTrue();
@@ -189,14 +189,14 @@ public class XfaFormNoticeTests : IDisposable
         try
         {
             await vm.LoadDocumentAsync(path!);
-            vm.IsXfaFormLaidOut.Should().BeTrue("these real forms must still open, not fall back to placeholders");
-            vm.IsXfaNoticeOpen.Should().BeTrue();
-            vm.XfaNoticeMessage.Should().Contain("missing").And.Contain("moved between pages")
+            vm.XfaNotice.IsXfaFormLaidOut.Should().BeTrue("these real forms must still open, not fall back to placeholders");
+            vm.XfaNotice.IsXfaNoticeOpen.Should().BeTrue();
+            vm.XfaNotice.XfaNoticeMessage.Should().Contain("missing").And.Contain("moved between pages")
                 .And.Contain("Adobe Acrobat Reader").And.Contain("You can fill its fields here")
                 .And.Contain("excise can't run every script", "#2030: the user is told what filling here cannot update");
             if (fixture == "ohio-expense-report.pdf")
             {
-                vm.HasXfaLayoutWarnings.Should().BeFalse("its logo, the one thing excise left out, is drawn since #1824");
+                vm.XfaNotice.HasXfaLayoutWarnings.Should().BeFalse("its logo, the one thing excise left out, is drawn since #1824");
             }
         }
         finally
@@ -210,12 +210,12 @@ public class XfaFormNoticeTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(Pdf(Shape.Dynamic));
-        vm.IsXfaNoticeOpen.Should().BeTrue("precondition");
+        vm.XfaNotice.IsXfaNoticeOpen.Should().BeTrue("precondition");
 
         await vm.LoadDocumentAsync(Pdf(Shape.Plain));
 
-        vm.XfaFormKind.Should().Be(PdfXfaFormKind.None);
-        vm.IsXfaNoticeOpen.Should().BeFalse("the notice describes the previous document");
+        vm.XfaNotice.XfaFormKind.Should().Be(PdfXfaFormKind.None);
+        vm.XfaNotice.IsXfaNoticeOpen.Should().BeFalse("the notice describes the previous document");
     }
 
     [FixedAvaloniaFact]
@@ -223,12 +223,12 @@ public class XfaFormNoticeTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(Pdf(Shape.Dynamic));
-        vm.IsXfaNoticeOpen.Should().BeTrue("precondition");
+        vm.XfaNotice.IsXfaNoticeOpen.Should().BeTrue("precondition");
 
         await vm.CloseDocumentCommand.Execute();
 
-        vm.IsXfaNoticeOpen.Should().BeFalse();
-        vm.XfaFormKind.Should().Be(PdfXfaFormKind.None);
+        vm.XfaNotice.IsXfaNoticeOpen.Should().BeFalse();
+        vm.XfaNotice.XfaFormKind.Should().Be(PdfXfaFormKind.None);
     }
 
     private const string TwoFields =
@@ -261,11 +261,11 @@ public class XfaFormNoticeTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(path);
 
-        vm.XfaNoticeMessage.Should().Contain(says).And.Contain("Adobe Acrobat Reader");
-        (vm.XfaNoticeTitle == MainWindowViewModel.CannotCompleteXfaNoticeTitle).Should().Be(warns);
-        vm.XfaNoticeSeverity.Should().Be(warns ? NoticeSeverity.Warning : NoticeSeverity.Informational);
+        vm.XfaNotice.XfaNoticeMessage.Should().Contain(says).And.Contain("Adobe Acrobat Reader");
+        (vm.XfaNotice.XfaNoticeTitle == XfaNoticeViewModel.CannotCompleteXfaNoticeTitle).Should().Be(warns);
+        vm.XfaNotice.XfaNoticeSeverity.Should().Be(warns ? NoticeSeverity.Warning : NoticeSeverity.Informational);
         if (warns)
-            vm.XfaNoticeMessage.Should().NotContain("You can fill its fields here");
+            vm.XfaNotice.XfaNoticeMessage.Should().NotContain("You can fill its fields here");
     }
 
     /// <summary>#2641: a refused value names the field by its caption, not by its path in the form.</summary>
@@ -281,8 +281,8 @@ public class XfaFormNoticeTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create(toastService: toasts);
         await vm.LoadDocumentAsync(path);
 
-        vm.OnFormFieldEditRejected("form1[0].A[0]", "Field 'form1[0].A[0]': a number was expected.");
-        vm.OnFormFieldEditRejected("form1[0].B[0]", "Field 'form1[0].B[0]' of the XFA form was not filled: its dataRef '$..x' contains '..'");
+        vm.FormFields.OnFormFieldEditRejected("form1[0].A[0]", "Field 'form1[0].A[0]': a number was expected.");
+        vm.FormFields.OnFormFieldEditRejected("form1[0].B[0]", "Field 'form1[0].B[0]' of the XFA form was not filled: its dataRef '$..x' contains '..'");
 
         seen.Should().HaveCount(2);
         seen[0].Should().Contain("Value for 'Family name' was NOT saved").And.Contain("a number was expected");

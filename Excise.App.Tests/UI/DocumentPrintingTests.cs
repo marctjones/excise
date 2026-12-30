@@ -194,7 +194,7 @@ public class DocumentPrintingTests : IDisposable
 
         // Unsaved edits: drop page 2 and add a pending type-over box.
         h.DocumentService.RemovePage(1);
-        h.Vm.TypewriterTextOperations.Add(PdfTypewriterTextOperation.Create(
+        h.Vm.Typewriter.TypewriterTextOperations.Add(PdfTypewriterTextOperation.Create(
             1, new PdfRectangle(100, 400, 400, 430), "TYPEDONPRINT1545"));
 
         await h.Vm.Printing.PrintCommand.Execute();
@@ -213,7 +213,7 @@ public class DocumentPrintingTests : IDisposable
         copy.GetPage(1).Text.Should().Contain("TYPEDONPRINT1545", "pending type-over text is flattened into the print copy");
 
         // Printing is not saving or applying: the UI's pending state is untouched.
-        h.Vm.TypewriterTextOperations.Should().ContainSingle(o => o.IsPending);
+        h.Vm.Typewriter.TypewriterTextOperations.Should().ContainSingle(o => o.IsPending);
         h.Vm.PdfCoreDocument!.GetPage(1).Text.Should().NotContain("TYPEDONPRINT1545",
             "the live document must not have the type-over text flattened into it by a print");
         h.Dialog.Messages.Should().BeEmpty("a cancelled print sheet needs no dialog");
@@ -246,7 +246,7 @@ public class DocumentPrintingTests : IDisposable
         var h = Create();
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("typing.pdf"));
         // As the viewer does with an open form field: it stores the text when asked to.
-        h.Vm.PageTyping.CommitFormFieldTypingRequested += (_, _) => h.Vm.TypewriterTextOperations.Add(
+        h.Vm.PageTyping.CommitFormFieldTypingRequested += (_, _) => h.Vm.Typewriter.TypewriterTextOperations.Add(
             PdfTypewriterTextOperation.Create(1, new PdfRectangle(100, 400, 400, 430), "STILLTYPING2561"));
 
         await h.Vm.Printing.PrintCommand.Execute();
