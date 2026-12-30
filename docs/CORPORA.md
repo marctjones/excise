@@ -46,7 +46,7 @@ have.
 | **federal** | 11M | everyday federal forms, AcroForm-heavy |
 | **local-real-world** | 9M | long real documents |
 | **xfa-forms** | 51M | real XFA forms from many authors; scripts, layout and filling |
-| **xps-ofd** | 145M | Real XPS and OFD files from public test collections, to try [the readers](../Excise.Formats/README.md) by hand. Many OFD files hold people's data |
+| **xps-ofd** | 416M | Real XPS and OFD files from public test collections, and policy documents from www.gov.cn as OFD and PDF, to try [the readers](../Excise.Formats/README.md) by hand. Many OFD files hold people's data. Microsoft's own XPS tests are not fetched: they are in [Windows-driver-samples](https://github.com/microsoft/Windows-driver-samples/tree/main/print) under a license for internal tests on your own computers |
 | **file-types** | 3M | XPS from Windows and Office, signed .p7m and DjVu books, for the bench that opens [every file type](../tests/file-types/README.md) |
 | **altona / ghent** | 576M | print/colour and PDF/X; rendering fidelity only |
 | **dlib-slovenia** | ~14M | dLib.si digitised scans with an invisible OCR text layer (render mode 3) — a redaction *leak carrier* for `HiddenTextDetector` / `audit`; Public Domain Mark only |
