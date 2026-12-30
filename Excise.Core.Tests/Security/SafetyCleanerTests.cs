@@ -298,4 +298,27 @@ public class SafetyCleanerTests
         saved.GetPage(1).Text.Should().Contain("Ordinary page text");
         ((Excise.Core.Primitives.PdfDictionary)saved.Resolve(saved.Catalog.GetOptional("Pages")!)).ResolveArray(saved, "Kids")!.Count.Should().Be(1);
     }
+
+    [Fact]
+    public void AnAttachmentThatAScriptOpens_GoesWithIt()
+    {
+        var copy = Clean(Pdf("/OpenAction << /S /JavaScript /JS (this.exportDataObject\\({cName:'a',nLaunch:2}\\)) >> /Names << /EmbeddedFiles << /Names [(a) 11 0 R] >> >>", "",
+            (11, "<< /Type /Filespec /F (Verified. However Jpeg, Docx, .xlsx) /EF << /F 13 0 R >> >>"), (13, RawPdf.Stream("the letter", "/Type /EmbeddedFile"))));
+
+        copy.AttachmentsRemoved.Should().Be(1);
+        Raw(copy).Should().NotContain("the letter").And.NotContain("exportDataObject");
+    }
+
+    [Fact]
+    public void AScriptWhereNothingRunsIt_GoesToo()
+    {
+        var pdf = new RawPdf();
+        pdf.Set(1, "<< /Type /Catalog /Pages 2 0 R /Names << /JavaScript << /Names [(a) 10 0 R] >> >> >>");
+        pdf.Set(3, RawPdf.Page("/AA << /O << /S /Launch /F (setup.exe) >> /C << /S /Rendition /OP 0 /JS (second\\(\\)) >> >>", "/Font << /F1 4 0 R >>", "10 0 R"));
+        pdf.Set(10, "<< /S /JavaScript /JS (hiddenTrick\\(\\)) >>");
+
+        var copy = Clean(pdf.Build());
+
+        Raw(copy).Should().NotContain("hiddenTrick").And.NotContain("second").And.NotContain("setup.exe");
+    }
 }

@@ -33,7 +33,8 @@ internal sealed record SafetyCleanedCopy(
 /// <para>The checks say themselves how to take out what they find. The copy is then written anew from what Excise
 /// can read, which repairs the file's structure and leaves out whatever stood before or after the PDF.</para>
 /// <para>In a file with signs of an attack all scripts go, not only the one that was noticed: a script can hide what
-/// it does, and one can build another. Attachments go together for the same reason. Ordinary links stay.</para>
+/// it does, and one can build another. Attachments go together, when one is a program or a script may open one:
+/// such a script is there to make the user run what is attached. Ordinary links stay.</para>
 /// </remarks>
 internal static class SafetyCleaner
 {
@@ -69,7 +70,7 @@ internal static class SafetyCleaner
         var signatures = VoidedSignatures.Remove(document, keepsBoxes: true, notRemoved);
         foreach (var remove in removals)
             remove();
-        var attachments = before.Findings.Any(f => f.Kind is SafetyFindingKind.AttachedProgram or SafetyFindingKind.MisleadingAttachmentName)
+        var attachments = RemovesAttachments(before.Findings)
             ? RemoveAttachments(document, notRemoved) : 0;
         var scripts = before.Result == SafetyResult.Suspicious ? RemoveScripts(document, cancellationToken) : 0;
         document.InvalidateDerivedState(PdfDocumentDerivedStateScope.CatalogActionsAndNames);
@@ -84,6 +85,11 @@ internal static class SafetyCleaner
         return new(encryption == null ? bytes : document.SaveToBytes(encryption),
             before, after, scripts, attachments, signatures, notRemoved);
     }
+
+    /// <summary>Whether a copy of a file with these findings loses its attachments.</summary>
+    internal static bool RemovesAttachments(IEnumerable<SafetyFinding> findings) => findings.Any(f =>
+        f.Kind is SafetyFindingKind.AttachedProgram or SafetyFindingKind.MisleadingAttachmentName or SafetyFindingKind.AttackScript
+        || (f.Kind == SafetyFindingKind.ScriptActsByItself && f.Detail == ScriptCheck.OpensAttachmentDetail));
 
     /// <summary>A copy without pages would look like a success and show nothing.</summary>
     private static void RequireAPage(PdfDocument document)
@@ -115,6 +121,14 @@ internal static class SafetyCleaner
     {
         var (scripts, _, _) = RedactionActionRemover.RemoveActions(
             document, removeScripts: true, removeExternal: false, keepAttachments: true, RedactionFeatureStripper.ReachableDictionaries(document));
+        // A script can also be where nothing runs it, such as in place of a page's content, or in an action that
+        // plays a film. It is not counted, for most of these are the ones above, reached another way.
+        foreach (var action in RedactionFeatureStripper.ReachableDictionaries(document))
+        {
+            action.Remove("JS");
+            if (action.ResolveName(document, "S") == "JavaScript")
+                action.Remove("S");
+        }
         return scripts + XfaCleaner.Run(document, cancellationToken);
     }
 }

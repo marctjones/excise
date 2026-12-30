@@ -159,7 +159,7 @@ Suspicious are:
 
 - programs, files, addresses and network shares that open without a click, and links that start a program
 - attached programs, and attachments whose names hide their type
-- scripts that use functions known from attacks, or reach outside the document without a click
+- scripts that use functions known from attacks, hide what they do, or reach outside the document without a click
 - content that is in another file, and form data that asks for one
 - data that unpacks to 128 MB or more from a small part of the file, drawings that repeat each other more than a
   million times, and actions that start each other in a loop
@@ -186,7 +186,7 @@ The copy loses:
 
 - every action, link target and outside content that the scan calls suspicious. A link that started a program does nothing
 - all scripts, when anything in the file is suspicious. A form keeps what was filled in, but no longer calculates or checks
-- all attachments, when one is a program or hides its type
+- all attachments, when one is a program or hides its type, or when a script opens one or is an attack
 - certificate signatures, because they would not match the copy
 - damaged data that can't be read, and pages that the file counts but doesn't have
 

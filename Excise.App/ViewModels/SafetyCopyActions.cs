@@ -98,7 +98,7 @@ internal sealed class SafetyCopyActions(
         if (suspicious.Count > 0 && (hasXfa || found.Any(f =>
                 f.Kind is SafetyFindingKind.Scripts or SafetyFindingKind.AttackScript or SafetyFindingKind.ScriptActsByItself)))
             losses.Add(Strings.CleaningRemovesScripts);
-        if (found.Any(f => f.Kind is SafetyFindingKind.AttachedProgram or SafetyFindingKind.MisleadingAttachmentName))
+        if (found.Any(f => f.Kind == SafetyFindingKind.Attachments) && SafetyCleaner.RemovesAttachments(found))
             losses.Add(Strings.CleaningRemovesAttachments);
         if (hasSignatures)
             losses.Add(Strings.CleaningRemovesSignatures);
