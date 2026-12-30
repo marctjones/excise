@@ -670,6 +670,23 @@ internal sealed partial class ContentStreamWalker
     }
 
     /// <summary>
+    /// <see cref="Walk"/> for showing a damaged page: it ends where the content can't be read on, and the sink
+    /// keeps what came before. Never for redaction, which has to know.
+    /// </summary>
+    internal void WalkUntilDamage<TSink>(ref TSink sink, CancellationToken cancellationToken)
+        where TSink : struct, IContentStreamSink
+    {
+        try
+        {
+            Walk(ref sink, cancellationToken);
+        }
+        catch (PdfParseException)
+        {
+            // What the sink has is what can be read.
+        }
+    }
+
+    /// <summary>
     /// Execute operators a <see cref="ContentStreamParser"/> already tokenized (#2386 step 1),
     /// with the same sink callbacks and state machine as <see cref="Walk"/>. The renderer
     /// caches one parsed list per form, tiling cell and Type 3 glyph and replays it per

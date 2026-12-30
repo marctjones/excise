@@ -318,14 +318,10 @@ public class TextExtractor
         var walker = CreateWalker(_contentStream);
         _walker = walker;
         var sink = new LetterSink(this, walker);
-        try
-        {
+        if (StopsAtDamage)
+            walker.WalkUntilDamage(ref sink, cancellationToken);
+        else
             walker.Walk(ref sink, cancellationToken);
-        }
-        catch (Parsing.PdfParseException) when (StopsAtDamage)
-        {
-            // The letters read so far are kept.
-        }
     }
 
     /// <summary>

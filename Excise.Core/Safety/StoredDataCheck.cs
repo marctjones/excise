@@ -1,6 +1,5 @@
 using Excise.Core.Content;
 using Excise.Core.Document;
-using Excise.Core.Filters;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Safety;
@@ -62,7 +61,7 @@ internal sealed class StoredDataCheck(
             findings.Add(SafetyFindingKind.HugeData, $"{HugeBytes / (1024 * 1024)}", remove: () => _unusualStreams.ForEach(s => s.DecodedData = []));
         if (_damaged > 0)
             findings.Add(SafetyFindingKind.DamagedData, count: _damaged,
-                remove: () => _damagedStreams.ForEach(s => s.DecodedData = ReadablePart(s)));
+                remove: () => _damagedStreams.ForEach(s => s.DecodedData = s.ReadableData ?? []));
         // Objects that nothing uses may well be broken, so ask only about the others.
         if (hasUnreadable && document.CountUnreadableObjects() is > 0 and var unreadable)
             findings.Add(SafetyFindingKind.UnreadableObjects, count: unreadable);
@@ -90,12 +89,6 @@ internal sealed class StoredDataCheck(
         if (document.ResolveUndecoded(new PdfReference(number, 0)) is PdfStream stream)
             stream.DecodedData = [];
     }
-
-    /// <summary>What can be read of damaged data. With a predictor or several filters the start alone makes no sense.</summary>
-    private static byte[] ReadablePart(PdfStream stream) =>
-        stream.Filters is ["FlateDecode" or "Fl"] && !stream.ContainsKey("DecodeParms") && !stream.ContainsKey("DP")
-            ? FlateFilterDecoder.DecodeUntilDamage(stream.EncodedData, MaxDrawingBytes)
-            : [];
 
     private void Unpack(PdfStream stream)
     {

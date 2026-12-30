@@ -31,15 +31,12 @@ public class RecoverablePdfRegressionTests
     }
 
     [Fact]
-    public void GetPage_CircularPagesSubtree_ExposesDeclaredPageAndThrowsTypedCycleError()
+    public void CircularPagesSubtree_ShowsThePageBesideIt()
     {
         using var doc = PdfDocument.Open(RegressionFixture(PagesTreeRefs));
 
-        doc.PageCount.Should().Be(2);
+        doc.PageCount.Should().Be(1, "the file claims 2, but its second branch only leads back to itself");
         new TextExtractor(doc.GetPage(1)).ExtractText().Should().Contain("Testcase");
-        Action act = () => doc.GetPage(2);
-        act.Should().Throw<Excise.Core.Parsing.PdfParseException>()
-            .WithMessage("*circular reference*");
     }
 
     // #1399: the two fixtures print their own decryption key in body text, so

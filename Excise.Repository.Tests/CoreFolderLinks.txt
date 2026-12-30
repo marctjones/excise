@@ -98,7 +98,6 @@ Redaction -> Xfa
 Safety -> Content
 Safety -> Document
 Safety -> Encryption
-Safety -> Filters
 Safety -> Localization
 Safety -> Parsing
 Safety -> Primitives
