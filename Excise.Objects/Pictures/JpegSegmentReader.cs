@@ -10,7 +10,7 @@ namespace Excise.Objects.Pictures;
 /// </summary>
 internal ref struct JpegSegmentReader
 {
-    public const byte Eoi = 0xD9, Sos = 0xDA, App0 = 0xE0, App2 = 0xE2, App14 = 0xEE, App15 = 0xEF, Comment = 0xFE;
+    public const byte Eoi = 0xD9, Sos = 0xDA, App0 = 0xE0, App1 = 0xE1, App2 = 0xE2, App14 = 0xEE, App15 = 0xEF, Comment = 0xFE;
 
     private readonly ReadOnlySpan<byte> _jpeg;
     private int _next = 2;
@@ -105,6 +105,49 @@ internal ref struct JpegSegmentReader
             _next++;
         }
         return _next = _jpeg.Length;
+    }
+
+    /// <summary>
+    /// Which way up the picture goes: the EXIF orientation, 1 to 8, or 1 when none is stated. 1 is as it is
+    /// stored (TIFF 6.0, tag 274; the EXIF block is a small TIFF).
+    /// </summary>
+    public static int ReadOrientation(ReadOnlySpan<byte> jpeg)
+    {
+        const int orientation = 0x0112, unsignedShort = 3;
+        var reader = new JpegSegmentReader(jpeg);
+        while (reader.Read() && reader.Marker != Sos)
+        {
+            if (reader.Marker != App1 || !reader.Payload.StartsWith("Exif\0"u8) || reader.Payload.Length < 14)
+                continue;
+
+            var tiff = reader.Payload[6..];
+            var isLittle = tiff.StartsWith("II"u8);
+            if (!isLittle && !tiff.StartsWith("MM"u8))
+                continue;
+            var directory = Number(tiff[4..], 4, isLittle);
+            if (directory > tiff.Length - 2)
+                continue;
+            var entries = tiff[(int)directory..];
+            var count = Number(entries, 2, isLittle);
+            entries = entries[2..];
+            for (; count > 0 && entries.Length >= 12; count--, entries = entries[12..])
+            {
+                if (Number(entries, 2, isLittle) == orientation
+                    && Number(entries[2..], 2, isLittle) == unsignedShort
+                    && Number(entries[4..], 4, isLittle) == 1
+                    && Number(entries[8..], 2, isLittle) is >= 1 and <= 8 and var value)
+                    return (int)value;
+            }
+        }
+        return 1;
+
+        static uint Number(ReadOnlySpan<byte> bytes, int length, bool isLittle) => (length, isLittle) switch
+        {
+            (2, true) => BinaryPrimitives.ReadUInt16LittleEndian(bytes),
+            (2, false) => BinaryPrimitives.ReadUInt16BigEndian(bytes),
+            (_, true) => BinaryPrimitives.ReadUInt32LittleEndian(bytes),
+            _ => BinaryPrimitives.ReadUInt32BigEndian(bytes),
+        };
     }
 
     /// <summary>

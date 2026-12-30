@@ -186,12 +186,9 @@ public partial class ImageRequirementVerificationDifferentialTests
     /// <summary>
     /// A real baseline JPEG for an 8x8 solid (30,180,40) swatch, written by
     /// Python Pillow/libjpeg at quality=95 — an encoder excise never calls.
-    /// excise itself delegates DCTDecode to SkiaSharp's own JPEG decoder
-    /// (see FilterSupportMapTests.DctDecode_IsNotDecodedByExcise), so this
-    /// specifically checks that the PIPELINE around that delegation (filter
-    /// dispatch, colour-space handling, compositing) lands on the same pixels
-    /// mutool's independent libjpeg decode does — not a re-check of
-    /// SkiaSharp's codec in isolation. Tolerance is widened to 12 for JPEG's
+    /// This checks that filter dispatch, Excise's JPEG decoder, colour-space
+    /// handling and compositing land on the same pixels mutool's independent
+    /// libjpeg decode does. Tolerance is widened to 12 for JPEG's
     /// own lossy rounding (measured: mutool decodes to (29,180,39) against
     /// the source (30,180,40)).
     /// </summary>

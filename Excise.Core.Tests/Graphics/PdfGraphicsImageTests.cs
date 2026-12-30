@@ -304,6 +304,21 @@ public class PdfGraphicsImageTests
         JpegMetadata.Strip([.. start, .. jfif, .. frame, .. scan]).Should().Equal([.. start, .. jfif, .. frame, .. scan, .. end], "a JPEG cut short is finished");
     }
 
+    [Theory]
+    [InlineData("MM\0*\0\0\0\b\0\u0001\u0001\u0012\0\u0003\0\0\0\u0001\0\u0006\0\0", 6)]
+    [InlineData("II*\0\b\0\0\0\u0001\0\u0012\u0001\u0003\0\u0001\0\0\0\u0003\0\0\0", 3)]
+    [InlineData("MM\0*\0\0\0\b\0\u0001\u0001\u0012\0\u0003\0\0\0\u0001\0\u0009\0\0", 1)] // there is no 9
+    [InlineData("MM\0*\0\0\0\b\0\u0001\u0001\u0012\0\u0003", 1)] // cut short
+    [InlineData("MM\0*\u007F\0\0\b\0\u0001\u0001\u0012", 1)] // the directory is outside
+    public void Jpeg_SaysWhichWayUpItGoes(string exif, int orientation)
+    {
+        byte[] body = [.. "Exif\0\0"u8, .. System.Text.Encoding.Latin1.GetBytes(exif)];
+        byte[] jpeg = [0xFF, 0xD8, 0xFF, 0xFE, 0, 3, 1, 0xFF, 0xE1, 0, (byte)(body.Length + 2), .. body, .. JpegHeader(0xC0, 10, 20, 3)[2..]];
+
+        JpegSegmentReader.ReadOrientation(jpeg).Should().Be(orientation);
+        JpegSegmentReader.ReadOrientation(JpegHeader(0xC0, 10, 20, 3)).Should().Be(1);
+    }
+
     [Fact]
     public void Jpeg_WhoseSegmentsCannotBeFollowed_IsNotStripped()
     {

@@ -25,9 +25,10 @@ data and comments for a PDF that is already there.
 | `PixelFile` | What the three simple formats share, and their limit of 100 million pixels |
 | `PngFile`, `BmpFile`, `GifFile` | Excise's own readers. No Skia is involved |
 | `TiffFile`, `OldStyleJpeg` | TIFFs, each page on its own |
-| `PdfImagePixelConverter` | Takes the pixels out of a Skia bitmap, for WebP and the kinds of JPEG that a PDF can't hold |
+| `PdfImagePixelConverter` | Takes the pixels out of a Skia bitmap, for WebP |
 
-A JPEG goes into the PDF as it is, without its metadata. Skia decodes WebP and the rare kinds of JPEG. PNG files are
+A JPEG goes into the PDF as it is, without its metadata. The rare kinds that a PDF can't
+hold are decoded by `JpegPictureDecoder` in `Excise.Rendering`. Skia decodes WebP only. PNG files are
 written by `PngWriter` in `Excise.Objects/Pictures`.
 
 These files come from anywhere. A header is checked before memory is asked for. A file that ends early shows what it

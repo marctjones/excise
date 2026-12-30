@@ -493,7 +493,7 @@ internal sealed class TiffFile
             if (layout.Photometric == Photometric.Cmyk)
                 _ = Samples(jpeg, 4);
             else
-                Decode(jpeg).Dispose();
+                _ = Decode(jpeg);
             return image;
         }
     }
@@ -680,10 +680,7 @@ internal sealed class TiffFile
         if (isCmyk)
             return Samples(jpeg, 4);
         if (levels == null)
-        {
-            using var bitmap = Decode(jpeg);
-            return (PdfImagePixelConverter.Extract(bitmap).Item1, bitmap.Width, bitmap.Height);
-        }
+            return Decode(jpeg);
         var (pixels, width, height) = Samples(jpeg, 3);
         for (var i = 0; i + 2 < pixels.Length; i += 3)
         {
@@ -700,14 +697,9 @@ internal sealed class TiffFile
         static byte Level(double value) => (byte)Math.Clamp(Math.Round(value), 0, 255);
     }
 
-    private static SKBitmap Decode(byte[] jpeg)
-    {
-        using var codec = ImagePages.OpenCodec(jpeg);
-        return (codec == null || (long)codec.Info.Width * codec.Info.Height > ImagePages.MaxDecodedPixels
-                ? null
-                : SKBitmap.Decode(codec))
+    private static (byte[] Pixels, int Width, int Height) Decode(byte[] jpeg) =>
+        JpegPictureDecoder.DecodeRgb(jpeg, ImagePages.MaxDecodedPixels)
             ?? throw new InvalidDataException("The TIFF page's data is damaged.");
-    }
 
     private static (byte[] Pixels, int Width, int Height) Samples(byte[] jpeg, int components)
     {

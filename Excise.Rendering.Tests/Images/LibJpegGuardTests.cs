@@ -76,10 +76,10 @@ public sealed class LibJpegGuardTests
         byte[] many = [.. jpeg[..^2], .. Enumerable.Repeat(scan, LibJpegGuard.MaxScans).SelectMany(s => s), 0xFF, 0xD9];
 
         var viaLibJpeg = () => DctImageDecoder.Decode(Request(many), out _);
-        var viaSkia = () => EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(many));
+        var asPicture = () => EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(many));
 
         viaLibJpeg.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard);
-        viaSkia.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard);
+        asPicture.Should().Throw<PdfParseException>().Where(ex => ex.IsResourceGuard);
         Reduce(many).Should().BeNull();
     }
 

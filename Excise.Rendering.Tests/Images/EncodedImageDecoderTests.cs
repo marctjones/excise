@@ -15,12 +15,11 @@ public sealed class EncodedImageDecoderTests
         EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(new byte[] { 1, 2, 3, 4 })).Should().BeNull();
     }
 
-    // #2711: SkiaSharp picks its decoder from the bytes, so data that only claims to be a JPEG
-    // would reach whichever decoder the file chose.
+    // #2711: data that only claims to be a JPEG never reaches another decoder.
     [Theory]
     [InlineData(SKEncodedImageFormat.Png)]
     [InlineData(SKEncodedImageFormat.Webp)]
-    public void DataThatIsNotAJpegIsRefusedBeforeSkiaSharpSeesIt(SKEncodedImageFormat format)
+    public void DataThatIsNotAJpegIsRefused(SKEncodedImageFormat format)
     {
         using var source = new SKBitmap(64, 64, SKColorType.Rgba8888, SKAlphaType.Premul);
         source.Erase(SKColors.Red);
@@ -31,8 +30,9 @@ public sealed class EncodedImageDecoderTests
 
         EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(bytes)).Should().BeNull();
         EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(bytes, new SKSizeI(8, 8))).Should().BeNull();
-        EncodedImageDecoder.DecodeReducedScale(bytes, new SKSizeI(8, 8)).Should().BeNull();
-        EncodedImageDecoder.DecodeGraySamplesAtScale(bytes, 64, 64, 1).Should().BeNull();
+        EncodedImageDecoder.ReducedSize(bytes, new SKSizeI(8, 8)).Should().BeNull();
+        EncodedImageDecoder.DecodeGraySamplesAtScale(bytes, 64, 64, 1, CancellationToken.None).Should().BeNull();
+        JpegPictureDecoder.DecodeRgb(bytes, 64 * 64).Should().BeNull();
     }
 
     [Fact]
@@ -49,10 +49,8 @@ public sealed class EncodedImageDecoderTests
     }
     // ── #1821: a JPEG must decode at a REDUCED size, not fall back to full size ────────────
     //
-    // SKBitmap.Decode(bytes, new SKImageInfo(w, h, ...)) returns null for a JPEG unless w x h is one
-    // of the codec's own scales (1/2, 1/4, 1/8). The old code treated null as "use the intrinsic
-    // size" and decoded the whole image, so a 2480x2630 plate drawn ~200 px wide cost 3.4 s and
-    // 376 MB. The size the caller asked for is a HINT; the assertion is on what came back.
+    // A JPEG decodes at 1/2, 1/4 and 1/8. Decoding a 2480x2630 plate whole to draw it ~200 px wide
+    // cost 3.4 s and 376 MB. The size the caller asked for is a HINT; the assertion is on what came back.
 
     private static byte[] Jpeg(int width, int height, SKColor color)
     {
@@ -76,7 +74,7 @@ public sealed class EncodedImageDecoderTests
 
         decoded.Should().NotBeNull();
         decoded!.Width.Should().Be(expectedW,
-            "an arbitrary preferred size used to make Skia return null and decode the whole image");
+            "the size asked for must not decode the whole image");
         decoded.Height.Should().Be(expectedH);
         decoded.Width.Should().BeGreaterThanOrEqualTo(targetW, "a reduction must never fall below the target");
         decoded.Height.Should().BeGreaterThanOrEqualTo(targetH);
@@ -113,6 +111,39 @@ public sealed class EncodedImageDecoderTests
             decoded!.Width.Should().BeGreaterThanOrEqualTo(target.Width);
             decoded.Height.Should().BeGreaterThanOrEqualTo(target.Height);
         }
+    }
+
+    /// <summary>Excise draws a JPEG with the colours that libjpeg-turbo gives, which SkiaSharp carries.</summary>
+    [Theory]
+    [InlineData("arithmetic-420")]
+    [InlineData("baseline-411")]
+    [InlineData("cmyk")]
+    [InlineData("gray")]
+    [InlineData("progressive-420")]
+    [InlineData("rgb-untransformed")]
+    [InlineData("ycck-420-progressive")]
+    public void APictureHasThePixelsThatSkiaSharpGives(string name)
+    {
+        var jpeg = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images", "libjpeg", name + ".jpg"));
+        using var expected = SKBitmap.Decode(jpeg);
+
+        using var actual = EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(jpeg));
+        var picture = JpegPictureDecoder.DecodeRgb(jpeg, long.MaxValue);
+
+        actual!.Pixels.Should().Equal(expected.Pixels);
+        picture!.Value.Rgb.Should().Equal(expected.Pixels.SelectMany(p => new[] { p.Red, p.Green, p.Blue }));
+        JpegPictureDecoder.DecodeRgb(jpeg, expected.Pixels.Length - 1).Should().BeNull("it has more pixels than allowed");
+    }
+
+    [Fact]
+    public void AProgressiveJpegCutShortIsDrawnAsFarAsItGoes()
+    {
+        var jpeg = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images", "libjpeg", "progressive-420-truncated.jpg"));
+
+        using var decoded = EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(jpeg));
+
+        decoded.Should().NotBeNull();
+        decoded!.Pixels.Distinct().Count().Should().BeGreaterThan(16, "it shows the picture and not one flat colour");
     }
 
     [Fact]

@@ -9,6 +9,7 @@ using Excise.Formats.DjVu.Color;
 using Excise.Formats.DjVu.Mask;
 using SkiaSharp;
 using Excise.Formats.Pictures;
+using Excise.Rendering;
 
 namespace Excise.Formats.DjVu;
 
@@ -308,18 +309,15 @@ internal sealed class DjVuPageLayers
     {
         if (file is not { } bytes)
             return null;
-        using var data = SKData.CreateCopy(bytes.Span);
-        using var codec = SKCodec.Create(data);
-        if (codec is not { EncodedFormat: SKEncodedImageFormat.Jpeg })
+        var jpeg = bytes.ToArray();
+        if (JpegPictureDecoder.ReadHeader(jpeg) is not { } header)
             throw new DjVuFormatException("A picture in the DjVu file is damaged.");
-        if ((long)codec.Info.Width * codec.Info.Height > ImagePages.MaxDecodedPixels)
+        if ((long)header.Width * header.Height > ImagePages.MaxDecodedPixels)
             throw new DjVuFormatException("A picture in the DjVu file is too large.");
-        using var bitmap = SKBitmap.Decode(codec, new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Rgba8888, SKAlphaType.Opaque))
+        var (rgb, width, height) = JpegPictureDecoder.DecodeRgb(jpeg, ImagePages.MaxDecodedPixels)
             ?? throw new DjVuFormatException("A picture in the DjVu file is damaged.");
-        var picture = new ColorImage(bitmap.Width, bitmap.Height, 3);
-        var pixels = bitmap.GetPixelSpan();
-        for (int from = 0, to = 0; to < picture.Pixels.Length; from += 4, to += 3)
-            pixels.Slice(from, 3).CopyTo(picture.Pixels.AsSpan(to));
+        var picture = new ColorImage(width, height, 3);
+        rgb.CopyTo(picture.Pixels, 0);
         return picture;
     }
 }

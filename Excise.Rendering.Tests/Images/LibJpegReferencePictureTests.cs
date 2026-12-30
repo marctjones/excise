@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using AwesomeAssertions;
 using BitMiracle.LibJpeg.Classic;
+using Excise.Objects.Pictures;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Images;
@@ -8,12 +9,14 @@ namespace Excise.Rendering.Tests.Images;
 /// <summary>
 /// Excise.LibJpeg against the C libjpeg it was ported from. Images/libjpeg/generate.c wrote each JPEG with
 /// IJG libjpeg 9e and decoded it with the same library; the hashes are the SHA-256 of those samples, so a
-/// decoder that is off by one in one sample fails. The kinds are those that went wrong before (#2585) and
-/// those Excise sends to this library instead of Skia.
+/// decoder that is off by one in one sample fails. The kinds include those that went wrong before (#2585).
+/// The two arithmetic ones are baseline-420 rewritten by libjpeg-turbo's jpegtran, which keeps every sample.
 /// </summary>
 public sealed class LibJpegReferencePictureTests
 {
     [Theory]
+    [InlineData("arithmetic-420", "8B8D166D131A970358E02C88762BB30782CF057C554959B9644236F9CD68C9A4")]
+    [InlineData("arithmetic-progressive-420-restarts", "8B8D166D131A970358E02C88762BB30782CF057C554959B9644236F9CD68C9A4")]
     [InlineData("baseline-3x1", "DBC3AE0A335D7A275282FD4332A916307644E5F62089AB02A1B81DDDFA7C3516")]
     [InlineData("baseline-411", "4D92059D94EA7BAB05449503E0F8154916222D22D95FBA71173D2FC0C415AA49")]
     [InlineData("baseline-420-restarts", "8B8D166D131A970358E02C88762BB30782CF057C554959B9644236F9CD68C9A4")]
@@ -34,10 +37,16 @@ public sealed class LibJpegReferencePictureTests
         => Hash(Decode(name, 1, triangleUpsampling: false)).Should().Be(expected);
 
     /// <summary>
-    /// The way Skia decodes a JPEG, at full size and at 1/2, 1/4 and 1/8. The hashes are the first half of the
+    /// The way Excise draws a JPEG picture, at full size and at 1/2, 1/4 and 1/8. The hashes are the first half of the
     /// SHA-256 of what <c>djpeg -scale 1/n</c> of libjpeg-turbo 2.1.5 writes for the same files.
     /// </summary>
     [Theory]
+    [InlineData("arithmetic-420",
+        "36B4A562A020F90DC176AC1EA5730641", "2285AAC8FB28E486E32DD19980E9FB32",
+        "156D274D6392284105700CA9E68C3E72", "C40D6C938AB09F2C4178029B1D6027F0")]
+    [InlineData("arithmetic-progressive-420-restarts",
+        "36B4A562A020F90DC176AC1EA5730641", "2285AAC8FB28E486E32DD19980E9FB32",
+        "156D274D6392284105700CA9E68C3E72", "C40D6C938AB09F2C4178029B1D6027F0")]
     [InlineData("baseline-3x1",
         "DBC3AE0A335D7A275282FD4332A91630", "21B6E4D75F3FB2970C392EA3D80E00CD",
         "77DB87169B298B83C92EBC4950203C74", "20036B2E1D181815A394DE7B776F4D4E")]
@@ -97,11 +106,39 @@ public sealed class LibJpegReferencePictureTests
         Decode(name, 1, triangleUpsampling: true, output).AsSpan().SequenceEqual(expected.ToArray()).Should().BeTrue();
     }
 
+    /// <summary>The frames of a Motion JPEG leave out the tables that the JPEG standard suggests.</summary>
+    [Fact]
+    public void AFileWithoutHuffmanTablesIsReadWithTheStandardOnes()
+    {
+        var file = File.ReadAllBytes(PathOf("baseline-420"));
+        using var stripped = new MemoryStream();
+        stripped.Write(file, 0, 2);
+        var from = 2;
+        var reader = new JpegSegmentReader(file);
+        while (reader.Read())
+        {
+            if (reader.Marker != 0xC4)
+                stripped.Write(file, from, reader.End - from);
+            from = reader.End;
+        }
+
+        stripped.Length.Should().BeLessThan(file.Length, "precondition: the file had tables");
+        stripped.Position = 0;
+        Decode(stripped, 1, triangleUpsampling: false).Should().Equal(Decode("baseline-420", 1, triangleUpsampling: false));
+    }
+
+    private static string PathOf(string name) => Path.Combine(AppContext.BaseDirectory, "Images", "libjpeg", name + ".jpg");
+
     private static string Hash(byte[] samples) => Convert.ToHexString(SHA256.HashData(samples));
 
     private static byte[] Decode(string name, int denominator, bool triangleUpsampling, J_COLOR_SPACE? output = null)
     {
-        using var file = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Images", "libjpeg", name + ".jpg"));
+        using var file = File.OpenRead(PathOf(name));
+        return Decode(file, denominator, triangleUpsampling, output);
+    }
+
+    private static byte[] Decode(Stream file, int denominator, bool triangleUpsampling, J_COLOR_SPACE? output = null)
+    {
         var decompressor = new jpeg_decompress_struct();
         decompressor.jpeg_stdio_src(file);
         decompressor.jpeg_read_header(true);
@@ -114,7 +151,7 @@ public sealed class LibJpegReferencePictureTests
             3 => J_COLOR_SPACE.JCS_RGB,
             _ => J_COLOR_SPACE.JCS_CMYK,
         };
-        decompressor.Do_block_smoothing = false; // as Excise does
+        decompressor.Do_block_smoothing = false; // as the reference did
         decompressor.jpeg_start_decompress();
 
         using var samples = new MemoryStream();

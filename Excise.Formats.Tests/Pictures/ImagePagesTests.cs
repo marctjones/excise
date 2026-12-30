@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.IO;
 using System.Linq;
 using System.Text;
+using BitMiracle.LibJpeg.Classic;
 using Excise.Core.Document;
 using Excise.Objects.Pictures;
 using Excise.TestSupport;
@@ -110,6 +111,35 @@ public sealed class ImagePagesTests : IDisposable
 
         Corners(page).Should().Equal(corners.Split(','));
         (page.Width > page.Height).Should().Be(orientation <= 4, "orientations 5 to 8 turn a wide image upright");
+    }
+
+    // A PDF would need the inks' colour space, so this kind is decoded. Adobe's programs write the inks inverted.
+    [Fact]
+    public void CmykJpeg_ShowsItsColours_TheWayItsExifOrientationSays()
+    {
+        using var output = new MemoryStream();
+        var compressor = new jpeg_compress_struct();
+        compressor.jpeg_stdio_dest(output);
+        (compressor.Image_width, compressor.Image_height) = (400, 200);
+        compressor.Input_components = 4;
+        compressor.In_color_space = J_COLOR_SPACE.JCS_CMYK;
+        compressor.jpeg_set_defaults();
+        compressor.jpeg_start_compress(true);
+        for (var y = 0; y < 200; y++)
+        {
+            var row = Enumerable.Range(0, 400).SelectMany(x =>
+            {
+                var c = (y < 100, x < 200) switch { (true, true) => Red, (true, false) => Green, (false, true) => Blue, _ => Yellow };
+                return new[] { c.Red, c.Green, c.Blue, (byte)255 };
+            }).ToArray();
+            compressor.jpeg_write_scanlines([row], 1);
+        }
+        compressor.jpeg_finish_compress();
+        var jpeg = InsertAfterSoi(output.ToArray(), Exif(6));
+
+        using var page = Render(Convert("print.jpg", jpeg));
+
+        Corners(page).Should().Equal("blue", "red", "yellow", "green");
     }
 
     [Fact]

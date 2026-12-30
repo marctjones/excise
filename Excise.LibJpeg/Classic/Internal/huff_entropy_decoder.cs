@@ -94,6 +94,7 @@ namespace BitMiracle.LibJpeg.Classic.Internal
             m_cinfo = cinfo;
 
             finish_pass = finish_pass_huff;
+            jpeg_compress_struct.add_missing_std_tables(cinfo.m_dc_huff_tbl_ptrs, cinfo.m_ac_huff_tbl_ptrs);
 
             if (m_cinfo.m_progressive_mode)
             {

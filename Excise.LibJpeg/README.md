@@ -10,9 +10,9 @@ Licence: BSD 3-Clause, with Bit Miracle's notice, in [LICENSE.md](LICENSE.md).
 
 ## What Excise uses it for
 
-SkiaSharp decodes ordinary JPEG images. This library decodes the ones Skia cannot return as a PDF
-needs them (CMYK and YCCK, a colour transform set by the PDF, and the raw samples of Indexed,
-Separation and DeviceN images), and decodes and encodes for Reduce File Size.
+It decodes every JPEG that Excise reads: those in PDFs, picture files, stamps, TIFF and DjVu files. It also
+decodes and encodes for Reduce File Size. `JpegPictureDecoder` in `Excise.Rendering` turns a JPEG into a
+picture, and `DctImageDecoder` reads the samples of a JPEG whose colours the PDF explains. SkiaSharp gets none.
 
 ## What was copied
 
@@ -60,19 +60,25 @@ fuzz run found no crash or hang.
 | `jpeg_decompress_struct.cs`, `Triangle_upsampling` | New setting: enlarge chroma as libjpeg-turbo does. Always so at a reduced size |
 | `J_COLOR_SPACE.cs`, `JCS_EXT_RGBA` and `JCS_EXT_BGRA` | New output with four bytes a pixel, the last 255 |
 
+### JPEGs that only Skia read before (#3017, 2026-12-30)
+
+| File | Change |
+|---|---|
+| `Internal/arith_entropy_decoder.cs` | Reads arithmetic coding. A port of `jdarith.c` and `jaricom.c` of the IJG's libjpeg 9f, by Guido Vollbeding. Before, it refused the file |
+| `Internal/huff_entropy_decoder.cs`, `jpeg_compress_struct.cs` | A file that leaves out the Huffman tables is read with the standard ones, as in libjpeg-turbo |
+
 There is no unsafe code. Checked on 544 valid files from the IJG's encoder (all samplings, restarts,
 progressive, sizes from 1x1 up) and 39 other files:
 
 - By default the samples are those of libjpeg 9e, as before.
-- With `Triangle_upsampling`, and at 1/2, 1/4 and 1/8, they are those of libjpeg-turbo, which Skia uses.
+- With `Triangle_upsampling`, and at 1/2, 1/4 and 1/8, they are those of libjpeg-turbo. Pictures use this setting.
 - In damaged files, values far out of range are now clamped, as in libjpeg-turbo, where libjpeg 9e wraps them round.
 
 ## Known differences from libjpeg
 
 - An Adobe marker decides the colour space before the component numbers do, as in libjpeg-turbo.
   libjpeg 9c and later do it the other way round. PDF needs the marker to win.
-- Not supported: arithmetic coding, sizes other than 1/1, 1/2, 1/4 and 1/8, and files that leave out the
-  standard Huffman tables.
+- Not supported: sizes other than 1/1, 1/2, 1/4 and 1/8.
 - No limit on scans or memory. Excise adds its own.
 
 ## Changing it
