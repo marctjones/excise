@@ -55,8 +55,8 @@ internal sealed class OfdSeals(PdfDocument document, OfdPackage package, Drawing
             string?[] locations = [root.Child("SignedInfo").Child("Seal").ChildText("BaseLoc"), root.ChildText("SignedValue")];
             foreach (var location in locations)
             {
-                if (package.Find(signature, location, owner.Folder) is { } part && FindPicture(package.Read(part), 0) is var (type, data))
-                    return type.Trim().Equals("ofd", StringComparison.OrdinalIgnoreCase) ? ReadDocument(data) : ReadPicture(data, type);
+                if (package.Find(signature, location, owner.Folder) is { } part && FindPicture(package.Read(part), 0) is { } data)
+                    return data.AsSpan().StartsWith("PK"u8) ? ReadDocument(data) : ReadPicture(data);
             }
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not PackageLimitException)
@@ -68,9 +68,10 @@ internal sealed class OfdSeals(PdfDocument document, OfdPackage package, Drawing
 
     /// <summary>
     /// The picture in a seal: the first sequence of a type such as "png" or "ofd", the file's bytes, a
-    /// width and a height. The standard's versions put it in different places and all write it so.
+    /// width and a height. The standard's versions put it in different places and all write it so. The type is
+    /// not read, because real seals call a PNG picture "ofd" or have random bytes there.
     /// </summary>
-    private static (string Type, byte[] Data)? FindPicture(ReadOnlyMemory<byte> der, int depth)
+    private static byte[]? FindPicture(ReadOnlyMemory<byte> der, int depth)
     {
         if (depth > MaxDepth)
             return null;
@@ -98,7 +99,7 @@ internal sealed class OfdSeals(PdfDocument document, OfdPackage package, Drawing
         return null;
     }
 
-    private static (string, byte[])? AsPicture(ReadOnlyMemory<byte> content)
+    private static byte[]? AsPicture(ReadOnlyMemory<byte> content)
     {
         try
         {
@@ -106,11 +107,11 @@ internal sealed class OfdSeals(PdfDocument document, OfdPackage package, Drawing
             var tag = (UniversalTagNumber)reader.PeekTag().TagValue;
             if (reader.PeekTag().TagClass != TagClass.Universal || tag is not (UniversalTagNumber.IA5String or UniversalTagNumber.UTF8String))
                 return null;
-            var type = reader.ReadCharacterString(tag);
+            reader.ReadEncodedValue();
             var data = reader.ReadOctetString();
             reader.ReadInteger();
             reader.ReadInteger();
-            return data.Length > 0 ? (type, data) : null;
+            return data.Length > 0 ? data : null;
         }
         catch (AsnContentException)
         {
@@ -122,9 +123,9 @@ internal sealed class OfdSeals(PdfDocument document, OfdPackage package, Drawing
         }
     }
 
-    private Seal? ReadPicture(byte[] data, string type)
+    private Seal? ReadPicture(byte[] data)
     {
-        return new OfdPictures(document, package).Read(data, "seal." + type) is { } image
+        return new OfdPictures(document, package).Read(data, "seal") is { } image
             ? new Seal(image, ContentTransform.Identity, true)
             : null;
     }

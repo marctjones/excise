@@ -33,6 +33,9 @@ internal sealed class OfdFile : IDisposable
     public string Common { get; init; } = "";
     public string Document { get; init; } = "";
 
+    /// <summary>How the package writes the names of its parts; null for UTF-8.</summary>
+    public Encoding? Names { get; init; }
+
     /// <summary>More groups of resources.</summary>
     public string Resources { get; init; } = "";
     public string XmlNamespace { get; init; } = Namespace;
@@ -110,7 +113,7 @@ internal sealed class OfdFile : IDisposable
     public string Save()
     {
         File.Delete(FilePath);
-        using var zip = ZipFile.Open(FilePath, ZipArchiveMode.Create);
+        using var zip = ZipFile.Open(FilePath, ZipArchiveMode.Create, Names);
         void Add(string name, byte[] data)
         {
             using var stream = zip.CreateEntry(name).Open();
