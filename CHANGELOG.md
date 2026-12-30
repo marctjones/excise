@@ -25,6 +25,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Special letters of a removed name leave the font also when it holds all plain letters**, as fonts written by ReportLab, tFPDF and similar libraries do. Until now nothing was taken out of such a font.
 - **Marking one row of a table with tight rows leaves the row below it.** An area that ended between the two rows also removed the text of the lower one, although it didn't touch its letters. This works for text in TrueType fonts, which most programs write; with others an area still takes such a row.
 - **A scripted save removes marked areas also when words are waiting to be redacted** (#3023). It removed only the words and recorded the areas as redacted. A second scripted save could also bring back words that the first had removed. The app's own Save never did either.
 - **DjVu pages drawn with many colored shapes look right** (#2766). Where such shapes touch, light lines showed, and text on a colored ground was hard to read.

@@ -35,8 +35,11 @@ internal static class FontGlyphToUnicodeEditor
                 FontGlyphSupport.RefuseUsers(users, plans, refused, "its /ToUnicode CMap is too large to read");
                 continue;
             }
-            if (!SfntGlyphEditor.TracksUsage(map.Mapping.Keys, users.SelectMany(u => u.CodesBefore).ToHashSet()))
+            if (FontStandingLetters.In(map.Mapping.Keys, users.SelectMany(u => u.CodesBefore).ToHashSet(),
+                    wide => map.Mapping.Where(entry => FontStandingLetters.IsPlain(entry.Value, wide)).Select(entry => entry.Key)) is not { } plain)
                 continue;
+            drop.ExceptWith(plain);
+            if (drop.Count == 0) continue;
             var edited = ToUnicodeCMapEditor.RemoveCodes(data, drop, out var refusal);
             if (edited == null) { FontGlyphSupport.RefuseUsers(users, plans, refused, refusal!); continue; }
             if (!ReferenceEquals(edited, data)) toUnicodeEdits[toUnicode] = edited;

@@ -45,7 +45,7 @@ internal static List<(PdfStream CidSet, byte[] Data)>? EditCidSets(PdfDocument d
 
 // ---- the program -----------------------------------------------------------
 
-internal static byte[]? EditProgram(PdfStream program, List<FontGlyphInfo> users, out IReadOnlySet<int>? blanked,
+internal static byte[]? EditProgram(PdfDocument document, PdfStream program, List<FontGlyphInfo> users, out IReadOnlySet<int>? blanked,
     out Type1GlyphEditor.Edit? type1Edit, out IReadOnlySet<int>? removedCids, out string? refusal)
 {
     blanked = null;
@@ -82,8 +82,16 @@ internal static byte[]? EditProgram(PdfStream program, List<FontGlyphInfo> users
     var outlines = bareCff ? CffGlyphEditor.OutlineGids(data) : SfntGlyphEditor.OutlineGids(data);
     if (outlines == null) { refusal = "its font program could not be read"; return null; }
     outlines.Remove(0);
-    // A fully embedded font: the removed glyphs are among many never drawn.
-    if (!SfntGlyphEditor.TracksUsage(outlines, drawnBefore)) return null;
+    // A fully embedded font: the removed glyphs are among many never drawn. So are the plain letters of one that has all of them.
+    if (FontStandingLetters.In(outlines, drawnBefore, wide => users.SelectMany(u => PlainGids(u, wide))) is not { } plain) return null;
+    candidates.ExceptWith(plain);
+    if (candidates.Count == 0) return null;
+    if (plain.Count > 0)
+    {
+        drawnBefore.UnionWith(plain);
+        foreach (var u in users.Where(u => u.IsCid))
+            drawnCids.UnionWith(FontStandingLetters.CodesOf(document, u, wide: true));
+    }
 
     if (bareCff)
     {
@@ -95,6 +103,9 @@ internal static byte[]? EditProgram(PdfStream program, List<FontGlyphInfo> users
     if (result == null) return null;
     blanked = result.Blanked;
     return ReferenceEquals(result.Data, data) ? null : result.Data;
+
+    IEnumerable<int> PlainGids(FontGlyphInfo u, bool wide) =>
+        FontStandingLetters.CodesOf(document, u, wide).SelectMany(code => u.GidsOf!(u.IsCid ? -1 : code, code));
 
     IEnumerable<int> Gids(FontGlyphInfo u, int code) =>
         u.IsCid ? Array.Empty<int>() : u.GidsOf!(code, code);

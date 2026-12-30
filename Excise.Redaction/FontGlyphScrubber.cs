@@ -28,6 +28,8 @@ namespace Excise.Redaction;
 /// glyphs the document never drew (a fully embedded font, a /ToUnicode for
 /// every code) does not single out the removed characters, and emptying their
 /// entries would: such a carrier is left as it is.</para>
+/// <para>A font that holds every plain letter beside the special ones it uses blends in only the plain ones
+/// (<see cref="FontStandingLetters"/>).</para>
 /// <para><b>/CIDToGIDMap (#2167).</b> A CIDFontType2 whose map is a stream
 /// finds each glyph through it, and loses the removed CIDs' entries (they
 /// become 0, .notdef) unless the map lists mostly CIDs never drawn.</para>
