@@ -67,7 +67,7 @@ internal sealed record EmbeddedFont(
     {
         // A loca not in glyph order hides outlines from the backend (#2179).
         // Null, and the program untouched, for every well-formed font.
-        if (LoadTypeface(TrueTypeLocaRepair.TryRepair(program.Bytes) ?? program.Bytes) is not { } typeface)
+        if (LoadTypeface(TrueTypeOverlapFlags.Clear(TrueTypeLocaRepair.TryRepair(program.Bytes) ?? program.Bytes)) is not { } typeface)
             return null;
 
         return new EmbeddedFont(

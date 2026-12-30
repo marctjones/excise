@@ -20,11 +20,14 @@ semantic versioning.
 - **OFD: letters in fonts that hold only the characters of the document are the right ones.** Some were missing, wrong or drawn with another font.
 - **OFD: text that stands outside its box is cut off,** as the standard says.
 - **OFD: a document with ZIP records for very large files opens,** instead of being called damaged.
+- **OFD: seals of some tax offices and of Founder's programs show again,** instead of a note that the seal can't be shown.
+- **OFD: a document whose file names are in the Chinese encoding of Windows opens.**
+- **Letters whose parts overlap keep their openings.** Some Chinese characters in fonts cut from variable fonts were partly filled in, in PDFs too.
 - **An OpenType font in a PDF that numbers its characters itself shows the right letters** (ISO 32000-2, 9.7.4.2). Some programs embed fonts this way.
 
 ### Tests
 
-- **`scripts/corpus.sh fetch xps-ofd` downloads real XPS and OFD files,** and the fuzzer has targets for both formats (#3020). Every page was compared with another reader where there is one.
+- **`scripts/corpus.sh fetch xps-ofd` downloads real XPS and OFD files,** among them policy documents of the Chinese government, and the fuzzer has targets for both formats (#3020). Every page was compared with another reader where there is one.
 - **The benchmark of real failed redactions saves its verdicts** (#1602), with counts for each technique, so that two versions can be compared. A test with a made-up answer checks that nothing it prints or saves holds recovered text.
 - **The fuzzer starts again and has a target for DjVu files** (#2766). Since the libraries were split it stopped before the first file.
 

@@ -169,6 +169,20 @@ public sealed class OfdDocumentTests
     }
 
     [Fact]
+    public void PartNamesInAChineseEncoding_AreFound()
+    {
+        // Programs on Windows write such names without saying which encoding it is.
+        using var file = new OfdFile { Names = CodePagesEncodingProvider.Instance.GetEncoding("GB18030") }.Page("")
+            .Part("OFD.xml", "<ofd:OFD Version=\"1.0\" DocType=\"OFD\"><ofd:DocBody><ofd:DocRoot>\u6587\u6863/Document.xml</ofd:DocRoot></ofd:DocBody></ofd:OFD>")
+            .Part("\u6587\u6863/Document.xml", "<ofd:Document><ofd:CommonData><ofd:PageArea><ofd:PhysicalBox>0 0 70 90</ofd:PhysicalBox></ofd:PageArea></ofd:CommonData><ofd:Pages><ofd:Page ID=\"11\" BaseLoc=\"\u7B2C\u4E00\u9875.xml\"/></ofd:Pages></ofd:Document>")
+            .Part("\u6587\u6863/\u7B2C\u4E00\u9875.xml", "<ofd:Page><ofd:Content/></ofd:Page>");
+        using var pdf = file.ToPdf();
+
+        pdf.PageCount.Should().Be(1);
+        pdf.GetPage(1).MediaBox.Height.Should().BeApproximately(90 * 72 / 25.4, 0.01);
+    }
+
+    [Fact]
     public void AFileWithSomethingBeforeItsZipData_IsRead()
     {
         using var file = new OfdFile().Page(Text(Code("Lease")));

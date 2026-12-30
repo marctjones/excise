@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -11,6 +12,7 @@ namespace Excise.Formats.Shared;
 /// </summary>
 internal sealed class ZipPackage : IDisposable
 {
+    private readonly Stream _stream;
     private readonly ZipArchive _zip;
     private readonly PackageLimits _limits;
     private readonly Dictionary<string, List<ZipArchiveEntry>> _parts = new(StringComparer.OrdinalIgnoreCase);
@@ -19,8 +21,8 @@ internal sealed class ZipPackage : IDisposable
     /// <exception cref="InvalidDataException">The stream is not a zip file.</exception>
     public ZipPackage(Stream stream, PackageLimits limits)
     {
-        _limits = limits;
-        _zip = new ZipArchive(stream, ZipArchiveMode.Read);
+        (_stream, _limits) = (stream, limits);
+        _zip = Open(stream);
         if (_zip.Entries.Count > limits.Entries)
             throw new PackageLimitException("it has too many parts");
         var pieces = new Dictionary<string, SortedDictionary<int, (ZipArchiveEntry Entry, bool IsLast)>>(StringComparer.OrdinalIgnoreCase);
@@ -47,6 +49,20 @@ internal sealed class ZipPackage : IDisposable
             if (whole)
                 _parts.TryAdd(part, [.. list.Values.Select(p => p.Entry)]);
         }
+    }
+
+    /// <summary>
+    /// The zip, with readable names. Chinese programs on Windows write names in GB18030 without saying so, and those
+    /// are not valid UTF-8.
+    /// </summary>
+    private static ZipArchive Open(Stream stream)
+    {
+        var zip = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
+        if (!zip.Entries.Any(e => e.FullName.Contains('\uFFFD')))
+            return zip;
+        zip.Dispose();
+        stream.Position = 0;
+        return new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true, CodePagesEncodingProvider.Instance.GetEncoding("GB18030"));
     }
 
     public bool Has(string part) => _parts.ContainsKey(part);
@@ -177,5 +193,9 @@ internal sealed class ZipPackage : IDisposable
             : null;
     }
 
-    public void Dispose() => _zip.Dispose();
+    public void Dispose()
+    {
+        _zip.Dispose();
+        _stream.Dispose();
+    }
 }

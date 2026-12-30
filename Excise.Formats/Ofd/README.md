@@ -26,7 +26,7 @@ content are the ones in `Shared/`. Pictures are read by `Pictures/ImagePages`.
 - **Signatures and seals are not checked.** Seals are drawn, and the app says that they were not checked.
 - **Encrypted documents** (GM/T 0099) are refused with a message.
 - **Chinese fonts that the file does not hold** come from the computer. Without a Chinese font there, the letters show as boxes.
-- **An image's mask,** because the sources do not say which side of it shows, and no file with one was found.
+- **An image's mask,** because the sources do not say which side of it shows, and the only file found with one was made by one toolkit to test itself.
 - **Annotations** are drawn into the page as they look. Their author and remark are not taken over.
 - **Attachments marked as not visible,** such as the data of an invoice, are not taken over.
 - **Sound, film, custom tags, extensions, permissions,** and links to other files.
@@ -42,7 +42,9 @@ A page that is damaged says so, and the others still show. So does a picture or 
 - A gradient or pattern is placed in the object's box, without the object's `CTM`. Real files need this.
 - The clip of a picture in Foxit's files is in the picture's own space, without the flag that says so. The transform of the clip's path undoes the picture's, which tells them apart.
 - Text ends at its box, but only where a letter starts more than a quarter of its size outside. Real files have boxes that cut a comma's tail.
-- Glyph numbers of an OpenType font that numbers its characters itself are those numbers. In a font cut down to what the document uses, they are not the glyphs' places in the file.
+- Glyph numbers of an OpenType font that numbers its characters itself are those numbers in most files, and the glyphs' places in the font in others. The two differ in a font cut down to what the document uses. The numbers of a whole page tell which it is.
+- A seal's picture can be called "ofd" and be a PNG, or have random bytes for its type. The type is not read.
+- Programs on Windows write part names in GB18030 without saying so. They are read so when they are not valid UTF-8.
 - Some programs write ZIP records for very large files into small ones.
 - Text outlined to look bold, without a line width, gets a thin outline. The default width would fill it in.
 

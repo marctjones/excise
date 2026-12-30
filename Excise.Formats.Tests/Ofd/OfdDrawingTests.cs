@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Fonts;
 using Excise.Rendering;
 using Excise.TestSupport.Fonts;
 using SkiaSharp;
@@ -151,12 +152,14 @@ public sealed class OfdDrawingTests
         ShouldBe(page, 33, 66, 0, 0, 0, "the letters stand less than a quarter of their size from the box");
     }
 
-    [Fact]
-    public void AFontWithItsOwnCharacterNumbers_IsDrawnByThem()
+    [Theory]
+    [InlineData("7 9")]
+    [InlineData("1 2")]
+    public void AFontWithItsOwnCharacterNumbers_IsDrawnByThem_OrByThePlacesOfItsGlyphs(string numbers)
     {
-        // The font has three glyphs. Number 7 is its square and number 9 its tall, narrow box.
+        // The font has three glyphs. Number 7 is its square, in place 1, and number 9 its tall, narrow box, in place 2.
         using var file = new OfdFile().Page(
-            "<ofd:TextObject ID=\"20\" Boundary=\"10 10 80 20\" Font=\"1\" Size=\"20\"><ofd:CGTransform CodePosition=\"0\" CodeCount=\"2\" GlyphCount=\"2\"><ofd:Glyphs>7 9</ofd:Glyphs></ofd:CGTransform><ofd:TextCode X=\"0\" Y=\"20\" DeltaX=\"30\">OK</ofd:TextCode></ofd:TextObject>")
+            "<ofd:TextObject ID=\"20\" Boundary=\"10 10 80 20\" Font=\"1\" Size=\"20\"><ofd:CGTransform CodePosition=\"0\" CodeCount=\"2\" GlyphCount=\"2\"><ofd:Glyphs>" + numbers + "</ofd:Glyphs></ofd:CGTransform><ofd:TextCode X=\"0\" Y=\"20\" DeltaX=\"30\">OK</ofd:TextCode></ofd:TextObject>")
             .Part("Doc_0/Res/sans.ttf", CidKeyedCff.Build());
         using var page = Draw(file);
 
@@ -165,6 +168,49 @@ public sealed class OfdDrawingTests
         ShouldBeBlank(page, 18, 14);
         ShouldBe(page, 45, 14, 0, 0, 0, "the narrow box is taller");
         ShouldBeBlank(page, 50, 20);
+    }
+
+    [Fact]
+    public void ALetterWhoseContoursOverlap_KeepsItsOpening()
+    {
+        // The left part of a Chinese character as fonts cut from a variable font have it: a bar, and a bracket that
+        // starts inside it. The glyph is marked as overlapping.
+        using var file = new OfdFile().Page(
+            "<ofd:TextObject ID=\"20\" Boundary=\"0 0 100 100\" Font=\"1\" Size=\"100\"><ofd:CGTransform CodePosition=\"0\" CodeCount=\"1\" GlyphCount=\"1\"><ofd:Glyphs>1</ofd:Glyphs></ofd:CGTransform><ofd:TextCode X=\"0\" Y=\"80\">\u53EF</ofd:TextCode></ofd:TextObject>")
+            .Part("Doc_0/Res/sans.ttf", OneGlyphFont(
+                [(747, 747), (825, 747), (825, 28), (747, 29)],
+                [(158, 547), (231, 547), (231, 93), (158, 93)],
+                [(189, 547), (568, 547), (568, 173), (189, 173), (189, 245), (494, 245), (494, 475), (189, 475)],
+                [(56, 769), (948, 769), (948, 694), (56, 694)]));
+        using var page = Draw(file);
+
+        ShouldBe(page, 19, 50, 0, 0, 0, "the bar");
+        ShouldBe(page, 53, 45, 0, 0, 0, "the bracket");
+        ShouldBeBlank(page, 36, 44);
+    }
+
+    /// <summary>A TrueType font with an empty glyph and one of straight lines, marked as overlapping.</summary>
+    private static byte[] OneGlyphFont(params (int X, int Y)[][] contours)
+    {
+        var points = contours.SelectMany(c => c).ToList();
+        var ends = contours.Select((_, i) => contours.Take(i + 1).Sum(c => c.Length) - 1);
+        int[] outline = [contours.Length, points.Min(p => p.X), points.Min(p => p.Y), points.Max(p => p.X), points.Max(p => p.Y), .. ends, 0];
+        byte[] flags = [.. points.Select((_, i) => (byte)(i == 0 ? 0x41 : 0x01))];
+        byte[] glyph = [.. Words(outline), .. flags,
+            .. Words([.. points.Select((p, i) => p.X - (i == 0 ? 0 : points[i - 1].X))]), .. Words([.. points.Select((p, i) => p.Y - (i == 0 ? 0 : points[i - 1].Y))])];
+        if (glyph.Length % 2 != 0)
+            glyph = [.. glyph, 0];
+        return SfntWriter.Write(SfntWriter.TrueType, new Dictionary<string, byte[]>
+        {
+            ["head"] = Words(1, 0, 1, 0, 0, 0, 0x5F0F, 0x3CF5, 3, 1000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1000, 1000, 0, 8, 2, 0, 0),
+            ["hhea"] = Words(1, 0, 800, -200, 0, 1000, 0, 0, 1000, 1, 0, 0, 0, 0, 0, 0, 0, 2),
+            ["maxp"] = Words(1, 0, 2, points.Count, contours.Length, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0),
+            ["hmtx"] = Words(1000, 0, 1000, points.Min(p => p.X)),
+            ["loca"] = Words(0, 0, glyph.Length / 2),
+            ["glyf"] = glyph,
+        });
+
+        static byte[] Words(params int[] values) => [.. values.SelectMany(v => new[] { (byte)(v >> 8), (byte)v })];
     }
 
     [Fact]
@@ -269,12 +315,17 @@ public sealed class OfdDrawingTests
     }
 
     [Theory]
-    [InlineData("png")]
-    [InlineData("ofd")]
-    public void ASeal_IsShownInItsPlace(string type)
+    [InlineData("png", "png")]
+    [InlineData("ofd", "ofd")]
+    [InlineData("png", "ofd")]
+    [InlineData("png", "???")]
+    public void ASeal_IsShownInItsPlace(string type, string label)
     {
         using var picture = new OfdFile().Page(Shape("0 0 50 100", Red + "<ofd:AbbreviatedData>M 0 0 L 50 0 L 50 100 L 0 100 C</ofd:AbbreviatedData>"));
         var data = type == "ofd" ? File.ReadAllBytes(picture.Save()) : OfdFile.Picture(20, 20, (x, _) => x < 10 ? SKColors.Red : SKColors.White);
+        var seal = OfdFile.Seal(label, data);
+        if (label == "???")
+            seal.AsSpan(seal.AsSpan().IndexOf("???"u8), 3).Fill(0xE9); // Real seals have random bytes there.
         using var file = new OfdFile { Body = "<ofd:Signatures>Doc_0/Signs/Signatures.xml</ofd:Signatures>" }
             .Page(Shape("60 40 20 20", Blue + Square)).Page("")
             .Part("Doc_0/Signs/Signatures.xml", "<ofd:Signatures><ofd:Signature ID=\"1\" Type=\"Seal\" BaseLoc=\"Sign_0/Signature.xml\"/></ofd:Signatures>")
@@ -282,7 +333,7 @@ public sealed class OfdDrawingTests
                 <ofd:Signature><ofd:SignedInfo><ofd:StampAnnot ID="1" PageRef="11" Boundary="20 30 60 40"/><ofd:StampAnnot ID="2" PageRef="12" Boundary="20 30 60 40" Clip="0 0 15 40"/>
                 <ofd:Seal><ofd:BaseLoc>Seal.esl</ofd:BaseLoc></ofd:Seal></ofd:SignedInfo><ofd:SignedValue>SignedValue.dat</ofd:SignedValue></ofd:Signature>
                 """)
-            .Part("Doc_0/Signs/Sign_0/Seal.esl", OfdFile.Seal(type, data));
+            .Part("Doc_0/Signs/Sign_0/Seal.esl", seal);
         using var first = Draw(file);
         using var second = Draw(file, 2);
 

@@ -30,6 +30,13 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
     private const double BoxMargin = 0.25;
 
     private readonly Dictionary<XElement, PackageFont.Family?> _embedded = [];
+
+    /// <summary>Fonts that number their characters themselves, whose document counts glyphs instead.</summary>
+    private readonly HashSet<PackageFont.Family> _countsGlyphs = [];
+
+    /// <summary>The glyph numbers that a page's text gives, by the font's number.</summary>
+    private (XElement Page, ILookup<string?, int> Glyphs)? _page;
+
     private readonly Dictionary<(XElement? Font, bool Bold, bool Italic), OfdSubstituteFont> _substitutes = [];
 
     /// <summary>How a run is shown: PDF's text rendering modes.</summary>
@@ -44,7 +51,12 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
     /// <summary>Glyphs that together stand for a text; null when it is not known.</summary>
     private sealed record Cluster(string? Text, Placed[] Glyphs);
 
-    private sealed record Font(PackageFont.Family? Embedded, OfdSubstituteFont Substitute, bool MakeBold, bool MakeItalic);
+    /// <param name="Embedded">The font in the file; null for none.</param>
+    /// <param name="Cids">The glyph for each number the document gives, when those are the font's own character numbers.</param>
+    /// <param name="Substitute">The font for what <paramref name="Embedded"/> doesn't have.</param>
+    /// <param name="MakeBold">The letters are made bold.</param>
+    /// <param name="MakeItalic">The letters are slanted.</param>
+    private sealed record Font(PackageFont.Family? Embedded, IReadOnlyDictionary<int, int>? Cids, OfdSubstituteFont Substitute, bool MakeBold, bool MakeItalic);
 
     /// <param name="Font">The fonts.</param>
     /// <param name="Size">The size in the stream's coordinates.</param>
@@ -270,10 +282,8 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
             AddCharacter(characters[at++]);
         return parts;
 
-        // Where a font numbers its characters itself, programs write those numbers. They differ from the
-        // glyphs' own in a font cut down to what the document uses.
         int Known(int glyph) => font.Embedded?.File is not { } file ? 0
-            : file.CidToGlyph is { } cids ? cids.GetValueOrDefault(glyph)
+            : font.Cids is { } cids ? cids.GetValueOrDefault(glyph)
             : glyph < file.Font.GlyphCount ? glyph : 0;
 
         void AddGlyph(Rune character, int glyph)
@@ -430,7 +440,31 @@ internal sealed class OfdText(PdfDocument document, OfdPackage package)
             _substitutes[key] = substitute = new OfdSubstituteFont(document, font, key.Item2, key.Item3);
         var makesBold = embedded != null ? wantsBold && !isBold && !embedded.File.Font.IsBold : key.Item2 && !substitute.IsStandard;
         var makesItalic = embedded != null ? wantsItalic && !isItalic && !embedded.File.Font.IsItalic : key.Item3 && !substitute.IsStandard;
-        return new Font(embedded, substitute, makesBold, makesItalic);
+        return new Font(embedded, embedded == null ? null : Cids(embedded, element), substitute, makesBold, makesItalic);
+    }
+
+    /// <summary>
+    /// Where a font numbers its characters itself, many programs write those numbers, and others write the glyphs'
+    /// places in the font. The two differ in a font cut down to what the document uses. They are places when every
+    /// number on the page is one and the font lacks a character with one of them.
+    /// </summary>
+    private IReadOnlyDictionary<int, int>? Cids(PackageFont.Family family, XElement text)
+    {
+        if (family.File.CidToGlyph is not { } cids || _countsGlyphs.Contains(family))
+            return null;
+        var root = text.AncestorsAndSelf().Last();
+        if (_page?.Page != root)
+        {
+            _page = (root, root.Descendants().Where(e => e.Name.LocalName == "Glyphs")
+                .SelectMany(e => OfdXml.Words(e.Value).Select(w => (Font: e.Parent?.Parent.Text("Font"), Number: w)))
+                .Where(g => int.TryParse(g.Number, NumberStyles.None, CultureInfo.InvariantCulture, out _))
+                .Distinct().ToLookup(g => g.Font, g => int.Parse(g.Number, CultureInfo.InvariantCulture)));
+        }
+        var numbers = _page.Value.Glyphs[text.Text("Font")];
+        if (numbers.All(cids.ContainsKey) || !numbers.All(n => n < family.File.Font.GlyphCount))
+            return cids;
+        _countsGlyphs.Add(family);
+        return null;
     }
 
     private PackageFont.Family? Embedded(OfdResource resource)
