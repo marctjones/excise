@@ -27,6 +27,9 @@ internal sealed class DjVuPageLayers
     /// </summary>
     private const int ColoredPictures = 256;
 
+    /// <summary>Colored shapes that cover more than this part of the page, one in so many, are a drawing and not text.</summary>
+    private const int CoveredPart = 4;
+
     private readonly DjVuPageInfo _info;
     private readonly DjVuText? _text;
     private readonly List<Picture> _pictures = [];
@@ -42,8 +45,9 @@ internal sealed class DjVuPageLayers
     /// <exception cref="DjVuFormatException">The page is damaged.</exception>
     public static DjVuPageLayers Read(DjVuPage page)
     {
-        var layers = new DjVuPageLayers(page.Info, page.ReadText());
-        if ((page.DecodeBackground() ?? DecodeJpeg(page.BackgroundJpeg)) is { } background)
+        var layers = new DjVuPageLayers(page.Info, TextOf(page));
+        var background = page.DecodeBackground() ?? DecodeJpeg(page.BackgroundJpeg);
+        if (background != null)
         {
             var scale = Scale(page.Info, background);
             layers._pictures.Add(new Picture(Jpeg(background), null, 0, 0, background.Width * scale, background.Height * scale, null));
@@ -52,7 +56,7 @@ internal sealed class DjVuPageLayers
         if (page.DecodeMask() is { } shapes)
         {
             if (page.ReadPalette() is { } palette)
-                layers.AddColored(shapes, palette);
+                layers.AddColored(background, shapes, palette);
             else
                 layers.AddMask(page, shapes.Draw());
         }
@@ -61,6 +65,19 @@ internal sealed class DjVuPageLayers
             layers.AddMask(page, DjVuFaxMask.Decode(fax));
         }
         return layers;
+    }
+
+    /// <summary>The page's text, or null when it is damaged: the picture can be read without it.</summary>
+    private static DjVuText? TextOf(DjVuPage page)
+    {
+        try
+        {
+            return page.ReadText();
+        }
+        catch (DjVuFormatException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The page, without what is on it.</summary>
@@ -181,7 +198,7 @@ internal sealed class DjVuPageLayers
     /// Shapes with a color each, painted in their order. Those of one color share a picture unless another color
     /// may have been painted over the place since.
     /// </summary>
-    private void AddColored(ShapeImage shapes, DjVuPalette palette)
+    private void AddColored(ColorImage? background, ShapeImage shapes, DjVuPalette palette)
     {
         var groups = new List<ShapeGroup>();
         for (var i = 0; i < shapes.Placed.Count; i++)
@@ -201,6 +218,12 @@ internal sealed class DjVuPageLayers
             groups[at].Add(placed);
         }
 
+        var pixels = (long)_info.Width * _info.Height;
+        if (groups.Count > 1 && pixels <= DjVuLimits.ColorPixels && shapes.Draw().CountBlack() > pixels / CoveredPart)
+        {
+            AddFlat(background, shapes, palette);
+            return;
+        }
         foreach (var group in groups)
         {
             var (left, top) = (Math.Max(0, group.Left), Math.Max(0, group.Top));
@@ -212,6 +235,23 @@ internal sealed class DjVuPageLayers
                 mask.Place(placed.Shape, placed.Left - left, placed.Top - top);
             _pictures.Add(new Picture(Stencil(mask), null, left, shapes.Height - top - height, width, height, group.Color));
         }
+    }
+
+    /// <summary>
+    /// The whole page as one picture, without loss. Some programs store a drawing as thousands of colored shapes side
+    /// by side, and painted one after the other they would show light edges where they touch. It takes more memory and
+    /// a larger file, so ordinary colored text is not stored this way.
+    /// </summary>
+    private void AddFlat(ColorImage? background, ShapeImage shapes, DjVuPalette palette)
+    {
+        var flat = DjVuRaster.Draw(_info, background, shapes, palette);
+        var image = PdfStream.CreateCompressed(flat.Pixels);
+        foreach (var (key, value) in NewImage(flat.Width, flat.Height, 8))
+            image[key] = value;
+        image.SetName("ColorSpace", "DeviceRGB");
+        image.SetBool("Interpolate", true);
+        _pictures.Clear();
+        _pictures.Add(new Picture(image, null, 0, 0, flat.Width, flat.Height, null));
     }
 
     private sealed class ShapeGroup((byte Red, byte Green, byte Blue) color)

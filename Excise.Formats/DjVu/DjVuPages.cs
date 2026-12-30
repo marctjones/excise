@@ -135,7 +135,7 @@ internal static class DjVuPages
         for (var i = 0; i < pages.Count; i++)
         {
             var annotations = new PdfArray();
-            foreach (var link in file.Pages[i].ReadLinks())
+            foreach (var link in LinksOf(file.Pages[i]))
             {
                 var annotation = new PdfDictionary();
                 if (file.FindPage(link.Url, i) is { } target)
@@ -154,6 +154,19 @@ internal static class DjVuPages
             }
             if (annotations.Count > 0)
                 pages[i]["Annots"] = annotations;
+        }
+    }
+
+    /// <summary>A page's links, or none when they are damaged: the page can be read without them.</summary>
+    private static IReadOnlyList<DjVuLink> LinksOf(DjVuPage page)
+    {
+        try
+        {
+            return page.ReadLinks();
+        }
+        catch (DjVuFormatException)
+        {
+            return [];
         }
     }
 

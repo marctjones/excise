@@ -11,19 +11,13 @@ internal static class DjVuRaster
 {
     public static ColorImage Draw(DjVuPage page)
     {
-        var (width, height) = (page.Info.Width, page.Info.Height);
-        var picture = new ColorImage(width, height, 3);
-        if (page.DecodeBackground() is { } background)
-            Paint(picture, background, null);
-        else
-            Array.Fill(picture.Pixels, (byte)255);
+        var picture = Start(page.Info, page.DecodeBackground());
 
         if (page.DecodeMask() is not { } shapes)
             return picture;
         if (page.ReadPalette() is { } palette)
         {
-            for (var i = 0; i < shapes.Placed.Count; i++)
-                PaintShape(picture, shapes.Placed[i], palette.ColorOf(i));
+            PaintShapes(picture, shapes, palette);
         }
         else if (page.DecodeForeground() is { } foreground)
         {
@@ -35,6 +29,30 @@ internal static class DjVuRaster
                 PaintShape(picture, shape, default);
         }
         return picture;
+    }
+
+    /// <summary>A page whose shapes have a color each.</summary>
+    public static ColorImage Draw(DjVuPageInfo page, ColorImage? background, ShapeImage shapes, DjVuPalette palette)
+    {
+        var picture = Start(page, background);
+        PaintShapes(picture, shapes, palette);
+        return picture;
+    }
+
+    private static ColorImage Start(DjVuPageInfo page, ColorImage? background)
+    {
+        var picture = new ColorImage(page.Width, page.Height, 3);
+        if (background != null)
+            Paint(picture, background, null);
+        else
+            Array.Fill(picture.Pixels, (byte)255);
+        return picture;
+    }
+
+    private static void PaintShapes(ColorImage picture, ShapeImage shapes, DjVuPalette palette)
+    {
+        for (var i = 0; i < shapes.Placed.Count; i++)
+            PaintShape(picture, shapes.Placed[i], palette.ColorOf(i));
     }
 
     private static void PaintShape(ColorImage picture, PlacedShape placed, (byte Red, byte Green, byte Blue) color)

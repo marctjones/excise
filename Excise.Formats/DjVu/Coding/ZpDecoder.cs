@@ -66,10 +66,14 @@ internal sealed class ZpDecoder
         return (state & 1) ^ 1;
     }
 
-    /// <summary>Decodes one decision without a context.</summary>
-    public int DecodeRaw()
+    /// <summary>Decodes one decision without a context, as the color layers have them.</summary>
+    public int DecodeRaw() => DecodeAt(0x8000 + ((3 * _low) >> 3));
+
+    /// <summary>Decodes one decision without a context, as compressed text has them: with even odds.</summary>
+    public int DecodeEven() => DecodeAt(0x8000 + (_low >> 1));
+
+    private int DecodeAt(uint split)
     {
-        var split = 0x8000 + ((3 * _low) >> 3);
         if ((uint)(_code >> _spare) >= split)
         {
             _low = split;

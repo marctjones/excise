@@ -80,3 +80,13 @@ def chunk(i,b): return i+len(b).to_bytes(4,'big')+b+(b'\0' if len(b)%2 else b'')
 info=chunk(b'INFO',W.to_bytes(2,'big')+H.to_bytes(2,'big')+bytes([24,0,150,0,22,1]))
 body=b'DJVU'+info+chunk(b'Smmr',open('m.mmr','rb').read())+chunk(b'FGjp',open('fg.jpg','rb').read())+chunk(b'BGjp',open('bg.jpg','rb').read())
 open('out/fax-and-jpeg.djvu','wb').write(b'AT&T'+chunk(b'FORM',body))
+# 143 stripes that touch, each with the next of three colors, over two thirds of the page
+st=Image.new('RGB',(W,H)); px=st.load()
+for y in range(H):
+    for x in range(W): px[x,y]=[(200,0,0),(0,130,0),(0,0,220)][(x+y)//2%3]
+st.save('st.ppm'); run('cpaldjvu','-dpi','150','-colors','8','st.ppm','st.djvu'); run('djvuextract','st.djvu','Sjbz=st.jb2')
+open('i','wb').write(b''.join((i%3).to_bytes(2,'big') for i in range(143))); run('bzz','-e','i','i.bzz')
+open('st.fgbz','wb').write(b'\x80\0\3'+bytes([0,0,200, 0,130,0, 220,0,0])+(143).to_bytes(3,'big')+open('i.bzz','rb').read())
+run('djvumake','out/stripes.djvu','INFO=600,400,150','Sjbz=st.jb2','FGbz=st.fgbz'); expect('out/stripes.djvu','stripes',fmt='ppm')
+# text in several compressed blocks
+open('n.txt','w').write('\n'.join(str(i%100) for i in range(12000))); run('bzz','-e10','n.txt','out/numbers.bzz')

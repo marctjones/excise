@@ -16,7 +16,7 @@ Its programs were only run from outside, to compare what they draw.
 
 | Part | Where |
 |---|---|
-| Files: one page, many pages in one file, or many files | `DjVuDocument`, `DjVuDirectory`, `DjVuChunk` |
+| Files: one page, many pages in one file, or many files; a single picture (PM44, BM44) | `DjVuDocument`, `DjVuDirectory`, `DjVuChunk` |
 | Arithmetic decoder, and the text compression on top of it | `Coding/` |
 | Black and white layer (JB2), with shapes shared between pages | `Mask/` |
 | Color layers (IW44 wavelets), and a color for each shape | `Color/`, `DjVuPalette` |
@@ -40,6 +40,7 @@ The document has misprints, and a few rules that real files do not follow. Each 
 | 11.2.5.2 | A 0 bit goes on to the next range | A 1 bit does |
 | 11.5.8 | The first shape is placed from column 1 | From column 0 |
 | 10.5.3.1 | The context counts coefficients that are zero | That are not zero, up to 3 |
+| 12.4, in compressed text (13.2) | `Z = 0x8000 + 3A / 8`, as in color layers | `0x8000 + A / 2`. It shows only after the first block |
 | 10.6.4, prediction | The lifting formula again | `c + floor((9 * near - far + 8) / 16)` |
 
 One difference is on purpose. For a wavelet coefficient that was seen once and never refined, the document puts the

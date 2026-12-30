@@ -73,6 +73,44 @@ public sealed class DjVuPagesTests : IDisposable
         FurthestColor(drawn, Expected(name + ".ppm")).Should().BeLessThan(16);
     }
 
+    /// <summary>Stripes of three colors side by side: painted one after the other, light edges would show when made smaller.</summary>
+    [Fact]
+    public void Colored_shapes_that_touch_leave_no_light_edges()
+    {
+        using var document = Convert("stripes.djvu");
+        using var drawn = new SkiaRenderer().RenderPage(document.GetPage(1), new RenderOptions { Dpi = SampleDpi / 2 });
+        var full = Expected("stripes.ppm");
+
+        (drawn.Width, drawn.Height).Should().Be((300, 200));
+        drawn.Pixels.Average(pixel => pixel.Red).Should().BeApproximately(Average(0), 2);
+        drawn.Pixels.Average(pixel => pixel.Green).Should().BeApproximately(Average(1), 2);
+        drawn.Pixels.Average(pixel => pixel.Blue).Should().BeApproximately(Average(2), 2);
+
+        double Average(int channel) => full.Where((_, i) => i % 3 == channel).Average(value => value);
+    }
+
+    /// <summary>As in page 6698 of a dictionary on the web, whose text no program can read.</summary>
+    [Theory]
+    [InlineData("TXTz")]
+    [InlineData("ANTz")]
+    public void Damaged_text_or_links_leave_the_picture(string chunk)
+    {
+        var bytes = File.ReadAllBytes(Sample("book.djvu"));
+        var at = Enumerable.Range(0, bytes.Length - 4).Last(i => bytes.AsSpan(i, 4).SequenceEqual(System.Text.Encoding.ASCII.GetBytes(chunk)));
+        bytes.AsSpan(at + 8, 20).Fill(0x55);
+        var damaged = Path.Combine(_dir, "text.djvu");
+        File.WriteAllBytes(damaged, bytes);
+        using var whole = Convert("book.djvu");
+
+        using var document = ToDocument(damaged);
+
+        document.PageCount.Should().Be(3);
+        (document.GetPage(3).Text.Length == 0).Should().Be(chunk == "TXTz");
+        document.GetPage(3).GetLinks().Should().HaveCount(chunk == "ANTz" ? 0 : 2);
+        var (picture, expected) = (PageMask(document, 3), PageMask(whole, 3));
+        Enumerable.Range(0, 600 * 400).Should().OnlyContain(i => picture(i % 600, i / 600) == expected(i % 600, i / 600));
+    }
+
     [Fact]
     public void Layers_stored_as_fax_and_JPEG_draw_like_the_others()
     {

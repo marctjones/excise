@@ -22,6 +22,17 @@ semantic versioning.
 
   The calls in the last column that were members of `PdfDocument`, `PdfPage` or `PdfField` are extension members now and are written as before. `PdfDocument.RemoveMetadata()` is new: `ScrubMetadata()` without the attachments.
 
+### Fixed
+
+- **DjVu pages drawn with many colored shapes look right** (#2766). Where such shapes touch, light lines showed, and text on a colored ground was hard to read.
+- **DjVu files with long recognized text or many colored shapes open** (#2766), instead of now and then being called damaged.
+- **DjVu files that are a single picture open** (#2766), as do single pages taken from a book that is spread over several files, when the shared file is beside them.
+- **A DjVu page whose recognized text, links or bookmarks are damaged still shows** (#2766), without them, instead of an empty page or an error.
+
+### Tests
+
+- **`scripts/corpus.sh fetch djvu` downloads 233 real DjVu files** (#2766). About 1,100 pages of them were compared with DjVuLibre.
+
 ## [3.57.0] - 2026-12-30
 
 ### Added
