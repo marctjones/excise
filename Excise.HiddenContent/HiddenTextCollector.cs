@@ -1,3 +1,4 @@
+using Excise.Core.Document;
 using Excise.Objects.Localization;
 using Excise.Objects.Primitives;
 

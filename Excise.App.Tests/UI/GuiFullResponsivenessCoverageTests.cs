@@ -325,7 +325,7 @@ public class GuiFullResponsivenessCoverageTests
             var redactionPreviewMs = Measure(() =>
             {
                 vm.IsRedactionMode = true;
-                vm.CurrentRedactionArea = new ViewerRect(80, 120, 220, 40);
+                vm.RedactionArea.Area = new ViewerRect(80, 120, 220, 40);
                 vm.RedactionWorkflow.MarkArea(
                     pageNumber: Math.Max(1, vm.CurrentPage),
                     area: new Rect(80, 120, 220, 40),

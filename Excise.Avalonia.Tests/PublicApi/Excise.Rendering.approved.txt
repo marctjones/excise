@@ -6,7 +6,7 @@ namespace Excise.Rendering
     }
     public static class PdfImageCodecs
     {
-        public static Excise.Assembly.IPdfJpegCodec CreateJpegCodec() { }
+        public static Excise.Objects.Filters.IPdfJpegCodec CreateJpegCodec() { }
     }
     public class RenderOptions : System.IEquatable<Excise.Rendering.RenderOptions>
     {

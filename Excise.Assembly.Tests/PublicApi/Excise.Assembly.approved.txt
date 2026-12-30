@@ -1,10 +1,5 @@
 namespace Excise.Assembly
 {
-    public interface IPdfJpegCodec
-    {
-        byte[]? Decode(byte[] jpeg, int width, int height, int components, int? colorTransform);
-        byte[]? Encode(byte[] samples, int width, int height, int components, int quality);
-    }
     public sealed class MergeDocumentsResult : System.IEquatable<Excise.Assembly.MergeDocumentsResult>
     {
         public MergeDocumentsResult(string OutputPath, int PageCount, System.Collections.Generic.IReadOnlyList<string> DroppedCatalogEntries, bool EncryptionPreserved) { }
@@ -44,14 +39,14 @@ namespace Excise.Assembly
         public PdfOptimizationOptions() { }
         public bool DeduplicateStreams { get; init; }
         public int ImageDpiThreshold { get; init; }
-        public Excise.Assembly.IPdfJpegCodec? JpegCodec { get; init; }
+        public Excise.Objects.Filters.IPdfJpegCodec? JpegCodec { get; init; }
         public int JpegQuality { get; init; }
         public Excise.Assembly.PdfOptimizationPreset Preset { get; }
         public bool RecompressStreams { get; init; }
         public bool RemovePrivateApplicationData { get; init; }
         public bool RemoveThumbnails { get; init; }
         public int? TargetImageDpi { get; init; }
-        public static Excise.Assembly.PdfOptimizationOptions ForPreset(Excise.Assembly.PdfOptimizationPreset preset, Excise.Assembly.IPdfJpegCodec? jpegCodec = null) { }
+        public static Excise.Assembly.PdfOptimizationOptions ForPreset(Excise.Assembly.PdfOptimizationPreset preset, Excise.Objects.Filters.IPdfJpegCodec? jpegCodec = null) { }
         public static bool TryParsePreset(string? text, out Excise.Assembly.PdfOptimizationPreset preset) { }
     }
     public enum PdfOptimizationPreset

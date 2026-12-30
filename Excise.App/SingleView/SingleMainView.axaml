@@ -54,10 +54,10 @@
         <controls:PdfViewerControl x:Name="Viewer"
                                    IsVisible="{Binding IsDocumentLoaded}"
                                    Document="{Binding PdfCoreDocument}"
-                                   ShowAnnotations="{Binding AreAnnotationsVisible}"
-                                   ShowCommentAnnotations="{Binding AreCommentAnnotationsVisible}"
-                                   ShowFieldAndLinkAnnotations="{Binding AreFieldAndLinkAnnotationsVisible}"
-                                   HighlightFormFields="{Binding AreFormFieldsHighlighted}"
+                                   ShowAnnotations="{Binding PageDisplay.AreAnnotationsVisible}"
+                                   ShowCommentAnnotations="{Binding PageDisplay.AreCommentAnnotationsVisible}"
+                                   ShowFieldAndLinkAnnotations="{Binding PageDisplay.AreFieldAndLinkAnnotationsVisible}"
+                                   HighlightFormFields="{Binding PageDisplay.AreFormFieldsHighlighted}"
                                    InvertPages="{Binding ShowsDarkPages}"
                                    CurrentPage="{Binding CurrentPage}"
                                    ViewMode="{Binding ViewMode, Mode=TwoWay}"
@@ -83,7 +83,7 @@
                                    FingerSelectionChanged="OnFingerSelectionChanged"
                                    PageChanged="OnPageChanged"/>
 
-        <ScrollViewer IsVisible="{Binding IsStartScreenVisible}">
+        <ScrollViewer IsVisible="{Binding RecentFiles.IsStartScreenVisible}">
         <StackPanel VerticalAlignment="Center" Margin="16" Spacing="16" MaxWidth="560">
             <TextBlock Classes="dialog-title" Text="{x:Static l:Strings.OpenAPDF}" HorizontalAlignment="Center"/>
             <Button Classes="accent bar-button" Command="{Binding OpenFileCommand}" Content="{x:Static l:Strings.OpenFile}"
@@ -113,9 +113,9 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-            <StackPanel Spacing="4" IsVisible="{Binding HasRecentFiles}">
+            <StackPanel Spacing="4" IsVisible="{Binding RecentFiles.HasFiles}">
                 <TextBlock Classes="field-label" Text="{x:Static l:Strings.RecentFiles}"/>
-                <ItemsControl ItemsSource="{Binding StartScreenFiles}">
+                <ItemsControl ItemsSource="{Binding RecentFiles.StartScreenFiles}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:RecentDocument">
                             <Button Classes="toolbar-button bar-button"

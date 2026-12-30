@@ -265,14 +265,14 @@ public class MainWindowViewModelTests
         var testRect = new ViewerRect(10, 20, 100, 50);
 
         // Act
-        _viewModel.CurrentRedactionArea = testRect;
+        _viewModel.RedactionArea.Area = testRect;
 
         // Assert
-        _viewModel.CurrentRedactionArea.Should().Be(testRect);
-        _viewModel.CurrentRedactionPageArea.Should().NotBeNull();
-        _viewModel.CurrentRedactionPageArea!.Value.Space.Should().Be(PdfCoordinateSpace.ViewerDips);
-        _viewModel.CurrentRedactionPageArea.Value.PageNumber.Should().Be(1);
-        _viewModel.CurrentRedactionPageArea.Value.Dpi.Should().Be(120);
+        _viewModel.RedactionArea.Area.Should().Be(testRect);
+        _viewModel.RedactionArea.PageArea.Should().NotBeNull();
+        _viewModel.RedactionArea.PageArea!.Value.Space.Should().Be(PdfCoordinateSpace.ViewerDips);
+        _viewModel.RedactionArea.PageArea.Value.PageNumber.Should().Be(1);
+        _viewModel.RedactionArea.PageArea.Value.Dpi.Should().Be(120);
     }
 
     [Fact]
@@ -280,22 +280,22 @@ public class MainWindowViewModelTests
     {
         var pageArea = PdfPageRect.ViewerDips(1, 12, 24, 120, 48, 120);
 
-        _viewModel.CurrentRedactionPageArea = pageArea;
+        _viewModel.RedactionArea.PageArea = pageArea;
 
-        _viewModel.CurrentRedactionArea.Should().Be(new ViewerRect(12, 24, 120, 48));
-        _viewModel.CurrentRedactionRenderDpi.Should().Be(120);
+        _viewModel.RedactionArea.Area.Should().Be(new ViewerRect(12, 24, 120, 48));
+        _viewModel.RedactionArea.RenderDpi.Should().Be(120);
     }
 
     [Fact]
     public void CurrentRedactionRenderDpi_UpdatesTaggedViewerAreaScale()
     {
-        _viewModel.CurrentRedactionArea = new ViewerRect(10, 20, 100, 50);
+        _viewModel.RedactionArea.Area = new ViewerRect(10, 20, 100, 50);
 
-        _viewModel.CurrentRedactionRenderDpi = 144;
+        _viewModel.RedactionArea.RenderDpi = 144;
 
-        _viewModel.CurrentRedactionPageArea.Should().NotBeNull();
-        _viewModel.CurrentRedactionPageArea!.Value.Space.Should().Be(PdfCoordinateSpace.ViewerDips);
-        _viewModel.CurrentRedactionPageArea.Value.Dpi.Should().Be(144);
+        _viewModel.RedactionArea.PageArea.Should().NotBeNull();
+        _viewModel.RedactionArea.PageArea!.Value.Space.Should().Be(PdfCoordinateSpace.ViewerDips);
+        _viewModel.RedactionArea.PageArea.Value.Dpi.Should().Be(144);
     }
 
     [Fact]

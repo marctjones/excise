@@ -115,9 +115,9 @@ public class RedactionAndSearchCommandTests
 
             // Draw on page 2, then navigate back to page 1 before the mark is captured.
             vm.CurrentPageIndex = 1;
-            vm.CurrentRedactionPageArea = PdfPageRect.FromContentPoints(2, new PdfRectangle(0, 0, 612, 792));
+            vm.RedactionArea.PageArea = PdfPageRect.FromContentPoints(2, new PdfRectangle(0, 0, 612, 792));
             vm.CurrentPageIndex = 0;
-            vm.CurrentRedactionPageArea.Should().NotBeNull(
+            vm.RedactionArea.PageArea.Should().NotBeNull(
                 "precondition: changing the current page keeps the drawn rectangle");
 
             await vm.ApplyRedactionCommand!.Execute();
@@ -191,7 +191,7 @@ public class RedactionAndSearchCommandTests
         await vm.LoadDocumentAsync(sourcePath);
 
         vm.IsRedactionMode = true;
-        vm.CurrentRedactionPageArea = PdfPageRect.FromContentPoints(1, new PdfRectangle(40, 660, 500, 740));
+        vm.RedactionArea.PageArea = PdfPageRect.FromContentPoints(1, new PdfRectangle(40, 660, 500, 740));
         vm.RedactionWorkflow.PendingCount.Should().Be(0, "nothing marked yet");
 
         await vm.ApplyRedactionCommand!.Execute();

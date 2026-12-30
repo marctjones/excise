@@ -103,22 +103,10 @@ public static class TermRedactionRunner
             outputPath,
             request.Password);
 
-        var diagnostics = new List<string>();
         var reEncryption = request.AllowDecrypt
             ? null
             : document.GetReEncryptionOptions(request.Password);
-        if (document.IsEncrypted && request.AllowDecrypt)
-        {
-            diagnostics.Add(
-                "Warning: --allow-decrypt was passed — output will NOT be encrypted, even though " +
-                "the source was. Anyone with the file can read it without a password.");
-        }
-        else if (reEncryption != null)
-        {
-            diagnostics.Add(
-                "Note: source is encrypted; output is re-encrypted with the same permissions and " +
-                "the same password (#643). Pass --allow-decrypt to write an unprotected copy instead.");
-        }
+        var diagnostics = EncryptionNotes(request, document.IsEncrypted, reEncryption != null).ToList();
 
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -163,74 +151,7 @@ public static class TermRedactionRunner
         document.Save(outputPath, reEncryption);
         var savedFileNotes = RedactedCopyWholeFileCheck.OfSavedFile(outputPath, reEncryption?.UserPassword, safetyRequest);
         carrierNotes.AddRange(savedFileNotes);
-
-        if (redaction.Survived > 0)
-        {
-            carrierNotes.Add(
-                $"WARNING: {redaction.Survived} occurrence(s) of '{request.Text}' are STILL PRESENT " +
-                "after redaction. excise located them and the removal did not land. " +
-                "Do not treat this file as redacted.");
-        }
-
-        // #1372: occurrences split across a line by a hyphen are structurally
-        // invisible to the matcher, so they are STILL PRESENT in the output.
-        // Saying so is the point — the reason this leak class went unnoticed is
-        // that excise reported plain success over it.
-        foreach (var candidate in redaction.HyphenatedCandidates)
-        {
-            carrierNotes.Add(
-                $"NOT REMOVED (hyphen-wrapped): page {candidate.PageNumber} reads {candidate} — " +
-                $"'{request.Text}' is split across a line break, so excise could not match it. " +
-                "It is still readable in the output by tools that rejoin hyphenated words.");
-        }
-
-        // #1750/#1791: a multi-word term continued somewhere other than the
-        // next line of its block (another column) is not joined, so this also
-        // does not print a bare "0 occurrence(s)" success.
-        foreach (var candidate in redaction.WordWrapCandidates)
-        {
-            carrierNotes.Add(
-                $"NOT REMOVED (line-wrapped): page {candidate.PageNumber} reads {candidate} — " +
-                $"'{request.Text}' continues across a line break that is not the next line of " +
-                "its block, or is drawn in parts, so excise did not match it. It is still fully readable in the output.");
-        }
-
-        foreach (var carrier in redaction.Carriers)
-        {
-            // The note about the saved file already names these places, unless that check failed.
-            if (carrier.RefusedReason == Messages.WholeFilePlaceUnread && !savedFileNotes.Contains(Messages.WholeFileCheckFailed)) continue;
-            if (!carrier.Scrubbed)
-            {
-                carrierNotes.Add(
-                    $"NOT SCRUBBED: {carrier.Carrier} -- {carrier.RefusedReason ?? "no reason recorded"}");
-            }
-        }
-
-        // #1572: every attachment is named — removed ones so the user knows
-        // what the output no longer carries, kept ones with what was checked.
-        foreach (var attachment in redaction.Attachments)
-        {
-            carrierNotes.Add(attachment.Disposition == AttachmentDisposition.Removed
-                ? $"ATTACHMENT REMOVED: {attachment}"
-                : $"ATTACHMENT KEPT: {attachment}");
-        }
-
-        // #1187/#1195: fail-closed whole-image removal is secure but destructive
-        // collateral and therefore must be explicit in the typed outcome.
-        if (redaction.ImagesDroppedWhole > 0)
-        {
-            carrierNotes.Add(
-                $"WHOLE IMAGE REMOVED: {redaction.ImagesDroppedWhole} image(s) were deleted " +
-                "entirely because region-level redaction is not available for their encoding " +
-                "(e.g. JBIG2). The term is gone, but so is the surrounding image content.");
-        }
-
-        if (!redaction.IsCleanSuccess)
-        {
-            carrierNotes.Add(
-                $"{RedactionNoteSummary.NotCleanClosingPrefix} -- see the notes above. Review the output " +
-                "before treating the term as removed.");
-        }
+        carrierNotes.AddRange(OutcomeNotes(request.Text, redaction, savedFileNotes));
 
         return new TermRedactionResult(
             input.FullName,
@@ -249,6 +170,89 @@ public static class TermRedactionRunner
             HasUnremovedWrappedOccurrence:
                 redaction.HyphenatedCandidates.Count > 0 || redaction.WordWrapCandidates.Count > 0,
             Width: options.Width);
+    }
+
+    private static IEnumerable<string> EncryptionNotes(TermRedactionRequest request, bool isEncrypted, bool isReEncrypted)
+    {
+        if (isEncrypted && request.AllowDecrypt)
+        {
+            yield return
+                "Warning: --allow-decrypt was passed — output will NOT be encrypted, even though " +
+                "the source was. Anyone with the file can read it without a password.";
+        }
+        else if (isReEncrypted)
+        {
+            yield return
+                "Note: source is encrypted; output is re-encrypted with the same permissions and " +
+                "the same password (#643). Pass --allow-decrypt to write an unprotected copy instead.";
+        }
+    }
+
+    /// <summary>What the redaction left behind, removed besides the term, or could not do, in the order it is reported.</summary>
+    private static IEnumerable<string> OutcomeNotes(
+        string text, RedactionReport redaction, IReadOnlyList<string> savedFileNotes)
+    {
+        if (redaction.Survived > 0)
+        {
+            yield return $"WARNING: {redaction.Survived} occurrence(s) of '{text}' are STILL PRESENT " +
+                "after redaction. excise located them and the removal did not land. " +
+                "Do not treat this file as redacted.";
+        }
+
+        // #1372: occurrences split across a line by a hyphen are structurally
+        // invisible to the matcher, so they are STILL PRESENT in the output.
+        // Saying so is the point — the reason this leak class went unnoticed is
+        // that excise reported plain success over it.
+        foreach (var candidate in redaction.HyphenatedCandidates)
+        {
+            yield return $"NOT REMOVED (hyphen-wrapped): page {candidate.PageNumber} reads {candidate} — " +
+                $"'{text}' is split across a line break, so excise could not match it. " +
+                "It is still readable in the output by tools that rejoin hyphenated words.";
+        }
+
+        // #1750/#1791: a multi-word term continued somewhere other than the
+        // next line of its block (another column) is not joined, so this also
+        // does not print a bare "0 occurrence(s)" success.
+        foreach (var candidate in redaction.WordWrapCandidates)
+        {
+            yield return $"NOT REMOVED (line-wrapped): page {candidate.PageNumber} reads {candidate} — " +
+                $"'{text}' continues across a line break that is not the next line of " +
+                "its block, or is drawn in parts, so excise did not match it. It is still fully readable in the output.";
+        }
+
+        foreach (var carrier in redaction.Carriers)
+        {
+            // The note about the saved file already names these places, unless that check failed.
+            if (carrier.RefusedReason == Messages.WholeFilePlaceUnread && !savedFileNotes.Contains(Messages.WholeFileCheckFailed)) continue;
+            if (!carrier.Scrubbed)
+            {
+                yield return $"NOT SCRUBBED: {carrier.Carrier} -- {carrier.RefusedReason ?? "no reason recorded"}";
+            }
+        }
+
+        // #1572: every attachment is named — removed ones so the user knows
+        // what the output no longer carries, kept ones with what was checked.
+        foreach (var attachment in redaction.Attachments)
+        {
+            yield return attachment.Disposition == AttachmentDisposition.Removed
+                ? $"ATTACHMENT REMOVED: {attachment}"
+                : $"ATTACHMENT KEPT: {attachment}";
+        }
+
+        // #1187/#1195: fail-closed whole-image removal is secure but destructive
+        // collateral and therefore must be explicit in the typed outcome.
+        if (redaction.ImagesDroppedWhole > 0)
+        {
+            yield return $"WHOLE IMAGE REMOVED: {redaction.ImagesDroppedWhole} image(s) were deleted " +
+                "entirely because region-level redaction is not available for their encoding " +
+                "(e.g. JBIG2). The term is gone, but so is the surrounding image content.";
+        }
+
+        if (!redaction.IsCleanSuccess)
+        {
+            yield return $"{RedactionNoteSummary.NotCleanClosingPrefix} -- see the notes above. Review the output " +
+                "before treating the term as removed.";
+        }
     }
 
     private static Action<int, int>? CreateProgressCallback(

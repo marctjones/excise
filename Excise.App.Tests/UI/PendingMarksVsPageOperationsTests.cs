@@ -67,7 +67,7 @@ public class PendingMarksVsPageOperationsTests : IDisposable
         {
             // Exactly what the mouse drag produces: viewer DIPs at 144 dpi on the displayed page.
             vm.CurrentPageIndex = markedPage - 1;
-            vm.CurrentRedactionPageArea = PdfPageRect.ViewerDips(markedPage, 90 * 2, 180 * 2, 320 * 2, 35 * 2, renderDpi: 144);
+            vm.RedactionArea.PageArea = PdfPageRect.ViewerDips(markedPage, 90 * 2, 180 * 2, 320 * 2, 35 * 2, renderDpi: 144);
             await vm.ApplyRedactionCommand.Execute();
         }
         else

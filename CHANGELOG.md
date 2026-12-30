@@ -21,9 +21,11 @@ semantic versioning.
   | `PdfOcg`, `PdfOcgConfig` | `Excise.Content.Layers` | |
 
   The calls in the last column that were members of `PdfDocument`, `PdfPage` or `PdfField` are extension members now and are written as before. `PdfDocument.RemoveMetadata()` is new: `ScrubMetadata()` without the attachments.
+- **Library: `Excise.Rendering` no longer brings `Excise.Assembly`, `Excise.Unredact`, `Excise.HiddenContent` and `Excise.Xfa` with it** (#3029), and neither does `Excise.Avalonia`. A program that uses one of them needs its package. Breaking: `IPdfJpegCodec` moved from `Excise.Assembly` to `Excise.Objects.Filters`.
 
 ### Fixed
 
+- **A scripted save removes marked areas also when words are waiting to be redacted** (#3023). It removed only the words and recorded the areas as redacted. A second scripted save could also bring back words that the first had removed. The app's own Save never did either.
 - **DjVu pages drawn with many colored shapes look right** (#2766). Where such shapes touch, light lines showed, and text on a colored ground was hard to read.
 - **DjVu files with long recognized text or many colored shapes open** (#2766), instead of now and then being called damaged.
 - **DjVu files that are a single picture open** (#2766), as do single pages taken from a book that is spread over several files, when the shared file is beside them.

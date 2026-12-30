@@ -23,7 +23,7 @@ internal partial class MainWindowViewModel
     {
         // The PdfViewerControl provides a page-scoped, tagged rectangle.
         // The view model backfills legacy Rect/DPI properties from this value.
-        CurrentRedactionPageArea = pageArea;
+        RedactionArea.PageArea = pageArea;
 
         // Automatically apply the redaction when selection is completed
         if (pageArea.Width > 5 && pageArea.Height > 5)
@@ -38,17 +38,17 @@ internal partial class MainWindowViewModel
     private void MarkRedactionArea()
     {
         _logger.LogInformation(">>> MarkRedactionArea START. Area=({X:F2},{Y:F2},{W:F2}x{H:F2})",
-            CurrentRedactionArea.X, CurrentRedactionArea.Y, CurrentRedactionArea.Width, CurrentRedactionArea.Height);
+            RedactionArea.Area.X, RedactionArea.Area.Y, RedactionArea.Area.Width, RedactionArea.Area.Height);
 
-        if (!IsRedactionMode || !TryGetCurrentRedactionPageArea(out var pageArea))
+        if (!IsRedactionMode || !RedactionArea.TryGetPageArea(out var pageArea))
         {
             _logger.LogWarning("MarkRedactionArea returning early: IsRedactionMode={Mode}, Width={W}, Height={H}",
-                IsRedactionMode, CurrentRedactionArea.Width, CurrentRedactionArea.Height);
+                IsRedactionMode, RedactionArea.Area.Width, RedactionArea.Area.Height);
             return;
         }
 
         MarkRedactionPageArea(pageArea);
-        CurrentRedactionPageArea = null;
+        RedactionArea.PageArea = null;
     }
 
     /// <summary>
@@ -304,7 +304,7 @@ internal partial class MainWindowViewModel
     private Task MarkCurrentRedactionAsync()
     {
         _logger.LogInformation(">>> MarkCurrentRedactionAsync START. IsRedactionMode={Mode}, Area=({X:F2},{Y:F2},{W:F2}x{H:F2})",
-            IsRedactionMode, CurrentRedactionArea.X, CurrentRedactionArea.Y, CurrentRedactionArea.Width, CurrentRedactionArea.Height);
+            IsRedactionMode, RedactionArea.Area.X, RedactionArea.Area.Y, RedactionArea.Area.Width, RedactionArea.Area.Height);
         MarkRedactionArea();
         return Task.CompletedTask;
     }
@@ -342,30 +342,6 @@ internal partial class MainWindowViewModel
         // reachable in a headless test without the _redactedSavePathProviderForTests
         // seam. With neither a window nor an override it still returns null.
         return await _filePicker.SaveFileAsync(BuildRedactedSaveRequest(suggestedPath));
-    }
-
-    private bool TryGetCurrentRedactionPageArea(out PdfPageRect pageArea)
-    {
-        if (CurrentRedactionPageArea is { Width: > 0, Height: > 0 } current)
-        {
-            pageArea = current;
-            return true;
-        }
-
-        if (CurrentRedactionArea.Width <= 0 || CurrentRedactionArea.Height <= 0)
-        {
-            pageArea = default;
-            return false;
-        }
-
-        pageArea = PdfPageRect.ViewerDips(
-            CurrentPageIndex + 1,
-            CurrentRedactionArea.X,
-            CurrentRedactionArea.Y,
-            CurrentRedactionArea.Width,
-            CurrentRedactionArea.Height,
-            CurrentRedactionRenderDpi);
-        return true;
     }
 
     /// <summary>

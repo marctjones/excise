@@ -76,7 +76,7 @@ public class GuiResponsivenessBudgetTests
             Measure(() =>
                 {
                     vm.IsRedactionMode = true;
-                    vm.CurrentRedactionArea = new ViewerRect(20, 40, 160, 48);
+                    vm.RedactionArea.Area = new ViewerRect(20, 40, 160, 48);
                 })
                 .Should().BeLessThan(DirectInputBudget,
                     "redaction preview rectangle updates should not wait for redaction application");

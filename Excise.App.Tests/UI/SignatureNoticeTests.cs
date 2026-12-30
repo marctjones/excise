@@ -125,7 +125,7 @@ public sealed class SignatureNoticeTests : IDisposable
         var first = Path.Combine(_dir, "signed-0.pdf");
         File.ReadAllBytes(vm.DocumentPath).Should().Equal(File.ReadAllBytes(first), "the second signature was only added");
         vm.FileState.SaveRoute.Should().Be(SaveRoute.SaveAsCopy, "the copy goes when the app does");
-        vm.RecentFiles.Should().NotContain(vm.DocumentPath);
+        vm.RecentFiles.Files.Should().NotContain(vm.DocumentPath);
         await vm.SignatureCheck;
         vm.SignatureNoticeMessage.Should().Contain("Ann Lee");
     }

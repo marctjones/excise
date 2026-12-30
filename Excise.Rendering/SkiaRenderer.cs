@@ -51,62 +51,7 @@ public partial class SkiaRenderer
     public SKBitmap RenderPage(PdfPage page, RenderOptions options, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (options.ClipRect.HasValue && options.PixelRect.HasValue)
-            throw new ArgumentException("ClipRect and PixelRect cannot be used together.", nameof(options));
-        if (options.Turn is not (0 or 90 or 180 or 270))
-            throw new ArgumentException("Turn must be 0, 90, 180 or 270.", nameof(options));
-        var scale = options.PixelsPerUnit;
-        if (!double.IsFinite(scale))
-            throw new ArgumentException("The scale must be a finite number.", nameof(options));
-        var displayBox = ResolveEffectiveRenderBox(page);
-        float s = (float)scale;
-        float L = (float)displayBox.Left;
-        float B = (float)displayBox.Bottom;
-        float R = (float)displayBox.Right;
-        float T = (float)displayBox.Top;
-
-        // The page /Rotate entry rotates the page clockwise when displayed.
-        // The output bitmap is in *visual* dimensions (W/H swap for 90/270).
-        int rot = (page.Rotation + options.Turn) % 360;   // file rotation, then any extra turn
-        bool quarter = rot is 90 or 270;
-        var fullWidth = CeilingPixelCount((quarter ? displayBox.Height : displayBox.Width) * scale);
-        var fullHeight = CeilingPixelCount((quarter ? displayBox.Width : displayBox.Height) * scale);
-        if (fullWidth <= 0 || fullHeight <= 0)
-            throw new InvalidPageGeometryException(
-                $"Page resolves to an invalid bitmap size: {fullWidth} x {fullHeight} pixels.");
-
-        // Map content space (PDF: bottom-left origin, Y up) to device pixels
-        // (top-left origin, Y down) of the visible CropBox bitmap, applying /Rotate.
-        // The 0° case is the classic scale+flip+translate with the CropBox
-        // origin subtracted. SKMatrix args are
-        // (scaleX, skewX, transX, skewY, scaleY, transY, persp0, persp1, persp2)
-        // where px = scaleX*cx + skewX*cy + transX, py = skewY*cx + scaleY*cy + transY.
-        SKMatrix m = rot switch
-        {
-            90 => new SKMatrix(0, s, -s * B, s, 0, -s * L, 0, 0, 1),
-            180 => new SKMatrix(-s, 0, s * R, 0, s, -s * B, 0, 0, 1),
-            270 => new SKMatrix(0, -s, s * T, -s, 0, s * R, 0, 0, 1),
-            _ => new SKMatrix(s, 0, -s * L, 0, -s, s * T, 0, 0, 1),
-        };
-
-        var deviceBounds = options.ClipRect.HasValue
-            ? TransformBounds(m, options.ClipRect.Value)
-            : new SKRect(0, 0, fullWidth, fullHeight);
-        deviceBounds.Intersect(new SKRect(0, 0, fullWidth, fullHeight));
-        if (options.PixelRect is { } pixels)
-            deviceBounds = pixels;
-
-        var width = (int)Math.Ceiling(deviceBounds.Width);
-        var height = (int)Math.Ceiling(deviceBounds.Height);
-        if (width <= 0 || height <= 0)
-            throw new InvalidPageGeometryException(
-                $"Page clip resolves to an invalid bitmap size: {width} x {height} pixels.");
-
-        var pixelCount = (long)width * height;
-        if (pixelCount > options.MaxPixelCount)
-            throw new RenderResourceLimitException(
-                $"Page render would allocate {width} x {height} pixels ({pixelCount:N0}), " +
-                $"exceeding the configured limit of {options.MaxPixelCount:N0} pixels.");
+        var (m, deviceBounds, fullWidth, fullHeight, width, height) = PlacePage(page, options);
 
         // Create bitmap
         var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
@@ -212,6 +157,74 @@ public partial class SkiaRenderer
         }
 
         return bitmap;
+    }
+
+    /// <summary>Where the page goes in the bitmap: its size in pixels, turned, and the part of it that is drawn.</summary>
+    /// <param name="ToDevice">Content space to pixels of the whole page.</param>
+    /// <param name="DeviceBounds">The part to draw, in pixels of the whole page.</param>
+    private readonly record struct PagePlacement(
+        SKMatrix ToDevice, SKRect DeviceBounds, int FullWidth, int FullHeight, int Width, int Height);
+
+    private static PagePlacement PlacePage(PdfPage page, RenderOptions options)
+    {
+        if (options.ClipRect.HasValue && options.PixelRect.HasValue)
+            throw new ArgumentException("ClipRect and PixelRect cannot be used together.", nameof(options));
+        if (options.Turn is not (0 or 90 or 180 or 270))
+            throw new ArgumentException("Turn must be 0, 90, 180 or 270.", nameof(options));
+        var scale = options.PixelsPerUnit;
+        if (!double.IsFinite(scale))
+            throw new ArgumentException("The scale must be a finite number.", nameof(options));
+        var displayBox = ResolveEffectiveRenderBox(page);
+        float s = (float)scale;
+        float L = (float)displayBox.Left;
+        float B = (float)displayBox.Bottom;
+        float R = (float)displayBox.Right;
+        float T = (float)displayBox.Top;
+
+        // The page /Rotate entry rotates the page clockwise when displayed.
+        // The output bitmap is in *visual* dimensions (W/H swap for 90/270).
+        int rot = (page.Rotation + options.Turn) % 360;   // file rotation, then any extra turn
+        bool quarter = rot is 90 or 270;
+        var fullWidth = CeilingPixelCount((quarter ? displayBox.Height : displayBox.Width) * scale);
+        var fullHeight = CeilingPixelCount((quarter ? displayBox.Width : displayBox.Height) * scale);
+        if (fullWidth <= 0 || fullHeight <= 0)
+            throw new InvalidPageGeometryException(
+                $"Page resolves to an invalid bitmap size: {fullWidth} x {fullHeight} pixels.");
+
+        // Map content space (PDF: bottom-left origin, Y up) to device pixels
+        // (top-left origin, Y down) of the visible CropBox bitmap, applying /Rotate.
+        // The 0° case is the classic scale+flip+translate with the CropBox
+        // origin subtracted. SKMatrix args are
+        // (scaleX, skewX, transX, skewY, scaleY, transY, persp0, persp1, persp2)
+        // where px = scaleX*cx + skewX*cy + transX, py = skewY*cx + scaleY*cy + transY.
+        SKMatrix m = rot switch
+        {
+            90 => new SKMatrix(0, s, -s * B, s, 0, -s * L, 0, 0, 1),
+            180 => new SKMatrix(-s, 0, s * R, 0, s, -s * B, 0, 0, 1),
+            270 => new SKMatrix(0, -s, s * T, -s, 0, s * R, 0, 0, 1),
+            _ => new SKMatrix(s, 0, -s * L, 0, -s, s * T, 0, 0, 1),
+        };
+
+        var deviceBounds = options.ClipRect.HasValue
+            ? TransformBounds(m, options.ClipRect.Value)
+            : new SKRect(0, 0, fullWidth, fullHeight);
+        deviceBounds.Intersect(new SKRect(0, 0, fullWidth, fullHeight));
+        if (options.PixelRect is { } pixels)
+            deviceBounds = pixels;
+
+        var width = (int)Math.Ceiling(deviceBounds.Width);
+        var height = (int)Math.Ceiling(deviceBounds.Height);
+        if (width <= 0 || height <= 0)
+            throw new InvalidPageGeometryException(
+                $"Page clip resolves to an invalid bitmap size: {width} x {height} pixels.");
+
+        var pixelCount = (long)width * height;
+        if (pixelCount > options.MaxPixelCount)
+            throw new RenderResourceLimitException(
+                $"Page render would allocate {width} x {height} pixels ({pixelCount:N0}), " +
+                $"exceeding the configured limit of {options.MaxPixelCount:N0} pixels.");
+
+        return new PagePlacement(m, deviceBounds, fullWidth, fullHeight, width, height);
     }
 
     private static SKRect TransformBounds(SKMatrix matrix, SKRect rect)

@@ -29,10 +29,10 @@ public class ModernLookTests
         var path = Path.Combine(Path.GetTempPath(), $"excise-start-{Guid.NewGuid():N}.pdf");
         TestPdfGenerator.CreateSimpleTextPdf(path, "START SCREEN");
         var vm = MainWindowViewModelTestFactory.Create();
-        vm.RecentFiles.Clear();
-        vm.RecentFiles.Add(path);
+        vm.RecentFiles.Files.Clear();
+        vm.RecentFiles.Files.Add(path);
         for (var i = 0; i < 8; i++)
-            vm.RecentFiles.Add($"/nowhere/file{i}.pdf");
+            vm.RecentFiles.Files.Add($"/nowhere/file{i}.pdf");
         var window = new MainWindow { DataContext = vm, Width = 1200, Height = 800 };
         window.Show();
         try

@@ -3,6 +3,7 @@ using Excise.Objects.Encryption;
 using Excise.Objects.Primitives;
 using Excise.Redaction;
 using Microsoft.Extensions.Logging;
+using Excise.App.Models;
 using Excise.App.Services;
 using ReactiveUI;
 using System;
@@ -175,7 +176,7 @@ internal sealed class DocumentScriptingApi
         _host.CurrentFilePath = filePath;
         _fileState.SetDocument(filePath);
         _redactionWorkflow.Reset();
-        _pendingTextRedactions.Clear();  // Issue #190: Clear pending text redactions
+        ForgetQueuedText();  // Issue #190: Clear pending text redactions
 
         // Issue #93: Use timeout to prevent hangs on malformed PDFs
         if (LoadDocumentTimeoutSeconds > 0)
@@ -246,6 +247,22 @@ internal sealed class DocumentScriptingApi
     /// </summary>
     private readonly List<string> _pendingTextRedactions = new();
 
+    /// <summary>The marks that only list a queued text. They cover no text, so they are never applied as areas (#3023).</summary>
+    private readonly HashSet<PendingRedaction> _queuedTextMarks = [];
+
+    /// <summary>Marked areas were removed from the open document, and the file doesn't have that yet (#3023).</summary>
+    private bool _areasRemovedInMemory;
+
+    private List<PendingRedaction> MarkedAreas =>
+        _redactionWorkflow.PendingRedactions.Where(mark => !_queuedTextMarks.Contains(mark)).ToList();
+
+    private void ForgetQueuedText()
+    {
+        _pendingTextRedactions.Clear();
+        _queuedTextMarks.Clear();
+        _areasRemovedInMemory = false;
+    }
+
     /// <summary>
     /// Redact all occurrences of the specified text on all pages (for Roslyn scripts).
     /// Usage: <c>await RedactTextCommand("SECRET")</c>
@@ -280,6 +297,7 @@ internal sealed class DocumentScriptingApi
         _redactionWorkflow.MarkArea(
             PdfPageRect.FromContentPoints(1, new PdfRectangle(0, 0, 1, 1)),
             text);
+        _queuedTextMarks.Add(_redactionWorkflow.PendingRedactions[^1]);
 
         _fileState.PendingRedactionsCount = _redactionWorkflow.PendingCount;
         _host.NotifyPropertyChanged(nameof(MainWindowViewModel.SaveButtonText));
@@ -314,48 +332,38 @@ internal sealed class DocumentScriptingApi
             return;
         }
 
-        if (_pendingTextRedactions.Count == 0)
+        if (MarkedAreas is { Count: > 0 } areas)
         {
-            var document = _documentService.GetCurrentDocument()
-                ?? throw new InvalidOperationException("Document is null");
+            var document = CurrentDocumentOrThrow();
             _host.SyncPendingRedactionPages();
             var application = _redactionWorkflowService.ApplyToDocument(
                 RedactionApplicationRequest.Capture(
                     document,
-                    _redactionWorkflow.PendingRedactions,
+                    areas,
                     Array.Empty<Excise.Authoring.Editing.PdfTypewriterTextOperation>(),
                     _host.RedactionPreferences.ToOptions()));
-
-            _redactionWorkflow.MoveToApplied();
-            _fileState.PendingRedactionsCount = 0;
-            // #1501 item 2: the document was just changed in memory with no
-            // save to follow, so the dirty counters must say so — a plain
-            // PendingRedactionsCount = 0 makes HasUnsavedChanges false while
-            // the loaded document already differs from the file on disk.
-            _fileState.AppliedRedactionsCount = _redactionWorkflow.AppliedCount;
-            _host.NotifyPropertyChanged(nameof(MainWindowViewModel.SaveButtonText));
-            _host.NotifyPropertyChanged(nameof(MainWindowViewModel.StatusBarText));
-
+            _areasRemovedInMemory = true;
             _logger.LogInformation(
-                "[SCRIPT] ApplyRedactionsCommand completed - coordinate redactions applied in memory; safety report warnings: {HasWarnings}",
+                "[SCRIPT] ApplyRedactionsCommand: coordinate redactions applied in memory; safety report warnings: {HasWarnings}",
                 application.SafetyReport.HasWarnings);
-            await Task.CompletedTask;
-            return;
         }
 
         // Issue #190 FIX: text redactions use the file-based Excise.Core redaction API.
-        // The actual text redaction happens in SaveDocumentViaScriptAsync.
-        _logger.LogInformation("[SCRIPT] ApplyRedactionsCommand: {Count} text redactions queued, will be applied on save",
-            _pendingTextRedactions.Count);
+        // The actual text redaction happens in SaveWithTextRedactedAsync.
+        if (_pendingTextRedactions.Count > 0)
+            _logger.LogInformation("[SCRIPT] ApplyRedactionsCommand: {Count} text redactions queued, will be applied on save",
+                _pendingTextRedactions.Count);
 
         _redactionWorkflow.MoveToApplied();
         _fileState.PendingRedactionsCount = 0;
-        // #1501 item 2: queued but not yet written to disk - still dirty.
+        // #1501 item 2: the document was changed in memory, or text is queued, with no save to
+        // follow, so the dirty counters must say so: a plain PendingRedactionsCount = 0 makes
+        // HasUnsavedChanges false while the result already differs from the file on disk.
         _fileState.AppliedRedactionsCount = _redactionWorkflow.AppliedCount;
         _host.NotifyPropertyChanged(nameof(MainWindowViewModel.SaveButtonText));
         _host.NotifyPropertyChanged(nameof(MainWindowViewModel.StatusBarText));
 
-        _logger.LogInformation("[SCRIPT] ApplyRedactionsCommand completed - text redactions will be applied on save");
+        _logger.LogInformation("[SCRIPT] ApplyRedactionsCommand completed");
 
         await Task.CompletedTask;
     }
@@ -385,118 +393,17 @@ internal sealed class DocumentScriptingApi
 
         try
         {
-            // Issue #190 FIX: Apply text redactions using file-based API
-            // This bypasses the coordinate conversion that was causing failures
             if (_pendingTextRedactions.Count > 0)
-            {
-                _logger.LogInformation("[SCRIPT] Applying {Count} text redactions using file-based API",
-                    _pendingTextRedactions.Count);
-
-                // Use sequential file-based redaction (like CLI)
-                var currentInput = _host.CurrentFilePath;
-                // #2106: the intermediates are partially redacted copies, so they go in
-                // the per-user private directory, not the shared system temp (#2096).
-                var tempDir = Excise.Objects.IO.PrivateTemp.Root;
-                // #1501 item 3: every intermediate this loop creates is a
-                // partially-redacted copy of the document. The old cleanup
-                // only deleted the PREVIOUS intermediate on a non-final pass,
-                // so the last one (N >= 2 terms) always survived, and a pass
-                // that threw left every intermediate written so far behind
-                // too. Track them all and delete them in a finally.
-                var intermediatePaths = new List<string>();
-                var results = new List<TermRedactionResult>();
-
-                try
-                {
-                    for (int i = 0; i < _pendingTextRedactions.Count; i++)
-                    {
-                        var text = _pendingTextRedactions[i];
-                        var isLast = (i == _pendingTextRedactions.Count - 1);
-                        var currentOutput = isLast ? filePath : System.IO.Path.Combine(tempDir, $"excise_script_redact_{i}_{Guid.NewGuid():N}.pdf");
-                        if (!isLast)
-                            intermediatePaths.Add(currentOutput);
-
-                        _logger.LogInformation("[SCRIPT] Redacting '{Text}' ({Current}/{Total})",
-                            text, i + 1, _pendingTextRedactions.Count);
-
-                        // #1501: the same workflow `excise redact` runs, so the
-                        // result carries the same survivors, wrapped-term
-                        // candidates and NOT SCRUBBED carriers.
-                        // File to file, so it touches nothing the UI is showing: off the UI thread (#2074).
-                        var termRequest = new TermRedactionRequest(
-                            currentInput, currentOutput, text,
-                            _host.RedactionPreferences.ToOptions() with { CaseSensitive = false })
-                        {
-                            Password = _documentService.CurrentUserPassword,
-                        };
-                        var result = await Task.Run(() => TermRedactionRunner.Execute(termRequest));
-                        results.Add(result);
-
-                        // #1052: log WHICH RULE RAN, not just the count.
-                        _logger.LogInformation(
-                            "[SCRIPT] Redacted {Count} occurrences of '{Text}' (wholeWord={WholeWord})",
-                            result.Count, text, result.WholeWord);
-                        foreach (var warning in result.Diagnostics.Concat(result.CarrierNotes))
-                            _logger.LogWarning("[SCRIPT] Redaction warning for '{Text}': {Warning}", text, warning);
-
-                        currentInput = currentOutput;
-                    }
-                }
-                finally
-                {
-                    foreach (var intermediatePath in intermediatePaths)
-                    {
-                        if (System.IO.File.Exists(intermediatePath))
-                        {
-                            try { System.IO.File.Delete(intermediatePath); } catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { /* best-effort cleanup */ }
-                        }
-                    }
-                }
-
-                LastTextRedactionResults = results;
-
-                // Clear pending text redactions
-                _pendingTextRedactions.Clear();
-
-                // Clear workflow tracking
-                _redactionWorkflow.MoveToApplied();
-                _fileState.PendingRedactionsCount = 0;
-            }
+                await SaveWithTextRedactedAsync(filePath);
+            else if (_redactionWorkflow.PendingCount > 0)
+                SaveWithAreasRedacted(filePath, _redactionWorkflow.PendingRedactions);
             else
-            {
-                // No text redactions - save document directly
-                var document = _documentService.GetCurrentDocument();
-                if (document == null)
-                {
-                    _logger.LogError("[SCRIPT] SaveDocumentCommand: Document is null");
-                    throw new InvalidOperationException("Document is null");
-                }
+                SaveOpenDocument(filePath);
 
-                if (_redactionWorkflow.PendingCount > 0)
-                {
-                    var result = _redactionWorkflowService.CreateRedactedCopy(
-                        RedactedCopyRequest.Capture(
-                            document,
-                            _redactionWorkflow.PendingRedactions,
-                            Array.Empty<Excise.Authoring.Editing.PdfTypewriterTextOperation>(),
-                            filePath,
-                            _documentService.GetReEncryptionOptions(),
-                            _host.RedactionPreferences.ToOptions()));
-                    _redactionWorkflow.MoveToApplied();
-                    _fileState.PendingRedactionsCount = 0;
-
-                    _logger.LogInformation(
-                        "[SCRIPT] Safe-share scrub and verification completed for coordinate redaction output; warnings: {HasWarnings}",
-                        result.Application.SafetyReport.HasWarnings);
-                }
-                else
-                {
-                    _logger.LogInformation("[SCRIPT] Saving PDF to: {Path}", filePath);
-                    // #643: an encrypted source saves encrypted with the same
-                    // parameters and password.
-                    document.Save(filePath, _documentService.GetReEncryptionOptions());
-                }
-            }
+            if (_redactionWorkflow.PendingCount > 0)
+                _redactionWorkflow.MoveToApplied();
+            _fileState.PendingRedactionsCount = 0;
+            ForgetQueuedText();
 
             // Update current file path to point to the saved file
             // This ensures subsequent operations (like text extraction) use the new file
@@ -515,6 +422,117 @@ internal sealed class DocumentScriptingApi
             throw;
         }
     }
+
+    /// <summary>
+    /// Redacts the queued texts from file to file, one after the other, as <c>excise redact</c> does (#190).
+    /// Marked areas and other unsaved changes go into the first file it reads (#3023).
+    /// </summary>
+    private async Task SaveWithTextRedactedAsync(string filePath)
+    {
+        _logger.LogInformation("[SCRIPT] Applying {Count} text redactions using file-based API",
+            _pendingTextRedactions.Count);
+
+        // #1501 item 3: every intermediate is a partially redacted copy of the document, so all of
+        // them are deleted, also when a pass throws.
+        var intermediatePaths = new List<string>();
+        var results = new List<TermRedactionResult>();
+        try
+        {
+            var currentInput = _host.CurrentFilePath;
+            if (MarkedAreas is { Count: > 0 } areas)
+                SaveWithAreasRedacted(currentInput = NewIntermediatePath(intermediatePaths), areas);
+            else if (OpenDocumentDiffersFromFile)
+                SaveOpenDocument(currentInput = NewIntermediatePath(intermediatePaths));
+
+            for (int i = 0; i < _pendingTextRedactions.Count; i++)
+            {
+                var isLast = i == _pendingTextRedactions.Count - 1;
+                var currentOutput = isLast ? filePath : NewIntermediatePath(intermediatePaths);
+                _logger.LogInformation("[SCRIPT] Redacting '{Text}' ({Current}/{Total})",
+                    _pendingTextRedactions[i], i + 1, _pendingTextRedactions.Count);
+                results.Add(await RedactTextInFileAsync(currentInput, currentOutput, _pendingTextRedactions[i]));
+                currentInput = currentOutput;
+            }
+        }
+        finally
+        {
+            foreach (var intermediatePath in intermediatePaths.Where(System.IO.File.Exists))
+            {
+                try { System.IO.File.Delete(intermediatePath); } catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex)) { /* best-effort cleanup */ }
+            }
+        }
+        LastTextRedactionResults = results;
+
+        // The open document still has the words: a later save of it would put them back (#3023).
+        _documentService.LoadDocument(filePath, _documentService.CurrentUserPassword);
+        _host.PdfCoreDocument = _documentService.GetCurrentDocument();
+    }
+
+    /// <summary>
+    /// A path for a partially redacted copy, in the per-user private directory and not the shared
+    /// system temp (#2106, #2096).
+    /// </summary>
+    private static string NewIntermediatePath(List<string> paths)
+    {
+        paths.Add(System.IO.Path.Combine(
+            Excise.Objects.IO.PrivateTemp.Root, $"excise_script_redact_{paths.Count}_{Guid.NewGuid():N}.pdf"));
+        return paths[^1];
+    }
+
+    /// <summary>Unsaved changes other than queued texts, which count as applied redactions too.</summary>
+    private bool OpenDocumentDiffersFromFile =>
+        _areasRemovedInMemory
+        || _fileState.EditCounts with { AppliedRedactions = 0 } != new Services.Recovery.UnsavedEditCounts();
+
+    private async Task<TermRedactionResult> RedactTextInFileAsync(string input, string output, string text)
+    {
+        // #1501: the same workflow `excise redact` runs, so the
+        // result carries the same survivors, wrapped-term
+        // candidates and NOT SCRUBBED carriers.
+        // File to file, so it touches nothing the UI is showing: off the UI thread (#2074).
+        var termRequest = new TermRedactionRequest(
+            input, output, text,
+            _host.RedactionPreferences.ToOptions() with { CaseSensitive = false })
+        {
+            Password = _documentService.CurrentUserPassword,
+        };
+        var result = await Task.Run(() => TermRedactionRunner.Execute(termRequest));
+
+        // #1052: log WHICH RULE RAN, not just the count.
+        _logger.LogInformation(
+            "[SCRIPT] Redacted {Count} occurrences of '{Text}' (wholeWord={WholeWord})",
+            result.Count, text, result.WholeWord);
+        foreach (var warning in result.Diagnostics.Concat(result.CarrierNotes))
+            _logger.LogWarning("[SCRIPT] Redaction warning for '{Text}': {Warning}", text, warning);
+        return result;
+    }
+
+    private void SaveWithAreasRedacted(string filePath, IEnumerable<PendingRedaction> areas)
+    {
+        _host.SyncPendingRedactionPages();
+        var result = _redactionWorkflowService.CreateRedactedCopy(
+            RedactedCopyRequest.Capture(
+                CurrentDocumentOrThrow(),
+                areas,
+                Array.Empty<Excise.Authoring.Editing.PdfTypewriterTextOperation>(),
+                filePath,
+                _documentService.GetReEncryptionOptions(),
+                _host.RedactionPreferences.ToOptions()));
+        _logger.LogInformation(
+            "[SCRIPT] Safe-share scrub and verification completed for coordinate redaction output; warnings: {HasWarnings}",
+            result.Application.SafetyReport.HasWarnings);
+    }
+
+    private void SaveOpenDocument(string filePath)
+    {
+        _logger.LogInformation("[SCRIPT] Saving PDF to: {Path}", filePath);
+        // #643: an encrypted source saves encrypted with the same
+        // parameters and password.
+        CurrentDocumentOrThrow().Save(filePath, _documentService.GetReEncryptionOptions());
+    }
+
+    private PdfDocument CurrentDocumentOrThrow() =>
+        _documentService.GetCurrentDocument() ?? throw new InvalidOperationException("Document is null");
 
     /// <summary>
     /// Extract all text from the currently loaded PDF (for Roslyn scripts).

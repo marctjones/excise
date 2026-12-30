@@ -142,7 +142,7 @@ public sealed class FilledFieldDrawnOnceTests : IDisposable
             PageInkUnder(window, name).Should().Be(0, "fixture sanity: the page draws no text there");
             XfaFieldClickFocusTests.InkIn(window, name).Should().BeGreaterThan(50, "a value must never be invisible");
 
-            vm.AreFieldAndLinkAnnotationsVisible = false;
+            vm.PageDisplay.AreFieldAndLinkAnnotationsVisible = false;
             await Settle(window);
             var city = Input(viewer, "City");
             PageInkUnder(window, city).Should().Be(0, "fixture sanity: the viewer hides field widgets");

@@ -10,9 +10,8 @@ using Excise.Core.Document;
 using Excise.Fonts;
 using Excise.HiddenContent;
 using Excise.Objects.Primitives;
-using Excise.Unredact;
 
-namespace Excise.Rendering.Verification;
+namespace Excise.Unredact;
 
 /// <summary>
 /// #1133 — estimates candidates for text a redaction REMOVED, from the width of

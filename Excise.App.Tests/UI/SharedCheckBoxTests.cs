@@ -117,7 +117,7 @@ public sealed class SharedCheckBoxTests
         var (vm, window, viewer) = await ShowW9(continuous: true);
         try
         {
-            vm.AreFieldAndLinkAnnotationsVisible = false;
+            vm.PageDisplay.AreFieldAndLinkAnnotationsVisible = false;
             await Click(window, viewer, Individual);
             await vm.FormFields.CheckBoxRedraw;
             vm.PdfCoreDocument!.GetAcroForm()!.FindField(Individual)!.Value.Should().Be("1", "fixture sanity");
@@ -134,7 +134,7 @@ public sealed class SharedCheckBoxTests
             checkedBox.Should().BeGreaterThan(untouched + 2,
                 "the page draws no field widgets now, so the checked box's input draws the mark");
 
-            vm.AreFieldAndLinkAnnotationsVisible = true;
+            vm.PageDisplay.AreFieldAndLinkAnnotationsVisible = true;
             Dispatcher.UIThread.RunJobs();
             (await Input(window, viewer, Individual)).GetVisualDescendants()
                 .OfType<global::Avalonia.Controls.Shapes.Path>().Single().IsVisible

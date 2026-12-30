@@ -1,11 +1,10 @@
-using Excise.Core.Document;
 using Excise.Objects.Primitives;
 
-namespace Excise.HiddenContent;
+namespace Excise.Core.Document;
 
 /// <summary>
-/// A page as it looks, in shades of gray, for comparing a scan's picture with its searchable text. This library does
-/// not draw pages, so the caller hands it a function that does.
+/// A page as it looks, in shades of gray, for comparing a scan's picture with its searchable text. The libraries
+/// that compare them do not draw pages, so the caller hands them a function that does.
 /// </summary>
 /// <param name="Gray">One byte a pixel, 0 for black, the top row first. The page's own <c>/Rotate</c> is not applied.</param>
 /// <param name="Width">Pixels in a row.</param>

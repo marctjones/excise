@@ -22,15 +22,15 @@ public class RedactionInteractionTests
         var vm = MainWindowViewModelTestFactory.Create();
 
         var rect = new ViewerRect(10, 20, 100, 50);
-        vm.CurrentRedactionArea = rect;
+        vm.RedactionArea.Area = rect;
 
-        vm.CurrentRedactionArea.X.Should().Be(10);
-        vm.CurrentRedactionArea.Y.Should().Be(20);
-        vm.CurrentRedactionArea.Width.Should().Be(100);
-        vm.CurrentRedactionArea.Height.Should().Be(50);
-        vm.CurrentRedactionPageArea.Should().NotBeNull();
-        vm.CurrentRedactionPageArea!.Value.Space.Should().Be(PdfCoordinateSpace.ViewerDips);
-        vm.CurrentRedactionPageArea.Value.PageNumber.Should().Be(1);
+        vm.RedactionArea.Area.X.Should().Be(10);
+        vm.RedactionArea.Area.Y.Should().Be(20);
+        vm.RedactionArea.Area.Width.Should().Be(100);
+        vm.RedactionArea.Area.Height.Should().Be(50);
+        vm.RedactionArea.PageArea.Should().NotBeNull();
+        vm.RedactionArea.PageArea!.Value.Space.Should().Be(PdfCoordinateSpace.ViewerDips);
+        vm.RedactionArea.PageArea.Value.PageNumber.Should().Be(1);
     }
 
     [Fact]

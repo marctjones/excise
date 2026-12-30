@@ -295,7 +295,7 @@ internal sealed class SingleViewSession
         }
         finally
         {
-            viewModel.AllowStartScreen();
+            viewModel.RecentFiles.AllowStartScreen();
             if (!document.IsLoaded && _documents.Count > 1)
                 Remove(document);
         }
@@ -322,7 +322,7 @@ internal sealed class SingleViewSession
         RememberDocuments();
         try
         {
-            _copies.Tidy(OpenPaths().Concat(PathsWithUnsavedWork()).ToList(), ViewModel.RecentFiles);
+            _copies.Tidy(OpenPaths().Concat(PathsWithUnsavedWork()).ToList(), ViewModel.RecentFiles.Files);
         }
         catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
         {
@@ -383,7 +383,7 @@ internal sealed class SingleViewSession
             _openFirst = null;
             await OpenAddressAsync(address);
         }
-        ViewModel.AllowStartScreen();
+        ViewModel.RecentFiles.AllowStartScreen();
         TellOfWorkLeft();
         _settling = DispatcherTimer.RunOnce(RememberDocuments, Settled);
         await _services.GetRequiredService<SharedCopies>().TidyAsync();

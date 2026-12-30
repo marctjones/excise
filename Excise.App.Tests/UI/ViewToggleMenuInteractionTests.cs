@@ -36,12 +36,12 @@ namespace Excise.App.Tests.UI;
 public class ViewToggleMenuInteractionTests
 {
     // menu item x:Name, ViewModel command property, ViewModel bound-state property.
-    [InlineData("ViewAnnotationsMenuItem", "ToggleAnnotationsCommand", "AreAnnotationsVisible")]
-    [InlineData("ViewCommentAnnotationsMenuItem", "ToggleCommentAnnotationsCommand", "AreCommentAnnotationsVisible")]
-    [InlineData("ViewFieldAndLinkAnnotationsMenuItem", "ToggleFieldAndLinkAnnotationsCommand", "AreFieldAndLinkAnnotationsVisible")]
-    [InlineData("ViewHighlightFormFieldsMenuItem", "ToggleFormFieldHighlightingCommand", "AreFormFieldsHighlighted")]
-    [InlineData("ViewAnnotationAuditMenuItem", "ToggleAnnotationAuditModeCommand", "IsAnnotationAuditModeEnabled")]
-    [InlineData("ViewExtendedContentMenuItem", "ToggleExtendedContentViewCommand", "IsExtendedContentViewEnabled")]
+    [InlineData("ViewAnnotationsMenuItem", "ToggleAnnotationsCommand", "PageDisplay.AreAnnotationsVisible")]
+    [InlineData("ViewCommentAnnotationsMenuItem", "ToggleCommentAnnotationsCommand", "PageDisplay.AreCommentAnnotationsVisible")]
+    [InlineData("ViewFieldAndLinkAnnotationsMenuItem", "ToggleFieldAndLinkAnnotationsCommand", "PageDisplay.AreFieldAndLinkAnnotationsVisible")]
+    [InlineData("ViewHighlightFormFieldsMenuItem", "ToggleFormFieldHighlightingCommand", "PageDisplay.AreFormFieldsHighlighted")]
+    [InlineData("ViewAnnotationAuditMenuItem", "ToggleAnnotationAuditModeCommand", "PageDisplay.IsAnnotationAuditModeEnabled")]
+    [InlineData("ViewExtendedContentMenuItem", "ToggleExtendedContentViewCommand", "PageDisplay.IsExtendedContentViewEnabled")]
     [InlineData("RevealHiddenTextMenuItem", "ToggleRevealHiddenTextCommand", "RevealHiddenText")]
     [InlineData("ViewSidebarMenuItem", "ToggleSidebarCommand", "IsSidebarOpen")]
     [InlineData("ViewThumbnailsMenuItem", "ToggleThumbnailsCommand", "IsThumbnailsSidebarVisible")]
@@ -94,6 +94,8 @@ public class ViewToggleMenuInteractionTests
 
     private static bool ReadBool(object vm, string property)
     {
+        if (property.Split('.') is [var owner, var name])
+            return ReadBool(vm.GetType().GetProperty(owner)!.GetValue(vm)!, name);
         var pi = vm.GetType().GetProperty(property, BindingFlags.Public | BindingFlags.Instance);
         pi.Should().NotBeNull($"the ViewModel must expose {property}");
         return (bool)pi!.GetValue(vm)!;

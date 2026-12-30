@@ -1,6 +1,5 @@
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
-using Excise.HiddenContent;
 
 namespace Excise.Rendering.Verification;
 

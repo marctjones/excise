@@ -18,7 +18,7 @@ namespace Excise.App.ViewModels;
 /// exactly as it did before multi-document support existed. Android's several open
 /// documents live on <c>SingleViewSession</c>, not on another partial of this type.
 /// </summary>
-internal partial class MainWindowViewModel : ISessionActionsHost
+internal partial class MainWindowViewModel
 {
     private bool _sessionReleased;
 
@@ -132,22 +132,11 @@ internal partial class MainWindowViewModel : ISessionActionsHost
     /// <inheritdoc cref="SessionActions.ApplyAppearancePreference"/>
     internal void ApplyAppearancePreference(string? mode) => Session.ApplyAppearancePreference(mode);
 
-    private void InitializeSession()
-    {
-        Session.PropertyChanged += OnSessionPropertyChanged;
-        Session.Initialize();
-    }
+    private void InitializeSession() => Session.PropertyChanged += OnSessionPropertyChanged;
 
     /// <summary>Re-raises the session's property changes under the same names.</summary>
     private void OnSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
         => this.RaisePropertyChanged(e.PropertyName);
-
-    void ISessionActionsHost.RaiseRecentFileBindings()
-    {
-        this.RaisePropertyChanged(nameof(HasRecentFiles));
-        this.RaisePropertyChanged(nameof(RecentFileMenuItems));
-        this.RaisePropertyChanged(nameof(StartScreenFiles));
-    }
 
     /// <summary>Ends the session (#2165); the session's DI scope calls this too. Idempotent.</summary>
     public void Dispose() => ReleaseSessionResources();
@@ -174,7 +163,7 @@ internal partial class MainWindowViewModel : ISessionActionsHost
 
         ReleaseRecovery();
         _documentService.DocumentReleased -= OnDocumentReleased;
-        Session.Release();
+        RecentFiles.Dispose();
         _thumbnailSession.Dispose();
         SignatureNotice.Dispose();
         RepairNotice.Dispose();
