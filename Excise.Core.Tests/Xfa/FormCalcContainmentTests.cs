@@ -63,7 +63,10 @@ public class FormCalcContainmentTests
     [Fact]
     public void RedactionAndSaveDoNotLayOutForms()
     {
-        var offenders = Sources("Excise.Core/Redaction", "Excise.Core/Writing")
+        var offenders = Sources(
+                "Excise.Core/Redaction", "Excise.Core/HiddenContent", "Excise.Core/Unredact", "Excise.Core/Text",
+                "Excise.Core/Writing", "Excise.Core/IO", "Excise.Core/Operations", "Excise.Core/Authoring")
+            .Where(s => Path.GetFileName(s.Path) != "HiddenContentCleaner.cs") // has to lay a form out to see what it hides
             .Where(s => s.Text.Contains("ApplyXfaLayout", StringComparison.Ordinal) || s.Text.Contains("Relayout(", StringComparison.Ordinal))
             .Select(s => s.Path).ToList();
         offenders.Should().BeEmpty("layout runs scripts, and only opening (or filling) a document may do that");
