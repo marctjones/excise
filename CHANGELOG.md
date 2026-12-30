@@ -8,7 +8,8 @@ semantic versioning.
 
 ### Changed
 
-- **`excise unredact` no longer counts ordinary text as recovered** (#2975). The searchable text of a scan and ordinary metadata stay listed, and the line with the counts names them apart. In the JSON, `recovered` and `fullyRecoverable` leave them out too. Exit codes stay as they are.
+- **`excise unredact` no longer counts ordinary text as recovered** (#2975). The searchable text of a scan and ordinary metadata stay listed, and the line with the counts names them apart. In the JSON, `recovered` and `fullyRecoverable` leave them out too.
+- **`excise unredact` ends with code 0 for an ordinary searchable scan** (#1669), instead of 3. It is still 3 when words lie under a dark box in the picture, or when the picture of a page couldn't be checked. Words covered in white or a light color in the picture are missed, and the report says so.
 - **The Redactions pane draws the edges of white boxes on the page** (#3010), because such a box can't be seen there, and calls them white boxes in its list.
 - **`excise unredact --compare` names more pages it couldn't compare** (#2978): also a page with other line breaks where the other release has a long passage more at the top or bottom.
 

@@ -110,6 +110,7 @@ internal partial class RenderContext
             _options.Diagnostics?.Add(
                 $"Image XObject produced no bitmap ({DescribeFilters(imageStream, _page.Document)}, " +
                 $"{width}x{height}, {bitsPerComponent} bpc, {colorSpace}); nothing drawn.");
+            _options.PictureMissing?.Invoke();
             return;
         }
 

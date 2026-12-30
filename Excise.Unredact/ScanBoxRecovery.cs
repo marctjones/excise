@@ -45,7 +45,7 @@ internal static class ScanBoxRecovery
                 yield return new Hit(number, text.Text, text.Area, text.Box);
         }
         if (unreadable.Count > 0)
-            onIncomplete(RecoveryIncomplete.Pages(unreadable, "could not be drawn"));
+            onIncomplete(RecoveryIncomplete.Pages(unreadable, "could not be drawn in full"));
     }
 
     private static bool IsSideways(Excise.Content.Text.Word word) =>

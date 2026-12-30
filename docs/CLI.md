@@ -349,13 +349,13 @@ you would the unredacted original.
 The invisible text that makes a **scanned page** searchable has a class of its own,
 `ScanText` (#1669): it is listed apart from failed redactions, shortened in the printed
 report and in full with `--json`, and isn't counted as recovered. Neither is ordinary metadata.
-Under a black box it counts as a failed redaction. The exit status is **3** for both, so a clean searchable scan ends with **3** too. That is on
-purpose: not every way to cover a word in the picture is found.
+Under a black box it counts as a failed redaction, and the exit status is **3**. A searchable scan
+without such a box ends with **0**. If the picture of a scanned page couldn't be checked, the status is **3**.
 
 A word can be blacked out in the picture alone and still be in that text. So `unredact`
 draws each scanned page, looks for even dark areas, and lists the words that lie under
 them (channel `scan-box`, mark `picture-box`). This takes about 0.15 to 0.35 seconds a page.
-It doesn't look for words covered in white or in a light color. Where most of what lies
+It doesn't look for words covered in white or in a light color, so status **0** doesn't rule them out. Where most of what lies
 under a page's boxes is junk that text recognition read from the boxes themselves, it lists
 only longer words that stand together.
 

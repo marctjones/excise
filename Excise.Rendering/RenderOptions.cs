@@ -249,6 +249,9 @@ public record RenderOptions
     /// </summary>
     internal ICollection<string>? Diagnostics { get; init; }
 
+    /// <summary>Called for a picture that can't be decoded, or only in part, so that the drawn page doesn't show all of it.</summary>
+    internal Action? PictureMissing { get; init; }
+
     /// <summary>
     /// Optional sink for the names of fonts that are not in the file and whose characters no available
     /// font has (#2940), once each. Text that is not shown is left out.

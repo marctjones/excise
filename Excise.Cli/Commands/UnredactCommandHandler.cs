@@ -408,7 +408,7 @@ internal static class UnredactCommandHandler
         /// </summary>
         ConstrainedUnderMark = 4,
 
-        /// <summary>Text that a redaction left behind was read back. Ordinary metadata is listed but doesn't count (#1704). Exit 3.</summary>
+        /// <summary>Text that a redaction left behind was read back. Ordinary metadata (#1704) and the text of a scan (#1669) are listed but don't count. Exit 3.</summary>
         TextRecovered = 3,
     }
 

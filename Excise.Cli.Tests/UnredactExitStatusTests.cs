@@ -112,27 +112,31 @@ public class UnredactExitStatusTests
         finally { File.Delete(path); }
     }
 
-    /// <summary>#1669: the text of a searchable scan is listed apart, and shortened. The exit code stays 3.</summary>
-    [Fact]
-    public void TheTextOfAScan_IsListedApart_AndExitsRecovered()
+    /// <summary>#1669: the text of a searchable scan is listed apart, and shortened. It sets the code only when the picture couldn't be checked.</summary>
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 3)]
+    public void TheTextOfAScan_IsListedApart_AndExitsCleanOnceThePictureIsChecked(bool isPictureDamaged, int code)
     {
         var lines = string.Concat(Enumerable.Range(0, 30).Select(i => $"BT /F1 9 Tf 60 {40 + 20 * i} Td (Line {i} of the scan) Tj ET\n"));
         var picture = UnredactFixtures.ImageUnderBox();
         var scan = picture with
         {
             Content = "q 612 0 0 792 0 0 cm /Im0 Do Q 3 Tr\n" + lines,
-            ExtraObject = picture.ExtraObject!.Replace("\x00\x40\x80", "\u00FF\u00FF\u00FF", StringComparison.Ordinal), // white paper
+            ExtraObject = picture.ExtraObject!.Replace("\x00\x40\x80", "\u00FF\u00FF\u00FF", StringComparison.Ordinal) // white paper
+                .Replace("/Width", isPictureDamaged ? "/Filter /DCTDecode /Width" : "/Width", StringComparison.Ordinal),
         };
         var path = WriteFile(UnredactFixtures.Build(scan));
         try
         {
             var outcome = UnredactCommandHandler.Execute(Input(path), TestContext.Current.CancellationToken);
 
-            outcome.ExitCode.Should().Be(3);
+            outcome.ExitCode.Should().Be(code);
             outcome.Report!.Certain.Should().NotBeEmpty().And.OnlyContain(f => f.Class == RecoveryFindingClass.ScanText);
+            outcome.Report.Recovery!.ChannelsSkipped.ContainsKey("scan-box (partial)").Should().Be(isPictureDamaged);
             var writer = new StringWriter();
             UnredactCommandOutput.Write(outcome, json: false, writer, TextWriter.Null);
-            writer.ToString().Should().Contain("0 finding(s) indicate a failed redaction").And.Contain("TEXT OF SCANNED PAGES")
+            writer.ToString().Should().Contain("0 finding(s) indicate a failed redaction").And.Contain("TEXT OF SCANNED PAGES").And.Contain("words covered in white or a light color are missed")
                 .And.NotContain("HIDDEN")
                 .And.Contain($"{outcome.Report.Certain.Count} finding(s), 0 RECOVERED").And.NotContain("a leak where nothing was redacted");
             outcome.Report.Quantification.Should().Match<UnredactQuantification>(q => q.Recovered == 0 && q.FullyRecoverable == 0);
