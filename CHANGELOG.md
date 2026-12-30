@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.56.0] - 2026-12-30
+
 ### Changed
 
 - **Library: `Excise.Content` holds page content, text, search and copying**, which were part of Excise.Core. `Excise.Core` brings it with it.
