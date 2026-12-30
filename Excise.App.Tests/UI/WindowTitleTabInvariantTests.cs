@@ -52,7 +52,7 @@ public sealed class WindowTitleTabInvariantTests : IDisposable
         {
             await harness.Workspace.OpenDocumentsAsync([NewPdf(name)], harness.Workspace.ActiveSession);
             foreach (var session in harness.Workspace.Sessions)
-                session.ViewModel.DocumentOpenMode = DocumentOpenMode.NewTab;
+                session.ViewModel.Session.DocumentOpenMode = DocumentOpenMode.NewTab;
         }
 
         var window = (MainWindow)first.Window!;

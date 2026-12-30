@@ -30,7 +30,7 @@ public class GuiToggleStateRegressionTests
         {
             window.Show();
             await PumpAsync(window);
-            vm.ApplyContinuousScrollPreference(true);
+            vm.PageLayout.ApplyContinuousScrollPreference(true);
             // The QA fixture has an outline and two attachments, so every pane is on offer.
             await vm.LoadDocumentAsync(QaFixturePdf.Write(Path.Combine(dir, "qa.pdf")));
             await PumpAsync(window);
@@ -80,7 +80,7 @@ public class GuiToggleStateRegressionTests
 
             Click(thumbnails);
             await PumpAsync(window);
-            vm.IsThumbnailsSidebarVisible.Should().BeTrue();
+            vm.Sidebar.IsThumbnailsSidebarVisible.Should().BeTrue();
             thumbnails.IsChecked.Should().BeTrue();
             outline.IsChecked.Should().BeFalse();
             outlinePanel.IsVisible.Should().BeFalse();
@@ -88,14 +88,14 @@ public class GuiToggleStateRegressionTests
 
             Click(attachments);
             await PumpAsync(window);
-            vm.IsAttachmentsSidebarVisible.Should().BeTrue();
+            vm.Sidebar.IsAttachmentsSidebarVisible.Should().BeTrue();
             attachments.IsChecked.Should().BeTrue();
             thumbnailsPanel.IsVisible.Should().BeFalse();
             attachmentsPanel.IsVisible.Should().BeTrue();
 
             Click(attachments);
             await PumpAsync(window);
-            vm.IsAttachmentsSidebarVisible.Should().BeFalse(
+            vm.Sidebar.IsAttachmentsSidebarVisible.Should().BeFalse(
                 "a second click must toggle back — if MenuItem also flipped IsChecked itself, the item " +
                 "would double-toggle and land back where it started");
             attachments.IsChecked.Should().BeFalse();
@@ -127,8 +127,8 @@ public class GuiToggleStateRegressionTests
 
             Click(continuous);
             await PumpAsync(window);
-            vm.IsContinuousView.Should().BeFalse();
-            vm.ContinuousScrollPreference.Should().BeFalse();
+            vm.PageLayout.IsContinuousView.Should().BeFalse();
+            vm.PageLayout.ContinuousScrollPreference.Should().BeFalse();
             continuous.IsChecked.Should().BeFalse();
         }
         finally
@@ -177,7 +177,7 @@ public class GuiToggleStateRegressionTests
     public void MacNativeMenuToggleItems_TrackViewModelStateAndExecuteSharedCommands()
     {
         var vm = MainWindowViewModelTestFactory.Create();
-        vm.ApplyContinuousScrollPreference(true);
+        vm.PageLayout.ApplyContinuousScrollPreference(true);
         var menu = MacNativeMenuTestHost.Create(vm);
 
         var sidebar = RequiredNative(menu, "Sidebar");
@@ -217,30 +217,30 @@ public class GuiToggleStateRegressionTests
         formsToolbar.IsChecked.Should().BeFalse("#2410: opt-in, off by default");
 
         thumbnails.Command!.Execute(null);
-        vm.IsThumbnailsSidebarVisible.Should().BeFalse();
+        vm.Sidebar.IsThumbnailsSidebarVisible.Should().BeFalse();
         thumbnails.IsChecked.Should().BeFalse();
         sidebar.IsChecked.Should().BeFalse("choosing the pane already shown hides the sidebar");
 
         sidebar.Command!.Execute(null);
-        vm.IsSidebarOpen.Should().BeTrue();
+        vm.Sidebar.IsSidebarOpen.Should().BeTrue();
         sidebar.IsChecked.Should().BeTrue();
         thumbnails.IsChecked.Should().BeTrue();
 
         annotationToolbar.Command!.Execute(null);
-        vm.IsAnnotationToolbarVisible.Should().BeTrue();
+        vm.AnnotationTools.IsAnnotationToolbarVisible.Should().BeTrue();
         annotationToolbar.IsChecked.Should().BeTrue();
 
         formsToolbar.Command!.Execute(null);
-        vm.IsFormsToolbarVisible.Should().BeTrue();
+        vm.FormFields.IsFormsToolbarVisible.Should().BeTrue();
         formsToolbar.IsChecked.Should().BeTrue();
 
         continuous.Command!.Execute(null);
-        vm.IsContinuousView.Should().BeFalse();
-        vm.ContinuousScrollPreference.Should().BeFalse();
+        vm.PageLayout.IsContinuousView.Should().BeFalse();
+        vm.PageLayout.ContinuousScrollPreference.Should().BeFalse();
         continuous.IsChecked.Should().BeFalse();
 
         revealHidden.Command!.Execute(null);
-        vm.RevealHiddenText.Should().BeTrue();
+        vm.HiddenText.RevealHiddenText.Should().BeTrue();
         revealHidden.IsChecked.Should().BeTrue();
     }
 
@@ -303,7 +303,7 @@ public class GuiToggleStateRegressionTests
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
         await PumpAsync(window);
-        vm.ApplyContinuousScrollPreference(true);
+        vm.PageLayout.ApplyContinuousScrollPreference(true);
         await PumpAsync(window);
 
         var modeStatus = Required<TextBlock>(window, "CurrentModeStatusText");
@@ -341,7 +341,7 @@ public class GuiToggleStateRegressionTests
         vm.IsRedactionMode = false;
         await PumpAsync(window);
 
-        vm.IsContinuousView.Should().BeTrue("and leaves it as it was");
+        vm.PageLayout.IsContinuousView.Should().BeTrue("and leaves it as it was");
         continuous.IsChecked.Should().BeTrue();
     }
 

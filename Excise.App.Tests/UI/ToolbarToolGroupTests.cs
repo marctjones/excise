@@ -39,16 +39,16 @@ public class ToolbarToolGroupTests
         {
             AssertSelected(window, "ToolbarSelectTextButton", "with no other tool active, Select is the resting tool: a press on text selects it");
 
-            await vm.ToggleTextSelectionModeCommand.Execute();
+            await vm.ClipboardEdit.ToggleTextSelectionModeCommand.Execute();
             AssertSelected(window, "ToolbarSelectTextButton", "choosing Select keeps Select selected");
 
             await vm.ToggleTypewriterModeCommand.Execute();
             AssertSelected(window, "ToolbarTypeButton", "the Type tool was chosen");
 
-            await vm.ToggleHighlightModeCommand.Execute();
+            await vm.AnnotationGestures.ToggleHighlightModeCommand.Execute();
             AssertSelected(window, "ToolbarHighlightButton", "choosing Highlight replaces Type");
 
-            await vm.ToggleStickyNoteToolCommand.Execute();
+            await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute();
             AssertSelected(window, "ToolbarNoteButton", "the Note button arms the click-to-place tool");
 
             await vm.ToggleRedactionModeCommand.Execute();
@@ -73,7 +73,7 @@ public class ToolbarToolGroupTests
         try
         {
             await Flush(window);
-            vm.IsSidebarOpen.Should().BeTrue("the preference to show the sidebar is kept for the next document");
+            vm.Sidebar.IsSidebarOpen.Should().BeTrue("the preference to show the sidebar is kept for the next document");
             var sidebar = window.FindControl<ToggleButton>("ToolbarSidebarButton")!;
             sidebar.IsChecked.Should().BeFalse("no sidebar is on screen");
             sidebar.IsEnabled.Should().BeFalse();
@@ -122,7 +122,7 @@ public class ToolbarToolGroupTests
             apply.IsVisible.Should().BeFalse("Apply belongs to Redact, not to Add Text");
             hint.Text.Should().StartWith("Add Text:");
 
-            await vm.ToggleHighlightModeCommand.Execute();
+            await vm.AnnotationGestures.ToggleHighlightModeCommand.Execute();
             await Flush(window);
             strip.IsVisible.Should().BeFalse("Highlight has no settings in the strip");
         }
@@ -144,18 +144,18 @@ public class ToolbarToolGroupTests
             await Flush(window);
             undo.IsEnabled.Should().BeFalse("nothing to undo yet");
 
-            await vm.RotatePageLeftCommand.Execute();
+            await vm.PageOrganization.RotatePageLeftCommand.Execute();
             await Flush(window);
             undo.IsEnabled.Should().BeTrue();
-            AutomationProperties.GetName(undo).Should().Be(vm.UndoLabel);
-            vm.UndoLabel.Should().StartWith("Undo ").And.NotBe("Undo");
-            ToolTip.GetTip(undo)?.ToString().Should().Contain(vm.UndoLabel);
+            AutomationProperties.GetName(undo).Should().Be(vm.History.UndoLabel);
+            vm.History.UndoLabel.Should().StartWith("Undo ").And.NotBe("Undo");
+            ToolTip.GetTip(undo)?.ToString().Should().Contain(vm.History.UndoLabel);
 
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             await Flush(window);
             redo.IsEnabled.Should().BeTrue();
-            AutomationProperties.GetName(redo).Should().Be(vm.RedoLabel);
-            vm.RedoLabel.Should().StartWith("Redo ").And.NotBe("Redo");
+            AutomationProperties.GetName(redo).Should().Be(vm.History.RedoLabel);
+            vm.History.RedoLabel.Should().StartWith("Redo ").And.NotBe("Redo");
         }
         finally
         {

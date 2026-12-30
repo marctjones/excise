@@ -68,7 +68,7 @@ public class OpenImageTests : IDisposable
         OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var (vm, window, copy) = await OpenAsync();
         if (edited)
-            await vm.AddStickyNoteAnnotationAsync("Seen");
+            await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("Seen");
         var output = Path.Combine(_dir, "scan.pdf");
         var asked = 0;
         vm.PickSavePdfPathOverride = () => { asked++; return Task.FromResult<string?>(output); };
@@ -84,7 +84,7 @@ public class OpenImageTests : IDisposable
         File.Exists(copy).Should().BeFalse();
 
         // From here it is an ordinary PDF: an edit saves in place without asking.
-        await vm.AddStickyNoteAnnotationAsync("Again");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("Again");
         await vm.SaveFileCommand.Execute();
         asked.Should().Be(1);
         vm.HasUnsavedDocumentChanges.Should().BeFalse();

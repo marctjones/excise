@@ -48,7 +48,7 @@ public sealed class XfaFieldClickFocusTests
         // Tall enough that Ohio's row is inside the viewer: at 900 its centre is on the edge of the status bar.
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 1000 };
         window.Show();
-        vm.ApplyContinuousScrollPreference(continuous);
+        vm.PageLayout.ApplyContinuousScrollPreference(continuous);
         return (vm, window, window.FindControl<PdfViewerControl>("PdfViewerControl")!);
     }
 
@@ -201,12 +201,12 @@ public sealed class XfaFieldClickFocusTests
         try
         {
             // With no edits only the totals show a value; the first are on page 2 ("$0.00", read-only).
-            await vm.NextPageCommand.Execute();
+            await vm.Navigation.NextPageCommand.Execute();
             await WaitForBox(window, viewer, OhioFilingFeesSubtotal);
             await Task.Delay(300);
             ValuesShouldShowOnce(window, viewer, "before an edit");
 
-            await vm.PreviousPageCommand.Execute();
+            await vm.Navigation.PreviousPageCommand.Execute();
             var row = await WaitForBox(window, viewer, OhioRegisteredVoters);
             await Task.Delay(300);
             ClickTypeAndTab(window, row, "7");
@@ -299,7 +299,7 @@ public sealed class XfaFieldClickFocusTests
         try
         {
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            vm.IsXfaNoticeOpen = false;
+            vm.XfaNotice.IsXfaNoticeOpen = false;
             ClickTypeAndTab(window, await WaitForBox(window, viewer, "form1[0].Top[0]"), "Hopper");
             await vm.FormFields.XfaRefresh;
             for (int i = 0; i < 20; i++)

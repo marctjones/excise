@@ -54,7 +54,7 @@ public sealed class FilledFieldDrawnOnceTests : IDisposable
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
         await vm.LoadDocumentAsync(path);
-        vm.ApplyContinuousScrollPreference(continuous);
+        vm.PageLayout.ApplyContinuousScrollPreference(continuous);
         await Settle(window);
         return (window, vm, window.GetVisualDescendants().OfType<PdfViewerControl>().First());
     }
@@ -106,14 +106,14 @@ public sealed class FilledFieldDrawnOnceTests : IDisposable
             colour.SelectedItem = "Red";
             await Settle(window);
             XfaFieldClickFocusTests.ValuesShouldShowOnce(window, viewer, "after a choice");
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             await Settle(window);
 
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             await Settle(window);
             PageInkUnder(window, Input(viewer, "Name")).Should().Be(oldInk);
             XfaFieldClickFocusTests.ValuesShouldShowOnce(window, viewer, "after Undo");
-            await vm.RedoCommand.Execute();
+            await vm.History.RedoCommand.Execute();
             await Settle(window);
             PageInkUnder(window, Input(viewer, "Name")).Should().Be(newInk);
             XfaFieldClickFocusTests.ValuesShouldShowOnce(window, viewer, "after Redo");

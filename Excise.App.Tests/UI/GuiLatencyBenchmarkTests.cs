@@ -62,10 +62,10 @@ public class GuiLatencyBenchmarkTests
             // Populate a many-match search: "e" appears several times on every
             // page, so SearchMatches grows into the thousands — the worst case
             // for the per-navigation highlight recomputation.
-            vm.SearchText = "e";
-            vm.FindNow();
-            await WaitForAsync(() => vm.SearchMatches.Count > 0 && !vm.IsSearching, TimeSpan.FromSeconds(60));
-            var matchCount = vm.SearchMatches.Count;
+            vm.Search.SearchText = "e";
+            vm.Search.FindNow();
+            await WaitForAsync(() => vm.Search.SearchMatches.Count > 0 && !vm.Search.IsSearching, TimeSpan.FromSeconds(60));
+            var matchCount = vm.Search.SearchMatches.Count;
 
             // Page navigation WITH the active many-match search.
             results.Add(BenchToggle("page-navigation.active-search", vm, 10, 20));
@@ -78,8 +78,8 @@ public class GuiLatencyBenchmarkTests
             // Each sample resolves the matches for ONE page, so the reported
             // avg is the cost of a SINGLE per-navigation lookup (a real page
             // flip does one, not many).
-            var matches = vm.SearchMatches;
-            var index = vm.MatchesByPageIndexForBenchmark;
+            var matches = vm.Search.SearchMatches;
+            var index = vm.Search.MatchesByPageIndexForBenchmark;
             results.Add(BenchLookup("highlight-lookup.old-linear-scan", i =>
             {
                 int p = (i * 37) % LargePageCount;
@@ -91,11 +91,11 @@ public class GuiLatencyBenchmarkTests
                 return index.TryGetValue(p, out var onPage) ? onPage.Count : 0;
             }));
 
-            results.Add(Bench("zoom-in", () => vm.ZoomInCommand.Execute().Subscribe()));
-            results.Add(Bench("zoom-fit-width", () => vm.ZoomFitWidthCommand.Execute().Subscribe()));
+            results.Add(Bench("zoom-in", () => vm.Navigation.ZoomInCommand.Execute().Subscribe()));
+            results.Add(Bench("zoom-fit-width", () => vm.Navigation.ZoomFitWidthCommand.Execute().Subscribe()));
 
             // Continuous scroll-offset lookup (cached slot binary search).
-            vm.ViewMode = PdfViewMode.Continuous;
+            vm.PageLayout.ViewMode = PdfViewMode.Continuous;
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
             var scroll = viewer?.ContinuousPart.ContinuousScrollViewer;
             if (scroll != null)
@@ -107,7 +107,7 @@ public class GuiLatencyBenchmarkTests
                     scroll.Offset = new Vector(0, y);
                 }));
             }
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
             results.Add(Bench("redaction-preview-state", () =>
             {

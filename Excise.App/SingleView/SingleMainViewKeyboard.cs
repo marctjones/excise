@@ -31,7 +31,7 @@ internal sealed class SingleMainViewKeyboard(SingleMainView view)
 
         var focused = TopLevel.GetTopLevel(view)?.FocusManager?.GetFocusedElement();
         var shortcut = WindowShortcutResolver.Resolve(e.Key, e.KeyModifiers,
-            new(viewModel.IsSearchVisible, RedactionMode: false, viewModel.CanCopyText, focused is TextBox, focused is ComboBox));
+            new(viewModel.Search.IsSearchVisible, RedactionMode: false, viewModel.CanCopyText, focused is TextBox, focused is ComboBox));
         e.Handled = Run(viewModel, shortcut);
     }
 

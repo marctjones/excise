@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 
@@ -9,12 +8,9 @@ internal partial class MainWindowViewModel
     /// <summary>The Bookmarks pane; XAML binds to it directly.</summary>
     public BookmarksPaneViewModel BookmarksPane { get; private set; }
 
-    /// <inheritdoc cref="BookmarksPaneViewModel.HasBookmarks"/>
-    public bool HasBookmarks => BookmarksPane.HasBookmarks;
-
     private void OnBookmarksPanePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(BookmarksPaneViewModel.HasBookmarks))
-            this.RaisePropertyChanged(nameof(HasBookmarks));
+            Sidebar.RaiseSidebarChanged();
     }
 }

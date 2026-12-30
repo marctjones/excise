@@ -61,7 +61,7 @@ public class UnsafeFeatureTests : IDisposable
             }
             _printer.Requests.Should().BeEmpty("only the user prints");
 
-            await vm.PrintCommand.Execute();
+            await vm.Printing.PrintCommand.Execute();
             _printer.Requests.Should().ContainSingle("the user printed once");
             var copy = _printer.CopyBytes[^1];
             foreach (var asksFor in new[]
@@ -82,7 +82,7 @@ public class UnsafeFeatureTests : IDisposable
     public async Task AClick_IsRefusedAskedAboutOrIgnored()
     {
         var (vm, window) = await ShowAsync();
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
 
         foreach (var action in UnsafeFeatureFixtures.Actions)

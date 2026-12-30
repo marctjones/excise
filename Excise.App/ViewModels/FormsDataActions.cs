@@ -1,9 +1,6 @@
-using System;
-using System.Collections.Generic;
+using ReactiveUI;
+using System.Reactive;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Core.Document;
@@ -58,7 +55,16 @@ internal sealed class FormsDataActions
         _toastService = toastService;
         _host = host;
         _open = open;
+        ExportCommentsCommand = ReactiveCommand.CreateFromTask(() => ExportCommentsAsync());
+        ExportFormDataCommand = ReactiveCommand.CreateFromTask(() => ExportFormDataAsync());
+        ImportFormsDataCommand = ReactiveCommand.CreateFromTask(() => ImportAsync());
     }
+
+    public ReactiveCommand<Unit, Unit> ExportCommentsCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ExportFormDataCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ImportFormsDataCommand { get; }
 
     internal Task ExportCommentsAsync() => ExportAsync(
         Strings.ExportComments, Strings.ExportingComments, "_comments", FormsDataExport.Comments, file => file.Annotations.Count,

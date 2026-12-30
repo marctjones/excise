@@ -51,7 +51,7 @@ public class ShapeAnnotationModeWorkflowTests
         // Command binding, same as StickyNotePopupWorkflowTests does for
         // "Place Sticky Note (click page)".
         var menuItem = window.GetLogicalDescendants().OfType<MenuItem>()
-            .FirstOrDefault(m => m.Command == vm.ToggleSquareModeCommand);
+            .FirstOrDefault(m => m.Command == vm.AnnotationTools.ToggleSquareModeCommand);
         menuItem.Should().NotBeNull("MainWindow.axaml must bind a menu item to ToggleSquareModeCommand");
 
         RaisePointerPressRelease(menuItem!, window);
@@ -59,8 +59,8 @@ public class ShapeAnnotationModeWorkflowTests
         menuItem!.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        vm.IsShapeAnnotationMode.Should().BeTrue("a real click on \"Draw Square\" must arm shape-annotation mode");
-        vm.ShapeAnnotationKind.Should().Be(ShapeAnnotationKind.Square);
+        vm.AnnotationTools.IsShapeAnnotationMode.Should().BeTrue("a real click on \"Draw Square\" must arm shape-annotation mode");
+        vm.AnnotationTools.ShapeAnnotationKind.Should().Be(ShapeAnnotationKind.Square);
         // The whole point of #1792: arming this mode must NOT touch redaction
         // at all — the old, broken path borrowed IsRedactionMode's own drag.
         vm.IsRedactionMode.Should().BeFalse();

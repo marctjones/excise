@@ -75,8 +75,8 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
 
         // Search BEFORE the UI turns, so the highlights have to follow the rotation.
         // issue14497's header is drawn with a 90-degree text matrix; it is one line (#2008).
-        vm.SearchText = searchTerm;
-        await WaitAsync(() => vm.SearchMatches.Count > 0, "search results");
+        vm.Search.SearchText = searchTerm;
+        await WaitAsync(() => vm.Search.SearchMatches.Count > 0, "search results");
 
         await RotateAsync(vm, s.UiQuarterTurns);
         if (s.Zoom > 0) vm.ZoomLevel = s.Zoom;
@@ -87,13 +87,13 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
         await AssertSearchHighlightsAsync(window, viewer, oracle, searchTerm, "after the UI turns");
 
         // Find Next / Previous keep every highlight on its glyphs.
-        if (vm.SearchMatches.Count > 1)
+        if (vm.Search.SearchMatches.Count > 1)
         {
-            await vm.FindNextCommand!.Execute();
-            vm.CurrentSearchMatchIndex.Should().Be(1);
+            await vm.Search.FindNextCommand!.Execute();
+            vm.Search.CurrentSearchMatchIndex.Should().Be(1);
             await AssertSearchHighlightsAsync(window, viewer, oracle, searchTerm, "after Find Next");
-            await vm.FindPreviousCommand!.Execute();
-            vm.CurrentSearchMatchIndex.Should().Be(0);
+            await vm.Search.FindPreviousCommand!.Execute();
+            vm.Search.CurrentSearchMatchIndex.Should().Be(0);
             await AssertSearchHighlightsAsync(window, viewer, oracle, searchTerm, "after Find Previous");
         }
 
@@ -109,10 +109,10 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
             viewer.PageCanvas(), turned, selectTerm, "after a further UI turn");
 
         // Undo restores the earlier geometry, and the highlights return with it.
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         var undone = await OracleAsync(vm, s.FinalRotation);
         await AssertSearchHighlightsAsync(window, viewer, undone, searchTerm, "after Undo");
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         var redone = await OracleAsync(vm, (s.FinalRotation + 90) % 360);
         await AssertSearchHighlightsAsync(window, viewer, redone, searchTerm, "after Redo");
     }
@@ -140,10 +140,10 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
 
         vm.IsTextSelectionMode = true;
         await Dispatcher.UIThread.InvokeAsync(() => window.UpdateLayout());
-        vm.SelectedText = "";
+        vm.TextSelection.Text = "";
         RaiseSelectionDrag(items, ToItems(chars[0][0]), ToItems(chars[0][^1]));
-        await WaitAsync(() => vm.SelectedText.Length > 0, "selected text");
-        vm.SelectedText.Should().Be(selectTerm, "dragging across MuPDF's glyphs of the word selects exactly that word");
+        await WaitAsync(() => vm.TextSelection.Text.Length > 0, "selected text");
+        vm.TextSelection.Text.Should().Be(selectTerm, "dragging across MuPDF's glyphs of the word selects exactly that word");
 
         window.UpdateLayout();
         // The page container draws only the selection's Rectangles (PdfViewerSelectionTests pins this).
@@ -217,7 +217,7 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         if (s.Dpr != 1) viewer.RenderScalingOverride = s.Dpr;
         await vm.LoadDocumentAsync(path);
-        vm.ViewMode = s.View == RotationView.SinglePage ? PdfViewMode.SinglePage : PdfViewMode.Continuous;
+        vm.PageLayout.ViewMode = s.View == RotationView.SinglePage ? PdfViewMode.SinglePage : PdfViewMode.Continuous;
         _out.WriteLine($"{s.Id}: fixture={s.FixtureId} turns={s.UiQuarterTurns} final={s.FinalRotation} " +
                        $"view={s.View} zoom={s.Zoom} dpr={s.Dpr}");
         return (vm, window, viewer);
@@ -226,7 +226,7 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
     private static async Task RotateAsync(MainWindowViewModel vm, int quarterTurns)
     {
         for (int i = 0; i < quarterTurns; i++)
-            await vm.RotatePageRightCommand.Execute();
+            await vm.PageOrganization.RotatePageRightCommand.Execute();
     }
 
     /// <summary>MuPDF's displayed page for the document as it stands, rotation checked by Poppler.</summary>
@@ -389,22 +389,22 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
             c.CenterX / oracle.Width * img.Bounds.Width,
             c.CenterY / oracle.Height * img.Bounds.Height);
 
-        vm.SelectedText = "";
+        vm.TextSelection.Text = "";
         var start = ToOverlay(chars[0][0]);
         var end = ToOverlay(chars[0][^1]);
         RaiseSelectionDrag(overlay, start, end);
-        await WaitAsync(() => vm.SelectedText.Length > 0, "selected text");
+        await WaitAsync(() => vm.TextSelection.Text.Length > 0, "selected text");
         window.UpdateLayout();
         var rects = viewer.SelectionRectangles().ToList();
         _out.WriteLine($"drag {start} -> {end} in image {img.Bounds.Size} (mode {viewer.InteractionMode}); " +
-                       $"selected '{vm.SelectedText}'; rects {string.Join(" ", rects.Select(r => ToVisual(r, img, oracle)))}; " +
+                       $"selected '{vm.TextSelection.Text}'; rects {string.Join(" ", rects.Select(r => ToVisual(r, img, oracle)))}; " +
                        $"MuPDF chars {string.Join(" ", chars[0])}");
-        vm.SelectedText.Should().Be(term, "dragging across MuPDF's glyphs of the word selects exactly that word");
+        vm.TextSelection.Text.Should().Be(term, "dragging across MuPDF's glyphs of the word selects exactly that word");
 
         AssertRectsOnRegion(rects, img, oracle, oracle.Find(term)[0], "single-page selection");
 
         // The selection's page area (what Highlight/Underline will mark up) is the same region.
-        var area = vm.CurrentTextSelectionPageArea;
+        var area = vm.TextSelection.PageArea;
         area.Should().NotBeNull("a finished selection reports its page area");
         var visual = Excise.Core.Document.PdfCoordinateMapper.ToVisualPoints(
             vm.PdfCoreDocument!.GetPage(1), area!.Value);

@@ -103,12 +103,12 @@ public class DocumentOpenResetTests
     {
         vm.RedactionWorkflow.MarkArea(
             PdfPageRect.FromContentPoints(1, new PdfRectangle(72, 700, 200, 720)), "SECRET");
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
         vm.IsRedactionMode = true;
 
         vm.RedactionWorkflow.HasPendingRedactions.Should().BeTrue("the setup must leave a pending mark");
-        vm.TypewriterTextOperations.Should().NotBeEmpty("the setup must leave a typewriter box");
-        vm.CanUndo.Should().BeTrue("the setup must leave an undo step");
+        vm.Typewriter.TypewriterTextOperations.Should().NotBeEmpty("the setup must leave a typewriter box");
+        vm.History.CanUndo.Should().BeTrue("the setup must leave an undo step");
         vm.IsRedactionMode.Should().BeTrue();
     }
 
@@ -116,10 +116,10 @@ public class DocumentOpenResetTests
     {
         vm.RedactionWorkflow.HasPendingRedactions.Should().BeFalse("a pending mark belongs to the previous file");
         vm.RedactionWorkflow.AppliedCount.Should().Be(0);
-        vm.TypewriterTextOperations.Should().BeEmpty("a typewriter box belongs to the previous file");
-        vm.HasPendingTypewriterEdits.Should().BeFalse();
-        vm.CanUndo.Should().BeFalse("undo would replay an edit of the previous file");
-        vm.CanRedo.Should().BeFalse();
+        vm.Typewriter.TypewriterTextOperations.Should().BeEmpty("a typewriter box belongs to the previous file");
+        vm.Typewriter.HasPendingTypewriterEdits.Should().BeFalse();
+        vm.History.CanUndo.Should().BeFalse("undo would replay an edit of the previous file");
+        vm.History.CanRedo.Should().BeFalse();
         vm.IsRedactionMode.Should().BeFalse();
         vm.IsTypewriterMode.Should().BeFalse();
         vm.HasUnsavedDocumentChanges.Should().BeFalse();

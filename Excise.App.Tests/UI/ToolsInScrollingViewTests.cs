@@ -66,7 +66,7 @@ public sealed class ToolsInScrollingViewTests : IDisposable
     public async Task ASquare_IsPlacedOnThePagePressed_AndItsOutlineFollowsTheDrag()
     {
         var (window, vm, viewer) = await OpenBetweenPagesAsync(1.25);
-        await vm.ToggleSquareModeCommand.Execute();
+        await vm.AnnotationTools.ToggleSquareModeCommand.Execute();
         await SettleAsync(window);
 
         var area = new PdfRectangle(100, 690, 220, 740);
@@ -94,7 +94,7 @@ public sealed class ToolsInScrollingViewTests : IDisposable
     public async Task APolyline_GoesOnAfterTheViewIsScrolledPastItsPage()
     {
         var (window, vm, viewer) = await OpenBetweenPagesAsync(1);
-        await vm.TogglePolyLineModeCommand.Execute();
+        await vm.AnnotationTools.TogglePolyLineModeCommand.Execute();
         await SettleAsync(window);
 
         Click(window, viewer, 2, 100, 740);
@@ -132,8 +132,8 @@ public sealed class ToolsInScrollingViewTests : IDisposable
         window.KeyTextInput("second");
         await SettleAsync(window);
 
-        vm.TypewriterTextOperations.Select(o => (o.PageNumber, o.Text)).Should().Equal((1, "first"), (2, "second"));
-        ShouldBeNear(vm.TypewriterTextOperations[1].Bounds, onSecond);
+        vm.Typewriter.TypewriterTextOperations.Select(o => (o.PageNumber, o.Text)).Should().Equal((1, "first"), (2, "second"));
+        ShouldBeNear(vm.Typewriter.TypewriterTextOperations[1].Bounds, onSecond);
         ShownText(viewer, 1).Should().Equal("first");
         ShownText(viewer, 2).Should().Equal("second");
 
@@ -185,7 +185,7 @@ public sealed class ToolsInScrollingViewTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
-        vm.ViewMode = PdfViewMode.Continuous;
+        vm.PageLayout.ViewMode = PdfViewMode.Continuous;
         await vm.LoadDocumentAsync(path);
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         vm.ZoomLevel = zoom;

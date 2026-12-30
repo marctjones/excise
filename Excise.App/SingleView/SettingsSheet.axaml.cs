@@ -12,6 +12,6 @@ internal partial class SettingsSheet : UserControl
         preferences.LoadFromMainViewModel(viewModel);
         DataContext = preferences;
         InitializeComponent();
-        preferences.PropertyChanged += (_, _) => viewModel.ApplySavedPreferences(preferences);
+        preferences.PropertyChanged += (_, _) => viewModel.PerformancePrefs.ApplySavedPreferences(preferences);
     }
 }

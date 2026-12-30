@@ -1,4 +1,5 @@
-using System;
+using ReactiveUI;
+using System.Reactive;
 using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging;
 
@@ -17,7 +18,16 @@ internal sealed class HelpActions
     {
         _logger = logger;
         _dialogs = dialogs;
+        AboutCommand = ReactiveCommand.Create(ShowAbout);
+        ShowShortcutsCommand = ReactiveCommand.Create(ShowKeyboardShortcuts);
+        ShowDocumentationCommand = ReactiveCommand.Create(ShowDocumentation);
     }
+
+    public ReactiveCommand<Unit, Unit> AboutCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ShowShortcutsCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ShowDocumentationCommand { get; }
 
     internal void ShowAbout()
     {

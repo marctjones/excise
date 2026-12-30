@@ -1,3 +1,5 @@
+using ReactiveUI;
+using System.Reactive;
 namespace Excise.App.ViewModels;
 
 /// <summary>Find from the current text selection (#2456).</summary>
@@ -10,7 +12,11 @@ internal sealed class SelectionFindActions
     {
         _selection = selection;
         _search = search;
+        UseSelectionForFindCommand = ReactiveCommand.Create(UseSelectionForFind);
     }
+
+    /// <summary>Find the selected text: macOS's Use Selection for Find, ⌘E / Ctrl+E (#2456).</summary>
+    public ReactiveCommand<Unit, Unit> UseSelectionForFindCommand { get; }
 
     /// <summary>
     /// Opens the find bar on the selected text and searches for it. With nothing

@@ -244,8 +244,8 @@ public sealed class RemoveRestrictionsTests : IDisposable
         var output = Path.Combine(_tempDir, "saved-unchanged.pdf");
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(input);
-        vm.EnforceDocumentRestrictions.Should().BeFalse("fixture precondition: the default");
-        vm.CanPrint.Should().BeTrue();
+        vm.Permissions.EnforceDocumentRestrictions.Should().BeFalse("fixture precondition: the default");
+        vm.Printing.CanPrint.Should().BeTrue();
 
         vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(output);
         await vm.SaveAsCommand.Execute();
@@ -365,22 +365,22 @@ public sealed class RemoveRestrictionsTests : IDisposable
             var indicator = window.GetLogicalDescendants().OfType<Button>()
                 .Single(b => b.Name == "DocumentRestrictionsIndicator");
             indicator.IsVisible.Should().BeTrue();
-            vm.CanRemoveRestrictions.Should().BeTrue();
+            vm.Permissions.CanRemoveRestrictions.Should().BeTrue();
             var tip = ToolTip.GetTip(indicator) as string;
             tip.Should().Contain("Printing").And.Contain("Copying text and images").And.Contain("Adding comments")
                 .And.Contain("Remove Restrictions");
             AutomationProperties.GetHelpText(indicator).Should().Be(tip, "a screen reader hears the same list");
             // #2409: not enforced by default; the notice names the first two and counts the rest.
-            vm.DocumentRestrictionsLabel.Should().Be("Not enforced: printing, copying +1");
+            vm.Permissions.DocumentRestrictionsLabel.Should().Be("Not enforced: printing, copying +1");
 
-            vm.EnforceDocumentRestrictions = true;
-            vm.DocumentRestrictionsLabel.Should().Be("Restricted: printing, copying +1");
-            vm.EnforceDocumentRestrictions = false;
+            vm.Permissions.EnforceDocumentRestrictions = true;
+            vm.Permissions.DocumentRestrictionsLabel.Should().Be("Restricted: printing, copying +1");
+            vm.Permissions.EnforceDocumentRestrictions = false;
 
             await vm.LoadDocumentAsync(GeneratedOwnerOnly(-4));
             await KeyboardTestHelpers.FlushDispatcherAsync();
             indicator.IsVisible.Should().BeFalse("an encrypted file that restricts nothing shows no lock");
-            vm.CanRemoveRestrictions.Should().BeFalse();
+            vm.Permissions.CanRemoveRestrictions.Should().BeFalse();
         }
         finally
         {

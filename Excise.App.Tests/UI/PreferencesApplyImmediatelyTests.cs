@@ -45,7 +45,7 @@ public class PreferencesApplyImmediatelyTests
         prefs.ApplyRequested = () =>
         {
             h!.Applies++;
-            main.ApplySavedPreferences(prefs);
+            main.PerformancePrefs.ApplySavedPreferences(prefs);
         };
         var window = new PreferencesWindow { DataContext = prefs };
         h = new Harness { Main = main, Prefs = prefs, Window = window };

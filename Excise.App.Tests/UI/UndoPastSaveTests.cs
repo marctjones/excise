@@ -59,31 +59,31 @@ public sealed class UndoPastSaveTests : IDisposable
 
     private static void Type(MainWindowViewModel vm, string text)
     {
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 300, 400, 360), 1);
-        vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single(o => !o.HasText).Id, text, 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 300, 400, 360), 1);
+        vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single(o => !o.HasText).Id, text, 1);
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task ASavedRotation_IsUndone_AndTheNextSaveWritesThat()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileAsAsync(Output);
         SavedRotation().Should().Be(90);
-        vm.CanUndo.Should().BeTrue();
+        vm.History.CanUndo.Should().BeTrue();
         vm.HasUnsavedDocumentChanges.Should().BeFalse();
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
 
         vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be(0);
         vm.PdfCoreDocument.Should().BeSameAs(vm.SaveDocumentForTests);
         vm.HasUnsavedDocumentChanges.Should().BeTrue("the file still has the rotation");
 
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be(90);
         vm.HasUnsavedDocumentChanges.Should().BeFalse("the document is what the file holds again");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         await vm.SaveFileCommand.Execute();
         SavedRotation().Should().Be(0);
         vm.HasUnsavedDocumentChanges.Should().BeFalse();
@@ -93,13 +93,13 @@ public sealed class UndoPastSaveTests : IDisposable
     public async Task ANewEdit_AfterUndoingASavedOne_LeavesBothUnsaved()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileAsAsync(Output);
-        await vm.UndoCommand.Execute();
-        await vm.AddStickyNoteAnnotationAsync("NEWNOTE");
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("NEWNOTE");
+        await vm.History.UndoCommand.Execute();
         vm.HasUnsavedDocumentChanges.Should().BeTrue("the rotation is still undone");
-        await vm.AddStickyNoteAnnotationAsync("SECONDNOTE");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("SECONDNOTE");
 
         await vm.SaveFileCommand.Execute();
 
@@ -114,11 +114,11 @@ public sealed class UndoPastSaveTests : IDisposable
         var vm = await OpenAsync();
         Type(vm, "TYPED2617");
         await vm.SaveFileAsAsync(Output);
-        vm.TypewriterTextOperations.Should().BeEmpty();
+        vm.Typewriter.TypewriterTextOperations.Should().BeEmpty();
         Saved(d => d.GetPage(1).Text).Should().Contain("TYPED2617");
 
-        await vm.UndoCommand.Execute(); // the text
-        await vm.UndoCommand.Execute(); // the box
+        await vm.History.UndoCommand.Execute(); // the text
+        await vm.History.UndoCommand.Execute(); // the box
         vm.PdfCoreDocument!.GetPage(1).Text.Should().NotContain("TYPED2617").And.Contain("Page 1 Content");
         await vm.SaveFileCommand.Execute();
         SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(Output), "TYPED2617").Should().BeEmpty();
@@ -131,14 +131,14 @@ public sealed class UndoPastSaveTests : IDisposable
         var vm = await OpenAsync();
         Type(vm, "TYPED2617");
         await vm.SaveFileAsAsync(Output);
-        await vm.UndoCommand.Execute();
-        await vm.UndoCommand.Execute();
-        await vm.RedoCommand.Execute();
-        await vm.RedoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         vm.HasUnsavedDocumentChanges.Should().BeFalse();
-        vm.TypewriterTextOperations.Should().BeEmpty("the text is part of the page again");
+        vm.Typewriter.TypewriterTextOperations.Should().BeEmpty("the text is part of the page again");
 
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileCommand.Execute();
         Saved(d => d.GetPage(1).Text).Split("TYPED2617").Should().HaveCount(2);
     }
@@ -152,13 +152,13 @@ public sealed class UndoPastSaveTests : IDisposable
         File.WriteAllBytes(Source, RemovedPageFixtures.Build(back, "1.7"));
         var vm = await OpenSourceAsync();
         vm.ContextMenuPageNumber = 2;
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         await vm.SaveFileAsAsync(Output);
         var tokens = RemovedPageFixtures.RemovedTokens(back);
         foreach (var token in tokens)
             SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(Output), token).Should().BeEmpty($"{token} left with the page");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.TotalPages.Should().Be(3);
         await vm.SaveFileCommand.Execute();
 
@@ -173,19 +173,19 @@ public sealed class UndoPastSaveTests : IDisposable
     public async Task Undo_GoesBackPastTwoSaves_AndRedoComesForwardAgain()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileAsAsync(Output);
-        await vm.MovePageAsync(0, 2);
+        await vm.PageOrganization.MovePageAsync(0, 2);
         await vm.SaveFileCommand.Execute();
 
-        await vm.UndoCommand.Execute();
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be(0);
         vm.PdfCoreDocument!.GetPage(1).Text.Should().Contain("Page 1 Content");
-        vm.CanUndo.Should().BeFalse();
+        vm.History.CanUndo.Should().BeFalse();
 
-        await vm.RedoCommand.Execute();
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         vm.PdfCoreDocument!.GetPage(3).Rotation.Should().Be(90);
         vm.PdfCoreDocument!.GetPage(3).Text.Should().Contain("Page 1 Content");
         vm.HasUnsavedDocumentChanges.Should().BeFalse();
@@ -204,10 +204,10 @@ public sealed class UndoPastSaveTests : IDisposable
         var field = vm.PdfCoreDocument!.GetAcroForm()!.FindField("name")!;
         var old = field.Value;
         field.SetValue("Alpha");
-        vm.OnFormFieldEdited(field, "Alpha", old);
+        vm.FormFields.OnFormFieldEdited(field, "Alpha", old);
         await vm.SaveFileAsAsync(Output);
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.FileState.UndoneSavedAnswersCount.Should().Be(1);
         await vm.SaveFileCommand.Execute();
 
@@ -218,16 +218,16 @@ public sealed class UndoPastSaveTests : IDisposable
     public async Task ANoteLeftOpenAtSave_IsItsOwnUndoStep()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
-        await vm.PlaceStickyNoteAsync(1, 100, 500);
-        vm.StickyNotePopup!.Text = "OPENNOTE";
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
+        await vm.StickyNotes.PlaceStickyNoteAsync(1, 100, 500);
+        vm.StickyNotes.StickyNotePopup!.Text = "OPENNOTE";
         await vm.SaveFileAsAsync(Output);
         Saved(d => d.GetPage(1).GetAnnotations().Count(a => a.Contents == "OPENNOTE")).Should().Be(1);
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Should().NotContain(a => a.Contents == "OPENNOTE");
         vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be(90, "the note was the last edit");
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be(0);
     }
 
@@ -235,10 +235,10 @@ public sealed class UndoPastSaveTests : IDisposable
     public async Task AppliedRedactions_StillEndUndo()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         vm.FileState.AppliedRedactionsCount = 1;
         await vm.SaveFileAsAsync(Output);
-        vm.CanUndo.Should().BeFalse("what a redaction removed must not come back");
+        vm.History.CanUndo.Should().BeFalse("what a redaction removed must not come back");
     }
 
     /// <summary>The question before the first save over an original: Enter must not replace it.</summary>

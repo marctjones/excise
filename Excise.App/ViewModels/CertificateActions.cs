@@ -1,6 +1,6 @@
-using System;
+using System.Reactive;
+using ReactiveUI;
 using System.Security.Cryptography.X509Certificates;
-using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging;
@@ -15,6 +15,9 @@ internal sealed class CertificateActions(
     ILogger logger, KnownCertificates known, IInstalledCertificates installed, IFilePicker filePicker,
     IDialogPresenter dialogs, ITextClipboard clipboard, ISettingsStore settingsStore)
 {
+    /// <summary>Tools ▸ Certificates.</summary>
+    public ReactiveCommand<Unit, Unit> ManageCertificatesCommand => field ??= ReactiveCommand.CreateFromTask(ManageAsync);
+
     /// <summary>The list, and what was chosen in it, until it is closed.</summary>
     public async Task ManageAsync()
     {

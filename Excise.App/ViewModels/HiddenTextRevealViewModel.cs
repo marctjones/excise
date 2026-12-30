@@ -1,22 +1,17 @@
+using System.Reactive;
 using Excise.Core.Document;
-using Excise.HiddenContent;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services.Host;
 using Excise.Avalonia.Controls;
 using ReactiveUI;
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 
 /// <summary>
 /// Reveal hidden text: scans the current page for text the PDF still contains but has hidden
 /// behind an overlay and publishes it as highlights. Text inside images is not checked:
-/// excise has no OCR (#2413). Split out of <c>MainWindowViewModel</c> (#2150); the main view-model keeps
-/// forwarding members with the same names, so bindings are unchanged. Everything it needs from
+/// excise has no OCR (#2413). Split out of <c>MainWindowViewModel</c> (#2150). Everything it needs from
 /// the window comes through <see cref="IHiddenTextHost"/>.
 /// </summary>
 internal sealed class HiddenTextRevealViewModel : ViewModelBase
@@ -30,7 +25,10 @@ internal sealed class HiddenTextRevealViewModel : ViewModelBase
         _uiThread = uiThread ?? AvaloniaUiThread.Instance;
         _logger = logger;
         _host = host;
+        ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
     }
+
+    public ReactiveCommand<Unit, Unit> ToggleRevealHiddenTextCommand { get; }
 
     private bool _revealHiddenText;
     private bool _isHiddenTextScanInProgress;

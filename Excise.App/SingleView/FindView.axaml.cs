@@ -106,6 +106,6 @@ internal partial class FindView : UserControl
     {
         if (DataContext is MainWindowViewModel viewModel
             && (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is SearchMatch match)
-            viewModel.JumpToSearchMatch(match);
+            viewModel.Search.JumpToSearchMatch(match);
     }
 }

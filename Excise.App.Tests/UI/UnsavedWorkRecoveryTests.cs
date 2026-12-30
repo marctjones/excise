@@ -100,7 +100,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     /// <summary>Let the time pass after which the copy is written.</summary>
     private static async Task KeepAsync(MainWindowViewModel vm)
     {
-        var recovery = vm.Recovery!;
+        var recovery = vm.RecoveryActions.Recovery!;
         recovery.Now = () => DateTime.UtcNow.AddMinutes(1);
         recovery.Tick();
         await recovery.Writing;
@@ -111,7 +111,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     private async Task<UnsavedWorkItem> CrashAsync(MainWindowViewModel vm)
     {
         await KeepAsync(vm);
-        File.Copy(vm.Recovery!.CopyPath!, Path.Combine(AppPaths.RecoveryDir, $"{Guid.NewGuid():N}-1.recovery"));
+        File.Copy(vm.RecoveryActions.Recovery!.CopyPath!, Path.Combine(AppPaths.RecoveryDir, $"{Guid.NewGuid():N}-1.recovery"));
         await _list.ReadAsync();
         return _list.Items.Should().ContainSingle().Subject;
     }
@@ -120,14 +120,14 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     {
         item.Problem.Should().BeNull();
         var vm = NewViewModel();
-        await vm.RecoverHereAsync(item.Work);
+        await vm.RecoveryActions.RecoverHereAsync(item.Work);
         return vm;
     }
 
     private static void TypeInBox(MainWindowViewModel vm, string text)
     {
-        vm.OnTypewriterTextCreated(Box, 1);
-        vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single(o => !o.HasText).Id, text, 1);
+        vm.Typewriter.OnTypewriterTextCreated(Box, 1);
+        vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single(o => !o.HasText).Id, text, 1);
     }
 
     private static PdfField NameField(MainWindowViewModel vm) =>
@@ -137,32 +137,32 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     {
         switch (edit)
         {
-            case "rotate": await vm.RotatePageRightCommand.Execute(); break;
-            case "note": await vm.AddStickyNoteAnnotationAsync(Typed); break;
+            case "rotate": await vm.PageOrganization.RotatePageRightCommand.Execute(); break;
+            case "note": await vm.AnnotationGestures.AddStickyNoteAnnotationAsync(Typed); break;
             case "text box": TypeInBox(vm, Typed); break;
-            case "move page": await vm.MovePageAsync(0, 2); break;
+            case "move page": await vm.PageOrganization.MovePageAsync(0, 2); break;
             case "remove page":
                 vm.ContextMenuPageNumber = 2;
-                await vm.RemovePagesCommand.Execute();
+                await vm.PageOrganization.RemovePagesCommand.Execute();
                 break;
             case "field":
                 var field = NameField(vm);
                 var before = field.Value;
                 field.Fill(Typed);
-                vm.OnFormFieldEdited(field, field.Value, before);
+                vm.FormFields.OnFormFieldEdited(field, field.Value, before);
                 break;
             case "insert pages":
                 var other = TestPdfGenerator.CreateSimpleTextPdf(Path.Combine(Path.GetDirectoryName(vm.CurrentFilePath)!, "other.pdf"), "INSERTED");
                 await vm.PageOrganization.InsertPagesFromFilesAsync([other], 1);
                 break;
-            case "blank page": await vm.InsertBlankPageAfterCommand.Execute(); break;
-            case "new field": vm.OnFormFieldRectDrawn(new PdfRectangle(72, 500, 300, 524), 1); break;
+            case "blank page": await vm.PageOrganization.InsertBlankPageAfterCommand.Execute(); break;
+            case "new field": vm.FormFields.OnFormFieldRectDrawn(new PdfRectangle(72, 500, 300, 524), 1); break;
             case "highlight":
-                vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(1, 120, 120, 180, 30, MainWindowViewModel.DefaultViewerRenderDpi);
-                vm.SelectedText = "Selected";
-                await vm.AddHighlightAnnotationFromSelectionAsync();
+                vm.TextSelection.PageArea = PdfPageRect.ViewerDips(1, 120, 120, 180, 30, MainWindowViewModel.DefaultViewerRenderDpi);
+                vm.TextSelection.Text = "Selected";
+                await vm.Annotations.AddHighlightAnnotationFromSelectionAsync();
                 break;
-            case "bates": vm.ApplyBatesNumbering(new BatesOptions { Prefix = "BATES-", NumberOfDigits = 6 }); break;
+            case "bates": vm.Bates.ApplyBatesNumbering(new BatesOptions { Prefix = "BATES-", NumberOfDigits = 6 }); break;
             case "several":
                 foreach (var one in new[] { "field", "note", "rotate", "remove page", "text box" })
                     await EditAsync(vm, one);
@@ -206,7 +206,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         var recovered = await RecoverAsync(item);
 
         recovered.HasUnsavedDocumentChanges.Should().BeTrue();
-        recovered.CanUndo.Should().BeFalse("undo does not survive");
+        recovered.History.CanUndo.Should().BeFalse("undo does not survive");
         _list.Items.Should().BeEmpty();
         var output = Path.Combine(_dir, "recovered.pdf");
         await recovered.SaveFileAsAsync(output);
@@ -244,7 +244,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     public async Task AnOpenNoteThatWasOnlyResized_KeepsItsNewSize()
     {
         var vm = await OpenAsync();
-        await vm.AddStickyNoteAnnotationAsync(Typed);
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync(Typed);
         var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Contents == Typed);
         var size = new PdfRectangle(100, 200, 400, 500);
         vm.StickyNotes.RestoreUnwrittenNote(1, note.Rect, size, Typed, isNew: false, isResized: true);
@@ -273,7 +273,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         var word = vm.PdfCoreDocument!.FindTextMatches("OMEGA2664", RedactionOptions.Default).Matches.Single().Boxes[0];
         vm.RedactionWorkflow.MarkArea(PdfCoordinateMapper.ToViewerDips(
             vm.PdfCoreDocument!.GetPage(1), PdfPageRect.FromContentPoints(1, word), MainWindowViewModel.DefaultViewerRenderDpi), "OMEGA2664");
-        await vm.MovePageAsync(0, 1);
+        await vm.PageOrganization.MovePageAsync(0, 1);
 
         var recovered = await RecoverAsync(await CrashAsync(vm));
 
@@ -308,7 +308,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         File.Copy(TiffSamples.Fixture("three-pages.tif"), image);
         var vm = NewViewModel();
         await vm.LoadDocumentAsync(image);
-        await vm.AddStickyNoteAnnotationAsync(Typed);
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync(Typed);
         var item = await CrashAsync(vm);
         item.Name.Should().Be("scan.tif");
         vm.Dispose(); // deletes the converted copy, as a restart of the computer may
@@ -334,14 +334,14 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         Assert.SkipWhen(form == null || !File.Exists(form), "xfa-real corpus (scripts/download-xfa-real-corpus.sh)");
         File.Copy(form!, Source);
         var vm = await OpenAsync();
-        vm.IsXfaFormLaidOut.Should().BeTrue();
+        vm.XfaNotice.IsXfaFormLaidOut.Should().BeTrue();
         static PdfField Fees(MainWindowViewModel shown) => Enumerable.Range(1, shown.TotalPages)
-            .SelectMany(p => MainWindowViewModel.OverlayFields(shown.PdfCoreDocument!.GetPage(p)))
+            .SelectMany(p => FormFieldActions.OverlayFields(shown.PdfCoreDocument!.GetPage(p)))
             .First(f => f.FullName.EndsWith("Filing_Fees_Primary[0]", StringComparison.Ordinal));
         var field = Fees(vm);
         var empty = field.Value;
         field.SetValue("12.5");
-        vm.OnFormFieldEdited(field, "12.5", empty);
+        vm.FormFields.OnFormFieldEdited(field, "12.5", empty);
         await vm.FormFields.XfaRefresh;
         var item = await CrashAsync(vm);
 
@@ -361,14 +361,14 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         var vm = await OpenAsync();
         vm.HasUnsavedDocumentChanges.Should().BeFalse();
         vm.ReadUncommittedFormFieldText = () => [(NameField(vm), Typed)];
-        vm.NoteTyping();
+        vm.RecoveryActions.NoteTyping();
         await KeepAsync(vm);
-        File.Exists(vm.Recovery!.CopyPath).Should().BeTrue();
+        File.Exists(vm.RecoveryActions.Recovery!.CopyPath).Should().BeTrue();
 
         vm.ReadUncommittedFormFieldText = () => [];
-        vm.NoteTyping();
+        vm.RecoveryActions.NoteTyping();
         await KeepAsync(vm);
-        vm.Recovery.CopyPath.Should().BeNull("the text was taken out again");
+        vm.RecoveryActions.Recovery.CopyPath.Should().BeNull("the text was taken out again");
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
@@ -378,11 +378,11 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         {
             var vm = await OpenAsync();
             TypeInBox(vm, Typed);
-            await vm.AddStickyNoteAnnotationAsync("NOTE2664");
+            await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("NOTE2664");
             vm.RedactionWorkflow.MarkArea(
                 PdfPageRect.FromContentPoints(1, new PdfRectangle(40, 675, 500, 750)), "PREVIEW2664");
             var left = await CrashAsync(vm);
-            vm.Recovery!.Discard();
+            vm.RecoveryActions.Recovery!.Discard();
             return left;
         }
 
@@ -406,7 +406,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         _dialog.Passwords.Enqueue("wrong");
         _dialog.Passwords.Enqueue(null);
         var refused = NewViewModel();
-        await refused.RecoverHereAsync(item.Work);
+        await refused.RecoveryActions.RecoverHereAsync(item.Work);
         refused.IsDocumentLoaded.Should().BeFalse();
         _dialog.Prompts.Should().HaveCount(2);
         item = _list.Items.Should().ContainSingle("a cancelled recovery keeps the work").Subject;
@@ -414,7 +414,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         _dialog.Passwords.Enqueue("letmein");
         var recovered = await RecoverAsync(item);
         _dialog.Prompts.Should().HaveCount(3, "the password is asked for once");
-        recovered.TypewriterTextOperations.Single().Text.Should().Be(Typed);
+        recovered.Typewriter.TypewriterTextOperations.Single().Text.Should().Be(Typed);
         recovered.RedactionWorkflow.PendingCount.Should().Be(1);
     }
 
@@ -422,9 +422,9 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     public async Task AfterUndoingPastASave_TheWholeOlderDocumentIsKept()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileAsAsync(Path.Combine(_dir, "saved.pdf"));
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         var item = await CrashAsync(vm);
         item.Work.Header.IsWholeDocument.Should().BeTrue();
 
@@ -442,9 +442,9 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         async Task<(MainWindowViewModel Vm, string Copy)> EditedAsync()
         {
             var vm = await OpenAsync();
-            await vm.RotatePageRightCommand.Execute();
+            await vm.PageOrganization.RotatePageRightCommand.Execute();
             await KeepAsync(vm);
-            var copy = vm.Recovery!.CopyPath!;
+            var copy = vm.RecoveryActions.Recovery!.CopyPath!;
             File.Exists(copy).Should().BeTrue();
             return (vm, copy);
         }
@@ -454,7 +454,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         File.Exists(saved.Copy).Should().BeFalse("saved");
 
         var undone = await EditedAsync();
-        await undone.Vm.UndoCommand.Execute();
+        await undone.Vm.History.UndoCommand.Execute();
         File.Exists(undone.Copy).Should().BeFalse("undone");
 
         var replaced = await EditedAsync();
@@ -462,9 +462,9 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         File.Exists(replaced.Copy).Should().BeFalse("another document took its place");
 
         var off = await EditedAsync();
-        off.Vm.KeepUnsavedWork = false;
+        off.Vm.RecoveryActions.KeepUnsavedWork = false;
         File.Exists(off.Copy).Should().BeFalse("turned off");
-        await off.Vm.RotatePageRightCommand.Execute();
+        await off.Vm.PageOrganization.RotatePageRightCommand.Execute();
         await KeepAsync(off.Vm);
         Directory.GetFiles(AppPaths.RecoveryDir, "*.recovery").Should().BeEmpty("still off");
     }
@@ -473,10 +473,10 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     public async Task ACopyIsWritten_ThreeSecondsAfterTheLastEdit_OrEveryThirty()
     {
         var vm = await OpenAsync();
-        var recovery = vm.Recovery!;
+        var recovery = vm.RecoveryActions.Recovery!;
         var now = DateTime.UtcNow;
         recovery.Now = () => now;
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         now += TimeSpan.FromSeconds(2);
         recovery.Tick();
         recovery.CopyPath.Should().BeNull("the edit may go on");
@@ -484,12 +484,12 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         for (var i = 0; i < 13; i++)
         {
             now += TimeSpan.FromSeconds(2);
-            vm.NoteTyping();
+            vm.RecoveryActions.NoteTyping();
             recovery.Tick();
             recovery.CopyPath.Should().BeNull();
         }
         now += TimeSpan.FromSeconds(2);
-        vm.NoteTyping();
+        vm.RecoveryActions.NoteTyping();
         recovery.Tick();
         await recovery.Writing;
         File.Exists(recovery.CopyPath).Should().BeTrue("30 seconds of typing without a pause");
@@ -499,7 +499,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     public async Task WhenTheOriginalChanged_TheWorkStaysAndSaysWhy()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         var item = await CrashAsync(vm);
         var written = File.GetLastWriteTimeUtc(Source);
         File.SetLastWriteTimeUtc(Source, written.AddTicks(-1));
@@ -516,7 +516,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         _list.Items.Single().CanRecover.Should().BeFalse();
 
         var other = NewViewModel();
-        await other.RecoverHereAsync(item.Work);
+        await other.RecoveryActions.RecoverHereAsync(item.Work);
         other.IsDocumentLoaded.Should().BeFalse();
         File.Exists(item.Work.CopyPath).Should().BeTrue();
 
@@ -529,13 +529,13 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     public async Task ADamagedCopy_IsRefusedAndKept()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         var item = await CrashAsync(vm);
         var bytes = File.ReadAllBytes(item.Work.CopyPath);
         File.WriteAllBytes(item.Work.CopyPath, bytes[..^10]);
 
         var other = NewViewModel();
-        await other.RecoverHereAsync(item.Work);
+        await other.RecoveryActions.RecoverHereAsync(item.Work);
 
         other.IsDocumentLoaded.Should().BeFalse();
         _list.Items.Should().ContainSingle();
@@ -546,9 +546,9 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     public async Task OnlyWorkOfAnExciseThatIsGone_IsOffered_AndOldWorkIsDeleted()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await KeepAsync(vm);
-        var copy = vm.Recovery!.CopyPath!;
+        var copy = vm.RecoveryActions.Recovery!.CopyPath!;
         using var other = new RecoveryStore(NullLogger<RecoveryStore>.Instance);
         other.FindLeftBehind(DateTime.UtcNow).Should().BeEmpty("the Excise it belongs to is running");
 
@@ -569,35 +569,35 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         if (OperatingSystem.IsWindows())
             return;
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await KeepAsync(vm);
         File.GetUnixFileMode(AppPaths.RecoveryDir).Should().Be(
             UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        File.GetUnixFileMode(vm.Recovery!.CopyPath!).Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        File.GetUnixFileMode(vm.RecoveryActions.Recovery!.CopyPath!).Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite);
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task TheStartScreenListsTheWork_AndTheNoticeRecoversIt()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await CrashAsync(vm);
-        vm.Recovery!.Discard();
+        vm.RecoveryActions.Recovery!.Discard();
 
         using var harness = new MultiDocumentSessionTests.Harness();
         var session = harness.OpenWindow();
-        await Eventually(() => session.ViewModel.HasUnsavedWorkToRecover);
-        session.ViewModel.IsUnsavedWorkNoticeOpen.Should().BeFalse("the start screen has the list");
+        await Eventually(() => session.ViewModel.RecoveryActions.HasUnsavedWorkToRecover);
+        session.ViewModel.RecoveryActions.IsUnsavedWorkNoticeOpen.Should().BeFalse("the start screen has the list");
         await Eventually(() => session.Window!.GetVisualDescendants().OfType<Button>()
             .Any(b => b.Content as string == "Recover" && b.IsEffectivelyVisible && b.IsEffectivelyEnabled));
 
         await session.ViewModel.LoadDocumentAsync(TestPdfGenerator.CreateSimpleTextPdf(Path.Combine(_dir, "other.pdf"), "OTHER"));
-        session.ViewModel.IsUnsavedWorkNoticeOpen.Should().BeTrue();
-        session.ViewModel.UnsavedWorkNoticeAction.Should().Be("Recover");
-        await session.ViewModel.ActOnUnsavedWorkNoticeAsync();
+        session.ViewModel.RecoveryActions.IsUnsavedWorkNoticeOpen.Should().BeTrue();
+        session.ViewModel.RecoveryActions.UnsavedWorkNoticeAction.Should().Be("Recover");
+        await session.ViewModel.RecoveryActions.ActOnUnsavedWorkNoticeAsync();
 
         session.ViewModel.DocumentName.Should().Be("other.pdf");
-        session.ViewModel.IsUnsavedWorkNoticeOpen.Should().BeFalse();
+        session.ViewModel.RecoveryActions.IsUnsavedWorkNoticeOpen.Should().BeFalse();
         var recovered = harness.Workspace.Sessions.Single(s => s != session).ViewModel;
         recovered.DocumentName.Should().Be("source.pdf");
         recovered.PdfCoreDocument!.GetPage(1).Rotation.Should().Be(90);
@@ -618,7 +618,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         Input()!.Focus();
         Input()!.Text = Typed;
 
-        var recovery = session.ViewModel.Recovery!;
+        var recovery = session.ViewModel.RecoveryActions.Recovery!;
         await Eventually(() => recovery.CopyPath != null && recovery.Writing.IsCompleted);
 
         Input()!.Text.Should().Be(Typed, "keeping a copy leaves the typing alone");
@@ -650,7 +650,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
             new Thread(() => throw new InvalidOperationException("the crash")).Start(); // no catch: the process ends itself
         for (var i = 0; ; i++)
         {
-            vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, $"{Typed} {i}", 1);
+            vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single().Id, $"{Typed} {i}", 1);
             await KeepAsync(vm);
         }
     }
@@ -702,6 +702,6 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
             File.Copy(file, Path.Combine(AppPaths.RecoveryDir, Path.GetFileName(file)));
         await _list.ReadAsync();
         var recovered = await RecoverAsync(_list.Items.Should().ContainSingle().Subject);
-        recovered.TypewriterTextOperations.Single().Text.Should().StartWith(Typed);
+        recovered.Typewriter.TypewriterTextOperations.Single().Text.Should().StartWith(Typed);
     }
 }

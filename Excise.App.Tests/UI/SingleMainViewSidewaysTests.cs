@@ -63,7 +63,7 @@ public sealed class SingleMainViewSidewaysTests : IDisposable
             }
             document.Save(path);
         });
-        await vm.GoToPageCommand.Execute(7);
+        await vm.Navigation.GoToPageCommand.Execute(7);
         await SettleAsync(window);
         view.Viewer.ContinuousPart.ContinuousScrollViewer.Offset += new Vector(0, 150);
         await SettleAsync(window);
@@ -156,7 +156,7 @@ public sealed class SingleMainViewSidewaysTests : IDisposable
         view.SideBar.IsVisible.Should().BeTrue();
 
         window.KeyTextInput(QaFixturePdf.SearchWord);
-        (await UiWait.UntilAsync(() => vm.SearchMatches.Count == 4, window)).Should().BeTrue();
+        (await UiWait.UntilAsync(() => vm.Search.SearchMatches.Count == 4, window)).Should().BeTrue();
         await TapAsync(window, () => view.Find.Matches.ContainerFromIndex(1));
         await InSightAsync();
         PageArea(view).Should().Be((view.Find.Bounds.Right, 924 - 84));
@@ -176,7 +176,7 @@ public sealed class SingleMainViewSidewaysTests : IDisposable
 
         async Task InSightAsync() => (await UiWait.UntilAsync(() =>
         {
-            var match = vm.SelectedSearchMatch!;
+            var match = vm.Search.SelectedSearchMatch!;
             var area = new PdfRectangle(match.X, match.Y, match.X + match.Width, match.Y + match.Height);
             return view.Viewer.GetViewerPositionForPageRect(match.PageNumber, area) is { } at
                 && new Rect(view.Viewer.Bounds.Size).Contains(at);
@@ -205,7 +205,7 @@ public sealed class SingleMainViewSidewaysTests : IDisposable
         await TurnAsync(window, view, sideways: true);
         if (pagesOpen)
             await TapAsync(window, () => view.SidePagesButton);
-        await vm.GoToPageCommand.Execute(1);
+        await vm.Navigation.GoToPageCommand.Execute(1);
         await SettleAsync(window);
         var (area, zoom) = (PageArea(view), vm.ZoomLevel);
 

@@ -90,14 +90,14 @@ public class DeleteWidgetUndoKeepsFieldTests : IDisposable
         var widget = vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
             .Single(a => a.RawDictionary.GetOptional("T") is PdfString { Value: "deletedfield" });
 
-        await vm.DeleteAnnotationAsync(1, widget);
+        await vm.Annotations.DeleteAnnotationAsync(1, widget);
         // A user Save clears the undo history (#782); print, Reduce File Size and the form export save the
         // live document and keep it, which is how a save can sit between a delete and its undo.
         var deleted = Path.Combine(_dir, "deleted.pdf");
         File.WriteAllBytes(deleted, vm.PdfCoreDocument!.SaveToBytes());
         FieldTreeOf(deleted).Fields.Should().Equal("keepfield");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         var restored = Path.Combine(_dir, "restored.pdf");
         await vm.SaveFileAsAsync(restored);
 

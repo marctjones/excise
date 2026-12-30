@@ -1,7 +1,5 @@
+using System.Reactive;
 using Excise.Objects.Primitives;
-using System;
-using System.Collections.Generic;
-using Excise.App.Models;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -36,7 +34,41 @@ internal sealed class SidebarActions : ViewModelBase
         _comments = comments;
         _attachments = attachments;
         _assistant = assistant;
+        ToggleSidebarCommand = ReactiveCommand.Create(ToggleSidebar);
+        SelectSidebarPaneCommand = ReactiveCommand.Create<SidebarPane>(SelectSidebarPane);
+        ToggleOutlineCommand = ReactiveCommand.Create(ToggleOutlineSidebar);
+        ToggleThumbnailsCommand = ReactiveCommand.Create(ToggleThumbnailsSidebar);
+        ToggleBookmarksCommand = ReactiveCommand.Create(ToggleBookmarksSidebar);
+        ToggleCommentsCommand = ReactiveCommand.Create(ToggleCommentsSidebar);
+        ToggleAttachmentsCommand = ReactiveCommand.Create(ToggleAttachmentsSidebar);
+        ToggleCopyHistoryCommand = ReactiveCommand.Create(ToggleCopyHistorySidebar);
+        ToggleAssistantCommand = ReactiveCommand.Create(ToggleAssistantSidebar);
     }
+
+    /// <summary>#2452 — View ▸ Sidebar and the toolbar's sidebar button.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleSidebarCommand { get; }
+
+    /// <summary>#2452 — the switcher at the top of the sidebar.</summary>
+    public ReactiveCommand<SidebarPane, Unit> SelectSidebarPaneCommand { get; }
+
+    /// <summary>View ▸ Outline; the menu item is enabled when the document has an outline (#2452).</summary>
+    public ReactiveCommand<Unit, Unit> ToggleOutlineCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleThumbnailsCommand { get; }
+
+    /// <summary>#2379 — View ▸ Bookmarks; the menu item is enabled when the reader has bookmarked a page.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleBookmarksCommand { get; }
+
+    /// <summary>#2372 — View ▸ Comments; the menu item is enabled when the document has comments.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleCommentsCommand { get; }
+
+    /// <summary>#1563 — View ▸ Attachments; the menu item is enabled when the document has attachments (#2452).</summary>
+    public ReactiveCommand<Unit, Unit> ToggleAttachmentsCommand { get; }
+
+    /// <summary>#2540 — View ▸ Copy History.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleCopyHistoryCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleAssistantCommand { get; }
 
     private bool _isSidebarOpen = true;
     private SidebarPane _chosenSidebarPane = SidebarPane.Thumbnails;

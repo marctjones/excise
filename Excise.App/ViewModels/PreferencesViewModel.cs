@@ -1,8 +1,6 @@
 using Excise.App.Models;
 using ReactiveUI;
-using System;
 using System.Reactive;
-using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 
@@ -399,20 +397,20 @@ internal class PreferencesViewModel : ViewModelBase
         SelectedReadingOrderStrategy = mainViewModel.ReadingOrderStrategy;
         SelectedWhitespaceMode = mainViewModel.WhitespaceMode;
         RedactionPreferences = mainViewModel.RedactionPreferences with { };
-        SelectedPrintScaling = mainViewModel.PrintScaling;
-        PrintAsImage = mainViewModel.PrintAsImage;
-        SetPerformanceFields(mainViewModel.PerformanceSettings);
-        SelectedDocumentOpenMode = mainViewModel.DocumentOpenMode;
-        SelectedAppearance = mainViewModel.Appearance;
-        SelectedLanguage = mainViewModel.Language;
-        RunFormCalc = mainViewModel.RunFormCalc;
-        KeepUnsavedWork = mainViewModel.KeepUnsavedWork;
-        OpenNotesOnHover = mainViewModel.OpenNotesOnHover;
-        ReduceMotion = mainViewModel.ReduceMotion;
-        TranslucentSidebar = mainViewModel.TranslucentSidebar;
+        SelectedPrintScaling = mainViewModel.Printing.PrintScaling;
+        PrintAsImage = mainViewModel.Printing.PrintAsImage;
+        SetPerformanceFields(mainViewModel.PerformancePrefs.Settings);
+        SelectedDocumentOpenMode = mainViewModel.Session.DocumentOpenMode;
+        SelectedAppearance = mainViewModel.Session.Appearance;
+        SelectedLanguage = mainViewModel.Session.Language;
+        RunFormCalc = mainViewModel.Session.RunFormCalc;
+        KeepUnsavedWork = mainViewModel.RecoveryActions.KeepUnsavedWork;
+        OpenNotesOnHover = mainViewModel.StickyNotes.OpenOnHover;
+        ReduceMotion = mainViewModel.Session.ReduceMotion;
+        TranslucentSidebar = mainViewModel.Session.TranslucentSidebar;
         CommentAuthorName = mainViewModel.CommentAuthorName;
-        EnforceDocumentRestrictions = mainViewModel.EnforceDocumentRestrictionsPreference;
-        FasterPageTurns = mainViewModel.FasterPageTurns;
+        EnforceDocumentRestrictions = mainViewModel.Permissions.EnforceDocumentRestrictionsPreference;
+        FasterPageTurns = mainViewModel.Session.FasterPageTurns;
     }
 
     public void SaveToMainViewModel(MainWindowViewModel mainViewModel)
@@ -420,20 +418,20 @@ internal class PreferencesViewModel : ViewModelBase
         mainViewModel.ReadingOrderStrategy = SelectedReadingOrderStrategy;
         mainViewModel.WhitespaceMode = SelectedWhitespaceMode;
         mainViewModel.RedactionPreferences = RedactionPreferences with { };
-        mainViewModel.PrintScaling = SelectedPrintScaling;
-        mainViewModel.PrintAsImage = PrintAsImage;
-        mainViewModel.ApplyPerformanceSettings(BuildPerformanceSettings());
-        mainViewModel.DocumentOpenMode = SelectedDocumentOpenMode;
-        mainViewModel.Appearance = SelectedAppearance;
-        mainViewModel.Language = SelectedLanguage;
-        mainViewModel.RunFormCalc = RunFormCalc;
-        mainViewModel.KeepUnsavedWork = KeepUnsavedWork;
-        mainViewModel.OpenNotesOnHover = OpenNotesOnHover;
-        mainViewModel.ReduceMotion = ReduceMotion;
-        mainViewModel.TranslucentSidebar = TranslucentSidebar;
+        mainViewModel.Printing.PrintScaling = SelectedPrintScaling;
+        mainViewModel.Printing.PrintAsImage = PrintAsImage;
+        mainViewModel.PerformancePrefs.ApplyPerformanceSettings(BuildPerformanceSettings());
+        mainViewModel.Session.DocumentOpenMode = SelectedDocumentOpenMode;
+        mainViewModel.Session.Appearance = SelectedAppearance;
+        mainViewModel.Session.Language = SelectedLanguage;
+        mainViewModel.Session.RunFormCalc = RunFormCalc;
+        mainViewModel.RecoveryActions.KeepUnsavedWork = KeepUnsavedWork;
+        mainViewModel.StickyNotes.OpenOnHover = OpenNotesOnHover;
+        mainViewModel.Session.ReduceMotion = ReduceMotion;
+        mainViewModel.Session.TranslucentSidebar = TranslucentSidebar;
         mainViewModel.CommentAuthorName = CommentAuthorName;
-        mainViewModel.EnforceDocumentRestrictionsPreference = EnforceDocumentRestrictions;
-        mainViewModel.FasterPageTurns = FasterPageTurns;
+        mainViewModel.Permissions.EnforceDocumentRestrictionsPreference = EnforceDocumentRestrictions;
+        mainViewModel.Session.FasterPageTurns = FasterPageTurns;
         mainViewModel.Assistant.Refresh();
     }
 }

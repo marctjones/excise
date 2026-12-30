@@ -49,7 +49,7 @@ public sealed class DocumentPropertiesTests : IDisposable
             await dialog.CancelCommand.Execute();
         });
 
-        await vm.DocumentPropertiesCommand.Execute();
+        await vm.DocumentProperties.DocumentPropertiesCommand.Execute();
 
         var rows = shown!.Details.ToDictionary(r => r.Label, r => r.Value);
         rows["Pages"].Should().Be("3");
@@ -58,7 +58,7 @@ public sealed class DocumentPropertiesTests : IDisposable
         rows.Should().ContainKey("Page size");
         rows.Should().ContainKey("File size");
         shown.CanEdit.Should().BeTrue("an unrestricted document's description can be edited");
-        vm.CanUndo.Should().BeFalse("Cancel changes nothing");
+        vm.History.CanUndo.Should().BeFalse("Cancel changes nothing");
 
         window.Close();
     }
@@ -75,19 +75,19 @@ public sealed class DocumentPropertiesTests : IDisposable
             await dialog.ConfirmCommand.Execute();
         });
 
-        await vm.DocumentPropertiesCommand.Execute();
+        await vm.DocumentProperties.DocumentPropertiesCommand.Execute();
 
         var document = _service.GetCurrentDocument()!;
         document.Title.Should().Be("Settlement agreement", "the fields are trimmed");
         document.Keywords.Should().Be("contract, draft");
         vm.FileState.HasUnsavedChanges.Should().BeTrue("the edit is a change Save must write");
-        vm.UndoMenuHeader.Should().Be("_Undo Document properties");
+        vm.History.UndoMenuHeader.Should().Be("_Undo Document properties");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         (document.Title ?? string.Empty).Should().Be(originalTitle);
         vm.FileState.HasUnsavedChanges.Should().BeFalse("undoing the only edit leaves nothing unsaved");
 
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         var output = Path.Combine(_dir, "edit-out.pdf");
         await vm.SaveFileAsAsync(output);
         using (var saved = PdfDocument.Open(output))
@@ -129,7 +129,7 @@ public sealed class DocumentPropertiesTests : IDisposable
             await dialog.ConfirmCommand.Execute();
         });
 
-        await vm.DocumentPropertiesCommand.Execute();
+        await vm.DocumentProperties.DocumentPropertiesCommand.Execute();
         var output = Path.Combine(_dir, "xmp-out.pdf");
         await vm.SaveFileAsAsync(output);
         window.Close();
@@ -153,9 +153,9 @@ public sealed class DocumentPropertiesTests : IDisposable
         var (vm, window) = await OpenAsync("noop.pdf", pages: 1);
         vm.AnswerDialog<DocumentPropertiesDialogViewModel>(async dialog => await dialog.ConfirmCommand.Execute());
 
-        await vm.DocumentPropertiesCommand.Execute();
+        await vm.DocumentProperties.DocumentPropertiesCommand.Execute();
 
-        vm.CanUndo.Should().BeFalse();
+        vm.History.CanUndo.Should().BeFalse();
         vm.FileState.HasUnsavedChanges.Should().BeFalse();
 
         window.Close();

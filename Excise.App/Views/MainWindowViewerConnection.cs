@@ -52,7 +52,7 @@ internal sealed class MainWindowViewerConnection
 
         // The pane's findings at their boxes, while it is open.
         void ShowNotes(object? sender, EventArgs e) =>
-            viewer.SetMarkNotes(viewModel.IsRedactionAuditSidebarVisible && redactions.HasResult ? redactions.NotesOn : null);
+            viewer.SetMarkNotes(viewModel.Sidebar.IsRedactionAuditSidebarVisible && redactions.HasResult ? redactions.NotesOn : null);
         void OnPaneShown(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(MainWindowViewModel.MarkedRedactionAuditArea))

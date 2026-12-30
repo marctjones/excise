@@ -1,3 +1,4 @@
+using System.Reactive;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -16,6 +17,7 @@ internal sealed class PageDisplayOptions : ViewModelBase
     private bool _isAnnotationAuditModeEnabled;
     private bool _isExtendedContentViewEnabled;
     private bool _areFormFieldsHighlighted;
+    private bool _isDarkPages;
 
     internal PageDisplayOptions(PageTool tool, RedactionWorkflowManager redactions)
     {
@@ -24,14 +26,61 @@ internal sealed class PageDisplayOptions : ViewModelBase
         tool.Changed += (_, previous) =>
         {
             if (previous == ActiveTool.Redaction || tool.Is(ActiveTool.Redaction))
+            {
                 this.RaisePropertyChanged(nameof(ShowsExtendedOptionalContent));
+                this.RaisePropertyChanged(nameof(ShowsDarkPages));
+            }
         };
         redactions.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(RedactionWorkflowManager.HasPendingRedactions))
                 this.RaisePropertyChanged(nameof(ShowsExtendedOptionalContent));
         };
+        ToggleDarkPagesCommand = ReactiveCommand.Create(() => { IsDarkPages = !IsDarkPages; });
+        ToggleAnnotationsCommand = ReactiveCommand.Create(ToggleAnnotationsVisible);
+        ToggleCommentAnnotationsCommand = ReactiveCommand.Create(ToggleCommentAnnotationsVisible);
+        ToggleFieldAndLinkAnnotationsCommand = ReactiveCommand.Create(ToggleFieldAndLinkAnnotationsVisible);
+        ToggleAnnotationAuditModeCommand = ReactiveCommand.Create(ToggleAnnotationAuditMode);
+        ToggleExtendedContentViewCommand = ReactiveCommand.Create(ToggleExtendedContentView);
+        ToggleFormFieldHighlightingCommand = ReactiveCommand.Create(ToggleFormFieldHighlighting);
     }
+
+    public ReactiveCommand<Unit, Unit> ToggleDarkPagesCommand { get; }
+
+    /// <summary>Show or hide the page's annotations (#1022).</summary>
+    public ReactiveCommand<Unit, Unit> ToggleAnnotationsCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleCommentAnnotationsCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleFieldAndLinkAnnotationsCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleAnnotationAuditModeCommand { get; }
+
+    /// <summary>#2088 — View ▸ Show Extended Layer Content.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleExtendedContentViewCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleFormFieldHighlightingCommand { get; }
+
+    /// <summary>
+    /// View ▸ Dark Pages (#2316): light text on a dark page, for reading at night. It changes only what
+    /// the screen shows; printing, exports and the file keep the document's colours. The reader's choice,
+    /// kept in window.json.
+    /// </summary>
+    public bool IsDarkPages
+    {
+        get => _isDarkPages;
+        internal set
+        {
+            this.RaiseAndSetIfChanged(ref _isDarkPages, value);
+            this.RaisePropertyChanged(nameof(ShowsDarkPages));
+        }
+    }
+
+    /// <summary>
+    /// What the viewer shows. Redaction mode shows the document's own colours, so the marks are
+    /// judged against the page that will be saved.
+    /// </summary>
+    public bool ShowsDarkPages => IsDarkPages && !_tool.Is(ActiveTool.Redaction);
 
     /// <summary>
     /// Whether the page's annotations are drawn. Default true, which is what

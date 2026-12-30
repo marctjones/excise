@@ -1,3 +1,4 @@
+using System.Reactive;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -25,13 +26,22 @@ internal sealed class ViewRotationActions : ViewModelBase
         _tool = tool;
         _placing = placing;
         _navigation = navigation;
+        RotateViewLeftCommand = ReactiveCommand.Create(() => RotateView(-90));
+        RotateViewRightCommand = ReactiveCommand.Create(() => RotateView(90));
+        ResetViewRotationCommand = ReactiveCommand.Create(() => { ViewRotation = 0; });
     }
 
+    public ReactiveCommand<Unit, Unit> RotateViewLeftCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> RotateViewRightCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ResetViewRotationCommand { get; }
+
     /// <summary>The reader's choice, in degrees clockwise.</summary>
-    internal int ViewRotation
+    public int ViewRotation
     {
         get => _viewRotation;
-        set
+        internal set
         {
             value = ((value % 360) + 360) % 360;
             if (_viewRotation == value)
@@ -43,13 +53,13 @@ internal sealed class ViewRotationActions : ViewModelBase
         }
     }
 
-    internal bool IsViewRotated => _viewRotation != 0;
+    public bool IsViewRotated => _viewRotation != 0;
 
     /// <summary>
     /// What the viewer shows. Marking redactions, designing a form, typing on the page and placing a
     /// signature show the page the way up it is saved, because what they place is saved that way up.
     /// </summary>
-    internal int ShownViewRotation { get; private set; }
+    public int ShownViewRotation { get; private set; }
 
     internal void RefreshShownViewRotation()
     {

@@ -190,7 +190,7 @@ public class RedactionCarrierPolicyPreferenceTests
             "keeping attachments must turn the safe-copy strip off, or the toggle does nothing");
 
         var settings = new WindowSettings();
-        main.WritePreferencesTo(settings);
+        main.PerformancePrefs.WritePreferencesTo(settings);
         settings.Redaction.KeepAttachments.Should().BeTrue();
 
         // #2464: the choice is made in the Apply Redactions dialog now, so Reset to

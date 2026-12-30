@@ -91,8 +91,8 @@ public class XfaCertificationSaveTests : IDisposable
 
         await vm.LoadDocumentAsync(path);
 
-        vm.IsXfaFormLaidOut.Should().BeTrue();
-        vm.XfaNoticeMessage.Should().EndWith(MainWindowViewModel.CertifiedXfaNoticeSuffix,
+        vm.XfaNotice.IsXfaFormLaidOut.Should().BeTrue();
+        vm.XfaNotice.XfaNoticeMessage.Should().EndWith(XfaNoticeViewModel.CertifiedXfaNoticeSuffix,
             "the user is told before saving that a save removes the certification");
 
         var output = Path.Combine(_tempDir, "saved.pdf");
@@ -100,14 +100,14 @@ public class XfaCertificationSaveTests : IDisposable
 
         dialog.Confirmed.Should().ContainSingle(t => t.Contains("Signed"),
             "#1415 still asks: #2025's whole-tree walk finds the certification field under its subform");
-        var warning = toasts.Should().ContainSingle(t => t.Message == MainWindowViewModel.CertificationRemovedToastTitle).Subject;
+        var warning = toasts.Should().ContainSingle(t => t.Message == XfaNoticeViewModel.CertificationRemovedToastTitle).Subject;
         warning.Severity.Should().Be(ToastService.ToastSeverity.Warning);
         warning.Details.Should().Contain("/Perms /DocMDP").And.Contain("/Perms /UR3").And.Contain("/Legal");
 
         var saved = File.ReadAllBytes(output);
         foreach (var marker in new[] { CertifiedFormFixtures.DocMdpSigner, CertifiedFormFixtures.Ur3Signer, CertifiedFormFixtures.LegalMarker })
             SavedPdfLeakScanner.FindTerm(saved, marker).Should().BeEmpty(marker);
-        vm.XfaNoticeMessage.Should().NotContain(MainWindowViewModel.CertifiedXfaNoticeSuffix.Trim(),
+        vm.XfaNotice.XfaNoticeMessage.Should().NotContain(XfaNoticeViewModel.CertifiedXfaNoticeSuffix.Trim(),
             "the reopened copy is no longer certified");
     }
 
@@ -135,9 +135,9 @@ public class XfaCertificationSaveTests : IDisposable
         var (vm, _, toasts) = Create();
 
         await vm.LoadDocumentAsync(path);
-        vm.XfaNoticeMessage.Should().Be(MainWindowViewModel.LaidOutXfaNoticeMessage);
+        vm.XfaNotice.XfaNoticeMessage.Should().Be(XfaNoticeViewModel.LaidOutXfaNoticeMessage);
         await vm.SaveFileAsAsync(Path.Combine(_tempDir, "saved.pdf"));
 
-        toasts.Should().NotContain(t => t.Message == MainWindowViewModel.CertificationRemovedToastTitle);
+        toasts.Should().NotContain(t => t.Message == XfaNoticeViewModel.CertificationRemovedToastTitle);
     }
 }

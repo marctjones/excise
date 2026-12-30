@@ -29,27 +29,27 @@ public class CutFocusedTextWiringTests
         try
         {
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.CanCutFocusedText.Should().BeFalse("nothing editable has focus yet");
+            vm.ClipboardEdit.CanCutFocusedText.Should().BeFalse("nothing editable has focus yet");
 
-            vm.IsSearchVisible = true;
+            vm.Search.IsSearchVisible = true;
             await KeyboardTestHelpers.FlushDispatcherAsync();
             var searchBox = window.FindControl<TextBox>("SearchTextBox")!;
             searchBox.Focus();
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
-            vm.CanCutFocusedText.Should().BeTrue("the focused control is an editable TextBox");
+            vm.ClipboardEdit.CanCutFocusedText.Should().BeTrue("the focused control is an editable TextBox");
 
             searchBox.Text = "abcdef";
             searchBox.SelectionStart = 1;
             searchBox.SelectionEnd = 3;
-            vm.CutFocusedTextCommand.Execute().Subscribe();
+            vm.ClipboardEdit.CutFocusedTextCommand.Execute().Subscribe();
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
             searchBox.Text.Should().Be("adef", "the command asked the view to cut the focused box's selection");
 
             window.FindControl<Button>("ToolbarAnnotateButton")!.Focus();
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.CanCutFocusedText.Should().BeFalse("focus moved to a non-editable control");
+            vm.ClipboardEdit.CanCutFocusedText.Should().BeFalse("focus moved to a non-editable control");
         }
         finally
         {
@@ -66,25 +66,25 @@ public class CutFocusedTextWiringTests
         try
         {
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.CanPasteFocusedText.Should().BeFalse("nothing editable has focus, so there is nowhere to paste");
+            vm.ClipboardEdit.CanPasteFocusedText.Should().BeFalse("nothing editable has focus, so there is nowhere to paste");
 
-            vm.IsSearchVisible = true;
+            vm.Search.IsSearchVisible = true;
             await KeyboardTestHelpers.FlushDispatcherAsync();
             var searchBox = window.FindControl<TextBox>("SearchTextBox")!;
             searchBox.Text = "";
             searchBox.Focus();
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.CanPasteFocusedText.Should().BeTrue("the focused control is an editable TextBox");
+            vm.ClipboardEdit.CanPasteFocusedText.Should().BeTrue("the focused control is an editable TextBox");
 
             await window.Clipboard!.SetTextAsync("pasted");
-            vm.PasteFocusedTextCommand.Execute().Subscribe();
+            vm.ClipboardEdit.PasteFocusedTextCommand.Execute().Subscribe();
             for (var i = 0; i < 10 && searchBox.Text != "pasted"; i++)
                 await KeyboardTestHelpers.FlushDispatcherAsync();
             searchBox.Text.Should().Be("pasted", "the command asked the view to paste into the focused box");
 
             window.FindControl<Button>("ToolbarAnnotateButton")!.Focus();
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.CanPasteFocusedText.Should().BeFalse("focus moved to a non-editable control");
+            vm.ClipboardEdit.CanPasteFocusedText.Should().BeFalse("focus moved to a non-editable control");
         }
         finally
         {

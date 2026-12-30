@@ -9,13 +9,8 @@ using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using ReactiveUI;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Reactive;
 using Excise.Avalonia.Controls;
-using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 
@@ -25,9 +20,8 @@ namespace Excise.App.ViewModels;
 /// Form Copy.
 /// </summary>
 /// <remarks>
-/// Split out of <c>MainWindowViewModel</c> (#2150): the window's view-model keeps forwarding
-/// members with the same names, so XAML bindings, the macOS menu and tests are unchanged. This
-/// class reaches the window only through <see cref="IFormFieldHost"/>. Arming the authoring
+/// Split out of <c>MainWindowViewModel</c> (#2150). This class reaches the window only through
+/// <see cref="IFormFieldHost"/>. Arming the authoring
 /// tool (<c>IsFormAuthoringMode</c>) stays with the other tools on the window's view-model.
 /// </remarks>
 internal sealed class FormFieldActions : ViewModelBase
@@ -73,10 +67,32 @@ internal sealed class FormFieldActions : ViewModelBase
             e => OnFormFieldEditRejected(e.FieldName, e.Message));
         RectDrawnCommand = ViewerEventCommand.Create<FormFieldRectDrawnEventArgs>(
             e => OnFormFieldRectDrawn(e.Rect, e.PageNumber));
+        AutoDetectFieldsCommand = ReactiveCommand.CreateFromTask(AutoDetectAndApplyFormFieldsAsync);
+        SaveFlattenedFormCopyCommand = ReactiveCommand.CreateFromTask(SaveFlattenedFormCopyAsync);
+        AddXfaRowCommand = ReactiveCommand.CreateFromTask<Excise.App.Models.XfaRowSection>(section => AddXfaRowAsync(section));
+        RemoveXfaRowCommand = ReactiveCommand.CreateFromTask<Excise.App.Models.XfaRow>(row => RemoveXfaRowAsync(row));
+        ShowXfaRowCommand = ReactiveCommand.Create<Excise.App.Models.XfaRow>(row => ShowXfaRow(row));
+        ToggleFormsToolbarCommand = ReactiveCommand.Create(ToggleFormsToolbar);
     }
 
+    public ReactiveCommand<Unit, int> AutoDetectFieldsCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> SaveFlattenedFormCopyCommand { get; }
+
+    /// <summary>#2032: add a row to a repeating section of the dynamic XFA form (the Form rows panel).</summary>
+    public ReactiveCommand<Excise.App.Models.XfaRowSection, Unit> AddXfaRowCommand { get; }
+
+    /// <summary>#2032: remove one row of a repeating section of the dynamic XFA form.</summary>
+    public ReactiveCommand<Excise.App.Models.XfaRow, Unit> RemoveXfaRowCommand { get; }
+
+    /// <summary>#2553: go to one row of a repeating section of the dynamic XFA form.</summary>
+    public ReactiveCommand<Excise.App.Models.XfaRow, Unit> ShowXfaRowCommand { get; }
+
+    /// <summary>#2410 — View ▸ Toolbars ▸ Forms (Form Authoring and Auto-detect Fields).</summary>
+    public ReactiveCommand<Unit, Unit> ToggleFormsToolbarCommand { get; }
+
     /// <summary>Changes to a dynamic XFA form that are being worked out (#2754).</summary>
-    internal XfaFormRuns XfaRuns { get; } = new();
+    public XfaFormRuns XfaRuns { get; } = new();
 
     // The viewer's form-field events, bound in MainWindow.axaml (#2431).
     public ReactiveCommand<FormFieldEditedEventArgs, Unit> EditedCommand { get; }
@@ -86,7 +102,7 @@ internal sealed class FormFieldActions : ViewModelBase
     private PdfFieldType _formAuthoringFieldType = PdfFieldType.Text;
 
     /// <summary>The field types a drag can create, in the order the toolbar lists them.</summary>
-    internal static IReadOnlyList<PdfFieldType> AuthorableFieldTypes { get; } =
+    public static IReadOnlyList<PdfFieldType> AuthorableFieldTypes { get; } =
         [PdfFieldType.Text, PdfFieldType.Button, PdfFieldType.Choice, PdfFieldType.Signature];
 
     /// <summary>
@@ -798,6 +814,27 @@ internal sealed class FormFieldActions : ViewModelBase
 
     private static string[] FieldNames(PdfDocument document) =>
         document.GetAcroForm()?.Fields.Select(f => f.FullName).ToArray() ?? Array.Empty<string>();
+
+    private bool _isFormsToolbarVisible;
+
+    /// <summary>
+    /// View ▸ Toolbars ▸ Forms (#2410): a toolbar row with Form Authoring and Auto-detect Fields,
+    /// which left the main toolbar. Off by default; persisted in <c>window.json</c>.
+    /// </summary>
+    public bool IsFormsToolbarVisible
+    {
+        get => _isFormsToolbarVisible;
+        set => this.RaiseAndSetIfChanged(ref _isFormsToolbarVisible, value);
+    }
+
+    /// <summary>View ▸ Toolbars ▸ Forms.</summary>
+    private void ToggleFormsToolbar() => IsFormsToolbarVisible = !IsFormsToolbarVisible;
+
+    /// <summary>Another page is shown: its fields are other ones.</summary>
+    internal void RaisePageFields() => this.RaisePropertyChanged(nameof(CurrentPageFormFields));
+
+    /// <summary>Another document is open, or its form was laid out: whether it has fields may have changed.</summary>
+    internal void RaiseHasFormFields() => this.RaisePropertyChanged(nameof(HasFormFields));
 
     /// <summary>Undo of an authored field: remove it from the document, then rebuild the view.</summary>
     private async Task RemoveAuthoredFieldsAsync(IReadOnlyList<string> names)

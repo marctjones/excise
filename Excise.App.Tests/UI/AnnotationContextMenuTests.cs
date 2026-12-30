@@ -73,7 +73,7 @@ public class AnnotationContextMenuTests : IDisposable
         window.Show();
         await Task.Delay(200);
         await vm.LoadDocumentAsync(path);
-        vm.ViewMode = PdfViewMode.Continuous;
+        vm.PageLayout.ViewMode = PdfViewMode.Continuous;
         vm.ZoomLevel = 0.6;
         await Task.Delay(600);
         window.UpdateLayout();
@@ -150,9 +150,9 @@ public class AnnotationContextMenuTests : IDisposable
 
         Item(viewer, "_Delete Annotation").Command!.Execute(null);
         await Task.Delay(400);
-        vm.UndoMenuHeader.Should().Be("_Undo Delete annotation");
+        vm.History.UndoMenuHeader.Should().Be("_Undo Delete annotation");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         var restored = Path.Combine(_dir, "restored.pdf");
         await vm.SaveFileAsAsync(restored);
         var json = QpdfJson(restored);
@@ -188,8 +188,8 @@ public class AnnotationContextMenuTests : IDisposable
         Item(viewer, "_Delete Annotation").Command!.Execute(null);
         await Task.Delay(400);
 
-        await vm.UndoCommand.Execute();
-        await vm.RedoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
 
         var saved = Path.Combine(_dir, "redeleted.pdf");
         await vm.SaveFileAsAsync(saved);
@@ -209,9 +209,9 @@ public class AnnotationContextMenuTests : IDisposable
         // Choosing an item closes the menu in the app; executing its command here does not. Closing a
         // card without a change no longer rewrites the page (#2524), which used to close it in passing.
         viewer.ContextMenu!.Close();
-        vm.StickyNotePopup.Should().NotBeNull("Edit reopens the note's card for typing");
-        vm.CommitOpenStickyNotePopup();
-        for (var i = 0; i < 40 && vm.StickyNotePopup != null; i++) await Task.Delay(50);
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull("Edit reopens the note's card for typing");
+        vm.StickyNotes.CommitOpenStickyNotePopup();
+        for (var i = 0; i < 40 && vm.StickyNotes.StickyNotePopup != null; i++) await Task.Delay(50);
         await Task.Delay(200);
 
         await RightClickAsync(window, await WindowPointOfAsync(window, viewer, vm, NoteRect));
@@ -235,7 +235,7 @@ public class AnnotationContextMenuTests : IDisposable
         Item(viewer, "_Delete Annotation").Command!.Execute(null);
         await Task.Delay(400);
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
 
         var json = await SaveAndReadAsync(vm, Path.Combine(_dir, "note-restored.pdf"));
         json.Should().Contain("STICKYCONTENT");

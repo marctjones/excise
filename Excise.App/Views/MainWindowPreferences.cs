@@ -81,11 +81,11 @@ internal sealed class MainWindowPreferences
 
     internal void ApplyPersistedPreferences(MainWindowViewModel viewModel, WindowSettings settings, Action subscribe)
     {
-        viewModel.ApplyPersistedPreferences(settings);
+        viewModel.PerformancePrefs.ApplyPersistedPreferences(settings);
         // Preferences → Performance: subscribe first so the restore below
         // reaches the viewer through the same path a Save does.
         subscribe();
-        viewModel.ApplyPersistedPerformanceSettings(settings);
+        viewModel.PerformancePrefs.ApplyPersistedPerformanceSettings(settings);
     }
 
     internal WindowSettings SettingsForBind(bool rebinding) =>
@@ -93,23 +93,23 @@ internal sealed class MainWindowPreferences
 
     internal void SubscribePerformance(MainWindowViewModel viewModel, Action<Action> remember)
     {
-        viewModel.PerformanceSettingsApplied += OnPerformanceSettingsApplied;
-        remember(() => viewModel.PerformanceSettingsApplied -= OnPerformanceSettingsApplied);
+        viewModel.PerformancePrefs.SettingsApplied += OnPerformanceSettingsApplied;
+        remember(() => viewModel.PerformancePrefs.SettingsApplied -= OnPerformanceSettingsApplied);
     }
 
     /// <summary>#2002: the Appearance preference applies app-wide, now and on change.</summary>
     internal void SubscribeAppearance(MainWindowViewModel viewModel, Action<Action> remember)
     {
-        AppearanceService.Apply(Application.Current, viewModel.Appearance);
+        AppearanceService.Apply(Application.Current, viewModel.Session.Appearance);
         System.ComponentModel.PropertyChangedEventHandler appearanceChanged = (_, e) =>
         {
-            if (e.PropertyName == nameof(MainWindowViewModel.Appearance))
-                AppearanceService.Apply(Application.Current, viewModel.Appearance);
-            else if (e.PropertyName == nameof(MainWindowViewModel.TranslucentSidebar))
-                AppearanceService.RequestTranslucency(_window, viewModel.TranslucentSidebar);
+            if (e.PropertyName == nameof(SessionActions.Appearance))
+                AppearanceService.Apply(Application.Current, viewModel.Session.Appearance);
+            else if (e.PropertyName == nameof(SessionActions.TranslucentSidebar))
+                AppearanceService.RequestTranslucency(_window, viewModel.Session.TranslucentSidebar);
         };
-        AppearanceService.RequestTranslucency(_window, viewModel.TranslucentSidebar);
-        viewModel.PropertyChanged += appearanceChanged;
-        remember(() => viewModel.PropertyChanged -= appearanceChanged);
+        AppearanceService.RequestTranslucency(_window, viewModel.Session.TranslucentSidebar);
+        viewModel.Session.PropertyChanged += appearanceChanged;
+        remember(() => viewModel.Session.PropertyChanged -= appearanceChanged);
     }
 }

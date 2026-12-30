@@ -71,7 +71,7 @@ public sealed class PictureDropTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         await vm.LoadDocumentAsync(source);
-        vm.ApplyContinuousScrollPreference(!singlePage);
+        vm.PageLayout.ApplyContinuousScrollPreference(!singlePage);
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         // Large, because the single-page view gives a small rectangle a least size.
         var target = new PdfRectangle(155, 355, 255, 455);
@@ -119,8 +119,8 @@ public sealed class PictureDropTests : IDisposable
         var (vm, window) = await DropAsync(Picture(), singlePage);
 
         Choose(window, "Add _Picture Here");
-        await UntilAsync(window, () => vm.Placement != null);
-        vm.Placement!.IsPlaced.Should().BeTrue("the drop said where");
+        await UntilAsync(window, () => vm.Placing.Placement != null);
+        vm.Placing.Placement!.IsPlaced.Should().BeTrue("the drop said where");
         vm.Placing.Finish();
 
         using var page = await SavedPageAsync(vm, 1);
@@ -137,10 +137,10 @@ public sealed class PictureDropTests : IDisposable
         var (vm, window) = await DropAsync(Picture());
 
         Choose(window, "Place as _Signature");
-        await UntilAsync(window, () => vm.Placement != null);
+        await UntilAsync(window, () => vm.Placing.Placement != null);
 
-        vm.Placement!.Request.IsSignature.Should().BeTrue();
-        var rect = vm.Placement.ContentRect!.Value;
+        vm.Placing.Placement!.Request.IsSignature.Should().BeTrue();
+        var rect = vm.Placing.Placement.ContentRect!.Value;
         ((rect.Left + rect.Right) / 2).Should().BeApproximately(205, 1);
         ((rect.Bottom + rect.Top) / 2).Should().BeApproximately(405, 1);
         vm.Placing.Cancel();
@@ -162,13 +162,13 @@ public sealed class PictureDropTests : IDisposable
         };
 
         Choose(window, "Add as _Watermark...");
-        await UntilAsync(window, () => vm.UndoCommand.CanExecute.FirstAsync().Wait());
+        await UntilAsync(window, () => vm.History.UndoCommand.CanExecute.FirstAsync().Wait());
 
         // Undone before any save, which starts the history again.
         HasImage(vm).Should().BeTrue();
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         HasImage(vm).Should().BeFalse("an undone picture must not stay in the file");
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
 
         foreach (var number in new[] { 1, 2 })
         {

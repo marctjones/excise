@@ -93,8 +93,8 @@ public class RedactionMouseDragBroadeningTests
         {
             // Kick the viewport off 100% — the overlay lives inside the scale
             // transform, so the content→viewer mapping must still land the box.
-            vm.ZoomInCommand.Execute().Subscribe();
-            vm.ZoomInCommand.Execute().Subscribe();
+            vm.Navigation.ZoomInCommand.Execute().Subscribe();
+            vm.Navigation.ZoomInCommand.Execute().Subscribe();
             await WaitForIdleLayout(window);
 
             await DoDrag(window, ContentRectOf(page, "ZOOMSECRET"), page, overlay);
@@ -228,7 +228,7 @@ public class RedactionMouseDragBroadeningTests
         {
             // Zoom in enough that the page exceeds the viewport, then scroll all
             // the way down so the target is only reachable away from (0,0).
-            vm.SetManualZoom(2.5);
+            vm.Navigation.SetManualZoom(2.5);
             await WaitForIdleLayout(window);
 
             var scrollViewer = viewer.Scroller();
@@ -274,7 +274,7 @@ public class RedactionMouseDragBroadeningTests
         {
             await vm.LoadDocumentAsync(src);
             await WaitForIdleLayout(window);
-            vm.IsContinuousView.Should().BeTrue("continuous scroll is the app's default view mode");
+            vm.PageLayout.IsContinuousView.Should().BeTrue("continuous scroll is the app's default view mode");
 
             // Scroll to page 2 while still reading in continuous mode.
             vm.CurrentPageIndex = 1;
@@ -284,7 +284,7 @@ public class RedactionMouseDragBroadeningTests
             vm.IsRedactionMode = true;
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             await ViewerPages.WaitForPageShownAsync(window, viewer);
-            vm.IsContinuousView.Should().BeTrue("redaction works in the view the reader is in (#2873)");
+            vm.PageLayout.IsContinuousView.Should().BeTrue("redaction works in the view the reader is in (#2873)");
             vm.CurrentPage.Should().Be(2,
                 "the single page redaction lands on must be the page the user was reading, not page 1");
 
@@ -454,8 +454,8 @@ public class RedactionMouseDragBroadeningTests
             await WaitForIdleLayout(window);
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.RenderScalingOverride = 2.858;
-            vm.SetManualZoom(0.5);
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.Navigation.SetManualZoom(0.5);
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
             vm.IsRedactionMode = true;
             await ViewerPages.WaitForPageShownAsync(window, viewer);
             await WaitForIdleLayout(window);
@@ -588,7 +588,7 @@ public class RedactionMouseDragBroadeningTests
         await WaitForIdleLayout(window);
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-        vm.ZoomActualSizeCommand.Execute().Subscribe();
+        vm.Navigation.ZoomActualSizeCommand.Execute().Subscribe();
         vm.IsRedactionMode = true;
         await ViewerPages.WaitForPageShownAsync(window, viewer);
 

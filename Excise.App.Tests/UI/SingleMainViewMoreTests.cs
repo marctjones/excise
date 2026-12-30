@@ -75,7 +75,7 @@ public sealed class SingleMainViewMoreTests : IDisposable
         await _session.BringForwardAsync(lease);
         await ShownAsync();
         Model.Navigation.CropsMargins.Should().BeFalse();
-        Model.IsDarkPages.Should().BeTrue();
+        Model.PageDisplay.IsDarkPages.Should().BeTrue();
         Model.FileState.HasUnsavedChanges.Should().BeFalse();
     }
 
@@ -112,8 +112,8 @@ public sealed class SingleMainViewMoreTests : IDisposable
         CheckBox? Calculations() => View.Panels.GetVisualDescendants().OfType<CheckBox>().FirstOrDefault();
         await SingleMainViewPagesAndFindTests.TapAsync(_window, Calculations);
 
-        Model.RunFormCalc.Should().BeFalse();
-        lease.RunFormCalc.Should().BeFalse();
+        Model.Session.RunFormCalc.Should().BeFalse();
+        lease.Session.RunFormCalc.Should().BeFalse();
         _settings.Load().RunFormCalc.Should().BeFalse();
     }
 

@@ -17,8 +17,7 @@ namespace Excise.App.ViewModels;
 
 /// <summary>
 /// Document search: the query, its options, the debounce, the results and their per-page
-/// index, and next/previous navigation. Split out of <c>MainWindowViewModel</c> (#2150); the
-/// main view-model keeps forwarding members with the same names, so bindings are unchanged.
+/// index, and next/previous navigation. Split out of <c>MainWindowViewModel</c> (#2150).
 /// Everything the search needs from the open document comes through <see cref="IDocumentSearchHost"/>.
 /// </summary>
 internal sealed class DocumentSearchViewModel : ViewModelBase

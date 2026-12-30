@@ -78,11 +78,11 @@ public class StickyNoteUndoTests : IDisposable
         window.Show();
         await vm.LoadDocumentAsync(path);
 
-        await vm.PlaceStickyNoteAsync(1, 100, 700);
-        vm.StickyNotePopup.Should().NotBeNull("placing a note opens its card for typing");
-        vm.StickyNotePopup!.Text = firstText;
-        vm.CommitOpenStickyNotePopup();
-        for (var i = 0; i < 40 && vm.StickyNotePopup != null; i++) await Task.Delay(50);
+        await vm.StickyNotes.PlaceStickyNoteAsync(1, 100, 700);
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull("placing a note opens its card for typing");
+        vm.StickyNotes.StickyNotePopup!.Text = firstText;
+        vm.StickyNotes.CommitOpenStickyNotePopup();
+        for (var i = 0; i < 40 && vm.StickyNotes.StickyNotePopup != null; i++) await Task.Delay(50);
         return (vm, window);
     }
 
@@ -94,9 +94,9 @@ public class StickyNoteUndoTests : IDisposable
         RequireQpdf();
         var (vm, window) = await OpenWithNoteAsync("FIRSTTEXT");
         // #2455: a new card writes its note once, with the typed text: one add, no separate edit.
-        vm.UndoMenuHeader.Should().Be("_Undo Add sticky note");
+        vm.History.UndoMenuHeader.Should().Be("_Undo Add sticky note");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
 
         var saved = Path.Combine(_dir, "undone.pdf");
         await vm.SaveFileAsAsync(saved);
@@ -110,8 +110,8 @@ public class StickyNoteUndoTests : IDisposable
         RequireQpdf();
         var (vm, window) = await OpenWithNoteAsync("SECONDTEXT");
 
-        await vm.UndoCommand.Execute();
-        await vm.RedoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
 
         var saved = Path.Combine(_dir, "redone.pdf");
         await vm.SaveFileAsAsync(saved);
@@ -131,13 +131,13 @@ public class StickyNoteUndoTests : IDisposable
         // #2455: a drag on the icon moves the note and its card together.
         var movedIcon = new PdfRectangle(iconRect.Left + 150, iconRect.Bottom - 100, iconRect.Right + 150, iconRect.Top - 100);
         var moved = new PdfRectangle(original.Left + 150, original.Bottom - 100, original.Right + 150, original.Top - 100);
-        await vm.MoveStickyNoteAsync(1, iconRect, movedIcon, moved);
-        vm.UndoMenuHeader.Should().Be("_Undo Move sticky note");
+        await vm.StickyNotes.MoveStickyNoteAsync(1, iconRect, movedIcon, moved);
+        vm.History.UndoMenuHeader.Should().Be("_Undo Move sticky note");
         var after = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
         after.Rect.Left.Should().BeApproximately(movedIcon.Left, 0.01, "the note itself moved");
         after.PopupRect!.Value.Left.Should().BeApproximately(moved.Left, 0.01, "its card moved with it");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
 
         var saved = Path.Combine(_dir, "moved-undone.pdf");
         await vm.SaveFileAsAsync(saved);
@@ -165,12 +165,12 @@ public class StickyNoteUndoTests : IDisposable
 
         var movedIcon = new PdfRectangle(iconRect.Left + 50, iconRect.Bottom, iconRect.Right + 50, iconRect.Top);
         var movedPopup = new PdfRectangle(popupRect.Left + 50, popupRect.Bottom, popupRect.Right + 50, popupRect.Top);
-        await vm.MoveStickyNoteAsync(1, iconRect, movedIcon, movedPopup);
+        await vm.StickyNotes.MoveStickyNoteAsync(1, iconRect, movedIcon, movedPopup);
 
         var after = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
         after.Rect.Should().Be(iconRect, "§12.5.3: a Locked annotation's position cannot change (#2508)");
         after.PopupRect.Should().Be(popupRect, "nor its card's");
-        vm.UndoMenuHeader.Should().NotBe("_Undo Move sticky note");
+        vm.History.UndoMenuHeader.Should().NotBe("_Undo Move sticky note");
         window.Close();
     }
 
@@ -181,11 +181,11 @@ public class StickyNoteUndoTests : IDisposable
         var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
         note.RawDictionary.SetInt("F", (int)(PdfAnnotationFlags.Print | PdfAnnotationFlags.LockedContents));
 
-        vm.ReopenStickyNote(1, note.Rect);
-        vm.StickyNotePopup!.IsReadOnly.Should().BeTrue("§12.5.3: LockedContents keeps the text from changing (#2508)");
-        vm.StickyNotePopup.Text = "CHANGED";
-        vm.CommitOpenStickyNotePopup();
-        for (var i = 0; i < 40 && vm.StickyNotePopup != null; i++) await Task.Delay(50);
+        vm.StickyNotes.ReopenStickyNote(1, note.Rect);
+        vm.StickyNotes.StickyNotePopup!.IsReadOnly.Should().BeTrue("§12.5.3: LockedContents keeps the text from changing (#2508)");
+        vm.StickyNotes.StickyNotePopup.Text = "CHANGED";
+        vm.StickyNotes.CommitOpenStickyNotePopup();
+        for (var i = 0; i < 40 && vm.StickyNotes.StickyNotePopup != null; i++) await Task.Delay(50);
 
         vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text)
             .Contents.Should().Be("KEEPME");
@@ -198,17 +198,17 @@ public class StickyNoteUndoTests : IDisposable
         var (vm, window) = await OpenWithNoteAsync("UNCHANGED");   // history: add note (#2455: with its text)
         var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
 
-        vm.ReopenStickyNote(1, note.Rect);
-        vm.StickyNotePopup.Should().NotBeNull();
-        vm.CommitOpenStickyNotePopup();                           // collapse with the SAME text
-        for (var i = 0; i < 40 && vm.StickyNotePopup != null; i++) await Task.Delay(50);
+        vm.StickyNotes.ReopenStickyNote(1, note.Rect);
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull();
+        vm.StickyNotes.CommitOpenStickyNotePopup();                           // collapse with the SAME text
+        for (var i = 0; i < 40 && vm.StickyNotes.StickyNotePopup != null; i++) await Task.Delay(50);
 
         // Count entries by popping them: an extra "Edit sticky note" has the same label as the real
         // one, so comparing the menu header could never see it.
         var entries = 0;
-        while (vm.CanUndo && entries < 10)
+        while (vm.History.CanUndo && entries < 10)
         {
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             entries++;
         }
         entries.Should().Be(1, "the note's add; a collapse with unchanged text is not an edit");
@@ -234,14 +234,14 @@ public class StickyNoteUndoTests : IDisposable
             reader.FileState.HasUnsavedChanges.Should().BeFalse();
             var note = reader.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Subtype == PdfAnnotationSubtype.Text);
 
-            reader.ReopenStickyNote(1, note.Rect);
-            reader.StickyNotePopup.Should().NotBeNull();
-            reader.CommitOpenStickyNotePopup();
-            for (var i = 0; i < 40 && reader.StickyNotePopup != null; i++) await Task.Delay(50);
+            reader.StickyNotes.ReopenStickyNote(1, note.Rect);
+            reader.StickyNotes.StickyNotePopup.Should().NotBeNull();
+            reader.StickyNotes.CommitOpenStickyNotePopup();
+            for (var i = 0; i < 40 && reader.StickyNotes.StickyNotePopup != null; i++) await Task.Delay(50);
 
             reader.FileState.AnnotationEditsCount.Should().Be(0, "reading a note is not an edit");
             reader.FileState.HasUnsavedChanges.Should().BeFalse("Quit must not ask to save a note that was only read");
-            reader.CanUndo.Should().BeFalse();
+            reader.History.CanUndo.Should().BeFalse();
         }
         finally
         {

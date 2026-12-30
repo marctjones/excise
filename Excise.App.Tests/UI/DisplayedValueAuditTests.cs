@@ -67,7 +67,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
             // Page box and count on every page, reached with Next Page, and typed back in by label.
             foreach (var single in new[] { false, true })
             {
-                vm.ApplyContinuousScrollPreference(!single);
+                vm.PageLayout.ApplyContinuousScrollPreference(!single);
                 vm.Navigation.GoToFirstPage();
                 await SettleAsync(window);
                 for (var page = 1; page <= QaFixturePdf.PageCount; page++)
@@ -78,7 +78,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
                     AssertPageBox(vm, page, what);
                     vm.Navigation.ResolvePageBoxText(QaFixturePdf.PageLabels[page - 1])
                         .Should().Be(page - 1, $"{what}: typing the label goes to the page");
-                    vm.NextPageCommand.Execute().Subscribe();
+                    vm.Navigation.NextPageCommand.Execute().Subscribe();
                     await SettleAsync(window);
                 }
 
@@ -86,7 +86,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
             }
 
             // Outline: same entries, nesting and destinations as qpdf reads.
-            var outline = Flatten(vm.OutlineNodes).ToList();
+            var outline = Flatten(vm.Outline.Nodes).ToList();
             outline.Select(o => (o.Node.Title, o.Node.PageNumber ?? -1, o.Depth))
                 .Should().Equal(QaFixturePdf.Outline);
             foreach (var (node, _) in outline)
@@ -98,22 +98,22 @@ public sealed class DisplayedValueAuditTests : IDisposable
             }
 
             // Attachments: names and count beside the pane title.
-            vm.Attachments.Select(a => a.FileName).Should().BeEquivalentTo(QaFixturePdf.AttachmentNames);
-            vm.AttachmentsCountText.Should().Be(QaFixturePdf.AttachmentNames.Length.ToString(CultureInfo.InvariantCulture));
-            vm.AttachmentsSummary.Should().Contain($"{QaFixturePdf.AttachmentNames.Length} attachments");
+            vm.AttachmentsPane.Attachments.Select(a => a.FileName).Should().BeEquivalentTo(QaFixturePdf.AttachmentNames);
+            vm.AttachmentsPane.AttachmentsCountText.Should().Be(QaFixturePdf.AttachmentNames.Length.ToString(CultureInfo.InvariantCulture));
+            vm.AttachmentsPane.AttachmentsSummary.Should().Contain($"{QaFixturePdf.AttachmentNames.Length} attachments");
 
             // Form fields: the values the viewer would show are the values qpdf reads.
             var qpdfFields = QpdfReferenceTool.AcroFormFieldValues(pdf)!;
-            var fields = vm.FormFieldsForPage(3);
+            var fields = vm.FormFields.FormFieldsForPage(3);
             fields.Select(f => f.FullName).Should().BeEquivalentTo(qpdfFields.Keys);
             foreach (var field in fields)
                 NormaliseName(field.Value).Should().Be(NormaliseName(qpdfFields[field.FullName]), $"field '{field.FullName}'");
 
             // Nothing is unsaved, no page is selected, nothing is restricted.
             vm.FileState.UnsavedEditCount.Should().Be(0);
-            vm.IsChangesIndicatorVisible.Should().BeFalse();
-            vm.PageSelectionSummary.Should().Be("No pages selected");
-            vm.HasDocumentRestrictions.Should().BeFalse();
+            vm.EditingState.IsChangesIndicatorVisible.Should().BeFalse();
+            vm.PageCommands.PageSelectionSummary.Should().Be("No pages selected");
+            vm.Permissions.HasDocumentRestrictions.Should().BeFalse();
             vm.WindowTitle.Should().Contain("qa.pdf");
 
             // #2451: what the status line shows, not what the property would compute now: the
@@ -137,7 +137,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
         var (vm, window, viewer) = await OpenAsync(pdf);
         try
         {
-            vm.ApplyContinuousScrollPreference(true);
+            vm.PageLayout.ApplyContinuousScrollPreference(true);
             foreach (var zoom in new[] { 1.0, 0.5, 0.25 })
             {
                 vm.ZoomLevel = zoom;
@@ -187,7 +187,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
         var (vm, window, _) = await OpenAsync(pdf);
         try
         {
-            vm.IsThumbnailsSidebarVisible = true;
+            vm.Sidebar.IsThumbnailsSidebarVisible = true;
             await SettleAsync(window, passes: 5);
             var strip = window.ThumbnailsPanel.ThumbnailsItemsControl;
 
@@ -232,7 +232,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
                 vm.CurrentPageIndex.Should().BeInRange(0, expectedPages - 1, after);
                 vm.Navigation.PageBoxText.Should().Be(vm.CurrentPage.ToString(CultureInfo.InvariantCulture), after);
                 vm.FileState.UnsavedEditCount.Should().Be(expectedEdits, $"{after}: the unsaved-change count");
-                vm.ChangesIndicatorText.Should().Be(expectedEdits switch
+                vm.EditingState.ChangesIndicatorText.Should().Be(expectedEdits switch
                 {
                     0 => string.Empty,
                     1 => "1 unsaved change",
@@ -244,15 +244,15 @@ public sealed class DisplayedValueAuditTests : IDisposable
             await CheckAsync("open");
 
             vm.Navigation.GoToPage(2);
-            await vm.RotatePageRightCommand.Execute();
+            await vm.PageOrganization.RotatePageRightCommand.Execute();
             expectedEdits++;
             await CheckAsync("rotate page 3");
 
-            await vm.RemovePagesCommand.Execute();
+            await vm.PageOrganization.RemovePagesCommand.Execute();
             expectedPages--; expectedEdits++;
             await CheckAsync("remove page 3");
 
-            await vm.MovePageAsync(0, 3);
+            await vm.PageOrganization.MovePageAsync(0, 3);
             expectedEdits++;
             await CheckAsync("move page 1 to 4");
 
@@ -262,11 +262,11 @@ public sealed class DisplayedValueAuditTests : IDisposable
 
             // Undo every edit: the document is as opened, with nothing unsaved (#2437).
             for (var i = 0; i < 4; i++)
-                await vm.UndoCommand.Execute();
+                await vm.History.UndoCommand.Execute();
             expectedPages = 6; expectedEdits = 0;
             await CheckAsync("undo all four edits");
 
-            await vm.RedoCommand.Execute();
+            await vm.History.RedoCommand.Execute();
             expectedEdits = 1;
             await CheckAsync("redo the rotate");
 
@@ -295,14 +295,14 @@ public sealed class DisplayedValueAuditTests : IDisposable
             {
                 vm.Navigation.GoToPage(page);
                 await SettleAsync(window);
-                (vm.CanMovePagesEarlier, vm.CanMovePagesLater).Should().Be(expected[page], $"on page {page + 1}");
+                (vm.PageCommands.CanMovePagesEarlier, vm.PageCommands.CanMovePagesLater).Should().Be(expected[page], $"on page {page + 1}");
             }
 
-            vm.MarkPageForOperation(0, true);
-            vm.MarkPageForOperation(1, true);
-            vm.CanMovePagesEarlier.Should().BeTrue("page 2 of the selection can move earlier");
-            vm.PageSelectionSummary.Should().Be("2 selected");
-            vm.PageCommandTarget.Should().Be("2 Pages");
+            vm.PageSelection.Mark(0, true);
+            vm.PageSelection.Mark(1, true);
+            vm.PageCommands.CanMovePagesEarlier.Should().BeTrue("page 2 of the selection can move earlier");
+            vm.PageCommands.PageSelectionSummary.Should().Be("2 selected");
+            vm.PageCommands.PageCommandTarget.Should().Be("2 Pages");
         }
         finally
         {
@@ -328,14 +328,14 @@ public sealed class DisplayedValueAuditTests : IDisposable
         var (vm, window, _) = await OpenAsync(pdf);
         try
         {
-            vm.SearchText = QaFixturePdf.SearchWord;
+            vm.Search.SearchText = QaFixturePdf.SearchWord;
             var total = expected.Sum(p => p.Count);
-            await UiWait.UntilAsync(() => vm.SearchMatches.Count == total && vm.SearchResultText.Contains(" of ", StringComparison.Ordinal),
+            await UiWait.UntilAsync(() => vm.Search.SearchMatches.Count == total && vm.Search.SearchResultText.Contains(" of ", StringComparison.Ordinal),
                 window, TimeSpan.FromSeconds(10));
-            vm.SearchMatches.Should().HaveCount(total);
-            vm.SearchMatches.GroupBy(m => m.PageNumber).Select(g => (g.Key, g.Count()))
+            vm.Search.SearchMatches.Should().HaveCount(total);
+            vm.Search.SearchMatches.GroupBy(m => m.PageNumber).Select(g => (g.Key, g.Count()))
                 .Should().Equal(expected);
-            vm.SearchResultText.Should().StartWith($"1 of {total}");
+            vm.Search.SearchResultText.Should().StartWith($"1 of {total}");
             await SettleAsync(window, passes: 6);
             vm.CurrentPage.Should().Be(expected[0].Page, "a find goes to the first match");
             AssertPageBox(vm, expected[0].Page, "after the find");
@@ -355,7 +355,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
         var (vm, window, viewer) = await OpenAsync(pdf);
         try
         {
-            vm.ApplyContinuousScrollPreference(true);
+            vm.PageLayout.ApplyContinuousScrollPreference(true);
             foreach (var level in new[] { 0.5, 1.0, 2.0 })
             {
                 vm.Navigation.ZoomToCommand.Execute(level).Subscribe();
@@ -400,9 +400,9 @@ public sealed class DisplayedValueAuditTests : IDisposable
         var (vm, window, _) = await OpenAsync(pdf);
         try
         {
-            vm.HasDocumentRestrictions.Should().BeTrue("qpdf: the file restricts printing and copying");
-            vm.DocumentRestrictionsLabel.Should().MatchRegex("^(Restricted|Not enforced)");
-            var tip = vm.DocumentRestrictionsToolTip!.ToLowerInvariant();
+            vm.Permissions.HasDocumentRestrictions.Should().BeTrue("qpdf: the file restricts printing and copying");
+            vm.Permissions.DocumentRestrictionsLabel.Should().MatchRegex("^(Restricted|Not enforced)");
+            var tip = vm.Permissions.DocumentRestrictionsToolTip!.ToLowerInvariant();
             tip.Should().Contain("print", "qpdf: printing is denied").And.Contain("cop", "qpdf: copying is denied");
             tip.Should().NotContain("fill", "qpdf: form filling is allowed");
         }
@@ -434,12 +434,12 @@ public sealed class DisplayedValueAuditTests : IDisposable
             {
                 await SettleAsync(window);
                 text.Text.Should().Be(label);
-                vm.IsContinuousView.Should().Be(continuous, label);
+                vm.PageLayout.IsContinuousView.Should().Be(continuous, label);
                 viewer.ViewMode.Should().Be(continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage, label);
                 menu.IsChecked.Should().Be(continuous, $"{label}: View > Page Layout > Continuous Scroll agrees");
             }
 
-            vm.ApplyContinuousScrollPreference(true);
+            vm.PageLayout.ApplyContinuousScrollPreference(true);
             await ExpectAsync("Continuous", continuous: true);
 
             await ClickAsync(window, button);
@@ -448,9 +448,9 @@ public sealed class DisplayedValueAuditTests : IDisposable
             await ClickAsync(window, button);
             await ExpectAsync("Continuous", continuous: true);
 
-            vm.ToggleTwoPageViewCommand.Execute().Subscribe();
+            vm.PageLayout.ToggleTwoPageViewCommand.Execute().Subscribe();
             await ExpectAsync("Two Pages", continuous: true);
-            vm.ToggleTwoPageViewCommand.Execute().Subscribe();
+            vm.PageLayout.ToggleTwoPageViewCommand.Execute().Subscribe();
             await ExpectAsync("Continuous", continuous: true);
 
             vm.IsRedactionMode = true;
@@ -483,12 +483,12 @@ public sealed class DisplayedValueAuditTests : IDisposable
         var (vm, window, _) = await OpenAsync(plain);
         try
         {
-            vm.HasFormFields.Should().BeFalse("a document without an AcroForm has nothing to flatten");
+            vm.FormFields.HasFormFields.Should().BeFalse("a document without an AcroForm has nothing to flatten");
             FlattenMenuItem(window).IsEnabled.Should().BeFalse("the menu item must be greyed out with no form");
 
             await vm.LoadDocumentAsync(QaFixturePdf.Write(Path.Combine(_dir, "form.pdf")));
             await SettleAsync(window);
-            vm.HasFormFields.Should().BeTrue("the fixture has two form fields");
+            vm.FormFields.HasFormFields.Should().BeTrue("the fixture has two form fields");
             FlattenMenuItem(window).IsEnabled.Should().BeTrue("a document with a form can be flattened");
         }
         finally
@@ -515,7 +515,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
                 await SettleAsync(window);
                 await window.PressKeyAsync(global::Avalonia.Input.Key.F, global::Avalonia.Input.RawInputModifiers.Control);
                 await SettleAsync(window);
-                vm.IsSearchVisible.Should().BeTrue($"Find press {press} must leave the search bar open");
+                vm.Search.IsSearchVisible.Should().BeTrue($"Find press {press} must leave the search bar open");
                 box.IsFocused.Should().BeTrue($"Find press {press} must put the caret in the search field");
             }
 
@@ -560,7 +560,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
 
     private static void AssertPageBox(MainWindowViewModel vm, int page, string what)
     {
-        var label = vm.TotalPages == QaFixturePdf.PageCount && vm.Attachments.Count > 0
+        var label = vm.TotalPages == QaFixturePdf.PageCount && vm.AttachmentsPane.Attachments.Count > 0
             ? QaFixturePdf.PageLabels[page - 1]
             : page.ToString(CultureInfo.InvariantCulture);
         vm.Navigation.PageBoxText.Should().Be(label, $"{what}: the page box shows the page's label");

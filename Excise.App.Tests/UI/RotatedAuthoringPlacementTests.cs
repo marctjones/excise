@@ -84,8 +84,8 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         if (s.Dpr != 1) viewer.RenderScalingOverride = s.Dpr;
         await vm.LoadDocumentAsync(source);
-        vm.ViewMode = PdfViewMode.SinglePage;
-        for (int i = 0; i < s.UiQuarterTurns; i++) await vm.RotatePageRightCommand.Execute();
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
+        for (int i = 0; i < s.UiQuarterTurns; i++) await vm.PageOrganization.RotatePageRightCommand.Execute();
         if (s.Zoom > 0) vm.ZoomLevel = s.Zoom;
         _out.WriteLine($"{s.Id} {tool}: fixture={s.FixtureId} final={s.FinalRotation}");
 
@@ -96,7 +96,7 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
         PopplerGeometry.Info(firstPath, 1).Rotation.Should().Be(s.FinalRotation);
         AssertLanded(firstPath, tool, first);
         await vm.LoadDocumentAsync(firstPath);
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
         // Edit again: a second placement, Undo, Redo, Save As.
         var second = await PlaceAsync(window, viewer, vm, tool, "SECOND1985", avoid: first.Region);
@@ -105,9 +105,9 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
             int Count() => vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
                 .Count(a => a.Subtype != PdfAnnotationSubtype.Popup);
             var placed = Count();
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             Count().Should().Be(placed - 1, "Undo removes the second placement");
-            await vm.RedoCommand.Execute();
+            await vm.History.RedoCommand.Execute();
             Count().Should().Be(placed, "Redo restores it");
         }
         var secondPath = System.IO.Path.Combine(_tempDir, "second.pdf");
@@ -132,8 +132,8 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
         switch (tool)
         {
             case "Typewriter": if (!vm.IsTypewriterMode) await vm.ToggleTypewriterModeCommand.Execute(); break;
-            case "Square": if (!vm.IsShapeAnnotationMode) await vm.ToggleSquareModeCommand.Execute(); break;
-            default: if (!vm.IsStickyNoteToolActive) await vm.ToggleStickyNoteToolCommand.Execute(); break;
+            case "Square": if (!vm.AnnotationTools.IsShapeAnnotationMode) await vm.AnnotationTools.ToggleSquareModeCommand.Execute(); break;
+            default: if (!vm.AnnotationTools.IsStickyNoteToolActive) await vm.AnnotationGestures.ToggleStickyNoteToolCommand.Execute(); break;
         }
         await ViewerPages.WaitForPageShownAsync(window, viewer);
         await WaitAsync(() =>
@@ -146,7 +146,7 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
         Point W(double x, double y) => overlay.TranslatePoint(
             new Point(x / stext.Width * overlay.Bounds.Width, y / stext.Height * overlay.Bounds.Height), window)!.Value;
 
-        int ops = vm.TypewriterTextOperations.Count;
+        int ops = vm.Typewriter.TypewriterTextOperations.Count;
         int annots = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Count;
         var start = W(region.Left, region.Top);
         var end = W(region.Right, region.Bottom);
@@ -166,15 +166,15 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
 
         if (tool == "Typewriter")
         {
-            await WaitAsync(() => vm.TypewriterTextOperations.Count == ops + 1, "the typewriter box");
-            vm.OnTypewriterTextEdited(vm.TypewriterTextOperations[^1].Id, word, 1);
+            await WaitAsync(() => vm.Typewriter.TypewriterTextOperations.Count == ops + 1, "the typewriter box");
+            vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations[^1].Id, word, 1);
         }
         else if (tool == "StickyNote")
         {
             // #2455: the click opens an empty card; the note is written when it closes with text.
-            await WaitAsync(() => vm.StickyNotePopup != null, "the note card");
-            vm.StickyNotePopup!.Text = word;
-            vm.CommitOpenStickyNotePopup();
+            await WaitAsync(() => vm.StickyNotes.StickyNotePopup != null, "the note card");
+            vm.StickyNotes.StickyNotePopup!.Text = word;
+            vm.StickyNotes.CommitOpenStickyNotePopup();
             await WaitAsync(() => vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Count > annots, $"the {tool}");
         }
         else

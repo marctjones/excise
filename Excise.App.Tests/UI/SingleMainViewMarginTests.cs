@@ -190,12 +190,12 @@ public class SingleMainViewMarginTests
                 Page(document);
             document.Save(path);
         });
-        await vm.GoToPageCommand.Execute(3);
+        await vm.Navigation.GoToPageCommand.Execute(3);
         if (zoom > 0)
             vm.ZoomLevel = zoom;
         await UiWait.UntilAsync(() => Undrawn(view).Length == 0, window);
         var before = view.Viewer.ContinuousPart.ContinuousSlots;
-        await vm.RotateViewRightCommand.Execute();
+        await vm.ViewTurn.RotateViewRightCommand.Execute();
         await UiWait.UntilAsync(() => view.Viewer.ContinuousPart.ContinuousSlots != before, window);
         await UiWait.UntilAsync(() => Undrawn(view).Length == 0, window);
         Undrawn(view).Should().BeEmpty();
@@ -219,10 +219,10 @@ public class SingleMainViewMarginTests
             document.Save(path);
         });
         vm.ZoomLevel = zoom;
-        await vm.GoToPageCommand.Execute(9);
+        await vm.Navigation.GoToPageCommand.Execute(9);
         await UiWait.UntilAsync(() => Undrawn(view).Length == 0, window);
         var before = view.Viewer.ContinuousPart.ContinuousSlots;
-        await vm.RotateViewRightCommand.Execute();
+        await vm.ViewTurn.RotateViewRightCommand.Execute();
         await UiWait.UntilAsync(() => view.Viewer.ContinuousPart.ContinuousSlots != before, window);
         await UiWait.UntilAsync(() => Undrawn(view).Length == 0, window);
         Undrawn(view).Should().BeEmpty();
@@ -242,7 +242,7 @@ public class SingleMainViewMarginTests
             document.Save(path);
         });
         vm.ZoomLevel = zoom;
-        await vm.GoToPageCommand.Execute(780);
+        await vm.Navigation.GoToPageCommand.Execute(780);
         await UiWait.UntilAsync(() => view.Viewer.CurrentPage > 700 && Undrawn(view).Length == 0, window);
         view.Viewer.CurrentPage.Should().BeGreaterThan(700);
         Undrawn(view).Should().BeEmpty();

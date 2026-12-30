@@ -364,7 +364,7 @@ internal partial class App : Application
 
     private static async Task OpenPathsAsync(MainWindowViewModel vm, IReadOnlyList<string> paths, ILogger logger)
     {
-        if (vm.SessionHost is not { } host)
+        if (vm.Session.SessionHost is not { } host)
         {
             await OpenPathAsync(vm, paths[0], logger);
             return;
@@ -398,7 +398,7 @@ internal partial class App : Application
             // #1463: in a workspace the file may open elsewhere, an already
             // open file is brought forward, and the unsaved-changes question is
             // asked only when this session's document would be replaced.
-            if (vm.SessionHost is { } host)
+            if (vm.Session.SessionHost is { } host)
             {
                 await host.OpenDocumentsAsync([path], replaceConfirmed: false);
                 return;

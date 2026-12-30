@@ -92,8 +92,8 @@ public sealed class RotatedFormWidgetTests : IDisposable
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         if (s.Dpr != 1) viewer.RenderScalingOverride = s.Dpr;
         await vm.LoadDocumentAsync(source);
-        vm.ViewMode = s.View == RotationView.SinglePage ? PdfViewMode.SinglePage : PdfViewMode.Continuous;
-        for (int i = 0; i < s.UiQuarterTurns; i++) await vm.RotatePageRightCommand.Execute();
+        vm.PageLayout.ViewMode = s.View == RotationView.SinglePage ? PdfViewMode.SinglePage : PdfViewMode.Continuous;
+        for (int i = 0; i < s.UiQuarterTurns; i++) await vm.PageOrganization.RotatePageRightCommand.Execute();
         _out.WriteLine($"{s.Id}: final rotation {s.FinalRotation}, view {s.View}");
 
         // Where MuPDF draws the two widgets on the page as it now stands.
@@ -144,7 +144,7 @@ public sealed class RotatedFormWidgetTests : IDisposable
         AssertValueDrawnInWidget(first, textRegion);
         PopplerGeometry.Info(first, 1).Rotation.Should().Be(s.FinalRotation);
         await vm.LoadDocumentAsync(first);
-        vm.ViewMode = s.View == RotationView.SinglePage ? PdfViewMode.SinglePage : PdfViewMode.Continuous;
+        vm.PageLayout.ViewMode = s.View == RotationView.SinglePage ? PdfViewMode.SinglePage : PdfViewMode.Continuous;
 
         // 4) Edit again on the reopened file: untick, Undo, Redo, save.
         (page, textBox, checkBox) = await EditorsAsync(window, viewer, s.View, pageW / pageH);
@@ -154,9 +154,9 @@ public sealed class RotatedFormWidgetTests : IDisposable
         Click(window, W(checkRegion));
         string? Agree() => vm.PdfCoreDocument!.GetAcroForm()!.FindField("agree")!.Value;
         await WaitAsync(() => Agree() == "Off", "the click to untick the checkbox");
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Agree().Should().Be("Yes", "Undo restores the tick");
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         Agree().Should().Be("Off", "Redo removes it again");
         var second = System.IO.Path.Combine(_tempDir, "second.pdf");
         await vm.SaveFileAsAsync(second);

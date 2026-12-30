@@ -125,7 +125,7 @@ public sealed class DialogWindowReleaseTests : IDisposable
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static async Task<WeakReference> OpenAndCloseAboutAsync(MainWindowViewModel vm, Window owner)
     {
-        await vm.AboutCommand.Execute();
+        await vm.Help.AboutCommand.Execute();
         var dialog = await WaitForOwnedAsync<AboutWindow>(owner);
         var weak = new WeakReference(dialog);
         dialog.Close();
@@ -137,7 +137,7 @@ public sealed class DialogWindowReleaseTests : IDisposable
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static async Task<WeakReference> OpenAndClosePreferencesAsync(MainWindowViewModel vm, Window owner)
     {
-        await vm.ShowPreferencesCommand.Execute();
+        await vm.Preferences.ShowPreferencesCommand.Execute();
         var dialog = await WaitForOwnedAsync<PreferencesWindow>(owner);
         var weak = new WeakReference(dialog);
         dialog.Close();
@@ -150,7 +150,7 @@ public sealed class DialogWindowReleaseTests : IDisposable
     private static async Task<WeakReference> OpenAndCloseBatesAsync(MainWindowViewModel vm, Window owner)
     {
         // ShowDialog is awaited inside the command until the dialog closes.
-        var running = vm.BatesNumberingCommand.Execute().ToTask();
+        var running = vm.Bates.BatesNumberingCommand.Execute().ToTask();
         var dialog = await WaitForOwnedAsync<BatesNumberingDialog>(owner);
         var weak = new WeakReference(dialog);
         dialog.Close();

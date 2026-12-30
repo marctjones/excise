@@ -114,7 +114,7 @@ public class HostSeamTests
         var clipboard = new FakeTextClipboard();
         var vm = MainWindowViewModelTestFactory.Create(clipboard: clipboard);
 
-        await vm.CopyTextCommand.Execute();
+        await vm.ClipboardEdit.CopyTextCommand.Execute();
 
         clipboard.SetCount.Should().Be(0);
     }
@@ -132,7 +132,7 @@ public class HostSeamTests
         clipboard.SetCount.Should().Be(1, "the copy was attempted");
         clipboard.Text.Should().BeNull("...and reported unavailable");
         vm.CopyHistory.Entries.Should().BeEmpty();
-        vm.SelectedText.Should().Be("hello");
+        vm.TextSelection.Text.Should().Be("hello");
     }
 
     [FixedAvaloniaFact]

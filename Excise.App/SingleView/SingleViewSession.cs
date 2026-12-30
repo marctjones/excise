@@ -142,7 +142,7 @@ internal sealed class SingleViewSession
         if (!work.Header.IsWholeDocument && _documents.FirstOrDefault(d => d.IsLoaded && d.Path == path) is { } open)
         {
             Show(open);
-            await open.ViewModel!.RecoverHereAsync(work);
+            await open.ViewModel!.RecoveryActions.RecoverHereAsync(work);
             return;
         }
 
@@ -211,7 +211,7 @@ internal sealed class SingleViewSession
     internal bool TryClose(SingleDocument document)
     {
         // As when a window closes: the print screen must not come up over another document (#2682).
-        document.ViewModel?.CancelPrintInProgress();
+        document.ViewModel?.Printing.CancelPrintInProgress();
         if (_documents.Count == 1)
         {
             Dispatcher.UIThread.Post(RememberDocuments); // once the caller has closed it
@@ -253,7 +253,7 @@ internal sealed class SingleViewSession
         document.Start(_services);
         var before = _current;
         if (before != document && before.IsLoaded)
-            _ = before.ViewModel!.FinishTypingOnPage();
+            _ = before.ViewModel!.PageTyping.Finish();
 
         _current = document;
         document.LastShown = ++_shown;
@@ -316,7 +316,7 @@ internal sealed class SingleViewSession
     internal void SavePlaces()
     {
         foreach (var document in _documents.Where(document => document.IsLoaded))
-            document.ViewModel!.Recovery?.KeepNow();
+            document.ViewModel!.RecoveryActions.Recovery?.KeepNow();
         if (!IsRestored)
             return;
         RememberDocuments();

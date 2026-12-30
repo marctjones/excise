@@ -92,7 +92,7 @@ public class KeyboardShortcutEffectTests
         var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
         while (DateTime.UtcNow < deadline)
         {
-            if (vm.SearchMatches.Count > 0)
+            if (vm.Search.SearchMatches.Count > 0)
                 return;
             await Task.Delay(100);
         }
@@ -220,16 +220,16 @@ public class KeyboardShortcutEffectTests
         window.Show();
         await vm.LoadDocumentAsync(path);
 
-        vm.SearchText = "Content";                 // "Page N Content" — one per page
-        await vm.FindCommand!.Execute();
+        vm.Search.SearchText = "Content";                 // "Page N Content" — one per page
+        await vm.Search.FindCommand!.Execute();
         await WaitForMatches(vm);
-        vm.SearchMatches.Count.Should().BeGreaterThanOrEqualTo(2, "need >1 match to prove F3 advances");
-        vm.CurrentSearchMatchIndex.Should().Be(0);
+        vm.Search.SearchMatches.Count.Should().BeGreaterThanOrEqualTo(2, "need >1 match to prove F3 advances");
+        vm.Search.CurrentSearchMatchIndex.Should().Be(0);
 
         await window.PressKeyAsync(Key.F3);
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        vm.CurrentSearchMatchIndex.Should().Be(1, "F3 must advance to the next match");
+        vm.Search.CurrentSearchMatchIndex.Should().Be(1, "F3 must advance to the next match");
 
         window.Close();
     }
@@ -245,17 +245,17 @@ public class KeyboardShortcutEffectTests
         window.Show();
         await vm.LoadDocumentAsync(path);
 
-        vm.SearchText = "Content";
-        await vm.FindCommand!.Execute();
+        vm.Search.SearchText = "Content";
+        await vm.Search.FindCommand!.Execute();
         await WaitForMatches(vm);
-        var total = vm.SearchMatches.Count;
+        var total = vm.Search.SearchMatches.Count;
         total.Should().BeGreaterThanOrEqualTo(2);
-        vm.CurrentSearchMatchIndex.Should().Be(0);
+        vm.Search.CurrentSearchMatchIndex.Should().Be(0);
 
         await window.PressKeyAsync(Key.F3, RawInputModifiers.Shift);
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        vm.CurrentSearchMatchIndex.Should().Be(total - 1, "Shift+F3 from the first match must wrap to the last");
+        vm.Search.CurrentSearchMatchIndex.Should().Be(total - 1, "Shift+F3 from the first match must wrap to the last");
 
         window.Close();
     }
@@ -271,9 +271,9 @@ public class KeyboardShortcutEffectTests
         window.Show();
         await vm.LoadDocumentAsync(path);
 
-        vm.ToggleSearchCommand?.Execute().Subscribe();
+        vm.Search.ToggleSearchCommand?.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        vm.SearchText = "Content";
+        vm.Search.SearchText = "Content";
 
         var searchBox = window.FindControl<TextBox>("SearchTextBox");
         searchBox.Should().NotBeNull("the search bar hosts a named SearchTextBox");
@@ -281,7 +281,7 @@ public class KeyboardShortcutEffectTests
         RaiseKeyDown(searchBox!, Key.Enter);
         await WaitForMatches(vm);
 
-        vm.SearchMatches.Count.Should().BeGreaterThan(0,
+        vm.Search.SearchMatches.Count.Should().BeGreaterThan(0,
             "Enter in the search box must trigger an immediate search (skipping the debounce)");
 
         window.Close();
@@ -298,31 +298,31 @@ public class KeyboardShortcutEffectTests
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
         await vm.LoadDocumentAsync(path);
-        vm.ToggleSearchCommand?.Execute().Subscribe();
+        vm.Search.ToggleSearchCommand?.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
         var searchBox = window.FindControl<TextBox>("SearchTextBox")!;
 
-        vm.SearchText = "Content";
+        vm.Search.SearchText = "Content";
         RaiseKeyDown(searchBox, Key.Enter);
         await WaitForMatches(vm);
-        vm.SearchMatches.Count.Should().BeGreaterThanOrEqualTo(3, "fixture: one match on each page");
-        vm.CurrentSearchMatchIndex.Should().Be(0, "the first Enter searches");
-        var found = vm.SearchMatches;
+        vm.Search.SearchMatches.Count.Should().BeGreaterThanOrEqualTo(3, "fixture: one match on each page");
+        vm.Search.CurrentSearchMatchIndex.Should().Be(0, "the first Enter searches");
+        var found = vm.Search.SearchMatches;
 
         RaiseKeyDown(searchBox, Key.Enter);
-        vm.CurrentSearchMatchIndex.Should().Be(1);
+        vm.Search.CurrentSearchMatchIndex.Should().Be(1);
         RaiseKeyDown(searchBox, Key.Enter);
-        vm.CurrentSearchMatchIndex.Should().Be(2);
+        vm.Search.CurrentSearchMatchIndex.Should().Be(2);
         RaiseKeyDown(searchBox, Key.Enter, KeyModifiers.Shift);
-        vm.CurrentSearchMatchIndex.Should().Be(1, "Shift+Enter goes back");
-        vm.SearchMatches.Should().BeSameAs(found, "stepping does not search again");
+        vm.Search.CurrentSearchMatchIndex.Should().Be(1, "Shift+Enter goes back");
+        vm.Search.SearchMatches.Should().BeSameAs(found, "stepping does not search again");
 
-        vm.SearchText = "Page";
+        vm.Search.SearchText = "Page";
         RaiseKeyDown(searchBox, Key.Enter);
-        for (var i = 0; i < 100 && ReferenceEquals(vm.SearchMatches, found); i++)
+        for (var i = 0; i < 100 && ReferenceEquals(vm.Search.SearchMatches, found); i++)
             await Task.Delay(50);
-        vm.SearchMatches.Should().NotBeSameAs(found, "Enter right after typing searches for the new text");
-        vm.CurrentSearchMatchIndex.Should().Be(0);
+        vm.Search.SearchMatches.Should().NotBeSameAs(found, "Enter right after typing searches for the new text");
+        vm.Search.CurrentSearchMatchIndex.Should().Be(0);
 
         window.Close();
     }
@@ -338,15 +338,15 @@ public class KeyboardShortcutEffectTests
         window.Show();
         await vm.LoadDocumentAsync(path);
 
-        vm.ToggleSearchCommand?.Execute().Subscribe();
+        vm.Search.ToggleSearchCommand?.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        vm.IsSearchVisible.Should().BeTrue("search bar open before Escape");
+        vm.Search.IsSearchVisible.Should().BeTrue("search bar open before Escape");
 
         var searchBox = window.FindControl<TextBox>("SearchTextBox");
         RaiseKeyDown(searchBox!, Key.Escape);
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        vm.IsSearchVisible.Should().BeFalse("Escape in the search box must close the search bar");
+        vm.Search.IsSearchVisible.Should().BeFalse("Escape in the search box must close the search bar");
 
         window.Close();
     }
@@ -371,7 +371,7 @@ public class KeyboardShortcutEffectTests
         // turn the default-on mode OFF).
         vm.IsTextSelectionMode = true;
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        vm.SelectedText = "Page 1 Content";        // stand in for a letter-walk selection
+        vm.TextSelection.Text = "Page 1 Content";        // stand in for a letter-walk selection
 
         await window.PressKeyAsync(Key.C, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();
@@ -448,17 +448,17 @@ public class KeyboardShortcutEffectTests
         await vm.LoadDocumentAsync(path);
 
         var exported = false;
-        using var sub = vm.ExportCurrentPageCommand!.Subscribe(_ => exported = true);
-        vm.SelectedText = "  Page 1 ";
-        vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+        using var sub = vm.PageImageExport.ExportCurrentPageCommand!.Subscribe(_ => exported = true);
+        vm.TextSelection.Text = "  Page 1 ";
+        vm.TextSelection.PageArea = PdfPageRect.ViewerDips(
             pageNumber: 1, x: 10, y: 20, width: 30, height: 40,
             renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
 
         await window.PressKeyAsync(Key.E, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        vm.IsSearchVisible.Should().BeTrue("Ctrl+E opens the find bar");
-        vm.SearchText.Should().Be("Page 1", "Ctrl+E searches for the selected text");
+        vm.Search.IsSearchVisible.Should().BeTrue("Ctrl+E opens the find bar");
+        vm.Search.SearchText.Should().Be("Page 1", "Ctrl+E searches for the selected text");
         exported.Should().BeFalse("Ctrl+E no longer exports the page");
 
         window.Close();
@@ -539,12 +539,12 @@ public class KeyboardShortcutEffectTests
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
         await vm.LoadDocumentAsync(path);
-        var before = vm.IsOutlineSidebarVisible;
+        var before = vm.Sidebar.IsOutlineSidebarVisible;
 
         await window.PressKeyAsync(Key.O, RawInputModifiers.Control | RawInputModifiers.Shift);
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        vm.IsOutlineSidebarVisible.Should().Be(!before, "Ctrl+Shift+O must toggle the outline sidebar");
+        vm.Sidebar.IsOutlineSidebarVisible.Should().Be(!before, "Ctrl+Shift+O must toggle the outline sidebar");
 
         window.Close();
     }
@@ -559,12 +559,12 @@ public class KeyboardShortcutEffectTests
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
         await vm.LoadDocumentAsync(path);
-        var before = vm.IsThumbnailsSidebarVisible;
+        var before = vm.Sidebar.IsThumbnailsSidebarVisible;
 
         await window.PressKeyAsync(Key.T, RawInputModifiers.Control | RawInputModifiers.Shift);
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
-        vm.IsThumbnailsSidebarVisible.Should().Be(!before, "Ctrl+Shift+T must toggle the thumbnails sidebar");
+        vm.Sidebar.IsThumbnailsSidebarVisible.Should().Be(!before, "Ctrl+Shift+T must toggle the thumbnails sidebar");
 
         window.Close();
     }

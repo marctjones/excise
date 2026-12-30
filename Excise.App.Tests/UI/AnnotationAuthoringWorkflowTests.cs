@@ -44,8 +44,8 @@ public class AnnotationAuthoringWorkflowTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create();
 
-        vm.AddHighlightAnnotationFromSelectionCommand.Should().NotBeNull();
-        vm.AddStickyNoteAnnotationCommand.Should().NotBeNull();
+        vm.Annotations.AddHighlightAnnotationFromSelectionCommand.Should().NotBeNull();
+        vm.AnnotationGestures.AddStickyNoteAnnotationCommand.Should().NotBeNull();
     }
 
     [Fact]
@@ -55,16 +55,16 @@ public class AnnotationAuthoringWorkflowTests : IDisposable
         var outputPath = Path.Combine(_tempDir, "highlight-output.pdf");
         var documentService = CreateLoadedDocumentService(filePath);
         var vm = CreateViewModel(documentService, filePath);
-        vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+        vm.TextSelection.PageArea = PdfPageRect.ViewerDips(
             1,
             x: 120,
             y: 120,
             width: 180,
             height: 30,
             renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
-        vm.SelectedText = "Selected clause";
+        vm.TextSelection.Text = "Selected clause";
 
-        await vm.AddHighlightAnnotationFromSelectionAsync();
+        await vm.Annotations.AddHighlightAnnotationFromSelectionAsync();
 
         vm.FileState.AnnotationEditsCount.Should().Be(1);
         vm.FileState.HasUnsavedChanges.Should().BeTrue();
@@ -83,7 +83,7 @@ public class AnnotationAuthoringWorkflowTests : IDisposable
         var documentService = CreateLoadedDocumentService(filePath);
         var vm = CreateViewModel(documentService, filePath);
 
-        await vm.AddStickyNoteAnnotationAsync("Office review note");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("Office review note");
 
         vm.FileState.AnnotationEditsCount.Should().Be(1);
         vm.FileState.HasUnsavedChanges.Should().BeTrue();

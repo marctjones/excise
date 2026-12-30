@@ -1,4 +1,7 @@
-using System.Threading.Tasks;
+using Excise.App.Services;
+using Excise.Avalonia.Controls;
+using ReactiveUI;
+using System.Reactive;
 using Excise.Objects.Primitives;
 
 namespace Excise.App.ViewModels;
@@ -11,13 +14,25 @@ internal sealed class AreaToolActions
     private readonly PageImageCopyActions _imageCopy;
     private readonly PageCropActions _crop;
 
-    internal AreaToolActions(OpenDocument document, PageTool tool, PageImageCopyActions imageCopy, PageCropActions crop)
+    internal AreaToolActions(OpenDocument document, PageTool tool, PageImageCopyActions imageCopy, PageCropActions crop, ToastService toastService)
     {
         _document = document;
         _tool = tool;
         _imageCopy = imageCopy;
         _crop = crop;
+        ToggleCropModeCommand = ReactiveCommand.Create(ToggleCropMode);
+        ToggleCopyAreaModeCommand = ReactiveCommand.Create(ToggleCopyAreaMode);
+        CropRectDrawnCommand = ViewerEventCommand.CreateFromTask<CropRectDrawnEventArgs>(
+            toastService, Strings.Cropping, e => OnCropRectDrawnAsync(e.Rect, e.PageNumber));
     }
+
+    public ReactiveCommand<CropRectDrawnEventArgs, Unit> CropRectDrawnCommand { get; }
+
+    /// <summary>Document > Crop Pages (#2375): arm or put down the Crop tool.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleCropModeCommand { get; }
+
+    /// <summary>Edit > Copy Area as Image (#2327): the next drag on the page copies what is inside it.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleCopyAreaModeCommand { get; }
 
     internal void ToggleCopyAreaMode()
     {

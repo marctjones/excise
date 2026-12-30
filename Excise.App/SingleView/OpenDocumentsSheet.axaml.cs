@@ -58,8 +58,8 @@ internal partial class OpenDocumentsSheet : UserControl
         {
             if (row is not { Page: { } page, Document.ViewModel: { } viewModel })
                 continue;
-            viewModel.NotifyThumbnailViewport(page.PageIndex, isVisible: true);
-            _ = viewModel.EnsureThumbnailLoadedAsync(page.PageIndex);
+            viewModel.ThumbnailSession.NotifyViewport(page.PageIndex, isVisible: true);
+            _ = viewModel.ThumbnailSession.EnsureLoadedAsync(page.PageIndex);
         }
         Documents.ItemsSource = _rows;
     }
@@ -69,7 +69,7 @@ internal partial class OpenDocumentsSheet : UserControl
         foreach (var row in _rows)
         {
             if (row.Page is { } page)
-                row.Document.ViewModel?.NotifyThumbnailViewport(page.PageIndex, isVisible: false);
+                row.Document.ViewModel?.ThumbnailSession.NotifyViewport(page.PageIndex, isVisible: false);
         }
         _rows = [];
     }

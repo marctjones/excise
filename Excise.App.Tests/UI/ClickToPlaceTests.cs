@@ -52,9 +52,9 @@ public sealed class ClickToPlaceTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         await vm.LoadDocumentAsync(source);
-        vm.ApplyContinuousScrollPreference(view != "single");
+        vm.PageLayout.ApplyContinuousScrollPreference(view != "single");
         if (view == "two-page")
-            vm.ToggleTwoPageViewCommand.Execute().Subscribe();
+            vm.PageLayout.ToggleTwoPageViewCommand.Execute().Subscribe();
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         for (var i = 0; i < 100 && viewer.GetViewerPositionForPageRect(1, Target) is not { Width: > 0 }; i++)
             await SettleAsync(window);
@@ -100,7 +100,7 @@ public sealed class ClickToPlaceTests : IDisposable
         window.MouseDown(target, MouseButton.Left);
         window.MouseUp(target, MouseButton.Left);
         await SettleAsync(window);
-        vm.Placement!.IsPlaced.Should().BeTrue();
+        vm.Placing.Placement!.IsPlaced.Should().BeTrue();
         FrameInWindow(window).Center.X.Should().BeApproximately(target.X, 1.5);
         FrameInWindow(window).Center.Y.Should().BeApproximately(target.Y, 1.5);
 
@@ -130,7 +130,7 @@ public sealed class ClickToPlaceTests : IDisposable
         await vm.BeginPlacementAsync(Request(written) with { StartAt = (1, Target) });
         await SettleAsync(window);
 
-        vm.ZoomInCommand.Execute().Subscribe();
+        vm.Navigation.ZoomInCommand.Execute().Subscribe();
         await SettleAsync(window);
 
         var expected = viewer.GetViewerPositionForPageRect(1, Target)!.Value;
@@ -149,7 +149,7 @@ public sealed class ClickToPlaceTests : IDisposable
         await vm.BeginPlacementAsync(Request(written));
         await SettleAsync(window);
 
-        var before = vm.Placement!.ContentRect!.Value;
+        var before = vm.Placing.Placement!.ContentRect!.Value;
         window.KeyPress(Key.Right, RawInputModifiers.Shift, PhysicalKey.ArrowRight, null);
         window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
         await SettleAsync(window);
@@ -159,7 +159,7 @@ public sealed class ClickToPlaceTests : IDisposable
         await SettleAsync(window);
         window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
         await SettleAsync(window);
-        vm.Placement.Should().BeNull();
+        vm.Placing.Placement.Should().BeNull();
         written.Should().HaveCount(1);
     }
 }

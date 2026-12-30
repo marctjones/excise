@@ -66,14 +66,14 @@ public class ToolbarOverflowMenuEntriesTests
         {
             var item = MenuItemFor(window, "form.autoDetectFields");
             var runs = 0;
-            using var subscription = vm.AutoDetectFieldsCommand.Subscribe(_ => runs++);
+            using var subscription = vm.FormFields.AutoDetectFieldsCommand.Subscribe(_ => runs++);
 
             await ClickAsync(item, window);
             for (var i = 0; i < 100 && runs == 0; i++)
                 await Task.Delay(20); // the pages are read beside the window
 
             runs.Should().Be(1, "Tools > Auto-detect Form Fields must run AutoDetectFieldsCommand once");
-            AssertRecorded(nameof(MainWindowViewModel.AutoDetectFieldsCommand));
+            AssertRecorded(nameof(FormFieldActions.AutoDetectFieldsCommand));
         }
         finally
         {
@@ -105,7 +105,7 @@ public class ToolbarOverflowMenuEntriesTests
                 .Should().NotContain(id => id.StartsWith("typewriter.setColor", StringComparison.Ordinal),
                     "#2410: the Edit menu no longer repeats the colours");
             NativeLeaves(MacNativeMenuTestHost.Create(window))
-                .Should().NotContain(n => ReferenceEquals(n.Command, vm.SetTypewriterColorCommand),
+                .Should().NotContain(n => ReferenceEquals(n.Command, vm.TypewriterStyle.SetTypewriterColorCommand),
                     "#2410: nor does the macOS menu");
         }
         finally
@@ -124,7 +124,7 @@ public class ToolbarOverflowMenuEntriesTests
             var leaves = NativeLeaves(menu).ToList();
 
             foreach (ICommand command in new ICommand[]
-                     { vm.ToggleFormAuthoringModeCommand, vm.AutoDetectFieldsCommand })
+                     { vm.ToggleFormAuthoringModeCommand, vm.FormFields.AutoDetectFieldsCommand })
             {
                 leaves.Should().Contain(n => ReferenceEquals(n.Command, command) && n.IsEnabled,
                     "on macOS the in-window menu bar is hidden, so the native menu is the only menu");

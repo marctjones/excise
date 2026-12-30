@@ -38,9 +38,9 @@ public class ModeSwitchDisplayTests
         try
         {
             viewer.RenderScalingOverride = dpr;
-            vm.ViewMode.Should().Be(PdfViewMode.Continuous, "reading view is the default");
+            vm.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous, "reading view is the default");
 
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
             await PumpUntilAsync(window, () => SettledSinglePage(viewer));
 
             // The coordinates of the page don't depend on the display's density.
@@ -90,7 +90,7 @@ public class ModeSwitchDisplayTests
         {
             viewer.RenderScalingOverride = dpr;
 
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
             await PumpUntilAsync(window, () => SettledSinglePage(viewer));
             var widthInRedact = viewer.PageSlot()!.DisplayWidth;
 
@@ -100,7 +100,7 @@ public class ModeSwitchDisplayTests
             {
                 ModeCommand(vm, next).Execute().Subscribe();
                 await PumpUntilAsync(window, () => ModeFlag(vm, next));
-                vm.ViewMode.Should().Be(PdfViewMode.SinglePage,
+                vm.PageLayout.ViewMode.Should().Be(PdfViewMode.SinglePage,
                     $"switching to {next} must stay in single-page view");
                 viewer.DrawnPart().Should().NotBeNull($"the page image must survive switching to {next}");
                 viewer.PageSlot()!.DisplayWidth.Should().BeApproximately(widthInRedact, 2.0,
@@ -123,7 +123,7 @@ public class ModeSwitchDisplayTests
         try
         {
             viewer.RenderScalingOverride = dpr;
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
             await PumpUntilAsync(window, () => SettledSinglePage(viewer));
 
             var dipBefore = viewer.PageCanvas().Width;
@@ -163,10 +163,10 @@ public class ModeSwitchDisplayTests
         try
         {
             viewer.RenderScalingOverride = dpr;
-            vm.SetManualZoom(zoom);
+            vm.Navigation.SetManualZoom(zoom);
             await Task.Delay(200); window.UpdateLayout();
 
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
             await PumpUntilAsync(window, () => SettledSinglePage(viewer));
             window.UpdateLayout();
 
@@ -222,7 +222,7 @@ public class ModeSwitchDisplayTests
             var zoomBefore = viewer.ZoomLevel;
             var extentBefore = cont.Extent.Height;
             var offsetAtZoom = cont.Offset.Y;
-            vm.SetManualZoom(viewer.ZoomLevel * zoomFactor);
+            vm.Navigation.SetManualZoom(viewer.ZoomLevel * zoomFactor);
             // The anchored offset is applied once layout gives the
             // ScrollViewer its new extent — wait for convergence rather
             // than a fixed delay.
@@ -304,7 +304,7 @@ public class ModeSwitchDisplayTests
             cont.Offset.Y.Should().BeApproximately(offBefore, 1, "a reader's scroll stays where it was put (#2937)");
             var pageBefore = vm.CurrentPageIndex;
 
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
             await PumpUntilAsync(window, () => SettledSinglePage(viewer));
             var single = viewer.Scroller();
             double SingleFraction() => (single.Offset.Y - viewer.PageSlot()!.TopDip) / viewer.PageSlot()!.DisplayHeight;
@@ -329,7 +329,7 @@ public class ModeSwitchDisplayTests
             SingleFraction().Should().BeGreaterThan(0.05,
                 "the single-page view must open at the carried reading position, not the page top (#693)");
 
-            vm.ViewMode = PdfViewMode.Continuous;
+            vm.PageLayout.ViewMode = PdfViewMode.Continuous;
             await PumpUntilAsync(window, () => cont.IsVisible);
             await PumpUntilAsync(window, () => Math.Abs(cont.Offset.Y - offBefore) < 40,
                 timeoutMs: 10000);
@@ -373,7 +373,7 @@ public class ModeSwitchDisplayTests
             cont.Offset = new global::Avalonia.Vector(cont.Offset.X, Page2().TopDip + intoContinuous * Page2().DisplayHeight);
             await PumpUntilAsync(window, () => viewer.CurrentPage == 2 && Math.Abs(ContinuousFraction() - intoContinuous) < 0.005);
 
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
             var single = viewer.Scroller();
             double SingleFraction() => (single.Offset.Y - viewer.PageSlot()!.TopDip) / viewer.PageSlot()!.DisplayHeight;
             await PumpUntilAsync(window, () => SettledSinglePage(viewer) && single.Extent.Height > 1);
@@ -402,7 +402,7 @@ public class ModeSwitchDisplayTests
             single.Offset = new global::Avalonia.Vector(single.Offset.X, viewer.PageSlot()!.TopDip + intoSingle * viewer.PageSlot()!.DisplayHeight);
             await PumpUntilAsync(window, () => Math.Abs(SingleFraction() - intoSingle) < 0.001);
 
-            vm.ViewMode = PdfViewMode.Continuous;
+            vm.PageLayout.ViewMode = PdfViewMode.Continuous;
             await PumpUntilAsync(window, () => cont.IsVisible && items.ItemsSource != null);
             try
             {
@@ -443,7 +443,7 @@ public class ModeSwitchDisplayTests
     private static ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> ModeCommand(MainWindowViewModel vm, string mode) => mode switch
     {
         "redact" => vm.ToggleRedactionModeCommand,
-        "select-text" => vm.ToggleTextSelectionModeCommand,
+        "select-text" => vm.ClipboardEdit.ToggleTextSelectionModeCommand,
         "typewriter" => vm.ToggleTypewriterModeCommand,
         "form-authoring" => vm.ToggleFormAuthoringModeCommand,
         _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),

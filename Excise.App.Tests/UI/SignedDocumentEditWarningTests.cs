@@ -241,14 +241,14 @@ public class SignedDocumentEditWarningTests : IDisposable
     {
         var (vm, dialog) = Open(CreateSignedForm());
         dialog.ConfirmResult = true;
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         var output = Path.Combine(_tempDir, "rotated.pdf");
         await vm.SaveFileAsAsync(output);
         FillIn(vm, "Name", "Bo Ek");
         await vm.SaveFileCommand.Execute();
 
-        await vm.UndoCommand.Execute();
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         await vm.SaveFileCommand.Execute();
 
         using var reopened = PdfDocument.Open(File.ReadAllBytes(output));
@@ -262,14 +262,14 @@ public class SignedDocumentEditWarningTests : IDisposable
     {
         var (vm, dialog) = Open(CreateSignedForm());
         dialog.ConfirmResult = true;
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         FillIn(vm, "Name", "Bo Ek");
         var output = Path.Combine(_tempDir, "answered.pdf");
         await vm.SaveFileAsAsync(output);
         using (var saved = PdfDocument.Open(File.ReadAllBytes(output)))
             saved.GetAcroForm()!.FindField("Name")!.Value.Should().Be("Bo Ek");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.FileState.UndoneSavedEditsCount.Should().Be(0);
         await vm.SaveFileCommand.Execute();
 
@@ -286,14 +286,14 @@ public class SignedDocumentEditWarningTests : IDisposable
         var (vm, dialog) = Open(CreateSignedForm(locked: "Name"));
 
         var field = vm.PdfCoreDocument!.GetAcroForm()!.FindField("Name")!;
-        vm.RefusalToFill(field).Should().Be("Ann Lee locked this field when signing.");
+        vm.CertificateSigning.RefusalToFill(field).Should().Be("Ann Lee locked this field when signing.");
 
         field.IsReadOnly.Should().BeTrue("signing makes the locked fields read-only (#2616)");
 
         // An answer that got there some other way still warns before it breaks the signature.
         var before = field.Value;
         field.RestoreValue("Bo Ek");
-        vm.OnFormFieldEdited(field, "Bo Ek", before);
+        vm.FormFields.OnFormFieldEdited(field, "Bo Ek", before);
         await vm.SaveFileAsAsync(Path.Combine(_tempDir, "locked.pdf"));
         dialog.LastMessage.Should().StartWith("Ann Lee locked this field when signing. Saving will break Ann Lee's signature.");
     }
@@ -340,7 +340,7 @@ public class SignedDocumentEditWarningTests : IDisposable
         var field = vm.PdfCoreDocument!.GetAcroForm()!.FindField(name)!;
         var before = field.Value;
         field.Fill(value);
-        vm.OnFormFieldEdited(field, value, before);
+        vm.FormFields.OnFormFieldEdited(field, value, before);
     }
 
     private string CreateSignedForm(string? locked = null)

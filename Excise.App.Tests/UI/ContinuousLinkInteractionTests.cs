@@ -78,7 +78,7 @@ public class ContinuousLinkInteractionTests
         // Continuous is the app default; assert rather than assume so this
         // test screams if the default ever changes out from under it, then
         // set it explicitly anyway for independence from the default.
-        vm.ViewMode = PdfViewMode.Continuous;
+        vm.PageLayout.ViewMode = PdfViewMode.Continuous;
 
         await vm.LoadDocumentAsync(pragmaticBook);
 
@@ -91,7 +91,7 @@ public class ContinuousLinkInteractionTests
             await Task.Delay(200);
         await Task.Delay(500);
 
-        vm.IsContinuousView.Should().BeTrue("this test exists to cover the continuous-mode link path");
+        vm.PageLayout.IsContinuousView.Should().BeTrue("this test exists to cover the continuous-mode link path");
 
         // Topmost internal link on an early TOC page — topmost so it is
         // guaranteed visible once the page top is scrolled to the viewport top.

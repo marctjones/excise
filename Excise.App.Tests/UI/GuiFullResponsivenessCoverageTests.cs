@@ -66,7 +66,7 @@ public class GuiFullResponsivenessCoverageTests
             AddResult(
                 results,
                 "long-document-continuous-view-toggle",
-                Measure(() => vm.ViewMode = PdfViewMode.Continuous),
+                Measure(() => vm.PageLayout.ViewMode = PdfViewMode.Continuous),
                 passMs: 150,
                 warnMs: 500,
                 phase: "gui.input.continuous-view-toggle");
@@ -106,9 +106,9 @@ public class GuiFullResponsivenessCoverageTests
 
             var thumbnailElapsedMs = await MeasureAsync(async () =>
             {
-                await vm.EnsureThumbnailLoadedAsync(0);
-                await vm.EnsureThumbnailLoadedAsync(LongDocumentPageCount / 2);
-                await vm.EnsureThumbnailLoadedAsync(LongDocumentPageCount - 1);
+                await vm.ThumbnailSession.EnsureLoadedAsync(0);
+                await vm.ThumbnailSession.EnsureLoadedAsync(LongDocumentPageCount / 2);
+                await vm.ThumbnailSession.EnsureLoadedAsync(LongDocumentPageCount - 1);
             });
             AddResult(
                 results,
@@ -150,7 +150,7 @@ public class GuiFullResponsivenessCoverageTests
             viewer.Should().NotBeNull("the main window should host the reusable viewer control");
             await WaitForIdleLayout(window);
 
-            var toggleElapsedMs = Measure(() => vm.ViewMode = PdfViewMode.Continuous);
+            var toggleElapsedMs = Measure(() => vm.PageLayout.ViewMode = PdfViewMode.Continuous);
             AddResult(results, "generated-continuous-view-toggle", toggleElapsedMs, 150, 500, "gui.input.generated-continuous-view-toggle");
             await WaitForIdleLayout(window);
 
@@ -270,13 +270,13 @@ public class GuiFullResponsivenessCoverageTests
             var openElapsedMs = await MeasureAsync(() => vm.LoadDocumentAsync(inputPath));
             AddResult(results, "realistic-document-open", openElapsedMs, 6_000, 12_000, "gui.document-open.total");
 
-            var searchScheduleMs = Measure(() => vm.SearchText = "Secret");
+            var searchScheduleMs = Measure(() => vm.Search.SearchText = "Secret");
             AddResult(results, "search-type-schedule", searchScheduleMs, 150, 500, "gui.search.type-schedule");
 
             var searchCompleteMs = await MeasureAsync(async () =>
             {
-                vm.FindNow();
-                await WaitForAsync(() => vm.SearchMatches.Count >= 40 && !vm.IsSearching, TimeSpan.FromSeconds(8));
+                vm.Search.FindNow();
+                await WaitForAsync(() => vm.Search.SearchMatches.Count >= 40 && !vm.Search.IsSearching, TimeSpan.FromSeconds(8));
             });
             AddResult(
                 results,
@@ -287,38 +287,38 @@ public class GuiFullResponsivenessCoverageTests
                 new Dictionary<string, long>(StringComparer.Ordinal)
                 {
                     ["gui.search.complete"] = searchCompleteMs,
-                    ["gui.search.worker"] = vm.LastSearchWorkerElapsedMs,
-                    ["gui.search.ui-queue"] = vm.LastSearchUiQueueElapsedMs,
-                    ["gui.search.ui-publish"] = vm.LastSearchUiPublishElapsedMs,
-                    ["gui.search.total"] = vm.LastSearchTotalElapsedMs,
+                    ["gui.search.worker"] = vm.Search.LastSearchWorkerElapsedMs,
+                    ["gui.search.ui-queue"] = vm.Search.LastSearchUiQueueElapsedMs,
+                    ["gui.search.ui-publish"] = vm.Search.LastSearchUiPublishElapsedMs,
+                    ["gui.search.total"] = vm.Search.LastSearchTotalElapsedMs,
                 });
-            vm.SearchMatches.Should().HaveCountGreaterThanOrEqualTo(40);
+            vm.Search.SearchMatches.Should().HaveCountGreaterThanOrEqualTo(40);
 
             AddResult(
                 results,
                 "search-result-navigation",
-                Measure(() => vm.JumpToSearchMatch(vm.SearchMatches.Last())),
+                Measure(() => vm.Search.JumpToSearchMatch(vm.Search.SearchMatches.Last())),
                 passMs: 150,
                 warnMs: 500,
                 phase: "gui.search.result-navigation");
 
-            vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+            vm.TextSelection.PageArea = PdfPageRect.ViewerDips(
                 pageNumber: Math.Max(1, vm.CurrentPage),
                 x: 100,
                 y: 100,
                 width: 180,
                 height: 28,
                 renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
-            vm.SelectedText = "Selected clause";
-            var annotationMs = await MeasureAsync(() => vm.AddHighlightAnnotationFromSelectionAsync());
+            vm.TextSelection.Text = "Selected clause";
+            var annotationMs = await MeasureAsync(() => vm.Annotations.AddHighlightAnnotationFromSelectionAsync());
             AddResult(results, "annotation-highlight-from-selection", annotationMs, 1_000, 3_000, "gui.annotation.highlight-from-selection");
 
             var formAuthoringMs = Measure(() =>
             {
                 vm.IsFormAuthoringMode = true;
-                vm.FormAuthoringFieldType = PdfFieldType.Text;
-                vm.OnFormFieldRectDrawn(new PdfRectangle(72, 700, 300, 720), pageNumber: 1);
-                vm.OnFormFieldEdited(vm.PdfCoreDocument!.GetAcroForm()!.Fields.Single(), "Alice", oldValue: null);
+                vm.FormFields.FormAuthoringFieldType = PdfFieldType.Text;
+                vm.FormFields.OnFormFieldRectDrawn(new PdfRectangle(72, 700, 300, 720), pageNumber: 1);
+                vm.FormFields.OnFormFieldEdited(vm.PdfCoreDocument!.GetAcroForm()!.Fields.Single(), "Alice", oldValue: null);
             });
             AddResult(results, "form-authoring-and-edit", formAuthoringMs, 150, 750, "gui.form.author-and-edit");
 
@@ -333,7 +333,7 @@ public class GuiFullResponsivenessCoverageTests
             });
             AddResult(results, "redaction-preview-state", redactionPreviewMs, 150, 750, "gui.redaction.preview-state");
 
-            var pageOrganizationMs = await MeasureAsync(() => vm.MovePageAsync(fromIndex: 0, toIndex: 5));
+            var pageOrganizationMs = await MeasureAsync(() => vm.PageOrganization.MovePageAsync(fromIndex: 0, toIndex: 5));
             AddResult(results, "page-organization-move-page", pageOrganizationMs, 3_000, 8_000, "gui.page-organization.move-page");
 
             var saveMs = await MeasureAsync(() => vm.SaveFileAsAsync(outputPath));

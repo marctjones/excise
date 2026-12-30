@@ -31,7 +31,7 @@ public sealed class DarkPagesTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1100, Height = 800 });
-        vm.ViewMode = continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage;
         var path = Path.Combine(_tempDir, "text.pdf");
         TestPdfGenerator.CreateMultiPagePdf(path, 3);
         await vm.LoadDocumentAsync(path);
@@ -70,7 +70,7 @@ public sealed class DarkPagesTests : IDisposable
         var images = window.GetVisualDescendants().OfType<Image>()
             .Where(i => i.Source != null).Select(i => (Image: i, i.Source)).ToList();
 
-        await vm.ToggleDarkPagesCommand.Execute();
+        await vm.PageDisplay.ToggleDarkPagesCommand.Execute();
 
         var (paper, ink) = PageShades(window);
         paper.Should().BeInRange(0x0E, 0x16);
@@ -82,7 +82,7 @@ public sealed class DarkPagesTests : IDisposable
         vm.IsRedactionMode = false;
         (await UiWait.UntilAsync(() => PageShades(window).Paper is > 0x0D and < 0x17, window)).Should().BeTrue();
 
-        await vm.ToggleDarkPagesCommand.Execute();
+        await vm.PageDisplay.ToggleDarkPagesCommand.Execute();
         (await UiWait.UntilAsync(() => PageShades(window).Paper == 0xFF, window)).Should().BeTrue();
     }
 
@@ -98,14 +98,14 @@ public sealed class DarkPagesTests : IDisposable
             + PhotoPageFixtures.Draw(PhotoPageFixtures.Picture.OnPaper, 240, 592, 160, 160)));
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1100, Height = 800 });
-        vm.ViewMode = continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage;
         await vm.LoadDocumentAsync(path);
         const double photoX = 120, paperX = 220, onPaperX = 330, y = 120; // points from the page's top left
         // The middle of the photo is a mid red with a little green and blue.
         (await UiWait.UntilAsync(() => ColourAt(window, photoX, y) is { Red: > 0x60, Green: < 0x40 }, window)).Should().BeTrue();
         var before = ColourAt(window, photoX, y);
 
-        await vm.ToggleDarkPagesCommand.Execute();
+        await vm.PageDisplay.ToggleDarkPagesCommand.Execute();
 
         (await UiWait.UntilAsync(() => ColourAt(window, paperX, y).Green is > 0x0D and < 0x17, window)).Should().BeTrue();
         ColourAt(window, photoX, y).Should().Be(before);
@@ -130,21 +130,21 @@ public sealed class DarkPagesTests : IDisposable
     public async Task TheChoice_IsRemembered_AndFollowsTheReaderToAnotherTab()
     {
         var (window, vm) = await ShowAsync(continuous: true);
-        await vm.ToggleDarkPagesCommand.Execute();
+        await vm.PageDisplay.ToggleDarkPagesCommand.Execute();
         var settings = new WindowSettings();
-        vm.WriteWindowStateTo(settings);
+        vm.PerformancePrefs.WriteWindowStateTo(settings);
         settings.DarkPages.Should().BeTrue();
 
         var next = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         window.DataContext = next;
-        next.IsDarkPages.Should().BeTrue();
+        next.PageDisplay.IsDarkPages.Should().BeTrue();
 
-        await next.ToggleDarkPagesCommand.Execute();
+        await next.PageDisplay.ToggleDarkPagesCommand.Execute();
         window.DataContext = vm;
-        vm.IsDarkPages.Should().BeFalse();
+        vm.PageDisplay.IsDarkPages.Should().BeFalse();
 
         var relaunched = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
-        relaunched.ApplyPersistedPreferences(settings);
-        relaunched.IsDarkPages.Should().BeTrue();
+        relaunched.PerformancePrefs.ApplyPersistedPreferences(settings);
+        relaunched.PageDisplay.IsDarkPages.Should().BeTrue();
     }
 }

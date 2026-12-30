@@ -19,9 +19,8 @@ namespace Excise.App.ViewModels;
 /// and undo and redo of each.
 /// </summary>
 /// <remarks>
-/// Split out of <c>MainWindowViewModel</c> (#2150): the window's view-model keeps forwarding
-/// members with the same names, so XAML bindings, the macOS menu and tests are unchanged. This
-/// class reaches the rest of the app only through <see cref="IAnnotationHost"/>. A note on the text
+/// Split out of <c>MainWindowViewModel</c> (#2150). This class reaches the rest of the app only through
+/// <see cref="IAnnotationHost"/>. A note on the text
 /// selection opens the same card (#2455); only the automation path, which passes its text,
 /// adds a note directly (<c>AnnotationActions.AddStickyNoteAnnotationAsync</c>).
 /// </remarks>

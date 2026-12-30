@@ -1,6 +1,4 @@
-using System;
 using System.ComponentModel;
-using System.Threading.Tasks;
 using Excise.Core.Document;
 using Excise.Objects.Encryption;
 using ReactiveUI;
@@ -13,11 +11,8 @@ internal partial class MainWindowViewModel : ICommentsPaneHost
     /// <summary>The Comments pane; XAML binds to it directly.</summary>
     public CommentsPaneViewModel CommentsPane { get; private set; }
 
-    /// <inheritdoc cref="CommentsPaneViewModel.HasComments"/>
-    public bool HasComments => CommentsPane.HasComments;
-
     /// <summary>The place of the chosen comment for the viewer to mark, while the pane is open.</summary>
-    internal PdfPageRect? MarkedCommentArea => IsCommentsSidebarVisible ? CommentsPane.SelectedArea : null;
+    internal PdfPageRect? MarkedCommentArea => Sidebar.IsCommentsSidebarVisible ? CommentsPane.SelectedArea : null;
 
     /// <summary>The author written into new comments (#2509); empty writes none.</summary>
     public string CommentAuthorName
@@ -29,7 +24,7 @@ internal partial class MainWindowViewModel : ICommentsPaneHost
     private void OnCommentsPanePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(CommentsPaneViewModel.HasComments))
-            this.RaisePropertyChanged(nameof(HasComments));
+            Sidebar.RaiseSidebarChanged();
         else if (e.PropertyName == nameof(CommentsPaneViewModel.SelectedArea))
             this.RaisePropertyChanged(nameof(MarkedCommentArea));
     }
@@ -37,7 +32,7 @@ internal partial class MainWindowViewModel : ICommentsPaneHost
     void ICommentsPaneHost.JumpToPage(int pageIndex) => Navigation.JumpTo(pageIndex);
 
     bool ICommentsPaneHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
-        EnsureDocumentPermission(action, actionDescription);
+        Permissions.EnsureDocumentPermission(action, actionDescription);
 
     void ICommentsPaneHost.CommentAdded(string description, int pageNumber, PdfAnnotation added, Func<PdfAnnotation> reAdd)
     {
@@ -47,5 +42,5 @@ internal partial class MainWindowViewModel : ICommentsPaneHost
     }
 
     Task ICommentsPaneHost.DeleteAnnotationAsync(int pageNumber, PdfAnnotation annotation) =>
-        DeleteAnnotationAsync(pageNumber, annotation);
+        Annotations.DeleteAnnotationAsync(pageNumber, annotation);
 }

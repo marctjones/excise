@@ -1,4 +1,3 @@
-using System.Threading.Tasks;
 using Excise.App.Services.Recovery;
 using ReactiveUI;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
@@ -25,7 +24,9 @@ internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveH
         TextSelection.Clear();
     }
 
-    Task IDocumentLoadHost.RestoreUnsavedWorkAsync(RecoveredWork work) => RestoreUnsavedWorkAsync(work);
+    Task IDocumentLoadHost.RestoreUnsavedWorkAsync(RecoveredWork work) => RecoveryActions.RestoreUnsavedWorkAsync(work);
+
+    bool IDocumentLoadHost.IsSearchVisible => Search.IsSearchVisible;
 
     Task IDocumentLoadHost.ShowErrorDialogAsync(string title, string message) => ShowErrorDialogAsync(title, message);
 
@@ -34,18 +35,16 @@ internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveH
 
     void IDocumentCloseHost.ClearSearch()
     {
-        SearchText = string.Empty;
+        Search.SearchText = string.Empty;
         // #1562: ClearSearch (not SearchMatches.Clear()) so the per-page match
         // index is emptied too.
         Search.ClearSearch();
-        IsSearchVisible = false;
+        Search.IsSearchVisible = false;
     }
 
     void IDocumentCloseHost.RaiseClosedDocumentState()
     {
-        this.RaisePropertyChanged(nameof(CurrentTextSelectionPageArea));
         this.RaisePropertyChanged(nameof(IsRedactionMode));
-        this.RaisePropertyChanged(nameof(ShowsDarkPages));
         this.RaisePropertyChanged(nameof(IsTypewriterMode));
     }
 }

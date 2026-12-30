@@ -96,17 +96,17 @@ public class GoldenPathTests
             .BeGreaterThanOrEqualTo(vm.LastDocumentOpenTiming.FirstPageVisibleElapsedMs);
 
         // Step 2: Search for text present on multiple pages
-        vm.SearchText = "Secret";
+        vm.Search.SearchText = "Secret";
 
         // Poll for search completion with reasonable timeout
         var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (DateTime.UtcNow < deadline && vm.SearchMatches.Count == 0)
+        while (DateTime.UtcNow < deadline && vm.Search.SearchMatches.Count == 0)
             await Task.Delay(50);
         await Task.Delay(100);
 
         // Assert step 2: Search found matches
-        vm.SearchMatches.Should().NotBeEmpty("should find 'Secret' on pages");
-        vm.SearchMatches.Count.Should().BeGreaterThanOrEqualTo(3,
+        vm.Search.SearchMatches.Should().NotBeEmpty("should find 'Secret' on pages");
+        vm.Search.SearchMatches.Count.Should().BeGreaterThanOrEqualTo(3,
             "should find at least one match per page (3+ total)");
 
         // Step 3: Navigate to a match on a LATER page. A find auto-navigates to
@@ -114,9 +114,9 @@ public class GoldenPathTests
         // working jump from a no-op; drain that post first, then target a page
         // the viewer is not already on.
         await SettleDispatcher();
-        var laterMatch = vm.SearchMatches.FirstOrDefault(m => m.PageIndex != vm.CurrentPageIndex);
+        var laterMatch = vm.Search.SearchMatches.FirstOrDefault(m => m.PageIndex != vm.CurrentPageIndex);
         laterMatch.Should().NotBeNull("should have a match on a page other than the current one");
-        vm.JumpToSearchMatch(laterMatch!);
+        vm.Search.JumpToSearchMatch(laterMatch!);
         await SettleDispatcher();
 
         // Assert step 3: the viewer is on the match's OWN page. The previous
@@ -137,7 +137,7 @@ public class GoldenPathTests
         // Assert step 4: Document is closed
         vm.IsDocumentLoaded.Should().BeFalse("document should be closed");
         vm.TotalPages.Should().Be(0, "page count should reset");
-        vm.SearchMatches.Count.Should().Be(0, "search results should clear");
+        vm.Search.SearchMatches.Count.Should().Be(0, "search results should clear");
     }
 
     #endregion
@@ -376,7 +376,7 @@ public class GoldenPathTests
         vm.TotalPages.Should().Be(0, "page count should be 0 if load failed");
         vm.PdfCoreDocument.Should().BeNull("a failed open must not retain a parser instance");
         vm.PageThumbnails.Should().BeEmpty("a failed open must not retain thumbnail state");
-        vm.OutlineNodes.Should().BeEmpty("a failed open must not retain outline state");
+        vm.Outline.Nodes.Should().BeEmpty("a failed open must not retain outline state");
         vm.OperationStatus.Should().BeEmpty("the failed operation has completed");
     }
 
@@ -402,7 +402,7 @@ public class GoldenPathTests
         vm.TotalPages.Should().Be(0);
         vm.PdfCoreDocument.Should().BeNull();
         vm.PageThumbnails.Should().BeEmpty();
-        vm.OutlineNodes.Should().BeEmpty();
+        vm.Outline.Nodes.Should().BeEmpty();
         vm.LastDocumentOpenTiming.Should().BeNull();
     }
 
@@ -432,26 +432,26 @@ public class GoldenPathTests
         await vm.LoadDocumentAsync(pdfPath);
         await Task.Delay(100);
 
-        vm.SearchText = "Page";
+        vm.Search.SearchText = "Page";
         var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (DateTime.UtcNow < deadline && vm.SearchMatches.Count == 0)
+        while (DateTime.UtcNow < deadline && vm.Search.SearchMatches.Count == 0)
             await Task.Delay(50);
         await Task.Delay(100);
 
         // Assert step 1: Multiple matches found
-        var totalMatches = vm.SearchMatches.Count;
+        var totalMatches = vm.Search.SearchMatches.Count;
         totalMatches.Should().BeGreaterThanOrEqualTo(5,
             "'Page' should appear on all 5 pages = 5+ matches");
 
         // Step 2: Navigate to a match in the middle
-        var targetMatch = vm.SearchMatches.ElementAtOrDefault(totalMatches / 2);
+        var targetMatch = vm.Search.SearchMatches.ElementAtOrDefault(totalMatches / 2);
         targetMatch.Should().NotBeNull("should have middle match");
 
         // A find auto-navigates to the FIRST match on a Background-priority
         // post; drain that before jumping, or a late-firing navigate could
         // clobber the assertion below.
         await SettleDispatcher();
-        vm.JumpToSearchMatch(targetMatch!);
+        vm.Search.JumpToSearchMatch(targetMatch!);
         await SettleDispatcher();
 
         // Assert step 2: the viewer is on the TARGET match's page. The previous
@@ -487,9 +487,9 @@ public class GoldenPathTests
         await vm.LoadDocumentAsync(pdfPath);
         await Task.Delay(100);
 
-        vm.SearchText = "Secret";
+        vm.Search.SearchText = "Secret";
         var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (DateTime.UtcNow < deadline && vm.SearchMatches.Count == 0)
+        while (DateTime.UtcNow < deadline && vm.Search.SearchMatches.Count == 0)
             await Task.Delay(50);
 
         vm.RedactionWorkflow.MarkArea(pageNumber: 1, area: new Rect(50, 100, 100, 30), previewText: "Test");
@@ -498,7 +498,7 @@ public class GoldenPathTests
         // Assert step 1: State populated
         vm.IsDocumentLoaded.Should().BeTrue();
         vm.TotalPages.Should().Be(3);
-        vm.SearchMatches.Count.Should().BeGreaterThan(0);
+        vm.Search.SearchMatches.Count.Should().BeGreaterThan(0);
         vm.RedactionWorkflow.PendingCount.Should().Be(1);
 
         // Step 2: Close document via command. The pending mark makes the close ask
@@ -514,7 +514,7 @@ public class GoldenPathTests
         // Assert step 2: All state cleaned up
         vm.IsDocumentLoaded.Should().BeFalse("should be closed");
         vm.TotalPages.Should().Be(0, "page count should reset");
-        vm.SearchMatches.Count.Should().Be(0, "search results should clear");
+        vm.Search.SearchMatches.Count.Should().Be(0, "search results should clear");
         vm.RedactionWorkflow.PendingCount.Should().Be(0, "redactions should clear");
         vm.CurrentPageIndex.Should().Be(0, "page index should reset");
     }

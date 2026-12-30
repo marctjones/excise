@@ -32,21 +32,21 @@ public class SearchHighlightIndexTests
             var vm = MainWindowViewModelTestFactory.Create();
             await vm.LoadDocumentAsync(path);
 
-            vm.SearchText = "Page";
-            vm.FindNow();
+            vm.Search.SearchText = "Page";
+            vm.Search.FindNow();
 
             var deadline = DateTime.UtcNow.AddSeconds(30);
-            while (DateTime.UtcNow < deadline && (vm.SearchMatches.Count == 0 || vm.IsSearching))
+            while (DateTime.UtcNow < deadline && (vm.Search.SearchMatches.Count == 0 || vm.Search.IsSearching))
                 await Task.Delay(50);
 
-            vm.SearchMatches.Should().NotBeEmpty("the generated pages all contain 'Page'");
+            vm.Search.SearchMatches.Should().NotBeEmpty("the generated pages all contain 'Page'");
 
-            var index = vm.MatchesByPageIndexForBenchmark;
+            var index = vm.Search.MatchesByPageIndexForBenchmark;
 
             // Every page's indexed set must equal the linear-scan set.
             for (int page = 0; page < vm.TotalPages; page++)
             {
-                var expected = vm.SearchMatches.Where(m => m.PageIndex == page).ToList();
+                var expected = vm.Search.SearchMatches.Where(m => m.PageIndex == page).ToList();
                 index.TryGetValue(page, out var actual);
                 (actual ?? new System.Collections.Generic.List<SearchMatch>())
                     .Should().Equal(expected,
@@ -54,7 +54,7 @@ public class SearchHighlightIndexTests
             }
 
             // The index must account for every match exactly once, no extras.
-            index.Values.Sum(v => v.Count).Should().Be(vm.SearchMatches.Count);
+            index.Values.Sum(v => v.Count).Should().Be(vm.Search.SearchMatches.Count);
             index.Keys.Should().OnlyContain(k => k >= 0 && k < vm.TotalPages);
         }
         finally
@@ -74,21 +74,21 @@ public class SearchHighlightIndexTests
             var vm = MainWindowViewModelTestFactory.Create();
             await vm.LoadDocumentAsync(path);
 
-            vm.SearchText = "Page";
-            vm.FindNow();
+            vm.Search.SearchText = "Page";
+            vm.Search.FindNow();
             var deadline = DateTime.UtcNow.AddSeconds(30);
-            while (DateTime.UtcNow < deadline && (vm.SearchMatches.Count == 0 || vm.IsSearching))
+            while (DateTime.UtcNow < deadline && (vm.Search.SearchMatches.Count == 0 || vm.Search.IsSearching))
                 await Task.Delay(50);
-            vm.MatchesByPageIndexForBenchmark.Count.Should().BeGreaterThan(0);
+            vm.Search.MatchesByPageIndexForBenchmark.Count.Should().BeGreaterThan(0);
 
             // Clearing the search text schedules ClearSearch on the debounce path.
-            vm.SearchText = string.Empty;
+            vm.Search.SearchText = string.Empty;
             deadline = DateTime.UtcNow.AddSeconds(10);
-            while (DateTime.UtcNow < deadline && vm.SearchMatches.Count > 0)
+            while (DateTime.UtcNow < deadline && vm.Search.SearchMatches.Count > 0)
                 await Task.Delay(50);
 
-            vm.SearchMatches.Should().BeEmpty();
-            vm.MatchesByPageIndexForBenchmark.Count.Should().Be(0,
+            vm.Search.SearchMatches.Should().BeEmpty();
+            vm.Search.MatchesByPageIndexForBenchmark.Count.Should().Be(0,
                 "clearing the search must also empty the per-page index so stale highlights cannot appear");
         }
         finally

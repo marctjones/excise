@@ -53,9 +53,9 @@ public class MarkupAnnotationModeWorkflowTests
         // already works in both views (#815). Pin single-page here so the
         // rest of this test's geometry (letter -> window point) is
         // predictable; that choice is test setup, not a production default.
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
-        vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
+        vm.AnnotationTools.ToggleAnnotationToolbarCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
         window.UpdateLayout();
 
@@ -65,8 +65,8 @@ public class MarkupAnnotationModeWorkflowTests
 
         await ClickAsync(highlightButton!, window);
 
-        vm.IsMarkupAnnotationMode.Should().BeTrue("a real click on the Highlight tool must arm markup mode");
-        vm.MarkupAnnotationKind.Should().Be(MarkupAnnotationKind.Highlight);
+        vm.AnnotationTools.IsMarkupAnnotationMode.Should().BeTrue("a real click on the Highlight tool must arm markup mode");
+        vm.AnnotationTools.MarkupAnnotationKind.Should().Be(MarkupAnnotationKind.Highlight);
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
         await ViewerPages.WaitForPageShownAsync(window, viewer!);
@@ -113,7 +113,7 @@ public class MarkupAnnotationModeWorkflowTests
 
         // Mode stays armed (matches every other arm-then-gesture tool this
         // session added) — select again without re-clicking the tool.
-        vm.IsMarkupAnnotationMode.Should().BeTrue("the tool stays armed for marking up more text");
+        vm.AnnotationTools.IsMarkupAnnotationMode.Should().BeTrue("the tool stays armed for marking up more text");
 
         vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
             .Should().ContainSingle(a => a.Subtype == PdfAnnotationSubtype.Highlight);
@@ -148,12 +148,12 @@ public class MarkupAnnotationModeWorkflowTests
         await vm.LoadDocumentAsync(source);
         await Task.Delay(400);
 
-        vm.ToggleHighlightModeCommand.Execute().Subscribe();
-        vm.IsMarkupAnnotationMode.Should().BeTrue("precondition");
+        vm.AnnotationGestures.ToggleHighlightModeCommand.Execute().Subscribe();
+        vm.AnnotationTools.IsMarkupAnnotationMode.Should().BeTrue("precondition");
 
-        vm.ToggleTextSelectionModeCommand.Execute().Subscribe();
+        vm.ClipboardEdit.ToggleTextSelectionModeCommand.Execute().Subscribe();
 
-        vm.IsMarkupAnnotationMode.Should().BeFalse(
+        vm.AnnotationTools.IsMarkupAnnotationMode.Should().BeFalse(
             "pressing Select Text Mode while a markup tool is armed must drop the tool");
         vm.IsTextSelectionMode.Should().BeTrue(
             "it must land back in plain text-selection mode, not exit text interaction entirely");

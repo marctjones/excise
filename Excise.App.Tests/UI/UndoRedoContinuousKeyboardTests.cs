@@ -77,11 +77,11 @@ public class UndoRedoContinuousKeyboardTests : IDisposable
         var (vm, window) = await OpenAsync(NewPdf("undo.pdf"));
 
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await WaitForAsync(() => vm.PdfCoreDocument!.GetPage(1).Rotation != before);
         var rotated = vm.PdfCoreDocument!.GetPage(1).Rotation;
         rotated.Should().NotBe(before, "the fixture edit must actually have happened");
-        vm.CanUndo.Should().BeTrue();
+        vm.History.CanUndo.Should().BeTrue();
 
         await window.PressKeyAsync(Key.Z, RawInputModifiers.Control);
         await WaitForAsync(() => vm.PdfCoreDocument!.GetPage(1).Rotation == before);
@@ -98,13 +98,13 @@ public class UndoRedoContinuousKeyboardTests : IDisposable
         var (vm, window) = await OpenAsync(NewPdf("redo.pdf"));
 
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await WaitForAsync(() => vm.PdfCoreDocument!.GetPage(1).Rotation != before);
         var rotated = vm.PdfCoreDocument!.GetPage(1).Rotation;
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         await WaitForAsync(() => vm.PdfCoreDocument!.GetPage(1).Rotation == before);
-        vm.CanRedo.Should().BeTrue();
+        vm.History.CanRedo.Should().BeTrue();
 
         await window.PressKeyAsync(Key.Y, RawInputModifiers.Control);
         await WaitForAsync(() => vm.PdfCoreDocument!.GetPage(1).Rotation == rotated);
@@ -119,12 +119,12 @@ public class UndoRedoContinuousKeyboardTests : IDisposable
     public async Task CtrlShiftC_TogglesContinuousScroll()
     {
         var (vm, window) = await OpenAsync(NewPdf("continuous.pdf"));
-        var before = vm.IsContinuousView;
+        var before = vm.PageLayout.IsContinuousView;
 
         await window.PressKeyAsync(Key.C, RawInputModifiers.Control | RawInputModifiers.Shift);
-        await WaitForAsync(() => vm.IsContinuousView != before);
+        await WaitForAsync(() => vm.PageLayout.IsContinuousView != before);
 
-        vm.IsContinuousView.Should().Be(!before, "Ctrl+Shift+C must toggle continuous scroll");
+        vm.PageLayout.IsContinuousView.Should().Be(!before, "Ctrl+Shift+C must toggle continuous scroll");
 
         window.Close();
     }
@@ -142,14 +142,14 @@ public class UndoRedoContinuousKeyboardTests : IDisposable
         var (vm, window) = await OpenAsync(NewPdf("continuous-textmode.pdf"));
 
         if (!vm.IsTextSelectionMode)
-            await vm.ToggleTextSelectionModeCommand.Execute();
+            await vm.ClipboardEdit.ToggleTextSelectionModeCommand.Execute();
         vm.IsTextSelectionMode.Should().BeTrue("this test is about the copy-branch collision");
 
-        var before = vm.IsContinuousView;
+        var before = vm.PageLayout.IsContinuousView;
         await window.PressKeyAsync(Key.C, RawInputModifiers.Control | RawInputModifiers.Shift);
-        await WaitForAsync(() => vm.IsContinuousView != before);
+        await WaitForAsync(() => vm.PageLayout.IsContinuousView != before);
 
-        vm.IsContinuousView.Should().Be(!before,
+        vm.PageLayout.IsContinuousView.Should().Be(!before,
             "Ctrl+Shift+C must not be swallowed by the Ctrl+C copy branch");
 
         window.Close();
@@ -166,13 +166,13 @@ public class UndoRedoContinuousKeyboardTests : IDisposable
         var (vm, window) = await OpenAsync(NewPdf("undo-guard.pdf"));
 
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await WaitForAsync(() => vm.PdfCoreDocument!.GetPage(1).Rotation != before);
         var rotated = vm.PdfCoreDocument!.GetPage(1).Rotation;
 
         // Ctrl+F opens the search bar and focuses its TextBox.
         await window.PressKeyAsync(Key.F, RawInputModifiers.Control);
-        await WaitForAsync(() => vm.IsSearchVisible);
+        await WaitForAsync(() => vm.Search.IsSearchVisible);
         await WaitForAsync(() =>
             window.FocusManager?.GetFocusedElement() is global::Avalonia.Controls.TextBox);
 

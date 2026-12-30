@@ -159,7 +159,7 @@ internal static class MainWindowViewModelTestFactory
             unsavedWork,
             languageModels,
             secretStore);
-        viewModel.ThumbnailPrewarmEnabled = thumbnailPrewarmEnabled;
+        viewModel.ThumbnailSession.PrewarmEnabled = thumbnailPrewarmEnabled;
         return viewModel;
     }
 }

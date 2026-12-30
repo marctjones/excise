@@ -1,9 +1,5 @@
-using System;
-using System.Collections.Generic;
+using System.Reactive;
 using System.Collections.ObjectModel;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Objects.Encryption;
@@ -36,9 +32,8 @@ namespace Excise.App.ViewModels;
 /// marked as downloaded (<see cref="DownloadedFileMark"/>).
 /// </para>
 /// <para>
-/// Split out of <c>MainWindowViewModel</c> (#2150): the window's view-model keeps forwarding
-/// members with the same names, so bindings, the macOS menu and tests are unchanged. This class
-/// reaches the window only through <see cref="IDocumentAttachmentsHost"/>.
+/// Split out of <c>MainWindowViewModel</c> (#2150). The views and the macOS menu bind to it directly;
+/// it reaches the window only through <see cref="IDocumentAttachmentsHost"/>.
 /// </para>
 /// </remarks>
 internal sealed class DocumentAttachmentsViewModel : ViewModelBase
@@ -75,7 +70,42 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
                 ClearAttachments();
                 ClearAttachmentsNotice();
             };
+        // Always invocable, like Undo/Redo: each no-ops when there is nothing
+        // to act on, and the pane binds IsEnabled to the same state. A
+        // WhenAnyValue gate would force ReactiveUI's global initialization,
+        // which the window's view-model deliberately does not depend on (see MainWindowViewModel.History.cs).
+        AttachmentsCommand = ReactiveCommand.CreateFromTask(ShowAttachmentsPaneAsync);
+        SaveSelectedAttachmentCommand = ReactiveCommand.CreateFromTask(SaveSelectedAttachmentAsync);
+        SaveSelectedAttachmentCommand.ThrownExceptions.Subscribe(ex =>
+        {
+            _logger.LogError(ex, "SaveSelectedAttachmentCommand threw exception");
+            _toastService.ShowError(Strings.CouldNotSaveAttachment, ex.Message);
+        });
+        SaveAllAttachmentsCommand = ReactiveCommand.CreateFromTask(SaveAllAttachmentsAsync);
+        SaveAllAttachmentsCommand.ThrownExceptions.Subscribe(ex =>
+        {
+            _logger.LogError(ex, "SaveAllAttachmentsCommand threw exception");
+            _toastService.ShowError(Strings.CouldNotSaveAttachments, ex.Message);
+        });
+        RemoveAllAttachmentsCommand = ReactiveCommand.Create(StripAllAttachments);
+        RemoveAllAttachmentsCommand.ThrownExceptions.Subscribe(ex =>
+        {
+            _logger.LogError(ex, "RemoveAllAttachmentsCommand threw exception");
+            _toastService.ShowError(Strings.CouldNotRemoveAttachments, ex.Message);
+        });
     }
+
+    /// <summary>#1414 — view, save, or strip embedded files.</summary>
+    public ReactiveCommand<Unit, Unit> AttachmentsCommand { get; }
+
+    /// <summary>#1563 — Attachments pane: save the selected attachment.</summary>
+    public ReactiveCommand<Unit, Unit> SaveSelectedAttachmentCommand { get; }
+
+    /// <summary>#1563 — Attachments pane: save every attachment into a folder.</summary>
+    public ReactiveCommand<Unit, int> SaveAllAttachmentsCommand { get; }
+
+    /// <summary>#1563 — Attachments pane: strip the embedded files (undoable pending edit).</summary>
+    public ReactiveCommand<Unit, Unit> RemoveAllAttachmentsCommand { get; }
 
     /// <summary>Embedded files in the open document, refreshed on open.</summary>
     public ObservableCollection<AttachmentEntry> Attachments { get; } = new();
@@ -548,6 +578,9 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(AttachmentsNoticeMessage));
         IsAttachmentsNoticeOpen = true;
     }
+
+    /// <summary>The banner's text names the pane when it is shown, so it follows the sidebar (#2452).</summary>
+    internal void RaiseNoticeMessage() => this.RaisePropertyChanged(nameof(AttachmentsNoticeMessage));
 
     /// <summary>Hide the banner; the document it described is gone or replaced.</summary>
     internal void ClearAttachmentsNotice() => IsAttachmentsNoticeOpen = false;

@@ -76,7 +76,7 @@ internal sealed class MainWindowSessionBinding
         _hasBoundViewModel = true;
         _boundViewModel = viewModel;
 
-        if (!viewModel.WindowPreferencesApplied)
+        if (!viewModel.Session.WindowPreferencesApplied)
         {
             // The first session shown by this window takes the settings loaded
             // when the window was built, exactly as before #1551. A session
@@ -90,16 +90,20 @@ internal sealed class MainWindowSessionBinding
         else
         {
             _window.Subscribe(viewModel);
-            _window.Preferences.OnPerformanceSettingsApplied(viewModel, viewModel.PerformanceSettings);
+            _window.Preferences.OnPerformanceSettingsApplied(viewModel, viewModel.PerformancePrefs.Settings);
         }
 
         // #2316: full screen and dark pages are the window's, so the session it shows next takes them over.
-        viewModel.IsFullScreen = _window.IsFullScreen;
+        viewModel.FullScreen.IsOn = _window.IsFullScreen;
         if (_window.DarkPages is { } darkPages)
-            viewModel.IsDarkPages = darkPages;
-        _window.DarkPages = viewModel.IsDarkPages;
-        viewModel.PropertyChanged += _window.OnViewingModeChanged;
-        _viewModelUnsubscribers.Add(() => viewModel.PropertyChanged -= _window.OnViewingModeChanged);
+            viewModel.PageDisplay.IsDarkPages = darkPages;
+        _window.DarkPages = viewModel.PageDisplay.IsDarkPages;
+        System.ComponentModel.PropertyChangedEventHandler viewingModeChanged = (_, e) => _window.OnViewingModeChanged(viewModel, e);
+        foreach (var viewing in new ViewModelBase[] { viewModel.FullScreen, viewModel.PageDisplay, viewModel.ViewTurn })
+        {
+            viewing.PropertyChanged += viewingModeChanged;
+            _viewModelUnsubscribers.Add(() => viewing.PropertyChanged -= viewingModeChanged);
+        }
 
         _window.ViewerConnection.Connect(viewModel);
         _window.NativeMenu.ScheduleConfigure();

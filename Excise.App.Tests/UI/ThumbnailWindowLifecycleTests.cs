@@ -30,20 +30,20 @@ public class ThumbnailWindowLifecycleTests
     [InlineData(0, 0, 1, 0, 0, 0, 0)]          // single page
     public void ComputeThumbnailWindow_ClampsToDocument(
         int visMin, int visMax, int pages, int pf, int pt, int kf, int kt)
-        => MainWindowViewModel.ComputeThumbnailWindow(visMin, visMax, pages)
+        => ThumbnailSidebarSession.ComputeWindow(visMin, visMax, pages)
             .Should().Be((pf, pt, kf, kt));
 
     [Fact]
     public void ComputeThumbnailWindow_EmptyInputs_ProduceEmptyWindows()
     {
-        MainWindowViewModel.ComputeThumbnailWindow(3, 2, 100).Should().Be((0, -1, 0, -1));
-        MainWindowViewModel.ComputeThumbnailWindow(0, 5, 0).Should().Be((0, -1, 0, -1));
+        ThumbnailSidebarSession.ComputeWindow(3, 2, 100).Should().Be((0, -1, 0, -1));
+        ThumbnailSidebarSession.ComputeWindow(0, 5, 0).Should().Be((0, -1, 0, -1));
     }
 
     [Fact]
     public void KeepMargin_ExceedsPrefetchMargin_ForHysteresis()
-        => MainWindowViewModel.ThumbnailKeepMargin.Should().BeGreaterThan(
-            MainWindowViewModel.ThumbnailPrefetchMargin * 2,
+        => ThumbnailSidebarSession.KeepMargin.Should().BeGreaterThan(
+            ThumbnailSidebarSession.PrefetchMargin * 2,
             "eviction must lag prefetch by enough that boundary jitter cannot thrash load/evict cycles");
 
     [Fact]
@@ -76,19 +76,19 @@ public class ThumbnailWindowLifecycleTests
             // The user looks at the top of the sidebar.
             for (int i = 0; i <= 5; i++)
             {
-                vm.NotifyThumbnailViewport(i, isVisible: true);
-                await vm.EnsureThumbnailLoadedAsync(i);
+                vm.ThumbnailSession.NotifyViewport(i, isVisible: true);
+                await vm.ThumbnailSession.EnsureLoadedAsync(i);
             }
             vm.PageThumbnails[0].ThumbnailImage.Should().NotBeNull();
 
             // …then jumps to the bottom (55–59 visible, top scrolled out).
-            for (int i = 0; i <= 5; i++) vm.NotifyThumbnailViewport(i, isVisible: false);
-            for (int i = 55; i <= 59; i++) vm.NotifyThumbnailViewport(i, isVisible: true);
+            for (int i = 0; i <= 5; i++) vm.ThumbnailSession.NotifyViewport(i, isVisible: false);
+            for (int i = 55; i <= 59; i++) vm.ThumbnailSession.NotifyViewport(i, isVisible: true);
 
             // Let the coalesced Background-priority window pass (and its
             // prefetch chain) run to completion.
             await FlushDispatcherAsync();
-            if (vm.ThumbnailPrefetchTask is { } prefetch)
+            if (vm.ThumbnailSession.PrefetchTask is { } prefetch)
                 await prefetch.WaitAsync(TimeSpan.FromSeconds(60));
             await FlushDispatcherAsync();
 
@@ -104,7 +104,7 @@ public class ThumbnailWindowLifecycleTests
                     $"page {i} is inside the prefetch window and should be loaded ahead of scrolling");
 
             // Scrolling back re-populates instantly from the disk cache.
-            await vm.EnsureThumbnailLoadedAsync(0);
+            await vm.ThumbnailSession.EnsureLoadedAsync(0);
             vm.PageThumbnails[0].ThumbnailImage.Should().NotBeNull();
         }
         finally
@@ -122,13 +122,13 @@ public class ThumbnailWindowLifecycleTests
         // The default quiet period is 30 s, waited out in real time. What this test
         // checks (the sweep completes and stays out of sidebar memory) does not
         // depend on its length; the gate itself is ThumbnailPrewarmIdleGateTests'.
-        vm.ThumbnailPrewarmIdleDelay = TimeSpan.FromMilliseconds(50);
+        vm.ThumbnailSession.PrewarmIdleDelay = TimeSpan.FromMilliseconds(50);
         try
         {
             await vm.LoadDocumentAsync(path);
-            vm.ThumbnailPrewarmTask.Should().NotBeNull("first open should queue the idle pre-warm (#689)");
-            await vm.ThumbnailPrewarmTask!.WaitAsync(TimeSpan.FromSeconds(120));
-            vm.ThumbnailRenderCountForTests.Should().BeGreaterThanOrEqualTo(12,
+            vm.ThumbnailSession.PrewarmTask.Should().NotBeNull("first open should queue the idle pre-warm (#689)");
+            await vm.ThumbnailSession.PrewarmTask!.WaitAsync(TimeSpan.FromSeconds(120));
+            vm.ThumbnailSession.ThumbnailRenderCountForTests.Should().BeGreaterThanOrEqualTo(12,
                 "the sweep rendered every page into the disk cache; a sweep that renders nothing must not pass");
 
             // Cache-only: the sweep must not have loaded bitmaps into the

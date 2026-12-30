@@ -44,7 +44,7 @@
          tap on it hides or shows the two bars over it. -->
     <!-- The keyboard takes its height from the screen, so everything stays above it (#2680). -->
     <InputPaneAwareDecorator x:Name="KeyboardRoom" Behavior="Resize">
-    <Panel x:Name="Backdrop" Classes="canvas" Classes.dark-pages="{Binding ShowsDarkPages}">
+    <Panel x:Name="Backdrop" Classes="canvas" Classes.dark-pages="{Binding PageDisplay.ShowsDarkPages}">
 
         <!-- For the viewer to keep the keyboard with. -->
         <TextBox x:Name="FocusHolder" Width="1" Height="1" MinWidth="0" MinHeight="0" Opacity="0"
@@ -58,23 +58,23 @@
                                    ShowCommentAnnotations="{Binding PageDisplay.AreCommentAnnotationsVisible}"
                                    ShowFieldAndLinkAnnotations="{Binding PageDisplay.AreFieldAndLinkAnnotationsVisible}"
                                    HighlightFormFields="{Binding PageDisplay.AreFormFieldsHighlighted}"
-                                   InvertPages="{Binding ShowsDarkPages}"
+                                   InvertPages="{Binding PageDisplay.ShowsDarkPages}"
                                    CurrentPage="{Binding CurrentPage}"
-                                   ViewMode="{Binding ViewMode, Mode=TwoWay}"
-                                   PageSpread="{Binding PageSpread}"
-                                   ViewRotation="{Binding ShownViewRotation, Mode=OneWay}"
+                                   ViewMode="{Binding PageLayout.ViewMode, Mode=TwoWay}"
+                                   PageSpread="{Binding PageLayout.PageSpread}"
+                                   ViewRotation="{Binding ViewTurn.ShownViewRotation, Mode=OneWay}"
                                    ReadingOrderStrategy="{Binding ReadingOrderStrategy, Mode=TwoWay}"
                                    WhitespaceMode="{Binding WhitespaceMode, Mode=TwoWay}"
                                    RenderVersion="{Binding RenderVersion}"
                                    ZoomLevel="{Binding ZoomLevel, Mode=TwoWay}"
                                    InteractionMode="{Binding InteractionMode}"
-                                   FormFields="{Binding CurrentPageFormFields}"
-                                   PageFormFieldsProvider="{Binding FormFieldsForPage}"
-                                   FormFieldEditGate="{Binding FormFieldEditGate}"
-                                   TextSelectedCommand="{Binding TextSelectedCommand}"
+                                   FormFields="{Binding FormFields.CurrentPageFormFields}"
+                                   PageFormFieldsProvider="{Binding FormFields.FormFieldsForPage}"
+                                   FormFieldEditGate="{Binding FormFields.FormFieldEditGate}"
+                                   TextSelectedCommand="{Binding AnnotationGestures.TextSelectedCommand}"
                                    LinkClickedCommand="{Binding Navigation.LinkClickedCommand}"
-                                   ExternalLinkClickedCommand="{Binding ExternalLinkClickedCommand}"
-                                   DangerousLinkClickedCommand="{Binding DangerousLinkClickedCommand}"
+                                   ExternalLinkClickedCommand="{Binding Links.ExternalLinkClickedCommand}"
+                                   DangerousLinkClickedCommand="{Binding Links.DangerousLinkClickedCommand}"
                                    FormFieldEditedCommand="{Binding FormFields.EditedCommand}"
                                    FormFieldEditRejectedCommand="{Binding FormFields.EditRejectedCommand}"
                                    TextInputOptions.ReturnKeyType="Go"
@@ -91,9 +91,9 @@
             <Button x:Name="StartDocumentsButton" Classes="toolbar-button bar-button" HorizontalAlignment="Center"
                     IsVisible="False" Click="OnDocumentsClicked"/>
             <!-- Work a crash left behind that did not come back by itself (#2664). -->
-            <StackPanel Spacing="4" IsVisible="{Binding HasUnsavedWorkToRecover}">
+            <StackPanel Spacing="4" IsVisible="{Binding RecoveryActions.HasUnsavedWorkToRecover}">
                 <TextBlock Classes="field-label" Text="{x:Static l:Strings.UnsavedWork}"/>
-                <ItemsControl ItemsSource="{Binding UnsavedWork}">
+                <ItemsControl ItemsSource="{Binding RecoveryActions.UnsavedWork}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="recovery:UnsavedWorkItem">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
@@ -103,10 +103,10 @@
                                 </StackPanel>
                                 <Button Grid.Column="1" Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Recover}"
                                         IsVisible="{Binding CanRecover}"
-                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RecoverUnsavedWorkCommand}"
+                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RecoveryActions.RecoverUnsavedWorkCommand}"
                                         CommandParameter="{Binding}" AutomationProperties.Name="{Binding RecoverName}"/>
                                 <Button Grid.Column="2" Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Delete}"
-                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DeleteUnsavedWorkCommand}"
+                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RecoveryActions.DeleteUnsavedWorkCommand}"
                                         CommandParameter="{Binding}" AutomationProperties.Name="{Binding DeleteName}"/>
                             </Grid>
                         </DataTemplate>
@@ -151,7 +151,7 @@
                 <Border.IsVisible>
                     <MultiBinding Converter="{x:Static BoolConverters.And}">
                         <Binding Path="IsDocumentLoaded"/>
-                        <Binding Path="!IsSearchVisible"/>
+                        <Binding Path="!Search.IsSearchVisible"/>
                     </MultiBinding>
                 </Border.IsVisible>
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="4">
@@ -196,14 +196,14 @@
                 <Border.IsVisible>
                     <MultiBinding Converter="{x:Static BoolConverters.And}">
                         <Binding Path="IsDocumentLoaded"/>
-                        <Binding Path="!IsSearchVisible"/>
+                        <Binding Path="!Search.IsSearchVisible"/>
                     </MultiBinding>
                 </Border.IsVisible>
                 <UniformGrid Rows="1">
                     <Button Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Pages}" HorizontalAlignment="Center"
                             Click="OnPagesClicked"/>
                     <Button Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Find}" HorizontalAlignment="Center"
-                            Command="{Binding ShowSearchCommand}"/>
+                            Command="{Binding Search.ShowSearchCommand}"/>
                     <Button Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Sign}" HorizontalAlignment="Center"
                             Click="OnSignClicked"/>
                     <Button Classes="toolbar-button bar-button" Content="{x:Static l:Strings.More}" HorizontalAlignment="Center"
@@ -408,20 +408,20 @@
                 <StackPanel Orientation="Horizontal">
                     <Button Classes="toolbar-button bar-button" Focusable="False"
                             Foreground="{DynamicResource OverlayTextBrush}" Content="{x:Static l:Strings.Copy}" Click="OnCopySelectionClicked"
-                            IsVisible="{Binding HasTextSelection}"/>
+                            IsVisible="{Binding TextSelection.HasText}"/>
                     <Button Classes="toolbar-button bar-button" Focusable="False"
                             Foreground="{DynamicResource OverlayTextBrush}" Content="{x:Static l:Strings.Find}" Click="OnFindSelectionClicked"
-                            IsVisible="{Binding HasTextSelection}"/>
+                            IsVisible="{Binding TextSelection.HasText}"/>
                     <Button Classes="toolbar-button bar-button" Focusable="False"
                             Foreground="{DynamicResource OverlayTextBrush}" Content="{x:Static l:Strings.SelectAll}"
-                            Command="{Binding SelectAllTextCommand}"/>
+                            Command="{Binding ClipboardEdit.SelectAllTextCommand}"/>
                 </StackPanel>
             </Border>
         </Canvas>
 
         <!-- #2754: the scripts of an XFA form are taking noticeably long. -->
         <ctl:NoticeBar x:Name="XfaScriptsInfoBar" VerticalAlignment="Bottom" Margin="16"
-                       IsOpen="{Binding IsXfaScriptNoticeOpen, Mode=OneWay}"
+                       IsOpen="{Binding FormFields.XfaRuns.IsNoticeOpen, Mode=OneWay}"
                        IsClosable="False"
                        Title="{x:Static l:Strings.TheFormIsWorkingOutIts}"
                        Message="{x:Static l:Strings.YouCanKeepReadingAndTyping}"

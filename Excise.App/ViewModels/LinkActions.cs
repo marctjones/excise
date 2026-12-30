@@ -1,6 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
+using Excise.Avalonia.Controls;
+using System.Reactive;
 using Excise.App.Services;
 using Excise.Objects.Primitives;
 using Microsoft.Extensions.Logging;
@@ -25,7 +24,29 @@ internal sealed class LinkActions : ViewModelBase
     {
         _logger = logger;
         _dialogService = dialogService;
+        OpenExternalLinkCommand = ReactiveCommand.CreateFromTask<string>(OpenExternalLinkAsync);
+        ShowDangerousLinkRefusalCommand = ReactiveCommand.CreateFromTask<string>(ShowDangerousLinkRefusalAsync);
+        // Confirmation and navigation stay in OpenExternalLinkCommand (#625).
+        ExternalLinkClickedCommand = ViewerEventCommand.Create<ExternalLinkClickedEventArgs>(
+            e => OpenExternalLinkCommand.Execute(e.Uri).Subscribe());
+        DangerousLinkClickedCommand = ViewerEventCommand.Create<DangerousLinkClickedEventArgs>(
+            e => ShowDangerousLinkRefusalCommand.Execute(e.ActionType).Subscribe());
+        LinkHoveredCommand = ViewerEventCommand.Create<LinkHoveredEventArgs>(e => SetHoveredLinkTarget(e.DisplayText));
+        AnnotationHoveredCommand = ViewerEventCommand.Create<AnnotationHoveredEventArgs>(
+            e => SetHoveredAnnotationInfo(e.DisplayText));
     }
+
+    public ReactiveCommand<string, Unit> OpenExternalLinkCommand { get; }
+
+    public ReactiveCommand<string, Unit> ShowDangerousLinkRefusalCommand { get; }
+
+    public ReactiveCommand<ExternalLinkClickedEventArgs, Unit> ExternalLinkClickedCommand { get; }
+
+    public ReactiveCommand<DangerousLinkClickedEventArgs, Unit> DangerousLinkClickedCommand { get; }
+
+    public ReactiveCommand<LinkHoveredEventArgs, Unit> LinkHoveredCommand { get; }
+
+    public ReactiveCommand<AnnotationHoveredEventArgs, Unit> AnnotationHoveredCommand { get; }
 
     /// <summary>The link under the pointer, escaped for display, or null (#625).</summary>
     public string? HoveredLinkTarget => _hoveredLinkTarget;

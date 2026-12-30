@@ -21,8 +21,7 @@ namespace Excise.App.ViewModels;
 /// says what runs of its scripts. When the layout fails the placeholder stays
 /// and so does the phase-1 warning. The notice is a persistent, closable
 /// banner rather than a toast, because what it explains stays on screen.
-/// Split out of <c>MainWindowViewModel</c> (#2150); the main view-model keeps forwarding
-/// members with the same names, so bindings are unchanged. It takes the form from
+/// Split out of <c>MainWindowViewModel</c> (#2150). It takes the form from
 /// <see cref="OpenDocument"/>.
 /// </remarks>
 internal sealed class XfaNoticeViewModel : ViewModelBase

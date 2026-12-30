@@ -319,7 +319,7 @@ public class ModeSwitchVisualTests
         MainWindowViewModel vm, string mode) => mode switch
         {
             "redact" => vm.ToggleRedactionModeCommand,
-            "select-text" => vm.ToggleTextSelectionModeCommand,
+            "select-text" => vm.ClipboardEdit.ToggleTextSelectionModeCommand,
             "typewriter" => vm.ToggleTypewriterModeCommand,
             "form-authoring" => vm.ToggleFormAuthoringModeCommand,
             _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),
@@ -327,7 +327,7 @@ public class ModeSwitchVisualTests
 
     /// <summary>A mode click keeps the reading view (#2873) and turns the mode on.</summary>
     private static bool ModeViewReady(MainWindowViewModel vm, PdfViewerControl viewer, string mode) =>
-        vm.ViewMode == PdfViewMode.Continuous
+        vm.PageLayout.ViewMode == PdfViewMode.Continuous
         && !viewer.IsLoading
         && mode switch
         {

@@ -94,7 +94,7 @@ public class ContinuousFormFillTests
             await vm.LoadDocumentAsync(path);
             // The DEFAULT view: no explicit ViewMode assignment, so this test cannot
             // quietly run in single-page view, which is what hid #1807.
-            vm.ViewMode.Should().Be(PdfViewMode.Continuous, "continuous scroll is the default view");
+            vm.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous, "continuous scroll is the default view");
 
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             var edits = new System.Collections.Generic.List<(string Name, string? Value, int Page)>();
@@ -317,8 +317,8 @@ public class ContinuousFormFillTests
             });
             await Task.Delay(100);
 
-            vm.UndoMenuHeader.Should().Be("_Undo Edit field 'name1'");
-            await vm.UndoCommand.Execute();
+            vm.History.UndoMenuHeader.Should().Be("_Undo Edit field 'name1'");
+            await vm.History.UndoCommand.Execute();
             FieldValue(vm, "name1").Should().BeNullOrEmpty("Undo puts back the value the field held before");
             await vm.SaveFileAsAsync(undone);
             MutoolTextExtractor.ExtractPage(undone, 1).Should().NotContain("Charlie3",
@@ -335,8 +335,8 @@ public class ContinuousFormFillTests
                 window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
             });
             await Task.Delay(100);
-            await vm.UndoCommand.Execute();
-            await vm.RedoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
+            await vm.History.RedoCommand.Execute();
             FieldValue(vm, "name1").Should().Be("Delta4");
             await vm.SaveFileAsAsync(redone);
             MutoolTextExtractor.ExtractPage(redone, 1).Should().Contain("Delta4");
@@ -366,7 +366,7 @@ public class ContinuousFormFillTests
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             window.Show();
             await vm.LoadDocumentAsync(path);
-            vm.ApplyContinuousScrollPreference(continuous);
+            vm.PageLayout.ApplyContinuousScrollPreference(continuous);
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
 
             async Task<TextBox> Box()
@@ -404,18 +404,18 @@ public class ContinuousFormFillTests
             ClickAndType(await Box(), "Charlie3");
             FieldValue(vm, "name1").Should().Be("Charlie3", "fixture sanity: Enter stored the fill");
 
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             await Settle();
             FieldValue(vm, "name1").Should().BeNullOrEmpty();
             (await Box()).Text.Should().BeNullOrEmpty("the input shows the value Undo put back, not the undone text");
 
-            await vm.RedoCommand.Execute();
+            await vm.History.RedoCommand.Execute();
             await Settle();
             (await Box()).Text.Should().Be("Charlie3", "the input shows the value Redo put back");
 
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             await Settle();
-            await vm.ZoomInCommand.Execute(); // rebuilds every input, carrying over any uncommitted typing
+            await vm.Navigation.ZoomInCommand.Execute(); // rebuilds every input, carrying over any uncommitted typing
             await Settle();
             (await Box()).Text.Should().BeNullOrEmpty("a rebuild must not take the undone text for typing not yet committed");
 
@@ -461,8 +461,8 @@ public class ContinuousFormFillTests
             window.Show();
             await vm.LoadDocumentAsync(path);
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            vm.ViewMode.Should().Be(PdfViewMode.Continuous);
-            for (var i = 0; i < 6; i++) await vm.ZoomOutCommand.Execute(); // all three pages realized at once
+            vm.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous);
+            for (var i = 0; i < 6; i++) await vm.Navigation.ZoomOutCommand.Execute(); // all three pages realized at once
 
             TextBox Input(string name) => ContinuousFieldInputs<TextBox>(viewer)
                 .Single(t => t.Tag is PdfField f && f.FullName == name);
@@ -511,7 +511,7 @@ public class ContinuousFormFillTests
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             window.Show();
             await vm.LoadDocumentAsync(path);
-            vm.ViewMode = mode;
+            vm.PageLayout.ViewMode = mode;
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             string? Focused() => (TopLevel.GetTopLevel(window)!.FocusManager!.GetFocusedElement() as Control)?.Tag is PdfField f ? f.FullName : null;
             TextBox? Input(string name) => viewer.GetVisualDescendants().OfType<TextBox>()
@@ -695,8 +695,8 @@ public class ContinuousFormFillTests
 
             await FillAsync(window, viewer, "Nobody", "Zulu1");
             await FillAsync(window, viewer, "Two", "Yankee2");
-            await vm.UndoCommand.Execute();
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             await vm.SaveFileAsAsync(saved);
 
             QpdfFormFields(saved).ValueByTooltip.Should().Equal(new System.Collections.Generic.Dictionary<string, string?>

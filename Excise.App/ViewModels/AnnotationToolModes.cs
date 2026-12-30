@@ -1,3 +1,4 @@
+using System.Reactive;
 using Excise.Avalonia.Controls;
 using Excise.Objects.Encryption;
 using ReactiveUI;
@@ -10,10 +11,8 @@ namespace Excise.App.ViewModels;
 /// toolbar row and the floating palette).
 /// </summary>
 /// <remarks>
-/// Split out of <c>MainWindowViewModel</c> (#2150): the window's view-model keeps forwarding
-/// members with the same names, so XAML bindings, the macOS menu and tests are unchanged. Which
-/// tool is active is still the window's one <see cref="PageTool"/>: this class reads and changes it,
-/// and the window raises the <c>Is…Mode</c> notifications when the tool changes. What a finished gesture becomes is
+/// Split out of <c>MainWindowViewModel</c> (#2150). Which tool is active is the window's one
+/// <see cref="PageTool"/>: this class reads and changes it. What a finished gesture becomes is
 /// <c>AnnotationActions</c>' job, not this class's.
 /// </remarks>
 internal sealed class AnnotationToolModes : ViewModelBase
@@ -25,6 +24,60 @@ internal sealed class AnnotationToolModes : ViewModelBase
     {
         _tool = tool;
         _host = host;
+        _tool.Changed += (_, previous) =>
+        {
+            RaiseMode(previous);
+            RaiseMode(_tool.Active);
+        };
+        ToggleFreehandModeCommand = ReactiveCommand.Create(() => TogglePathMode(PathAnnotationKind.Ink));
+        ToggleLineModeCommand = ReactiveCommand.Create(() => TogglePathMode(PathAnnotationKind.Line));
+        ToggleArrowModeCommand = ReactiveCommand.Create(() => TogglePathMode(PathAnnotationKind.Arrow));
+        TogglePolygonModeCommand = ReactiveCommand.Create(() => TogglePathMode(PathAnnotationKind.Polygon));
+        TogglePolyLineModeCommand = ReactiveCommand.Create(() => TogglePathMode(PathAnnotationKind.PolyLine));
+        ToggleSquareModeCommand = ReactiveCommand.Create(() => ToggleShapeMode(ShapeAnnotationKind.Square));
+        ToggleCircleModeCommand = ReactiveCommand.Create(() => ToggleShapeMode(ShapeAnnotationKind.Circle));
+        ToggleFreeTextModeCommand = ReactiveCommand.Create(() => ToggleShapeMode(ShapeAnnotationKind.FreeText));
+        ToggleStampModeCommand = ReactiveCommand.Create<string>(
+            stampName => ToggleShapeMode(ShapeAnnotationKind.Stamp, stampName));
+        ToggleAnnotationToolbarCommand = ReactiveCommand.Create(ToggleAnnotationToolbar);
+    }
+
+    public ReactiveCommand<Unit, Unit> ToggleFreehandModeCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleLineModeCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleArrowModeCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> TogglePolygonModeCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> TogglePolyLineModeCommand { get; }
+
+    /// <summary>
+    /// Arms/disarms shape-annotation mode (#1792) for the kind named in each
+    /// property — a drag on the page directly places the annotation, the
+    /// same one-gesture path <see cref="ToggleLineModeCommand"/> and its
+    /// siblings already have. See <see cref="IsShapeAnnotationMode"/>.
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> ToggleSquareModeCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleCircleModeCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleFreeTextModeCommand { get; }
+
+    /// <summary>As the others, but the parameter selects which of the 15 preset stamps.</summary>
+    public ReactiveCommand<string, Unit> ToggleStampModeCommand { get; }
+
+    /// <summary>#1789 — View ▸ Annotation Toolbar (a second, optional toolbar row).</summary>
+    public ReactiveCommand<Unit, Unit> ToggleAnnotationToolbarCommand { get; }
+
+    private void RaiseMode(ActiveTool tool)
+    {
+        switch (tool)
+        {
+            case ActiveTool.PathAnnotation: this.RaisePropertyChanged(nameof(IsPathAnnotationMode)); break;
+            case ActiveTool.StickyNote: this.RaisePropertyChanged(nameof(IsStickyNoteToolActive)); break;
+            case ActiveTool.ShapeAnnotation: this.RaisePropertyChanged(nameof(IsShapeAnnotationMode)); break;
+        }
     }
 
     /// <summary>

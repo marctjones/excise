@@ -50,8 +50,8 @@ internal partial class MoreSheet : UserControl
     {
         static string State(bool on) => on ? "on" : "off";
         AutomationProperties.SetName(CropMargins, UiText.Format(Strings.CropMargins2, State(_viewModel.Navigation.CropsMargins)));
-        AutomationProperties.SetName(TwoPages, UiText.Format(Strings.TwoPages2, State(_viewModel.IsTwoPageView)));
-        AutomationProperties.SetName(DarkPages, UiText.Format(Strings.DarkPages2, State(_viewModel.IsDarkPages)));
+        AutomationProperties.SetName(TwoPages, UiText.Format(Strings.TwoPages2, State(_viewModel.PageLayout.IsTwoPageView)));
+        AutomationProperties.SetName(DarkPages, UiText.Format(Strings.DarkPages2, State(_viewModel.PageDisplay.IsDarkPages)));
     }
 
     private void OnRowClicked(object? sender, RoutedEventArgs e)
@@ -70,7 +70,7 @@ internal partial class MoreSheet : UserControl
 
     private void OnTwoPagesClicked(object? sender, RoutedEventArgs e)
     {
-        _viewModel.ToggleTwoPageViewCommand.Execute().Subscribe();
+        _viewModel.PageLayout.ToggleTwoPageViewCommand.Execute().Subscribe();
         _viewModel.Navigation.ZoomFitWidth(); // or only a part of the two would show
         NameSwitches();
         _switched();
@@ -78,7 +78,7 @@ internal partial class MoreSheet : UserControl
 
     private void OnDarkPagesClicked(object? sender, RoutedEventArgs e)
     {
-        _viewModel.IsDarkPages = !_viewModel.IsDarkPages;
+        _viewModel.PageDisplay.IsDarkPages = !_viewModel.PageDisplay.IsDarkPages;
         NameSwitches();
         _switched();
     }

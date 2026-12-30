@@ -39,17 +39,17 @@ public class AppearancePreferenceTests
     public void Persists_ThroughWindowSettings_AndIgnoresUnknownValues()
     {
         var vm = MainWindowViewModelTestFactory.Create();
-        vm.Appearance = AppearanceMode.Dark;
+        vm.Session.Appearance = AppearanceMode.Dark;
         var settings = new WindowSettings();
-        vm.WritePreferencesTo(settings);
+        vm.PerformancePrefs.WritePreferencesTo(settings);
         settings.Appearance.Should().Be("Dark");
 
         var restored = MainWindowViewModelTestFactory.Create();
-        restored.ApplyAppearancePreference(settings.Appearance);
-        restored.Appearance.Should().Be(AppearanceMode.Dark);
+        restored.Session.ApplyAppearancePreference(settings.Appearance);
+        restored.Session.Appearance.Should().Be(AppearanceMode.Dark);
 
-        restored.ApplyAppearancePreference("Sepia");
-        restored.Appearance.Should().Be(AppearanceMode.Dark, "an unknown stored value must not reset the choice");
+        restored.Session.ApplyAppearancePreference("Sepia");
+        restored.Session.Appearance.Should().Be(AppearanceMode.Dark, "an unknown stored value must not reset the choice");
     }
 
     [FixedAvaloniaFact]
@@ -62,7 +62,7 @@ public class AppearancePreferenceTests
 
         prefs.SelectedAppearance = AppearanceMode.Light;
         prefs.SaveToMainViewModel(main);
-        main.Appearance.Should().Be(AppearanceMode.Light);
+        main.Session.Appearance.Should().Be(AppearanceMode.Light);
 
         prefs.ResetToDefaultsCommand.Execute().Subscribe();
         prefs.SelectedAppearance.Should().Be(AppearanceMode.System);
@@ -81,12 +81,12 @@ public class AppearancePreferenceTests
             await KeyboardTestHelpers.FlushDispatcherAsync();
             app.RequestedThemeVariant.Should().Be(ThemeVariant.Default, "System is the default and hands the choice to the OS");
 
-            vm.Appearance = AppearanceMode.Dark;
+            vm.Session.Appearance = AppearanceMode.Dark;
             await KeyboardTestHelpers.FlushDispatcherAsync();
             app.RequestedThemeVariant.Should().Be(ThemeVariant.Dark);
             window.ActualThemeVariant.Should().Be(ThemeVariant.Dark);
 
-            vm.Appearance = AppearanceMode.Light;
+            vm.Session.Appearance = AppearanceMode.Light;
             await KeyboardTestHelpers.FlushDispatcherAsync();
             app.RequestedThemeVariant.Should().Be(ThemeVariant.Light);
         }

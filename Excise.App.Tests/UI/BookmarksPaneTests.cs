@@ -74,14 +74,14 @@ public sealed class BookmarksPaneTests : IDisposable
         var path = Pdf();
         var bytes = File.ReadAllBytes(path);
         var vm = await OpenAsync(path);
-        vm.HasBookmarks.Should().BeFalse();
-        vm.IsSidebarPaneAvailable(SidebarPane.Bookmarks).Should().BeFalse("an empty pane is not offered");
+        vm.BookmarksPane.HasBookmarks.Should().BeFalse();
+        vm.Sidebar.IsSidebarPaneAvailable(SidebarPane.Bookmarks).Should().BeFalse("an empty pane is not offered");
 
         await BookmarkAsync(vm, 4, "Exhibit B");
         await BookmarkAsync(vm, 2);
 
         Rows(vm).Should().Equal((2, "Page 2"), (4, "Exhibit B"));
-        vm.IsSidebarPaneAvailable(SidebarPane.Bookmarks).Should().BeTrue();
+        vm.Sidebar.IsSidebarPaneAvailable(SidebarPane.Bookmarks).Should().BeTrue();
         vm.FileState.HasUnsavedChanges.Should().BeFalse("a bookmark is not an edit of the document");
 
         var again = await OpenAsync(path);
@@ -89,7 +89,7 @@ public sealed class BookmarksPaneTests : IDisposable
         File.ReadAllBytes(path).Should().Equal(bytes);
 
         await again.CloseDocumentCommand.Execute();
-        again.HasBookmarks.Should().BeFalse("another document has its own");
+        again.BookmarksPane.HasBookmarks.Should().BeFalse("another document has its own");
         Stored(path).Should().Equal((2, ""), (4, "Exhibit B"));
     }
 
@@ -106,7 +106,7 @@ public sealed class BookmarksPaneTests : IDisposable
 
         await vm.BookmarksPane.ToggleCurrentPageCommand.Execute();
 
-        vm.HasBookmarks.Should().BeFalse();
+        vm.BookmarksPane.HasBookmarks.Should().BeFalse();
         Stored(path).Should().BeEmpty();
     }
 
@@ -119,7 +119,7 @@ public sealed class BookmarksPaneTests : IDisposable
 
         vm.BookmarksPane.Selected = vm.BookmarksPane.Rows[0];
         vm.CurrentPageIndex.Should().Be(4);
-        await vm.GoBackCommand.Execute();
+        await vm.Navigation.GoBackCommand.Execute();
 
         vm.CurrentPageIndex.Should().Be(1);
     }
@@ -146,7 +146,7 @@ public sealed class BookmarksPaneTests : IDisposable
         await BookmarkAsync(vm, 1, "first");
         await BookmarkAsync(vm, 3, "third");
 
-        await vm.MovePageAsync(2, 0);
+        await vm.PageOrganization.MovePageAsync(2, 0);
         Rows(vm).Should().Equal((1, "third"), (2, "first"));
         Stored(path).Should().Equal([(1, "first"), (3, "third")], "the file on disk still has the old order");
 
@@ -157,7 +157,7 @@ public sealed class BookmarksPaneTests : IDisposable
         Stored(path).Should().Equal((1, "first"), (3, "third"));
 
         // The save reopened the document: the bookmarks still follow their pages.
-        await vm.MovePageAsync(0, 4);
+        await vm.PageOrganization.MovePageAsync(0, 4);
         Rows(vm).Should().Equal((1, "first"), (5, "third"));
     }
 
@@ -173,7 +173,7 @@ public sealed class BookmarksPaneTests : IDisposable
         await vm.PageOrganization.RemovePagesCommand.Execute();
         Rows(vm).Should().Equal((3, "four"));
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         (await UiWait.UntilAsync(() => vm.BookmarksPane.Rows.Count == 2)).Should().BeTrue();
         Rows(vm).Should().Equal((2, "two"), (4, "four"));
 
@@ -189,7 +189,7 @@ public sealed class BookmarksPaneTests : IDisposable
         await BookmarkAsync(await OpenAsync(path), 5);
         TestPdfGenerator.CreateMultiPagePdf(path, 2);
 
-        (await OpenAsync(path)).HasBookmarks.Should().BeFalse();
+        (await OpenAsync(path)).BookmarksPane.HasBookmarks.Should().BeFalse();
     }
 
     [FixedAvaloniaFact]
@@ -224,7 +224,7 @@ public sealed class BookmarksPaneTests : IDisposable
         await vm.LoadDocumentAsync(path);
         await BookmarkAsync(vm, 2);
         await BookmarkAsync(vm, 4);
-        await vm.ToggleBookmarksCommand.Execute();
+        await vm.Sidebar.ToggleBookmarksCommand.Execute();
         var list = window.BookmarksPanel.BookmarksList;
         (await UiWait.UntilAsync(() => list.IsEffectivelyVisible && list.GetVisualDescendants().OfType<ListBoxItem>().Count() == 2, window))
             .Should().BeTrue();

@@ -117,9 +117,9 @@ public class DocumentPermissionEnforcementTests : IDisposable
     {
         var fixturePath = SaveWithPermissions("Copy-forbidden generated text", -4 & ~16L); // bit 5 cleared: extraction not allowed
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath);
-        vm.SelectedText = "Copy-forbidden generated text";
+        vm.TextSelection.Text = "Copy-forbidden generated text";
 
-        await vm.CopyTextCommand.Execute();
+        await vm.ClipboardEdit.CopyTextCommand.Execute();
 
         _clipboard.SetCount.Should().Be(0,
             "a copy-forbidden document's text must not reach the clipboard");
@@ -145,7 +145,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
             toastService,
             clipboard: _clipboard);
         // #2409: restrictions are not enforced by default; these tests pin enforcement when it is on.
-        vm.EnforceDocumentRestrictions = true;
+        vm.Permissions.EnforceDocumentRestrictions = true;
         return (vm, toasts);
     }
 
@@ -178,7 +178,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(
             SaveFormWithPermissions(-4 & ~(32L | 256L)));
 
-        vm.FormFieldEditGate().Should().BeFalse("the viewer asks this BEFORE a field stores the edit (#1874)");
+        vm.FormFields.FormFieldEditGate().Should().BeFalse("the viewer asks this BEFORE a field stores the edit (#1874)");
 
         toasts.Should().ContainSingle(t => t.Message.Contains("Blocked by document permissions") &&
                                            (t.Details ?? "").Contains("Filling form fields"),
@@ -192,7 +192,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(
             SaveFormWithPermissions(-4 & ~8L));
 
-        vm.FormFieldEditGate().Should().BeTrue();
+        vm.FormFields.FormFieldEditGate().Should().BeTrue();
         toasts.Should().BeEmpty();
     }
 
@@ -205,9 +205,9 @@ public class DocumentPermissionEnforcementTests : IDisposable
         Assert.SkipWhen(fixturePath == null, TestRepoLayout.AbsenceReason("restricted poppler corpus fixture", RestrictedFixtureRelativePath));
 
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath!);
-        vm.SelectedText = "garçon";
+        vm.TextSelection.Text = "garçon";
 
-        await vm.CopyTextCommand.Execute();
+        await vm.ClipboardEdit.CopyTextCommand.Execute();
 
         _clipboard.SetCount.Should().Be(0,
             "a copy-forbidden document's text must not reach the clipboard");
@@ -225,7 +225,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
 
         await vm.SetSelectedTextAndCopyAsync("G'day garçon");
 
-        vm.SelectedText.Should().Be("G'day garçon",
+        vm.TextSelection.Text.Should().Be("G'day garçon",
             "the in-app selection stays available (it powers highlights and search)");
         _clipboard.SetCount.Should().Be(0);
         toasts.Should().Contain(t => t.Message.Contains("Blocked by document permissions"));
@@ -258,7 +258,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         Assert.SkipWhen(fixturePath == null, TestRepoLayout.AbsenceReason("restricted poppler corpus fixture", RestrictedFixtureRelativePath));
 
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath!);
-        vm.IgnoreDocumentPermissions = true;
+        vm.Permissions.IgnoreDocumentPermissions = true;
 
         await vm.SetSelectedTextAndCopyAsync("garçon");
 
@@ -354,7 +354,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
 
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath!);
 
-        await vm.AddStickyNoteAnnotationAsync("note text");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("note text");
 
         toasts.Should().ContainSingle(t => t.Message.Contains("Blocked by document permissions"),
             "the fixture denies /P bit 6 (annotate)");
@@ -368,10 +368,10 @@ public class DocumentPermissionEnforcementTests : IDisposable
         var fixturePath = SaveWithPermissions("Assemble-forbidden page", -4 & ~1024L); // bit 11 cleared
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath);
 
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
 
         vm.SaveDocumentForTests!.GetPage(1).Rotation.Should().Be(0, "the fixture denies /P bit 11 (assemble)");
-        vm.CanUndo.Should().BeFalse("a refused rotation records no undo step");
+        vm.History.CanUndo.Should().BeFalse("a refused rotation records no undo step");
         toasts.Should().ContainSingle(t => t.Message.Contains("Blocked by document permissions")
                 && t.Details != null && t.Details.Contains("/P bit 11"),
             "the rotate command used to log a failure and show nothing");
@@ -423,8 +423,8 @@ public class DocumentPermissionEnforcementTests : IDisposable
             window.Show();
             await Task.Delay(200);
             await vm.LoadDocumentAsync(path);
-            vm.IgnoreDocumentPermissions = ignorePermissions;
-            vm.ViewMode.Should().Be(PdfViewMode.Continuous, "continuous scroll is the default view");
+            vm.Permissions.IgnoreDocumentPermissions = ignorePermissions;
+            vm.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous, "continuous scroll is the default view");
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
 
             var box = await ContinuousFormFillTests.WaitForFieldOnPageAsync<TextBox>(window, viewer, "name");
@@ -444,7 +444,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
             box.Text.Should().Be(lands ? "Typed" : "Original", "a refused edit must not stay on screen as if stored");
             checkBox.IsChecked.Should().Be(lands);
             combo.SelectedItem.Should().Be(lands ? "UK" : "US");
-            vm.CanUndo.Should().Be(lands, "a refused edit records no undo step");
+            vm.History.CanUndo.Should().Be(lands, "a refused edit records no undo step");
             vm.FileState.HasUnsavedChanges.Should().Be(lands);
             toasts.Where(t => t.Message.Contains("Blocked by document permissions")
                     && t.Details != null && t.Details.Contains("/P bit 6 or 9"))
@@ -546,7 +546,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         Assert.SkipWhen(fixturePath == null, TestRepoLayout.AbsenceReason("restricted poppler corpus fixture", RestrictedFixtureRelativePath));
 
         var (vm, _) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath!);
-        vm.IgnoreDocumentPermissions = true;
+        vm.Permissions.IgnoreDocumentPermissions = true;
 
         vm.ExtractAllText().Should().Contain("garçon");
     }

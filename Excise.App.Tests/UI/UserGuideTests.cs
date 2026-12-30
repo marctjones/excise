@@ -69,13 +69,13 @@ public sealed class UserGuideTests : IDisposable
         var window = _windows.Show(new MainWindow { DataContext = vm });
         vm.WindowHost.MainWindowResolver = () => window;
 
-        await vm.ShowDocumentationCommand.Execute();
-        await vm.ShowDocumentationCommand.Execute();
+        await vm.Help.ShowDocumentationCommand.Execute();
+        await vm.Help.ShowDocumentationCommand.Execute();
 
         var guide = window.OwnedWindows.OfType<UserGuideWindow>().Should().ContainSingle().Subject;
         guide.IsDialog.Should().BeFalse("the reader follows it while working in the main window");
         guide.Close();
-        await vm.ShowDocumentationCommand.Execute();
+        await vm.Help.ShowDocumentationCommand.Execute();
         window.OwnedWindows.OfType<UserGuideWindow>().Should().ContainSingle().Subject.Close();
     }
 

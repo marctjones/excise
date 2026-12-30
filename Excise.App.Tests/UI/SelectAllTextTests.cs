@@ -41,7 +41,7 @@ public class SelectAllTextTests : IDisposable
         window.Show();
         await Task.Delay(200);
         await vm.LoadDocumentAsync(path);
-        vm.ViewMode = mode;
+        vm.PageLayout.ViewMode = mode;
         await Task.Delay(500);
         window.UpdateLayout();
         return (vm, window, window.FindControl<PdfViewerControl>("PdfViewerControl")!, path);
@@ -76,11 +76,11 @@ public class SelectAllTextTests : IDisposable
         item.Command!.Execute(null);
         await Task.Delay(300);
 
-        Squash(vm.SelectedText).Should().Be(Squash(MutoolTextExtractor.ExtractPage(path, 3)),
+        Squash(vm.TextSelection.Text).Should().Be(Squash(MutoolTextExtractor.ExtractPage(path, 3)),
             "Select All on the right-clicked page 3 must select exactly the text mutool reads there");
-        vm.SelectedText.Should().NotContain("Page 1 Content", "page 1 was not the right-clicked page");
-        vm.SelectedText.Should().NotContain("Page 2 Content", "page 2 was not the right-clicked page");
-        vm.HasTextSelection.Should().BeTrue("the selection must carry a page area so Highlight/Redact can act on it");
+        vm.TextSelection.Text.Should().NotContain("Page 1 Content", "page 1 was not the right-clicked page");
+        vm.TextSelection.Text.Should().NotContain("Page 2 Content", "page 2 was not the right-clicked page");
+        vm.TextSelection.HasText.Should().BeTrue("the selection must carry a page area so Highlight/Redact can act on it");
 
         window.Close();
     }
@@ -94,7 +94,7 @@ public class SelectAllTextTests : IDisposable
         await window.PressKeyAsync(Key.A, RawInputModifiers.Control);
         await Task.Delay(300);
 
-        Squash(vm.SelectedText).Should().Be(Squash(MutoolTextExtractor.ExtractPage(path, 1)));
+        Squash(vm.TextSelection.Text).Should().Be(Squash(MutoolTextExtractor.ExtractPage(path, 1)));
         window.Close();
     }
 
@@ -107,11 +107,11 @@ public class SelectAllTextTests : IDisposable
         window.UpdateLayout();
         box.Focus();
 
-        await vm.SelectAllTextCommand.Execute();
+        await vm.ClipboardEdit.SelectAllTextCommand.Execute();
         await Task.Delay(300);
 
         box.SelectedText.Should().Be("typed");
-        vm.SelectedText.Should().BeNullOrEmpty("the page's text is not what the cursor is in");
+        vm.TextSelection.Text.Should().BeNullOrEmpty("the page's text is not what the cursor is in");
         window.Close();
     }
 
@@ -126,7 +126,7 @@ public class SelectAllTextTests : IDisposable
 
         viewer.SelectAllText(4).Should().BeFalse("the document has three pages");
         viewer.SelectAllText(-1).Should().BeTrue("a non-positive page means the page filling the viewport");
-        vm.HasTextSelection.Should().BeTrue();
+        vm.TextSelection.HasText.Should().BeTrue();
 
         window.Close();
     }
@@ -142,7 +142,7 @@ public class SelectAllTextTests : IDisposable
         await window.PressKeyAsync(Key.A, RawInputModifiers.Control);
         await Task.Delay(300);
 
-        Squash(vm.SelectedText).Should().Be(Squash(MutoolTextExtractor.ExtractPage(path, 3)));
+        Squash(vm.TextSelection.Text).Should().Be(Squash(MutoolTextExtractor.ExtractPage(path, 3)));
         window.Close();
     }
 }

@@ -1,8 +1,5 @@
-using System;
-using System.Threading.Tasks;
 using Excise.Avalonia.Controls;
 using Excise.Objects.Encryption;
-using Excise.Objects.Primitives;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -15,7 +12,7 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
 {
     internal PageTool PageTool { get; } = new();
 
-    internal AreaToolActions AreaTools { get; private set; } = null!;
+    public AreaToolActions AreaTools { get; private set; } = null!;
 
     /// <summary>The active tool. Set it through <see cref="PageTool"/> or the <c>Is…Mode</c> properties.</summary>
     public ActiveTool ActiveTool => PageTool.Active;
@@ -38,19 +35,12 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
     /// <summary>When true, a drag on the page copies the area inside it as an image (#2327).</summary>
     public bool IsCopyAreaMode => PageTool.Is(ActiveTool.CopyArea);
 
-    private void ToggleCopyAreaMode() => AreaTools.ToggleCopyAreaMode();
-
-    private void ToggleCropMode() => AreaTools.ToggleCropMode();
-
-    /// <inheritdoc cref="AreaToolActions.OnCropRectDrawnAsync"/>
-    internal Task OnCropRectDrawnAsync(PdfRectangle keep, int pageNumber) => AreaTools.OnCropRectDrawnAsync(keep, pageNumber);
-
     private void OnToolChoosing(object? sender, EventArgs e)
     {
         // What the user was in the middle of ends with the tool that was doing it, and is kept: a
         // polyline not yet finished, and the click-to-place frame, which takes every click on the
         // page while it is open and so would go on stamping under the next tool.
-        FinishDrawing();
+        PageTyping.FinishDrawing();
         Placing.Finish();
     }
 
@@ -69,10 +59,10 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
         RaiseToolMode(next);
         this.RaisePropertyChanged(nameof(ActiveTool));
         this.RaisePropertyChanged(nameof(InteractionMode));
-        RefreshShownViewRotation(); // #2324
+        ViewTurn.RefreshShownViewRotation(); // #2324
         this.RaisePropertyChanged(nameof(CurrentModeText));
         this.RaisePropertyChanged(nameof(ArmedAnnotationTool));
-        this.RaisePropertyChanged(nameof(IsTypewriterStyleInspectorVisible));
+        TypewriterStyle.RaiseVisibility();
         // The right sidebar's panel selector depends on redaction mode, and so does whether the
         // host shows at all (#1654).
         this.RaisePropertyChanged(nameof(ShowPendingRedactionsPanel));
@@ -86,22 +76,18 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
         switch (tool)
         {
             case ActiveTool.TextSelection: this.RaisePropertyChanged(nameof(IsTextSelectionMode)); break;
-            case ActiveTool.Redaction:
-                this.RaisePropertyChanged(nameof(IsRedactionMode));
-                this.RaisePropertyChanged(nameof(ShowsDarkPages)); // #2316
-                break;
+            case ActiveTool.Redaction: this.RaisePropertyChanged(nameof(IsRedactionMode)); break;
             case ActiveTool.FormAuthoring: this.RaisePropertyChanged(nameof(IsFormAuthoringMode)); break;
             case ActiveTool.Typewriter: this.RaisePropertyChanged(nameof(IsTypewriterMode)); break;
-            case ActiveTool.PathAnnotation: this.RaisePropertyChanged(nameof(IsPathAnnotationMode)); break;
-            case ActiveTool.StickyNote: this.RaisePropertyChanged(nameof(IsStickyNoteToolActive)); break;
-            case ActiveTool.ShapeAnnotation: this.RaisePropertyChanged(nameof(IsShapeAnnotationMode)); break;
             case ActiveTool.Crop: this.RaisePropertyChanged(nameof(IsCropMode)); break;
             case ActiveTool.CopyArea: this.RaisePropertyChanged(nameof(IsCopyAreaMode)); break;
         }
     }
 
     bool IAnnotationToolHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
-        EnsureDocumentPermission(action, actionDescription);
+        Permissions.EnsureDocumentPermission(action, actionDescription);
+
+    void IAnnotationToolHost.FinishDrawing() => PageTyping.FinishDrawing();
 
     void IAnnotationToolHost.RaiseArmedToolChanged()
     {

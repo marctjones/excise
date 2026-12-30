@@ -34,30 +34,30 @@ public class UndoRedoWorkflowTests
         window.Show();
 
         await vm.LoadDocumentAsync(sourcePath);
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
-        var opId = vm.TypewriterTextOperations.Single().Id;
-        vm.OnTypewriterTextEdited(opId, "HELLO782", 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        var opId = vm.Typewriter.TypewriterTextOperations.Single().Id;
+        vm.Typewriter.OnTypewriterTextEdited(opId, "HELLO782", 1);
 
-        vm.TypewriterTextOperations.Single().Text.Should().Be("HELLO782");
-        vm.CanUndo.Should().BeTrue();
+        vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be("HELLO782");
+        vm.History.CanUndo.Should().BeTrue();
 
         // Undo the edit → box remains, text reverts to the pre-edit (empty) state.
-        await vm.UndoCommand.Execute();
-        vm.TypewriterTextOperations.Should().HaveCount(1);
-        vm.TypewriterTextOperations.Single().HasText.Should().BeFalse();
+        await vm.History.UndoCommand.Execute();
+        vm.Typewriter.TypewriterTextOperations.Should().HaveCount(1);
+        vm.Typewriter.TypewriterTextOperations.Single().HasText.Should().BeFalse();
 
         // Undo the create → collection is empty again (exact prior state).
-        await vm.UndoCommand.Execute();
-        vm.TypewriterTextOperations.Should().BeEmpty();
-        vm.CanUndo.Should().BeFalse();
-        vm.CanRedo.Should().BeTrue();
+        await vm.History.UndoCommand.Execute();
+        vm.Typewriter.TypewriterTextOperations.Should().BeEmpty();
+        vm.History.CanUndo.Should().BeFalse();
+        vm.History.CanRedo.Should().BeTrue();
 
         // Redo re-applies both, in order.
-        await vm.RedoCommand.Execute();
-        vm.TypewriterTextOperations.Should().HaveCount(1);
-        await vm.RedoCommand.Execute();
-        vm.TypewriterTextOperations.Single().Text.Should().Be("HELLO782");
-        vm.CanRedo.Should().BeFalse();
+        await vm.History.RedoCommand.Execute();
+        vm.Typewriter.TypewriterTextOperations.Should().HaveCount(1);
+        await vm.History.RedoCommand.Execute();
+        vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be("HELLO782");
+        vm.History.CanRedo.Should().BeFalse();
 
         window.Close();
         Cleanup(tempDir);
@@ -76,18 +76,18 @@ public class UndoRedoWorkflowTests
         window.Show();
 
         await vm.LoadDocumentAsync(sourcePath);
-        await vm.AddStickyNoteAnnotationAsync("NOTE782");
+        await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("NOTE782");
 
         vm.FileState.AnnotationEditsCount.Should().Be(1);
         AnnotationContents(vm).Should().Contain("NOTE782");
-        vm.CanUndo.Should().BeTrue();
+        vm.History.CanUndo.Should().BeTrue();
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         AnnotationContents(vm).Should().NotContain("NOTE782");
         vm.FileState.AnnotationEditsCount.Should().Be(0);
-        vm.CanRedo.Should().BeTrue();
+        vm.History.CanRedo.Should().BeTrue();
 
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         AnnotationContents(vm).Should().Contain("NOTE782");
         vm.FileState.AnnotationEditsCount.Should().Be(1);
 
@@ -98,8 +98,8 @@ public class UndoRedoWorkflowTests
             reopened.GetPage(1).GetAnnotations()
                 .Should().Contain(a => a.Contents == "NOTE782");
         }
-        vm.CanUndo.Should().BeTrue("undo goes back past a save (#2617)");
-        vm.CanRedo.Should().BeFalse();
+        vm.History.CanUndo.Should().BeTrue("undo goes back past a save (#2617)");
+        vm.History.CanRedo.Should().BeFalse();
 
         window.Close();
         Cleanup(tempDir);
@@ -119,14 +119,14 @@ public class UndoRedoWorkflowTests
         await vm.LoadDocumentAsync(sourcePath);
         FirstPageText(vm).Should().Contain("Page 1 Content");
 
-        await vm.MovePageAsync(0, 2); // P1 → index 2 ⇒ order becomes [P2,P3,P1,P4]
+        await vm.PageOrganization.MovePageAsync(0, 2); // P1 → index 2 ⇒ order becomes [P2,P3,P1,P4]
         FirstPageText(vm).Should().Contain("Page 2 Content");
-        vm.CanUndo.Should().BeTrue();
+        vm.History.CanUndo.Should().BeTrue();
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         FirstPageText(vm).Should().Contain("Page 1 Content", "undo must restore the original page order");
 
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         FirstPageText(vm).Should().Contain("Page 2 Content", "redo must re-apply the reorder");
 
         window.Close();
@@ -147,13 +147,13 @@ public class UndoRedoWorkflowTests
         await vm.LoadDocumentAsync(sourcePath);
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
 
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be((before + 90) % 360);
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be(before, "undo must restore the exact prior rotation");
 
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be((before + 90) % 360);
 
         window.Close();
@@ -179,16 +179,16 @@ public class UndoRedoWorkflowTests
         vm.TotalPages.Should().Be(4);
         FirstPageText(vm).Should().Contain("Page 1 Content");
 
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         vm.TotalPages.Should().Be(3);
         FirstPageText(vm).Should().Contain("Page 2 Content", "page 1 is gone; page 2 is now first");
-        vm.CanUndo.Should().BeTrue();
+        vm.History.CanUndo.Should().BeTrue();
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.TotalPages.Should().Be(4, "undo must re-insert the removed page");
         FirstPageText(vm).Should().Contain("Page 1 Content", "the re-inserted page must carry its original content, at its original index");
 
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         vm.TotalPages.Should().Be(3, "redo must remove the page again");
         FirstPageText(vm).Should().Contain("Page 2 Content");
 
@@ -215,16 +215,16 @@ public class UndoRedoWorkflowTests
 
         await vm.LoadDocumentAsync(sourcePath);
         vm.ContextMenuPageNumber = 2; // remove page 2, as the right-click menu does (#1817)
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         vm.TotalPages.Should().Be(2);
         vm.PdfCoreDocument!.GetPage(2).Text.Should().Contain(RemovedPageFixtures.KeptThree, "page 2 was the one removed");
 
         // Undo, redo, undo: the page goes back, out and back again before the save.
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.TotalPages.Should().Be(3);
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         vm.TotalPages.Should().Be(2);
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.TotalPages.Should().Be(3);
         await vm.SaveFileAsAsync(outputPath);
 
@@ -256,7 +256,7 @@ public class UndoRedoWorkflowTests
 
         // Removed again (a new edit after the save): the saved copy must not carry it.
         vm.ContextMenuPageNumber = 2;
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         vm.TotalPages.Should().Be(2);
         vm.PdfCoreDocument!.GetPage(1).Text.Should().Contain(RemovedPageFixtures.KeptOne, "page 2 was the one removed again");
         vm.PdfCoreDocument!.GetPage(2).Text.Should().Contain(RemovedPageFixtures.KeptThree, "page 2 was the one removed again");
@@ -283,12 +283,12 @@ public class UndoRedoWorkflowTests
         window.Show();
 
         await vm.LoadDocumentAsync(sourcePath);
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
-        vm.CanUndo.Should().BeTrue();
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        vm.History.CanUndo.Should().BeTrue();
 
         await vm.LoadDocumentAsync(secondPath);
-        vm.CanUndo.Should().BeFalse("opening a document must clear the previous document's history");
-        vm.CanRedo.Should().BeFalse();
+        vm.History.CanUndo.Should().BeFalse("opening a document must clear the previous document's history");
+        vm.History.CanRedo.Should().BeFalse();
 
         window.Close();
         Cleanup(tempDir);
@@ -301,11 +301,11 @@ public class UndoRedoWorkflowTests
         var vm = MainWindowViewModelTestFactory.Create();
         var menu = MacNativeMenuTestHost.Create(vm);
 
-        var undo = FindItemByCommand(menu, vm.UndoCommand);
+        var undo = FindItemByCommand(menu, vm.History.UndoCommand);
         undo.Should().NotBeNull("Undo must be on the native Edit menu");
         undo!.Gesture.Should().Be(new KeyGesture(Key.Z, KeyModifiers.Meta));
 
-        var redo = FindItemByCommand(menu, vm.RedoCommand);
+        var redo = FindItemByCommand(menu, vm.History.RedoCommand);
         redo.Should().NotBeNull("Redo must be on the native Edit menu");
         redo!.Gesture.Should().Be(new KeyGesture(Key.Z, KeyModifiers.Meta | KeyModifiers.Shift));
     }

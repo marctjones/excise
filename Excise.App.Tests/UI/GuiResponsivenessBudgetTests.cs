@@ -60,15 +60,15 @@ public class GuiResponsivenessBudgetTests
             window.Show();
             await vm.LoadDocumentAsync(path);
 
-            Measure(() => vm.SearchText = "Page")
+            Measure(() => vm.Search.SearchText = "Page")
                 .Should().BeLessThan(DirectInputBudget,
                     "typing in search should schedule debounce/background work without blocking input");
 
             Measure(() =>
                 {
                     vm.IsTextSelectionMode = true;
-                    vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(1, 10, 20, 120, 24, 120);
-                    vm.SelectedText = "Page 1";
+                    vm.TextSelection.PageArea = PdfPageRect.ViewerDips(1, 10, 20, 120, 24, 120);
+                    vm.TextSelection.Text = "Page 1";
                 })
                 .Should().BeLessThan(DirectInputBudget,
                     "text selection feedback should be direct state publication, not document analysis");
@@ -84,17 +84,17 @@ public class GuiResponsivenessBudgetTests
             Measure(() =>
                 {
                     vm.IsFormAuthoringMode = true;
-                    vm.FormAuthoringFieldType = PdfFieldType.Text;
-                    vm.OnFormFieldRectDrawn(new PdfRectangle(72, 700, 300, 720), pageNumber: 1);
+                    vm.FormFields.FormAuthoringFieldType = PdfFieldType.Text;
+                    vm.FormFields.OnFormFieldRectDrawn(new PdfRectangle(72, 700, 300, 720), pageNumber: 1);
                 })
                 .Should().BeLessThan(DirectInputBudget,
                     "form authoring should create the field and update overlays without a page rerender");
 
-            Measure(() => vm.OnFormFieldEdited(vm.PdfCoreDocument!.GetAcroForm()!.Fields.Single(), "Alice", oldValue: null))
+            Measure(() => vm.FormFields.OnFormFieldEdited(vm.PdfCoreDocument!.GetAcroForm()!.Fields.Single(), "Alice", oldValue: null))
                 .Should().BeLessThan(DirectInputBudget,
                     "form edits should mark state dirty without blocking on save or flattening");
 
-            vm.SearchText = string.Empty;
+            vm.Search.SearchText = string.Empty;
         }
         finally
         {

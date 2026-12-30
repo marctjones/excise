@@ -90,7 +90,7 @@ public sealed class FindOverLineBreakTests : IDisposable
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         await vm.LoadDocumentAsync(_path);
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-        vm.SearchText = "בבב גגג";
+        vm.Search.SearchText = "בבב גגג";
 
         var deadline = DateTime.UtcNow.AddSeconds(20);
         IReadOnlyList<PdfSearchHighlight> Continuous() => viewer.ContinuousPart.ContinuousSlots?[0].SearchRects ?? [];

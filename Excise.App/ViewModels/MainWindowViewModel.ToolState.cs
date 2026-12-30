@@ -18,11 +18,11 @@ internal partial class MainWindowViewModel
     /// show as selected at once. With no document open the group is disabled and none is.
     /// </summary>
     public bool IsSelectTextToolSelected =>
-        IsDocumentLoaded && Placement is not { Request.Repeats: true } && ActiveTool is (ActiveTool.None or ActiveTool.TextSelection) && !IsMarkupAnnotationMode;
+        IsDocumentLoaded && Placing.Placement is not { Request.Repeats: true } && ActiveTool is (ActiveTool.None or ActiveTool.TextSelection) && !AnnotationTools.IsMarkupAnnotationMode;
 
     /// <summary>The Highlight tool: highlight markup armed on text selection.</summary>
     public bool IsHighlightToolSelected =>
-        ActiveTool == ActiveTool.TextSelection && IsMarkupAnnotationMode
+        ActiveTool == ActiveTool.TextSelection && AnnotationTools.IsMarkupAnnotationMode
         && AnnotationTools.MarkupAnnotationKind == MarkupAnnotationKind.Highlight;
 
     /// <summary>
@@ -37,7 +37,7 @@ internal partial class MainWindowViewModel
 
     /// <summary>A polygon or polyline is drawn click by click, and nothing else on the page says how it ends.</summary>
     private bool IsPathDrawnByClicks =>
-        IsPathAnnotationMode && PathAnnotationKind is (PathAnnotationKind.Polygon or PathAnnotationKind.PolyLine);
+        AnnotationTools.IsPathAnnotationMode && AnnotationTools.PathAnnotationKind is (PathAnnotationKind.Polygon or PathAnnotationKind.PolyLine);
 
     /// <summary>What the active tool does, at the start of the context strip.</summary>
     public string ToolContextHint => ActiveTool switch
@@ -46,7 +46,7 @@ internal partial class MainWindowViewModel
         ActiveTool.Redaction => Strings.RedactDragOverAnAreaTo,
         ActiveTool.FormAuthoring => Strings.FormDragOnThePageTo,
         ActiveTool.Crop => Strings.CropDragOverThePartOf,
-        ActiveTool.PathAnnotation when IsPathDrawnByClicks => PathAnnotationKind == PathAnnotationKind.Polygon
+        ActiveTool.PathAnnotation when IsPathDrawnByClicks => AnnotationTools.PathAnnotationKind == PathAnnotationKind.Polygon
             ? Strings.PolygonClickEachCornerDoubleClick
             : Strings.PolylineClickEachPointDoubleClick,
         ActiveTool.CopyArea => Strings.CopyAreaDragOverThePart,

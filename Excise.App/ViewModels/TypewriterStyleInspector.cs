@@ -1,4 +1,4 @@
-using System;
+using System.Reactive;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.Authoring.Editing;
@@ -13,8 +13,7 @@ namespace Excise.App.ViewModels;
 /// focus/select event, so the OnTypewriterText* handlers set it (see
 /// <c>MainWindowViewModel.Typewriter.cs</c>). The engine (PdfTypewriterTextStyle +
 /// PdfTypewriterTextOperation.WithStyle) does the styling. Split out of
-/// <c>MainWindowViewModel</c> (#2150); the main view-model keeps forwarding members with the
-/// same names, so bindings are unchanged. The boxes and their undo history stay on the window,
+/// <c>MainWindowViewModel</c> (#2150). The boxes and their undo history stay on the window,
 /// reached through <see cref="ITypewriterStyleHost"/>.
 /// </summary>
 internal sealed class TypewriterStyleInspector : ViewModelBase
@@ -24,7 +23,10 @@ internal sealed class TypewriterStyleInspector : ViewModelBase
     public TypewriterStyleInspector(ITypewriterStyleHost host)
     {
         _host = host;
+        SetTypewriterColorCommand = ReactiveCommand.Create<string>(hex => SetTypewriterColor(hex));
     }
+
+    public ReactiveCommand<string, Unit> SetTypewriterColorCommand { get; }
 
     /// <summary>The box the inspector styles, or <c>null</c> when none is active.</summary>
     internal Guid? ActiveTypewriterOperationId => _activeTypewriterOperationId;
@@ -114,6 +116,9 @@ internal sealed class TypewriterStyleInspector : ViewModelBase
 
         this.RaisePropertyChanged(nameof(IsTypewriterStyleInspectorVisible));
     }
+
+    /// <summary>The tool changed: the inspector shows only with the typewriter.</summary>
+    internal void RaiseVisibility() => this.RaisePropertyChanged(nameof(IsTypewriterStyleInspectorVisible));
 
     internal void ClearActiveTypewriterOperation() => SetActiveTypewriterOperation(null);
 

@@ -42,7 +42,7 @@ public class TypewriterWorkflowTests
             await vm.ToggleTypewriterModeCommand.Execute();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             await ViewerPages.WaitForPageShownAsync(window, viewer);
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+            vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
             await KeyboardTestHelpers.FlushDispatcherAsync();
             var editor = viewer.PageLayerCanvas(PageLayer.Typewriter).GetVisualDescendants().OfType<TextBox>().Single();
             editor.Focus();
@@ -50,21 +50,21 @@ public class TypewriterWorkflowTests
             await window.TypeTextAsync("AFTER");
 
             // Native menu actions invoke the document command directly, bypassing window-key guards (#1977).
-            await vm.UndoCommand.Execute();
+            await vm.History.UndoCommand.Execute();
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.TypewriterTextOperations.Single().Text.Should().Be("BEFORE");
-            vm.CanRedo.Should().BeTrue("rehydrating the editor must not push a new edit");
+            vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be("BEFORE");
+            vm.History.CanRedo.Should().BeTrue("rehydrating the editor must not push a new edit");
             for (var replay = 0; replay < 3; replay++)
             {
-                await vm.RedoCommand.Execute();
+                await vm.History.RedoCommand.Execute();
                 await KeyboardTestHelpers.FlushDispatcherAsync();
-                vm.TypewriterTextOperations.Single().Text.Should().Be("BEFOREAFTER");
+                vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be("BEFOREAFTER");
                 viewer.PageLayerCanvas(PageLayer.Typewriter).GetVisualDescendants().OfType<TextBox>().Single()
                     .Text.Should().Be("BEFOREAFTER");
-                await vm.UndoCommand.Execute();
+                await vm.History.UndoCommand.Execute();
                 await KeyboardTestHelpers.FlushDispatcherAsync();
-                vm.TypewriterTextOperations.Single().Text.Should().Be("BEFORE");
-                vm.CanRedo.Should().BeTrue();
+                vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be("BEFORE");
+                vm.History.CanRedo.Should().BeTrue();
             }
         }
         finally { window.Close(); }
@@ -84,17 +84,17 @@ public class TypewriterWorkflowTests
         try
         {
             await vm.LoadDocumentAsync(sourcePath);
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 635), 1);
-            var id = vm.TypewriterTextOperations.Single().Id;
+            vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 635), 1);
+            var id = vm.Typewriter.TypewriterTextOperations.Single().Id;
             const string marker = "FIRSTLINE\nLASTLINE";
-            vm.OnTypewriterTextEdited(id, marker, 1);
+            vm.Typewriter.OnTypewriterTextEdited(id, marker, 1);
 
             await vm.SaveFileAsAsync(outputPath);
 
             File.Exists(outputPath).Should().BeFalse("an overflowing save must fail before writing");
-            vm.TypewriterTextOperations.Single().Text.Should().Be(marker);
-            vm.HasPendingTypewriterEdits.Should().BeTrue();
-            vm.CanUndo.Should().BeTrue("failed saves must retain edit history");
+            vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be(marker);
+            vm.Typewriter.HasPendingTypewriterEdits.Should().BeTrue();
+            vm.History.CanUndo.Should().BeTrue("failed saves must retain edit history");
             details.Should().Contain("page 1").And.Contain("resize");
         }
         finally { window.Close(); }
@@ -115,17 +115,17 @@ public class TypewriterWorkflowTests
         try
         {
             await vm.LoadDocumentAsync(sourcePath);
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 212, 635), 1);
-            var id = vm.TypewriterTextOperations.Single().Id;
+            vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 212, 635), 1);
+            var id = vm.Typewriter.TypewriterTextOperations.Single().Id;
             const string marker = "EXCISE QA typewriter 3.16.0 r t R T";
-            vm.OnTypewriterTextEdited(id, marker, 1);
+            vm.Typewriter.OnTypewriterTextEdited(id, marker, 1);
             await vm.SaveFileAsAsync(outputPath);
             File.ReadAllBytes(outputPath).Should().Equal(before);
-            vm.TypewriterTextOperations.Single().Text.Should().Be(marker);
+            vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be(marker);
 
-            vm.OnTypewriterTextBoundsChanged(id, new PdfRectangle(72, 600, 400, 660), 1);
+            vm.Typewriter.OnTypewriterTextBoundsChanged(id, new PdfRectangle(72, 600, 400, 660), 1);
             await vm.SaveFileAsAsync(outputPath);
-            vm.TypewriterTextOperations.Should().BeEmpty();
+            vm.Typewriter.TypewriterTextOperations.Should().BeEmpty();
             foreach (var text in new[] { MutoolTextExtractor.ExtractPage(outputPath, 1), PdftotextTextExtractor.ExtractPage(outputPath, 1) })
                 text.Should().NotBeNull().And.Contain(marker).And.Contain("PREEXISTING1978");
         }
@@ -148,7 +148,7 @@ public class TypewriterWorkflowTests
             await vm.ToggleTypewriterModeCommand.Execute();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             await ViewerPages.WaitForPageShownAsync(window, viewer);
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+            vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
             await KeyboardTestHelpers.FlushDispatcherAsync();
             var editor = viewer.PageLayerCanvas(PageLayer.Typewriter).GetVisualDescendants().OfType<TextBox>().Single();
             editor.Focus();
@@ -156,7 +156,7 @@ public class TypewriterWorkflowTests
             if (OperatingSystem.IsMacOS())
             {
                 await window.PressKeyAsync(Key.F, RawInputModifiers.Control);
-                vm.IsSearchVisible.Should().BeFalse("macOS Control-F belongs to the editor, not global Find (#1977)");
+                vm.Search.IsSearchVisible.Should().BeFalse("macOS Control-F belongs to the editor, not global Find (#1977)");
             }
             // TextInput alone bypasses shortcut routing: exercise the real key-down first (#1976).
             await window.PressKeyAsync(Key.R);
@@ -170,7 +170,7 @@ public class TypewriterWorkflowTests
             editor.CaretIndex = editor.Text!.Length;
             await window.TypeTextAsync("riter 3.16.0");
             editor.Text.Should().Be("EXCISE QA typewriter 3.16.0");
-            vm.TypewriterTextOperations.Single().Text.Should().Be(editor.Text);
+            vm.Typewriter.TypewriterTextOperations.Single().Text.Should().Be(editor.Text);
         }
         finally
         {
@@ -192,15 +192,15 @@ public class TypewriterWorkflowTests
         window.Show();
 
         await vm.LoadDocumentAsync(sourcePath);
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
-        var operationId = vm.TypewriterTextOperations.Single().Id;
-        vm.OnTypewriterTextEdited(operationId, "Saved typewriter note", 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        var operationId = vm.Typewriter.TypewriterTextOperations.Single().Id;
+        vm.Typewriter.OnTypewriterTextEdited(operationId, "Saved typewriter note", 1);
 
         await vm.SaveFileAsAsync(outputPath);
 
         using var saved = PdfDocument.Open(outputPath);
         saved.GetPage(1).Text.Should().Contain("Saved typewriter note");
-        vm.TypewriterTextOperations.Should().BeEmpty();
+        vm.Typewriter.TypewriterTextOperations.Should().BeEmpty();
         vm.FileState.TypewriterEditsCount.Should().Be(0);
 
         window.Close();
@@ -235,13 +235,13 @@ public class TypewriterWorkflowTests
         window.Show();
 
         await vm.LoadDocumentAsync(sourcePath);
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
-        var operationId = vm.TypewriterTextOperations.Single().Id;
-        vm.OnTypewriterTextEdited(operationId, typed, 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        var operationId = vm.Typewriter.TypewriterTextOperations.Single().Id;
+        vm.Typewriter.OnTypewriterTextEdited(operationId, typed, 1);
 
         // The REAL GUI save command writes the file to disk (and reloads it).
         await vm.SaveFileAsAsync(outputPath);
-        vm.TypewriterTextOperations.Should().BeEmpty("the pending edit must have flattened on save");
+        vm.Typewriter.TypewriterTextOperations.Should().BeEmpty("the pending edit must have flattened on save");
 
         // Free the file: nothing holds an exclusive handle here (the save path's
         // reload is internal), so an external process can read the saved bytes.
@@ -278,19 +278,19 @@ public class TypewriterWorkflowTests
         await vm.ToggleTypewriterModeCommand.Execute();
         vm.IsTypewriterMode.Should().BeTrue();
 
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
-        var opId = vm.TypewriterTextOperations.Single().Id;
-        vm.OnTypewriterTextEdited(opId, "Survives mode exit", 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        var opId = vm.Typewriter.TypewriterTextOperations.Single().Id;
+        vm.Typewriter.OnTypewriterTextEdited(opId, "Survives mode exit", 1);
 
         // Leave the mode as a user would after "backing out".
         await vm.ToggleTypewriterModeCommand.Execute();
         vm.IsTypewriterMode.Should().BeFalse();
 
         // Non-destructive: the edit is still pending and visible.
-        vm.TypewriterTextOperations.Should().HaveCount(1, "mode-exit must not silently drop edits");
+        vm.Typewriter.TypewriterTextOperations.Should().HaveCount(1, "mode-exit must not silently drop edits");
         vm.FileState.TypewriterEditsCount.Should().Be(1);
-        vm.HasPendingTypewriterEdits.Should().BeTrue();
-        vm.ChangesIndicatorText.Should().Be("1 unsaved change",
+        vm.Typewriter.HasPendingTypewriterEdits.Should().BeTrue();
+        vm.EditingState.ChangesIndicatorText.Should().Be("1 unsaved change",
             "the indicator must persist even after leaving the mode (#1989 wording)");
 
         await vm.SaveFileAsAsync(outputPath);
@@ -317,16 +317,16 @@ public class TypewriterWorkflowTests
         window.Show();
 
         await vm.LoadDocumentAsync(sourcePath);
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
-        var opId = vm.TypewriterTextOperations.Single().Id;
-        vm.OnTypewriterTextEdited(opId, "Should be discarded", 1);
-        vm.HasPendingTypewriterEdits.Should().BeTrue();
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        var opId = vm.Typewriter.TypewriterTextOperations.Single().Id;
+        vm.Typewriter.OnTypewriterTextEdited(opId, "Should be discarded", 1);
+        vm.Typewriter.HasPendingTypewriterEdits.Should().BeTrue();
 
-        await vm.DiscardPendingTypewriterEditsCommand.Execute();
+        await vm.Typewriter.DiscardPendingTypewriterEditsCommand.Execute();
 
-        vm.TypewriterTextOperations.Should().BeEmpty();
+        vm.Typewriter.TypewriterTextOperations.Should().BeEmpty();
         vm.FileState.TypewriterEditsCount.Should().Be(0);
-        vm.HasPendingTypewriterEdits.Should().BeFalse();
+        vm.Typewriter.HasPendingTypewriterEdits.Should().BeFalse();
 
         await vm.SaveFileAsAsync(outputPath);
 
@@ -353,10 +353,10 @@ public class TypewriterWorkflowTests
 
         await vm.LoadDocumentAsync(sourcePath);
         vm.CurrentPageIndex = 0; // viewing page 1
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 3);
-        vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "On page three", 3);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 3);
+        vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single().Id, "On page three", 3);
 
-        await vm.GoToNextPendingTypewriterEditCommand.Execute();
+        await vm.Typewriter.GoToNextPendingTypewriterEditCommand.Execute();
 
         vm.CurrentPage.Should().Be(3, "navigation must reach the off-page pending edit");
 
@@ -409,7 +409,7 @@ public class TypewriterWorkflowTests
         var center = overlay!.TranslatePoint(localCenter, window);
         center.Should().NotBeNull("the overlay must be attached so a page point maps to a window point");
 
-        vm.TypewriterTextOperations.Should().BeEmpty("precondition: nothing placed yet");
+        vm.Typewriter.TypewriterTextOperations.Should().BeEmpty("precondition: nothing placed yet");
 
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
@@ -418,7 +418,7 @@ public class TypewriterWorkflowTests
         });
         for (var i = 0; i < 3; i++) { await Task.Delay(100); window.UpdateLayout(); }
 
-        vm.TypewriterTextOperations.Should().HaveCount(1,
+        vm.Typewriter.TypewriterTextOperations.Should().HaveCount(1,
             "a plain click (no drag) must place a default-sized type-over box");
 
         window.Close();
@@ -467,7 +467,7 @@ public class TypewriterWorkflowTests
         await Dispatcher.UIThread.InvokeAsync(() => window.MouseUp(end, MouseButton.Left));
         for (var i = 0; i < 3; i++) { await Task.Delay(100); window.UpdateLayout(); }
 
-        vm.TypewriterTextOperations.Should().HaveCount(1, "fixture: the drag placed a box");
+        vm.Typewriter.TypewriterTextOperations.Should().HaveCount(1, "fixture: the drag placed a box");
         PreviewVisible().Should().BeFalse("the outline goes when the box is placed");
 
         window.Close();
@@ -490,11 +490,11 @@ public class TypewriterWorkflowTests
         window.Show();
 
         await vm.LoadDocumentAsync(fixturePath!);
-        vm.EnforceDocumentRestrictions = true; // #2409: off by default
+        vm.Permissions.EnforceDocumentRestrictions = true; // #2409: off by default
 
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 700, 300, 720), pageNumber: 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 700, 300, 720), pageNumber: 1);
 
-        vm.TypewriterTextOperations.Should().BeEmpty("the fixture denies /P bit 4 (modify)");
+        vm.Typewriter.TypewriterTextOperations.Should().BeEmpty("the fixture denies /P bit 4 (modify)");
         vm.FileState.TypewriterEditsCount.Should().Be(0);
 
         window.Close();
@@ -513,16 +513,16 @@ public class TypewriterWorkflowTests
         window.Show();
         await vm.LoadDocumentAsync(source);
 
-        vm.IsTypewriterStyleInspectorVisible.Should().BeFalse("no mode, no box");
+        vm.TypewriterStyle.IsTypewriterStyleInspectorVisible.Should().BeFalse("no mode, no box");
 
         vm.IsTypewriterMode = true;
-        vm.IsTypewriterStyleInspectorVisible.Should().BeFalse("in mode but no active box yet");
+        vm.TypewriterStyle.IsTypewriterStyleInspectorVisible.Should().BeFalse("in mode but no active box yet");
 
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
-        vm.IsTypewriterStyleInspectorVisible.Should().BeTrue("a box is now active");
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        vm.TypewriterStyle.IsTypewriterStyleInspectorVisible.Should().BeTrue("a box is now active");
 
         vm.IsTypewriterMode = false;
-        vm.IsTypewriterStyleInspectorVisible.Should().BeFalse("leaving the mode hides the inspector");
+        vm.TypewriterStyle.IsTypewriterStyleInspectorVisible.Should().BeFalse("leaving the mode hides the inspector");
 
         window.Close();
         Cleanup(dir);
@@ -542,15 +542,15 @@ public class TypewriterWorkflowTests
         await vm.LoadDocumentAsync(source);
 
         vm.IsTypewriterMode = true;
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
-        var id = vm.TypewriterTextOperations.Single().Id;
-        vm.OnTypewriterTextEdited(id, "Styled note", 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        var id = vm.Typewriter.TypewriterTextOperations.Single().Id;
+        vm.Typewriter.OnTypewriterTextEdited(id, "Styled note", 1);
 
-        vm.TypewriterFontSize = 28;
-        vm.SetTypewriterColor("#FF0000");
-        vm.TypewriterAlignmentIndex = 1; // Center
+        vm.TypewriterStyle.TypewriterFontSize = 28;
+        vm.TypewriterStyle.SetTypewriterColor("#FF0000");
+        vm.TypewriterStyle.TypewriterAlignmentIndex = 1; // Center
 
-        var op = vm.TypewriterTextOperations.Single();
+        var op = vm.Typewriter.TypewriterTextOperations.Single();
         op.Style.FontSize.Should().Be(28);
         op.Style.Color.R.Should().BeApproximately(1.0, 0.001);
         op.Style.Color.G.Should().BeApproximately(0.0, 0.001);
@@ -577,12 +577,12 @@ public class TypewriterWorkflowTests
         await vm.LoadDocumentAsync(source);
 
         vm.IsTypewriterMode = true;
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
-        var id = vm.TypewriterTextOperations.Single().Id;
-        vm.OnTypewriterTextEdited(id, "STYLED781", 1);
-        vm.TypewriterFontSize = 29;      // distinctive, not used by the base PDF
-        vm.SetTypewriterColor("#FF0000"); // red -> "1 0 0 rg" (base text is black)
-        vm.TypewriterAlignmentIndex = 2;  // Right
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        var id = vm.Typewriter.TypewriterTextOperations.Single().Id;
+        vm.Typewriter.OnTypewriterTextEdited(id, "STYLED781", 1);
+        vm.TypewriterStyle.TypewriterFontSize = 29;      // distinctive, not used by the base PDF
+        vm.TypewriterStyle.SetTypewriterColor("#FF0000"); // red -> "1 0 0 rg" (base text is black)
+        vm.TypewriterStyle.TypewriterAlignmentIndex = 2;  // Right
 
         await vm.SaveFileAsAsync(output);
 

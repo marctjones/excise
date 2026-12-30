@@ -80,14 +80,14 @@ public class KeyboardShortcutTests : IDisposable
 
         await vm.LoadDocumentAsync(pdfPath);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        var initialState = vm.IsSearchVisible;
+        var initialState = vm.Search.IsSearchVisible;
 
         // Act
         await window.PressKeyAsync(Key.F, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Assert
-        vm.IsSearchVisible.Should().NotBe(initialState, "Ctrl+F should toggle search bar");
+        vm.Search.IsSearchVisible.Should().NotBe(initialState, "Ctrl+F should toggle search bar");
     }
 
     // F3 real-effect coverage lives in
@@ -111,16 +111,16 @@ public class KeyboardShortcutTests : IDisposable
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Open search bar first
-        vm.ToggleSearchCommand?.Execute().Subscribe();
+        vm.Search.ToggleSearchCommand?.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        vm.IsSearchVisible.Should().BeTrue("search bar should be open");
+        vm.Search.IsSearchVisible.Should().BeTrue("search bar should be open");
 
         // Act
         await window.PressKeyAsync(Key.Escape);
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Assert
-        vm.IsSearchVisible.Should().BeFalse("Escape should close search bar");
+        vm.Search.IsSearchVisible.Should().BeFalse("Escape should close search bar");
     }
 
 
@@ -440,12 +440,12 @@ public class KeyboardShortcutTests : IDisposable
         // is covered by AnnotateAndDialogCommandTests.ZoomFitPageCommand_*.
         fitWidthZoom.Should().BeGreaterThan(0, "the Fit Width shortcut should fit page to width");
 
-        vm.ZoomFitWidthCommand.Execute().Subscribe();
+        vm.Navigation.ZoomFitWidthCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
         vm.ZoomLevel.Should().BeApproximately(fitWidthZoom, 0.01,
             "the Fit Width shortcut must produce the same zoom as the fit-width command");
 
-        vm.ZoomFitPageCommand.Execute().Subscribe();
+        vm.Navigation.ZoomFitPageCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
         Math.Abs(fitWidthZoom - vm.ZoomLevel).Should().BeGreaterThan(0.01,
             "the Fit Width shortcut must route to fit-WIDTH, distinct from fit-page on this non-square page — not merely leave ZoomLevel > 0");
@@ -485,7 +485,7 @@ public class KeyboardShortcutTests : IDisposable
         // AnnotateAndDialogCommandTests.ZoomFitPageCommand_ComputesTheFitPageRatio_DistinctFromFitWidth).
         fitPageZoom.Should().BeGreaterThan(0, "the Fit Page shortcut should fit entire page");
 
-        vm.ZoomFitWidthCommand.Execute().Subscribe();
+        vm.Navigation.ZoomFitWidthCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
         var fitWidthZoom = vm.ZoomLevel;
 
@@ -588,8 +588,8 @@ public class KeyboardShortcutTests : IDisposable
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         // Assert: Search should be visible and have populated SearchText
-        vm.IsSearchVisible.Should().BeTrue("Search bar should be open after Ctrl+F");
-        vm.SearchText.Should().Contain("Page", "SearchText should contain typed text");
+        vm.Search.IsSearchVisible.Should().BeTrue("Search bar should be open after Ctrl+F");
+        vm.Search.SearchText.Should().Contain("Page", "SearchText should contain typed text");
     }
 
     /// <summary>

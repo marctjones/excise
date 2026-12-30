@@ -3,8 +3,6 @@ using Excise.Core.Document;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using ReactiveUI;
-using System;
-using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 
@@ -184,7 +182,7 @@ internal partial class MainWindowViewModel
             var request = RedactedCopyRequest.Capture(
                 snapshotDocument,
                 RedactionWorkflow.PendingRedactions,
-                TypewriterTextOperations,
+                Typewriter.TypewriterTextOperations,
                 saveFilePath,
                 _documentService.GetReEncryptionOptions(),
                 RedactionPreferences.ToOptions(),
@@ -193,7 +191,7 @@ internal partial class MainWindowViewModel
             OperationStatus = Strings.ApplyingRedactions;
             RedactedCopyResult result;
             var sourcePath = DocumentPath;
-            var edits = EditRevision;
+            var edits = History.EditRevision;
             _isApplyingRedactions = true;
             try
             {
@@ -209,7 +207,7 @@ internal partial class MainWindowViewModel
                     OperationStatus = string.Empty;
             }
             // Opening the copy would drop what was changed since, or replace another file opened since.
-            if (EditRevision == edits && ReferenceEquals(document, _documentService.GetCurrentDocument()))
+            if (History.EditRevision == edits && ReferenceEquals(document, _documentService.GetCurrentDocument()))
                 await PublishRedactedCopySuccessAsync(result);
             else
                 await ReportRedactedCopyWithoutLaterEditsAsync(result, sourcePath);
@@ -250,7 +248,7 @@ internal partial class MainWindowViewModel
         if (chosen != RedactionPreferences)
         {
             RedactionPreferences = chosen;
-            SessionHost?.ApplyRedactionPreferencesToOtherSessions(chosen);
+            Session.SessionHost?.ApplyRedactionPreferencesToOtherSessions(chosen);
             _settingsStore.Update(settings => settings.Redaction = chosen with { });
         }
         return true;
@@ -274,8 +272,8 @@ internal partial class MainWindowViewModel
         var sourcePath = DocumentPath;
         RedactionWorkflow.MoveToApplied();
         FileState.PendingRedactionsCount = 0;
-        ClearPendingTypewriterText();
-        ClearEditHistory();
+        Typewriter.ClearPendingTypewriterText();
+        History.ClearEditHistory();
         this.RaisePropertyChanged(nameof(SaveButtonText));
         this.RaisePropertyChanged(nameof(StatusBarText));
 
@@ -352,7 +350,7 @@ internal partial class MainWindowViewModel
     /// </summary>
     private Task RedactSelectionAsync()
     {
-        if (HasTextSelection && CurrentTextSelectionPageArea is { } area)
+        if (TextSelection.HasText && TextSelection.PageArea is { } area)
             MarkRedactionPageArea(area, fromTextSelection: true);
         return Task.CompletedTask;
     }

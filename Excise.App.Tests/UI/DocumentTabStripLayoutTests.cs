@@ -109,7 +109,7 @@ public sealed class DocumentTabStripLayoutTests : IDisposable
         using var harness = new Harness(picker);
         var (window, tabs) = await OpenTwoTabsAsync(harness);
         foreach (var session in harness.Workspace.Sessions)
-            session.ViewModel.DocumentOpenMode = DocumentOpenMode.NewWindow;
+            session.ViewModel.Session.DocumentOpenMode = DocumentOpenMode.NewWindow;
 
         var third = NewPdf("plus.pdf");
         picker.WillOpen(third);
@@ -122,7 +122,7 @@ public sealed class DocumentTabStripLayoutTests : IDisposable
         // affordance (CommandBindingSweepTests caught exactly that).
         plus.Command.Should().NotBeNull("the + button must resolve to a command in every window");
         plus.Command.Should().BeSameAs(
-            ((MainWindowViewModel)window.DataContext!).OpenInNewTabCommand,
+            ((MainWindowViewModel)window.DataContext!).Session.OpenInNewTabCommand,
             "and it is the window's open-into-these-tabs command");
 
         var windowsBefore = harness.Workspace.Sessions.Select(s => s.Window).Distinct().Count();
@@ -197,7 +197,7 @@ public sealed class DocumentTabStripLayoutTests : IDisposable
         {
             await harness.Workspace.OpenDocumentsAsync([NewPdf(name)], harness.Workspace.ActiveSession);
             foreach (var session in harness.Workspace.Sessions)
-                session.ViewModel.DocumentOpenMode = DocumentOpenMode.NewTab;
+                session.ViewModel.Session.DocumentOpenMode = DocumentOpenMode.NewTab;
         }
         var window = (MainWindow)first.Window!;
         await FlushAsync();

@@ -63,9 +63,9 @@ public sealed class MultiDocumentWindowTests : IDisposable
     {
         using var harness = new Harness();
         var session = harness.Workspace.CreateSession();
-        session.ViewModel.ThumbnailPrewarmEnabled = false;
+        session.ViewModel.ThumbnailSession.PrewarmEnabled = false;
         harness.Workspace.ShowInNewWindow(session);
-        session.ViewModel.DocumentOpenMode.Should().Be(DocumentOpenMode.Automatic,
+        session.ViewModel.Session.DocumentOpenMode.Should().Be(DocumentOpenMode.Automatic,
             "the window applies window.json, whose default is Automatic");
 
         await harness.Workspace.OpenDocumentsAsync([NewPdf("d1.pdf", "D1")], session);
@@ -123,9 +123,9 @@ public sealed class MultiDocumentWindowTests : IDisposable
         await harness.Workspace.OpenDocumentsAsync([NewPdf("menu-a.pdf", "A")], a);
         await harness.Workspace.OpenDocumentsAsync([NewPdf("menu-b.pdf", "B")], a);
         var b = harness.Workspace.Sessions.Single(s => !ReferenceEquals(s, a));
-        await b.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+        await b.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
 
-        var all = a.ViewModel.OpenDocumentMenuItems;
+        var all = a.ViewModel.Session.OpenDocumentMenuItems;
         all.Take(3).Select(i => i.Header).Should().Equal("Move Tab to New Window", "Merge All Windows", "-");
         all[0].IsEnabled.Should().BeFalse("a.pdf is its window's only tab");
         all[1].IsEnabled.Should().BeTrue("two windows are open");
@@ -155,7 +155,7 @@ public sealed class MultiDocumentWindowTests : IDisposable
         await harness.Workspace.OpenDocumentsAsync([pathA], a);
         await harness.Workspace.OpenDocumentsAsync([pathB], a);
         var b = harness.Workspace.Sessions.Single(s => !ReferenceEquals(s, a));
-        await b.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+        await b.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
         var window = a.Window!;
         window.FindControl<Menu>("MainMenuBar")!.IsVisible = true;
         var menu = window.FindControl<MenuItem>("WindowMenu")!;
@@ -189,17 +189,17 @@ public sealed class MultiDocumentWindowTests : IDisposable
         using var harness = new Harness();
         var a = harness.OpenWindow();
         var raised = new List<string?>();
-        a.ViewModel.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        a.ViewModel.Session.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
         var b = harness.OpenWindow();
-        raised.Should().Contain(nameof(MainWindowViewModel.OpenDocumentMenuItems));
-        a.ViewModel.OpenDocuments.Should().HaveCount(2);
+        raised.Should().Contain(nameof(SessionActions.OpenDocumentMenuItems));
+        a.ViewModel.Session.OpenDocuments.Should().HaveCount(2);
 
         raised.Clear();
         b.Window!.Close();
         await Task.Delay(20);
-        raised.Should().Contain(nameof(MainWindowViewModel.OpenDocumentMenuItems));
-        a.ViewModel.OpenDocuments.Should().ContainSingle();
+        raised.Should().Contain(nameof(SessionActions.OpenDocumentMenuItems));
+        a.ViewModel.Session.OpenDocuments.Should().ContainSingle();
     }
 
     [FixedAvaloniaFact]
@@ -207,7 +207,7 @@ public sealed class MultiDocumentWindowTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
 
-        var items = vm.OpenDocumentMenuItems;
+        var items = vm.Session.OpenDocumentMenuItems;
 
         items.Should().ContainSingle();
         items[0].IsEnabled.Should().BeFalse();
@@ -270,9 +270,9 @@ public sealed class MultiDocumentWindowTests : IDisposable
         preferences.DocumentOpenModeOptions.Should().Contain(DocumentOpenMode.ReplaceCurrent);
 
         preferences.SelectedDocumentOpenMode = DocumentOpenMode.ReplaceCurrent;
-        a.ViewModel.ApplySavedPreferences(preferences);
+        a.ViewModel.PerformancePrefs.ApplySavedPreferences(preferences);
 
-        b.ViewModel.DocumentOpenMode.Should().Be(DocumentOpenMode.ReplaceCurrent);
+        b.ViewModel.Session.DocumentOpenMode.Should().Be(DocumentOpenMode.ReplaceCurrent);
         harness.Settings.Current.DocumentOpenMode.Should().Be("ReplaceCurrent");
 
         preferences.ResetToDefaultsCommand.Execute().Subscribe();
@@ -290,9 +290,9 @@ public sealed class MultiDocumentWindowTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
 
-        vm.ApplyDocumentOpenModePreference(persisted);
+        vm.Session.ApplyDocumentOpenModePreference(persisted);
 
-        vm.DocumentOpenMode.Should().Be(expected);
+        vm.Session.DocumentOpenMode.Should().Be(expected);
     }
 
     // ---------------------------------------------------------- window title
@@ -319,7 +319,7 @@ public sealed class MultiDocumentWindowTests : IDisposable
             await vm.LoadDocumentAsync(NewPdf("titled.pdf", "TITLE"));
             window.Title.Should().Be(DocumentWindowTitle.For("titled.pdf", false));
 
-            await vm.AddStickyNoteAnnotationAsync("Unsaved note");
+            await vm.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
             window.Title.Should().Be(DocumentWindowTitle.For("titled.pdf", true));
         }
         finally

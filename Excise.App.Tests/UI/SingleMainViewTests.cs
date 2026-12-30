@@ -71,8 +71,8 @@ public class SingleMainViewTests
             view.Viewer.GetViewerPositionForPageRect(1, letters[letter].GlyphRectangle)!.Value.Center, window)!.Value;
 
         var finger = window.TouchBegin(On(8)); // the h of "shall"
-        (await UiWait.UntilAsync(() => vm.SelectedText.Length > 0, window)).Should().BeTrue();
-        vm.SelectedText.Should().Be("shall");
+        (await UiWait.UntilAsync(() => vm.TextSelection.Text.Length > 0, window)).Should().BeTrue();
+        vm.TextSelection.Text.Should().Be("shall");
         view.SelectionMenu.IsVisible.Should().BeFalse("the finger is still down");
         // The text itself is read when the finger is lifted.
         (int First, int Last) Selected()
@@ -90,7 +90,7 @@ public class SingleMainViewTests
         window.TouchMove(finger, On(8));
         Selected().Should().Be((7, 11));
         window.TouchEnd(finger, On(8));
-        vm.SelectedText.Should().Be("shall");
+        vm.TextSelection.Text.Should().Be("shall");
         (await UiWait.UntilAsync(() => view.SelectionMenu.IsVisible, window)).Should().BeTrue();
 
         var handle = view.Viewer.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "LastSelectionHandle");
@@ -100,11 +100,11 @@ public class SingleMainViewTests
         window.TouchMove(finger, grip + (drag / 2));
         window.TouchMove(finger, grip + drag);
         window.TouchEnd(finger, grip + drag);
-        vm.SelectedText.Should().Be("shall pay");
+        vm.TextSelection.Text.Should().Be("shall pay");
 
         var empty = new Point(200, 500);
         window.TouchEnd(window.TouchBegin(empty), empty);
-        vm.SelectedText.Should().BeEmpty();
+        vm.TextSelection.Text.Should().BeEmpty();
         view.SelectionMenu.IsVisible.Should().BeFalse();
         await Task.Delay(700);
         view.Bars.IsVisible.Should().BeTrue("the tap was for the selection");
@@ -268,7 +268,7 @@ public class SingleMainViewTests
         });
         TextBox? Focused() => window.FocusManager?.GetFocusedElement() as TextBox;
         string? Field() => (Focused()?.Tag as PdfField)?.FullName;
-        await vm.GoToPageCommand.Execute(1);
+        await vm.Navigation.GoToPageCommand.Execute(1);
         await UiWait.UntilAsync(() => false, window, TimeSpan.FromMilliseconds(300));
         var at = view.Viewer.TranslatePoint(
             view.Viewer.GetViewerPositionForPageRect(2, new PdfRectangle(72, 400, 300, 420))!.Value.Center, window)!.Value;

@@ -62,16 +62,16 @@ public sealed class SignatureNoticeTests : IDisposable
     {
         var vm = await OpenAsync(SignedBy("Ann Lee"));
 
-        vm.IsSignatureNoticeOpen.Should().BeTrue("the notice is there while the check runs");
-        await vm.SignatureCheck;
+        vm.SignatureNotice.IsSignatureNoticeOpen.Should().BeTrue("the notice is there while the check runs");
+        await vm.SignatureNotice.Check;
 
-        vm.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Warning, "nobody vouches for a self-signed certificate");
-        vm.SignatureNoticeTitle.Should().Be("Signed, signer not confirmed");
-        vm.SignatureNoticeMessage.Should().Contain("Ann Lee");
-        vm.SignatureNoticeActionLabel.Should().Be("Details\u2026");
+        vm.SignatureNotice.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Warning, "nobody vouches for a self-signed certificate");
+        vm.SignatureNotice.SignatureNoticeTitle.Should().Be("Signed, signer not confirmed");
+        vm.SignatureNotice.SignatureNoticeMessage.Should().Contain("Ann Lee");
+        vm.SignatureNotice.SignatureNoticeActionLabel.Should().Be("Details\u2026");
 
         await vm.LoadDocumentAsync(Unsigned());
-        vm.IsSignatureNoticeOpen.Should().BeFalse();
+        vm.SignatureNotice.IsSignatureNoticeOpen.Should().BeFalse();
     }
 
     [FixedAvaloniaFact]
@@ -83,23 +83,23 @@ public sealed class SignatureNoticeTests : IDisposable
         File.WriteAllBytes(path, bytes);
 
         var vm = await OpenAsync(path);
-        await vm.SignatureCheck;
+        await vm.SignatureNotice.Check;
 
-        vm.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Error);
-        vm.SignatureNoticeTitle.Should().Be("Signature does not match");
+        vm.SignatureNotice.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Error);
+        vm.SignatureNotice.SignatureNoticeTitle.Should().Be("Signature does not match");
     }
 
     [FixedAvaloniaFact]
     public async Task ClosingTheFileDuringTheCheck_LeavesNoNotice()
     {
         var vm = await OpenAsync(SignedBy("Ann Lee"));
-        var check = vm.SignatureCheck;
+        var check = vm.SignatureNotice.Check;
 
         await vm.CloseDocumentCommand.Execute();
         await check;
 
-        vm.IsSignatureNoticeOpen.Should().BeFalse();
-        vm.SignatureNoticeActionLabel.Should().BeNull("the closed file's result must not come back");
+        vm.SignatureNotice.IsSignatureNoticeOpen.Should().BeFalse();
+        vm.SignatureNotice.SignatureNoticeActionLabel.Should().BeNull("the closed file's result must not come back");
     }
 
     [FixedAvaloniaFact]
@@ -107,7 +107,7 @@ public sealed class SignatureNoticeTests : IDisposable
     {
         var twice = SignedBy("Ann Lee", "Bo Chen");
         var vm = await OpenAsync(twice);
-        await vm.SignatureCheck;
+        await vm.SignatureNotice.Check;
         _dialogs.Answer = dialog =>
         {
             var details = (CertificateSignaturesDialogViewModel)dialog;
@@ -120,40 +120,40 @@ public sealed class SignatureNoticeTests : IDisposable
             details.Items[0].OpenVersionCommand.Execute().Subscribe();
         };
 
-        await vm.ShowSignatureDetailsAsync();
+        await vm.SignatureNotice.ShowDetailsAsync();
 
         var first = Path.Combine(_dir, "signed-0.pdf");
         File.ReadAllBytes(vm.DocumentPath).Should().Equal(File.ReadAllBytes(first), "the second signature was only added");
         vm.FileState.SaveRoute.Should().Be(SaveRoute.SaveAsCopy, "the copy goes when the app does");
         vm.RecentFiles.Files.Should().NotContain(vm.DocumentPath);
-        await vm.SignatureCheck;
-        vm.SignatureNoticeMessage.Should().Contain("Ann Lee");
+        await vm.SignatureNotice.Check;
+        vm.SignatureNotice.SignatureNoticeMessage.Should().Contain("Ann Lee");
     }
 
     [FixedAvaloniaFact]
     public async Task SavingACopy_ChecksTheNewFile()
     {
         var vm = await OpenAsync(SignedBy("Ann Lee"));
-        await vm.SignatureCheck;
+        await vm.SignatureNotice.Check;
 
         await vm.SaveFileAsAsync(Path.Combine(_dir, "copy.pdf"));
 
-        vm.IsSignatureNoticeOpen.Should().BeTrue();
-        await vm.SignatureCheck;
-        vm.SignatureNoticeTitle.Should().Be("Signed, signer not confirmed", "an unedited signed file is copied as it is");
+        vm.SignatureNotice.IsSignatureNoticeOpen.Should().BeTrue();
+        await vm.SignatureNotice.Check;
+        vm.SignatureNotice.SignatureNoticeTitle.Should().Be("Signed, signer not confirmed", "an unedited signed file is copied as it is");
     }
 
     [FixedAvaloniaFact]
     public async Task AnUnsignedFile_ShowsNoNotice_AndTheCommandSaysSo()
     {
         var vm = await OpenAsync(Unsigned());
-        vm.IsSignatureNoticeOpen.Should().BeFalse();
+        vm.SignatureNotice.IsSignatureNoticeOpen.Should().BeFalse();
 
-        await vm.VerifySignaturesCommand.Execute();
+        await vm.SignatureNotice.VerifySignaturesCommand.Execute();
 
         _dialogs.Shown.OfType<CertificateSignaturesDialogViewModel>().Should().ContainSingle()
             .Which.Title.Should().Be("No certificate signatures");
-        vm.IsSignatureNoticeOpen.Should().BeFalse();
+        vm.SignatureNotice.IsSignatureNoticeOpen.Should().BeFalse();
     }
 
     [FixedAvaloniaFact]
@@ -161,7 +161,7 @@ public sealed class SignatureNoticeTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create(dialogPresenter: _dialogs);
 
-        await vm.VerifySignaturesCommand.Execute();
+        await vm.SignatureNotice.VerifySignaturesCommand.Execute();
 
         _dialogs.Shown.Should().BeEmpty("the menu item is disabled and says why (#2459)");
     }

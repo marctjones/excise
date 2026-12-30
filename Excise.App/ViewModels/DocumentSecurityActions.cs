@@ -1,12 +1,11 @@
+using ReactiveUI;
+using System.Reactive;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Core.Document;
 using Excise.Core.Writing;
 using Excise.Objects.Encryption;
-using System;
-using System.IO;
-using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 
@@ -32,8 +31,7 @@ namespace Excise.App.ViewModels;
 /// the new file is written from a private, decrypted copy of the open document
 /// (<see cref="PickAndWriteAsync"/>).
 ///
-/// Split out of <c>MainWindowViewModel</c> (#2150): the window's view-model keeps
-/// forwarding members, and this class reaches it only through
+/// Split out of <c>MainWindowViewModel</c> (#2150). This class reaches the window only through
 /// <see cref="IDocumentSecurityHost"/> (the document name, and showing the dialog window).
 /// </summary>
 internal sealed class DocumentSecurityActions
@@ -62,7 +60,21 @@ internal sealed class DocumentSecurityActions
         _toastService = toastService;
         _outgoing = outgoing;
         _host = host;
+        SecurityCommand = ReactiveCommand.CreateFromTask(ShowSecurityDialogAsync);
+        SecurityCommand.ThrownExceptions.Subscribe(ex =>
+            _logger.LogError(ex, "SecurityCommand threw exception"));
+        RemoveRestrictionsCommand = ReactiveCommand.CreateFromTask(RemoveRestrictionsFromMenuAsync);
+        RemoveRestrictionsCommand.ThrownExceptions.Subscribe(ex =>
+        {
+            _logger.LogError(ex, "RemoveRestrictionsCommand threw exception");
+            _toastService.ShowError(Strings.CouldNotRemoveRestrictions, ex.Message);
+        });
     }
+
+    public ReactiveCommand<Unit, Unit> SecurityCommand { get; }
+
+    /// <summary>#2086: Document &gt; Remove Restrictions… — save a copy with every permission allowed.</summary>
+    public ReactiveCommand<Unit, Unit> RemoveRestrictionsCommand { get; }
 
     internal async Task ShowSecurityDialogAsync()
     {

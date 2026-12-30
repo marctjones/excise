@@ -140,8 +140,8 @@ public class ApplyRedactionsResponsivenessTests : IDisposable
 
         // 2. A mark made now is refused with a message (it would otherwise be moved to "applied" unapplied).
         var pendingBefore = vm.RedactionWorkflow.PendingCount;
-        vm.CurrentTextSelectionPageArea = PdfPageRect.FromContentPoints(1, new PdfRectangle(72, 700, 200, 720));
-        vm.SelectedText = "late mark";
+        vm.TextSelection.PageArea = PdfPageRect.FromContentPoints(1, new PdfRectangle(72, 700, 200, 720));
+        vm.TextSelection.Text = "late mark";
         await vm.RedactSelectionCommand.Execute();
         vm.RedactionWorkflow.PendingCount.Should().Be(pendingBefore, "no mark is added while Apply works on its snapshot");
         vm.OperationStatus.Should().StartWith("Redactions are being applied");

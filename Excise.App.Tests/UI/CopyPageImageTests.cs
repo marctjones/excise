@@ -60,13 +60,13 @@ public sealed class CopyPageImageTests : IDisposable
         var (_, vm, _) = await ShowAsync();
         var page = vm.PdfCoreDocument!.GetPage(1);
 
-        await vm.CopyPageImageCommand.Execute();
+        await vm.PageImageCopy.CopyPageImageCommand.Execute();
         _clipboard.Image!.Width.Should().BeCloseTo((int)(page.VisualWidth * PageImageCopyActions.Dpi / 72), 1);
         _clipboard.Image.Height.Should().BeCloseTo((int)(page.VisualHeight * PageImageCopyActions.Dpi / 72), 1);
         DarkPixels(_clipboard.Image).Should().BeGreaterThan(0, "the page's text is in the picture");
 
-        await vm.RotateViewRightCommand.Execute();
-        await vm.CopyPageImageCommand.Execute();
+        await vm.ViewTurn.RotateViewRightCommand.Execute();
+        await vm.PageImageCopy.CopyPageImageCommand.Execute();
         _clipboard.Image!.Width.Should().BeGreaterThan(_clipboard.Image.Height);
         vm.FileState.HasUnsavedChanges.Should().BeFalse();
     }
@@ -79,7 +79,7 @@ public sealed class CopyPageImageTests : IDisposable
         vm.RedactionWorkflow.MarkArea(
             PdfPageRect.FromContentPoints(1, new PdfRectangle(box.Left + 72, box.Top - 144, box.Left + 144, box.Top - 72)), "secret");
 
-        await vm.CopyPageImageCommand.Execute();
+        await vm.PageImageCopy.CopyPageImageCommand.Execute();
 
         // One inch in from the top-left corner, one inch square.
         var dpi = PageImageCopyActions.Dpi;
@@ -93,7 +93,7 @@ public sealed class CopyPageImageTests : IDisposable
     public async Task CopyArea_CopiesWhatWasDraggedOver_AndPutsTheToolDown()
     {
         var (window, vm, viewer) = await ShowAsync();
-        await vm.ToggleCopyAreaModeCommand.Execute();
+        await vm.AreaTools.ToggleCopyAreaModeCommand.Execute();
         vm.IsCopyAreaMode.Should().BeTrue();
         vm.ToolContextHint.Should().StartWith("Copy Area");
         await ViewerPages.WaitForPageShownAsync(window, viewer);
@@ -119,7 +119,7 @@ public sealed class CopyPageImageTests : IDisposable
     public async Task Escape_PutsTheCopyAreaToolDown()
     {
         var (window, vm, _) = await ShowAsync();
-        await vm.ToggleCopyAreaModeCommand.Execute();
+        await vm.AreaTools.ToggleCopyAreaModeCommand.Execute();
         window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
         vm.IsCopyAreaMode.Should().BeFalse();
@@ -133,10 +133,10 @@ public sealed class CopyPageImageTests : IDisposable
         {
             UserPassword = "", OwnerPassword = "owner-2327", Permissions = -4 & ~16L,
         });
-        vm.EnforceDocumentRestrictions = true; // #2409: off by default
+        vm.Permissions.EnforceDocumentRestrictions = true; // #2409: off by default
 
-        await vm.CopyPageImageCommand.Execute();
-        await vm.ToggleCopyAreaModeCommand.Execute();
+        await vm.PageImageCopy.CopyPageImageCommand.Execute();
+        await vm.AreaTools.ToggleCopyAreaModeCommand.Execute();
 
         vm.IsCopyAreaMode.Should().BeFalse();
         _clipboard.Image.Should().BeNull();
@@ -148,7 +148,7 @@ public sealed class CopyPageImageTests : IDisposable
     {
         var (_, vm, _) = await ShowAsync();
         _clipboard.IsAvailable = false;
-        await vm.CopyPageImageCommand.Execute();
+        await vm.PageImageCopy.CopyPageImageCommand.Execute();
         _toasts.Should().Contain(t => t.Message == "The image was not copied");
     }
 

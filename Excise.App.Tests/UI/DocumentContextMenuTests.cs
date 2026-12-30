@@ -97,7 +97,7 @@ public class DocumentContextMenuTests : IDisposable
         Item(viewer, "Rotate Page _Right").Command!.Execute(null);
         await Task.Delay(300);
 
-        vm.UndoMenuHeader.Should().Be("_Undo Rotate page right",
+        vm.History.UndoMenuHeader.Should().Be("_Undo Rotate page right",
             "the menu item runs the same command as Edit ▸ Rotate, history included");
 
         window.Close();
@@ -108,14 +108,14 @@ public class DocumentContextMenuTests : IDisposable
     {
         var (vm, window, viewer) = await OpenAsync();
         vm.IsTextSelectionMode = true;
-        vm.SelectedText = "some selected text";
-        vm.CurrentTextSelectionPageArea = PdfPageRect.FromContentPoints(
+        vm.TextSelection.Text = "some selected text";
+        vm.TextSelection.PageArea = PdfPageRect.FromContentPoints(
             1, new PdfRectangle(72, 600, 300, 620));
-        vm.HasTextSelection.Should().BeTrue();
+        vm.TextSelection.HasText.Should().BeTrue();
 
         await RightClickAsync(window, viewer);
 
-        vm.HasTextSelection.Should().BeTrue(
+        vm.TextSelection.HasText.Should().BeTrue(
             "a right-press must not start a new selection and clear the one the menu acts on");
         foreach (var header in new[] { "_Copy", "_Highlight", "_Underline", "Strike_through", "S_quiggly", "_Redact Selection" })
             Item(viewer, header).IsVisible.Should().BeTrue($"'{header}' is a selection action");
@@ -175,7 +175,7 @@ public class DocumentContextMenuTests : IDisposable
         window.Show();
         await Task.Delay(200);
         await vm.LoadDocumentAsync(path);
-        vm.ViewMode = PdfViewMode.Continuous;
+        vm.PageLayout.ViewMode = PdfViewMode.Continuous;
         vm.ZoomLevel = 0.3;   // several small pages visible at once
         await Task.Delay(600);
         window.UpdateLayout();
@@ -250,7 +250,7 @@ public class DocumentContextMenuTests : IDisposable
         qpdf.Should().Contain("extract for any purpose: not allowed");
 
         var (vm, window, viewer) = await OpenFileAsync(path);
-        vm.EnforceDocumentRestrictions = true; // #2409: off by default
+        vm.Permissions.EnforceDocumentRestrictions = true; // #2409: off by default
         await RightClickAsync(window, viewer);
 
         foreach (var header in new[] { "_Copy", "E_xport This Page" })

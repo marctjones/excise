@@ -1,14 +1,10 @@
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
 using System.Reactive;
 using Excise.Avalonia.Controls;
 using ReactiveUI;
 using Excise.App.Services;
 using Excise.Authoring.Editing;
 using Excise.Core.Document;
-using Excise.Fonts;
 using Excise.Objects.Encryption;
 using Excise.Objects.Primitives;
 using Microsoft.Extensions.Logging;
@@ -19,8 +15,7 @@ namespace Excise.App.ViewModels;
 /// Type-over text: the pending text boxes, adding, editing, moving and deleting them as undoable
 /// edits, the unencodable-character warning, discarding them, finding the next page that has
 /// one, and drawing them into the pages on save. Split out of <c>MainWindowViewModel</c> (#2381).
-/// The window keeps the typewriter tool itself and forwards these members under the same names,
-/// so XAML bindings and tests are unchanged. It reaches the window only through
+/// The window keeps the typewriter tool itself. This class reaches the window only through
 /// <see cref="ITypewriterHost"/>; the style inspector is <see cref="TypewriterStyleInspector"/>.
 /// </summary>
 internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipant
@@ -63,7 +58,13 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
             e => OnTypewriterTextBoundsChanged(e.OperationId, e.Rect, e.PageNumber));
         TextDeletedCommand = ViewerEventCommand.Create<TypewriterTextDeletedEventArgs>(
             e => OnTypewriterTextDeleted(e.OperationId));
+        DiscardPendingTypewriterEditsCommand = ReactiveCommand.Create(DiscardPendingTypewriterEdits);
+        GoToNextPendingTypewriterEditCommand = ReactiveCommand.Create(GoToNextPendingTypewriterEdit);
     }
+
+    public ReactiveCommand<Unit, Unit> DiscardPendingTypewriterEditsCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> GoToNextPendingTypewriterEditCommand { get; }
 
     // The viewer's typewriter events, bound in MainWindow.axaml (#2431).
     public ReactiveCommand<TypewriterTextCreatedEventArgs, Unit> TextCreatedCommand { get; }

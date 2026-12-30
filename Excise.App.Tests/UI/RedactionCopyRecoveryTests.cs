@@ -67,8 +67,8 @@ public class RedactionCopyRecoveryTests
             // ── Phase 1: the copy path RECOVERS the secret from the original ──
             await vm.LoadDocumentAsync(originalPath);
             await SettleLayout(window);
-            vm.ZoomActualSizeCommand.Execute().Subscribe();
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.Navigation.ZoomActualSizeCommand.Execute().Subscribe();
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
             vm.IsTextSelectionMode = true;
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             await ViewerPages.WaitForPageShownAsync(window, viewer);
@@ -81,7 +81,7 @@ public class RedactionCopyRecoveryTests
             await DragSelect(window, anchorWindow, focusWindow);
             await CopyAndSettle(window, vm);
 
-            vm.SelectedText.Should().Contain(Secret,
+            vm.TextSelection.Text.Should().Contain(Secret,
                 "precondition: a real drag over the secret in the unredacted document must select it");
             _clipboard.Text.Should().Contain(Secret,
                 "precondition: Ctrl+C over the selected secret must place it on the clipboard — " +
@@ -98,20 +98,20 @@ public class RedactionCopyRecoveryTests
             // ── Phase 2: the copy path CANNOT recover it from the redacted file ──
             await vm.LoadDocumentAsync(redactedPath);
             await SettleLayout(window);
-            vm.ZoomActualSizeCommand.Execute().Subscribe();
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.Navigation.ZoomActualSizeCommand.Execute().Subscribe();
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
             vm.IsTextSelectionMode = true;
             await ViewerPages.WaitForPageShownAsync(window, viewer);
 
             var copiesBefore = _clipboard.SetCount;
-            vm.SelectedText = string.Empty;
+            vm.TextSelection.Text = string.Empty;
 
             // Same screen region the secret occupied — same window, same page
             // box, same zoom, so the pixels under the drag are identical.
             await DragSelect(window, anchorWindow, focusWindow);
             await CopyAndSettle(window, vm);
 
-            vm.SelectedText.Should().NotContain(Secret,
+            vm.TextSelection.Text.Should().NotContain(Secret,
                 "a drag over the redacted region must not select the removed term — there are no glyphs left");
             if (_clipboard.SetCount > copiesBefore)
                 _clipboard.Text.Should().NotContain(Secret,

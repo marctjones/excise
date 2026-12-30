@@ -131,7 +131,7 @@ public sealed class SingleViewFilePickerTests : IDisposable
         ArmSave(StorageFile(localPath: null, address));
         var viewModel = await OpenFormAsync();
 
-        await viewModel.ExportFormDataCommand.Execute();
+        await viewModel.FormsData.ExportFormDataCommand.Execute();
 
         System.Text.Encoding.Latin1.GetString(_documents.Contents[address]).Should().Contain(holds).And.Contain("Ada");
         _toastMessages.Should().BeEmpty();
@@ -154,7 +154,7 @@ public sealed class SingleViewFilePickerTests : IDisposable
         var errors = new List<string>();
         viewModel.ToastService.ToastRequested += (_, e) => errors.Add(e.Message);
 
-        await viewModel.ExportFormDataCommand.Execute();
+        await viewModel.FormsData.ExportFormDataCommand.Execute();
 
         errors.Should().Equal("The file was not exported");
         OpenedCopies.FindUnfinished().Should().BeEmpty();
@@ -169,7 +169,7 @@ public sealed class SingleViewFilePickerTests : IDisposable
         _copies.InUse = () => [viewModel.DocumentPath];
         ArmSave(StorageFile(localPath: null, address: Address));
 
-        await viewModel.ExportFormDataCommand.Execute();
+        await viewModel.FormsData.ExportFormDataCommand.Execute();
 
         _documents.Contents[Address].Should().BeSameAs(before);
         _toastMessages.Should().Equal("That is a document you have open");
@@ -183,7 +183,7 @@ public sealed class SingleViewFilePickerTests : IDisposable
         form.GetAcroForm()!.FindField("name")!.SetValue("Ada");
         _documents.Contents[Address] = form.SaveToBytes();
         var viewModel = MainWindowViewModelTestFactory.Create(filePicker: _picker);
-        viewModel.Copies = _copies;
+        viewModel.WriteBack.Copies = _copies;
         await viewModel.LoadDocumentAsync(await _copies.CopyInAsync(Address));
         return viewModel;
     }

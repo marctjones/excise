@@ -143,7 +143,7 @@ public class DocumentPrintingTests : IDisposable
         var harness = Create();
         await harness.Vm.LoadDocumentAsync(path);
 
-        await harness.Vm.PrintCommand.Execute();
+        await harness.Vm.Printing.PrintCommand.Execute();
 
         harness.Dialog.Messages.Should().BeEmpty();
         using var printed = PdfDocument.Open(harness.Printer.CopyBytes.Should().ContainSingle().Subject);
@@ -194,10 +194,10 @@ public class DocumentPrintingTests : IDisposable
 
         // Unsaved edits: drop page 2 and add a pending type-over box.
         h.DocumentService.RemovePage(1);
-        h.Vm.TypewriterTextOperations.Add(PdfTypewriterTextOperation.Create(
+        h.Vm.Typewriter.TypewriterTextOperations.Add(PdfTypewriterTextOperation.Create(
             1, new PdfRectangle(100, 400, 400, 430), "TYPEDONPRINT1545"));
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         h.Printer.Requests.Should().ContainSingle();
         var request = h.Printer.Requests[0];
@@ -213,7 +213,7 @@ public class DocumentPrintingTests : IDisposable
         copy.GetPage(1).Text.Should().Contain("TYPEDONPRINT1545", "pending type-over text is flattened into the print copy");
 
         // Printing is not saving or applying: the UI's pending state is untouched.
-        h.Vm.TypewriterTextOperations.Should().ContainSingle(o => o.IsPending);
+        h.Vm.Typewriter.TypewriterTextOperations.Should().ContainSingle(o => o.IsPending);
         h.Vm.PdfCoreDocument!.GetPage(1).Text.Should().NotContain("TYPEDONPRINT1545",
             "the live document must not have the type-over text flattened into it by a print");
         h.Dialog.Messages.Should().BeEmpty("a cancelled print sheet needs no dialog");
@@ -232,7 +232,7 @@ public class DocumentPrintingTests : IDisposable
                 shown.Add(h.Vm.OperationStatus);
         };
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
         global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
         shown.Should().Equal(
@@ -246,10 +246,10 @@ public class DocumentPrintingTests : IDisposable
         var h = Create();
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("typing.pdf"));
         // As the viewer does with an open form field: it stores the text when asked to.
-        h.Vm.PageTyping.CommitFormFieldTypingRequested += (_, _) => h.Vm.TypewriterTextOperations.Add(
+        h.Vm.PageTyping.CommitFormFieldTypingRequested += (_, _) => h.Vm.Typewriter.TypewriterTextOperations.Add(
             PdfTypewriterTextOperation.Create(1, new PdfRectangle(100, 400, 400, 430), "STILLTYPING2561"));
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         using var copy = PdfDocument.Open(h.Printer.CopyBytes.Should().ContainSingle().Subject);
         copy.GetPage(1).Text.Should().Contain("STILLTYPING2561");
@@ -260,14 +260,14 @@ public class DocumentPrintingTests : IDisposable
     {
         var h = Create();
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("scaling.pdf"));
-        h.Vm.ApplyPrintScalingPreference("ActualSize");
+        h.Vm.Printing.ApplyPrintScalingPreference("ActualSize");
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         h.Printer.Requests.Single().Scaling.Should().Be(PrintScalingMode.ActualSize);
 
-        h.Vm.ApplyPrintScalingPreference("not-a-mode");
-        h.Vm.PrintScaling.Should().Be(PrintScalingMode.ActualSize, "an unparseable preference keeps the current value");
+        h.Vm.Printing.ApplyPrintScalingPreference("not-a-mode");
+        h.Vm.Printing.PrintScaling.Should().Be(PrintScalingMode.ActualSize, "an unparseable preference keeps the current value");
     }
 
     /// <summary>#2374: for a printer that prints letters wrong, each page is one picture and has no text.</summary>
@@ -277,9 +277,9 @@ public class DocumentPrintingTests : IDisposable
         var h = Create();
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("image.pdf"));
 
-        await h.Vm.PrintCommand.Execute();
-        h.Vm.PrintAsImage = true;
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
+        h.Vm.Printing.PrintAsImage = true;
+        await h.Vm.Printing.PrintCommand.Execute();
 
         using var shapes = PdfDocument.Open(h.Printer.CopyBytes[0]);
         using var pictures = PdfDocument.Open(h.Printer.CopyBytes[1]);
@@ -300,7 +300,7 @@ public class DocumentPrintingTests : IDisposable
         var h = Create(new RecordingDocumentPrinter { NextResult = DocumentPrintResult.Printed });
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("printed.pdf"));
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         h.Printer.Requests.Should().ContainSingle();
         AssertNoPrintCopiesLeft();
@@ -313,7 +313,7 @@ public class DocumentPrintingTests : IDisposable
         var h = Create(new RecordingDocumentPrinter { NextResult = DocumentPrintResult.Fail("no printer 1545") });
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("failed.pdf"));
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         h.Printer.CopyExistedDuringPrint.Should().Equal(true);
         AssertNoPrintCopiesLeft();
@@ -326,7 +326,7 @@ public class DocumentPrintingTests : IDisposable
         var h = Create(new RecordingDocumentPrinter { ThrowOnPrint = new InvalidOperationException("bridge exploded 1545") });
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("thrown.pdf"));
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         h.Printer.CopyExistedDuringPrint.Should().Equal(true);
         AssertNoPrintCopiesLeft();
@@ -344,7 +344,7 @@ public class DocumentPrintingTests : IDisposable
         var h = Create(printer);
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("mode.pdf"));
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         mode.Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite,
             "a plaintext print copy must not be readable by other users");
@@ -421,7 +421,7 @@ public class DocumentPrintingTests : IDisposable
         MarkSecret(h.Vm);
         await h.Vm.SaveFileAsAsync(Path.Combine(_tempDir, "after-save.pdf"));
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         var bytes = h.Printer.CopyBytes.Should().ContainSingle().Subject;
         SavedPdfLeakScanner.FindTerm(bytes, Secret).Should().BeEmpty("the mark is still on its page after the save");
@@ -468,7 +468,7 @@ public class DocumentPrintingTests : IDisposable
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("untouched.pdf"));
         MarkSecret(h.Vm);
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         h.Vm.RedactionWorkflow.PendingCount.Should().Be(1, "printing is not applying");
         h.Vm.RedactionWorkflow.AppliedCount.Should().Be(0);
@@ -487,7 +487,7 @@ public class DocumentPrintingTests : IDisposable
         var h = Create();
         await h.Vm.LoadDocumentAsync(WriteSnapshot(Excise.TestSupport.UnsafeFeatureFixtures.HiddenContent(), "hidden.pdf"));
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         var bytes = h.Printer.CopyBytes.Should().ContainSingle().Subject;
         var text = MutoolTextExtractor.ExtractPage(WriteSnapshot(bytes, "hidden-copy.pdf"), 1);
@@ -506,7 +506,7 @@ public class DocumentPrintingTests : IDisposable
         if (markSecret)
             MarkSecret(h.Vm);
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         h.Printer.CopyBytes.Should().ContainSingle();
         AssertNoPrintCopiesLeft();
@@ -525,7 +525,7 @@ public class DocumentPrintingTests : IDisposable
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("letter.pdf"));
         MarkSecret(h.Vm);
 
-        await h.Vm.PrintToPdfCommand.Execute();
+        await h.Vm.Printing.PrintToPdfCommand.Execute();
 
         picker.LastSaveRequest!.SuggestedFileName.Should().Be("letter_printed.pdf");
         MutoolTextExtractor.ExtractPage(saved, 1).Should().Contain(Survivor).And.NotContain(Secret);
@@ -543,7 +543,7 @@ public class DocumentPrintingTests : IDisposable
         h.DocumentService.LoadDocument(
             SaveEncrypted(CreateTwoTokenPdf("plain.pdf"), "locked.pdf", "user-2374", permissions: -4), "user-2374");
 
-        await h.Vm.PrintToPdfCommand.Execute();
+        await h.Vm.Printing.PrintToPdfCommand.Execute();
 
         var openWithout = () => PdfDocument.Open(File.ReadAllBytes(saved));
         openWithout.Should().Throw<Exception>("the copy needs the password too");
@@ -559,7 +559,7 @@ public class DocumentPrintingTests : IDisposable
         var h = Create(picker: new RecordingFilePicker().WillSave(source).WillSave(null));
         await h.Vm.LoadDocumentAsync(source);
 
-        await h.Vm.PrintToPdfCommand.Execute();
+        await h.Vm.Printing.PrintToPdfCommand.Execute();
 
         File.ReadAllBytes(source).Should().Equal(before);
         h.Dialog.Messages.Should().ContainSingle(m => m.Title == "Choose Another Name");
@@ -575,7 +575,7 @@ public class DocumentPrintingTests : IDisposable
         h.DocumentService.LoadDocument(encrypted, "user-1545");
         h.DocumentService.IsEncrypted.Should().BeTrue();
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         h.Printer.Requests.Should().ContainSingle();
         using (var copy = PdfDocument.Open(h.Printer.CopyBytes[0]))
@@ -602,15 +602,15 @@ public class DocumentPrintingTests : IDisposable
         await h.Vm.LoadDocumentAsync(restricted);
         h.DocumentService.GetCurrentDocument()!.EffectivePermissions.Allows(DocumentAction.Print).Should().BeFalse("fixture precondition");
 
-        h.Vm.EnforceDocumentRestrictions.Should().BeFalse("restrictions are not enforced by default");
-        h.Vm.CanPrint.Should().BeTrue();
-        h.Vm.CanCopyContent.Should().BeTrue();
-        h.Vm.HasDocumentRestrictions.Should().BeTrue("the notice still shows");
-        h.Vm.DocumentRestrictionsLabel.Should().Be("Not enforced: printing, copying");
-        h.Vm.DocumentRestrictionsToolTip.Should().Contain("Printing").And.Contain("Copying text and images")
+        h.Vm.Permissions.EnforceDocumentRestrictions.Should().BeFalse("restrictions are not enforced by default");
+        h.Vm.Printing.CanPrint.Should().BeTrue();
+        h.Vm.Permissions.CanCopyContent.Should().BeTrue();
+        h.Vm.Permissions.HasDocumentRestrictions.Should().BeTrue("the notice still shows");
+        h.Vm.Permissions.DocumentRestrictionsLabel.Should().Be("Not enforced: printing, copying");
+        h.Vm.Permissions.DocumentRestrictionsToolTip.Should().Contain("Printing").And.Contain("Copying text and images")
             .And.Contain("does not enforce");
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         h.Printer.Requests.Should().ContainSingle("a print-denied document prints by default");
         h.Dialog.Confirms.Should().BeEmpty("nothing asks for confirmation");
@@ -621,18 +621,18 @@ public class DocumentPrintingTests : IDisposable
     public async Task Print_PrintDeniedDocument_WhenEnforced_IsBlockedWithAToast_AndTheMenuItemIsDisabled()
     {
         var h = Create();
-        h.Vm.EnforceDocumentRestrictions = true;
+        h.Vm.Permissions.EnforceDocumentRestrictions = true;
         // Bit 3 (value 4) cleared; everything else allowed.
         var restricted = SaveEncrypted(CreateTwoTokenPdf("noprint-src.pdf"), "noprint.pdf", "", permissions: -4 & ~4L);
         await h.Vm.LoadDocumentAsync(restricted);
         h.Vm.IsDocumentLoaded.Should().BeTrue("an empty user password opens without a prompt");
         h.DocumentService.GetCurrentDocument()!.EffectivePermissions.Allows(DocumentAction.Print).Should().BeFalse("fixture precondition");
 
-        h.Vm.CanPrint.Should().BeFalse("Print… must be disabled when /P denies printing and enforcement is on");
-        h.Vm.PrintDisabledReason.Should().Contain("do not allow printing");
-        h.Vm.DocumentRestrictionsLabel.Should().Be("Restricted: printing");
+        h.Vm.Printing.CanPrint.Should().BeFalse("Print… must be disabled when /P denies printing and enforcement is on");
+        h.Vm.Printing.PrintDisabledReason.Should().Contain("do not allow printing");
+        h.Vm.Permissions.DocumentRestrictionsLabel.Should().Be("Restricted: printing");
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         h.Printer.Requests.Should().BeEmpty("an enforced print-denied document must never reach the printer");
         h.Toasts.Should().ContainSingle(t =>
@@ -641,12 +641,12 @@ public class DocumentPrintingTests : IDisposable
         AssertNoPrintCopiesLeft();
 
         var raised = new List<string?>();
-        h.Vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
-        h.Vm.IgnoreDocumentPermissions = true;
-        raised.Should().Contain(nameof(MainWindowViewModel.CanPrint));
-        h.Vm.CanPrint.Should().BeTrue("the scripting override re-enables Print…");
+        h.Vm.Printing.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        h.Vm.Permissions.IgnoreDocumentPermissions = true;
+        raised.Should().Contain(nameof(PrintActions.CanPrint));
+        h.Vm.Printing.CanPrint.Should().BeTrue("the scripting override re-enables Print…");
 
-        await h.Vm.PrintCommand.Execute();
+        await h.Vm.Printing.PrintCommand.Execute();
         h.Printer.Requests.Should().ContainSingle("the override lets the print through");
     }
 
@@ -657,21 +657,22 @@ public class DocumentPrintingTests : IDisposable
         var h = Create();
         var restricted = SaveEncrypted(CreateTwoTokenPdf("toggle-src.pdf"), "toggle.pdf", "", permissions: -4 & ~4L);
         await h.Vm.LoadDocumentAsync(restricted);
-        h.Vm.CanPrint.Should().BeTrue("fixture precondition: not enforced by default");
+        h.Vm.Printing.CanPrint.Should().BeTrue("fixture precondition: not enforced by default");
 
         var raised = new List<string?>();
-        h.Vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
-        await h.Vm.ToggleEnforceDocumentRestrictionsCommand.Execute();
-        h.Vm.EnforceDocumentRestrictions.Should().BeTrue();
-        raised.Should().Contain(nameof(MainWindowViewModel.EnforceDocumentRestrictions), "the menu's check mark follows it");
-        raised.Should().Contain([nameof(MainWindowViewModel.CanPrint), nameof(MainWindowViewModel.PrintToolTip)], "the Print button follows it");
-        h.Vm.CanPrint.Should().BeFalse("the restriction binds");
-        h.Vm.PrintToolTip.Should().Contain("Enforce Document Restrictions", "the disabled button says how to get past it");
-        h.Vm.EnforceDocumentRestrictionsPreference.Should().BeFalse("the menu toggle is for this session only");
+        h.Vm.Permissions.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        h.Vm.Printing.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        await h.Vm.Permissions.ToggleEnforceDocumentRestrictionsCommand.Execute();
+        h.Vm.Permissions.EnforceDocumentRestrictions.Should().BeTrue();
+        raised.Should().Contain(nameof(DocumentPermissionGate.EnforceDocumentRestrictions), "the menu's check mark follows it");
+        raised.Should().Contain([nameof(PrintActions.CanPrint), nameof(PrintActions.PrintToolTip)], "the Print button follows it");
+        h.Vm.Printing.CanPrint.Should().BeFalse("the restriction binds");
+        h.Vm.Printing.PrintToolTip.Should().Contain("Enforce Document Restrictions", "the disabled button says how to get past it");
+        h.Vm.Permissions.EnforceDocumentRestrictionsPreference.Should().BeFalse("the menu toggle is for this session only");
 
-        await h.Vm.ToggleEnforceDocumentRestrictionsCommand.Execute();
-        h.Vm.EnforceDocumentRestrictions.Should().BeFalse();
-        h.Vm.CanPrint.Should().BeTrue();
+        await h.Vm.Permissions.ToggleEnforceDocumentRestrictionsCommand.Execute();
+        h.Vm.Permissions.EnforceDocumentRestrictions.Should().BeFalse();
+        h.Vm.Printing.CanPrint.Should().BeTrue();
         h.Dialog.Confirms.Should().BeEmpty("neither direction asks");
     }
 
@@ -679,16 +680,16 @@ public class DocumentPrintingTests : IDisposable
     public void EnforcePreference_TurnsEnforcementOn_AndIsWrittenToSettings()
     {
         var h = Create();
-        h.Vm.EnforceDocumentRestrictionsPreference = true;
-        h.Vm.EnforceDocumentRestrictions.Should().BeTrue("the preference sets the session state");
+        h.Vm.Permissions.EnforceDocumentRestrictionsPreference = true;
+        h.Vm.Permissions.EnforceDocumentRestrictions.Should().BeTrue("the preference sets the session state");
 
         var settings = new Excise.App.Models.WindowSettings();
         settings.EnforceDocumentRestrictions.Should().BeFalse("off by default");
-        h.Vm.WritePreferencesTo(settings);
+        h.Vm.PerformancePrefs.WritePreferencesTo(settings);
         settings.EnforceDocumentRestrictions.Should().BeTrue();
 
-        h.Vm.EnforceDocumentRestrictions = false;
-        h.Vm.WritePreferencesTo(settings);
+        h.Vm.Permissions.EnforceDocumentRestrictions = false;
+        h.Vm.PerformancePrefs.WritePreferencesTo(settings);
         settings.EnforceDocumentRestrictions.Should().BeTrue("the session toggle never changes the stored preference");
     }
 
@@ -710,13 +711,13 @@ public class DocumentPrintingTests : IDisposable
         permissions.Allows(DocumentAction.Print).Should().BeTrue("fixture precondition");
         permissions.Allows(DocumentAction.PrintHighQuality).Should().BeFalse("fixture precondition");
 
-        h.Vm.CanPrint.Should().BeTrue("not enforced by default; excise prints at full quality");
-        await h.Vm.PrintCommand.Execute();
+        h.Vm.Printing.CanPrint.Should().BeTrue("not enforced by default; excise prints at full quality");
+        await h.Vm.Printing.PrintCommand.Execute();
         h.Printer.Requests.Should().ContainSingle();
 
-        h.Vm.EnforceDocumentRestrictions = true;
-        h.Vm.CanPrint.Should().BeFalse();
-        await h.Vm.PrintCommand.Execute();
+        h.Vm.Permissions.EnforceDocumentRestrictions = true;
+        h.Vm.Printing.CanPrint.Should().BeFalse();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         h.Printer.Requests.Should().ContainSingle("enforced: excise cannot produce degraded output");
         h.Toasts.Should().ContainSingle(t => t.Details != null && t.Details.Contains("/P bit 12"));
@@ -726,21 +727,21 @@ public class DocumentPrintingTests : IDisposable
     public async Task CanPrint_FollowsTheDocumentLifecycle()
     {
         var h = Create();
-        h.Vm.CanPrint.Should().BeFalse("nothing to print before a document is open");
-        h.Vm.PrintDisabledReason.Should().Be(MainWindowViewModel.PrintNeedsDocumentMessage);
+        h.Vm.Printing.CanPrint.Should().BeFalse("nothing to print before a document is open");
+        h.Vm.Printing.PrintDisabledReason.Should().Be(PrintActions.PrintNeedsDocumentMessage);
 
         var raised = new List<string?>();
-        h.Vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        h.Vm.Printing.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("lifecycle.pdf"));
 
-        raised.Should().Contain(nameof(MainWindowViewModel.CanPrint), "the menu item must be told to re-enable");
-        h.Vm.CanPrint.Should().BeTrue();
-        h.Vm.PrintDisabledReason.Should().BeNull();
+        raised.Should().Contain(nameof(PrintActions.CanPrint), "the menu item must be told to re-enable");
+        h.Vm.Printing.CanPrint.Should().BeTrue();
+        h.Vm.Printing.PrintDisabledReason.Should().BeNull();
 
         raised.Clear();
         await h.Vm.CloseDocumentCommand.Execute();
-        raised.Should().Contain(nameof(MainWindowViewModel.CanPrint));
-        h.Vm.CanPrint.Should().BeFalse();
+        raised.Should().Contain(nameof(PrintActions.CanPrint));
+        h.Vm.Printing.CanPrint.Should().BeFalse();
     }
 
     // ── platforms without a printer ─────────────────────────────────────
@@ -751,8 +752,8 @@ public class DocumentPrintingTests : IDisposable
         var h = Create(new RecordingDocumentPrinter { IsSupported = false });
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("unsupported.pdf"));
 
-        h.Vm.CanPrint.Should().BeTrue("the item stays enabled so the command can explain itself");
-        await h.Vm.PrintCommand.Execute();
+        h.Vm.Printing.CanPrint.Should().BeTrue("the item stays enabled so the command can explain itself");
+        await h.Vm.Printing.PrintCommand.Execute();
 
         h.Printer.Requests.Should().BeEmpty();
         h.Dialog.Messages.Should().ContainSingle(m =>

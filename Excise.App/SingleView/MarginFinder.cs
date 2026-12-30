@@ -31,6 +31,7 @@ internal sealed class MarginFinder
         _viewModel = viewModel;
         viewModel.PropertyChanged += OnChanged;
         viewModel.Navigation.PropertyChanged += OnChanged;
+        viewModel.ViewTurn.PropertyChanged += OnChanged;
         _ = FindAsync();
     }
 
@@ -42,12 +43,13 @@ internal sealed class MarginFinder
         _stopped = true;
         _viewModel.PropertyChanged -= OnChanged;
         _viewModel.Navigation.PropertyChanged -= OnChanged;
+        _viewModel.ViewTurn.PropertyChanged -= OnChanged;
     }
 
     private void OnChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(MainWindowViewModel.PdfCoreDocument) or nameof(MainWindowViewModel.RenderVersion)
-            or nameof(MainWindowViewModel.ShownViewRotation) or nameof(PageNavigationViewModel.CurrentPageIndex)
+            or nameof(ViewRotationActions.ShownViewRotation) or nameof(PageNavigationViewModel.CurrentPageIndex)
             or nameof(PageNavigationViewModel.CropsMargins))
             _ = FindAsync();
     }
@@ -61,7 +63,7 @@ internal sealed class MarginFinder
         {
             while (!_stopped && _viewModel.Navigation.CropsMargins && _viewModel.PdfCoreDocument is { } document)
             {
-                var now = (document, _viewModel.ShownViewRotation, _viewModel.RenderVersion);
+                var now = (document, _viewModel.ViewTurn.ShownViewRotation, _viewModel.RenderVersion);
                 if (_of != now)
                 {
                     _of = now;
@@ -78,7 +80,7 @@ internal sealed class MarginFinder
                 if (next is not { } number)
                     return;
                 var column = await MeasureAsync(document, number, now.ShownViewRotation);
-                if (_of == (_viewModel.PdfCoreDocument, _viewModel.ShownViewRotation, _viewModel.RenderVersion))
+                if (_of == (_viewModel.PdfCoreDocument, _viewModel.ViewTurn.ShownViewRotation, _viewModel.RenderVersion))
                     _measured[number] = column;
             }
         }

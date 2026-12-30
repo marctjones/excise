@@ -33,7 +33,7 @@ public class PreferencesRoundTripTests
         var prefs = new PreferencesViewModel();
         prefs.LoadFromMainViewModel(first);
         change(prefs);
-        first.ApplySavedPreferences(prefs);   // the dialog's apply path: copy, apply, write window.json
+        first.PerformancePrefs.ApplySavedPreferences(prefs);   // the dialog's apply path: copy, apply, write window.json
         return Launch();
     }
 
@@ -44,7 +44,7 @@ public class PreferencesRoundTripTests
         var window = new Excise.App.Views.MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
         window.Close();
-        vm.WindowPreferencesApplied.Should().BeTrue("the window applied window.json on opening");
+        vm.Session.WindowPreferencesApplied.Should().BeTrue("the window applied window.json on opening");
         return vm;
     }
 
@@ -89,34 +89,34 @@ public class PreferencesRoundTripTests
             if (PersistThenReload(p => p.SelectedWhitespaceMode = v).WhitespaceMode != v)
                 failures.Add($"WhitespaceMode {v}");
         foreach (var v in Enum.GetValues<PrintScalingMode>())
-            if (PersistThenReload(p => p.SelectedPrintScaling = v).PrintScaling != v)
+            if (PersistThenReload(p => p.SelectedPrintScaling = v).Printing.PrintScaling != v)
                 failures.Add($"PrintScaling {v}");
         foreach (var v in Enum.GetValues<DocumentOpenMode>())
-            if (PersistThenReload(p => p.SelectedDocumentOpenMode = v).DocumentOpenMode != v)
+            if (PersistThenReload(p => p.SelectedDocumentOpenMode = v).Session.DocumentOpenMode != v)
                 failures.Add($"DocumentOpenMode {v}");
         foreach (var v in Enum.GetValues<AppearanceMode>())
-            if (PersistThenReload(p => p.SelectedAppearance = v).Appearance != v)
+            if (PersistThenReload(p => p.SelectedAppearance = v).Session.Appearance != v)
                 failures.Add($"Appearance {v}");
         foreach (var v in new[] { true, false })
-            if (PersistThenReload(p => p.RunFormCalc = v).RunFormCalc != v)
+            if (PersistThenReload(p => p.RunFormCalc = v).Session.RunFormCalc != v)
                 failures.Add($"RunFormCalc {v}");
         foreach (var v in new[] { false, true })
-            if (PersistThenReload(p => p.KeepUnsavedWork = v).KeepUnsavedWork != v)
+            if (PersistThenReload(p => p.KeepUnsavedWork = v).RecoveryActions.KeepUnsavedWork != v)
                 failures.Add($"KeepUnsavedWork {v}");
         foreach (var v in new[] { "Dana Reviewer", string.Empty })
             if (PersistThenReload(p => p.CommentAuthorName = v).CommentAuthorName != v)
                 failures.Add($"CommentAuthorName '{v}'");
         // Process-wide (#2526): end on the default so later tests see it.
         foreach (var v in new[] { false, true })
-            if (PersistThenReload(p => p.FasterPageTurns = v).FasterPageTurns != v)
+            if (PersistThenReload(p => p.FasterPageTurns = v).Session.FasterPageTurns != v)
                 failures.Add($"FasterPageTurns {v}");
 
         foreach (var preset in new[] { PerformancePreset.Lean, PerformancePreset.Balanced, PerformancePreset.Responsive })
         {
             var expected = PerformanceSettings.For(preset);
             var reloaded = PersistThenReload(p => p.SelectedPerformancePreset = preset);
-            if (reloaded.PerformanceSettings != expected)
-                failures.Add($"Performance preset {preset}: wrote {expected}, a new launch has {reloaded.PerformanceSettings}");
+            if (reloaded.PerformancePrefs.Settings != expected)
+                failures.Add($"Performance preset {preset}: wrote {expected}, a new launch has {reloaded.PerformancePrefs.Settings}");
         }
 
         failures.Should().BeEmpty();
@@ -147,7 +147,7 @@ public class PreferencesRoundTripTests
             window.Show();
             try
             {
-                vm.ApplyPerformanceSettings(value);
+                vm.PerformancePrefs.ApplyPerformanceSettings(value);
                 await vm.LoadDocumentAsync(path!);
                 vm.TotalPages.Should().Be(5, $"{name}: every page of the W-4 is there");
                 vm.PageThumbnails.Should().HaveCount(5, $"{name}: and every thumbnail slot");
@@ -188,13 +188,13 @@ public class PreferencesRoundTripTests
             p.SelectedPerformancePreset = PerformancePreset.Lean;
         });
         moved.RedactionPreferences.Profile.Should().Be(RedactionProfile.Maximum, "the control: the move took");
-        moved.PrintAsImage.Should().BeTrue();
-        moved.Language.Should().Be(InterfaceLanguage.Italian);
+        moved.Printing.PrintAsImage.Should().BeTrue();
+        moved.Session.Language.Should().Be(InterfaceLanguage.Italian);
 
         var prefs = new PreferencesViewModel();
         prefs.LoadFromMainViewModel(moved);
         await prefs.ResetToDefaultsCommand.Execute();
-        moved.ApplySavedPreferences(prefs);
+        moved.PerformancePrefs.ApplySavedPreferences(prefs);
 
         var after = Launch();
         // #2464: whole-word matching and keeping attachments are chosen in the Apply Redactions
@@ -204,14 +204,14 @@ public class PreferencesRoundTripTests
         after.RedactionPreferences.Should().Be(defaults, "Reset restores the redaction defaults Preferences shows (Standard, layout kept, Strip) and keeps the Apply Redactions choices");
         after.ReadingOrderStrategy.Should().Be(ReadingOrderStrategy.ColumnAware);
         after.WhitespaceMode.Should().Be(WhitespaceMode.Smart);
-        after.PrintScaling.Should().Be(PrintScalingMode.ShrinkOversized);
-        after.PrintAsImage.Should().BeFalse();
-        after.DocumentOpenMode.Should().Be(DocumentOpenMode.Automatic);
-        after.Appearance.Should().Be(AppearanceMode.System);
-        after.Language.Should().Be(InterfaceLanguage.Computer);
-        after.RunFormCalc.Should().BeTrue();
-        after.KeepUnsavedWork.Should().BeTrue();
-        after.FasterPageTurns.Should().BeTrue();
-        after.PerformanceSettings.Should().Be(PerformanceSettings.Balanced);
+        after.Printing.PrintScaling.Should().Be(PrintScalingMode.ShrinkOversized);
+        after.Printing.PrintAsImage.Should().BeFalse();
+        after.Session.DocumentOpenMode.Should().Be(DocumentOpenMode.Automatic);
+        after.Session.Appearance.Should().Be(AppearanceMode.System);
+        after.Session.Language.Should().Be(InterfaceLanguage.Computer);
+        after.Session.RunFormCalc.Should().BeTrue();
+        after.RecoveryActions.KeepUnsavedWork.Should().BeTrue();
+        after.Session.FasterPageTurns.Should().BeTrue();
+        after.PerformancePrefs.Settings.Should().Be(PerformanceSettings.Balanced);
     }
 }

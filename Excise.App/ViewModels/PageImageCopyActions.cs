@@ -1,7 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using ReactiveUI;
+using System.Reactive;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Core.Document;
@@ -51,7 +49,11 @@ internal sealed class PageImageCopyActions
         _outgoing = outgoing;
         _toastService = toastService;
         _host = host;
+        CopyPageImageCommand = ReactiveCommand.CreateFromTask(CopyPageAsync);
     }
+
+    /// <summary>Edit > Copy Page as Image (#2327).</summary>
+    public ReactiveCommand<Unit, Unit> CopyPageImageCommand { get; }
 
     internal bool EnsureAllowed() =>
         _permissions.EnsureDocumentPermission(DocumentAction.Extract, Strings.CopyingThePageAsAnImage);

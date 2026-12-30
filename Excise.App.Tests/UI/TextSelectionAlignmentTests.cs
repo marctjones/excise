@@ -75,13 +75,13 @@ public class TextSelectionAlignmentTests
 
             // Enter select-text mode (forces single-page) on a body-text page.
             vm.IsTextSelectionMode = true; // #831: selection is default-on; set explicitly (toggling would turn it OFF)
-            vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; this battery covers the single-page highlight
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; this battery covers the single-page highlight
             vm.CurrentPageIndex = 19; // page 20: paragraphs of body text
             await PumpUntilAsync(window, () =>
                 viewer.DrawnPart() != null && !viewer.IsLoading);
 
             // Set the zoom under test and wait for the raster to settle to it.
-            vm.SetManualZoom(zoom);
+            vm.Navigation.SetManualZoom(zoom);
             await SettleAsync(window, viewer, zoom, dpr);
 
             // Find the text ink in VIEWER coordinates from a clean capture.
@@ -151,15 +151,15 @@ public class TextSelectionAlignmentTests
             viewer.RenderScalingOverride = dpr;
 
             vm.IsTextSelectionMode = true; // #831: selection is default-on; set explicitly (toggling would turn it OFF)
-            vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; this battery covers the single-page highlight
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; this battery covers the single-page highlight
             vm.CurrentPageIndex = 19;
             await PumpUntilAsync(window, () =>
                 viewer.DrawnPart() != null && !viewer.IsLoading);
 
             // Churn the zoom the way the live session did, then press Fit Width.
-            vm.SetManualZoom(0.525);
+            vm.Navigation.SetManualZoom(0.525);
             await SettleAsync(window, viewer, 0.525, dpr);
-            vm.ZoomFitWidthCommand.Execute().Subscribe();
+            vm.Navigation.ZoomFitWidthCommand.Execute().Subscribe();
             await Task.Delay(200);
             window.UpdateLayout();
             var zoom = ZoomOf(viewer);
@@ -300,10 +300,10 @@ public class TextSelectionAlignmentTests
 
             // live sequence: zoom out in CONTINUOUS first, then enter the mode
             vm.CurrentPageIndex = 16;
-            vm.SetManualZoom(0.42);
+            vm.Navigation.SetManualZoom(0.42);
             await Task.Delay(400); window.UpdateLayout();
             vm.IsTextSelectionMode = true; // #831: selection is default-on; set explicitly (toggling would turn it OFF)
-            vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; this battery covers the single-page highlight
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; this battery covers the single-page highlight
             await PumpUntilAsync(window, () =>
                 viewer.DrawnPart() != null && !viewer.IsLoading);
             await SettleAsync(window, viewer, viewer.ZoomLevel, dpr);
@@ -322,7 +322,7 @@ public class TextSelectionAlignmentTests
                 viewer.SelectionRectangles().Count > 0);
 
             // FIT — the live-repro trigger
-            vm.ZoomFitWidthCommand.Execute().Subscribe();
+            vm.Navigation.ZoomFitWidthCommand.Execute().Subscribe();
             await Task.Delay(300); window.UpdateLayout();
             await SettleAsync(window, viewer, viewer.ZoomLevel, dpr);
             await Task.Delay(200); window.UpdateLayout();

@@ -50,7 +50,7 @@ public sealed class RedactionAuditPaneTests : IDisposable
     private async Task<MainWindowViewModel> ReviewAsync(byte[]? pdf = null)
     {
         var vm = await OpenAsync(pdf);
-        await vm.ReviewRedactionsCommand.Execute();
+        await vm.HiddenReview.ReviewRedactionsCommand.Execute();
         await DoneAsync(vm);
         return vm;
     }
@@ -67,11 +67,11 @@ public sealed class RedactionAuditPaneTests : IDisposable
     {
         var vm = await OpenAsync();
         vm.RedactionAudit.HasResult.Should().BeFalse();
-        vm.IsRedactionAuditOffered.Should().BeFalse();
+        vm.Sidebar.IsRedactionAuditOffered.Should().BeFalse();
 
-        await vm.ReviewRedactionsCommand.Execute();
+        await vm.HiddenReview.ReviewRedactionsCommand.Execute();
 
-        vm.IsRedactionAuditSidebarVisible.Should().BeTrue();
+        vm.Sidebar.IsRedactionAuditSidebarVisible.Should().BeTrue();
         await DoneAsync(vm);
         vm.RedactionAudit.HasResult.Should().BeTrue();
         vm.RedactionAudit.IsOutOfDate.Should().BeFalse();
@@ -138,7 +138,7 @@ public sealed class RedactionAuditPaneTests : IDisposable
         pane.PositionText.Should().Be($"{places} of {places}", "before the first comes the last");
         pane.Selected!.PageNumber.Should().NotBeNull("a row without a place is passed over");
 
-        vm.SelectSidebarPane(SidebarPane.Thumbnails);
+        vm.Sidebar.SelectSidebarPane(SidebarPane.Thumbnails);
         vm.MarkedRedactionAuditArea.Should().BeNull("a closed pane marks nothing");
     }
 
@@ -189,7 +189,7 @@ public sealed class RedactionAuditPaneTests : IDisposable
         await vm.PageOrganization.RemovePagesCommand.Execute();
 
         vm.RedactionAudit.IsOutOfDate.Should().BeTrue();
-        await vm.ReviewRedactionsCommand.Execute();
+        await vm.HiddenReview.ReviewRedactionsCommand.Execute();
         await DoneAsync(vm);
         vm.RedactionAudit.IsOutOfDate.Should().BeFalse();
         Boxes(vm).Should().ContainSingle("page 1 is gone").Which.PageNumber.Should().Be(1);
@@ -199,7 +199,7 @@ public sealed class RedactionAuditPaneTests : IDisposable
     public async Task Stopping_LeavesNoList()
     {
         var vm = await OpenAsync(HiddenContentPdf.Plain(400));
-        await vm.ReviewRedactionsCommand.Execute();
+        await vm.HiddenReview.ReviewRedactionsCommand.Execute();
         vm.RedactionAudit.Work.IsBusy.Should().BeTrue();
         await vm.RedactionAudit.StopCommand.Execute();
         await DoneAsync(vm);
@@ -211,17 +211,17 @@ public sealed class RedactionAuditPaneTests : IDisposable
     public async Task ClosingTheDocument_TakesBothChecksAway_AndBringsBackThePaneBefore()
     {
         var vm = await OpenAsync();
-        vm.IsCopyHistorySidebarVisible = true;
-        await vm.ReviewRedactionsCommand.Execute();
-        await vm.ReviewHiddenContentCommand.Execute();
-        vm.IsRedactionAuditOffered.Should().BeTrue("the switcher goes back to it");
-        vm.ChosenSidebarPaneName.Should().Be("CopyHistory", "the next start must not open a check");
+        vm.Sidebar.IsCopyHistorySidebarVisible = true;
+        await vm.HiddenReview.ReviewRedactionsCommand.Execute();
+        await vm.HiddenReview.ReviewHiddenContentCommand.Execute();
+        vm.Sidebar.IsRedactionAuditOffered.Should().BeTrue("the switcher goes back to it");
+        vm.Sidebar.ChosenSidebarPaneName.Should().Be("CopyHistory", "the next start must not open a check");
 
         await LoadAsync(vm, HiddenContentPdf.Plain());
 
-        vm.IsRedactionAuditOffered.Should().BeFalse();
-        vm.IsHiddenContentOffered.Should().BeFalse();
-        vm.IsCopyHistorySidebarVisible.Should().BeTrue();
+        vm.Sidebar.IsRedactionAuditOffered.Should().BeFalse();
+        vm.Sidebar.IsHiddenContentOffered.Should().BeFalse();
+        vm.Sidebar.IsCopyHistorySidebarVisible.Should().BeTrue();
         vm.RedactionAudit.HasRows.Should().BeFalse();
         vm.RedactionAudit.Work.IsBusy.Should().BeFalse();
     }
@@ -248,7 +248,7 @@ public sealed class RedactionAuditPaneTests : IDisposable
         var window = new MainWindow { DataContext = vm, Width = 1200, Height = 1000 };
         window.Styles.Add(new Fluent2Theme()); // rows need the theme's list box
         _windows.Show(window);
-        await vm.ReviewRedactionsCommand.Execute();
+        await vm.HiddenReview.ReviewRedactionsCommand.Execute();
         await DoneAsync(vm);
         var pane = window.FindControl<RedactionAuditPaneView>("RedactionAuditPanel")!;
 
@@ -300,7 +300,7 @@ public sealed class RedactionAuditPaneTests : IDisposable
         var window = new MainWindow { DataContext = vm, Width = 1300, Height = 900 };
         window.Styles.Add(new Fluent2Theme());
         _windows.Show(window);
-        await vm.ReviewRedactionsCommand.Execute();
+        await vm.HiddenReview.ReviewRedactionsCommand.Execute();
         await DoneAsync(vm);
         var pane = vm.RedactionAudit;
 
@@ -364,7 +364,7 @@ public sealed class RedactionAuditPaneTests : IDisposable
         var window = new MainWindow { DataContext = vm, Width = 1300, Height = 900 };
         window.Styles.Add(new Fluent2Theme());
         _windows.Show(window);
-        await vm.ReviewRedactionsCommand.Execute();
+        await vm.HiddenReview.ReviewRedactionsCommand.Execute();
         await DoneAsync(vm);
         vm.RedactionAudit.ShowsReadText = true;
         vm.RedactionAudit.MarksGuesses = true;
@@ -387,7 +387,7 @@ public sealed class RedactionAuditPaneTests : IDisposable
         var pane = window.FindControl<RedactionAuditPaneView>("RedactionAuditPanel")!;
         pane.FindControl<Border>("RedactionGuessPanel")!.IsVisible.Should().BeTrue();
 
-        vm.SelectSidebarPane(SidebarPane.Thumbnails);
+        vm.Sidebar.SelectSidebarPane(SidebarPane.Thumbnails);
         (await UiWait.UntilAsync(() => Layer()!.Notes.Count == 0, window)).Should().BeTrue();
 
         MarkNoteLayer? Layer() => viewer.GetVisualDescendants().OfType<MarkNoteLayer>().FirstOrDefault();

@@ -68,7 +68,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         {
             await harness.Workspace.OpenDocumentsAsync([path], harness.Workspace.ActiveSession);
             foreach (var session in harness.Workspace.Sessions)
-                session.ViewModel.DocumentOpenMode = DocumentOpenMode.NewTab;
+                session.ViewModel.Session.DocumentOpenMode = DocumentOpenMode.NewTab;
         }
         var window = (MainWindow)first.Window!;
         await FlushAsync();
@@ -159,22 +159,22 @@ public sealed class MultiDocumentTabTests : IDisposable
 
         tabs.SelectedTab = tabs.Tabs[0];
         await FlushAsync();
-        a.ViewMode = Excise.Avalonia.Controls.PdfViewMode.SinglePage;
-        await a.GoToPageCommand.Execute(2);
-        await a.AddStickyNoteAnnotationAsync("Unsaved note");
+        a.PageLayout.ViewMode = Excise.Avalonia.Controls.PdfViewMode.SinglePage;
+        await a.Navigation.GoToPageCommand.Execute(2);
+        await a.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
         await FlushAsync();
 
         tabs.SelectedTab = tabs.Tabs[1];
         await FlushAsync();
         window.DataContext.Should().BeSameAs(b);
-        b.CanUndo.Should().BeFalse();
+        b.History.CanUndo.Should().BeFalse();
         b.HasUnsavedDocumentChanges.Should().BeFalse();
 
         tabs.SelectedTab = tabs.Tabs[0];
         await FlushAsync();
         window.DataContext.Should().BeSameAs(a);
         a.CurrentPageIndex.Should().Be(2, "a tab switch must not reset the page");
-        a.CanUndo.Should().BeTrue();
+        a.History.CanUndo.Should().BeTrue();
         a.HasUnsavedDocumentChanges.Should().BeTrue();
         tabs.Tabs[0].DisplayTitle.Should().Be("pages-a.pdf •");
         tabs.Tabs[0].AccessibleName.Should().Be("pages-a.pdf, tab 1 of 2, unsaved changes");
@@ -236,7 +236,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         using var harness = new Harness();
         var (_, _, tabs) = await OpenTabsAsync(harness, NewPdf("d1.pdf", "D1"), NewPdf("d2.pdf", "D2"));
         var dirty = tabs.Tabs[0];
-        await dirty.Session.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+        await dirty.Session.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
 
         harness.Dialog.Decisions.Enqueue(UnsavedChangesDecision.Cancel);
         await dirty.CloseCommand.Execute();
@@ -253,7 +253,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         using var harness = new Harness();
         var (_, window, tabs) = await OpenTabsAsync(harness, NewPdf("w1.pdf", "W1"), NewPdf("w2.pdf", "W2"));
         foreach (var tab in tabs.Tabs)
-            await tab.Session.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+            await tab.Session.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
 
         harness.Dialog.Decisions.Enqueue(UnsavedChangesDecision.Discard);
         harness.Dialog.Decisions.Enqueue(UnsavedChangesDecision.Cancel);
@@ -272,7 +272,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         using var harness = new Harness();
         var (_, window, tabs) = await OpenTabsAsync(harness, NewPdf("m1.pdf", "M1"), NewPdf("m2.pdf", "M2"));
         var moving = tabs.Tabs[1].Session;
-        await moving.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+        await moving.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
 
         await tabs.Tabs[1].MoveToNewWindowCommand.Execute();
         await FlushAsync();
@@ -283,7 +283,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         moving.Window.Should().NotBeSameAs(window);
         moving.Window!.DataContext.Should().BeSameAs(moving.ViewModel);
         moving.WindowHost.MainWindow.Should().BeSameAs(moving.Window, "its dialogs follow it to the new window");
-        moving.ViewModel.CanUndo.Should().BeTrue("undo moves with the tab");
+        moving.ViewModel.History.CanUndo.Should().BeTrue("undo moves with the tab");
         moving.ViewModel.HasUnsavedDocumentChanges.Should().BeTrue();
         window.DataContext.Should().BeSameAs(tabs.Tabs[0].Session.ViewModel);
     }
@@ -298,9 +298,9 @@ public sealed class MultiDocumentTabTests : IDisposable
         await harness.Workspace.OpenDocumentsAsync([NewPdf("g3.pdf", "G3")], first);
         harness.Workspace.Windows.Should().HaveCount(3);
         foreach (var session in harness.Workspace.Sessions)
-            await session.ViewModel.AddStickyNoteAnnotationAsync("Unsaved note");
+            await session.ViewModel.AnnotationGestures.AddStickyNoteAnnotationAsync("Unsaved note");
 
-        await first.ViewModel.MergeAllWindowsCommand.Execute();
+        await first.ViewModel.Session.MergeAllWindowsCommand.Execute();
         await FlushAsync();
 
         harness.Dialog.UnsavedPrompts.Should().BeEmpty("merging closes no document");
@@ -577,12 +577,6 @@ public sealed class MultiDocumentTabTests : IDisposable
             "a closed tab's view model must be collectable even after the window's menu showed it");
     }
 
-    private static readonly System.Reflection.PropertyInfo[] CommandProperties =
-        typeof(MainWindowViewModel).GetProperties()
-            .Where(p => typeof(System.Windows.Input.ICommand).IsAssignableFrom(p.PropertyType)
-                        && p.GetIndexParameters().Length == 0)
-            .ToArray();
-
     private static void ActsOnlyOn(NativeMenu menu, MainWindowViewModel shown, MainWindowViewModel? other)
     {
         var leaves = ToolbarOverflowMenuEntriesTests.NativeLeaves(menu).ToList();
@@ -590,7 +584,7 @@ public sealed class MultiDocumentTabTests : IDisposable
             "File > Save must save the shown tab");
         if (other == null)
             return;
-        var otherCommands = CommandProperties.Select(p => p.GetValue(other)).Where(c => c != null).ToList();
+        var otherCommands = WindowCommands.Of(other).Values.Where(c => c != null).ToList();
         leaves.Where(n => otherCommands.Any(c => ReferenceEquals(c, n.Command)))
             .Select(n => n.Header)
             .Should().BeEmpty("no menu item may act on a tab that is not shown");
@@ -722,7 +716,7 @@ public sealed class MultiDocumentTabTests : IDisposable
         var second = harness.OpenWindow(DocumentOpenMode.NewTab);
         await harness.Workspace.OpenDocumentsAsync([NewPdf("b1.pdf", "B1")], second);
         foreach (var session in harness.Workspace.Sessions)
-            session.ViewModel.DocumentOpenMode = DocumentOpenMode.NewTab;
+            session.ViewModel.Session.DocumentOpenMode = DocumentOpenMode.NewTab;
         await harness.Workspace.OpenDocumentsAsync([NewPdf("b2.pdf", "B2")], second);
         await FlushAsync();
         var windowB = (MainWindow)second.Window!;

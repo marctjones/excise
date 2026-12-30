@@ -6,10 +6,7 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel
 {
     /// <summary>The click-to-place frame (#2586).</summary>
-    internal PlacementActions Placing { get; private set; }
-
-    /// <inheritdoc cref="PlacementActions.Placement"/>
-    public PagePlacementViewModel? Placement => Placing.Placement;
+    public PlacementActions Placing { get; private set; }
 
     /// <summary>Finish anything being typed on the page, then open the frame on the page shown.</summary>
     internal async System.Threading.Tasks.Task BeginPlacementAsync(PlacementRequest request, int? pageNumber = null)
@@ -23,7 +20,7 @@ internal partial class MainWindowViewModel
     /// <summary>Open the frame on text that has been typed (#2693).</summary>
     internal System.Threading.Tasks.Task PlaceTextAsync(string text) =>
         string.IsNullOrWhiteSpace(text)
-        || !EnsureDocumentPermission(Excise.Objects.Encryption.DocumentAction.Annotate, Strings.AddingText)
+        || !Permissions.EnsureDocumentPermission(Excise.Objects.Encryption.DocumentAction.Annotate, Strings.AddingText)
             ? System.Threading.Tasks.Task.CompletedTask
             : BeginPlacementAsync(Annotations.PlacementForText(text));
 
@@ -37,8 +34,7 @@ internal partial class MainWindowViewModel
         if (_watchedPlacement != null)
             _watchedPlacement.PropertyChanged += OnPlacementPropertyChanged;
 
-        RefreshShownViewRotation(); // #2324: before the frame is laid over the page
-        this.RaisePropertyChanged(e.PropertyName);
+        ViewTurn.RefreshShownViewRotation(); // #2324: before the frame is laid over the page
         RaisePlacementText();
     }
 

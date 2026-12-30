@@ -1,5 +1,4 @@
-using System;
-using System.Threading.Tasks;
+using System.Reactive;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
@@ -40,7 +39,24 @@ internal sealed class ClipboardEditActions : ViewModelBase
         _contextMenu = contextMenu;
         _tool = tool;
         _annotationTools = annotationTools;
+        ToggleTextSelectionModeCommand = ReactiveCommand.Create(ToggleTextSelectionMode);
+        CopyTextCommand = ReactiveCommand.CreateFromTask(CopyAsync);
+        SelectAllTextCommand = ReactiveCommand.Create(SelectAllText);
+        CutFocusedTextCommand = ReactiveCommand.CreateFromTask(CutAsync);
+        PasteFocusedTextCommand = ReactiveCommand.CreateFromTask(PasteAsync);
     }
+
+    public ReactiveCommand<Unit, Unit> ToggleTextSelectionModeCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> CopyTextCommand { get; }
+
+    /// <summary>Select all text on the current or right-clicked page (#1814).</summary>
+    public ReactiveCommand<Unit, Unit> SelectAllTextCommand { get; }
+
+    /// <summary>Cut the focused text box's selection (#1888).</summary>
+    public ReactiveCommand<Unit, Unit> CutFocusedTextCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> PasteFocusedTextCommand { get; }
 
     /// <summary>
     /// Whether the currently focused control is an editable text box that Cut can

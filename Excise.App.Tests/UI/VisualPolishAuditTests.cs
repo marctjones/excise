@@ -74,19 +74,19 @@ public class VisualPolishAuditTests
 
             await vm.LoadDocumentAsync(pdfPath);
             vm.CurrentPageIndex = 1;
-            vm.IsThumbnailsSidebarVisible = true;
-            vm.IsOutlineSidebarVisible = true;
+            vm.Sidebar.IsThumbnailsSidebarVisible = true;
+            vm.Sidebar.IsOutlineSidebarVisible = true;
             captures.Add(await CaptureWindow(window, output, "02-document-navigation-page-organization.png",
                 "Document navigation, thumbnails, page organization controls, zoom, and rotate buttons.",
                 () => PageIsDrawn(window)));
 
-            vm.IsSearchVisible = true;
-            vm.SearchText = "Page";
+            vm.Search.IsSearchVisible = true;
+            vm.Search.SearchText = "Page";
             captures.Add(await CaptureWindow(window, output, "03-search.png",
                 "Search bar, result controls, and search results panel — after the search completed.",
-                () => !vm.IsSearching && vm.SearchMatches.Count > 0 && PageIsDrawn(window)));
+                () => !vm.Search.IsSearching && vm.Search.SearchMatches.Count > 0 && PageIsDrawn(window)));
 
-            vm.IsSearchVisible = false;
+            vm.Search.IsSearchVisible = false;
             vm.IsRedactionMode = true;
             captures.Add(await CaptureWindow(window, output, "04-redaction.png",
                 "Redaction mode, apply button, and pending-redaction sidebar area.",
@@ -109,8 +109,8 @@ public class VisualPolishAuditTests
 
             vm.IsFormAuthoringMode = false;
             vm.IsTypewriterMode = true;
-            vm.SelectedText = "Page 2";
-            vm.CurrentTextSelectionPageArea = Excise.Core.Document.PdfPageRect.ViewerDips(2, 20, 20, 150, 24, 120);
+            vm.TextSelection.Text = "Page 2";
+            vm.TextSelection.PageArea = Excise.Core.Document.PdfPageRect.ViewerDips(2, 20, 20, 150, 24, 120);
             captures.Add(await CaptureWindow(window, output, "06-typewriter-annotations.png",
                 "Typewriter mode plus highlight and sticky-note annotation commands.",
                 () => vm.IsTypewriterMode && PageIsDrawn(window)));
@@ -132,17 +132,17 @@ public class VisualPolishAuditTests
             await vm.LoadDocumentAsync(QaFixturePdf.Write(Path.Combine(output, "ux-audit-qa.pdf")));
             captures.Add(await CaptureWindow(window, output, "02b-sidebar-outline.png",
                 "One sidebar, opened on the Outline the file asks for; the switcher offers Thumbnails, Outline and Attachments.",
-                () => vm.IsOutlineSidebarVisible && PageIsDrawn(window)));
-            vm.SelectSidebarPane(SidebarPane.Attachments);
+                () => vm.Sidebar.IsOutlineSidebarVisible && PageIsDrawn(window)));
+            vm.Sidebar.SelectSidebarPane(SidebarPane.Attachments);
             captures.Add(await CaptureWindow(window, output, "02c-sidebar-attachments.png",
                 "The same sidebar switched to Attachments.",
-                () => vm.IsAttachmentsSidebarVisible && PageIsDrawn(window)));
+                () => vm.Sidebar.IsAttachmentsSidebarVisible && PageIsDrawn(window)));
             vm.CopyHistory.Record("The parties agree that this Agreement is governed by the laws of Virginia.", 1);
             vm.CopyHistory.Record("Exhibit B, section 4.2", 3);
-            vm.SelectSidebarPane(SidebarPane.CopyHistory);
+            vm.Sidebar.SelectSidebarPane(SidebarPane.CopyHistory);
             captures.Add(await CaptureWindow(window, output, "02d-sidebar-copy-history.png",
                 "The same sidebar switched to Copy History, which View > Sidebar Panes > Copy History turns on.",
-                () => vm.IsCopyHistorySidebarVisible && PageIsDrawn(window)));
+                () => vm.Sidebar.IsCopyHistorySidebarVisible && PageIsDrawn(window)));
 
             window.Close();
 

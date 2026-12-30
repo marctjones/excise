@@ -84,7 +84,7 @@ public class AnnotationToolPlacementSweepTests
 
         var vm = MainWindowViewModelTestFactory.Create(
             thumbnailPrewarmEnabled: false, dialogService: new AnsweringDialogService());
-        vm.SetImageStampPathProviderForTests(() => Task.FromResult<string?>(png));
+        vm.Annotations.SetImageStampPathProviderForTests(() => Task.FromResult<string?>(png));
         var window = new MainWindow { DataContext = vm, Width = 1600, Height = 1100 };
         window.Show();
         try
@@ -98,7 +98,7 @@ public class AnnotationToolPlacementSweepTests
             await Settle(window, viewer);
 
             // ---- Arm the tool with a real click on the annotation toolbar. ----
-            vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleAnnotationToolbarCommand.Execute().Subscribe();
             await AnnotationPlacementAccuracyTests.WaitForIdleLayout(window);
             var button = window.FindControl<Button>(buttonName)!;
             button.Should().NotBeNull($"the annotation toolbar must have {buttonName}");
@@ -113,7 +113,7 @@ public class AnnotationToolPlacementSweepTests
                 // The toolbar's Stamp button opens a menu of the standard stamps; picking one
                 // through that menu is RealPointerClick_OnToolbarStampButton_OpensTheFlyoutAndClicksAChoice.
                 button.Flyout?.Hide();
-                vm.ToggleStampModeCommand.Execute("Approved").Subscribe();
+                vm.AnnotationTools.ToggleStampModeCommand.Execute("Approved").Subscribe();
             }
             await Settle(window, viewer);
 

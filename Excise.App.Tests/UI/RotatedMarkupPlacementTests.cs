@@ -105,8 +105,8 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         if (s.Dpr != 1) viewer.RenderScalingOverride = s.Dpr;
         await vm.LoadDocumentAsync(source);
-        vm.ViewMode = PdfViewMode.SinglePage;
-        for (int i = 0; i < s.UiQuarterTurns; i++) await vm.RotatePageRightCommand.Execute();
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
+        for (int i = 0; i < s.UiQuarterTurns; i++) await vm.PageOrganization.RotatePageRightCommand.Execute();
         if (s.Zoom > 0) vm.ZoomLevel = s.Zoom;
         _out.WriteLine($"{s.Id} {kind}: fixture={s.FixtureId} final={s.FinalRotation}");
 
@@ -115,16 +115,16 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         var first = System.IO.Path.Combine(_tempDir, "first.pdf");
         await vm.SaveFileAsAsync(first);
         await vm.LoadDocumentAsync(first);
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         AssertSaved(first, kind, s.FinalRotation, new[] { FirstWord });
 
         // 2) Edit again on the reopened file: mark a second word, Undo, Redo, Save As.
         await MarkWordAsync(window, viewer, vm, kind, SecondWord);
         int Count() => vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Count(a => a.Subtype.ToString() == kind.ToString());
         Count().Should().Be(2);
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Count().Should().Be(1, "Undo removes the second markup");
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         Count().Should().Be(2, "Redo restores it");
         var second = System.IO.Path.Combine(_tempDir, "second.pdf");
         await vm.SaveFileAsAsync(second);
@@ -173,7 +173,7 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         await vm.LoadDocumentAsync(source);
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         vm.ZoomLevel = 1.0;
 
         await MarkSpanAsync(window, viewer, vm, kind, startWord, endWord);
@@ -272,8 +272,8 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         var chars = stext.FindChars(word);
         chars.Should().NotBeEmpty($"MuPDF must find '{word}'");
 
-        vm.MarkupAnnotationKind = kind;
-        vm.IsMarkupAnnotationMode = true;
+        vm.AnnotationTools.MarkupAnnotationKind = kind;
+        vm.AnnotationTools.IsMarkupAnnotationMode = true;
         await ViewerPages.WaitForPageShownAsync(window, viewer);
         await WaitAsync(() =>
         {
@@ -292,7 +292,7 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         RaiseSelectionDrag(overlay, ToOverlay(chars[0][0]), ToOverlay(endChars[0][^1]));
         await WaitAsync(() => vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Count == before + 1,
             $"the {kind} on '{word}' to be applied on mouse-up");
-        _out.WriteLine($"marked '{word}' (selected '{vm.SelectedText}')");
+        _out.WriteLine($"marked '{word}' (selected '{vm.TextSelection.Text}')");
     }
 
     private void AssertSaved(string path, MarkupAnnotationKind kind, int rotation, IReadOnlyList<string> words)

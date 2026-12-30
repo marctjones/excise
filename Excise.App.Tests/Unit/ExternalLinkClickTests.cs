@@ -79,7 +79,7 @@ public class ExternalLinkClickTests
         var (vm, dialog) = CreateViewModel();
         dialog.ConfirmResult = false; // decline — never reaches the real browser-open call
 
-        await vm.OpenExternalLinkCommand.Execute(uri).FirstAsync();
+        await vm.Links.OpenExternalLinkCommand.Execute(uri).FirstAsync();
 
         dialog.ConfirmCallCount.Should().Be(1,
             "an allowlisted scheme must always confirm before navigating — PDFs are a phishing vector");
@@ -102,7 +102,7 @@ public class ExternalLinkClickTests
     {
         var (vm, dialog) = CreateViewModel();
 
-        await vm.OpenExternalLinkCommand.Execute(uri).FirstAsync();
+        await vm.Links.OpenExternalLinkCommand.Execute(uri).FirstAsync();
 
         if (site == null)
             dialog.LastConfirmMessage.Should().NotContain("Site:").And.NotContain("Email goes to:");
@@ -137,7 +137,7 @@ public class ExternalLinkClickTests
         var (vm, dialog) = CreateViewModel();
         dialog.ConfirmResult = true; // even if it *would* confirm, this path must never reach that dialog
 
-        await vm.OpenExternalLinkCommand.Execute(uri).FirstAsync();
+        await vm.Links.OpenExternalLinkCommand.Execute(uri).FirstAsync();
 
         dialog.ConfirmCallCount.Should().Be(0,
             "a disallowed/malformed scheme must be blocked before ever asking to confirm — " +
@@ -156,7 +156,7 @@ public class ExternalLinkClickTests
         // the real assertion is "no exception, and UrlOpener.Open is
         // unreachable from this branch by construction" (see the code:
         // it returns immediately after an unconfirmed ShowConfirmAsync).
-        var act = async () =>         await vm.OpenExternalLinkCommand.Execute("https://example.com").FirstAsync();
+        var act = async () =>         await vm.Links.OpenExternalLinkCommand.Execute("https://example.com").FirstAsync();
         await act.Should().NotThrowAsync();
     }
 
@@ -166,7 +166,7 @@ public class ExternalLinkClickTests
         var (vm, dialog) = CreateViewModel();
         dialog.ConfirmResult = false;
 
-        await vm.OpenExternalLinkCommand.Execute(
+        await vm.Links.OpenExternalLinkCommand.Execute(
             "mailto:someone@example.com?cc=copy@example.com&attach=/tmp/secret").FirstAsync();
 
         dialog.LastConfirmMessage.Should().Contain("mailto:someone@example.com?cc=copy@example.com");
@@ -209,7 +209,7 @@ public class ExternalLinkClickTests
     {
         var (vm, dialog) = CreateViewModel();
 
-        await vm.ShowDangerousLinkRefusalCommand.Execute(actionType).FirstAsync();
+        await vm.Links.ShowDangerousLinkRefusalCommand.Execute(actionType).FirstAsync();
 
         dialog.MessageCallCount.Should().Be(1);
         dialog.LastMessageTitle.Should().Be("Link Blocked");

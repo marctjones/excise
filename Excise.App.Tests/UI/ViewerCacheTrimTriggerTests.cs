@@ -229,21 +229,21 @@ public class ViewerCacheTrimTriggerTests
         {
             await vm.LoadDocumentAsync(path);
             for (int i = 0; i <= lastVisible; i++)
-                vm.NotifyThumbnailViewport(i, isVisible: true);
+                vm.ThumbnailSession.NotifyViewport(i, isVisible: true);
             for (int i = 0; i < pageCount; i++)
-                await vm.EnsureThumbnailLoadedAsync(i);
+                await vm.ThumbnailSession.EnsureLoadedAsync(i);
             await PumpForAsync(TimeSpan.FromMilliseconds(100));
-            if (vm.ThumbnailPrefetchTask is { } prefetch)
+            if (vm.ThumbnailSession.PrefetchTask is { } prefetch)
                 await prefetch.WaitAsync(TimeSpan.FromSeconds(60));
             await PumpForAsync(TimeSpan.FromMilliseconds(50));
             var loaded = vm.PageThumbnails.Select(t => t.ThumbnailImage).ToArray();
             loaded.Should().OnlyContain(b => b != null, "fixture: every thumbnail is loaded (keep window covers all 30)");
 
-            vm.TrimThumbnailCaches(PdfViewerCacheTrimLevel.Background);
+            vm.ThumbnailSession.Trim(PdfViewerCacheTrimLevel.Background);
             vm.PageThumbnails.Should().OnlyContain(t => t.ThumbnailImage != null, "Background releases no thumbnails");
 
-            int prefetchTo = lastVisible + MainWindowViewModel.ThumbnailPrefetchMargin;
-            vm.TrimThumbnailCaches(PdfViewerCacheTrimLevel.Warn);
+            int prefetchTo = lastVisible + ThumbnailSidebarSession.PrefetchMargin;
+            vm.ThumbnailSession.Trim(PdfViewerCacheTrimLevel.Warn);
             for (int i = 0; i < pageCount; i++)
             {
                 if (i <= prefetchTo)
@@ -255,7 +255,7 @@ public class ViewerCacheTrimTriggerTests
             for (int i = 0; i < pageCount; i++)
                 IsDisposed(loaded[i]!).Should().Be(i > prefetchTo, $"page {i}: a released thumbnail is disposed once its binding moved, a kept one never");
 
-            vm.TrimThumbnailCaches(PdfViewerCacheTrimLevel.Critical);
+            vm.ThumbnailSession.Trim(PdfViewerCacheTrimLevel.Critical);
             for (int i = 0; i <= prefetchTo; i++)
             {
                 if (i <= lastVisible)

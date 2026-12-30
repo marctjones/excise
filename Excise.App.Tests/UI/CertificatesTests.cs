@@ -211,8 +211,8 @@ public sealed class CertificatesTests : IDisposable
             dialogPresenter: _dialogs, thumbnailPrewarmEnabled: false,
             signatureService: new SignatureVerificationService(null, new UserTrustEvaluator(_known)));
         await vm.LoadDocumentAsync(Signed(ann));
-        await vm.SignatureCheck;
-        vm.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Warning);
+        await vm.SignatureNotice.Check;
+        vm.SignatureNotice.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Warning);
 
         var compared = false;
         _dialogs.AnswerAsync = async dialog =>
@@ -230,15 +230,15 @@ public sealed class CertificatesTests : IDisposable
                 await ((CertificateSignaturesDialogViewModel)dialog).Items[0].TrustCommand.Execute();
             }
         };
-        await vm.ShowSignatureDetailsAsync();
+        await vm.SignatureNotice.ShowDetailsAsync();
 
-        vm.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Success);
-        vm.SignatureNoticeTitle.Should().Be("Signed by Ann Lee");
+        vm.SignatureNotice.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Success);
+        vm.SignatureNotice.SignatureNoticeTitle.Should().Be("Signed by Ann Lee");
         _dialogs.Shown.OfType<CertificateSignaturesDialogViewModel>().Last().Items[0].CanTrust.Should().BeFalse();
 
         await vm.LoadDocumentAsync(Signed(impostor));
-        await vm.SignatureCheck;
-        vm.SignatureNoticeTitle.Should().Be("Signed, signer not confirmed");
+        await vm.SignatureNotice.Check;
+        vm.SignatureNotice.SignatureNoticeTitle.Should().Be("Signed, signer not confirmed");
     }
 
     [Fact]

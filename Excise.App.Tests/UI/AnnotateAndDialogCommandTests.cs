@@ -51,12 +51,12 @@ public class AnnotateAndDialogCommandTests
         window.Show();
         await vm.LoadDocumentAsync(source);
 
-        vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+        vm.TextSelection.PageArea = PdfPageRect.ViewerDips(
             1, x: 120, y: 120, width: 180, height: 30,
             renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
-        vm.SelectedText = "Selected clause";
+        vm.TextSelection.Text = "Selected clause";
 
-        await vm.AddHighlightAnnotationFromSelectionCommand.Execute();
+        await vm.Annotations.AddHighlightAnnotationFromSelectionCommand.Execute();
 
         await vm.SaveFileAsAsync(output);
         using var saved = PdfDocument.Open(output);
@@ -82,10 +82,10 @@ public class AnnotateAndDialogCommandTests
         // No override parameter — this is exactly what the toolbar button and
         // menu item invoke. #2455: it opens an empty card on the page, no dialog;
         // the note is written when the card closes with text in it.
-        await vm.AddStickyNoteAnnotationCommand.Execute();
-        vm.StickyNotePopup.Should().NotBeNull("Add Note opens the card to type in");
-        vm.StickyNotePopup!.Text.Should().BeEmpty();
-        vm.StickyNotePopup!.Text = "Typed on the page";
+        await vm.AnnotationGestures.AddStickyNoteAnnotationCommand.Execute();
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull("Add Note opens the card to type in");
+        vm.StickyNotes.StickyNotePopup!.Text.Should().BeEmpty();
+        vm.StickyNotes.StickyNotePopup!.Text = "Typed on the page";
 
         await vm.SaveFileAsAsync(output);
         using var saved = PdfDocument.Open(output);
@@ -109,11 +109,11 @@ public class AnnotateAndDialogCommandTests
         await vm.LoadDocumentAsync(source);
 
         vm.IsTypewriterMode = true;
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
 
-        await vm.SetTypewriterColorCommand.Execute("#00FF00");
+        await vm.TypewriterStyle.SetTypewriterColorCommand.Execute("#00FF00");
 
-        var op = vm.TypewriterTextOperations.Single();
+        var op = vm.Typewriter.TypewriterTextOperations.Single();
         op.Style.Color.R.Should().BeApproximately(0.0, 0.01);
         op.Style.Color.G.Should().BeApproximately(1.0, 0.01);
         op.Style.Color.B.Should().BeApproximately(0.0, 0.01);
@@ -138,7 +138,7 @@ public class AnnotateAndDialogCommandTests
         var vm = CreateViewModelWithDialog(dialog);
 
         vm.IsDocumentLoaded.Should().BeFalse();
-        await vm.SecurityCommand.Execute();
+        await vm.Security.SecurityCommand.Execute();
 
         dialog.Messages.Should().BeEmpty(
             "the disabled menu item is the whole UX, so there is no message to show");
@@ -154,7 +154,7 @@ public class AnnotateAndDialogCommandTests
         var vm = MainWindowViewModelTestFactory.Create(dialogService: dialog, filePicker: picker);
         await vm.LoadDocumentAsync(source);
 
-        await vm.SaveFlattenedFormCopyCommand.Execute();
+        await vm.FormFields.SaveFlattenedFormCopyCommand.Execute();
 
         dialog.Messages.Should().BeEmpty("the disabled menu item's tooltip says why (#2459)");
         picker.SaveRequests.Should().BeEmpty("there is nothing to flatten, so no file is asked for");
@@ -175,15 +175,15 @@ public class AnnotateAndDialogCommandTests
         // sized area and text; the command also needs the area's page to
         // exist. A selection held across a page removal satisfies the first
         // and not the second.
-        vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+        vm.TextSelection.PageArea = PdfPageRect.ViewerDips(
             99, x: 120, y: 120, width: 180, height: 30,
             renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
-        vm.SelectedText = "Selected clause";
-        vm.HasTextSelection.Should().BeTrue("the menu item is enabled for this selection");
+        vm.TextSelection.Text = "Selected clause";
+        vm.TextSelection.HasText.Should().BeTrue("the menu item is enabled for this selection");
 
         var toasts = new List<string>();
         vm.ToastService.ToastRequested += (_, e) => toasts.Add(e.Message);
-        await vm.AddHighlightAnnotationFromSelectionCommand.Execute();
+        await vm.Annotations.AddHighlightAnnotationFromSelectionCommand.Execute();
 
         dialog.Messages.Should().BeEmpty("there is nothing to answer, so no dialog interrupts (#2459)");
         toasts.Should().Equal("Select text before adding a highlight.");
@@ -209,7 +209,7 @@ public class AnnotateAndDialogCommandTests
         // closes, so awaiting Execute() directly here would hang the test
         // until we've already closed the window we haven't found yet. Fire
         // it and pump the dispatcher instead.
-        vm.SecurityCommand.Execute().Subscribe();
+        vm.Security.SecurityCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
@@ -237,7 +237,7 @@ public class AnnotateAndDialogCommandTests
 
         vm.WindowHost.MainWindowResolver = () => window;
 
-        await vm.ShowPreferencesCommand.Execute();
+        await vm.Preferences.ShowPreferencesCommand.Execute();
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         var preferencesWindow = window.OwnedWindows.OfType<PreferencesWindow>().SingleOrDefault();
@@ -260,7 +260,7 @@ public class AnnotateAndDialogCommandTests
 
         vm.WindowHost.MainWindowResolver = () => window;
 
-        await vm.AboutCommand.Execute();
+        await vm.Help.AboutCommand.Execute();
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         var aboutWindow = window.OwnedWindows.OfType<AboutWindow>().SingleOrDefault();
@@ -282,7 +282,7 @@ public class AnnotateAndDialogCommandTests
 
         vm.WindowHost.MainWindowResolver = () => window;
 
-        await vm.ShowShortcutsCommand.Execute();
+        await vm.Help.ShowShortcutsCommand.Execute();
 
         var dialog = window.OwnedWindows.OfType<KeyboardShortcutsDialog>().Should().ContainSingle(
             "executing ShowShortcutsCommand must actually open the real shortcuts dialog, not just be wired to something").Subject;
@@ -312,21 +312,21 @@ public class AnnotateAndDialogCommandTests
         window.Show();
         await vm.LoadDocumentAsync(source);
 
-        vm.ViewportWidth = 1000;
-        vm.ViewportHeight = 700;
+        vm.Navigation.ViewportWidth = 1000;
+        vm.Navigation.ViewportHeight = 700;
 
         const double dipsPerPoint = 96.0 / 72.0;
         var pageWidthDip = widthPoints * dipsPerPoint;
         var pageHeightDip = heightPoints * dipsPerPoint;
         const double margin = 8;
-        var expectedFitWidth = Math.Clamp((vm.ViewportWidth - margin) / pageWidthDip, 0.25, 5.0);
+        var expectedFitWidth = Math.Clamp((vm.Navigation.ViewportWidth - margin) / pageWidthDip, 0.25, 5.0);
         var expectedFitPage = Math.Clamp(
-            Math.Min((vm.ViewportWidth - margin) / pageWidthDip, (vm.ViewportHeight - margin) / pageHeightDip),
+            Math.Min((vm.Navigation.ViewportWidth - margin) / pageWidthDip, (vm.Navigation.ViewportHeight - margin) / pageHeightDip),
             0.25, 5.0);
         Math.Abs(expectedFitPage - expectedFitWidth).Should().BeGreaterThan(0.1,
             "the fixture must be a non-square page/viewport combination or this test can't tell fit-page from fit-width apart");
 
-        await vm.ZoomFitPageCommand.Execute();
+        await vm.Navigation.ZoomFitPageCommand.Execute();
 
         vm.ZoomLevel.Should().BeApproximately(expectedFitPage, 0.01,
             "ZoomFitPageCommand must compute the fit-PAGE ratio (bound by whichever dimension is the tighter constraint), not merely leave zoom > 0");
@@ -350,7 +350,7 @@ public class AnnotateAndDialogCommandTests
 
         vm.CurrentPageIndex.Should().Be(0);
 
-        await vm.GoToPageCommand.Execute(3);
+        await vm.Navigation.GoToPageCommand.Execute(3);
 
         vm.CurrentPageIndex.Should().Be(3,
             "executing the real command must move CurrentPageIndex, not just accept the call");

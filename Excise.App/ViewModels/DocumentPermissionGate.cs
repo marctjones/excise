@@ -1,5 +1,4 @@
-using System;
-using System.Collections.Generic;
+using System.Reactive;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using Excise.App.Services;
@@ -22,9 +21,6 @@ namespace Excise.App.ViewModels;
 /// rendering, thumbnails, the accessibility/automation tree, and redaction keep working on a
 /// copy-restricted document. Redaction is never gated — a document author's no-modify bit must
 /// not prevent a user from redacting their own copy (#643).
-///
-/// Split out of <c>MainWindowViewModel</c> (#2150): the main view-model keeps forwarding
-/// members with the same names.
 /// </summary>
 internal sealed class DocumentPermissionGate : ViewModelBase
 {
@@ -40,7 +36,10 @@ internal sealed class DocumentPermissionGate : ViewModelBase
         _documentService = documentService;
         _toastService = toastService;
         _document = document;
+        ToggleEnforceDocumentRestrictionsCommand = ReactiveCommand.Create(ToggleEnforceDocumentRestrictions);
     }
+
+    public ReactiveCommand<Unit, Unit> ToggleEnforceDocumentRestrictionsCommand { get; }
 
     /// <summary>
     /// Whether the open document's /P restrictions are NOT enforced (#2409). <c>true</c> by
@@ -69,6 +68,31 @@ internal sealed class DocumentPermissionGate : ViewModelBase
             this.RaisePropertyChanged(nameof(EnforceDocumentRestrictions));
             RaiseContentPermissionsChanged();
         }
+    }
+
+    /// <summary>
+    /// Preferences ▸ General ▸ Enforce document restrictions (#2409), off by default. Persisted;
+    /// changing it also sets this session's <see cref="EnforceDocumentRestrictions"/>. The Document
+    /// menu's toggle changes only the session, never this preference.
+    /// </summary>
+    internal bool EnforceDocumentRestrictionsPreference
+    {
+        get => _enforceDocumentRestrictionsPreference;
+        set
+        {
+            if (_enforceDocumentRestrictionsPreference == value)
+                return;
+            _enforceDocumentRestrictionsPreference = value;
+            EnforceDocumentRestrictions = value;
+        }
+    }
+
+    /// <summary>Document ▸ Enforce Document Restrictions: flip enforcement for this session, without asking (#2409).</summary>
+    private void ToggleEnforceDocumentRestrictions()
+    {
+        EnforceDocumentRestrictions = !EnforceDocumentRestrictions;
+        _logger.LogInformation("Document restrictions {State} for this session",
+            EnforceDocumentRestrictions ? "enforced" : "not enforced");
     }
 
     /// <summary>
@@ -164,6 +188,7 @@ internal sealed class DocumentPermissionGate : ViewModelBase
     internal Func<bool>? IsFormBusy { get; set; }
 
     private bool _enforceDocumentRestrictions;
+    private bool _enforceDocumentRestrictionsPreference;
 
     /// <summary>
     /// The permissions in force for the currently loaded document

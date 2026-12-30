@@ -543,7 +543,7 @@ public class ToolbarWidthTests
         yield return ("typewriter-inspector", () =>
         {
             vm.IsTypewriterMode = true;
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+            vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
         }, () => vm.IsTypewriterMode = false);
     }
 

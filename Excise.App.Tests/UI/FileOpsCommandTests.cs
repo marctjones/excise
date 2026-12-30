@@ -99,7 +99,7 @@ public class FileOpsCommandTests
         await vm.LoadDocumentAsync(sourcePath);
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
 
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
 
         host.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
 
@@ -136,7 +136,7 @@ public class FileOpsCommandTests
         vm.FileState.IsOriginalFile.Should().BeFalse("Save As must make the current path distinct from the original");
 
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         vm.FileState.HasUnsavedChanges.Should().BeTrue();
 
         await vm.SaveFileCommand.Execute();
@@ -166,11 +166,11 @@ public class FileOpsCommandTests
 
         var field = vm.PdfCoreDocument!.GetAcroForm()!.FindField("Name")!;
         field.SetValue("Dana");
-        vm.OnFormFieldEdited(field, "Dana", oldValue: null);
+        vm.FormFields.OnFormFieldEdited(field, "Dana", oldValue: null);
 
         host.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
 
-        await vm.SaveFlattenedFormCopyCommand.Execute();
+        await vm.FormFields.SaveFlattenedFormCopyCommand.Execute();
 
         File.Exists(outputPath).Should().BeTrue("the command must actually write the flattened copy the dialog targeted");
         using var reopened = PdfDocument.Open(outputPath);
@@ -195,7 +195,7 @@ public class FileOpsCommandTests
         var vm = MainWindowViewModelTestFactory.Create(filePicker: picker);
         await vm.LoadDocumentAsync(sourcePath);
 
-        await vm.SaveFlattenedFormCopyCommand.Execute();
+        await vm.FormFields.SaveFlattenedFormCopyCommand.Execute();
 
         var request = picker.LastSaveRequest;
         request.Should().NotBeNull();
@@ -212,11 +212,11 @@ public class FileOpsCommandTests
     {
         var path = Path.Combine(Path.GetTempPath(), "some folder", "report.pdf");
 
-        MainWindowViewModel.SuggestFlattenedFormFilename(path).Should().Be("report_flattened.pdf");
-        MainWindowViewModel.SuggestReducedFilename(path).Should().Be("report_reduced.pdf");
-        MainWindowViewModel.SuggestSignedFilename(path).Should().Be("report_signed.pdf");
-        MainWindowViewModel.SuggestedStartDirectoryOf(path).Should().Be(Path.GetDirectoryName(path));
-        MainWindowViewModel.SuggestedStartDirectoryOf("").Should().BeNull();
+        FormFieldActions.SuggestFlattenedFormFilename(path).Should().Be("report_flattened.pdf");
+        ReduceFileSizeActions.SuggestReducedFilename(path).Should().Be("report_reduced.pdf");
+        CertificateSigningActions.SuggestSignedFilename(path).Should().Be("report_signed.pdf");
+        FormFieldActions.SuggestedStartDirectoryOf(path).Should().Be(Path.GetDirectoryName(path));
+        FormFieldActions.SuggestedStartDirectoryOf("").Should().BeNull();
     }
 
     [Theory]
@@ -234,10 +234,10 @@ public class FileOpsCommandTests
             directory = directory?.Replace('/', '\\');
         }
 
-        var suggested = MainWindowViewModel.SuggestFlattenedFormFilename(current);
+        var suggested = FormFieldActions.SuggestFlattenedFormFilename(current);
         suggested.Should().Be(name);
         suggested.Should().NotContain("/").And.NotContain("\\");
-        MainWindowViewModel.SuggestedStartDirectoryOf(current).Should().Be(directory);
+        FormFieldActions.SuggestedStartDirectoryOf(current).Should().Be(directory);
     }
 
     // ── ExportCurrentPageCommand ─────────────────────────────────────────
@@ -254,7 +254,7 @@ public class FileOpsCommandTests
 
         host.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
 
-        await vm.ExportCurrentPageCommand.Execute();
+        await vm.PageImageExport.ExportCurrentPageCommand.Execute();
 
         File.Exists(outputPath).Should().BeTrue("the Export Current Page command must write to the dialog's chosen path");
         new FileInfo(outputPath).Length.Should().BeGreaterThan(0);
@@ -275,7 +275,7 @@ public class FileOpsCommandTests
         vm.PdfCoreDocument!.GetPage(1).Rotation = 90;
         host.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
 
-        await vm.ExportCurrentPageCommand.Execute();
+        await vm.PageImageExport.ExportCurrentPageCommand.Execute();
 
         using var exported = SKBitmap.Decode(outputPath);
         exported.Should().NotBeNull();
@@ -300,7 +300,7 @@ public class FileOpsCommandTests
 
         host.StorageProviderOverride = CreateStorageProviderStub(folder: exportDir);
 
-        await vm.ExportPagesCommand.Execute();
+        await vm.PageImageExport.ExportPagesCommand.Execute();
 
         for (int i = 1; i <= 3; i++)
         {
@@ -320,15 +320,15 @@ public class FileOpsCommandTests
         TestPdfGenerator.CreateSimpleTextPdf(sourcePath, "Close me");
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(sourcePath);
-        vm.SearchText = "Close";
-        vm.IsSearchVisible = true;
+        vm.Search.SearchText = "Close";
+        vm.Search.IsSearchVisible = true;
 
         await vm.CloseDocumentCommand.Execute();
 
         vm.IsDocumentLoaded.Should().BeFalse();
         vm.PdfCoreDocument.Should().BeNull();
-        vm.SearchText.Should().BeEmpty();
-        vm.IsSearchVisible.Should().BeFalse();
+        vm.Search.SearchText.Should().BeEmpty();
+        vm.Search.IsSearchVisible.Should().BeFalse();
         vm.CurrentPageIndex.Should().Be(0);
 
         var secondClose = async () => await vm.CloseDocumentCommand.Execute();
@@ -363,37 +363,39 @@ public class FileOpsCommandTests
         await vm.LoadDocumentAsync(sourcePath);
 
         // Preconditions: the open path populated every panel under test.
-        vm.OutlineNodes.Should().HaveCount(2);
-        vm.HasOutline.Should().BeTrue();
-        vm.HasAttachments.Should().BeTrue();
+        vm.Outline.Nodes.Should().HaveCount(2);
+        vm.Outline.HasNodes.Should().BeTrue();
+        vm.AttachmentsPane.HasAttachments.Should().BeTrue();
 
-        vm.SearchMatches = new System.Collections.ObjectModel.ObservableCollection<Excise.App.Models.SearchMatch>(
+        vm.Search.SearchMatches = new System.Collections.ObjectModel.ObservableCollection<Excise.App.Models.SearchMatch>(
             [new Excise.App.Models.SearchMatch { PageIndex = 0, MatchedText = "x", Width = 5, Height = 5 }]);
-        vm.MatchesByPageIndexForBenchmark.Should().NotBeEmpty();
+        vm.Search.MatchesByPageIndexForBenchmark.Should().NotBeEmpty();
         vm.OperationStatus = "Indexing for search… 1/2";
         vm.IsFormAuthoringMode = true;
 
         var raised = new List<string?>();
         vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        vm.Outline.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        vm.AttachmentsPane.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
         await vm.CloseDocumentCommand.Execute();
 
         vm.IsDocumentLoaded.Should().BeFalse();
-        vm.OutlineNodes.Should().BeEmpty("the outline pane must not keep the closed document's bookmarks");
-        vm.HasOutline.Should().BeFalse();
-        raised.Should().Contain(nameof(MainWindowViewModel.HasOutline),
-            "the pane's visibility binds to HasOutline, which only updates when raised");
-        vm.Attachments.Should().BeEmpty("the attachments list must not describe a closed document");
-        vm.HasAttachments.Should().BeFalse();
-        raised.Should().Contain(nameof(MainWindowViewModel.HasAttachments));
-        vm.SearchMatches.Should().BeEmpty();
-        vm.MatchesByPageIndexForBenchmark.Should().BeEmpty(
+        vm.Outline.Nodes.Should().BeEmpty("the outline pane must not keep the closed document's bookmarks");
+        vm.Outline.HasNodes.Should().BeFalse();
+        raised.Should().Contain(nameof(DocumentOutline.HasNodes),
+            "the pane's visibility binds to HasNodes, which only updates when raised");
+        vm.AttachmentsPane.Attachments.Should().BeEmpty("the attachments list must not describe a closed document");
+        vm.AttachmentsPane.HasAttachments.Should().BeFalse();
+        raised.Should().Contain(nameof(DocumentAttachmentsViewModel.HasAttachments));
+        vm.Search.SearchMatches.Should().BeEmpty();
+        vm.Search.MatchesByPageIndexForBenchmark.Should().BeEmpty(
             "a stale per-page index would re-highlight the old matches on the next document");
         vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Should().BeEmpty();
-        vm.HiddenTextHighlights.Should().BeEmpty();
+        vm.HiddenText.HiddenTextHighlights.Should().BeEmpty();
         vm.OperationStatus.Should().BeEmpty();
         vm.IsFormAuthoringMode.Should().BeFalse();
-        vm.IsPathAnnotationMode.Should().BeFalse();
+        vm.AnnotationTools.IsPathAnnotationMode.Should().BeFalse();
 
         Cleanup(tempDir);
     }
@@ -414,7 +416,7 @@ public class FileOpsCommandTests
         var vm = CreateViewModelWithDialogSpy(dialog, printer);
         await vm.LoadDocumentAsync(sourcePath);
 
-        await vm.PrintCommand.Execute();
+        await vm.Printing.PrintCommand.Execute();
 
         printer.Requests.Should().ContainSingle();
         printer.CopyExistedDuringPrint.Should().Equal(true);
@@ -437,10 +439,10 @@ public class FileOpsCommandTests
             ThrowOnPrint = new OperationCanceledException(),
         };
         var vm = CreateViewModelWithDialogSpy(dialog, printer);
-        printer.OnPrint = _ => vm.CancelPrintInProgress();
+        printer.OnPrint = _ => vm.Printing.CancelPrintInProgress();
         await vm.LoadDocumentAsync(sourcePath);
 
-        await vm.PrintCommand.Execute();
+        await vm.Printing.PrintCommand.Execute();
 
         printer.Requests.Should().ContainSingle();
         dialog.Messages.Should().BeEmpty();
@@ -463,7 +465,7 @@ public class FileOpsCommandTests
         var vm = CreateViewModelWithDialogSpy(dialog, printer);
         await vm.LoadDocumentAsync(sourcePath);
 
-        await vm.PrintCommand.Execute();
+        await vm.Printing.PrintCommand.Execute();
 
         printer.Requests.Should().BeEmpty();
         dialog.Messages.Should().ContainSingle();
@@ -482,7 +484,7 @@ public class FileOpsCommandTests
         var dialog = new RecordingUserDialogService();
         var vm = CreateViewModelWithDialogSpy(dialog);
 
-        await vm.PrintCommand.Execute();
+        await vm.Printing.PrintCommand.Execute();
 
         // #2459: Ctrl+P with nothing open does what a disabled Print does.
         dialog.Messages.Should().BeEmpty();

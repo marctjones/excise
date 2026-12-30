@@ -1,9 +1,7 @@
-using System.Collections.Generic;
 using System.ComponentModel;
 using Excise.App.Models;
 using Excise.Authoring.Editing;
 using Excise.Redaction;
-using ReactiveUI;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
 namespace Excise.App.ViewModels;
@@ -26,9 +24,9 @@ internal partial class MainWindowViewModel : IRedactionReviewHost
 
     RedactionOptions IRedactionReviewHost.RedactionOptions => RedactionPreferences.ToOptions();
 
-    IEnumerable<PdfTypewriterTextOperation> IRedactionReviewHost.TypewriterTextOperations => TypewriterTextOperations;
+    IEnumerable<PdfTypewriterTextOperation> IRedactionReviewHost.TypewriterTextOperations => Typewriter.TypewriterTextOperations;
 
-    Task IRedactionReviewHost.FinishTypingOnPage() => FinishTypingOnPage();
+    Task IRedactionReviewHost.FinishTypingOnPage() => PageTyping.Finish();
 
     Task IRedactionReviewHost.WaitForAllPagesAsync() => _documentService.WaitForAllPagesAsync();
 

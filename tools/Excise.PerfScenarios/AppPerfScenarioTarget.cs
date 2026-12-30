@@ -187,7 +187,7 @@ internal sealed class AppPerfScenarioTarget : IPerfScenarioTarget
 
             var settled = inFlight == 0
                 && !loading
-                && !ViewModel.IsSearching
+                && !ViewModel.Search.IsSearching
                 && renderVersion == lastRenderVersion
                 && share < QuietCpuShare;
 
@@ -273,7 +273,7 @@ internal sealed class AppPerfScenarioTarget : IPerfScenarioTarget
 
     public Task SetViewModeAsync(string mode, CancellationToken cancellationToken)
     {
-        ViewModel.ViewMode = mode.Equals("continuous", StringComparison.OrdinalIgnoreCase)
+        ViewModel.PageLayout.ViewMode = mode.Equals("continuous", StringComparison.OrdinalIgnoreCase)
             ? PdfViewMode.Continuous
             : PdfViewMode.SinglePage;
         return Task.CompletedTask;
@@ -281,17 +281,17 @@ internal sealed class AppPerfScenarioTarget : IPerfScenarioTarget
 
     public async Task SearchAsync(string term, CancellationToken cancellationToken)
     {
-        ViewModel.SearchText = term;
+        ViewModel.Search.SearchText = term;
 
         // FindNow is fire-and-forget (it posts to a worker), so the completion
         // signal is IsSearching going false.
-        ViewModel.FindNow();
+        ViewModel.Search.FindNow();
 
         var deadline = Environment.TickCount64 + 60_000;
         while (Environment.TickCount64 < deadline)
         {
             await Task.Delay(PollInterval, cancellationToken).ConfigureAwait(true);
-            if (!ViewModel.IsSearching) return;
+            if (!ViewModel.Search.IsSearching) return;
         }
     }
 
@@ -334,7 +334,7 @@ internal sealed class AppPerfScenarioTarget : IPerfScenarioTarget
         var workspace = RequireWorkspace();
         var origin = workspace.ActiveSession
             ?? throw new InvalidOperationException("no active document to open from");
-        var host = origin.ViewModel.SessionHost
+        var host = origin.ViewModel.Session.SessionHost
             ?? throw new InvalidOperationException("the active document has no session host");
         var originWindow = origin.Window;
         var windowsBefore = workspace.Windows.Count;
@@ -403,7 +403,7 @@ internal sealed class AppPerfScenarioTarget : IPerfScenarioTarget
             var index = entries.FindIndex(e => ReferenceEquals(e.Key, current));
             var entry = entries[Modulo(index + offset, entries.Count)];
             target = (DocumentSession)entry.Key;
-            var host = current.ViewModel.SessionHost
+            var host = current.ViewModel.Session.SessionHost
                 ?? throw new InvalidOperationException("the active document has no session host");
             performSwitch = () => host.ActivateDocument(entry);
         }

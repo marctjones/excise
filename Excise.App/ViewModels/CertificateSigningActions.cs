@@ -1,13 +1,10 @@
-using Excise.App.Models;
+using ReactiveUI;
+using System.Reactive;
 using Excise.Core.Document;
 using Excise.Core.Document.Signing;
 using Excise.Core.Writing;
 using Excise.Objects.Primitives;
 using Excise.Signatures;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging;
@@ -70,7 +67,11 @@ internal sealed class CertificateSigningActions
         _makePicture = makePicture;
         _certificates = certificates;
         _host = host;
+        SignDocumentCommand = ReactiveCommand.CreateFromTask(() => SignAsync());
     }
+
+    /// <summary>#1308 — apply a digital signature to the saved file.</summary>
+    public ReactiveCommand<Unit, Unit> SignDocumentCommand { get; }
 
     /// <summary>
     /// File > Sign with Certificate: the window, then a click where the signature goes, then where to

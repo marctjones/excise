@@ -65,7 +65,7 @@ public class SettingsStoreSeamTests
         var store = new InMemorySettingsStore();
         var vm = MainWindowViewModelTestFactory.Create(settingsStore: store);
 
-        vm.SetManualZoom(2.0);
+        vm.Navigation.SetManualZoom(2.0);
 
         store.SaveZoomCount.Should().BeGreaterThan(0);
         store.LoadZoom().Should().Be(2.0);
@@ -132,7 +132,7 @@ public class SettingsStoreSeamTests
             settingsStore: new InMemorySettingsStore(),
             recentFilesStore: new InMemoryRecentFilesStore());
 
-        vm.SetManualZoom(1.5);
+        vm.Navigation.SetManualZoom(1.5);
 
         File.Exists(AppPaths.ZoomSettingsPath).Should().BeFalse(
             "the zoom preference went to the in-memory store");

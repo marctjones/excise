@@ -1,7 +1,5 @@
-using System;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
+using ReactiveUI;
+using System.Reactive;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Objects.Encryption;
@@ -46,7 +44,13 @@ internal sealed class PageImageExportActions
         _dialogService = dialogService;
         _toastService = toastService;
         _host = host;
+        ExportCurrentPageCommand = ReactiveCommand.CreateFromTask(ExportCurrentPageAsync);
+        ExportPagesCommand = ReactiveCommand.CreateFromTask(ExportPagesAsync);
     }
+
+    public ReactiveCommand<Unit, Unit> ExportCurrentPageCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ExportPagesCommand { get; }
 
     internal async Task ExportCurrentPageAsync()
     {

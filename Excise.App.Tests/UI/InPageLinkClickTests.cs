@@ -85,7 +85,7 @@ public class InPageLinkClickTests
         // path (#667) is covered by ContinuousLinkInteractionTests. Force
         // single-page explicitly instead of relying on whatever the app's
         // current default happens to be.
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
         await vm.LoadDocumentAsync(pragmaticBook);
 

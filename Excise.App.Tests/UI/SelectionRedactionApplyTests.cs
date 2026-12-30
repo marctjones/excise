@@ -117,16 +117,16 @@ public class SelectionRedactionApplyTests : IDisposable
         await vm.LoadDocumentAsync(source);
 
         // The selection the viewer publishes, then the context menu's Redact.
-        vm.CurrentTextSelectionPageArea = PdfPageRect.FromContentPoints(1, secretBox);
-        vm.SelectedText = Secret;
-        vm.HasTextSelection.Should().BeTrue();
+        vm.TextSelection.PageArea = PdfPageRect.FromContentPoints(1, secretBox);
+        vm.TextSelection.Text = Secret;
+        vm.TextSelection.HasText.Should().BeTrue();
         await vm.RedactSelectionCommand.Execute();
         vm.RedactionWorkflow.PendingRedactions.Should().ContainSingle()
             .Which.FromTextSelection.Should().BeTrue("a mark made from a text selection says so");
 
         // A page operation between the marks: the witness page goes first, so the
         // selection's page is now page 2 and the sentence's page 3.
-        await vm.MovePageAsync(2, 0);
+        await vm.PageOrganization.MovePageAsync(2, 0);
         vm.RedactionWorkflow.PendingRedactions.Single().PageNumber.Should().Be(2, "the mark follows its page");
 
         // A dragged mark over "approved" on the sentence's page.

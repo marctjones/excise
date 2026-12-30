@@ -495,11 +495,11 @@ public class LinuxPrintPermissionGatingTests : IDisposable
     public async Task PrintDenied_Bit3_WhenEnforced_NeverReachesCups()
     {
         var h = Create();
-        h.Vm.EnforceDocumentRestrictions = true; // #2409: off by default
+        h.Vm.Permissions.EnforceDocumentRestrictions = true; // #2409: off by default
         await h.Vm.LoadDocumentAsync(SaveEncrypted(CreatePdf("p-src.pdf"), "noprint.pdf", -4 & ~4L));
 
-        h.Vm.CanPrint.Should().BeFalse("Print… must be disabled when /P denies printing");
-        await h.Vm.PrintCommand.Execute();
+        h.Vm.Printing.CanPrint.Should().BeFalse("Print… must be disabled when /P denies printing");
+        await h.Vm.Printing.PrintCommand.Execute();
 
         h.Runner.Invocations.Should().BeEmpty("a print-denied document must not even enumerate the queues");
         h.Dialog.OfferedQueues.Should().BeEmpty();
@@ -509,13 +509,13 @@ public class LinuxPrintPermissionGatingTests : IDisposable
     public async Task DegradedPrintingOnly_Bit12_WhenEnforced_NeverReachesCups()
     {
         var h = Create();
-        h.Vm.EnforceDocumentRestrictions = true; // #2409: off by default
+        h.Vm.Permissions.EnforceDocumentRestrictions = true; // #2409: off by default
         // Bit 12 (value 2048) cleared: the document allows only degraded
         // printing, which excise cannot produce on any platform.
         await h.Vm.LoadDocumentAsync(SaveEncrypted(CreatePdf("d-src.pdf"), "degraded.pdf", -4 & ~2048L));
 
-        h.Vm.CanPrint.Should().BeFalse();
-        await h.Vm.PrintCommand.Execute();
+        h.Vm.Printing.CanPrint.Should().BeFalse();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         h.Runner.Invocations.Should().BeEmpty();
     }
@@ -526,8 +526,8 @@ public class LinuxPrintPermissionGatingTests : IDisposable
         var h = Create();
         await h.Vm.LoadDocumentAsync(CreatePdf("allowed.pdf"));
 
-        h.Vm.CanPrint.Should().BeTrue();
-        await h.Vm.PrintCommand.Execute();
+        h.Vm.Printing.CanPrint.Should().BeTrue();
+        await h.Vm.Printing.PrintCommand.Execute();
 
         h.Runner.CommandLines.Should().Contain(c => c.StartsWith("lp -d Cups-PDF", StringComparison.Ordinal),
             "the negative controls above only mean something if the same harness DOES print when allowed");

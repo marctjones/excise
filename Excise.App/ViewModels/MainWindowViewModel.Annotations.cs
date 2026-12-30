@@ -1,300 +1,27 @@
-using Excise.Avalonia.Controls;
 using Excise.Core.Document;
-using Excise.Objects.Primitives;
 using ReactiveUI;
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 
 internal partial class MainWindowViewModel : IAnnotationSelectionHost
 {
-    /// <inheritdoc cref="StickyNoteActions.DefaultStickyNoteCardWidth"/>
-    internal const double DefaultStickyNoteCardWidth = StickyNoteActions.DefaultStickyNoteCardWidth;
-    internal const double DefaultStickyNoteCardHeight = StickyNoteActions.DefaultStickyNoteCardHeight;
-
     /// <summary>Counting annotation edits, and undoing an added annotation.</summary>
     internal AnnotationEdits AnnotationEdits { get; private set; } = null!;
 
-    // ── Annotation tools: AnnotationToolModes (#2150). These members forward to it under their
-    //    original names, so XAML bindings, the macOS menu and tests are unchanged. ─────────────
-
     /// <summary>The armed annotation tools and the toolbar row and palette that offer them.</summary>
-    internal AnnotationToolModes AnnotationTools { get; private set; }
+    public AnnotationToolModes AnnotationTools { get; private set; }
 
-    /// <inheritdoc cref="AnnotationToolModes.IsStickyNoteToolActive"/>
-    public bool IsStickyNoteToolActive
-    {
-        get => AnnotationTools.IsStickyNoteToolActive;
-        set => AnnotationTools.IsStickyNoteToolActive = value;
-    }
-
-    /// <inheritdoc cref="AnnotationToolModes.IsPathAnnotationMode"/>
-    public bool IsPathAnnotationMode
-    {
-        get => AnnotationTools.IsPathAnnotationMode;
-        set => AnnotationTools.IsPathAnnotationMode = value;
-    }
-
-    /// <inheritdoc cref="AnnotationToolModes.PathAnnotationKind"/>
-    public PathAnnotationKind PathAnnotationKind
-    {
-        get => AnnotationTools.PathAnnotationKind;
-        set => AnnotationTools.PathAnnotationKind = value;
-    }
-
-    /// <inheritdoc cref="AnnotationToolModes.PathCaptureKind"/>
-    public PathCaptureKind PathCaptureKind => AnnotationTools.PathCaptureKind;
-
-    private void TogglePathMode(PathAnnotationKind kind) => AnnotationTools.TogglePathMode(kind);
-
-    /// <inheritdoc cref="AnnotationToolModes.IsShapeAnnotationMode"/>
-    public bool IsShapeAnnotationMode
-    {
-        get => AnnotationTools.IsShapeAnnotationMode;
-        set => AnnotationTools.IsShapeAnnotationMode = value;
-    }
-
-    /// <inheritdoc cref="AnnotationToolModes.ShapeAnnotationKind"/>
-    public ShapeAnnotationKind ShapeAnnotationKind
-    {
-        get => AnnotationTools.ShapeAnnotationKind;
-        set => AnnotationTools.ShapeAnnotationKind = value;
-    }
-
-    /// <inheritdoc cref="AnnotationToolModes.StagedStampName"/>
-    public string? StagedStampName => AnnotationTools.StagedStampName;
-
-    internal AnnotationGestureActions AnnotationGestures { get; private set; } = null!;
-
-    /// <summary>
-    /// #2494: Image Stamp asks for the image first, so arming it says at once what a drag will
-    /// place. Cancelling the picker leaves the tool unarmed; toggling an armed tool disarms it.
-    /// </summary>
-    private async Task ToggleImageStampModeAsync()
-    {
-        if (await AnnotationGestures.ToggleImageStampModeAsync())
-            this.RaisePropertyChanged(nameof(CurrentModeText)); // it names the image
-    }
-
-    /// <summary>#2494: Escape puts down the armed annotation tool, as in other editors, and the Crop tool.</summary>
-    internal void DisarmAnnotationTool() => AnnotationGestures.DisarmAnnotationTool();
-
-    internal void ToggleShapeMode(ShapeAnnotationKind kind, string? stampName = null) =>
-        AnnotationTools.ToggleShapeMode(kind, stampName);
-
-    /// <inheritdoc cref="AnnotationToolModes.IsMarkupAnnotationMode"/>
-    public bool IsMarkupAnnotationMode
-    {
-        get => AnnotationTools.IsMarkupAnnotationMode;
-        set => AnnotationTools.IsMarkupAnnotationMode = value;
-    }
-
-    /// <inheritdoc cref="AnnotationToolModes.MarkupAnnotationKind"/>
-    public MarkupAnnotationKind MarkupAnnotationKind
-    {
-        get => AnnotationTools.MarkupAnnotationKind;
-        set => AnnotationTools.MarkupAnnotationKind = value;
-    }
-
-    /// <summary>
-    /// A markup tool was chosen: with text already selected and no markup tool armed, mark that text
-    /// up and leave no tool armed (#2601), as the sticky-note tool does; else the tool toggles.
-    /// </summary>
-    private Task ChooseMarkupToolAsync(MarkupAnnotationKind kind) =>
-        AnnotationGestures.ChooseMarkupToolAsync(kind);
-
-    /// <inheritdoc cref="AnnotationToolModes.IsAnnotationToolbarVisible"/>
-    public bool IsAnnotationToolbarVisible
-    {
-        get => AnnotationTools.IsAnnotationToolbarVisible;
-        set => AnnotationTools.IsAnnotationToolbarVisible = value;
-    }
-
-    /// <inheritdoc cref="AnnotationToolModes.ToggleAnnotationToolbar"/>
-    public void ToggleAnnotationToolbar() => AnnotationTools.ToggleAnnotationToolbar();
-
-    /// <inheritdoc cref="AnnotationToolModes.ApplyAnnotationToolbarPreference"/>
-    internal void ApplyAnnotationToolbarPreference(bool visible) =>
-        AnnotationTools.ApplyAnnotationToolbarPreference(visible);
-
-    private bool _isFormsToolbarVisible;
-
-    /// <summary>
-    /// View ▸ Toolbars ▸ Forms (#2410): a toolbar row with Form Authoring and Auto-detect Fields,
-    /// which left the main toolbar. Off by default; persisted in <c>window.json</c>.
-    /// </summary>
-    public bool IsFormsToolbarVisible
-    {
-        get => _isFormsToolbarVisible;
-        set => this.RaiseAndSetIfChanged(ref _isFormsToolbarVisible, value);
-    }
-
-    /// <summary>View ▸ Toolbars ▸ Forms.</summary>
-    public void ToggleFormsToolbar() => IsFormsToolbarVisible = !IsFormsToolbarVisible;
-
-
-    /// <summary>Re-raises the annotation tools' property changes under the same names.</summary>
-    private void OnAnnotationToolsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        => this.RaisePropertyChanged(e.PropertyName);
-
-    // ── Adding and deleting annotations: AnnotationActions (#2150). These members forward to it
-    //    under their original names, so XAML bindings, the macOS menu and tests are unchanged. ──
+    /// <summary>What the viewer's gestures become, and arming a tool for them.</summary>
+    public AnnotationGestureActions AnnotationGestures { get; private set; } = null!;
 
     /// <summary>Markup, shapes, stamps, paths, the modal sticky note, and deleting an annotation.</summary>
-    internal AnnotationActions Annotations { get; private set; }
-
-    /// <inheritdoc cref="AnnotationActions.AddHighlightAnnotationFromSelectionAsync"/>
-    public Task AddHighlightAnnotationFromSelectionAsync() => Annotations.AddHighlightAnnotationFromSelectionAsync();
-
-    /// <inheritdoc cref="AnnotationActions.AddUnderlineAnnotationFromSelectionAsync"/>
-    public Task AddUnderlineAnnotationFromSelectionAsync() => Annotations.AddUnderlineAnnotationFromSelectionAsync();
-
-    /// <inheritdoc cref="AnnotationActions.AddStrikeOutAnnotationFromSelectionAsync"/>
-    public Task AddStrikeOutAnnotationFromSelectionAsync() => Annotations.AddStrikeOutAnnotationFromSelectionAsync();
-
-    /// <inheritdoc cref="AnnotationActions.AddSquigglyAnnotationFromSelectionAsync"/>
-    public Task AddSquigglyAnnotationFromSelectionAsync() => Annotations.AddSquigglyAnnotationFromSelectionAsync();
-
-    /// <inheritdoc cref="AnnotationActions.AddSquareAnnotationFromDragAsync"/>
-    public Task AddSquareAnnotationFromDragAsync() => Annotations.AddSquareAnnotationFromDragAsync();
-
-    /// <inheritdoc cref="AnnotationActions.AddCircleAnnotationFromDragAsync"/>
-    public Task AddCircleAnnotationFromDragAsync() => Annotations.AddCircleAnnotationFromDragAsync();
-
-    /// <inheritdoc cref="AnnotationActions.AddFreeTextAnnotationFromDragAsync"/>
-    public Task AddFreeTextAnnotationFromDragAsync() => Annotations.AddFreeTextAnnotationFromDragAsync();
-
-    /// <inheritdoc cref="AnnotationActions.AddStampAnnotationFromDragAsync"/>
-    public Task AddStampAnnotationFromDragAsync(string stampName) => Annotations.AddStampAnnotationFromDragAsync(stampName);
-
-    /// <inheritdoc cref="AnnotationActions.AddImageStampAnnotationFromDragAsync"/>
-    public Task AddImageStampAnnotationFromDragAsync(string? imagePathOverride = null) =>
-        Annotations.AddImageStampAnnotationFromDragAsync(imagePathOverride);
-
-    /// <inheritdoc cref="AnnotationActions.SetImageStampPathProviderForTests"/>
-    internal void SetImageStampPathProviderForTests(Func<Task<string?>>? provider) =>
-        Annotations.SetImageStampPathProviderForTests(provider);
-
-    /// <summary>
-    /// <see cref="ToggleStickyNoteToolCommand"/>: a note on the text selection when there is one
-    /// and the tool is not already armed (the same card Add Note opens, #2455), else the tool
-    /// toggles.
-    /// </summary>
-    internal Task ToggleStickyNoteToolAsync() => AnnotationGestures.ToggleStickyNoteToolAsync();
-
-    /// <summary>
-    /// Add Note (#2455): opens an empty card beside the text selection, or near the top of the
-    /// page shown, to type the note on the page. With <paramref name="contentsOverride"/> (the
-    /// automation path) the note is added at once with that text.
-    /// </summary>
-    public Task AddStickyNoteAnnotationAsync(string? contentsOverride = null) =>
-        AnnotationGestures.AddStickyNoteAnnotationAsync(contentsOverride);
-
-    /// <inheritdoc cref="AnnotationActions.FreeTextEditor"/>
-    public FreeTextEditorViewModel? FreeTextEditor => Annotations.FreeTextEditor;
-
-    /// <inheritdoc cref="AnnotationActions.CommitOpenFreeTextEditorAsync"/>
-    public Task CommitOpenFreeTextEditorAsync() => Annotations.CommitOpenFreeTextEditorAsync();
+    public AnnotationActions Annotations { get; private set; }
 
     /// <summary>What is being typed or drawn on the page and not yet in the document.</summary>
     internal PageTyping PageTyping { get; private set; } = null!;
 
-    /// <inheritdoc cref="PageTyping.FinishDrawing"/>
-    public void FinishDrawing() => PageTyping.FinishDrawing();
-
-    /// <inheritdoc cref="PageTyping.Finish"/>
-    internal Task FinishTypingOnPage() => PageTyping.Finish();
-
-    /// <summary>Re-raises the annotation commands' property changes (the text box being typed) under the same names.</summary>
-    private void OnAnnotationsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        => this.RaisePropertyChanged(e.PropertyName);
-
-    /// <inheritdoc cref="AnnotationActions.StandardStampNames"/>
-    public static IReadOnlyList<string> StandardStampNames => AnnotationActions.StandardStampNames;
-
-    /// <summary>
-    /// The viewer finished a free-form stroke (<see cref="AnnotationPathDrawnCommand"/>): it becomes the
-    /// armed <see cref="PathAnnotationKind"/>.
-    /// </summary>
-    public Task OnAnnotationPathDrawnAsync(
-        IReadOnlyList<IReadOnlyList<(double X, double Y)>> strokes, int pageNumber) =>
-        Annotations.OnAnnotationPathDrawnAsync(strokes, pageNumber, PathAnnotationKind);
-
-    /// <summary>
-    /// The viewer finished a rectangle (<see cref="ShapeAnnotationRectDrawnCommand"/>): it
-    /// becomes the armed <see cref="ShapeAnnotationKind"/> (with <see cref="StagedStampName"/>
-    /// for a stamp).
-    /// </summary>
-    public Task OnShapeAnnotationRectDrawnAsync(PdfRectangle rect, int pageNumber) =>
-        Annotations.OnShapeAnnotationRectDrawnAsync(rect, pageNumber, ShapeAnnotationKind, StagedStampName);
-
-    /// <inheritdoc cref="AnnotationActions.StageShapeAnnotationRectForTests"/>
-    internal void StageShapeAnnotationRectForTests(PdfPageRect viewerArea) =>
-        Annotations.StageShapeAnnotationRectForTests(viewerArea);
-
-    /// <inheritdoc cref="AnnotationActions.DeleteAnnotationAsync"/>
-    public Task DeleteAnnotationAsync(int pageNumber, PdfAnnotation annotation) =>
-        Annotations.DeleteAnnotationAsync(pageNumber, annotation);
-
-    // ── Sticky notes edited in place: StickyNoteActions (#2150). These members forward to it
-    //    under their original names, so XAML bindings and tests are unchanged. ──────────────
-
     /// <summary>Click-to-place, click-to-reopen, the open card, moving it, and their undo.</summary>
     public StickyNoteActions StickyNotes { get; private set; }
-
-    /// <inheritdoc cref="StickyNoteActions.StickyNotePopup"/>
-    public StickyNotePopupViewModel? StickyNotePopup => StickyNotes.StickyNotePopup;
-
-    /// <inheritdoc cref="StickyNoteActions.PlaceStickyNoteAsync"/>
-    public Task PlaceStickyNoteAsync(int pageNumber, double pdfX, double pdfY) =>
-        StickyNotes.PlaceStickyNoteAsync(pageNumber, pdfX, pdfY);
-
-    /// <inheritdoc cref="StickyNoteActions.ReopenStickyNote"/>
-    public void ReopenStickyNote(int pageNumber, PdfRectangle rect) => StickyNotes.ReopenStickyNote(pageNumber, rect);
-
-    /// <inheritdoc cref="StickyNoteActions.OpenOnHover"/>
-    public bool OpenNotesOnHover
-    {
-        get => StickyNotes.OpenOnHover;
-        set => StickyNotes.OpenOnHover = value;
-    }
-
-    /// <inheritdoc cref="StickyNoteActions.MoveStickyNoteAsync"/>
-    public Task MoveStickyNoteAsync(int pageNumber, PdfRectangle iconRect, PdfRectangle newIconRect, PdfRectangle newPopupRect) =>
-        StickyNotes.MoveStickyNoteAsync(pageNumber, iconRect, newIconRect, newPopupRect);
-
-    /// <inheritdoc cref="StickyNoteActions.CommitOpenStickyNotePopup"/>
-    public void CommitOpenStickyNotePopup() => StickyNotes.CommitOpenStickyNotePopup();
-
-
-    /// <summary>Re-raises the sticky notes' property changes under the same names.</summary>
-    private void OnStickyNotesPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        => this.RaisePropertyChanged(e.PropertyName);
-
-    /// <summary>
-    /// The viewer finished a text selection: record its area, line rectangles and text, and
-    /// apply an armed markup tool to it.
-    /// </summary>
-    internal Task OnTextSelectedAsync(
-        PdfPageRect? pageArea,
-        IReadOnlyList<PdfRectangle> lineRectangles,
-        string? text,
-        Func<FormattedSelection>? format = null) =>
-        AnnotationGestures.OnTextSelectedAsync(pageArea, lineRectangles, text, format);
-
-    /// <summary>
-    /// Called by <see cref="OnTextSelectedAsync"/>, right after it updates
-    /// SelectedText/CurrentTextSelectionPageArea from a finished selection —
-    /// dispatches to whichever Add*FromSelection method
-    /// <see cref="MarkupAnnotationKind"/> currently selects, if the mode is
-    /// armed and the selection is non-empty. Mode stays armed afterward
-    /// (matches ToggleShapeMode/TogglePathMode: mark several in a row
-    /// without re-arming).
-    /// </summary>
-    public Task HandleTextSelectionFinishedForMarkupAsync() =>
-        AnnotationGestures.HandleTextSelectionFinishedForMarkupAsync();
 
     // ── The annotation selected on the page (#2643, #2752) ─────────────────
 
@@ -302,10 +29,10 @@ internal partial class MainWindowViewModel : IAnnotationSelectionHost
     public AnnotationSelectionActions AnnotationSelection { get; private set; }
 
     /// <summary>Whether Edit > Cut has something to act on: a focused text box or a selected annotation.</summary>
-    public bool CanCut => CanCutFocusedText || AnnotationSelection.Selected != null;
+    public bool CanCut => ClipboardEdit.CanCutFocusedText || AnnotationSelection.Selected != null;
 
     /// <summary>Whether Edit > Paste has somewhere to put something: a focused text box or a page.</summary>
-    public bool CanPaste => CanPasteFocusedText || IsDocumentLoaded;
+    public bool CanPaste => ClipboardEdit.CanPasteFocusedText || IsDocumentLoaded;
 
     /// <summary>Whether the right-clicked annotation is the selected one, so the menu offers Cut and Copy for it.</summary>
     public bool ContextMenuAnnotationIsSelected =>

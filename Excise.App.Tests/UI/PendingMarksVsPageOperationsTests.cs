@@ -125,10 +125,10 @@ public class PendingMarksVsPageOperationsTests : IDisposable
     {
         var (vm, _) = await OpenAndMarkAsync();
         vm.ContextMenuPageNumber = 2;
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         vm.RedactionWorkflow.GetPendingForPage(MarkedOriginalPage - 1).Should().ContainSingle();
         vm.RedactionWorkflow.GetPendingForPage(MarkedOriginalPage).Should().BeEmpty();
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.RedactionWorkflow.GetPendingForPage(MarkedOriginalPage).Should().ContainSingle();
     }
 
@@ -137,7 +137,7 @@ public class PendingMarksVsPageOperationsTests : IDisposable
     {
         var (vm, output) = await OpenAndMarkAsync(markedPage: 2);
         vm.ContextMenuPageNumber = 2;
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         await vm.ApplyAllRedactionsCommand!.Execute();
 
         var text = string.Concat(Enumerable.Range(1, PageCount - 1).Select(p => Strip(MutoolTextExtractor.ExtractPage(output, p))));
@@ -152,7 +152,7 @@ public class PendingMarksVsPageOperationsTests : IDisposable
     {
         var (vm, output) = await OpenAndMarkAsync();
         vm.ContextMenuPageNumber = 2;
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         vm.TotalPages.Should().Be(PageCount - 1);
         await vm.ApplyAllRedactionsCommand!.Execute();
         AssertOnlyTheMarkedSecretIsGone(output, removedOriginalPages: 2);
@@ -162,7 +162,7 @@ public class PendingMarksVsPageOperationsTests : IDisposable
     public async Task MovePageFromAfterToBeforeTheMark_ThenApply_StillRemovesTheMarkedSecret()
     {
         var (vm, output) = await OpenAndMarkAsync();
-        await vm.MovePageAsync(5, 0); // original page 6 first; original 5 is now page 6
+        await vm.PageOrganization.MovePageAsync(5, 0); // original page 6 first; original 5 is now page 6
         await vm.ApplyAllRedactionsCommand!.Execute();
         AssertOnlyTheMarkedSecretIsGone(output);
     }
@@ -187,7 +187,7 @@ public class PendingMarksVsPageOperationsTests : IDisposable
     public async Task ExtractPages_ThenApply_IsUnaffected()
     {
         var (vm, output) = await OpenAndMarkAsync();
-        await vm.ExtractPagesToFileAsync(Path.Combine(_dir, "extract.pdf"), new[] { 0, 1 });
+        await vm.PageOrganization.ExtractPagesToFileAsync(Path.Combine(_dir, "extract.pdf"), new[] { 0, 1 });
         await vm.ApplyAllRedactionsCommand!.Execute();
         AssertOnlyTheMarkedSecretIsGone(output);
     }
@@ -198,7 +198,7 @@ public class PendingMarksVsPageOperationsTests : IDisposable
         var (vm, output) = await OpenAndMarkAsync(viewerDipsThroughTheMarkCommand: true);
         vm.CurrentPageIndex = MarkedOriginalPage - 1;
         vm.ContextMenuPageNumber = MarkedOriginalPage;
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.ApplyAllRedactionsCommand!.Execute();
         AssertOnlyTheMarkedSecretIsGone(output);
     }
@@ -208,8 +208,8 @@ public class PendingMarksVsPageOperationsTests : IDisposable
     {
         var (vm, output) = await OpenAndMarkAsync();
         vm.ContextMenuPageNumber = 2;
-        await vm.RemovePagesCommand.Execute();
-        await vm.UndoCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.TotalPages.Should().Be(PageCount);
         await vm.ApplyAllRedactionsCommand!.Execute();
         AssertOnlyTheMarkedSecretIsGone(output);
@@ -220,9 +220,9 @@ public class PendingMarksVsPageOperationsTests : IDisposable
     {
         var (vm, output) = await OpenAndMarkAsync();
         vm.ContextMenuPageNumber = 1;
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         vm.ContextMenuPageNumber = 1;
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         await vm.ApplyAllRedactionsCommand!.Execute();
         AssertOnlyTheMarkedSecretIsGone(output, 1, 2);
     }

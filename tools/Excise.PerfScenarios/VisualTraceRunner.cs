@@ -89,7 +89,7 @@ internal static class VisualTraceRunner
             }
 
             // 4. Zoom in + settle.
-            (vm.ZoomInCommand as System.Windows.Input.ICommand)?.Execute(null);
+            (vm.Navigation.ZoomInCommand as System.Windows.Input.ICommand)?.Execute(null);
             for (int i = 0; i < 10; i++)
             {
                 await Task.Delay(FrameIntervalMs);
@@ -139,7 +139,7 @@ internal static class VisualTraceRunner
             for (int p = 0; p < pages; p++)
             {
                 vm.CurrentPageIndex = p;
-                (vm.RotatePageRightCommand as System.Windows.Input.ICommand)?.Execute(null);
+                (vm.PageOrganization.RotatePageRightCommand as System.Windows.Input.ICommand)?.Execute(null);
             }
             vm.CurrentPageIndex = Math.Min(2, Math.Max(0, pages - 1));
             return;
@@ -149,13 +149,13 @@ internal static class VisualTraceRunner
         // and its re-render/re-anchor settle, which is where the bounce lives.
         System.Windows.Input.ICommand cmd = action switch
         {
-            "rotate-left" => vm.RotatePageLeftCommand,
-            "rotate-right" => vm.RotatePageRightCommand,
-            "rotate-180" => vm.RotatePage180Command,
-            "remove-page" => vm.RemovePagesCommand,
-            "move-later" => vm.MovePagesLaterCommand,
-            "zoom-in" => vm.ZoomInCommand,
-            _ => vm.RotatePageRightCommand,
+            "rotate-left" => vm.PageOrganization.RotatePageLeftCommand,
+            "rotate-right" => vm.PageOrganization.RotatePageRightCommand,
+            "rotate-180" => vm.PageOrganization.RotatePage180Command,
+            "remove-page" => vm.PageOrganization.RemovePagesCommand,
+            "move-later" => vm.PageOrganization.MovePagesLaterCommand,
+            "zoom-in" => vm.Navigation.ZoomInCommand,
+            _ => vm.PageOrganization.RotatePageRightCommand,
         };
         if (cmd.CanExecute(null)) cmd.Execute(null);
     }

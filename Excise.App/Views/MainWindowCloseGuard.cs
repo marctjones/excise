@@ -36,7 +36,7 @@ internal sealed class MainWindowCloseGuard
     internal void OnWindowClosing(object? sender, WindowClosingEventArgs e)
     {
         if (!_closeApproved)
-            _ = (_window.DataContext as MainWindowViewModel)?.FinishTypingOnPage();
+            _ = (_window.DataContext as MainWindowViewModel)?.PageTyping.Finish();
 
         if (!_closeApproved && HasUnsavedChanges)
         {
@@ -51,7 +51,7 @@ internal sealed class MainWindowCloseGuard
 
         // #1546: a Windows print job still being sent is aborted, best
         // effort, rather than left for the process exit to cut short.
-        (_window.DataContext as MainWindowViewModel)?.CancelPrintInProgress();
+        (_window.DataContext as MainWindowViewModel)?.Printing.CancelPrintInProgress();
         PersistWindowStateOnClose();
     }
 
@@ -96,7 +96,7 @@ internal sealed class MainWindowCloseGuard
 
         _window.SettingsStore.Update(settings =>
         {
-            viewModel?.WriteWindowStateTo(settings);
+            viewModel?.PerformancePrefs.WriteWindowStateTo(settings);
             settings.CaptureFrom(_window);
         });
         // Cancel any pending toast auto-dismiss so nothing is left queued on

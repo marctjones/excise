@@ -63,7 +63,7 @@ public sealed class SavePipelineTests : IDisposable
         var writing = new TaskCompletionSource<bool>();
         var save = vm.Document.WhileBusyAsync(() => writing.Task);
         PressKeyAndClick();
-        vm.IsSearchVisible.Should().BeFalse();
+        vm.Search.IsSearchVisible.Should().BeFalse();
         pressed.Should().Be(0);
         window.Close();
         Dispatcher.UIThread.RunJobs();
@@ -112,11 +112,11 @@ public sealed class SavePipelineTests : IDisposable
             await vm.SaveFileAsAsync(copy);
             vm.FileState.CurrentFilePath.Should().Be(copy, "fixture: Save now writes in place");
 
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
+            vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
             Dispatcher.UIThread.RunJobs(); // the new box reports its empty text first
-            vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "TYPEDINPLACE", 1);
-            await vm.PlaceStickyNoteAsync(1, 100, 700);
-            vm.StickyNotePopup!.Text = "Left open at save";
+            vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single().Id, "TYPEDINPLACE", 1);
+            await vm.StickyNotes.PlaceStickyNoteAsync(1, 100, 700);
+            vm.StickyNotes.StickyNotePopup!.Text = "Left open at save";
             var shownBefore = vm.PdfCoreDocument;
 
             await vm.SaveFileCommand.Execute();
@@ -128,9 +128,9 @@ public sealed class SavePipelineTests : IDisposable
                 note.Contents.Should().Be("Left open at save");
                 note.IsOpen.Should().BeTrue("a note left open persists as open (#1788)");
             }
-            vm.TypewriterTextOperations.Should().BeEmpty("the typed text is in the file now");
+            vm.Typewriter.TypewriterTextOperations.Should().BeEmpty("the typed text is in the file now");
             vm.HasUnsavedDocumentChanges.Should().BeFalse();
-            vm.IsSaveFailed.Should().BeFalse();
+            vm.EditingState.IsSaveFailed.Should().BeFalse();
             vm.PdfCoreDocument.Should().NotBeSameAs(shownBefore, "the save reopened the file and the window shows that instance (#1877)");
             File.ReadAllBytes(source).Should().Equal(originalBytes, "the original is never written");
         }
@@ -172,7 +172,7 @@ public sealed class SavePipelineTests : IDisposable
 
         for (var save = 1; save <= 2; save++)
         {
-            await vm.RotatePageRightCommand.Execute();
+            await vm.PageOrganization.RotatePageRightCommand.Execute();
             await vm.SaveFileCommand.Execute();
 
             vm.HasUnsavedDocumentChanges.Should().BeFalse($"save {save} wrote the edit");
@@ -185,7 +185,7 @@ public sealed class SavePipelineTests : IDisposable
         vm.FileState.CurrentFilePath.Should().Be(source);
 
         await vm.LoadDocumentAsync(source);
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileCommand.Execute();
         dialog.Asked.Should().HaveCount(2, "opening the document again asks again");
     }
@@ -199,14 +199,14 @@ public sealed class SavePipelineTests : IDisposable
         var dialog = new ReplaceDialog(SaveOverOriginalDecision.Replace);
         var vm = MainWindowViewModelTestFactory.Create(dialogService: dialog, thumbnailPrewarmEnabled: false);
         await vm.LoadDocumentAsync(source);
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileCommand.Execute();
         vm.HasUnsavedDocumentChanges.Should().BeFalse();
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         await vm.SaveFileCommand.Execute();
 
-        vm.IsSaveFailed.Should().BeFalse();
+        vm.EditingState.IsSaveFailed.Should().BeFalse();
         using var saved = PdfDocument.Open(File.ReadAllBytes(source));
         saved.GetPage(1).Rotation.Should().Be(0);
         Enumerable.Range(1, 3).Select(n => saved.GetPage(n).Text).Should().OnlyContain(text => text.Contains("Content"));
@@ -229,14 +229,14 @@ public sealed class SavePipelineTests : IDisposable
             return Task.FromResult<string?>(null);
         };
         await vm.LoadDocumentAsync(source);
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
-        vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "NOTWRITTEN", 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
+        vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single().Id, "NOTWRITTEN", 1);
 
         await vm.SaveFileCommand.Execute();
 
         picked.Should().Be(pickers);
         File.ReadAllBytes(source).Should().Equal(originalBytes);
-        vm.TypewriterTextOperations.Should().ContainSingle("a cancelled save keeps the edit pending");
+        vm.Typewriter.TypewriterTextOperations.Should().ContainSingle("a cancelled save keeps the edit pending");
         vm.HasUnsavedDocumentChanges.Should().BeTrue();
         vm.FileState.MayReplaceOriginal.Should().BeFalse("the next save asks again");
     }
@@ -272,7 +272,7 @@ public sealed class SavePipelineTests : IDisposable
         var dialog = new ConfirmDialog(saveAnyway);
         var vm = MainWindowViewModelTestFactory.Create(dialogService: dialog, thumbnailPrewarmEnabled: false);
         await vm.LoadDocumentAsync(source);
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         var output = Path.Combine(_dir, "copy.pdf");
 
         await vm.SaveFileAsAsync(output);

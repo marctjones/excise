@@ -11,17 +11,7 @@ internal partial class MainWindowViewModel : IRedactionAuditHost
     public RedactionAuditPaneViewModel RedactionAudit { get; private set; }
 
     /// <summary>The chosen place in the pane for the viewer to mark, while the pane is open.</summary>
-    internal PdfPageRect? MarkedRedactionAuditArea => IsRedactionAuditSidebarVisible ? RedactionAudit.SelectedArea : null;
-
-    /// <summary>Tools ▸ Audit ▸ Review Redactions: open the pane, and check the document unless its list still holds.</summary>
-    private void ReviewRedactions()
-    {
-        if (!Document.IsLoaded)
-            return;
-        Sidebar.SetSidebarPaneShown(SidebarPane.RedactionAudit, true);
-        if (!RedactionAudit.HasResult || RedactionAudit.IsOutOfDate)
-            _ = RedactionAudit.CheckAsync();
-    }
+    internal PdfPageRect? MarkedRedactionAuditArea => Sidebar.IsRedactionAuditSidebarVisible ? RedactionAudit.SelectedArea : null;
 
     private void OnRedactionAuditPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {

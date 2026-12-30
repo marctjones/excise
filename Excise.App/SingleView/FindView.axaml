@@ -25,25 +25,25 @@
         <Border x:Name="Bar" Background="{DynamicResource AppBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="4">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-                <Button Classes="toolbar-button bar-button" Command="{Binding CloseSearchCommand}"
+                <Button Classes="toolbar-button bar-button" Command="{Binding Search.CloseSearchCommand}"
                         AutomationProperties.Name="{x:Static l:Strings.CloseFind}">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconChevronLeft}"/>
                 </Button>
                 <TextBox x:Name="SearchBox" Grid.Column="1" MinHeight="40" VerticalAlignment="Center"
                          VerticalContentAlignment="Center"
-                         Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         Text="{Binding Search.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                          PlaceholderText="{x:Static l:Strings.FindInDocument}"
                          TextInputOptions.ReturnKeyType="Search"
                          KeyDown="OnSearchBoxKeyDown"
                          AutomationProperties.Name="{x:Static l:Strings.FindInDocument}"/>
                 <!-- Not focusable, so the keyboard stays as it is. -->
                 <Button Grid.Column="2" Classes="toolbar-button bar-button" Focusable="False"
-                        Command="{Binding FindPreviousCommand}" IsEnabled="{Binding SearchMatches.Count}"
+                        Command="{Binding Search.FindPreviousCommand}" IsEnabled="{Binding Search.SearchMatches.Count}"
                         AutomationProperties.Name="{x:Static l:Strings.PreviousMatch}">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconChevronDown}" RenderTransform="rotate(180deg)"/>
                 </Button>
                 <Button Grid.Column="3" Classes="toolbar-button bar-button" Focusable="False"
-                        Command="{Binding FindNextCommand}" IsEnabled="{Binding SearchMatches.Count}"
+                        Command="{Binding Search.FindNextCommand}" IsEnabled="{Binding Search.SearchMatches.Count}"
                         AutomationProperties.Name="{x:Static l:Strings.NextMatch}">
                     <PathIcon Classes="toolbar-icon" Data="{StaticResource IconChevronDown}"/>
                 </Button>
@@ -56,24 +56,24 @@
                 <single:SheetHandle x:Name="Handle"/>
                 <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="16,0,4,0">
                     <Panel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding SearchProgressText}" IsVisible="{Binding IsSearching}"
+                        <TextBlock Text="{Binding Search.SearchProgressText}" IsVisible="{Binding Search.IsSearching}"
                                    TextTrimming="CharacterEllipsis"/>
-                        <TextBlock x:Name="ResultText" Text="{Binding SearchResultText}" TextWrapping="Wrap">
+                        <TextBlock x:Name="ResultText" Text="{Binding Search.SearchResultText}" TextWrapping="Wrap">
                             <TextBlock.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                    <Binding Path="!IsSearching"/>
-                                    <Binding Path="SearchText" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
+                                    <Binding Path="!Search.IsSearching"/>
+                                    <Binding Path="Search.SearchText" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
                                 </MultiBinding>
                             </TextBlock.IsVisible>
                         </TextBlock>
                     </Panel>
                     <Button Grid.Column="1" Classes="toolbar-button bar-button" Focusable="False"
-                            Content="{Binding SearchOptionsText}" Click="OnOptionsClicked"/>
+                            Content="{Binding Search.SearchOptionsText}" Click="OnOptionsClicked"/>
                 </Grid>
                 <!-- As the desktop's list: the selection is the current match, and Previous and Next move it. -->
                 <ListBox x:Name="Matches" Grid.Row="2"
-                         ItemsSource="{Binding SearchMatches}"
-                         SelectedItem="{Binding SelectedSearchMatch, Mode=TwoWay}"
+                         ItemsSource="{Binding Search.SearchMatches}"
+                         SelectedItem="{Binding Search.SelectedSearchMatch, Mode=TwoWay}"
                          Tapped="OnMatchTapped"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          Background="Transparent" BorderThickness="0"

@@ -77,7 +77,7 @@ public class PointerInteractionTests : IDisposable
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             _windows.Show(window);
             await UiWait.WindowReadyAsync(window);
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
             await vm.LoadDocumentAsync(path);
             var viewer = await SettleSinglePage(window, vm);
@@ -109,7 +109,7 @@ public class PointerInteractionTests : IDisposable
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             _windows.Show(window);
             await UiWait.WindowReadyAsync(window);
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
             await vm.LoadDocumentAsync(path);
             var viewer = await SettleSinglePage(window, vm);
@@ -211,7 +211,7 @@ public class PointerInteractionTests : IDisposable
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
-            vm.ToggleFreehandModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleFreehandModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.InteractionMode.Should().Be(InteractionMode.PathAnnotation);
             await ViewerPages.WaitForPageShownAsync(window, viewer);
@@ -282,7 +282,7 @@ public class PointerInteractionTests : IDisposable
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
-            vm.ToggleFreehandModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleFreehandModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             await ViewerPages.WaitForPageShownAsync(window, viewer);
 
@@ -329,7 +329,7 @@ public class PointerInteractionTests : IDisposable
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
-            (arrow ? vm.ToggleArrowModeCommand : vm.ToggleLineModeCommand).Execute().Subscribe();
+            (arrow ? vm.AnnotationTools.ToggleArrowModeCommand : vm.AnnotationTools.ToggleLineModeCommand).Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.InteractionMode.Should().Be(InteractionMode.PathAnnotation);
             viewer.PathCaptureKind.Should().Be(PathCaptureKind.Segment,
@@ -411,29 +411,29 @@ public class PointerInteractionTests : IDisposable
             await vm.LoadDocumentAsync(path);
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
 
-            vm.ToggleFreehandModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleFreehandModeCommand.Execute().Subscribe();
             await Settle(window);
             viewer.PathCaptureKind.Should().Be(PathCaptureKind.Freehand, "ink is a freehand gesture");
 
             // Ink -> Line: the mode stays on, the gesture changes.
-            vm.ToggleLineModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleLineModeCommand.Execute().Subscribe();
             await Settle(window);
-            vm.IsPathAnnotationMode.Should().BeTrue(
+            vm.AnnotationTools.IsPathAnnotationMode.Should().BeTrue(
                 "picking another kind selects it — it must not switch drawing off");
             viewer.InteractionMode.Should().Be(InteractionMode.PathAnnotation);
             viewer.PathCaptureKind.Should().Be(PathCaptureKind.Segment,
                 "the viewer must learn the new gesture, or a line would be captured as a scribble");
 
             // Line -> Arrow: same kind of switch, both segment gestures.
-            vm.ToggleArrowModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleArrowModeCommand.Execute().Subscribe();
             await Settle(window);
-            vm.IsPathAnnotationMode.Should().BeTrue();
-            vm.PathAnnotationKind.Should().Be(PathAnnotationKind.Arrow);
+            vm.AnnotationTools.IsPathAnnotationMode.Should().BeTrue();
+            vm.AnnotationTools.PathAnnotationKind.Should().Be(PathAnnotationKind.Arrow);
 
             // Re-picking the ACTIVE kind is what leaves drawing.
-            vm.ToggleArrowModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.ToggleArrowModeCommand.Execute().Subscribe();
             await Settle(window);
-            vm.IsPathAnnotationMode.Should().BeFalse("re-picking the active kind toggles the mode off");
+            vm.AnnotationTools.IsPathAnnotationMode.Should().BeFalse("re-picking the active kind toggles the mode off");
             viewer.InteractionMode.Should().NotBe(InteractionMode.PathAnnotation);
         }
         finally { TryDelete(path); }
@@ -470,7 +470,7 @@ public class PointerInteractionTests : IDisposable
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
-            (polygon ? vm.TogglePolygonModeCommand : vm.TogglePolyLineModeCommand)
+            (polygon ? vm.AnnotationTools.TogglePolygonModeCommand : vm.AnnotationTools.TogglePolyLineModeCommand)
                 .Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.PathCaptureKind.Should().Be(PathCaptureKind.Vertices,
@@ -531,7 +531,7 @@ public class PointerInteractionTests : IDisposable
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
-            vm.TogglePolygonModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.TogglePolygonModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             await ViewerPages.WaitForPageShownAsync(window, viewer);
 
@@ -591,7 +591,7 @@ public class PointerInteractionTests : IDisposable
 
             await vm.LoadDocumentAsync(path);
             vm.CurrentPageIndex = 0;
-            vm.TogglePolygonModeCommand.Execute().Subscribe();
+            vm.AnnotationTools.TogglePolygonModeCommand.Execute().Subscribe();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             await ViewerPages.WaitForPageShownAsync(window, viewer);
 
@@ -661,7 +661,7 @@ public class PointerInteractionTests : IDisposable
             await UiWait.WindowReadyAsync(window);
             // Single-page so the form-field overlay (single-page FormFieldsLayer)
             // is the laid-out surface and its inputs get real, clickable bounds.
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
             await vm.LoadDocumentAsync(path);
 
@@ -811,7 +811,7 @@ public class PointerInteractionTests : IDisposable
             }
 
             await CtrlClick(thumbs[0]);
-            vm.PageSelectionSummary.Should().Be("2 selected", "Ctrl-click adds page 2 to the page on screen");
+            vm.PageCommands.PageSelectionSummary.Should().Be("2 selected", "Ctrl-click adds page 2 to the page on screen");
             vm.PageThumbnails.Select(t => t.IsInSelection).Should().Equal([true, true, false, false]);
             thumbs[0].IsSelected.Should().BeTrue("the list item reports the view model's selection (#2472)");
             thumbs[0].Classes.Should().Contain(":pointerover", "the pointer is still on the thumbnail just clicked");
@@ -852,8 +852,8 @@ public class PointerInteractionTests : IDisposable
                 MatchedText = "target",
                 Context = "…target…",
             };
-            vm.SearchMatches = new ObservableCollection<SearchMatch> { match };
-            vm.IsSearchVisible = true;
+            vm.Search.SearchMatches = new ObservableCollection<SearchMatch> { match };
+            vm.Search.IsSearchVisible = true;
             vm.ShowSearchResultsPanel.Should().BeTrue();
             vm.IsRightSidebarVisible.Should().BeTrue("the results live in the right sidebar host");
 
@@ -964,7 +964,7 @@ public class PointerInteractionTests : IDisposable
     /// </summary>
     private async Task<ListBoxItem[]> SettleThumbs(Window window, MainWindowViewModel vm, params int[] pageIndices)
     {
-        vm.IsThumbnailsSidebarVisible.Should().BeTrue("thumbnails sidebar is visible by default");
+        vm.Sidebar.IsThumbnailsSidebarVisible.Should().BeTrue("thumbnails sidebar is visible by default");
         var deadline = DateTime.UtcNow.AddSeconds(15);
         ListBoxItem?[] found = new ListBoxItem?[pageIndices.Length];
         while (DateTime.UtcNow < deadline)

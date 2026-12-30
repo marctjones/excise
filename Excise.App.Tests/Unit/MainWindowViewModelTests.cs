@@ -109,18 +109,18 @@ public class MainWindowViewModelTests
     [Fact]
     public void MarkupIsArmedOnTextSelection_AndAnyOtherToolDisarmsIt()
     {
-        _viewModel.IsMarkupAnnotationMode = true;
+        _viewModel.AnnotationTools.IsMarkupAnnotationMode = true;
         _viewModel.ActiveTool.Should().Be(ActiveTool.TextSelection, "markup is text selection with a kind armed");
 
         _viewModel.IsTypewriterMode = true;
 
-        _viewModel.IsMarkupAnnotationMode.Should().BeFalse();
+        _viewModel.AnnotationTools.IsMarkupAnnotationMode.Should().BeFalse();
         _viewModel.ActiveTool.Should().Be(ActiveTool.Typewriter);
 
         _viewModel.IsTextSelectionMode = true;
-        _viewModel.IsMarkupAnnotationMode = true;
+        _viewModel.AnnotationTools.IsMarkupAnnotationMode = true;
         _viewModel.IsTextSelectionMode = false;
-        _viewModel.IsMarkupAnnotationMode.Should().BeFalse("markup cannot stay armed without text selection");
+        _viewModel.AnnotationTools.IsMarkupAnnotationMode.Should().BeFalse("markup cannot stay armed without text selection");
     }
 
     [Fact]
@@ -179,18 +179,18 @@ public class MainWindowViewModelTests
         _viewModel.PdfCoreDocument = doc;
         _viewModel.FileState.SetDocument("/test/file.pdf");
 
-        _viewModel.OnTypewriterTextCreated(new PdfRectangle(40, 250, 240, 290), 1);
-        var operationId = _viewModel.TypewriterTextOperations.Single().Id;
+        _viewModel.Typewriter.OnTypewriterTextCreated(new PdfRectangle(40, 250, 240, 290), 1);
+        var operationId = _viewModel.Typewriter.TypewriterTextOperations.Single().Id;
 
         _viewModel.FileState.TypewriterEditsCount.Should().Be(0);
 
-        _viewModel.OnTypewriterTextEdited(operationId, "Office note", 1);
+        _viewModel.Typewriter.OnTypewriterTextEdited(operationId, "Office note", 1);
 
-        _viewModel.TypewriterTextOperations.Single().Text.Should().Be("Office note");
+        _viewModel.Typewriter.TypewriterTextOperations.Single().Text.Should().Be("Office note");
         _viewModel.FileState.TypewriterEditsCount.Should().Be(1);
         _viewModel.SaveButtonText.Should().Be("Save");
 
-        _viewModel.OnTypewriterTextEdited(operationId, string.Empty, 1);
+        _viewModel.Typewriter.OnTypewriterTextEdited(operationId, string.Empty, 1);
 
         _viewModel.FileState.TypewriterEditsCount.Should().Be(0);
     }
@@ -202,12 +202,12 @@ public class MainWindowViewModelTests
         doc.Pages.AddBlank(300, 400);
         _viewModel.PdfCoreDocument = doc;
 
-        _viewModel.OnTypewriterTextCreated(new PdfRectangle(40, 250, 240, 290), 1);
-        var operationId = _viewModel.TypewriterTextOperations.Single().Id;
+        _viewModel.Typewriter.OnTypewriterTextCreated(new PdfRectangle(40, 250, 240, 290), 1);
+        var operationId = _viewModel.Typewriter.TypewriterTextOperations.Single().Id;
 
-        _viewModel.OnTypewriterTextDeleted(operationId);
+        _viewModel.Typewriter.OnTypewriterTextDeleted(operationId);
 
-        _viewModel.TypewriterTextOperations.Should().BeEmpty();
+        _viewModel.Typewriter.TypewriterTextOperations.Should().BeEmpty();
     }
 
     #endregion
@@ -303,11 +303,11 @@ public class MainWindowViewModelTests
     {
         var pageArea = PdfPageRect.ViewerDips(1, 50, 100, 200, 75, 120);
 
-        _viewModel.CurrentTextSelectionPageArea = pageArea;
-        _viewModel.SelectedText = "Selected content";
+        _viewModel.TextSelection.PageArea = pageArea;
+        _viewModel.TextSelection.Text = "Selected content";
 
-        _viewModel.CurrentTextSelectionPageArea.Should().Be(pageArea);
-        _viewModel.HasTextSelection.Should().BeTrue();
+        _viewModel.TextSelection.PageArea.Should().Be(pageArea);
+        _viewModel.TextSelection.HasText.Should().BeTrue();
     }
 
     #endregion
@@ -317,39 +317,39 @@ public class MainWindowViewModelTests
     // #2452: one sidebar, one pane at a time, offered only when the document can fill it.
 
     private void GiveTheDocumentAnOutline() =>
-        _viewModel.OutlineNodes.Add(new OutlineNode("Chapter 1", 1, new ObservableCollection<OutlineNode>()));
+        _viewModel.Outline.Nodes.Add(new OutlineNode("Chapter 1", 1, new ObservableCollection<OutlineNode>()));
 
     [Fact]
     public void Sidebar_IsOpenOnThumbnails_ByDefault_ButHiddenWithNoDocument()
     {
-        _viewModel.IsSidebarOpen.Should().BeTrue();
-        _viewModel.IsThumbnailsSidebarVisible.Should().BeTrue();
-        _viewModel.IsSidebarVisible.Should().BeFalse(
+        _viewModel.Sidebar.IsSidebarOpen.Should().BeTrue();
+        _viewModel.Sidebar.IsThumbnailsSidebarVisible.Should().BeTrue();
+        _viewModel.Sidebar.IsSidebarVisible.Should().BeFalse(
             "with no document there is nothing to show, so the page area gets the width");
     }
 
     [Fact]
     public void Outline_IsNotOffered_WhenTheDocumentHasNone()
     {
-        _viewModel.HasSidebarPaneChoice.Should().BeFalse("Thumbnails is the only pane, so no switcher");
+        _viewModel.Sidebar.HasSidebarPaneChoice.Should().BeFalse("Thumbnails is the only pane, so no switcher");
 
-        _viewModel.ToggleOutlineCommand.Execute().Subscribe();
+        _viewModel.Sidebar.ToggleOutlineCommand.Execute().Subscribe();
 
-        _viewModel.IsOutlineSidebarVisible.Should().BeFalse("Ctrl+Shift+O does nothing without an outline");
-        _viewModel.IsThumbnailsSidebarVisible.Should().BeTrue("and must not close the thumbnails");
+        _viewModel.Sidebar.IsOutlineSidebarVisible.Should().BeFalse("Ctrl+Shift+O does nothing without an outline");
+        _viewModel.Sidebar.IsThumbnailsSidebarVisible.Should().BeTrue("and must not close the thumbnails");
     }
 
     [Fact]
     public void ChoosingOutline_ShowsItInPlaceOfThumbnails()
     {
         GiveTheDocumentAnOutline();
-        _viewModel.HasSidebarPaneChoice.Should().BeTrue();
+        _viewModel.Sidebar.HasSidebarPaneChoice.Should().BeTrue();
 
-        _viewModel.SelectSidebarPaneCommand.Execute(SidebarPane.Outline).Subscribe();
+        _viewModel.Sidebar.SelectSidebarPaneCommand.Execute(SidebarPane.Outline).Subscribe();
 
-        _viewModel.IsOutlineSidebarVisible.Should().BeTrue();
-        _viewModel.IsThumbnailsSidebarVisible.Should().BeFalse("one pane at a time");
-        _viewModel.SidebarTitle.Should().Be("Outline");
+        _viewModel.Sidebar.IsOutlineSidebarVisible.Should().BeTrue();
+        _viewModel.Sidebar.IsThumbnailsSidebarVisible.Should().BeFalse("one pane at a time");
+        _viewModel.Sidebar.SidebarTitle.Should().Be("Outline");
     }
 
     [Fact]
@@ -357,48 +357,48 @@ public class MainWindowViewModelTests
     {
         GiveTheDocumentAnOutline();
 
-        _viewModel.ToggleOutlineCommand.Execute().Subscribe();
-        _viewModel.IsOutlineSidebarVisible.Should().BeTrue();
+        _viewModel.Sidebar.ToggleOutlineCommand.Execute().Subscribe();
+        _viewModel.Sidebar.IsOutlineSidebarVisible.Should().BeTrue();
 
-        _viewModel.ToggleOutlineCommand.Execute().Subscribe();
-        _viewModel.IsOutlineSidebarVisible.Should().BeFalse();
-        _viewModel.IsSidebarOpen.Should().BeFalse("choosing the pane already shown hides the sidebar");
+        _viewModel.Sidebar.ToggleOutlineCommand.Execute().Subscribe();
+        _viewModel.Sidebar.IsOutlineSidebarVisible.Should().BeFalse();
+        _viewModel.Sidebar.IsSidebarOpen.Should().BeFalse("choosing the pane already shown hides the sidebar");
     }
 
     [Fact]
     public void ToggleThumbnailsCommand_FlipsThumbnailsVisibility()
     {
-        var before = _viewModel.IsThumbnailsSidebarVisible;
-        _viewModel.ToggleThumbnailsCommand.Execute().Subscribe();
-        _viewModel.IsThumbnailsSidebarVisible.Should().Be(!before);
+        var before = _viewModel.Sidebar.IsThumbnailsSidebarVisible;
+        _viewModel.Sidebar.ToggleThumbnailsCommand.Execute().Subscribe();
+        _viewModel.Sidebar.IsThumbnailsSidebarVisible.Should().Be(!before);
     }
 
     [Fact]
     public void ToggleSidebarCommand_HidesAndShowsTheChosenPane()
     {
         GiveTheDocumentAnOutline();
-        _viewModel.IsOutlineSidebarVisible = true;
+        _viewModel.Sidebar.IsOutlineSidebarVisible = true;
 
-        _viewModel.ToggleSidebarCommand.Execute().Subscribe();
-        _viewModel.IsSidebarOpen.Should().BeFalse();
-        _viewModel.IsOutlineSidebarVisible.Should().BeFalse();
+        _viewModel.Sidebar.ToggleSidebarCommand.Execute().Subscribe();
+        _viewModel.Sidebar.IsSidebarOpen.Should().BeFalse();
+        _viewModel.Sidebar.IsOutlineSidebarVisible.Should().BeFalse();
 
-        _viewModel.ToggleSidebarCommand.Execute().Subscribe();
-        _viewModel.IsOutlineSidebarVisible.Should().BeTrue("the sidebar reopens on the pane last chosen");
+        _viewModel.Sidebar.ToggleSidebarCommand.Execute().Subscribe();
+        _viewModel.Sidebar.IsOutlineSidebarVisible.Should().BeTrue("the sidebar reopens on the pane last chosen");
     }
 
     [Fact]
     public void ChosenOutline_FallsBackToThumbnails_ForADocumentWithoutOne_AndIsRemembered()
     {
         GiveTheDocumentAnOutline();
-        _viewModel.IsOutlineSidebarVisible = true;
+        _viewModel.Sidebar.IsOutlineSidebarVisible = true;
 
-        _viewModel.OutlineNodes.Clear();
-        _viewModel.ActiveSidebarPane.Should().Be(SidebarPane.Thumbnails, "no empty Outline pane");
-        _viewModel.ChosenSidebarPaneName.Should().Be("Outline", "the next book still opens on its outline");
+        _viewModel.Outline.Nodes.Clear();
+        _viewModel.Sidebar.ActiveSidebarPane.Should().Be(SidebarPane.Thumbnails, "no empty Outline pane");
+        _viewModel.Sidebar.ChosenSidebarPaneName.Should().Be("Outline", "the next book still opens on its outline");
 
         GiveTheDocumentAnOutline();
-        _viewModel.ActiveSidebarPane.Should().Be(SidebarPane.Outline);
+        _viewModel.Sidebar.ActiveSidebarPane.Should().Be(SidebarPane.Outline);
     }
 
     [Fact]
@@ -406,9 +406,9 @@ public class MainWindowViewModelTests
     {
         _viewModel.IsRightSidebarVisible.Should().BeFalse("no search and no redaction, so nothing to show");
 
-        _viewModel.IsSearchVisible = true;
+        _viewModel.Search.IsSearchVisible = true;
         _viewModel.IsRightSidebarVisible.Should().BeTrue("search results");
-        _viewModel.IsSearchVisible = false;
+        _viewModel.Search.IsSearchVisible = false;
         _viewModel.IsRightSidebarVisible.Should().BeFalse();
     }
 
@@ -419,12 +419,9 @@ public class MainWindowViewModelTests
     [Fact]
     public void AllPublicCommandProperties_AreInitialized()
     {
-        var missingCommands = typeof(MainWindowViewModel)
-            .GetProperties()
-            .Where(property => property.Name.EndsWith("Command", StringComparison.Ordinal))
-            .Where(property => property.GetIndexParameters().Length == 0)
-            .Where(property => property.GetValue(_viewModel) is null)
-            .Select(property => property.Name)
+        var missingCommands = WindowCommands.Of(_viewModel)
+            .Where(command => command.Value is null)
+            .Select(command => command.Key)
             .ToArray();
 
         missingCommands.Should().BeEmpty(
@@ -438,53 +435,53 @@ public class MainWindowViewModelTests
     [Fact]
     public void ToggleContinuousViewCommand_TogglesViewMode()
     {
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous);
-        _viewModel.IsContinuousView.Should().BeTrue();
-        _viewModel.ContinuousScrollPreference.Should().BeTrue();
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous);
+        _viewModel.PageLayout.IsContinuousView.Should().BeTrue();
+        _viewModel.PageLayout.ContinuousScrollPreference.Should().BeTrue();
 
-        _viewModel.ToggleContinuousViewCommand.Execute().Subscribe();
+        _viewModel.PageLayout.ToggleContinuousViewCommand.Execute().Subscribe();
 
-        _viewModel.ViewMode.Should().Be(PdfViewMode.SinglePage);
-        _viewModel.IsContinuousView.Should().BeFalse();
-        _viewModel.ContinuousScrollPreference.Should().BeFalse();
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.SinglePage);
+        _viewModel.PageLayout.IsContinuousView.Should().BeFalse();
+        _viewModel.PageLayout.ContinuousScrollPreference.Should().BeFalse();
 
-        _viewModel.ToggleContinuousViewCommand.Execute().Subscribe();
+        _viewModel.PageLayout.ToggleContinuousViewCommand.Execute().Subscribe();
 
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous);
-        _viewModel.IsContinuousView.Should().BeTrue();
-        _viewModel.ContinuousScrollPreference.Should().BeTrue();
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous);
+        _viewModel.PageLayout.IsContinuousView.Should().BeTrue();
+        _viewModel.PageLayout.ContinuousScrollPreference.Should().BeTrue();
     }
 
     [Fact]
     public void ApplyContinuousScrollPreference_SetsCurrentViewAndSavedPreference()
     {
-        _viewModel.ApplyContinuousScrollPreference(false);
+        _viewModel.PageLayout.ApplyContinuousScrollPreference(false);
 
-        _viewModel.ViewMode.Should().Be(PdfViewMode.SinglePage);
-        _viewModel.IsContinuousView.Should().BeFalse();
-        _viewModel.ContinuousScrollPreference.Should().BeFalse();
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.SinglePage);
+        _viewModel.PageLayout.IsContinuousView.Should().BeFalse();
+        _viewModel.PageLayout.ContinuousScrollPreference.Should().BeFalse();
 
-        _viewModel.ApplyContinuousScrollPreference(true);
+        _viewModel.PageLayout.ApplyContinuousScrollPreference(true);
 
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous);
-        _viewModel.IsContinuousView.Should().BeTrue();
-        _viewModel.ContinuousScrollPreference.Should().BeTrue();
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous);
+        _viewModel.PageLayout.IsContinuousView.Should().BeTrue();
+        _viewModel.PageLayout.ContinuousScrollPreference.Should().BeTrue();
     }
 
     [Fact]
     public void ReapplyingInactiveEditingModes_DoesNotOverrideExplicitSinglePageView()
     {
-        _viewModel.ViewMode = PdfViewMode.SinglePage;
+        _viewModel.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
         _viewModel.IsRedactionMode = false;
         _viewModel.IsFormAuthoringMode = false;
         _viewModel.IsTypewriterMode = false;
-        _viewModel.IsPathAnnotationMode = false;
+        _viewModel.AnnotationTools.IsPathAnnotationMode = false;
         _viewModel.IsTextSelectionMode = true;
 
-        _viewModel.ViewMode.Should().Be(PdfViewMode.SinglePage,
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.SinglePage,
             "idempotent mode cleanup during document open must not restore continuous view");
-        _viewModel.ContinuousScrollPreference.Should().BeTrue(
+        _viewModel.PageLayout.ContinuousScrollPreference.Should().BeTrue(
             "the explicit effective view and saved reading preference are separate state");
     }
 
@@ -494,14 +491,14 @@ public class MainWindowViewModelTests
     [InlineData(EditingMode.Typewriter)]
     public void EditingModes_StayInTheContinuousView(EditingMode mode)
     {
-        _viewModel.ApplyContinuousScrollPreference(true);
+        _viewModel.PageLayout.ApplyContinuousScrollPreference(true);
 
         SetEditingMode(mode, true);
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous, "every tool works in the scrolling view (#2873)");
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous, "every tool works in the scrolling view (#2873)");
 
         SetEditingMode(mode, false);
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous);
-        _viewModel.ContinuousScrollPreference.Should().BeTrue();
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous);
+        _viewModel.PageLayout.ContinuousScrollPreference.Should().BeTrue();
     }
 
     [Theory]
@@ -510,13 +507,13 @@ public class MainWindowViewModelTests
     [InlineData(EditingMode.Typewriter)]
     public void ExitingEditingMode_DoesNotForceContinuousWhenPreferenceIsSinglePage(EditingMode mode)
     {
-        _viewModel.ApplyContinuousScrollPreference(false);
+        _viewModel.PageLayout.ApplyContinuousScrollPreference(false);
 
         SetEditingMode(mode, true);
         SetEditingMode(mode, false);
 
-        _viewModel.ViewMode.Should().Be(PdfViewMode.SinglePage);
-        _viewModel.IsContinuousView.Should().BeFalse(
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.SinglePage);
+        _viewModel.PageLayout.IsContinuousView.Should().BeFalse(
             "restoring must honour the saved preference, not unconditionally switch to continuous");
     }
 
@@ -526,17 +523,17 @@ public class MainWindowViewModelTests
         // #815: text selection is a read affordance, not a draw/edit mode, so it
         // must NOT force single-page — that is what made selecting undiscoverable
         // in the default continuous view.
-        _viewModel.ApplyContinuousScrollPreference(true);
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous);
+        _viewModel.PageLayout.ApplyContinuousScrollPreference(true);
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous);
 
         _viewModel.IsTextSelectionMode = true;
 
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous,
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous,
             "entering text selection stays in the continuous reading view");
-        _viewModel.IsContinuousView.Should().BeTrue();
+        _viewModel.PageLayout.IsContinuousView.Should().BeTrue();
 
         _viewModel.IsTextSelectionMode = false;
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous,
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous,
             "leaving text selection also leaves the reading view untouched");
     }
 
@@ -646,8 +643,8 @@ public class MainWindowViewModelTests
     public void CurrentPageIndex_SamePageFeedbackDoesNotClearSelectionOrRaiseChanges()
     {
         _viewModel.CurrentPageIndex = 2;
-        _viewModel.SelectedText = "keep this selection";
-        _viewModel.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+        _viewModel.TextSelection.Text = "keep this selection";
+        _viewModel.TextSelection.PageArea = PdfPageRect.ViewerDips(
             pageNumber: 3,
             x: 10,
             y: 20,
@@ -659,8 +656,8 @@ public class MainWindowViewModelTests
 
         _viewModel.CurrentPageIndex = 2;
 
-        _viewModel.SelectedText.Should().Be("keep this selection");
-        _viewModel.CurrentTextSelectionPageArea.Should().NotBeNull();
+        _viewModel.TextSelection.Text.Should().Be("keep this selection");
+        _viewModel.TextSelection.PageArea.Should().NotBeNull();
         changedProperties.Should().BeEmpty(
             "viewer page feedback for the already-current page is not a navigation transition");
     }

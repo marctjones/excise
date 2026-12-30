@@ -63,14 +63,14 @@ public sealed class StickyNoteCardDragTests : IDisposable
         _window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _window.Show();
         await vm.LoadDocumentAsync(path);
-        vm.ViewMode = continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage;
         await SettleAsync(_window);
         if (rotate != 0)
             vm.ZoomLevel = 0.8; // the turned page puts the note low; keep it in the window
         await SettleAsync(_window);
-        vm.ReopenStickyNote(1, Note(vm).Rect);
+        vm.StickyNotes.ReopenStickyNote(1, Note(vm).Rect);
         await SettleAsync(_window);
-        vm.StickyNotePopup.Should().NotBeNull("precondition: the note's card is open");
+        vm.StickyNotes.StickyNotePopup.Should().NotBeNull("precondition: the note's card is open");
         return (vm, _window);
     }
 
@@ -106,7 +106,7 @@ public sealed class StickyNoteCardDragTests : IDisposable
     {
         await window.PressEscapeAsync();
         await SettleAsync(window);
-        vm.StickyNotePopup.Should().BeNull("Escape still closes the card after a drag");
+        vm.StickyNotes.StickyNotePopup.Should().BeNull("Escape still closes the card after a drag");
     }
 
     private static void ShouldBe(PdfRectangle actual, PdfRectangle expected)
@@ -138,7 +138,7 @@ public sealed class StickyNoteCardDragTests : IDisposable
         after.Height.Should().BeApproximately(before.Height + 40, 1.5);
 
         await CloseCardAsync(vm, window);
-        vm.UndoMenuHeader.Should().Be("_Undo Resize sticky note");
+        vm.History.UndoMenuHeader.Should().Be("_Undo Resize sticky note");
         var output = Path.Combine(_dir, "resized.pdf");
         await vm.SaveFileAsAsync(output);
 
@@ -161,17 +161,17 @@ public sealed class StickyNoteCardDragTests : IDisposable
     {
         var (vm, window) = await OpenCardAsync(Card);
         await DragAsync(window, "NoteResizeGrip", new Vector(50, 30));
-        vm.StickyNotePopup!.Text = "New text";
+        vm.StickyNotes.StickyNotePopup!.Text = "New text";
         await CloseCardAsync(vm, window);
         var resized = Note(vm).PopupRect!.Value;
         resized.Width.Should().BeGreaterThan(Card.Width + 10);
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Note(vm).Contents.Should().Be("Existing text");
         ShouldBe(Note(vm).PopupRect!.Value, Card);
-        vm.CanUndo.Should().BeFalse("one step held both");
+        vm.History.CanUndo.Should().BeFalse("one step held both");
 
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         Note(vm).Contents.Should().Be("New text");
         ShouldBe(Note(vm).PopupRect!.Value, resized);
     }
@@ -199,7 +199,7 @@ public sealed class StickyNoteCardDragTests : IDisposable
         ShouldBe(Note(vm).Rect, Icon);
         ShouldBe(Note(vm).PopupRect!.Value, Card);
         vm.FileState.HasUnsavedChanges.Should().BeFalse("moving the open card is not an edit");
-        vm.CanUndo.Should().BeFalse();
+        vm.History.CanUndo.Should().BeFalse();
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
@@ -239,11 +239,11 @@ public sealed class StickyNoteCardDragTests : IDisposable
     {
         RequireQpdf();
         var (vm, window) = await OpenCardAsync(card: null);
-        ShouldBe(vm.StickyNotePopup!.DisplayRect, Card);
+        ShouldBe(vm.StickyNotes.StickyNotePopup!.DisplayRect, Card);
         await CloseCardAsync(vm, window);
         vm.FileState.HasUnsavedChanges.Should().BeFalse("reading the note adds nothing to the file");
 
-        vm.ReopenStickyNote(1, Note(vm).Rect);
+        vm.StickyNotes.ReopenStickyNote(1, Note(vm).Rect);
         await SettleAsync(window);
         await DragAsync(window, "NoteResizeGrip", new Vector(50, 30));
         await CloseCardAsync(vm, window);
@@ -264,10 +264,10 @@ public sealed class StickyNoteCardDragTests : IDisposable
         await DragAsync(window, "NoteResizeGrip", new Vector(50, 30));
         await CloseCardAsync(vm, window);
         Note(vm).PopupRect.Should().NotBeNull();
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Should().ContainSingle()
             .Which.PopupRect.Should().BeNull();
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         Note(vm).PopupRect.Should().NotBeNull();
     }
 
@@ -288,7 +288,7 @@ public sealed class StickyNoteCardDragTests : IDisposable
     {
         var (vm, window) = await OpenCardAsync(Card);
         await CloseCardAsync(vm, window);
-        await vm.PlaceStickyNoteAsync(1, 100, 700);
+        await vm.StickyNotes.PlaceStickyNoteAsync(1, 100, 700);
         await SettleAsync(window);
         await DragAsync(window, "NoteResizeGrip", new Vector(50, 30));
         window.KeyTextInput("Typed after the drag");

@@ -1,6 +1,4 @@
-using System;
-using System.Linq;
-using System.Threading.Tasks;
+using System.Reactive;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
@@ -50,7 +48,11 @@ internal sealed class AttachedInvoiceActions : ViewModelBase
             CanShow = false;
             CloseWindow();
         };
+        ShowInvoiceDataCommand = ReactiveCommand.CreateFromTask(ShowAsync);
     }
+
+    /// <summary>#2762 — Tools ▸ Invoice Data.</summary>
+    public ReactiveCommand<Unit, Unit> ShowInvoiceDataCommand { get; }
 
     /// <summary>The open file holds invoice data. False until the search has found it.</summary>
     public bool CanShow

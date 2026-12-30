@@ -133,7 +133,7 @@ public class ContinuousNavigationRegressionTests : IDisposable
 
         await vm.LoadDocumentAsync(path);
 
-        vm.IsContinuousView.Should().BeTrue("continuous scroll is the default view mode");
+        vm.PageLayout.IsContinuousView.Should().BeTrue("continuous scroll is the default view mode");
 
         // The instant after open — before layout has necessarily settled. This is
         // the exact window in which the navigation used to be lost.
@@ -204,7 +204,7 @@ public class ContinuousNavigationRegressionTests : IDisposable
         try
         {
             await vm.LoadDocumentAsync(path);
-            vm.IsContinuousView.Should().BeTrue("continuous scroll is the default view mode");
+            vm.PageLayout.IsContinuousView.Should().BeTrue("continuous scroll is the default view mode");
 
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             var cont = viewer.ContinuousPart.ContinuousScrollViewer!;

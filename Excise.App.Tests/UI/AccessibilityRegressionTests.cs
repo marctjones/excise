@@ -150,7 +150,7 @@ public class AccessibilityRegressionTests
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
 
-        vm.IsSearchVisible = true;
+        vm.Search.IsSearchVisible = true;
         vm.OperationStatus = "Rendering page 1 of 1...";
         window.UpdateLayout();
 
@@ -233,7 +233,7 @@ public class AccessibilityRegressionTests
 
             await window.PressKeyAsync(global::Avalonia.Input.Key.F, global::Avalonia.Input.RawInputModifiers.Control);
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            vm.IsSearchVisible.Should().BeTrue("Ctrl+F should reach the search workflow");
+            vm.Search.IsSearchVisible.Should().BeTrue("Ctrl+F should reach the search workflow");
 
             var viewer = window.FindControl<Excise.Avalonia.Controls.PdfViewerControl>("PdfViewerControl");
             viewer.Should().NotBeNull();

@@ -88,7 +88,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
     internal DocumentSession CreateSession()
     {
         var session = _factory.Create(this);
-        session.ViewModel.SessionHost = session;
+        session.ViewModel.Session.SessionHost = session;
         session.ViewModel.PropertyChanged += OnSessionPropertyChanged;
         _sessions.Add(session);
         _logger.LogInformation("Document session created ({Count} open)", _sessions.Count);
@@ -245,7 +245,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
     internal DocumentOpenMode ResolveOpenMode(DocumentSession origin)
     {
         ArgumentNullException.ThrowIfNull(origin);
-        return origin.ViewModel.DocumentOpenMode switch
+        return origin.ViewModel.Session.DocumentOpenMode switch
         {
             DocumentOpenMode.ReplaceCurrent => DocumentOpenMode.ReplaceCurrent,
             DocumentOpenMode.NewTab when origin.Window is MainWindow { DocumentTabs: not null }
@@ -406,7 +406,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
         _loading[target] = work.Header.Path;
         try
         {
-            await target.ViewModel.RecoverHereAsync(work);
+            await target.ViewModel.RecoveryActions.RecoverHereAsync(work);
         }
         finally
         {
@@ -444,7 +444,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
     internal void FinishTyping()
     {
         foreach (var session in _sessions.Where(s => !s.IsDisposed).ToArray())
-            _ = session.ViewModel.FinishTypingOnPage();
+            _ = session.ViewModel.PageTyping.Finish();
     }
 
     /// <summary>
@@ -702,7 +702,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
     private void NotifyOpenDocumentsChanged()
     {
         foreach (var session in _sessions.ToArray())
-            session.ViewModel.NotifyOpenDocumentsChanged();
+            session.ViewModel.Session.NotifyOpenDocumentsChanged();
     }
 
     private void ReassignDesktopMainWindow(Window closed)

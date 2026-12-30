@@ -152,7 +152,7 @@ internal partial class MainWindow : Window
 
         // Save settings on close, and guard unsaved document changes (#1233)
         this.Closing += (sender, e) => _closeGuard.OnWindowClosing(sender, e);
-        AddHandler(TextBox.TextChangedEvent, (_, _) => (DataContext as MainWindowViewModel)?.NoteTyping()); // #2664
+        AddHandler(TextBox.TextChangedEvent, (_, _) => (DataContext as MainWindowViewModel)?.RecoveryActions.NoteTyping()); // #2664
 
         // Drag-and-drop a PDF onto the window to open it (#1002). Registered
         // in code rather than as XAML attributes so the DragOver handler that
@@ -199,7 +199,7 @@ internal partial class MainWindow : Window
                 () =>
                 {
                     (DataContext as MainWindowViewModel)?.RecentFiles.AllowStartScreen();
-                    (DataContext as MainWindowViewModel)?.FindUnsavedWork(); // #2664
+                    (DataContext as MainWindowViewModel)?.RecoveryActions.FindUnsavedWork(); // #2664
                 },
                 DispatcherPriority.ContextIdle);
         };
@@ -264,8 +264,8 @@ internal partial class MainWindow : Window
         _sessionBinding.Remember(() => toasts.ToastDismissed -= OnToastDismissed);
 
         // #1563: Document ▸ Attachments moves keyboard focus into the pane.
-        viewModel.AttachmentsPaneFocusRequested += OnAttachmentsPaneFocusRequested;
-        _sessionBinding.Remember(() => viewModel.AttachmentsPaneFocusRequested -= OnAttachmentsPaneFocusRequested);
+        viewModel.AttachmentsPane.AttachmentsPaneFocusRequested += OnAttachmentsPaneFocusRequested;
+        _sessionBinding.Remember(() => viewModel.AttachmentsPane.AttachmentsPaneFocusRequested -= OnAttachmentsPaneFocusRequested);
 
         // #2447: Find (menu, native menu or shortcut) focuses the search field.
         EventHandler searchFocusRequested = (_, _) => FocusSearchField(viewModel);
@@ -286,6 +286,14 @@ internal partial class MainWindow : Window
         viewModel.ClipboardEdit.PasteFocusedTextRequested += pasteFocusedTextRequested;
         _sessionBinding.Remember(() => viewModel.ClipboardEdit.PasteFocusedTextRequested -= pasteFocusedTextRequested);
 
+        System.ComponentModel.PropertyChangedEventHandler searchChanged = (_, args) =>
+        {
+            if (args.PropertyName == nameof(viewModel.Search.IsSearchVisible) && !viewModel.Search.IsSearchVisible)
+                _areas.ReturnFocusToPageAfterSearch();
+        };
+        viewModel.Search.PropertyChanged += searchChanged;
+        _sessionBinding.Remember(() => viewModel.Search.PropertyChanged -= searchChanged);
+
         // Subscribe to page changes to update redaction overlays
         System.ComponentModel.PropertyChangedEventHandler pageChanged = (_, args) =>
         {
@@ -295,46 +303,49 @@ internal partial class MainWindow : Window
                 ThumbnailsPanel.KeepPageInView(viewModel.CurrentPageIndex);
             }
 
-            if (args.PropertyName == nameof(viewModel.IsSearchVisible) && !viewModel.IsSearchVisible)
-                _areas.ReturnFocusToPageAfterSearch();
-
             // #1794: the card's overlay must track the note's on-screen
             // rect exactly, not just appear/disappear — a zoom change (or the
             // page navigation already covered by the unconditional `null`
             // case above) moves/resizes that rect just as much as opening or
             // closing the popup does.
             if (args.PropertyName is null
-                or nameof(viewModel.StickyNotePopup)
+                or nameof(viewModel.StickyNotes.StickyNotePopup)
                 or nameof(viewModel.ZoomLevel)
-                or nameof(viewModel.ViewMode))
+                or nameof(viewModel.PageLayout.ViewMode))
             {
                 _stickyNoteCard.RepositionStickyNotePopup(viewModel);
             }
 
             // A closed card or text box takes the focus with it, and no other control gains it.
-            if (args.PropertyName is nameof(viewModel.StickyNotePopup) or nameof(viewModel.FreeTextEditor))
+            if (args.PropertyName is nameof(viewModel.StickyNotes.StickyNotePopup) or nameof(viewModel.Annotations.FreeTextEditor))
                 Dispatcher.UIThread.Post(() => _keyboard.NoteWhetherTyping(FocusManager?.GetFocusedElement()), DispatcherPriority.Background);
 
             // #2455: the text box being typed tracks its page rect the same way.
             if (args.PropertyName is null
-                or nameof(viewModel.FreeTextEditor)
+                or nameof(viewModel.Annotations.FreeTextEditor)
                 or nameof(viewModel.ZoomLevel)
-                or nameof(viewModel.ViewMode))
+                or nameof(viewModel.PageLayout.ViewMode))
             {
                 RepositionFreeTextEditor(viewModel);
             }
 
             if (args.PropertyName is null
-                or nameof(viewModel.Placement)
+                or nameof(viewModel.Placing.Placement)
                 or nameof(viewModel.ZoomLevel)
-                or nameof(viewModel.ViewMode)
+                or nameof(viewModel.PageLayout.ViewMode)
                 or nameof(viewModel.CurrentPageIndex))
             {
                 _placement.OnPlacementViewChanged(viewModel, args.PropertyName);
             }
         };
-        viewModel.PropertyChanged += pageChanged;
-        _sessionBinding.Remember(() => viewModel.PropertyChanged -= pageChanged);
+        foreach (var watched in new ViewModelBase[]
+                 {
+                     viewModel, viewModel.PageLayout, viewModel.StickyNotes, viewModel.Annotations, viewModel.Placing,
+                 })
+        {
+            watched.PropertyChanged += pageChanged;
+            _sessionBinding.Remember(() => watched.PropertyChanged -= pageChanged);
+        }
     }
 
     // ── #1554: in-app document tabs ─────────────────────────────────────────
@@ -426,8 +437,8 @@ internal partial class MainWindow : Window
     /// The window follows View ▸ Full Screen (#2316). Leaving puts back the state it had, which on
     /// macOS can be full screen too: the green button keeps the toolbar, this command hides it.
     /// </summary>
-    internal void OnViewingModeChanged(object? sender, PropertyChangedEventArgs e) =>
-        _fullScreen.OnViewingModeChanged(sender, e);
+    internal void OnViewingModeChanged(MainWindowViewModel viewModel, PropertyChangedEventArgs e) =>
+        _fullScreen.OnViewingModeChanged(viewModel, e);
 
     private void MainWindow_KeyDown(object? sender, KeyEventArgs e) =>
         _keyboard.OnKeyDown(sender, e);
@@ -459,7 +470,7 @@ internal partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel viewModel)
             return;
 
-        if (viewModel.Placement != null)
+        if (viewModel.Placing.Placement != null)
         {
             _placement.OnPlacementPressed(viewModel, e);
             return;
@@ -467,12 +478,12 @@ internal partial class MainWindow : Window
         _signatureField.NoteSignatureFieldPress(viewModel, e);
 
         // #2455: the text box being typed ends the same way, on a press outside it.
-        if (viewModel.FreeTextEditor != null && !PressedInside("FreeTextEditorHost", e))
-            _ = viewModel.CommitOpenFreeTextEditorAsync();
+        if (viewModel.Annotations.FreeTextEditor != null && !PressedInside("FreeTextEditorHost", e))
+            _ = viewModel.Annotations.CommitOpenFreeTextEditorAsync();
 
         // The card is on its own layer over this area (#1647), so a press here is outside it.
-        if (viewModel.StickyNotePopup != null)
-            viewModel.CommitOpenStickyNotePopup();
+        if (viewModel.StickyNotes.StickyNotePopup != null)
+            viewModel.StickyNotes.CommitOpenStickyNotePopup();
     }
 
     internal bool PressedInside(string hostName, PointerPressedEventArgs e)

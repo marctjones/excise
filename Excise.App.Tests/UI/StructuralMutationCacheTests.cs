@@ -47,7 +47,7 @@ public sealed class StructuralMutationCacheTests
         {
             await vm.LoadDocumentAsync(path);
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            vm.ViewMode = PdfViewMode.Continuous;
+            vm.PageLayout.ViewMode = PdfViewMode.Continuous;
             var scroller = viewer.ContinuousPart.ContinuousScrollViewer!;
             await PumpUntilAsync(window, () => scroller.Extent.Height > scroller.Viewport.Height);
 
@@ -63,7 +63,7 @@ public sealed class StructuralMutationCacheTests
 
             // Move page 4 to the front: pages 1..4 all change identity.
             vm.CurrentPageIndex = 3;
-            await vm.MoveCurrentPageAsync(0).ConfigureAwait(true);
+            await vm.PageOrganization.MoveCurrentPageAsync(0).ConfigureAwait(true);
 
             // Measured the moment the mutation returns, BEFORE the view has had
             // a chance to re-render: nothing rendered against the old page

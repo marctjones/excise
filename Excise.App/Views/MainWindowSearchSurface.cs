@@ -22,7 +22,7 @@ internal sealed class MainWindowSearchSurface
     /// <summary>#2447: Find puts the caret in the search field, its text selected, however it was asked for.</summary>
     internal void FocusSearchField(MainWindowViewModel viewModel)
     {
-        if (!viewModel.IsSearchVisible)
+        if (!viewModel.Search.IsSearchVisible)
             return;
         var searchBox = _window.FindControl<TextBox>("SearchTextBox");
         // Visibility just changed: retain the original deferred focus/select-all after layout.
@@ -41,7 +41,7 @@ internal sealed class MainWindowSearchSurface
     {
         if (_window.DataContext is MainWindowViewModel vm
             && (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is SearchMatch match)
-            vm.JumpToSearchMatch(match);
+            vm.Search.JumpToSearchMatch(match);
     }
 
     /// <summary>
@@ -59,7 +59,7 @@ internal sealed class MainWindowSearchSurface
         }
         else if (e.Key == Key.Escape)
         {
-            vm.CloseSearchCommand?.Execute().Subscribe();
+            vm.Search.CloseSearchCommand?.Execute().Subscribe();
             e.Handled = true;
         }
     }

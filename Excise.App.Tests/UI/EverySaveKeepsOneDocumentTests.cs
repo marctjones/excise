@@ -77,7 +77,7 @@ public class EverySaveKeepsOneDocumentTests
                 var field = vm.PdfCoreDocument!.GetAcroForm()!.FindField("name")!;
                 var old = field.Value;
                 field.SetValue(value);
-                vm.OnFormFieldEdited(field, value, old);
+                vm.FormFields.OnFormFieldEdited(field, value, old);
             }
             string? Saved(string path) => ContinuousFormFillTests.QpdfFormFields(path).ValueByTooltip["name"];
 
@@ -96,9 +96,9 @@ public class EverySaveKeepsOneDocumentTests
             Saved(output).Should().Be("Bravo", "an edit made after a Save must reach the next one");
 
             Fill("Charlie");
-            vm.OnTypewriterTextCreated(new PdfRectangle(72, 400, 300, 440), 1);
+            vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 400, 300, 440), 1);
             Dispatcher.UIThread.RunJobs(); // the new box reports its empty text first
-            vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "Typed over", 1);
+            vm.Typewriter.OnTypewriterTextEdited(vm.Typewriter.TypewriterTextOperations.Single().Id, "Typed over", 1);
             await Save("a plain Save that flattens typewriter text", async () => await vm.SaveFileCommand.Execute());
             Saved(output).Should().Be("Charlie", "an edit made after a plain Save must reach the next one");
             MutoolTextExtractor.ExtractPage(output, 1).Should().Contain("Typed over");

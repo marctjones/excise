@@ -123,7 +123,7 @@ public sealed class AnnotationSelectionTests : IDisposable
     public async Task TheOutline_IsOnIt_AndFollowsTheDrag(PdfViewMode mode, int turned)
     {
         await OpenAsync(d => Add(d, "Stamp"));
-        _vm.ViewMode = mode;
+        _vm.PageLayout.ViewMode = mode;
         _viewer.ViewRotation = turned;
         _vm.ZoomLevel = 0.5; // all of the page in the window, whichever way up
         await PageShownAsync();
@@ -195,7 +195,7 @@ public sealed class AnnotationSelectionTests : IDisposable
     {
         const int annotate = 1 << 5;
         await OpenAsync(d => Add(d, "Stamp"), permissions: -4 & ~annotate);
-        _vm.EnforceDocumentRestrictions = true;
+        _vm.Permissions.EnforceDocumentRestrictions = true;
 
         await DragAsync((210, 670), (270, 630));
         Only().Rect.Should().Be(Box);
@@ -213,7 +213,7 @@ public sealed class AnnotationSelectionTests : IDisposable
     {
         const int extract = 1 << 4;
         await OpenAsync(d => Add(d, "Stamp"), permissions: -4 & ~extract);
-        _vm.EnforceDocumentRestrictions = true;
+        _vm.Permissions.EnforceDocumentRestrictions = true;
         await ClickAsync(210, 670);
 
         await _window.PressKeyAsync(Key.C, RawInputModifiers.Control);
@@ -234,7 +234,7 @@ public sealed class AnnotationSelectionTests : IDisposable
         await OpenAsync(d => d.AddSquareAnnotation(1, new PdfRectangle(140, 570, 400, 620)));
         await DragAsync((155, 595), (290, 595));
 
-        _vm.SelectedText.Should().Contain("Mark");
+        _vm.TextSelection.Text.Should().Contain("Mark");
         _vm.AnnotationSelection.Selected.Should().BeNull();
         Only().Rect.Should().Be(new PdfRectangle(140, 570, 400, 620));
     }
@@ -284,7 +284,7 @@ public sealed class AnnotationSelectionTests : IDisposable
         await _window.PressKeyAsync(Key.C, RawInputModifiers.Control);
         await UntilAsync(() => _clipboard.Annotation != null, "it is on the clipboard");
         await DragAsync((155, 595), (290, 595));
-        _vm.SelectedText.Should().Contain("Mark");
+        _vm.TextSelection.Text.Should().Contain("Mark");
         _vm.AnnotationSelection.Selected.Should().BeNull("selecting text drops the annotation");
 
         await _window.PressKeyAsync(Key.V, RawInputModifiers.Control);
@@ -292,8 +292,8 @@ public sealed class AnnotationSelectionTests : IDisposable
 
         Annotations().Should().HaveCount(2);
         _vm.AnnotationSelection.Selected.Should().NotBeNull();
-        _vm.SelectedText.Should().BeNullOrEmpty();
-        _vm.HasCopyableSelection.Should().BeFalse();
+        _vm.TextSelection.Text.Should().BeNullOrEmpty();
+        _vm.TextSelection.IsCopyable.Should().BeFalse();
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
@@ -303,7 +303,7 @@ public sealed class AnnotationSelectionTests : IDisposable
         await ClickAsync(210, 670);
         await _window.PressKeyAsync(Key.X, RawInputModifiers.Control);
         await UntilAsync(() => Annotations().Length == 0, "it is cut");
-        _vm.UndoMenuHeader.Should().Contain("Cut stamp");
+        _vm.History.UndoMenuHeader.Should().Contain("Cut stamp");
 
         _viewer.CurrentPage = 2;
         await PageShownAsync();
@@ -324,7 +324,7 @@ public sealed class AnnotationSelectionTests : IDisposable
     {
         await OpenAsync(d => d.AddReply(1, Add(d, "Note"), "An answer"));
         await ClickAsync(156, 650); // opens its card, which takes the keyboard
-        _vm.StickyNotePopup.Should().NotBeNull();
+        _vm.StickyNotes.StickyNotePopup.Should().NotBeNull();
 
         await RightClickAndChooseAsync(156, 650, "Cu_t");
         await UntilAsync(() => Annotations().Length == 0, "the note is cut");
@@ -356,7 +356,7 @@ public sealed class AnnotationSelectionTests : IDisposable
         _clipboard.Annotation.Should().BeNull();
 
         await _window.PressEscapeAsync();
-        await UntilAsync(() => _vm.StickyNotePopup == null, "Escape closes the card");
+        await UntilAsync(() => _vm.StickyNotes.StickyNotePopup == null, "Escape closes the card");
         _vm.CanCopyText.Should().BeTrue("the note is still selected, and nothing is being typed");
         await _window.PressKeyAsync(Key.C, RawInputModifiers.Control);
         await UntilAsync(() => _clipboard.Annotation != null, "it is on the clipboard");

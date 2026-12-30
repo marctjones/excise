@@ -348,29 +348,41 @@ internal partial class SingleMainView : UserControl
     {
         _connected = viewModel;
 
-        viewModel.PerformanceSettingsApplied += OnPerformanceSettingsApplied;
-        _disconnect.Add(() => viewModel.PerformanceSettingsApplied -= OnPerformanceSettingsApplied);
+        viewModel.PerformancePrefs.SettingsApplied += OnPerformanceSettingsApplied;
+        _disconnect.Add(() => viewModel.PerformancePrefs.SettingsApplied -= OnPerformanceSettingsApplied);
         var settings = _settings.Load();
-        if (viewModel.WindowPreferencesApplied)
+        if (viewModel.Session.WindowPreferencesApplied)
         {
-            OnPerformanceSettingsApplied(viewModel, viewModel.PerformanceSettings);
+            OnPerformanceSettingsApplied(viewModel, viewModel.PerformancePrefs.Settings);
         }
         else
         {
-            viewModel.ApplyPersistedPreferences(settings);
-            viewModel.ApplyPersistedPerformanceSettings(settings);
+            viewModel.PerformancePrefs.ApplyPersistedPreferences(settings);
+            viewModel.PerformancePrefs.ApplyPersistedPerformanceSettings(settings);
         }
         // These may have been switched while another document was in front.
-        viewModel.KeepUnsavedWork = settings.KeepUnsavedWork;
-        viewModel.IsDarkPages = settings.DarkPages;
+        viewModel.RecoveryActions.KeepUnsavedWork = settings.KeepUnsavedWork;
+        viewModel.PageDisplay.IsDarkPages = settings.DarkPages;
         viewModel.Navigation.CropsMargins = settings.CropMargins;
 
-        AppearanceService.Apply(Application.Current, viewModel.Appearance);
+        AppearanceService.Apply(Application.Current, viewModel.Session.Appearance);
+        PropertyChangedEventHandler appearanceChanged = (_, e) =>
+        {
+            if (e.PropertyName == nameof(SessionActions.Appearance))
+                AppearanceService.Apply(Application.Current, viewModel.Session.Appearance);
+        };
+        PropertyChangedEventHandler placementChanged = (_, e) =>
+        {
+            if (e.PropertyName == nameof(PlacementActions.Placement))
+                _signing.ShowPlacement(viewModel);
+        };
+        viewModel.Placing.PropertyChanged += placementChanged;
+        _disconnect.Add(() => viewModel.Placing.PropertyChanged -= placementChanged);
+        viewModel.Session.PropertyChanged += appearanceChanged;
+        _disconnect.Add(() => viewModel.Session.PropertyChanged -= appearanceChanged);
         PropertyChangedEventHandler propertyChanged = (_, e) =>
         {
-            if (e.PropertyName == nameof(MainWindowViewModel.Appearance))
-                AppearanceService.Apply(Application.Current, viewModel.Appearance);
-            else if (e.PropertyName == nameof(MainWindowViewModel.IsDocumentLoaded))
+            if (e.PropertyName == nameof(MainWindowViewModel.IsDocumentLoaded))
             {
                 Bars.IsVisible = true; // a new document starts with its bars on show
                 _pagesBeside = false;
@@ -380,18 +392,21 @@ internal partial class SingleMainView : UserControl
                     CloseToast(); // it was about a document that did not open
                 _pagesTab = 0;
             }
-            else if (e.PropertyName == nameof(MainWindowViewModel.Placement))
-                _signing.ShowPlacement(viewModel);
-            else if (e.PropertyName == nameof(MainWindowViewModel.IsSearchVisible))
-                _find.ShowFind(viewModel.IsSearchVisible);
             else if (e.PropertyName == nameof(MainWindowViewModel.OperationStatus))
                 _print.ShowPrintStatus(viewModel);
         };
         viewModel.PropertyChanged += propertyChanged;
         _disconnect.Add(() => viewModel.PropertyChanged -= propertyChanged);
+        PropertyChangedEventHandler searchChanged = (_, e) =>
+        {
+            if (e.PropertyName == nameof(DocumentSearchViewModel.IsSearchVisible))
+                _find.ShowFind(viewModel.Search.IsSearchVisible);
+        };
+        viewModel.Search.PropertyChanged += searchChanged;
+        _disconnect.Add(() => viewModel.Search.PropertyChanged -= searchChanged);
 
         // #2664: what is being typed is unsaved work too.
-        EventHandler<TextChangedEventArgs> typed = (_, _) => viewModel.NoteTyping();
+        EventHandler<TextChangedEventArgs> typed = (_, _) => viewModel.RecoveryActions.NoteTyping();
         AddHandler(TextBox.TextChangedEvent, typed);
         _disconnect.Add(() => RemoveHandler(TextBox.TextChangedEvent, typed));
 
@@ -410,7 +425,7 @@ internal partial class SingleMainView : UserControl
         _signing.ConnectPlacement(viewModel);
         ConnectMargins(viewModel);
         ApplyTabletSettings();
-        _find.ShowFind(viewModel.IsSearchVisible);
+        _find.ShowFind(viewModel.Search.IsSearchVisible);
         ArrangeForBars();
     }
 
@@ -590,7 +605,7 @@ internal partial class SingleMainView : UserControl
     {
         if (_connected is not { } viewModel)
             return;
-        await viewModel.CopyTextCommand.Execute();
+        await viewModel.ClipboardEdit.CopyTextCommand.Execute();
             Viewer.ClearTextSelection();
     }
 
@@ -631,7 +646,7 @@ internal partial class SingleMainView : UserControl
         else if (FormBar.IsVisible)
             FinishFillingIn();
         else if (Find.IsVisible)
-            _connected?.CloseSearchCommand?.Execute().Subscribe();
+            _connected?.Search.CloseSearchCommand?.Execute().Subscribe();
         else if (PagesPane.IsVisible && !_tablet) // there it is a part of the screen that stays
         {
             _pagesBeside = false;
@@ -672,7 +687,7 @@ internal partial class SingleMainView : UserControl
         if (_connected is not { } viewModel || Session is not { } session)
             return;
 
-        _ = viewModel.FinishTypingOnPage(); // so the list knows of it
+        _ = viewModel.PageTyping.Finish(); // so the list knows of it
         Action close = () => { };
         var sheet = Panels.CreateSheet(Strings.OpenDocuments, new OpenDocumentsSheet(session, next =>
         {
@@ -704,7 +719,7 @@ internal partial class SingleMainView : UserControl
             if (_tablet)
                 _settings.Update(settings => settings.TabletPaneOpen = _pagesBeside);
             if (Find.IsVisible)
-                viewModel.CloseSearchCommand?.Execute().Subscribe();
+                viewModel.Search.CloseSearchCommand?.Execute().Subscribe();
             Arrange();
             return;
         }
@@ -744,9 +759,9 @@ internal partial class SingleMainView : UserControl
         }, () => _settings.Update(settings =>
         {
             settings.CropMargins = viewModel.Navigation.CropsMargins;
-            settings.DarkPages = viewModel.IsDarkPages;
+            settings.DarkPages = viewModel.PageDisplay.IsDarkPages;
             if (HasRoomForTwoPages)
-                settings.TwoPageView = _twoPages = viewModel.IsTwoPageView;
+                settings.TwoPageView = _twoPages = viewModel.PageLayout.IsTwoPageView;
         }), HasRoomForTwoPages));
         close = () => sheet.Close();
         _ = sheet.ShowAsync<object?>();
@@ -757,7 +772,7 @@ internal partial class SingleMainView : UserControl
         switch (choice)
         {
             case MoreChoice.Share:
-                _ = viewModel.ShareAsync();
+                _ = viewModel.ShareOut.ShareAsync();
                 break;
             case MoreChoice.GoToPage:
                 GoToPage();
@@ -776,10 +791,10 @@ internal partial class SingleMainView : UserControl
                 {
                     MoreChoice.Save => viewModel.SaveFileCommand,
                     MoreChoice.SaveAs => viewModel.SaveAsCommand,
-                    MoreChoice.Print => viewModel.PrintCommand,
-                    MoreChoice.RotateView => viewModel.RotateViewRightCommand,
+                    MoreChoice.Print => viewModel.Printing.PrintCommand,
+                    MoreChoice.RotateView => viewModel.ViewTurn.RotateViewRightCommand,
                     MoreChoice.Bookmark => viewModel.BookmarksPane.ToggleCurrentPageCommand,
-                    MoreChoice.Properties => viewModel.DocumentPropertiesCommand,
+                    MoreChoice.Properties => viewModel.DocumentProperties.DocumentPropertiesCommand,
                     _ => throw new ArgumentOutOfRangeException(nameof(choice)),
                 };
                 command.Execute(null);
@@ -795,9 +810,9 @@ internal partial class SingleMainView : UserControl
             close();
             ICommand command = choice switch
             {
-                FormsDataChoice.Import => viewModel.ImportFormsDataCommand,
-                FormsDataChoice.ExportComments => viewModel.ExportCommentsCommand,
-                FormsDataChoice.ExportFormData => viewModel.ExportFormDataCommand,
+                FormsDataChoice.Import => viewModel.FormsData.ImportFormsDataCommand,
+                FormsDataChoice.ExportComments => viewModel.FormsData.ExportCommentsCommand,
+                FormsDataChoice.ExportFormData => viewModel.FormsData.ExportFormDataCommand,
                 _ => throw new ArgumentOutOfRangeException(nameof(choice)),
             };
             command.Execute(null);

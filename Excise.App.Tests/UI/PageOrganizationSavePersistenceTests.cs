@@ -65,7 +65,7 @@ public class PageOrganizationSavePersistenceTests
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
         vm.AnswerInsertPages(InsertPagesPosition.AtEnd);
 
-        await vm.InsertPagesCommand.Execute();
+        await vm.PageOrganization.InsertPagesCommand.Execute();
         var saved = await SaveAsAsync(vm, dir, "added.pdf");
 
         using var reopened = PdfDocument.Open(File.ReadAllBytes(saved));
@@ -88,7 +88,7 @@ public class PageOrganizationSavePersistenceTests
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
         vm.AnswerInsertPages(InsertPagesPosition.BeforeCurrent);
 
-        await vm.InsertPagesCommand.Execute();
+        await vm.PageOrganization.InsertPagesCommand.Execute();
         var saved = await SaveAsAsync(vm, dir, "inserted.pdf");
 
         using var reopened = PdfDocument.Open(File.ReadAllBytes(saved));
@@ -112,7 +112,7 @@ public class PageOrganizationSavePersistenceTests
         var (vm, window) = await OpenAsync(src);
         Select(vm, 1); // mark Page 2
 
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         var saved = await SaveAsAsync(vm, dir, "removed.pdf");
 
         using var reopened = PdfDocument.Open(File.ReadAllBytes(saved));
@@ -138,7 +138,7 @@ public class PageOrganizationSavePersistenceTests
         var (vm, window) = await OpenAsync(src);
         Select(vm, 1);
 
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         var saved = await SaveAsAsync(vm, dir, "removed-oracle.pdf");
 
         // excise confirming excise removed the page proves only that its bugs
@@ -162,9 +162,9 @@ public class PageOrganizationSavePersistenceTests
         var (vm, window) = await OpenAsync(src);
         Select(vm, 1);
 
-        await vm.RemovePagesCommand.Execute();
-        vm.CanUndo.Should().BeTrue("a page removal must be undoable");
-        await vm.UndoCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
+        vm.History.CanUndo.Should().BeTrue("a page removal must be undoable");
+        await vm.History.UndoCommand.Execute();
 
         var saved = await SaveAsAsync(vm, dir, "undone.pdf");
 
@@ -190,7 +190,7 @@ public class PageOrganizationSavePersistenceTests
         var (vm, window) = await OpenAsync(src);
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
 
-        await vm.RotatePage180Command.Execute();
+        await vm.PageOrganization.RotatePage180Command.Execute();
         var saved = await SaveAsAsync(vm, dir, "rotated.pdf");
 
         // The existing rotate tests read vm.PdfCoreDocument only, so /Rotate
@@ -230,21 +230,21 @@ public class PageOrganizationSavePersistenceTests
             vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be(inheritedRotation);
             for (int turn = 1; turn <= 4; turn++)
             {
-                await vm.RotatePageRightCommand.Execute();
+                await vm.PageOrganization.RotatePageRightCommand.Execute();
                 vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be((inheritedRotation + turn * 90) % 360);
             }
             for (int turn = 3; turn >= 0; turn--)
             {
-                await vm.UndoCommand.Execute();
+                await vm.History.UndoCommand.Execute();
                 vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be((inheritedRotation + turn * 90) % 360);
             }
             for (int turn = 1; turn <= 4; turn++)
             {
-                await vm.RedoCommand.Execute();
+                await vm.History.RedoCommand.Execute();
                 vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be((inheritedRotation + turn * 90) % 360);
             }
             for (int turn = 0; turn < inheritedRotation / 90; turn++)
-                await vm.RotatePageLeftCommand.Execute();
+                await vm.PageOrganization.RotatePageLeftCommand.Execute();
             vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be(0);
             vm.PdfCoreDocument!.GetPage(2).Rotation.Should().Be(inheritedRotation);
             var saved = await SaveAsAsync(vm, dir, "upright.pdf");
@@ -291,7 +291,7 @@ public class PageOrganizationSavePersistenceTests
         vm.PdfCoreDocument!.GetAcroForm().Should().NotBeNull("fixture precondition: this document has an AcroForm");
 
         Select(vm, 1);
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         var saved = await SaveAsAsync(vm, dir, "realworld-removed.pdf");
 
         using var reopened = PdfDocument.Open(File.ReadAllBytes(saved));

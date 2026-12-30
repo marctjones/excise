@@ -32,7 +32,7 @@ internal sealed class ViewerConnection
         _markedPlace = markedPlace;
 
         viewer.DocumentWorkTracker = viewModel.DocumentWork;
-        viewer.FormFieldRefusal = viewModel.RefusalToFill;
+        viewer.FormFieldRefusal = viewModel.CertificateSigning.RefusalToFill;
         viewer.FormFieldStore = viewModel.FormFields.StoreXfaValue;
         ConnectViewport(remember);
         ConnectDocument(remember);
@@ -62,8 +62,8 @@ internal sealed class ViewerConnection
         // the fit recursively.
         void SetViewport(Size size)
         {
-            _viewModel.ViewportWidth = size.Width;
-            _viewModel.ViewportHeight = size.Height;
+            _viewModel.Navigation.ViewportWidth = size.Width;
+            _viewModel.Navigation.ViewportHeight = size.Height;
         }
         EventHandler<Size> viewportChanged = (_, size) => SetViewport(size);
         SetViewport(_viewer.GetVisibleViewportSize());

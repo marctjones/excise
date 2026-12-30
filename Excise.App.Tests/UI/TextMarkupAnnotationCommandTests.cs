@@ -40,17 +40,17 @@ public class TextMarkupAnnotationCommandTests
 {
     [FixedAvaloniaFact]
     public async Task UnderlineCommand_WithSelection_ProducesAnUnderlineAnnotation() =>
-        await AssertMarkup(vm => vm.AddUnderlineAnnotationFromSelectionCommand,
+        await AssertMarkup(vm => vm.Annotations.AddUnderlineAnnotationFromSelectionCommand,
             PdfAnnotationSubtype.Underline);
 
     [FixedAvaloniaFact]
     public async Task StrikeOutCommand_WithSelection_ProducesAStrikeOutAnnotation() =>
-        await AssertMarkup(vm => vm.AddStrikeOutAnnotationFromSelectionCommand,
+        await AssertMarkup(vm => vm.Annotations.AddStrikeOutAnnotationFromSelectionCommand,
             PdfAnnotationSubtype.StrikeOut);
 
     [FixedAvaloniaFact]
     public async Task SquigglyCommand_WithSelection_ProducesASquigglyAnnotation() =>
-        await AssertMarkup(vm => vm.AddSquigglyAnnotationFromSelectionCommand,
+        await AssertMarkup(vm => vm.Annotations.AddSquigglyAnnotationFromSelectionCommand,
             PdfAnnotationSubtype.Squiggly);
 
     /// <summary>
@@ -72,9 +72,9 @@ public class TextMarkupAnnotationCommandTests
 
             foreach (var cmd in new[]
             {
-                vm.AddUnderlineAnnotationFromSelectionCommand,
-                vm.AddStrikeOutAnnotationFromSelectionCommand,
-                vm.AddSquigglyAnnotationFromSelectionCommand,
+                vm.Annotations.AddUnderlineAnnotationFromSelectionCommand,
+                vm.Annotations.AddStrikeOutAnnotationFromSelectionCommand,
+                vm.Annotations.AddSquigglyAnnotationFromSelectionCommand,
             })
             {
                 SelectSomeText(vm);
@@ -111,10 +111,10 @@ public class TextMarkupAnnotationCommandTests
             await vm.LoadDocumentAsync(source);
             var tool = subtype switch
             {
-                nameof(PdfAnnotationSubtype.Highlight) => vm.ToggleHighlightModeCommand,
-                nameof(PdfAnnotationSubtype.Underline) => vm.ToggleUnderlineModeCommand,
-                nameof(PdfAnnotationSubtype.StrikeOut) => vm.ToggleStrikeOutModeCommand,
-                _ => vm.ToggleSquigglyModeCommand,
+                nameof(PdfAnnotationSubtype.Highlight) => vm.AnnotationGestures.ToggleHighlightModeCommand,
+                nameof(PdfAnnotationSubtype.Underline) => vm.AnnotationGestures.ToggleUnderlineModeCommand,
+                nameof(PdfAnnotationSubtype.StrikeOut) => vm.AnnotationGestures.ToggleStrikeOutModeCommand,
+                _ => vm.AnnotationGestures.ToggleSquigglyModeCommand,
             };
             SelectSomeText(vm);
 
@@ -123,12 +123,12 @@ public class TextMarkupAnnotationCommandTests
             var mark = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Should().ContainSingle().Subject;
             mark.Subtype.ToString().Should().Be(subtype);
             mark.Contents.Should().Be("Clause under review");
-            vm.IsMarkupAnnotationMode.Should().BeFalse("the selection was the target; no tool is left armed");
-            vm.HasTextSelection.Should().BeFalse("the redraw drops the selection's highlight");
+            vm.AnnotationTools.IsMarkupAnnotationMode.Should().BeFalse("the selection was the target; no tool is left armed");
+            vm.TextSelection.HasText.Should().BeFalse("the redraw drops the selection's highlight");
 
             await tool.Execute();
 
-            vm.IsMarkupAnnotationMode.Should().BeTrue("with nothing selected the tool arms, as before");
+            vm.AnnotationTools.IsMarkupAnnotationMode.Should().BeTrue("with nothing selected the tool arms, as before");
             vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Should().ContainSingle("the same text is not marked twice");
             window.Close();
         }
@@ -166,11 +166,11 @@ public class TextMarkupAnnotationCommandTests
             vm.PdfCoreDocument.Should().NotBeNull();
 
             SelectSomeText(vm);
-            await vm.AddUnderlineAnnotationFromSelectionCommand.Execute();
+            await vm.Annotations.AddUnderlineAnnotationFromSelectionCommand.Execute();
             SelectSomeText(vm);
-            await vm.AddStrikeOutAnnotationFromSelectionCommand.Execute();
+            await vm.Annotations.AddStrikeOutAnnotationFromSelectionCommand.Execute();
             SelectSomeText(vm);
-            await vm.AddSquigglyAnnotationFromSelectionCommand.Execute();
+            await vm.Annotations.AddSquigglyAnnotationFromSelectionCommand.Execute();
 
             var onScreen = vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
                 .Select(a => a.Subtype).Distinct().ToList();
@@ -202,7 +202,7 @@ public class TextMarkupAnnotationCommandTests
             window.Show();
             await vm.LoadDocumentAsync(source);
 
-            await vm.AddStrikeOutAnnotationFromSelectionCommand.Execute();
+            await vm.Annotations.AddStrikeOutAnnotationFromSelectionCommand.Execute();
 
             await vm.SaveFileAsAsync(output);
             using var saved = PdfDocument.Open(output);
@@ -222,11 +222,11 @@ public class TextMarkupAnnotationCommandTests
     /// </summary>
     [FixedAvaloniaFact]
     public async Task SquareCommand_WithDragArea_ProducesASquareAnnotation() =>
-        await AssertShape(vm => vm.AddSquareAnnotationFromDragCommand, PdfAnnotationSubtype.Square);
+        await AssertShape(vm => vm.Annotations.AddSquareAnnotationFromDragCommand, PdfAnnotationSubtype.Square);
 
     [FixedAvaloniaFact]
     public async Task CircleCommand_WithDragArea_ProducesACircleAnnotation() =>
-        await AssertShape(vm => vm.AddCircleAnnotationFromDragCommand, PdfAnnotationSubtype.Circle);
+        await AssertShape(vm => vm.Annotations.AddCircleAnnotationFromDragCommand, PdfAnnotationSubtype.Circle);
 
     /// <summary>
     /// The copy-paste guard: two commands, two DISTINCT subtypes. Wiring Circle
@@ -245,9 +245,9 @@ public class TextMarkupAnnotationCommandTests
             await vm.LoadDocumentAsync(source);
 
             DragABox(vm);
-            await vm.AddSquareAnnotationFromDragCommand.Execute();
+            await vm.Annotations.AddSquareAnnotationFromDragCommand.Execute();
             DragABox(vm);
-            await vm.AddCircleAnnotationFromDragCommand.Execute();
+            await vm.Annotations.AddCircleAnnotationFromDragCommand.Execute();
 
             await vm.SaveFileAsAsync(output);
             using var saved = PdfDocument.Open(output);
@@ -280,7 +280,7 @@ public class TextMarkupAnnotationCommandTests
             vm.PdfCoreDocument.Should().NotBeNull();
 
             DragABox(vm);
-            await vm.AddSquareAnnotationFromDragCommand.Execute();
+            await vm.Annotations.AddSquareAnnotationFromDragCommand.Execute();
 
             vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Select(a => a.Subtype)
                 .Should().Contain(PdfAnnotationSubtype.Square,
@@ -303,7 +303,7 @@ public class TextMarkupAnnotationCommandTests
             window.Show();
             await vm.LoadDocumentAsync(source);
 
-            await vm.AddSquareAnnotationFromDragCommand.Execute();
+            await vm.Annotations.AddSquareAnnotationFromDragCommand.Execute();
 
             await vm.SaveFileAsAsync(output);
             using var saved = PdfDocument.Open(output);
@@ -398,7 +398,7 @@ public class TextMarkupAnnotationCommandTests
 
     private static async Task TypeInTheBoxAsync(MainWindowViewModel vm, string text)
     {
-        await vm.AddFreeTextAnnotationFromDragAsync();
+        await vm.Annotations.AddFreeTextAnnotationFromDragAsync();
         var editor = vm.Annotations.FreeTextEditor;
         editor.Should().NotBeNull("the dragged box opens an editor to type in");
         editor!.Text = text;
@@ -426,7 +426,7 @@ public class TextMarkupAnnotationCommandTests
             await vm.LoadDocumentAsync(source);
 
             DragABox(vm);
-            await vm.AddStampAnnotationFromDragAsync(stampName);
+            await vm.Annotations.AddStampAnnotationFromDragAsync(stampName);
 
             await vm.SaveFileAsAsync(output);
             using var saved = PdfDocument.Open(output);
@@ -462,13 +462,13 @@ public class TextMarkupAnnotationCommandTests
             window.Show();
             await vm.LoadDocumentAsync(source);
 
-            var names = MainWindowViewModel.StandardStampNames;
+            var names = AnnotationActions.StandardStampNames;
             names.Should().HaveCount(15, "ISO 32000-1 Table 181 defines fifteen standard stamps");
 
             foreach (var name in names)
             {
                 DragABox(vm);
-                await vm.AddStampAnnotationFromDragAsync(name);
+                await vm.Annotations.AddStampAnnotationFromDragAsync(name);
             }
 
             await vm.SaveFileAsAsync(output);
@@ -500,7 +500,7 @@ public class TextMarkupAnnotationCommandTests
             await vm.LoadDocumentAsync(source);
 
             DragABox(vm);
-            var act = async () => await vm.AddStampAnnotationFromDragAsync("NotARealStampName");
+            var act = async () => await vm.Annotations.AddStampAnnotationFromDragAsync("NotARealStampName");
             await act.Should().NotThrowAsync("an invalid name must surface as an error, not a crash");
 
             await vm.SaveFileAsAsync(output);
@@ -534,7 +534,7 @@ public class TextMarkupAnnotationCommandTests
             await vm.LoadDocumentAsync(source);
 
             DragABox(vm);
-            await vm.AddImageStampAnnotationFromDragAsync(png);
+            await vm.Annotations.AddImageStampAnnotationFromDragAsync(png);
 
             await vm.SaveFileAsAsync(output);
             using var saved = PdfDocument.Open(output);
@@ -595,21 +595,21 @@ public class TextMarkupAnnotationCommandTests
 
             var picks = 0;
             string? answer = null;
-            vm.SetImageStampPathProviderForTests(() => { picks++; return Task.FromResult(answer); });
+            vm.Annotations.SetImageStampPathProviderForTests(() => { picks++; return Task.FromResult(answer); });
 
-            await vm.ToggleImageStampModeCommand.Execute();
+            await vm.AnnotationGestures.ToggleImageStampModeCommand.Execute();
             picks.Should().Be(1, "arming the tool asks for the image");
             vm.ArmedAnnotationTool.Should().BeNull("a cancelled picker leaves the tool unarmed");
 
             answer = png;
-            await vm.ToggleImageStampModeCommand.Execute();
+            await vm.AnnotationGestures.ToggleImageStampModeCommand.Execute();
             vm.ArmedAnnotationTool.Should().Be("Shape.ImageStamp");
             vm.CurrentModeText.Should().Contain("signature.png").And.Contain("Esc");
 
             DragABox(vm);
-            await vm.AddImageStampAnnotationFromDragAsync();
+            await vm.Annotations.AddImageStampAnnotationFromDragAsync();
             DragABox(vm);
-            await vm.AddImageStampAnnotationFromDragAsync();
+            await vm.Annotations.AddImageStampAnnotationFromDragAsync();
             picks.Should().Be(2, "the boxes place the image chosen on arming, without asking again");
             vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
                 .Count(a => a.Subtype == PdfAnnotationSubtype.Stamp).Should().Be(2);
@@ -634,10 +634,10 @@ public class TextMarkupAnnotationCommandTests
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             window.Show();
             await vm.LoadDocumentAsync(source);
-            vm.SetImageStampPathProviderForTests(() => Task.FromResult<string?>(null));
+            vm.Annotations.SetImageStampPathProviderForTests(() => Task.FromResult<string?>(null));
 
             DragABox(vm);
-            await vm.AddImageStampAnnotationFromDragAsync();
+            await vm.Annotations.AddImageStampAnnotationFromDragAsync();
 
             await vm.SaveFileAsAsync(output);
             using var saved = PdfDocument.Open(output);
@@ -667,7 +667,7 @@ public class TextMarkupAnnotationCommandTests
             await vm.LoadDocumentAsync(source);
 
             DragABox(vm);
-            var act = async () => await vm.AddImageStampAnnotationFromDragAsync(notAnImage);
+            var act = async () => await vm.Annotations.AddImageStampAnnotationFromDragAsync(notAnImage);
             await act.Should().NotThrowAsync("an undecodable file must surface as a message, not a crash");
 
             await vm.SaveFileAsAsync(output);
@@ -711,7 +711,7 @@ public class TextMarkupAnnotationCommandTests
 
             var beforeMutation = vm.PdfCoreDocument;
             DragABox(vm);
-            await vm.AddSquareAnnotationFromDragAsync();
+            await vm.Annotations.AddSquareAnnotationFromDragAsync();
 
             vm.PdfCoreDocument.Should().BeSameAs(vm.SaveDocumentForTests,
                 "a mutation must not split them apart again");
@@ -762,7 +762,7 @@ public class TextMarkupAnnotationCommandTests
         // genuinely-enabled Redaction Mode and cleared as a side effect of
         // marking a pending redaction. StageShapeAnnotationRectForTests is
         // the test seam for their own, decoupled staging.
-        vm.StageShapeAnnotationRectForTests(PdfPageRect.ViewerDips(
+        vm.Annotations.StageShapeAnnotationRectForTests(PdfPageRect.ViewerDips(
             1, x: 100, y: 100, width: 200, height: 120,
             renderDpi: MainWindowViewModel.DefaultViewerRenderDpi));
     }
@@ -797,10 +797,10 @@ public class TextMarkupAnnotationCommandTests
 
     private static void SelectSomeText(MainWindowViewModel vm)
     {
-        vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
+        vm.TextSelection.PageArea = PdfPageRect.ViewerDips(
             1, x: 120, y: 120, width: 180, height: 30,
             renderDpi: MainWindowViewModel.DefaultViewerRenderDpi);
-        vm.SelectedText = "Clause under review";
+        vm.TextSelection.Text = "Clause under review";
     }
 
     private static (string source, string output, string dir) MakePaths()

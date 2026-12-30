@@ -1,4 +1,3 @@
-using System.Reactive;
 using Excise.App.Services.Input;
 
 namespace Excise.App.ViewModels;
@@ -28,7 +27,7 @@ internal sealed class WindowShortcutActions
                 _vm.OpenFileCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.OpenInNewTab:
-                _vm.OpenInNewTabCommand.Execute().Subscribe();
+                _vm.Session.OpenInNewTabCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.SaveFile:
                 _vm.SaveFileCommand?.Execute().Subscribe();
@@ -40,19 +39,19 @@ internal sealed class WindowShortcutActions
                 _vm.CloseDocumentCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.Print:
-                _vm.PrintCommand?.Execute().Subscribe();
+                _vm.Printing.PrintCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.Quit:
                 _vm.ExitCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ShowPreferences:
-                _vm.ShowPreferencesCommand?.Execute().Subscribe();
+                _vm.Preferences.ShowPreferencesCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ShowShortcuts:
-                _vm.ShowShortcutsCommand?.Execute().Subscribe();
+                _vm.Help.ShowShortcutsCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ShowDocumentation:
-                _vm.ShowDocumentationCommand?.Execute().Subscribe();
+                _vm.Help.ShowDocumentationCommand?.Execute().Subscribe();
                 return true;
             default:
                 return false;
@@ -64,37 +63,37 @@ internal sealed class WindowShortcutActions
         switch (action)
         {
             case WindowShortcut.ToggleOutline:
-                _vm.ToggleOutlineCommand?.Execute().Subscribe();
+                _vm.Sidebar.ToggleOutlineCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ToggleThumbnails:
-                _vm.ToggleThumbnailsCommand?.Execute().Subscribe();
+                _vm.Sidebar.ToggleThumbnailsCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ToggleFullScreen:
-                _vm.ToggleFullScreenCommand.Execute().Subscribe();
+                _vm.FullScreen.ToggleFullScreenCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.RotateViewLeft:
-                _vm.RotateViewLeftCommand.Execute().Subscribe();
+                _vm.ViewTurn.RotateViewLeftCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.RotateViewRight:
-                _vm.RotateViewRightCommand.Execute().Subscribe();
+                _vm.ViewTurn.RotateViewRightCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.ZoomActualSize:
-                _vm.ZoomActualSizeCommand?.Execute().Subscribe();
+                _vm.Navigation.ZoomActualSizeCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ZoomFitWidth:
-                _vm.ZoomFitWidthCommand?.Execute().Subscribe();
+                _vm.Navigation.ZoomFitWidthCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ZoomFitPage:
-                _vm.ZoomFitPageCommand?.Execute().Subscribe();
+                _vm.Navigation.ZoomFitPageCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ZoomIn:
-                _vm.ZoomInCommand?.Execute().Subscribe();
+                _vm.Navigation.ZoomInCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ZoomOut:
-                _vm.ZoomOutCommand?.Execute().Subscribe();
+                _vm.Navigation.ZoomOutCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ToggleContinuousView:
-                _vm.ToggleContinuousViewCommand?.Execute().Subscribe();
+                _vm.PageLayout.ToggleContinuousViewCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.FocusPageBox:
                 _vm.FocusPageBox();
@@ -112,19 +111,19 @@ internal sealed class WindowShortcutActions
         switch (action)
         {
             case WindowShortcut.UseSelectionForFind:
-                _vm.UseSelectionForFindCommand.Execute().Subscribe();
+                _vm.SelectionFind.UseSelectionForFindCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.ToggleSearch:
-                _vm.ShowSearchCommand?.Execute().Subscribe();
+                _vm.Search.ShowSearchCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.FindNext:
-                _vm.FindNextCommand?.Execute().Subscribe();
+                _vm.Search.FindNextCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.FindPrevious:
-                _vm.FindPreviousCommand?.Execute().Subscribe();
+                _vm.Search.FindPreviousCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.CloseSearch:
-                _vm.CloseSearchCommand?.Execute().Subscribe();
+                _vm.Search.CloseSearchCommand?.Execute().Subscribe();
                 return true;
             default:
                 return false;
@@ -136,16 +135,16 @@ internal sealed class WindowShortcutActions
         switch (action)
         {
             case WindowShortcut.GoBack:
-                _vm.GoBackCommand.Execute().Subscribe();
+                _vm.Navigation.GoBackCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.GoForward:
-                _vm.GoForwardCommand.Execute().Subscribe();
+                _vm.Navigation.GoForwardCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.NextPage:
-                _vm.NextPageCommand?.Execute().Subscribe();
+                _vm.Navigation.NextPageCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.PreviousPage:
-                _vm.PreviousPageCommand?.Execute().Subscribe();
+                _vm.Navigation.PreviousPageCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.FirstPage:
                 _vm.Navigation.GoToFirstPage();
@@ -154,10 +153,10 @@ internal sealed class WindowShortcutActions
                 _vm.Navigation.GoToLastPage();
                 return true;
             case WindowShortcut.RotatePageLeft:
-                _vm.RotatePageLeftCommand?.Execute().Subscribe();
+                _vm.PageOrganization.RotatePageLeftCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.RotatePageRight:
-                _vm.RotatePageRightCommand?.Execute().Subscribe();
+                _vm.PageOrganization.RotatePageRightCommand?.Execute().Subscribe();
                 return true;
             default:
                 return false;
@@ -169,7 +168,7 @@ internal sealed class WindowShortcutActions
         switch (action)
         {
             case WindowShortcut.DisarmAnnotationTool:
-                _vm.DisarmAnnotationTool();
+                _vm.AnnotationGestures.DisarmAnnotationTool();
                 return true;
             case WindowShortcut.ApplyRedaction:
                 _vm.ApplyRedactionCommand?.Execute().Subscribe();
@@ -178,25 +177,25 @@ internal sealed class WindowShortcutActions
                 _vm.ToggleRedactionModeCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ToggleTextSelectionMode:
-                _vm.ToggleTextSelectionModeCommand?.Execute().Subscribe();
+                _vm.ClipboardEdit.ToggleTextSelectionModeCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.Undo:
-                _vm.UndoCommand?.Execute().Subscribe();
+                _vm.History.UndoCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.Redo:
-                _vm.RedoCommand?.Execute().Subscribe();
+                _vm.History.RedoCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.SelectAllText:
-                _vm.SelectAllTextCommand.Execute().Subscribe();
+                _vm.ClipboardEdit.SelectAllTextCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.CopyText:
-                _vm.CopyTextCommand.Execute().Subscribe();
+                _vm.ClipboardEdit.CopyTextCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.Cut:
-                _vm.CutFocusedTextCommand.Execute().Subscribe();
+                _vm.ClipboardEdit.CutFocusedTextCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.Paste:
-                _vm.PasteFocusedTextCommand.Execute().Subscribe();
+                _vm.ClipboardEdit.PasteFocusedTextCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.DeleteAnnotation:
                 _ = _vm.AnnotationSelection.DeleteAsync();

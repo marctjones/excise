@@ -107,7 +107,7 @@ public sealed class MainWindowChildActionsTests : IDisposable
     {
         var picker = new RecordingFilePicker();
         var (vm, toasts) = Create(picker);
-        vm.EnforceDocumentRestrictions = true;
+        vm.Permissions.EnforceDocumentRestrictions = true;
         await vm.LoadDocumentHeadlessAsync(ExtractForbiddenPdf());
         var output = Path.Combine(_dir, "forbidden.png");
 
@@ -163,11 +163,11 @@ public sealed class MainWindowChildActionsTests : IDisposable
         clipboard.SetCount.Should().Be(0, "nothing is open");
 
         await vm.LoadDocumentHeadlessAsync(TextPdf("copy.pdf", "Whole page words"));
-        vm.SelectedText = "";
+        vm.TextSelection.Text = "";
         await vm.TextCopy.CopyTextAsync();
 
         clipboard.Text.Should().Contain("Whole page words");
-        vm.SelectedText.Should().Be(clipboard.Text);
+        vm.TextSelection.Text.Should().Be(clipboard.Text);
     }
 
     [FixedAvaloniaFact]
@@ -212,7 +212,7 @@ public sealed class MainWindowChildActionsTests : IDisposable
         var copy = () => vm.SetSelectedTextAndCopyAsync("Hello");
 
         await copy.Should().NotThrowAsync();
-        vm.SelectedText.Should().Be("Hello");
+        vm.TextSelection.Text.Should().Be("Hello");
     }
 
     [FixedAvaloniaFact]
@@ -220,12 +220,12 @@ public sealed class MainWindowChildActionsTests : IDisposable
     {
         var clipboard = new FakeTextClipboard();
         var (vm, toasts) = Create(clipboard: clipboard);
-        vm.EnforceDocumentRestrictions = true;
+        vm.Permissions.EnforceDocumentRestrictions = true;
         await vm.LoadDocumentHeadlessAsync(ExtractForbiddenPdf());
 
         await vm.SetSelectedTextAndCopyAsync("Extract-forbidden text");
 
-        vm.SelectedText.Should().Be("Extract-forbidden text");
+        vm.TextSelection.Text.Should().Be("Extract-forbidden text");
         clipboard.SetCount.Should().Be(0);
         vm.CopyHistory.Entries.Should().BeEmpty();
         toasts.Should().ContainSingle(t => t.Message.Contains("Blocked by document permissions"));
@@ -241,15 +241,15 @@ public sealed class MainWindowChildActionsTests : IDisposable
         vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
         // The viewer gives no area for a selection that runs over pages (#832).
-        await vm.OnTextSelectedAsync(null, [], "end of one\nstart of two");
+        await vm.AnnotationGestures.OnTextSelectedAsync(null, [], "end of one\nstart of two");
 
         vm.CanCopyText.Should().BeTrue();
         raised.Should().Contain(nameof(vm.CanCopyText), "the menu and shortcut follow it");
-        vm.HasTextSelection.Should().BeFalse("markup and redaction need one page's area");
+        vm.TextSelection.HasText.Should().BeFalse("markup and redaction need one page's area");
         await vm.TextCopy.CopyTextAsync();
         clipboard.Text.Should().Be("end of one\nstart of two");
 
-        await vm.OnTextSelectedAsync(null, [], null);
+        await vm.AnnotationGestures.OnTextSelectedAsync(null, [], null);
         vm.CanCopyText.Should().BeFalse("a click off the text clears the selection");
     }
 

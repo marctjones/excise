@@ -147,7 +147,7 @@ public class MouseInputTests : IDisposable
         await vm.LoadDocumentAsync(outlined);
         await Task.Delay(300);
 
-        var targetNode = vm.OutlineNodes
+        var targetNode = vm.Outline.Nodes
             .FirstOrDefault(n => n.PageNumber.HasValue && n.PageNumber.Value > 5);
         targetNode.Should().NotBeNull("the synthetic document's second bookmark points at page 7");
 
@@ -205,7 +205,7 @@ public class MouseInputTests : IDisposable
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _windows.Show(window);
         await UiWait.WindowReadyAsync(window);
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
         await vm.LoadDocumentAsync(PragmaticBook);
         var indexDeadline = DateTime.UtcNow.AddSeconds(60);
@@ -370,7 +370,7 @@ public class MouseInputTests : IDisposable
     public async Task PlainWheel_RealGesture_ScrollsAndDoesNotZoom()
     {
         var (vm, window, viewer) = await OpenBookAsync();
-        vm.IsContinuousView.Should().BeTrue("continuous scroll is the app's default view mode");
+        vm.PageLayout.IsContinuousView.Should().BeTrue("continuous scroll is the app's default view mode");
         var sv = await WaitForContinuousLaidOutAsync(window, viewer);
 
         var zoomBefore = viewer.ZoomLevel;
@@ -469,7 +469,7 @@ public class MouseInputTests : IDisposable
         _out.WriteLine($"LeftDrag offset {before} -> {sv.Offset}");
         sv.Offset.Y.Should().BeGreaterThan(before.Y,
             "dragging the page upward with the left button must scroll it down when no tool is active");
-        vm.SelectedText.Should().BeNullOrEmpty("a plain drag must not select text");
+        vm.TextSelection.Text.Should().BeNullOrEmpty("a plain drag must not select text");
     }
 
     /// <summary>
@@ -480,7 +480,7 @@ public class MouseInputTests : IDisposable
     public async Task LeftButtonDrag_WithNoTool_OverText_SelectsText_AndCopyIsAvailable()
     {
         var (vm, window, _) = await OpenBookAsync();
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.None);
         var page = vm.PdfCoreDocument!.GetPage(1);
         var ordered = TextSelectionEngine.SortReadingOrder(page.Letters!.ToList());
@@ -501,13 +501,13 @@ public class MouseInputTests : IDisposable
         await Dispatcher.UIThread.InvokeAsync(() => window.MouseMove(focusWindow, RawInputModifiers.LeftMouseButton));
         await Task.Delay(50);
         await Dispatcher.UIThread.InvokeAsync(() => window.MouseUp(focusWindow, MouseButton.Left));
-        await UiWait.UntilAsync(() => vm.HasTextSelection, window);
+        await UiWait.UntilAsync(() => vm.TextSelection.HasText, window);
 
         selectedText.Should().NotBeNullOrEmpty("a drag over text selects it with no tool active");
         vm.InteractionMode.Should().Be(InteractionMode.None, "selecting text must not switch tools");
         vm.CanCopyText.Should().BeTrue("Copy must work on a selection made with no tool active");
         Excise.App.Services.Input.WindowShortcutResolver.Resolve(Key.C, KeyModifiers.Control,
-                new(vm.IsSearchVisible, vm.IsRedactionMode, vm.CanCopyText, false, false))
+                new(vm.Search.IsSearchVisible, vm.IsRedactionMode, vm.CanCopyText, false, false))
             .Should().Be(Excise.App.Services.Input.WindowShortcut.CopyText);
 
         // #2387: a click on blank page clears the selection. #2510: the blank point sits between
@@ -520,8 +520,8 @@ public class MouseInputTests : IDisposable
             window.MouseDown(blank, MouseButton.Left);
             window.MouseUp(blank, MouseButton.Left);
         });
-        await UiWait.UntilAsync(() => !vm.HasTextSelection, window);
-        vm.HasTextSelection.Should().BeFalse("a click off text clears the selection");
+        await UiWait.UntilAsync(() => !vm.TextSelection.HasText, window);
+        vm.TextSelection.HasText.Should().BeFalse("a click off text clears the selection");
         vm.CanCopyText.Should().BeFalse();
     }
 
@@ -595,12 +595,12 @@ public class MouseInputTests : IDisposable
 
         // Default fit mode is FitWidth. Setting the viewport width drives
         // ReapplyFitModeIfNeeded, which recomputes ZoomLevel from the width.
-        vm.ViewportHeight = 900;
-        vm.ViewportWidth = 700;
+        vm.Navigation.ViewportHeight = 900;
+        vm.Navigation.ViewportWidth = 700;
         await Task.Delay(50);
         var zoomNarrow = vm.ZoomLevel;
 
-        vm.ViewportWidth = 1300;
+        vm.Navigation.ViewportWidth = 1300;
         await Task.Delay(50);
         var zoomWide = vm.ZoomLevel;
 
@@ -644,7 +644,7 @@ public class MouseInputTests : IDisposable
         var focus = ordered[4];
 
         vm.CurrentPageIndex = targetPageNumber - 1;
-        vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
         vm.IsTextSelectionMode = true;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.TextSelection);
         var overlay = viewer!.PageCanvas();
@@ -757,7 +757,7 @@ public class MouseInputTests : IDisposable
         var focus = ordered[9];
 
         vm.CurrentPageIndex = targetPageNumber - 1;
-        vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
         vm.IsTextSelectionMode = true;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.TextSelection);
         var overlay = viewer!.PageCanvas();
@@ -826,7 +826,7 @@ public class MouseInputTests : IDisposable
         var singleLetter = ordered[0];
 
         vm.CurrentPageIndex = targetPageNumber - 1;
-        vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
         vm.IsTextSelectionMode = true;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.TextSelection);
         var overlay = viewer!.PageCanvas();
@@ -874,7 +874,7 @@ public class MouseInputTests : IDisposable
         var clickLetter = ordered[2]; // Middle of a word
 
         vm.CurrentPageIndex = targetPageNumber - 1;
-        vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
         vm.IsTextSelectionMode = true;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.TextSelection);
         var overlay = viewer!.PageCanvas();
@@ -923,7 +923,7 @@ public class MouseInputTests : IDisposable
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _windows.Show(window);
         await UiWait.WindowReadyAsync(window);
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
         await vm.LoadDocumentAsync(PragmaticBook);
         var indexDeadline = DateTime.UtcNow.AddSeconds(60);
@@ -1031,7 +1031,7 @@ public class MouseInputTests : IDisposable
         vm.CurrentPageIndex = targetPageNumber - 1;
 
         // Step 3: Enable text-selection mode
-        vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
         vm.IsTextSelectionMode = true;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.TextSelection);
         viewer?.InteractionMode.Should().Be(Excise.Avalonia.Controls.InteractionMode.TextSelection);
@@ -1063,15 +1063,15 @@ public class MouseInputTests : IDisposable
         // clipboard and pushed document fragments to every app that can read
         // it. The "not copied" half is the half that matters, so it is
         // asserted before the explicit copy below.
-        for (int i = 0; i < 30 && string.IsNullOrEmpty(vm.SelectedText); i++)
+        for (int i = 0; i < 30 && string.IsNullOrEmpty(vm.TextSelection.Text); i++)
             await Task.Delay(100);
 
-        vm.SelectedText.Should().Be(expectedText, "the drag selects the text");
+        vm.TextSelection.Text.Should().Be(expectedText, "the drag selects the text");
         _clipboard.SetCount.Should().Be(initialHistoryCount,
             "#1645: selecting must not copy — only an explicit Copy does");
 
         // Step 6: an explicit Copy puts exactly that text on the clipboard.
-        await vm.CopyTextCommand.Execute().ToTask();
+        await vm.ClipboardEdit.CopyTextCommand.Execute().ToTask();
         for (int i = 0; i < 30 && _clipboard.SetCount == initialHistoryCount; i++)
             await Task.Delay(100);
 

@@ -265,14 +265,14 @@ public class RedactionAndSearchCommandTests
     public async Task FindCommand_PopulatesMatches()
     {
         var (vm, window) = await OpenMultiPageAsync("find-source.pdf");
-        vm.SearchText = "Content"; // "Page N Content" appears once per page
+        vm.Search.SearchText = "Content"; // "Page N Content" appears once per page
 
-        await vm.FindCommand!.Execute();
+        await vm.Search.FindCommand!.Execute();
         await WaitForMatches(vm);
 
-        vm.SearchMatches.Count.Should().BeGreaterThanOrEqualTo(3,
+        vm.Search.SearchMatches.Count.Should().BeGreaterThanOrEqualTo(3,
             "the manual Find command must find the search term on every page");
-        vm.CurrentSearchMatchIndex.Should().Be(0, "the first match is selected after a find");
+        vm.Search.CurrentSearchMatchIndex.Should().Be(0, "the first match is selected after a find");
 
         window.Close();
     }
@@ -282,25 +282,25 @@ public class RedactionAndSearchCommandTests
     public async Task FindNextAndPreviousCommands_AdvanceAndWrapCurrentMatchIndex()
     {
         var (vm, window) = await OpenMultiPageAsync("findnav-source.pdf");
-        vm.SearchText = "Content";
-        await vm.FindCommand!.Execute();
+        vm.Search.SearchText = "Content";
+        await vm.Search.FindCommand!.Execute();
         await WaitForMatches(vm);
 
-        var total = vm.SearchMatches.Count;
+        var total = vm.Search.SearchMatches.Count;
         total.Should().BeGreaterThanOrEqualTo(2, "need at least two matches to test navigation");
-        vm.CurrentSearchMatchIndex.Should().Be(0);
+        vm.Search.CurrentSearchMatchIndex.Should().Be(0);
 
-        await vm.FindNextCommand!.Execute();
-        vm.CurrentSearchMatchIndex.Should().Be(1, "Find Next advances to the next match");
+        await vm.Search.FindNextCommand!.Execute();
+        vm.Search.CurrentSearchMatchIndex.Should().Be(1, "Find Next advances to the next match");
 
-        await vm.FindPreviousCommand!.Execute();
-        vm.CurrentSearchMatchIndex.Should().Be(0, "Find Previous steps back one match");
+        await vm.Search.FindPreviousCommand!.Execute();
+        vm.Search.CurrentSearchMatchIndex.Should().Be(0, "Find Previous steps back one match");
 
-        await vm.FindPreviousCommand!.Execute();
-        vm.CurrentSearchMatchIndex.Should().Be(total - 1, "Find Previous from the first match wraps to the last");
+        await vm.Search.FindPreviousCommand!.Execute();
+        vm.Search.CurrentSearchMatchIndex.Should().Be(total - 1, "Find Previous from the first match wraps to the last");
 
-        await vm.FindNextCommand!.Execute();
-        vm.CurrentSearchMatchIndex.Should().Be(0, "Find Next from the last match wraps back to the first");
+        await vm.Search.FindNextCommand!.Execute();
+        vm.Search.CurrentSearchMatchIndex.Should().Be(0, "Find Next from the last match wraps back to the first");
 
         window.Close();
     }
@@ -311,8 +311,8 @@ public class RedactionAndSearchCommandTests
     public async Task JumpToSearchMatchCommand_NavigatesToTheMatchPage()
     {
         var (vm, window) = await OpenMultiPageAsync("jump-source.pdf");
-        vm.SearchText = "Content";
-        await vm.FindCommand!.Execute();
+        vm.Search.SearchText = "Content";
+        await vm.Search.FindCommand!.Execute();
         await WaitForMatches(vm);
 
         // A find auto-navigates to the FIRST match on a Background-priority post.
@@ -321,10 +321,10 @@ public class RedactionAndSearchCommandTests
         await SettleDispatcher();
 
         // Pick a match on a page other than the current one.
-        var target = vm.SearchMatches.First(m => m.PageIndex != vm.CurrentPageIndex);
+        var target = vm.Search.SearchMatches.First(m => m.PageIndex != vm.CurrentPageIndex);
         target.PageIndex.Should().NotBe(vm.CurrentPageIndex);
 
-        await vm.JumpToSearchMatchCommand!.Execute(target);
+        await vm.Search.JumpToSearchMatchCommand!.Execute(target);
 
         vm.CurrentPageIndex.Should().Be(target.PageIndex,
             "jumping to a search match must navigate the viewer to that match's page");
@@ -337,17 +337,17 @@ public class RedactionAndSearchCommandTests
     public async Task CloseSearchCommand_HidesSearchAndClearsResults()
     {
         var (vm, window) = await OpenMultiPageAsync("close-source.pdf");
-        vm.IsSearchVisible = true;
-        vm.SearchText = "Content";
-        await vm.FindCommand!.Execute();
+        vm.Search.IsSearchVisible = true;
+        vm.Search.SearchText = "Content";
+        await vm.Search.FindCommand!.Execute();
         await WaitForMatches(vm);
-        vm.SearchMatches.Count.Should().BeGreaterThan(0);
+        vm.Search.SearchMatches.Count.Should().BeGreaterThan(0);
 
-        await vm.CloseSearchCommand!.Execute();
+        await vm.Search.CloseSearchCommand!.Execute();
 
-        vm.IsSearchVisible.Should().BeFalse("Close Search hides the search bar");
-        vm.SearchMatches.Count.Should().Be(0, "Close Search clears the results");
-        vm.CurrentSearchMatchIndex.Should().Be(-1, "no match is selected after closing search");
+        vm.Search.IsSearchVisible.Should().BeFalse("Close Search hides the search bar");
+        vm.Search.SearchMatches.Count.Should().Be(0, "Close Search clears the results");
+        vm.Search.CurrentSearchMatchIndex.Should().Be(-1, "no match is selected after closing search");
 
         window.Close();
     }
@@ -372,7 +372,7 @@ public class RedactionAndSearchCommandTests
         var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
         while (DateTime.UtcNow < deadline)
         {
-            if (vm.SearchMatches.Count > 0)
+            if (vm.Search.SearchMatches.Count > 0)
                 return;
             await Task.Delay(100);
         }

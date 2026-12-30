@@ -1,15 +1,11 @@
+using Excise.Avalonia.Controls;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.Core.Document;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services.Host;
 using Avalonia.Media;
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 
@@ -350,6 +346,25 @@ internal sealed class ThumbnailSidebarSession : IDisposable
         }
 
         _uiThread.PostBackground(RunWindowPass);
+    }
+
+    /// <summary>
+    /// #1478: the thumbnail in-memory tier under OS memory pressure. Warn keeps
+    /// the visible pages plus the prefetch margin, so a small sidebar scroll
+    /// does not flash; Critical keeps only the visible pages. Background
+    /// releases nothing here: sidebar thumbnails are small and reload from disk.
+    /// </summary>
+    internal void Trim(PdfViewerCacheTrimLevel level)
+    {
+        switch (level)
+        {
+            case PdfViewerCacheTrimLevel.Warn:
+                TrimToVisible(PrefetchMargin);
+                break;
+            case PdfViewerCacheTrimLevel.Critical:
+                TrimToVisible(0);
+                break;
+        }
     }
 
     /// <summary>

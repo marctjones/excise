@@ -95,35 +95,35 @@ public sealed class FormsDataTests : IDisposable
         var source = await OpenAsync(Pdf("filled.pdf", filled: true));
         _picker.WillSave(Target("data." + extension)).WillSave(Target("comments." + extension));
         using var old = new OldFile(Target("data." + extension));
-        await source.ExportFormDataCommand.Execute();
-        await source.ExportCommentsCommand.Execute();
+        await source.FormsData.ExportFormDataCommand.Execute();
+        await source.FormsData.ExportCommentsCommand.Execute();
         old.ShouldBeReplacedNotWrittenOver();
 
         var path = Pdf("blank.pdf", filled: false);
         var before = File.ReadAllBytes(path);
         var vm = await OpenAsync(path);
         _picker.WillOpen(Target("data." + extension)).WillOpen(Target("comments." + extension));
-        await vm.ImportFormsDataCommand.Execute();
-        await vm.ImportFormsDataCommand.Execute();
+        await vm.FormsData.ImportFormsDataCommand.Execute();
+        await vm.FormsData.ImportFormsDataCommand.Execute();
 
         Name(vm).Should().Be("Ada");
         Comments(vm).Should().Be(1);
         vm.FileState.HasUnsavedChanges.Should().BeTrue();
         File.ReadAllBytes(path).Should().Equal(before, "only Save writes the PDF");
-        vm.UndoMenuHeader.Should().StartWith("_Undo Import Comments");
+        vm.History.UndoMenuHeader.Should().StartWith("_Undo Import Comments");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Comments(vm).Should().Be(0);
         Name(vm).Should().Be("Ada");
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Name(vm).Should().BeNullOrEmpty();
         vm.FileState.HasUnsavedChanges.Should().BeFalse();
 
-        await vm.RedoCommand.Execute();
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         Name(vm).Should().Be("Ada");
         Comments(vm).Should().Be(1);
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Comments(vm).Should().Be(0, "undo finds the comment that redo added again");
     }
 
@@ -161,7 +161,7 @@ public sealed class FormsDataTests : IDisposable
         turnsWhileBusy.Should().BePositive();
         vm.Document.IsBusy.Should().BeFalse();
         Comments(vm).Should().Be(count);
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Comments(vm).Should().Be(0);
     }
 
@@ -188,13 +188,13 @@ public sealed class FormsDataTests : IDisposable
         vm.FileState.PendingRedactionsCount = vm.RedactionWorkflow.PendingCount;
         var target = Target("comments." + extension);
 
-        await vm.ExportCommentsCommand.Execute();
+        await vm.FormsData.ExportCommentsCommand.Execute();
         _dialogs.Questions.Should().ContainSingle();
         _picker.SaveRequests.Should().BeEmpty("Cancel ends it");
 
         _dialogs.Marked = MarkedAreasDecision.Redact;
         _picker.WillSave(target);
-        await vm.ExportCommentsCommand.Execute();
+        await vm.FormsData.ExportCommentsCommand.Execute();
 
         var written = File.ReadAllText(target);
         written.Should().Contain("Harmless").And.NotContain(Secret);
@@ -221,7 +221,7 @@ public sealed class FormsDataTests : IDisposable
         Name(origin.ViewModel).Should().Be("Grace");
         origin.ViewModel.FileState.HasUnsavedChanges.Should().BeTrue();
 
-        await origin.ViewModel.UndoCommand.Execute();
+        await origin.ViewModel.History.UndoCommand.Execute();
         await harness.Workspace.OpenDocumentsAsync([Target("data.fdf")], origin);
 
         harness.Workspace.Sessions.Should().ContainSingle("the PDF is open already");

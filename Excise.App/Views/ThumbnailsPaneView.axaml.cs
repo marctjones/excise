@@ -109,11 +109,11 @@ internal partial class ThumbnailsPaneView : UserControl
         // Both transitions feed the VM's viewport window: visible items anchor
         // the ±prefetch window (#688), items scrolled far out get their decoded
         // bitmap released (#687).
-        vm.NotifyThumbnailViewport(pageIndex, visible);
+        vm.ThumbnailSession.NotifyViewport(pageIndex, visible);
         if (!visible) return;
 
         // Fire-and-forget — VM handles its own dispatching to the UI thread.
-        _ = vm.EnsureThumbnailLoadedAsync(pageIndex);
+        _ = vm.ThumbnailSession.EnsureLoadedAsync(pageIndex);
     }
 
     /// <summary>
@@ -146,7 +146,7 @@ internal partial class ThumbnailsPaneView : UserControl
         var properties = e.GetCurrentPoint(this).Properties;
         if (properties.IsRightButtonPressed)
         {
-            viewModel.SelectThumbnailForContextMenu(pressed.PageIndex);
+            viewModel.PageSelection.ContextClick(pressed.PageIndex);
             return;
         }
         if (!properties.IsLeftButtonPressed)
@@ -156,7 +156,7 @@ internal partial class ThumbnailsPaneView : UserControl
         var extend = (e.KeyModifiers & KeyModifiers.Shift) != 0;
         var dragged = viewModel.PageSelection.DraggedWith(pressed.PageIndex);
         var clickIsPending = !toggle && !extend && dragged.Count > 1;
-        if (!clickIsPending && !viewModel.SelectThumbnail(pressed.PageIndex, toggle, extend))
+        if (!clickIsPending && !viewModel.PageCommands.SelectThumbnail(pressed.PageIndex, toggle, extend))
         {
             e.Handled = true;
             return;
@@ -187,8 +187,8 @@ internal partial class ThumbnailsPaneView : UserControl
         // A click, on the page that was pressed even when the pointer slipped onto the next (#2596).
         _press = null;
         e.Handled = true;
-        if (!press.ClickIsPending || vm.SelectThumbnail(press.PageIndex, toggle: false, extend: false))
-            vm.GoToPageCommand.Execute(press.PageIndex).Subscribe();
+        if (!press.ClickIsPending || vm.PageCommands.SelectThumbnail(press.PageIndex, toggle: false, extend: false))
+            vm.Navigation.GoToPageCommand.Execute(press.PageIndex).Subscribe();
     }
 
     /// <summary>
@@ -281,26 +281,26 @@ internal partial class ThumbnailsPaneView : UserControl
         {
             page = Math.Clamp(page, 0, list.ItemCount - 1);
             if (shift)
-                vm.ActivateThumbnail(page, toggle: false, extend: true);
+                vm.PageCommands.ActivateThumbnail(page, toggle: false, extend: true);
             else if (!focusOnly)
-                vm.ActivateThumbnail(page, toggle: false, extend: false);
+                vm.PageCommands.ActivateThumbnail(page, toggle: false, extend: false);
             FocusThumbnail(list, page);
             e.Handled = true;
         }
         else if (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.None)
         {
-            vm.ActivateThumbnail(focusedPage, toggle: true, extend: false);
+            vm.PageCommands.ActivateThumbnail(focusedPage, toggle: true, extend: false);
             e.Handled = true;
         }
         else if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None)
         {
-            vm.GoToPageCommand.Execute(focusedPage).Subscribe();
+            vm.Navigation.GoToPageCommand.Execute(focusedPage).Subscribe();
             e.Handled = true;
         }
         else if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
         {
             // Not a KeyBinding: those run before the window can end a drag with the same key (#2596).
-            vm.ClearSelectedPagesCommand.Execute().Subscribe();
+            vm.PageCommands.ClearSelectedPagesCommand.Execute().Subscribe();
             e.Handled = true;
         }
     }

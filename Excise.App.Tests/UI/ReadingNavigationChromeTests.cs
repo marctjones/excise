@@ -56,7 +56,7 @@ public sealed class ReadingNavigationChromeTests
             vm.CurrentPageIndex.Should().Be(5);
             box.Text.Should().Be("6");
 
-            vm.GoBackCommand.Execute().Subscribe();
+            vm.Navigation.GoBackCommand.Execute().Subscribe();
             vm.CurrentPageIndex.Should().Be(0, "Go Back returns from a typed page");
             box.Text.Should().Be("1");
         }
@@ -74,28 +74,28 @@ public sealed class ReadingNavigationChromeTests
         var (vm, window, pdf) = await OpenAsync();
         try
         {
-            vm.ApplyContinuousScrollPreference(false);
+            vm.PageLayout.ApplyContinuousScrollPreference(false);
             var viewer = window.FindControl<Excise.Avalonia.Controls.PdfViewerControl>("PdfViewerControl")!;
 
-            vm.ToggleTwoPageViewCommand.Execute().Subscribe();
-            vm.IsContinuousView.Should().BeTrue("two pages is a continuous-view layout");
+            vm.PageLayout.ToggleTwoPageViewCommand.Execute().Subscribe();
+            vm.PageLayout.IsContinuousView.Should().BeTrue("two pages is a continuous-view layout");
             viewer.PageSpread.Should().Be(Excise.Avalonia.Controls.PdfPageSpread.TwoPages);
             await UiWait.UntilAsync(() => viewer.ContinuousPart.ContinuousItems.ItemsSource is System.Collections.Generic.IReadOnlyList<Excise.Avalonia.Controls.PdfSpreadRow>, window);
             var rows = (System.Collections.Generic.IReadOnlyList<Excise.Avalonia.Controls.PdfSpreadRow>)viewer.ContinuousPart.ContinuousItems.ItemsSource!;
             rows.Should().HaveCount(4);
             rows[0].Left!.PageNumber.Should().Be(1);
 
-            vm.ToggleCoverPageCommand.Execute().Subscribe();
+            vm.PageLayout.ToggleCoverPageCommand.Execute().Subscribe();
             viewer.PageSpread.Should().Be(Excise.Avalonia.Controls.PdfPageSpread.TwoPagesWithCover);
 
             var settings = new Excise.App.Models.WindowSettings();
-            vm.WriteWindowStateTo(settings);
+            vm.PerformancePrefs.WriteWindowStateTo(settings);
             settings.TwoPageView.Should().BeTrue();
             settings.CoverPageAlone.Should().BeTrue();
 
-            vm.ToggleTwoPageViewCommand.Execute().Subscribe();
+            vm.PageLayout.ToggleTwoPageViewCommand.Execute().Subscribe();
             viewer.PageSpread.Should().Be(Excise.Avalonia.Controls.PdfPageSpread.Single);
-            vm.ShowCoverPageAlone.Should().BeTrue("the cover choice is kept for the next time two pages is on");
+            vm.PageLayout.ShowCoverPageAlone.Should().BeTrue("the cover choice is kept for the next time two pages is on");
         }
         finally
         {
@@ -115,14 +115,14 @@ public sealed class ReadingNavigationChromeTests
             vm.Navigation.JumpTo(5);
             vm.CurrentPageIndex.Should().Be(5);
 
-            await vm.MovePageAsync(0, 7);   // the page Back returns to moves to the end
+            await vm.PageOrganization.MovePageAsync(0, 7);   // the page Back returns to moves to the end
             vm.CurrentPageIndex.Should().Be(4, "the reader's page moved up one");
             vm.Navigation.CanGoBack.Should().BeTrue("a move keeps the history");
 
-            vm.GoBackCommand.Execute().Subscribe();
+            vm.Navigation.GoBackCommand.Execute().Subscribe();
             vm.CurrentPageIndex.Should().Be(7, "Back follows the page it left to its new place");
 
-            vm.UndoCommand.Execute().Subscribe();
+            vm.History.UndoCommand.Execute().Subscribe();
             await UiWait.UntilAsync(() => vm.CurrentPageIndex == 0, window);
             vm.CurrentPageIndex.Should().Be(0, "undoing the move takes the page, and the reader, back");
             vm.Navigation.CanGoForward.Should().BeTrue("the undo kept the history too");
@@ -143,15 +143,15 @@ public sealed class ReadingNavigationChromeTests
         try
         {
             var button = window.FindControl<Button>("ToolbarSidebarButton")!;
-            var shown = vm.IsSidebarOpen;
+            var shown = vm.Sidebar.IsSidebarOpen;
             button.Command!.Execute(null);
-            vm.IsSidebarOpen.Should().Be(!shown);
+            vm.Sidebar.IsSidebarOpen.Should().Be(!shown);
 
             var menu = window.GetVisualDescendants().OfType<Menu>().First();
             var file = menu.Items.OfType<MenuItem>().Single(m => (m.Header as string) == "_File");
             var export = file.Items.OfType<MenuItem>().Single(m => (m.Header as string) == "_Export");
             export.Items.OfType<MenuItem>().Select(m => m.Command).Should().Equal(
-                vm.ExportCurrentPageCommand, vm.ExportPagesCommand, vm.ExportCommentsCommand, vm.ExportFormDataCommand);
+                vm.PageImageExport.ExportCurrentPageCommand, vm.PageImageExport.ExportPagesCommand, vm.FormsData.ExportCommentsCommand, vm.FormsData.ExportFormDataCommand);
         }
         finally
         {
@@ -175,8 +175,8 @@ public sealed class ReadingNavigationChromeTests
             await UiWait.WindowReadyAsync(window);
             await vm.LoadDocumentAsync(QaFixturePdf.Write(Path.Combine(dir, "qa.pdf")));
             const string longTitle = "Chapter 1: A title long enough that no reasonable sidebar width can show all of it on one line";
-            vm.OutlineNodes[0] = new Excise.App.Models.OutlineNode(longTitle, 1, []);
-            vm.IsOutlineSidebarVisible = true;
+            vm.Outline.Nodes[0] = new Excise.App.Models.OutlineNode(longTitle, 1, []);
+            vm.Sidebar.IsOutlineSidebarVisible = true;
             await UiWait.UntilAsync(() => FindOutlineRow(window, longTitle) != null, window);
 
             var tree = window.OutlinePanel.OutlineTree;

@@ -1,4 +1,4 @@
-using System;
+using System.Reactive;
 using Excise.App.Services;
 using Excise.App.Services.Input;
 using Excise.Commands;
@@ -22,7 +22,11 @@ internal sealed class FullScreenMode : ViewModelBase
     {
         _document = document;
         _toastService = toastService;
+        ToggleFullScreenCommand = ReactiveCommand.Create(Toggle);
     }
+
+    /// <summary>F11, ⌃⌘F on macOS.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleFullScreenCommand { get; }
 
     /// <summary>The window shows only the page.</summary>
     public bool IsOn

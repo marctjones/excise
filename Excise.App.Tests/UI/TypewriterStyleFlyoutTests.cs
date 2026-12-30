@@ -99,8 +99,8 @@ public class TypewriterStyleFlyoutTests
             var alignment = Find<ComboBox>(content, "TypewriterAlignmentComboBox");
 
             // ViewModel -> control.
-            vm.TypewriterFontSize = 31;
-            vm.TypewriterAlignmentIndex = 2;
+            vm.TypewriterStyle.TypewriterFontSize = 31;
+            vm.TypewriterStyle.TypewriterAlignmentIndex = 2;
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
             size.Value.Should().Be(31m, "TypewriterFontSize must still reach the control inside the flyout");
@@ -111,10 +111,10 @@ public class TypewriterStyleFlyoutTests
             alignment.SelectedIndex = 1;
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
-            vm.TypewriterFontSize.Should().Be(17, "the flyout's size control must still write back");
-            vm.TypewriterAlignmentIndex.Should().Be(1, "the flyout's alignment control must still write back");
+            vm.TypewriterStyle.TypewriterFontSize.Should().Be(17, "the flyout's size control must still write back");
+            vm.TypewriterStyle.TypewriterAlignmentIndex.Should().Be(1, "the flyout's alignment control must still write back");
 
-            var style = vm.TypewriterTextOperations.Single().Style;
+            var style = vm.Typewriter.TypewriterTextOperations.Single().Style;
             style.FontSize.Should().Be(17, "the flyout must restyle the active type-over box, as the inline controls did");
         }
         finally
@@ -211,11 +211,11 @@ public class TypewriterStyleFlyoutTests
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         vm.IsTypewriterMode = true;
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        vm.Typewriter.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
         await KeyboardTestHelpers.FlushDispatcherAsync();
         window.UpdateLayout();
 
-        vm.IsTypewriterStyleInspectorVisible.Should().BeTrue(
+        vm.TypewriterStyle.IsTypewriterStyleInspectorVisible.Should().BeTrue(
             "the inspector must be available before its flyout can be checked");
         return (vm, window, pdf);
     }

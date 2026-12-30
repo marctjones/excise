@@ -1,7 +1,5 @@
-using System;
-using System.Threading.Tasks;
+using System.Reactive;
 using Excise.App.Services;
-using Excise.Core.Document;
 using Excise.Objects.Encryption;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
@@ -35,7 +33,12 @@ internal sealed class DocumentPropertyActions
         _security = security;
         _history = history;
         _showDialog = showDialog;
+        DocumentPropertiesCommand = ReactiveCommand.CreateFromTask(ShowDocumentPropertiesAsync);
+        DocumentPropertiesCommand.ThrownExceptions.Subscribe(ex =>
+            _logger.LogError(ex, "DocumentPropertiesCommand threw exception"));
     }
+
+    public ReactiveCommand<Unit, Unit> DocumentPropertiesCommand { get; }
 
     internal async Task ShowDocumentPropertiesAsync()
     {

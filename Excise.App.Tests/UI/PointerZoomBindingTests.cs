@@ -36,7 +36,7 @@ public class PointerZoomBindingTests
         try
         {
             await vm.LoadDocumentAsync(src);
-            await vm.ZoomFitWidthCommand.Execute();
+            await vm.Navigation.ZoomFitWidthCommand.Execute();
             Dispatcher.UIThread.RunJobs();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             var fitZoom = vm.ZoomLevel;
@@ -51,7 +51,7 @@ public class PointerZoomBindingTests
             vm.ZoomLevel.Should().BeApproximately(wheelZoom, 1e-6, "the window's zoom state follows the viewer's own zoom");
             vm.Navigation.FitMode.Should().Be(Excise.App.ViewModels.ZoomFitMode.Manual, "zooming by hand ends fit width");
 
-            await vm.ZoomInCommand.Execute();
+            await vm.Navigation.ZoomInCommand.Execute();
             Dispatcher.UIThread.RunJobs();
             viewer.ZoomLevel.Should().BeApproximately(vm.ZoomLevel, 1e-9, "the toolbar still drives the viewer after a wheel zoom");
             vm.ZoomLevel.Should().BeGreaterThan(wheelZoom);

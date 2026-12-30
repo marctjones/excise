@@ -16,8 +16,7 @@ namespace Excise.App.ViewModels;
 /// <summary>
 /// Page organization: remove, add, insert, extract, combine, split, move and rotate pages, and
 /// the undo and redo steps each of those records. Split out of <c>MainWindowViewModel</c>
-/// (#2381). The main view-model forwards the commands and public methods under the same names,
-/// so XAML bindings, the macOS menu and tests are unchanged. This class reaches the window only
+/// (#2381). This class reaches the window only
 /// through <see cref="IPageOrganizationHost"/>.
 /// </summary>
 internal sealed class PageOrganizationViewModel : ViewModelBase

@@ -54,7 +54,7 @@ public sealed class CommentsPaneTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create(clipboard: _clipboard);
         await vm.LoadDocumentAsync(path ?? CommentedPdf());
-        (await UiWait.UntilAsync(() => vm.HasComments)).Should().BeTrue("the comments are read when a document opens");
+        (await UiWait.UntilAsync(() => vm.CommentsPane.HasComments)).Should().BeTrue("the comments are read when a document opens");
         return vm;
     }
 
@@ -126,8 +126,8 @@ public sealed class CommentsPaneTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create(clipboard: _clipboard);
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         await vm.LoadDocumentAsync(CommentedPdf());
-        (await UiWait.UntilAsync(() => vm.HasComments, window)).Should().BeTrue();
-        await vm.ToggleCommentsCommand.Execute();
+        (await UiWait.UntilAsync(() => vm.CommentsPane.HasComments, window)).Should().BeTrue();
+        await vm.Sidebar.ToggleCommentsCommand.Execute();
         var list = window.CommentsPanel.CommentsList;
         (await UiWait.UntilAsync(() => list.IsEffectivelyVisible && list.GetVisualDescendants().OfType<ListBoxItem>().Count() == 4, window))
             .Should().BeTrue("the pane lists the four rows");
@@ -140,7 +140,7 @@ public sealed class CommentsPaneTests : IDisposable
         revealed.Should().Be(vm.CommentsPane.Rows[3].Area);
         vm.MarkedCommentArea.Should().Be(revealed);
 
-        await vm.ToggleCommentsCommand.Execute();
+        await vm.Sidebar.ToggleCommentsCommand.Execute();
         vm.MarkedCommentArea.Should().BeNull("a closed pane marks nothing");
     }
 
@@ -160,9 +160,9 @@ public sealed class CommentsPaneTests : IDisposable
         pane.Selected.Should().BeSameAs(pane.Rows[3]);
         vm.FileState.HasUnsavedChanges.Should().BeTrue();
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         pane.Rows.Should().HaveCount(4);
-        await vm.RedoCommand.Execute();
+        await vm.History.RedoCommand.Execute();
         pane.Rows.Should().HaveCount(5);
         pane.Rows[4].IsReply.Should().BeTrue();
     }
@@ -191,7 +191,7 @@ public sealed class CommentsPaneTests : IDisposable
         vm.CommentsPane.Selected.DetailText.Should().StartWith("Accepted");
         vm.CommentsPane.Rows.Should().HaveCount(4, "a status is not a comment of its own");
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         Row(vm, "Check the total").State.Should().Be(PdfReviewState.None);
     }
 
@@ -204,7 +204,7 @@ public sealed class CommentsPaneTests : IDisposable
         await vm.CommentsPane.DeleteCommand.Execute();
         vm.CommentsPane.Rows.Select(r => r.PageNumber).Should().Equal(2, 3);
 
-        await vm.UndoCommand.Execute();
+        await vm.History.UndoCommand.Execute();
         vm.CommentsPane.Rows.Where(r => r.PageNumber == 1).Select(r => (r.IsReply, r.Text)).Should().BeEquivalentTo(
             new[] { (false, "Check the total"), (true, "Looks right") });
     }
@@ -234,7 +234,7 @@ public sealed class CommentsPaneTests : IDisposable
 
         await vm.CloseDocumentCommand.Execute();
 
-        vm.HasComments.Should().BeFalse();
+        vm.CommentsPane.HasComments.Should().BeFalse();
         vm.CommentsPane.Rows.Should().BeEmpty();
         vm.CommentsPane.Selected.Should().BeNull();
         vm.CommentsPane.Filter.Should().BeEmpty();

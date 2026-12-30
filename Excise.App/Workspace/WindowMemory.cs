@@ -84,7 +84,7 @@ internal sealed class WindowMemory
         var shown = _workspace.SessionShownIn(window);
         foreach (var session in _workspace.SessionsIn(window))
         {
-            session.ViewModel.TrimThumbnailCaches(
+            session.ViewModel.ThumbnailSession.Trim(
                 ReferenceEquals(session, shown) || level == PdfViewerCacheTrimLevel.Background
                     ? level
                     : PdfViewerCacheTrimLevel.Critical);

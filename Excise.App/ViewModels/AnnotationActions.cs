@@ -1,3 +1,4 @@
+using System.Reactive;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using Excise.App.Services.Host;
@@ -14,11 +15,10 @@ namespace Excise.App.ViewModels;
 /// a drawn stroke, a note on the text selection, and deleting an annotation, each undoable.
 /// </summary>
 /// <remarks>
-/// Split out of <c>MainWindowViewModel</c> (#2150): the window's view-model keeps forwarding
-/// members with the same names, so XAML bindings, the macOS menu and tests are unchanged. This
-/// class reaches the rest of the app only through <see cref="IAnnotationHost"/>. Which kind a gesture
-/// becomes is the armed tool's (<see cref="AnnotationToolModes"/>); the window passes it in.
-/// Each command family has its own owner; this type keeps the names the window already binds.
+/// Split out of <c>MainWindowViewModel</c> (#2150). This class reaches the rest of the app only
+/// through <see cref="IAnnotationHost"/>. Which kind a gesture becomes is the armed tool's
+/// (<see cref="AnnotationToolModes"/>); the window passes it in.
+/// Each command family has its own owner; this type holds the commands the views bind to.
 /// </remarks>
 internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipant
 {
@@ -56,7 +56,39 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
             if (e.PropertyName == nameof(FreeTextAnnotationActions.FreeTextEditor))
                 this.RaisePropertyChanged(nameof(FreeTextEditor));
         };
+        AddHighlightAnnotationFromSelectionCommand = ReactiveCommand.CreateFromTask(AddHighlightAnnotationFromSelectionAsync);
+        AddUnderlineAnnotationFromSelectionCommand = ReactiveCommand.CreateFromTask(AddUnderlineAnnotationFromSelectionAsync);
+        AddStrikeOutAnnotationFromSelectionCommand = ReactiveCommand.CreateFromTask(AddStrikeOutAnnotationFromSelectionAsync);
+        AddSquigglyAnnotationFromSelectionCommand = ReactiveCommand.CreateFromTask(AddSquigglyAnnotationFromSelectionAsync);
+        AddSquareAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(AddSquareAnnotationFromDragAsync);
+        AddCircleAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(AddCircleAnnotationFromDragAsync);
+        AddFreeTextAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(AddFreeTextAnnotationFromDragAsync);
+        AddStampAnnotationFromDragCommand = ReactiveCommand.CreateFromTask<string>(AddStampAnnotationFromDragAsync);
+        AddImageStampAnnotationFromDragCommand = ReactiveCommand.CreateFromTask(() => AddImageStampAnnotationFromDragAsync(null));
+        AnnotationLockToggleRequestedCommand = ReactiveCommand.CreateFromTask<AnnotationLockToggleRequestedEventArgs>(
+            e => ToggleAnnotationLockAsync(e.PageNumber, e.Annotation));
     }
+
+    public ReactiveCommand<Unit, Unit> AddHighlightAnnotationFromSelectionCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> AddUnderlineAnnotationFromSelectionCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> AddStrikeOutAnnotationFromSelectionCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> AddSquigglyAnnotationFromSelectionCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> AddSquareAnnotationFromDragCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> AddCircleAnnotationFromDragCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> AddFreeTextAnnotationFromDragCommand { get; }
+
+    public ReactiveCommand<string, Unit> AddStampAnnotationFromDragCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> AddImageStampAnnotationFromDragCommand { get; }
+
+    /// <summary>Lock or unlock an annotation from its lock badge on the page (#2508).</summary>
+    public ReactiveCommand<AnnotationLockToggleRequestedEventArgs, Unit> AnnotationLockToggleRequestedCommand { get; }
 
     internal const double DefaultStickyNoteWidth = NoteAnnotationActions.DefaultStickyNoteWidth;
     internal const double DefaultStickyNoteHeight = NoteAnnotationActions.DefaultStickyNoteHeight;

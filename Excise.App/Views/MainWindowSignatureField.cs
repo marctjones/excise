@@ -31,7 +31,7 @@ internal sealed class MainWindowSignatureField
             return;
         var at = e.GetPosition(viewer);
         if (viewer.TryGetPagePoint(at, out var page, out var x, out var y)
-            && viewModel.UnsignedSignatureFieldAt(page, x, y) is { } field)
+            && viewModel.Signatures.UnsignedSignatureFieldAt(page, x, y) is { } field)
             _pressedSignatureField = (at, page, field);
     }
 
@@ -54,13 +54,13 @@ internal sealed class MainWindowSignatureField
             new MenuItem
             {
                 Header = Strings.PlaceMySignature3_Menu,
-                IsEnabled = viewModel.CanAnnotateContent,
-                Command = ReactiveCommand.CreateFromTask(() => viewModel.PlaceSignatureInFieldAsync(pageNumber, field)),
+                IsEnabled = viewModel.Permissions.CanAnnotateContent,
+                Command = ReactiveCommand.CreateFromTask(() => viewModel.Signatures.PlaceSignatureInFieldAsync(pageNumber, field)),
             },
             new MenuItem
             {
                 Header = Strings.SignWithCertificate_Menu,
-                Command = ReactiveCommand.CreateFromTask(() => viewModel.SignDocumentAsync(field.FullName)),
+                Command = ReactiveCommand.CreateFromTask(() => viewModel.CertificateSigning.SignAsync(field.FullName)),
             },
         },
     };

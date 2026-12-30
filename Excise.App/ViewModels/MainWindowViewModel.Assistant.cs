@@ -26,7 +26,7 @@ internal partial class MainWindowViewModel : IAssistantHost
         _languageModels.IsSupported ? new(_settingsStore, _languageModels, _secretStore) : null;
 
     bool IAssistantHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
-        EnsureDocumentPermission(action, actionDescription);
+        Permissions.EnsureDocumentPermission(action, actionDescription);
 
     (int, int) IAssistantHost.ContentRevision => (FileState.UnsavedEditCount, _history.Revision);
 
