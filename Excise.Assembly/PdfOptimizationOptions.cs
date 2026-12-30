@@ -1,3 +1,5 @@
+using Excise.Objects.Filters;
+
 namespace Excise.Assembly;
 
 /// <summary>
@@ -21,38 +23,6 @@ public enum PdfOptimizationPreset
 
     /// <summary>Images above 120 dpi are downsampled to 96 dpi (JPEG quality 60).</summary>
     Screen,
-}
-
-/// <summary>
-/// The JPEG codec the image pass of <see cref="PdfDocumentOptimizer"/> uses.
-/// Excise.Core has no JPEG implementation of its own (DCTDecode is a
-/// pass-through filter, see <c>FilterSupportMap</c>), so the codec is
-/// supplied by the caller — <c>Excise.Rendering.PdfImageCodecs.CreateJpegCodec()</c>
-/// in the app and the CLI.
-/// </summary>
-public interface IPdfJpegCodec
-{
-    /// <summary>
-    /// Decode a baseline or progressive JPEG to interleaved 8-bit samples with
-    /// exactly <paramref name="components"/> channels (1 = gray, 3 = RGB).
-    /// Returns null when the codestream does not describe an image of exactly
-    /// <paramref name="width"/> × <paramref name="height"/> ×
-    /// <paramref name="components"/>, or cannot be decoded.
-    /// </summary>
-    /// <param name="jpeg">The codestream.</param>
-    /// <param name="width">The image dictionary's <c>/Width</c>.</param>
-    /// <param name="height">The image dictionary's <c>/Height</c>.</param>
-    /// <param name="components">1 or 3.</param>
-    /// <param name="colorTransform">The <c>/DecodeParms /ColorTransform</c>
-    /// value, when the image dictionary declares one.</param>
-    byte[]? Decode(byte[] jpeg, int width, int height, int components, int? colorTransform);
-
-    /// <summary>
-    /// Encode interleaved 8-bit samples (1 or 3 channels) as a baseline JPEG
-    /// that a PDF reader decodes with <c>/DCTDecode</c> and no
-    /// <c>/DecodeParms</c>. Returns null when encoding is not possible.
-    /// </summary>
-    byte[]? Encode(byte[] samples, int width, int height, int components, int quality);
 }
 
 /// <summary>

@@ -12,7 +12,7 @@ namespace Excise.Unredact;
 ///
 /// <para><b>What is NOT here, and why that is deliberate.</b> The width-residue
 /// channel needs a word list and lives outside this assembly
-/// (<c>ResidueRecoveryEngine</c> in Excise.Rendering); the caller adds its
+/// (<see cref="ResidueRecoveryEngine"/>); the caller adds its
 /// findings to the same builder. The report is one model either way — which is the point of
 /// #1587 — and a caller that runs fewer channels says so through
 /// <see cref="RecoveryReportBuilder.ChannelSkipped"/> instead of producing a

@@ -78,6 +78,14 @@ namespace Excise.Objects.Encryption
         public static bool operator ==(Excise.Objects.Encryption.PdfPermissions left, Excise.Objects.Encryption.PdfPermissions right) { }
     }
 }
+namespace Excise.Objects.Filters
+{
+    public interface IPdfJpegCodec
+    {
+        byte[]? Decode(byte[] jpeg, int width, int height, int components, int? colorTransform);
+        byte[]? Encode(byte[] samples, int width, int height, int components, int quality);
+    }
+}
 namespace Excise.Objects.IO
 {
     public static class PrivateTemp

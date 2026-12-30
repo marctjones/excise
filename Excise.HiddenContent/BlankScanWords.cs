@@ -1,3 +1,4 @@
+using Excise.Core.Document;
 using Excise.Objects.Primitives;
 
 namespace Excise.HiddenContent;

@@ -21,6 +21,11 @@ semantic versioning.
   | `PdfOcg`, `PdfOcgConfig` | `Excise.Content.Layers` | |
 
   The calls in the last column that were members of `PdfDocument`, `PdfPage` or `PdfField` are extension members now and are written as before. `PdfDocument.RemoveMetadata()` is new: `ScrubMetadata()` without the attachments.
+- **Library: `Excise.Rendering` no longer brings `Excise.Assembly`, `Excise.Unredact`, `Excise.HiddenContent` and `Excise.Xfa` with it** (#3029), and neither does `Excise.Avalonia`. A program that uses one of them needs its package. Breaking: `IPdfJpegCodec` moved from `Excise.Assembly` to `Excise.Objects.Filters`.
+
+### Fixed
+
+- **A scripted save removes marked areas also when words are waiting to be redacted** (#3023). It removed only the words and recorded the areas as redacted. A second scripted save could also bring back words that the first had removed. The app's own Save never did either.
 
 ## [3.57.0] - 2026-12-30
 
