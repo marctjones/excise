@@ -214,7 +214,7 @@ internal partial class PagesSheet : UserControl
     private void OnThumbnailClicked(object? sender, RoutedEventArgs e)
     {
         if (sender is Control { DataContext: PageThumbnail page })
-            _go(() => _viewModel.GoToPageCommand.Execute(page.PageIndex).Subscribe());
+            _go(() => _viewModel.Navigation.GoToPageCommand.Execute(page.PageIndex).Subscribe());
     }
 
     private void OnOutlineClicked(object? sender, RoutedEventArgs e)

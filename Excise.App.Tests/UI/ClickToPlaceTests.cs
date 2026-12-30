@@ -130,7 +130,7 @@ public sealed class ClickToPlaceTests : IDisposable
         await vm.BeginPlacementAsync(Request(written) with { StartAt = (1, Target) });
         await SettleAsync(window);
 
-        vm.ZoomInCommand.Execute().Subscribe();
+        vm.Navigation.ZoomInCommand.Execute().Subscribe();
         await SettleAsync(window);
 
         var expected = viewer.GetViewerPositionForPageRect(1, Target)!.Value;

@@ -60,7 +60,7 @@ public sealed class SingleViewSessionTests : IDisposable
         var lease = session.Current;
         await ShownAsync(session, window);
         lease.ViewModel!.ZoomLevel = 1.5;
-        await lease.ViewModel.GoToPageCommand.Execute(3);
+        await lease.ViewModel.Navigation.GoToPageCommand.Execute(3);
         await UiWait.UntilAsync(() => lease.ViewModel.CurrentPageIndex == 3, window);
         var scroller = lease.View!.Viewer.ContinuousPart.ContinuousScrollViewer;
         scroller.Offset += new Vector(0, 120);
@@ -181,9 +181,9 @@ public sealed class SingleViewSessionTests : IDisposable
     {
         var (before, first) = await StartAsync();
         await before.OpenAsync(Pdf("lease", pages: 5));
-        await before.ViewModel.GoToPageCommand.Execute(2);
+        await before.ViewModel.Navigation.GoToPageCommand.Execute(2);
         await before.OpenAsync(Pdf("form", pages: 4));
-        await before.ViewModel.GoToPageCommand.Execute(1);
+        await before.ViewModel.Navigation.GoToPageCommand.Execute(1);
         await ShownAsync(before, first);
         before.SavePlaces();
         first.Close();

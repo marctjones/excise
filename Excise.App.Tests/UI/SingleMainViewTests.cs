@@ -268,7 +268,7 @@ public class SingleMainViewTests
         });
         TextBox? Focused() => window.FocusManager?.GetFocusedElement() as TextBox;
         string? Field() => (Focused()?.Tag as PdfField)?.FullName;
-        await vm.GoToPageCommand.Execute(1);
+        await vm.Navigation.GoToPageCommand.Execute(1);
         await UiWait.UntilAsync(() => false, window, TimeSpan.FromMilliseconds(300));
         var at = view.Viewer.TranslatePoint(
             view.Viewer.GetViewerPositionForPageRect(2, new PdfRectangle(72, 400, 300, 420))!.Value.Center, window)!.Value;

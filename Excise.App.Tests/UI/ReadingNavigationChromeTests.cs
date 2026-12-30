@@ -56,7 +56,7 @@ public sealed class ReadingNavigationChromeTests
             vm.CurrentPageIndex.Should().Be(5);
             box.Text.Should().Be("6");
 
-            vm.GoBackCommand.Execute().Subscribe();
+            vm.Navigation.GoBackCommand.Execute().Subscribe();
             vm.CurrentPageIndex.Should().Be(0, "Go Back returns from a typed page");
             box.Text.Should().Be("1");
         }
@@ -119,7 +119,7 @@ public sealed class ReadingNavigationChromeTests
             vm.CurrentPageIndex.Should().Be(4, "the reader's page moved up one");
             vm.Navigation.CanGoBack.Should().BeTrue("a move keeps the history");
 
-            vm.GoBackCommand.Execute().Subscribe();
+            vm.Navigation.GoBackCommand.Execute().Subscribe();
             vm.CurrentPageIndex.Should().Be(7, "Back follows the page it left to its new place");
 
             vm.UndoCommand.Execute().Subscribe();

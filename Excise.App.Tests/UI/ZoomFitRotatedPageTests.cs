@@ -38,8 +38,8 @@ public class ZoomFitRotatedPageTests
         try
         {
             await vm.LoadDocumentAsync(src);
-            vm.ViewportWidth = 1000;
-            vm.ViewportHeight = 700;
+            vm.Navigation.ViewportWidth = 1000;
+            vm.Navigation.ViewportHeight = 700;
 
             // Rotate page 2 to landscape, then leave the reader on page 1 (portrait).
             vm.CurrentPageIndex = 1;
@@ -52,7 +52,7 @@ public class ZoomFitRotatedPageTests
             const double margin = 8;
             double landscapeWidthDip = 792 * dipsPerPoint; // widest page = rotated page 2
 
-            await vm.ZoomFitWidthCommand.Execute();
+            await vm.Navigation.ZoomFitWidthCommand.Execute();
 
             vm.ZoomLevel.Should().BeApproximately((1000 - margin) / landscapeWidthDip, 0.02,
                 "Fit-Width in a mixed-rotation document must fit the WIDEST page (the landscape page 2), " +
@@ -78,15 +78,15 @@ public class ZoomFitRotatedPageTests
         try
         {
             await vm.LoadDocumentAsync(src);
-            vm.ViewportWidth = 1000;
-            vm.ViewportHeight = 700;
+            vm.Navigation.ViewportWidth = 1000;
+            vm.Navigation.ViewportHeight = 700;
 
             const double dipsPerPoint = 96.0 / 72.0;
             const double margin = 8;
             double portraitWidthDip = 612 * dipsPerPoint;   // 816
             double landscapeWidthDip = 792 * dipsPerPoint;  // 1056
 
-            await vm.ZoomFitWidthCommand.Execute();
+            await vm.Navigation.ZoomFitWidthCommand.Execute();
             var zoomPortrait = vm.ZoomLevel;
             zoomPortrait.Should().BeApproximately((1000 - margin) / portraitWidthDip, 0.02,
                 "fixture sanity: fit-width on the portrait page fits its 612pt width");
@@ -96,7 +96,7 @@ public class ZoomFitRotatedPageTests
             vm.PdfCoreDocument!.GetPage(vm.CurrentPageIndex + 1).Rotation.Should().Be(90,
                 "sanity: rotating the page must surface as page.Rotation=90 for the fit math to see it");
 
-            await vm.ZoomFitWidthCommand.Execute();
+            await vm.Navigation.ZoomFitWidthCommand.Execute();
             var zoomLandscape = vm.ZoomLevel;
 
             zoomLandscape.Should().BeApproximately((1000 - margin) / landscapeWidthDip, 0.02,

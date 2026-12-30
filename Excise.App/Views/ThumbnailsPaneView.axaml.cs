@@ -188,7 +188,7 @@ internal partial class ThumbnailsPaneView : UserControl
         _press = null;
         e.Handled = true;
         if (!press.ClickIsPending || vm.PageCommands.SelectThumbnail(press.PageIndex, toggle: false, extend: false))
-            vm.GoToPageCommand.Execute(press.PageIndex).Subscribe();
+            vm.Navigation.GoToPageCommand.Execute(press.PageIndex).Subscribe();
     }
 
     /// <summary>
@@ -294,7 +294,7 @@ internal partial class ThumbnailsPaneView : UserControl
         }
         else if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None)
         {
-            vm.GoToPageCommand.Execute(focusedPage).Subscribe();
+            vm.Navigation.GoToPageCommand.Execute(focusedPage).Subscribe();
             e.Handled = true;
         }
         else if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)

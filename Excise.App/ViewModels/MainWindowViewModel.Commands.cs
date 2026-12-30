@@ -127,15 +127,6 @@ internal partial class MainWindowViewModel
 
     /// <summary>Lock or unlock an annotation from its lock badge on the page (#2508).</summary>
     public ReactiveCommand<AnnotationLockToggleRequestedEventArgs, Unit> AnnotationLockToggleRequestedCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ZoomInCommand => Navigation.ZoomInCommand;
-    public ReactiveCommand<Unit, Unit> ZoomOutCommand => Navigation.ZoomOutCommand;
-    public ReactiveCommand<Unit, Unit> NextPageCommand => Navigation.NextPageCommand;
-    public ReactiveCommand<Unit, Unit> PreviousPageCommand => Navigation.PreviousPageCommand;
-    public ReactiveCommand<int, Unit> GoToPageCommand => Navigation.GoToPageCommand;
-    public ReactiveCommand<Unit, Unit> ZoomActualSizeCommand => Navigation.ZoomActualSizeCommand;
-    public ReactiveCommand<Unit, Unit> ZoomFitWidthCommand => Navigation.ZoomFitWidthCommand;
-    public ReactiveCommand<Unit, Unit> ZoomFitPageCommand => Navigation.ZoomFitPageCommand;
-
     public ReactiveCommand<Unit, Unit> SaveAsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> CloseDocumentCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ExitCommand { get; private set; } = null!;

@@ -201,12 +201,12 @@ public sealed class XfaFieldClickFocusTests
         try
         {
             // With no edits only the totals show a value; the first are on page 2 ("$0.00", read-only).
-            await vm.NextPageCommand.Execute();
+            await vm.Navigation.NextPageCommand.Execute();
             await WaitForBox(window, viewer, OhioFilingFeesSubtotal);
             await Task.Delay(300);
             ValuesShouldShowOnce(window, viewer, "before an edit");
 
-            await vm.PreviousPageCommand.Execute();
+            await vm.Navigation.PreviousPageCommand.Execute();
             var row = await WaitForBox(window, viewer, OhioRegisteredVoters);
             await Task.Delay(300);
             ClickTypeAndTab(window, row, "7");

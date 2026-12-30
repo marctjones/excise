@@ -67,7 +67,7 @@ public class RedactionCopyRecoveryTests
             // ── Phase 1: the copy path RECOVERS the secret from the original ──
             await vm.LoadDocumentAsync(originalPath);
             await SettleLayout(window);
-            vm.ZoomActualSizeCommand.Execute().Subscribe();
+            vm.Navigation.ZoomActualSizeCommand.Execute().Subscribe();
             vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
             vm.IsTextSelectionMode = true;
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
@@ -98,7 +98,7 @@ public class RedactionCopyRecoveryTests
             // ── Phase 2: the copy path CANNOT recover it from the redacted file ──
             await vm.LoadDocumentAsync(redactedPath);
             await SettleLayout(window);
-            vm.ZoomActualSizeCommand.Execute().Subscribe();
+            vm.Navigation.ZoomActualSizeCommand.Execute().Subscribe();
             vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
             vm.IsTextSelectionMode = true;
             await ViewerPages.WaitForPageShownAsync(window, viewer);

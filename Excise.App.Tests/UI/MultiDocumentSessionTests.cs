@@ -444,7 +444,7 @@ public sealed class MultiDocumentSessionTests : IDisposable
         if (buildNativeMenu)
             MacNativeMenuTestHost.Create(session.Window!).Items.Should().NotBeEmpty();
         await session.ViewModel.LoadDocumentAsync(path);
-        await session.ViewModel.GoToPageCommand.Execute(0);
+        await session.ViewModel.Navigation.GoToPageCommand.Execute(0);
         var reference = new WeakReference(session.ViewModel);
         session.Window!.Close();
         await FlushAsync();

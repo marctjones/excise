@@ -82,8 +82,8 @@ public class RedactionMouseWorkflowTests
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
             viewer.Should().NotBeNull($"{scenario.Name}: viewer must be available");
 
-            vm.ZoomActualSizeCommand.Execute().Subscribe();
-            vm.ZoomInCommand.Execute().Subscribe();
+            vm.Navigation.ZoomActualSizeCommand.Execute().Subscribe();
+            vm.Navigation.ZoomInCommand.Execute().Subscribe();
             vm.IsRedactionMode = true;
             await ViewerPages.WaitForPageShownAsync(window, viewer!);
 

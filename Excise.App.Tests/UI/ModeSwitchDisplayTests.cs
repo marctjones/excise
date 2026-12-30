@@ -163,7 +163,7 @@ public class ModeSwitchDisplayTests
         try
         {
             viewer.RenderScalingOverride = dpr;
-            vm.SetManualZoom(zoom);
+            vm.Navigation.SetManualZoom(zoom);
             await Task.Delay(200); window.UpdateLayout();
 
             vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
@@ -222,7 +222,7 @@ public class ModeSwitchDisplayTests
             var zoomBefore = viewer.ZoomLevel;
             var extentBefore = cont.Extent.Height;
             var offsetAtZoom = cont.Offset.Y;
-            vm.SetManualZoom(viewer.ZoomLevel * zoomFactor);
+            vm.Navigation.SetManualZoom(viewer.ZoomLevel * zoomFactor);
             // The anchored offset is applied once layout gives the
             // ScrollViewer its new extent — wait for convergence rather
             // than a fixed delay.

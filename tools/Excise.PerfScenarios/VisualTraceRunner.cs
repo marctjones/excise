@@ -89,7 +89,7 @@ internal static class VisualTraceRunner
             }
 
             // 4. Zoom in + settle.
-            (vm.ZoomInCommand as System.Windows.Input.ICommand)?.Execute(null);
+            (vm.Navigation.ZoomInCommand as System.Windows.Input.ICommand)?.Execute(null);
             for (int i = 0; i < 10; i++)
             {
                 await Task.Delay(FrameIntervalMs);
@@ -154,7 +154,7 @@ internal static class VisualTraceRunner
             "rotate-180" => vm.PageOrganization.RotatePage180Command,
             "remove-page" => vm.PageOrganization.RemovePagesCommand,
             "move-later" => vm.PageOrganization.MovePagesLaterCommand,
-            "zoom-in" => vm.ZoomInCommand,
+            "zoom-in" => vm.Navigation.ZoomInCommand,
             _ => vm.PageOrganization.RotatePageRightCommand,
         };
         if (cmd.CanExecute(null)) cmd.Execute(null);

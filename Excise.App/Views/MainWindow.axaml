@@ -358,15 +358,15 @@
             <!-- VIEW MENU (#2456: after Edit, as on every platform) -->
             <MenuItem Header="{x:Static l:Strings.View_Menu}">
                 <!-- Everyday commands stay at the top level; the rest are one level down, never two. -->
-                <MenuItem Header="{x:Static l:Strings.ZoomIn_Menu}" Command="{Binding ZoomInCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl++"
+                <MenuItem Header="{x:Static l:Strings.ZoomIn_Menu}" Command="{Binding Navigation.ZoomInCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl++"
                           access:CommandAccessibility.CommandId="view.zoomIn"/>
-                <MenuItem Header="{x:Static l:Strings.ZoomOut_Menu}" Command="{Binding ZoomOutCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+-"
+                <MenuItem Header="{x:Static l:Strings.ZoomOut_Menu}" Command="{Binding Navigation.ZoomOutCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+-"
                           access:CommandAccessibility.CommandId="view.zoomOut"/>
-                <MenuItem Header="{x:Static l:Strings.ActualSize_Menu}" Command="{Binding ZoomActualSizeCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+D1"
+                <MenuItem Header="{x:Static l:Strings.ActualSize_Menu}" Command="{Binding Navigation.ZoomActualSizeCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+D1"
                           access:CommandAccessibility.CommandId="view.zoomActualSize"/>
-                <MenuItem Header="{x:Static l:Strings.FitWidth_Menu}" Command="{Binding ZoomFitWidthCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+D2"
+                <MenuItem Header="{x:Static l:Strings.FitWidth_Menu}" Command="{Binding Navigation.ZoomFitWidthCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+D2"
                           access:CommandAccessibility.CommandId="view.zoomFitWidth"/>
-                <MenuItem Header="{x:Static l:Strings.FitPage_Menu}" Command="{Binding ZoomFitPageCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+D0"
+                <MenuItem Header="{x:Static l:Strings.FitPage_Menu}" Command="{Binding Navigation.ZoomFitPageCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+D0"
                           access:CommandAccessibility.CommandId="view.zoomFitPage"/>
                 <Separator/>
                 <MenuItem Header="{x:Static l:Strings.PageLayout_Menu}" IsEnabled="{Binding IsDocumentLoaded}">
@@ -416,9 +416,9 @@
                 <MenuItem Header="{x:Static l:Strings.Navigation_Menu}" IsEnabled="{Binding IsDocumentLoaded}">
                     <MenuItem Header="{x:Static l:Strings.GoToPage_Menu}" Command="{Binding FocusPageBoxCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+G"
                               access:CommandAccessibility.CommandId="view.goToPage"/>
-                    <MenuItem Header="{x:Static l:Strings.GoBack_Menu}" Command="{Binding GoBackCommand}" IsEnabled="{Binding Navigation.CanGoBack}" InputGesture="Alt+Left"
+                    <MenuItem Header="{x:Static l:Strings.GoBack_Menu}" Command="{Binding Navigation.GoBackCommand}" IsEnabled="{Binding Navigation.CanGoBack}" InputGesture="Alt+Left"
                               access:CommandAccessibility.CommandId="view.goBack"/>
-                    <MenuItem Header="{x:Static l:Strings.GoForward_Menu}" Command="{Binding GoForwardCommand}" IsEnabled="{Binding Navigation.CanGoForward}" InputGesture="Alt+Right"
+                    <MenuItem Header="{x:Static l:Strings.GoForward_Menu}" Command="{Binding Navigation.GoForwardCommand}" IsEnabled="{Binding Navigation.CanGoForward}" InputGesture="Alt+Right"
                               access:CommandAccessibility.CommandId="view.goForward"/>
                     <Separator/>
                     <!-- #2379: the reader's own bookmarks, kept by Excise and not in the PDF. -->
@@ -1160,7 +1160,7 @@
 
                 <!-- Right: Zoom Controls -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button Command="{Binding ZoomOutCommand}"
+                    <Button Command="{Binding Navigation.ZoomOutCommand}"
                             Classes="toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="view.zoomOut"
@@ -1185,9 +1185,9 @@
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
                                 <!-- #2403: the gestures come from the command, per platform. -->
-                                <MenuItem Header="{x:Static l:Strings.FitWidth_Menu}" Command="{Binding ZoomFitWidthCommand}" access:CommandAccessibility.CommandId="view.zoomFitWidth"/>
-                                <MenuItem Header="{x:Static l:Strings.FitPage_Menu}" Command="{Binding ZoomFitPageCommand}" access:CommandAccessibility.CommandId="view.zoomFitPage"/>
-                                <MenuItem Header="{x:Static l:Strings.ActualSize_Menu}" Command="{Binding ZoomActualSizeCommand}" access:CommandAccessibility.CommandId="view.zoomActualSize"/>
+                                <MenuItem Header="{x:Static l:Strings.FitWidth_Menu}" Command="{Binding Navigation.ZoomFitWidthCommand}" access:CommandAccessibility.CommandId="view.zoomFitWidth"/>
+                                <MenuItem Header="{x:Static l:Strings.FitPage_Menu}" Command="{Binding Navigation.ZoomFitPageCommand}" access:CommandAccessibility.CommandId="view.zoomFitPage"/>
+                                <MenuItem Header="{x:Static l:Strings.ActualSize_Menu}" Command="{Binding Navigation.ZoomActualSizeCommand}" access:CommandAccessibility.CommandId="view.zoomActualSize"/>
                                 <Separator/>
                                 <MenuItem Header="50%" Command="{Binding Navigation.ZoomToCommand}"><MenuItem.CommandParameter><x:Double>0.5</x:Double></MenuItem.CommandParameter></MenuItem>
                                 <MenuItem Header="75%" Command="{Binding Navigation.ZoomToCommand}"><MenuItem.CommandParameter><x:Double>0.75</x:Double></MenuItem.CommandParameter></MenuItem>
@@ -1208,7 +1208,7 @@
                             </MenuFlyout>
                         </Button.Flyout>
                     </Button>
-                    <Button Command="{Binding ZoomInCommand}"
+                    <Button Command="{Binding Navigation.ZoomInCommand}"
                             Classes="toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="view.zoomIn"
@@ -3116,7 +3116,7 @@
                             <TextBlock Classes="pane-text" Text="{Binding Permissions.DocumentRestrictionsLabel}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Command="{Binding PreviousPageCommand}"
+                    <Button Command="{Binding Navigation.PreviousPageCommand}"
                             Classes="toolbar-button small"
                             access:CommandAccessibility.CommandId="view.previousPage"
                             access:CommandAccessibility.ShowToolTip="False"
@@ -3146,7 +3146,7 @@
                                VerticalAlignment="Center"
                                FontWeight="Medium"
                                AutomationProperties.Name="{x:Static l:Strings.PageCount}"/>
-                    <Button Command="{Binding NextPageCommand}"
+                    <Button Command="{Binding Navigation.NextPageCommand}"
                             Classes="toolbar-button small"
                             access:CommandAccessibility.CommandId="view.nextPage"
                             access:CommandAccessibility.ShowToolTip="False"

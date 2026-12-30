@@ -415,7 +415,7 @@ public class ContinuousFormFillTests
 
             await vm.UndoCommand.Execute();
             await Settle();
-            await vm.ZoomInCommand.Execute(); // rebuilds every input, carrying over any uncommitted typing
+            await vm.Navigation.ZoomInCommand.Execute(); // rebuilds every input, carrying over any uncommitted typing
             await Settle();
             (await Box()).Text.Should().BeNullOrEmpty("a rebuild must not take the undone text for typing not yet committed");
 
@@ -462,7 +462,7 @@ public class ContinuousFormFillTests
             await vm.LoadDocumentAsync(path);
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             vm.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous);
-            for (var i = 0; i < 6; i++) await vm.ZoomOutCommand.Execute(); // all three pages realized at once
+            for (var i = 0; i < 6; i++) await vm.Navigation.ZoomOutCommand.Execute(); // all three pages realized at once
 
             TextBox Input(string name) => ContinuousFieldInputs<TextBox>(viewer)
                 .Single(t => t.Tag is PdfField f && f.FullName == name);

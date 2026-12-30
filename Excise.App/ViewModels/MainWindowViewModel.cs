@@ -293,7 +293,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             _logger, _documentService, imageClipboard ?? throw new ArgumentNullException(nameof(imageClipboard)),
             Permissions, OutgoingCopies, _toastService, this);
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
-        Navigation.PropertyChanged += OnNavigationPropertyChanged;
         PageCommands = new PageCommandsViewModel(Document, PageSelection, Navigation, () => CommandTargetPageIndex);
         RedactionArea = new DrawnRedactionArea(Document, Navigation);
         Links = new LinkActions(_logger, _dialogService);
@@ -780,18 +779,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     }
 
     // Viewport dimensions (set by the view for accurate zoom calculations); see PageNavigationViewModel.
-    public double ViewportWidth
-    {
-        get => Navigation.ViewportWidth;
-        set => Navigation.ViewportWidth = value;
-    }
-
-    public double ViewportHeight
-    {
-        get => Navigation.ViewportHeight;
-        set => Navigation.ViewportHeight = value;
-    }
-
     /// <summary>What the pages show besides their content; XAML binds to it directly.</summary>
     public PageDisplayOptions PageDisplay { get; }
 
@@ -944,12 +931,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     internal DocumentReloadActions DocumentReload { get; private set; } = null!;
 
-    /// <summary>
-    /// Clamp a viewer-originated zoom to the supported range. Both this method
-    /// and direct <see cref="ZoomLevel"/> assignments explicitly end fit mode.
-    /// </summary>
-    internal void SetManualZoom(double zoom) => Navigation.SetManualZoom(zoom);
-
     internal Task GoToPageAsync(int pageIndex)
     {
         Navigation.GoToPage(pageIndex);
@@ -1009,12 +990,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     /// <summary>Tools ▸ Invoice Data (#2762).</summary>
     public AttachedInvoiceActions AttachedInvoice { get; private set; }
-
-    /// <summary>
-    /// An internal link was clicked. <paramref name="pageNumber"/> is 1-based; a destination
-    /// outside the document is ignored.
-    /// </summary>
-    internal void FollowInternalLink(int pageNumber) => Navigation.FollowInternalLink(pageNumber);
 
     /// <summary>
     /// The window host this view-model's pickers and dialogs resolve their owner from. A test

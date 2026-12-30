@@ -78,7 +78,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
                     AssertPageBox(vm, page, what);
                     vm.Navigation.ResolvePageBoxText(QaFixturePdf.PageLabels[page - 1])
                         .Should().Be(page - 1, $"{what}: typing the label goes to the page");
-                    vm.NextPageCommand.Execute().Subscribe();
+                    vm.Navigation.NextPageCommand.Execute().Subscribe();
                     await SettleAsync(window);
                 }
 

@@ -119,7 +119,7 @@ public sealed class BookmarksPaneTests : IDisposable
 
         vm.BookmarksPane.Selected = vm.BookmarksPane.Rows[0];
         vm.CurrentPageIndex.Should().Be(4);
-        await vm.GoBackCommand.Execute();
+        await vm.Navigation.GoBackCommand.Execute();
 
         vm.CurrentPageIndex.Should().Be(1);
     }

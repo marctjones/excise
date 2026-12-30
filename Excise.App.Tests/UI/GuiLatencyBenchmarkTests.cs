@@ -91,8 +91,8 @@ public class GuiLatencyBenchmarkTests
                 return index.TryGetValue(p, out var onPage) ? onPage.Count : 0;
             }));
 
-            results.Add(Bench("zoom-in", () => vm.ZoomInCommand.Execute().Subscribe()));
-            results.Add(Bench("zoom-fit-width", () => vm.ZoomFitWidthCommand.Execute().Subscribe()));
+            results.Add(Bench("zoom-in", () => vm.Navigation.ZoomInCommand.Execute().Subscribe()));
+            results.Add(Bench("zoom-fit-width", () => vm.Navigation.ZoomFitWidthCommand.Execute().Subscribe()));
 
             // Continuous scroll-offset lookup (cached slot binary search).
             vm.PageLayout.ViewMode = PdfViewMode.Continuous;

@@ -312,21 +312,21 @@ public class AnnotateAndDialogCommandTests
         window.Show();
         await vm.LoadDocumentAsync(source);
 
-        vm.ViewportWidth = 1000;
-        vm.ViewportHeight = 700;
+        vm.Navigation.ViewportWidth = 1000;
+        vm.Navigation.ViewportHeight = 700;
 
         const double dipsPerPoint = 96.0 / 72.0;
         var pageWidthDip = widthPoints * dipsPerPoint;
         var pageHeightDip = heightPoints * dipsPerPoint;
         const double margin = 8;
-        var expectedFitWidth = Math.Clamp((vm.ViewportWidth - margin) / pageWidthDip, 0.25, 5.0);
+        var expectedFitWidth = Math.Clamp((vm.Navigation.ViewportWidth - margin) / pageWidthDip, 0.25, 5.0);
         var expectedFitPage = Math.Clamp(
-            Math.Min((vm.ViewportWidth - margin) / pageWidthDip, (vm.ViewportHeight - margin) / pageHeightDip),
+            Math.Min((vm.Navigation.ViewportWidth - margin) / pageWidthDip, (vm.Navigation.ViewportHeight - margin) / pageHeightDip),
             0.25, 5.0);
         Math.Abs(expectedFitPage - expectedFitWidth).Should().BeGreaterThan(0.1,
             "the fixture must be a non-square page/viewport combination or this test can't tell fit-page from fit-width apart");
 
-        await vm.ZoomFitPageCommand.Execute();
+        await vm.Navigation.ZoomFitPageCommand.Execute();
 
         vm.ZoomLevel.Should().BeApproximately(expectedFitPage, 0.01,
             "ZoomFitPageCommand must compute the fit-PAGE ratio (bound by whichever dimension is the tighter constraint), not merely leave zoom > 0");
@@ -350,7 +350,7 @@ public class AnnotateAndDialogCommandTests
 
         vm.CurrentPageIndex.Should().Be(0);
 
-        await vm.GoToPageCommand.Execute(3);
+        await vm.Navigation.GoToPageCommand.Execute(3);
 
         vm.CurrentPageIndex.Should().Be(3,
             "executing the real command must move CurrentPageIndex, not just accept the call");

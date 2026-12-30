@@ -79,19 +79,19 @@ internal sealed class WindowShortcutActions
                 _vm.ViewTurn.RotateViewRightCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.ZoomActualSize:
-                _vm.ZoomActualSizeCommand?.Execute().Subscribe();
+                _vm.Navigation.ZoomActualSizeCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ZoomFitWidth:
-                _vm.ZoomFitWidthCommand?.Execute().Subscribe();
+                _vm.Navigation.ZoomFitWidthCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ZoomFitPage:
-                _vm.ZoomFitPageCommand?.Execute().Subscribe();
+                _vm.Navigation.ZoomFitPageCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ZoomIn:
-                _vm.ZoomInCommand?.Execute().Subscribe();
+                _vm.Navigation.ZoomInCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ZoomOut:
-                _vm.ZoomOutCommand?.Execute().Subscribe();
+                _vm.Navigation.ZoomOutCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ToggleContinuousView:
                 _vm.PageLayout.ToggleContinuousViewCommand?.Execute().Subscribe();
@@ -136,16 +136,16 @@ internal sealed class WindowShortcutActions
         switch (action)
         {
             case WindowShortcut.GoBack:
-                _vm.GoBackCommand.Execute().Subscribe();
+                _vm.Navigation.GoBackCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.GoForward:
-                _vm.GoForwardCommand.Execute().Subscribe();
+                _vm.Navigation.GoForwardCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.NextPage:
-                _vm.NextPageCommand?.Execute().Subscribe();
+                _vm.Navigation.NextPageCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.PreviousPage:
-                _vm.PreviousPageCommand?.Execute().Subscribe();
+                _vm.Navigation.PreviousPageCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.FirstPage:
                 _vm.Navigation.GoToFirstPage();

@@ -63,7 +63,7 @@ public sealed class SingleMainViewSidewaysTests : IDisposable
             }
             document.Save(path);
         });
-        await vm.GoToPageCommand.Execute(7);
+        await vm.Navigation.GoToPageCommand.Execute(7);
         await SettleAsync(window);
         view.Viewer.ContinuousPart.ContinuousScrollViewer.Offset += new Vector(0, 150);
         await SettleAsync(window);
@@ -205,7 +205,7 @@ public sealed class SingleMainViewSidewaysTests : IDisposable
         await TurnAsync(window, view, sideways: true);
         if (pagesOpen)
             await TapAsync(window, () => view.SidePagesButton);
-        await vm.GoToPageCommand.Execute(1);
+        await vm.Navigation.GoToPageCommand.Execute(1);
         await SettleAsync(window);
         var (area, zoom) = (PageArea(view), vm.ZoomLevel);
 

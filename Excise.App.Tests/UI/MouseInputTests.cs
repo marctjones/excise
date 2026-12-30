@@ -595,12 +595,12 @@ public class MouseInputTests : IDisposable
 
         // Default fit mode is FitWidth. Setting the viewport width drives
         // ReapplyFitModeIfNeeded, which recomputes ZoomLevel from the width.
-        vm.ViewportHeight = 900;
-        vm.ViewportWidth = 700;
+        vm.Navigation.ViewportHeight = 900;
+        vm.Navigation.ViewportWidth = 700;
         await Task.Delay(50);
         var zoomNarrow = vm.ZoomLevel;
 
-        vm.ViewportWidth = 1300;
+        vm.Navigation.ViewportWidth = 1300;
         await Task.Delay(50);
         var zoomWide = vm.ZoomLevel;
 
