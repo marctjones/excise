@@ -214,7 +214,7 @@ public class FileOpsCommandTests
 
         MainWindowViewModel.SuggestFlattenedFormFilename(path).Should().Be("report_flattened.pdf");
         MainWindowViewModel.SuggestReducedFilename(path).Should().Be("report_reduced.pdf");
-        MainWindowViewModel.SuggestSignedFilename(path).Should().Be("report_signed.pdf");
+        CertificateSigningActions.SuggestSignedFilename(path).Should().Be("report_signed.pdf");
         MainWindowViewModel.SuggestedStartDirectoryOf(path).Should().Be(Path.GetDirectoryName(path));
         MainWindowViewModel.SuggestedStartDirectoryOf("").Should().BeNull();
     }

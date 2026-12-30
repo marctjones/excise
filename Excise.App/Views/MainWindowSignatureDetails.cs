@@ -11,5 +11,5 @@ internal sealed class MainWindowSignatureDetails
     internal MainWindowSignatureDetails(MainWindow window) => _window = window;
 
     internal void OnSignatureDetailsRequested(object? sender, EventArgs e) =>
-        _ = (_window.DataContext as MainWindowViewModel)?.ShowSignatureDetailsAsync();
+        _ = (_window.DataContext as MainWindowViewModel)?.SignatureNotice.ShowDetailsAsync();
 }

@@ -92,22 +92,22 @@ public sealed class OpenSignedFileTests : IDisposable
         var vm = NewWindow(_ann);
 
         await vm.LoadDocumentAsync(signed);
-        await vm.SignatureCheck;
+        await vm.SignatureNotice.Check;
 
         _dialogs.Shown.Should().BeEmpty();
         vm.DocumentName.Should().Be("contract.pdf.p7m");
         vm.PdfCoreDocument!.GetPage(1).Text.Should().Contain("The contract");
         vm.HasUnsavedDocumentChanges.Should().BeFalse();
         vm.SaveButtonText.Should().Be("Save as PDF");
-        vm.IsSignatureNoticeOpen.Should().BeTrue();
-        vm.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Success);
-        vm.SignatureNoticeTitle.Should().Be("Signed by Ann Lee");
-        vm.SignatureNoticeMessage.Should().Be("Not changed since signing.");
+        vm.SignatureNotice.IsSignatureNoticeOpen.Should().BeTrue();
+        vm.SignatureNotice.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Success);
+        vm.SignatureNotice.SignatureNoticeTitle.Should().Be("Signed by Ann Lee");
+        vm.SignatureNotice.SignatureNoticeMessage.Should().Be("Not changed since signing.");
         var copy = vm.CurrentFilePath;
         Path.GetFileName(copy).Should().Be("contract.pdf");
         await vm.CloseDocumentCommand.Execute();
         File.Exists(copy).Should().BeFalse();
-        vm.IsSignatureNoticeOpen.Should().BeFalse();
+        vm.SignatureNotice.IsSignatureNoticeOpen.Should().BeFalse();
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
@@ -115,10 +115,10 @@ public sealed class OpenSignedFileTests : IDisposable
     {
         var vm = NewWindow();
         await vm.LoadDocumentAsync(Write("contract.p7m", SignedEnvelopeBuilder.Sign(File.ReadAllBytes(Pdf()), _ann)));
-        await vm.SignatureCheck;
-        vm.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Warning);
-        vm.SignatureNoticeTitle.Should().Be("Signed, signer not confirmed");
-        vm.SignatureNoticeMessage.Should().Contain("does not recognise who issued Ann Lee's certificate");
+        await vm.SignatureNotice.Check;
+        vm.SignatureNotice.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Warning);
+        vm.SignatureNotice.SignatureNoticeTitle.Should().Be("Signed, signer not confirmed");
+        vm.SignatureNotice.SignatureNoticeMessage.Should().Contain("does not recognise who issued Ann Lee's certificate");
         vm.SuggestionPath.Should().Be(Path.Combine(_dir, "contract.pdf"));
     }
 
@@ -129,10 +129,10 @@ public sealed class OpenSignedFileTests : IDisposable
         bytes[bytes.AsSpan().IndexOf("%PDF-1."u8) + 7] ^= 1;
         var vm = NewWindow(_ann);
         await vm.LoadDocumentAsync(Write("contract.pdf.p7m", bytes));
-        await vm.SignatureCheck;
+        await vm.SignatureNotice.Check;
         vm.IsDocumentLoaded.Should().BeTrue();
-        vm.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Error);
-        vm.SignatureNoticeTitle.Should().Be("Signature does not match");
+        vm.SignatureNotice.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Error);
+        vm.SignatureNotice.SignatureNoticeTitle.Should().Be("Signature does not match");
     }
 
     /// <summary>The PDF is signed itself, something is added to it, and then Bob puts an envelope around it all.</summary>
@@ -158,21 +158,21 @@ public sealed class OpenSignedFileTests : IDisposable
         var vm = NewWindow(_ann, _bob);
 
         await vm.LoadDocumentAsync(Write("contract.pdf.p7m", SignedEnvelopeBuilder.Sign(File.ReadAllBytes(inner), _bob)));
-        await vm.SignatureCheck;
-        await vm.ShowSignatureDetailsAsync();
+        await vm.SignatureNotice.Check;
+        await vm.SignatureNotice.ShowDetailsAsync();
 
         details!.Items.Select(i => i.Signer).Should().Equal("Ann Lee", "Bob Day");
         details.Items[1].CanShow.Should().BeFalse("the signature is on no page");
         details.Items[1].TechnicalDetails.Should().Contain("around the file").And.NotContain("ByteRange");
         if (addedTo)
         {
-            vm.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Warning);
-            vm.SignatureNoticeMessage.Should().Contain("added to before Bob Day signed");
+            vm.SignatureNotice.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Warning);
+            vm.SignatureNotice.SignatureNoticeMessage.Should().Contain("added to before Bob Day signed");
         }
         else
         {
-            vm.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Success);
-            vm.SignatureNoticeTitle.Should().Be("Signed by 2 people");
+            vm.SignatureNotice.SignatureNoticeSeverity.Should().Be(NoticeSeverity.Success);
+            vm.SignatureNotice.SignatureNoticeTitle.Should().Be("Signed by 2 people");
         }
     }
 
@@ -188,7 +188,7 @@ public sealed class OpenSignedFileTests : IDisposable
         _picker.WillSave(output);
 
         await vm.SaveFileCommand.Execute();
-        await vm.SignatureCheck;
+        await vm.SignatureNotice.Check;
 
         _picker.SaveRequests.Should().ContainSingle().Which.SuggestedFileName.Should().Be("contract.pdf");
         File.ReadAllBytes(signed).Should().Equal(bytes);
@@ -196,7 +196,7 @@ public sealed class OpenSignedFileTests : IDisposable
             saved.GetPage(1).Text.Should().Contain("The contract");
         _said.Should().ContainSingle(s => s.Contains("without the signature") && s.Contains("contract.pdf.p7m"));
         vm.DocumentName.Should().Be("contract.pdf");
-        vm.IsSignatureNoticeOpen.Should().BeFalse("the new file is not signed");
+        vm.SignatureNotice.IsSignatureNoticeOpen.Should().BeFalse("the new file is not signed");
     }
 
     [FixedAvaloniaTheory(Timeout = 60000)]

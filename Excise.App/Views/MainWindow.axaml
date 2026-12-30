@@ -232,7 +232,7 @@
                           access:CommandAccessibility.CommandId="app.saveAs"/>
                 <MenuItem Header="{x:Static l:Strings.SaveFlattenedCopy_Menu}" Command="{Binding SaveFlattenedFormCopyCommand}" IsEnabled="{Binding CanSaveFlattenedCopy}"
                           access:CommandAccessibility.CommandId="form.saveFlattenedCopy"/>
-                <MenuItem Header="{x:Static l:Strings.SignWithCertificate_Menu}" Command="{Binding SignDocumentCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                <MenuItem Header="{x:Static l:Strings.SignWithCertificate_Menu}" Command="{Binding CertificateSigning.SignDocumentCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="app.signDocument"/>
                 <!-- #2321: File > Export, where Preview and the other readers keep it, not among the page edits. -->
                 <MenuItem Header="{x:Static l:Strings.Export_Menu}" IsEnabled="{Binding IsDocumentLoaded}">
@@ -600,27 +600,27 @@
                           access:CommandAccessibility.CommandId="annotation.toggleImageStampMode"/>
                 <Separator/>
                 <!-- #2587: pictures of a signature; the certificate kind is File > Sign with Certificate. -->
-                <MenuItem Header="{x:Static l:Strings.PlaceMySignature_Menu}" Command="{Binding PlaceSignatureCommand}"
+                <MenuItem Header="{x:Static l:Strings.PlaceMySignature_Menu}" Command="{Binding Signatures.PlaceSignatureCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="annotation.placeSignature">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconSignature}"/></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Header="{x:Static l:Strings.PlaceMyInitials_Menu}" Command="{Binding PlaceInitialsCommand}"
+                <MenuItem Header="{x:Static l:Strings.PlaceMyInitials_Menu}" Command="{Binding Signatures.PlaceInitialsCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="annotation.placeInitials"/>
-                <MenuItem Header="{x:Static l:Strings.Signatures_Menu}" Command="{Binding ManageSignaturesCommand}"
+                <MenuItem Header="{x:Static l:Strings.Signatures_Menu}" Command="{Binding Signatures.ManageSignaturesCommand}"
                           access:CommandAccessibility.CommandId="annotation.manageSignatures"/>
                 <Separator/>
                 <MenuItem Header="{x:Static l:Strings.Stamp_Menu}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="annotation.toggleStampMode">
-                    <MenuItem Header="{x:Static l:Strings.Check_Menu}" Command="{Binding PlaceQuickMarkCommand}" access:CommandAccessibility.CommandId="annotation.placeQuickMark"
+                    <MenuItem Header="{x:Static l:Strings.Check_Menu}" Command="{Binding QuickMarks.PlaceQuickMarkCommand}" access:CommandAccessibility.CommandId="annotation.placeQuickMark"
                               CommandParameter="Check"/>
-                    <MenuItem Header="{x:Static l:Strings.Cross_Menu}" Command="{Binding PlaceQuickMarkCommand}" access:CommandAccessibility.CommandId="annotation.placeQuickMark"
+                    <MenuItem Header="{x:Static l:Strings.Cross_Menu}" Command="{Binding QuickMarks.PlaceQuickMarkCommand}" access:CommandAccessibility.CommandId="annotation.placeQuickMark"
                               CommandParameter="Cross"/>
-                    <MenuItem Header="{x:Static l:Strings.Dot_Menu}" Command="{Binding PlaceQuickMarkCommand}" access:CommandAccessibility.CommandId="annotation.placeQuickMark"
+                    <MenuItem Header="{x:Static l:Strings.Dot_Menu}" Command="{Binding QuickMarks.PlaceQuickMarkCommand}" access:CommandAccessibility.CommandId="annotation.placeQuickMark"
                               CommandParameter="Dot"/>
-                    <MenuItem Header="{x:Static l:Strings.TodaysDate_Menu}" Command="{Binding PlaceQuickMarkCommand}" access:CommandAccessibility.CommandId="annotation.placeQuickMark"
+                    <MenuItem Header="{x:Static l:Strings.TodaysDate_Menu}" Command="{Binding QuickMarks.PlaceQuickMarkCommand}" access:CommandAccessibility.CommandId="annotation.placeQuickMark"
                               CommandParameter="Date"/>
                     <Separator/>
                     <MenuItem Header="{x:Static l:Strings.Approved}" Command="{Binding ToggleStampModeCommand}" access:CommandAccessibility.CommandId="annotation.toggleStampMode"
@@ -775,12 +775,12 @@
 
             <!-- TOOLS MENU -->
             <MenuItem Header="{x:Static l:Strings.Tools_Menu}">
-                <MenuItem Header="{x:Static l:Strings.CheckCertificateSignatures_Menu}" Command="{Binding VerifySignaturesCommand}"
+                <MenuItem Header="{x:Static l:Strings.CheckCertificateSignatures_Menu}" Command="{Binding SignatureNotice.VerifySignaturesCommand}"
                           IsEnabled="{Binding HasSignatures}"
                           access:CommandAccessibility.CommandId="tools.verifySignatures">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconLock}"/></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Header="{x:Static l:Strings.Certificates_Menu}" Command="{Binding ManageCertificatesCommand}"
+                <MenuItem Header="{x:Static l:Strings.Certificates_Menu}" Command="{Binding Certificates.ManageCertificatesCommand}"
                           access:CommandAccessibility.CommandId="tools.manageCertificates"/>
                 <!-- #1476: the auto-detect button sits on the optional Forms toolbar, so it needs a menu home. -->
                 <MenuItem Header="{x:Static l:Strings.AutoDetectFormFields_Menu}" Command="{Binding AutoDetectFieldsCommand}"
@@ -1335,10 +1335,10 @@
                         <Flyout>
                             <!-- A choice closes the list, so the next click reaches the page. -->
                             <StackPanel Spacing="2" Width="168" Button.Click="OnStampChosen">
-                                <Button Content="{x:Static l:Strings.CheckMarkStamp}" Command="{Binding PlaceQuickMarkCommand}" CommandParameter="Check" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
-                                <Button Content="{x:Static l:Strings.Cross}" Command="{Binding PlaceQuickMarkCommand}" CommandParameter="Cross" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
-                                <Button Content="{x:Static l:Strings.Dot}" Command="{Binding PlaceQuickMarkCommand}" CommandParameter="Dot" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
-                                <Button Content="{x:Static l:Strings.TodaysDate}" Command="{Binding PlaceQuickMarkCommand}" CommandParameter="Date" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
+                                <Button Content="{x:Static l:Strings.CheckMarkStamp}" Command="{Binding QuickMarks.PlaceQuickMarkCommand}" CommandParameter="Check" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
+                                <Button Content="{x:Static l:Strings.Cross}" Command="{Binding QuickMarks.PlaceQuickMarkCommand}" CommandParameter="Cross" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
+                                <Button Content="{x:Static l:Strings.Dot}" Command="{Binding QuickMarks.PlaceQuickMarkCommand}" CommandParameter="Dot" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
+                                <Button Content="{x:Static l:Strings.TodaysDate}" Command="{Binding QuickMarks.PlaceQuickMarkCommand}" CommandParameter="Date" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
                                 <Separator/>
                                 <Button Content="{x:Static l:Strings.Approved}" Command="{Binding ToggleStampModeCommand}" CommandParameter="Approved" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
                                 <Button Content="{x:Static l:Strings.Experimental}" Command="{Binding ToggleStampModeCommand}" CommandParameter="Experimental" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.toggleStampMode"/>
@@ -1361,7 +1361,7 @@
                 </toolbar:ToolbarToggleButton>
                 <Button x:Name="AnnotationToolbarSignatureButton"
                         toolbar:PriorityToolbarPanel.Priority="62"
-                        Command="{Binding PlaceSignatureCommand}"
+                        Command="{Binding Signatures.PlaceSignatureCommand}"
                         Classes="toolbar-button"
                         IsEnabled="{Binding IsDocumentLoaded}"
                         access:CommandAccessibility.CommandId="annotation.placeSignature"
@@ -2196,7 +2196,7 @@
                                           ToolTip.Tip="{Binding AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.moveSignature"
-                                          Header="{x:Static l:Strings.MoveOrResize_Menu}" Command="{Binding MoveContextSignatureCommand}"
+                                          Header="{x:Static l:Strings.MoveOrResize_Menu}" Command="{Binding Signatures.MoveContextSignatureCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsSignature}"
                                           IsEnabled="{Binding CanAnnotateContent}"
                                           ToolTip.Tip="{Binding AnnotateDisabledReason}"
@@ -2285,7 +2285,7 @@
                                 <MenuItem access:CommandAccessibility.CommandId="edit.selectAll"
                                           Header="{x:Static l:Strings.SelectAllText_Menu}" Command="{Binding SelectAllTextCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.placeSignature"
-                                          Header="{x:Static l:Strings.PlaceMySignature2_Menu}" Command="{Binding PlaceSignatureCommand}"
+                                          Header="{x:Static l:Strings.PlaceMySignature2_Menu}" Command="{Binding Signatures.PlaceSignatureCommand}"
                                           IsEnabled="{Binding CanAnnotateContent}"
                                           ToolTip.Tip="{Binding AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
@@ -2549,11 +2549,11 @@
 
                 <!-- #2558: what the certificate signatures in the file come to, for as long as it is open. -->
                 <toolbar:NoticeBar x:Name="SignatureInfoBar" Classes="fade-in"
-                                   IsOpen="{Binding IsSignatureNoticeOpen, Mode=TwoWay}"
-                                   Severity="{Binding SignatureNoticeSeverity}"
-                                   Title="{Binding SignatureNoticeTitle}"
-                                   Message="{Binding SignatureNoticeMessage}"
-                                   ActionLabel="{Binding SignatureNoticeActionLabel}"
+                                   IsOpen="{Binding SignatureNotice.IsSignatureNoticeOpen, Mode=TwoWay}"
+                                   Severity="{Binding SignatureNotice.SignatureNoticeSeverity}"
+                                   Title="{Binding SignatureNotice.SignatureNoticeTitle}"
+                                   Message="{Binding SignatureNotice.SignatureNoticeMessage}"
+                                   ActionLabel="{Binding SignatureNotice.SignatureNoticeActionLabel}"
                                    ActionRequested="OnSignatureDetailsRequested"/>
 
                 <!-- Toast Notification InfoBar. Last, so a passing toast never moves the lasting

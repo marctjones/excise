@@ -137,7 +137,7 @@ public sealed class CertificateSigningTests : IDisposable
         });
         _picker.WillSave(Output);
 
-        await vm.SignDocumentAsync("Buyer");
+        await vm.CertificateSigning.SignAsync("Buyer");
 
         MustBeValid(Output);
         using var signed = PdfDocument.Open(Output);
@@ -157,11 +157,11 @@ public sealed class CertificateSigningTests : IDisposable
         WillChoose(CertificateFile("Ann Lee"), w => w.Reason = "I agree");
         _picker.WillSave(Output);
 
-        await vm.SignDocumentAsync();
+        await vm.CertificateSigning.SignAsync();
         vm.Placement.Should().NotBeNull();
         vm.Placing.ClickPage(1, 300, 400);
         vm.Placing.Finish();
-        await vm.Signing;
+        await vm.CertificateSigning.Signing;
 
         MustBeValid(Output);
         File.ReadAllBytes(contract).Should().Equal(before, "the unsigned file is kept");
@@ -192,7 +192,7 @@ public sealed class CertificateSigningTests : IDisposable
         WillChoose(CertificateFile("Ann Lee"), w => w.Shows = SignatureShows.Nothing);
         _picker.WillSave(Output);
 
-        await vm.SignDocumentAsync();
+        await vm.CertificateSigning.SignAsync();
 
         vm.Placement.Should().BeNull("an invisible signature is not placed");
         MustBeValid(Output);
@@ -216,7 +216,7 @@ public sealed class CertificateSigningTests : IDisposable
         });
         _picker.WillSave(Output);
 
-        await vm.SignDocumentAsync("Buyer");
+        await vm.CertificateSigning.SignAsync("Buyer");
 
         vm.Placement.Should().BeNull();
         MustBeValid(Output);
@@ -237,10 +237,10 @@ public sealed class CertificateSigningTests : IDisposable
         WillChoose(CertificateFile("Bo Chen"), w => w.Note.Should().Be("Ann Lee's signature will stay valid."));
         _picker.WillSave(Output);
 
-        await vm.SignDocumentAsync();
+        await vm.CertificateSigning.SignAsync();
         vm.Placing.ClickPage(1, 300, 200);
         vm.Placing.Finish();
-        await vm.Signing;
+        await vm.CertificateSigning.Signing;
 
         new SignatureVerificationService(null).VerifySignatures(Output).Should().HaveCount(2).And.OnlyContain(r => r.IsValid);
         File.ReadAllBytes(Output).Take((int)new FileInfo(first).Length).Should().Equal(File.ReadAllBytes(first));
@@ -259,7 +259,7 @@ public sealed class CertificateSigningTests : IDisposable
             WillChoose(CertificateFile("Ann Lee"));
         _picker.WillSave(null);
 
-        await vm.SignDocumentAsync();
+        await vm.CertificateSigning.SignAsync();
         if (step == "placing")
         {
             vm.Placing.ClickPage(1, 300, 400);
@@ -270,7 +270,7 @@ public sealed class CertificateSigningTests : IDisposable
             vm.Placing.ClickPage(1, 300, 400);
             vm.Placing.Finish();
         }
-        await vm.Signing;
+        await vm.CertificateSigning.Signing;
 
         vm.Placement.Should().BeNull();
         Directory.GetFiles(_dir, "*.pdf").Should().ContainSingle();
@@ -286,7 +286,7 @@ public sealed class CertificateSigningTests : IDisposable
         WillChoose(CertificateFile("Ann Lee"), w => w.Shows = SignatureShows.Nothing);
         _picker.WillSave(contract).WillSave(Output);
 
-        await vm.SignDocumentAsync();
+        await vm.CertificateSigning.SignAsync();
 
         File.ReadAllBytes(contract).Should().Equal(before);
         _asker.Messages.Should().Equal("Choose Another Name");
@@ -304,7 +304,7 @@ public sealed class CertificateSigningTests : IDisposable
         WillChoose(CertificateFile("Ann Lee"), w => w.Shows = SignatureShows.Nothing);
         _picker.WillSave(Path.Combine(_dir, "CONTRACT.pdf")).WillSave(null);
 
-        await vm.SignDocumentAsync();
+        await vm.CertificateSigning.SignAsync();
 
         File.ReadAllBytes(contract).Should().Equal(before);
         _asker.Messages.Should().Equal("Choose Another Name");
@@ -327,13 +327,13 @@ public sealed class CertificateSigningTests : IDisposable
         }
 
         if (!whilePlacing) Change();
-        await vm.SignDocumentAsync();
+        await vm.CertificateSigning.SignAsync();
         if (whilePlacing)
         {
             vm.Placing.ClickPage(1, 300, 400);
             Change();
             vm.Placing.Finish();
-            await vm.Signing;
+            await vm.CertificateSigning.Signing;
         }
 
         _dialogs.Shown.Should().HaveCount(whilePlacing ? 1 : 0);
@@ -349,13 +349,13 @@ public sealed class CertificateSigningTests : IDisposable
         _asker.Unsaved = UnsavedChangesDecision.Discard;
         WillChoose(CertificateFile("Ann Lee"));
         _picker.WillSave(Output);
-        await vm.SignDocumentAsync();
+        await vm.CertificateSigning.SignAsync();
         vm.Placing.ClickPage(1, 300, 400);
 
         vm.FileState.AnnotationEditsCount = 0;
         vm.FileState.AnnotationEditsCount = 1;
         vm.Placing.Finish();
-        await vm.Signing;
+        await vm.CertificateSigning.Signing;
 
         File.Exists(Output).Should().BeFalse();
     }
@@ -369,7 +369,7 @@ public sealed class CertificateSigningTests : IDisposable
         vm.FileState.AnnotationEditsCount = 1;
         _asker.Unsaved = signsWithoutThem ? UnsavedChangesDecision.Discard : UnsavedChangesDecision.Cancel;
 
-        await vm.SignDocumentAsync();
+        await vm.CertificateSigning.SignAsync();
 
         _asker.SaveActions.Should().Equal("Save"); // an original: one question with Replace Original and Save a Copy (#2614)
         _dialogs.Shown.Should().HaveCount(signsWithoutThem ? 1 : 0);
@@ -380,13 +380,13 @@ public sealed class CertificateSigningTests : IDisposable
     {
         var vm = await OpenAsync(Contract());
         WillChoose(CertificateFile("Ann Lee"));
-        await vm.SignDocumentAsync();
+        await vm.CertificateSigning.SignAsync();
         vm.Placing.ClickPage(1, 300, 400);
 
         ((ISaveParticipant)vm.Placing).PrepareForSave(vm.PdfCoreDocument!).Should().BeFalse();
 
         vm.Placement.Should().BeNull();
-        await vm.Signing;
+        await vm.CertificateSigning.Signing;
         _picker.SaveRequests.Should().BeEmpty();
     }
 
@@ -395,12 +395,12 @@ public sealed class CertificateSigningTests : IDisposable
     {
         var vm = await OpenAsync(Contract());
         WillChoose(CertificateFile("Ann Lee"));
-        await vm.SignDocumentAsync();
+        await vm.CertificateSigning.SignAsync();
         vm.Placing.ClickPage(1, 300, 400);
         vm.Placement!.ScaleBy(0.2);
 
         vm.Placing.Finish();
-        await vm.Signing;
+        await vm.CertificateSigning.Signing;
 
         _asker.Confirmations.Should().Equal("Too Small to Read");
         vm.Placement.Should().NotBeNull();
@@ -418,7 +418,7 @@ public sealed class CertificateSigningTests : IDisposable
             w.Shows = SignatureShows.Nothing;
             w.Reason = "Private reason";
         });
-        await vm.SignDocumentAsync();
+        await vm.CertificateSigning.SignAsync();
 
         _settings.Current.SigningCertificatePath.Should().Be(file);
         var json = System.Text.Json.JsonSerializer.Serialize(_settings.Current, ExciseJsonContext.Default.WindowSettings);
@@ -426,7 +426,7 @@ public sealed class CertificateSigningTests : IDisposable
 
         SignWithCertificateDialogViewModel? again = null;
         _dialogs.Answer = dialog => again = (SignWithCertificateDialogViewModel)dialog;
-        await vm.SignDocumentAsync();
+        await vm.CertificateSigning.SignAsync();
         again!.CertificatePath.Should().Be(file);
         again.Shows.Should().Be(SignatureShows.Nothing);
         again.Password.Should().BeEmpty();
@@ -479,7 +479,7 @@ public sealed class CertificateSigningTests : IDisposable
         });
         _picker.WillSave(Output);
 
-        await vm.SignDocumentAsync();
+        await vm.CertificateSigning.SignAsync();
 
         MustBeValid(Output);
         new SignatureVerificationService(null).VerifySignatures(Output)[0].SignedBy.Should().Contain("Bo Chen");
@@ -491,7 +491,7 @@ public sealed class CertificateSigningTests : IDisposable
             window = (SignWithCertificateDialogViewModel)dialog;
             await window.Loading;
         });
-        await vm.SignDocumentAsync();
+        await vm.CertificateSigning.SignAsync();
         window!.Selected!.Name.Should().Be("Bo Chen");
     }
 

@@ -40,19 +40,19 @@ public sealed class OpenOfdTests
         vm.TotalPages.Should().Be(2);
         vm.SaveButtonText.Should().Be("Save as PDF");
         vm.HasUnsavedDocumentChanges.Should().BeFalse();
-        vm.IsSignatureNoticeOpen.Should().Be(notice != null);
+        vm.SignatureNotice.IsSignatureNoticeOpen.Should().Be(notice != null);
         if (notice != null)
         {
-            vm.SignatureNoticeTitle.Should().Be("Signatures not checked");
-            vm.SignatureNoticeMessage.Should().Match(notice);
-            vm.SignatureNoticeActionLabel.Should().BeNull();
+            vm.SignatureNotice.SignatureNoticeTitle.Should().Be("Signatures not checked");
+            vm.SignatureNotice.SignatureNoticeMessage.Should().Match(notice);
+            vm.SignatureNotice.SignatureNoticeActionLabel.Should().BeNull();
         }
 
         vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(file.PdfPath);
         await vm.SaveFileCommand.Execute();
         using (var saved = PdfDocument.Open(file.PdfPath))
             saved.GetPage(2).Text.Trim().Should().Be("Lease agreement");
-        vm.IsSignatureNoticeOpen.Should().BeFalse("the PDF has no signatures");
+        vm.SignatureNotice.IsSignatureNoticeOpen.Should().BeFalse("the PDF has no signatures");
         File.ReadAllBytes(file.FilePath).Should().Equal(original);
         window.Close();
     }

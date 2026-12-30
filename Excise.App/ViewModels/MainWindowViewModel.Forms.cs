@@ -86,7 +86,7 @@ internal partial class MainWindowViewModel : IFormFieldHost
     bool IFormFieldHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
         EnsureDocumentPermission(action, actionDescription);
 
-    string? IFormFieldHost.RefusalToFill(PdfField field) => RefusalToFill(field);
+    string? IFormFieldHost.RefusalToFill(PdfField field) => CertificateSigning.RefusalToFill(field);
 
     void IFormFieldHost.RaiseDirtyStateChanged()
     {

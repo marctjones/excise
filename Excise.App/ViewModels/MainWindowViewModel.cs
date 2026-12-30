@@ -284,7 +284,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             _filePicker, _dialogs, clipboard ?? throw new ArgumentNullException(nameof(clipboard)), _settingsStore);
         SignatureNotice = new SignatureNoticeViewModel(
             _logger, _documentService, signatureWorkflowService, _dialogs, _toastService, Certificates.TrustAsync, this);
-        SignatureNotice.PropertyChanged += OnSignatureNoticePropertyChanged;
         SignedFileContents = new SignedFileContentActions(
             _logger, signatureWorkflowService, _filePicker, _dialogService, _toastService);
         _recentFilesList = recentFilesList ?? throw new ArgumentNullException(nameof(recentFilesList));

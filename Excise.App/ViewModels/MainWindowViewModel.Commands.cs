@@ -181,8 +181,6 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Excise.App.Models.XfaRow, Unit> RemoveXfaRowCommand { get; private set; } = null!;
     /// <summary>#2553: go to one row of a repeating section of the dynamic XFA form.</summary>
     public ReactiveCommand<Excise.App.Models.XfaRow, Unit> ShowXfaRowCommand { get; private set; } = null!;
-    /// <summary>#1308 — apply a digital signature to the saved file.</summary>
-    public ReactiveCommand<Unit, Unit> SignDocumentCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> CopyTextCommand { get; private set; } = null!;
 
     /// <summary>Select all text on the current or right-clicked page (#1814).</summary>
@@ -235,8 +233,6 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> ImportFormsDataCommand { get; private set; } = null!;
     public ReactiveCommand<string, Unit> OpenExternalLinkCommand { get; private set; } = null!;
     public ReactiveCommand<string, Unit> ShowDangerousLinkRefusalCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> VerifySignaturesCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ManageCertificatesCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ShowPreferencesCommand { get; private set; } = null!;
 
     public ReactiveCommand<Unit, Unit> AboutCommand { get; private set; } = null!;
@@ -437,7 +433,6 @@ internal partial class MainWindowViewModel
         AddXfaRowCommand = ReactiveCommand.CreateFromTask<Excise.App.Models.XfaRowSection>(section => FormFields.AddXfaRowAsync(section));
         RemoveXfaRowCommand = ReactiveCommand.CreateFromTask<Excise.App.Models.XfaRow>(row => FormFields.RemoveXfaRowAsync(row));
         ShowXfaRowCommand = ReactiveCommand.Create<Excise.App.Models.XfaRow>(row => FormFields.ShowXfaRow(row));
-        SignDocumentCommand = ReactiveCommand.CreateFromTask(() => SignDocumentAsync());
 
         SaveAsCommand = ReactiveCommand.CreateFromTask(DocumentSave.SaveAsAsync);
         // #1233: both of these destroy unsaved edits, so both are async now —
@@ -453,8 +448,6 @@ internal partial class MainWindowViewModel
         ImportFormsDataCommand = ReactiveCommand.CreateFromTask(() => FormsData.ImportAsync());
         OpenExternalLinkCommand = ReactiveCommand.CreateFromTask<string>(Links.OpenExternalLinkAsync);
         ShowDangerousLinkRefusalCommand = ReactiveCommand.CreateFromTask<string>(Links.ShowDangerousLinkRefusalAsync);
-        VerifySignaturesCommand = ReactiveCommand.CreateFromTask(SignatureNotice.CheckAgainAsync);
-        ManageCertificatesCommand = ReactiveCommand.CreateFromTask(Certificates.ManageAsync);
         ShowPreferencesCommand = ReactiveCommand.Create(ShowPreferences);
     }
 

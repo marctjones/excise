@@ -50,7 +50,7 @@ public sealed class QuickMarkTests : IDisposable
     {
         var vm = await OpenAsync();
 
-        await vm.PlaceQuickMarkCommand.Execute(mark);
+        await vm.QuickMarks.PlaceQuickMarkCommand.Execute(mark);
         vm.Placing.ClickPage(1, 200, 400);
         vm.Placing.ClickPage(1, 300, 400);
         vm.Placement.Should().NotBeNull("the tool stays on");
@@ -74,7 +74,7 @@ public sealed class QuickMarkTests : IDisposable
     public async Task TheNextMark_StartsAtTheLastSize_InAnotherWindowToo()
     {
         var vm = await OpenAsync();
-        await vm.PlaceQuickMarkCommand.Execute("Check");
+        await vm.QuickMarks.PlaceQuickMarkCommand.Execute("Check");
         vm.Placing.ClickPage(1, 200, 400);
         var frame = vm.Placement!;
         var before = frame.Width;
@@ -86,7 +86,7 @@ public sealed class QuickMarkTests : IDisposable
         vm.Placing.Escape();
 
         var other = await OpenAsync();
-        await other.PlaceQuickMarkCommand.Execute("Cross");
+        await other.QuickMarks.PlaceQuickMarkCommand.Execute("Cross");
 
         other.Placement!.Width.Should().BeApproximately(size, 0.01);
         other.Placing.Cancel();

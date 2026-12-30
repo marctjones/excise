@@ -13,13 +13,6 @@ internal partial class MainWindowViewModel : IDocumentAttachmentsHost
     /// <summary>The Attachments pane; XAML binds to it directly.</summary>
     public DocumentAttachmentsViewModel AttachmentsPane { get; private set; }
 
-    /// <summary>
-    /// #2493: the open document has a signed signature field, so Check Certificate Signatures has
-    /// something to check; the command is disabled otherwise instead of opening an alert to say
-    /// there is nothing. Raised with <see cref="IsDocumentLoaded"/>.
-    /// </summary>
-    public bool HasSignatures => _documentService.HasSignatures;
-
     bool IDocumentAttachmentsHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
         EnsureDocumentPermission(action, actionDescription);
 

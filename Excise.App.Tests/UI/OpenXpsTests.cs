@@ -41,11 +41,11 @@ public sealed class OpenXpsTests
         vm.DocumentName.Should().Be(name);
         vm.SaveButtonText.Should().Be("Save as PDF");
         vm.HasUnsavedDocumentChanges.Should().BeFalse();
-        vm.IsSignatureNoticeOpen.Should().Be(signatures > 0);
+        vm.SignatureNotice.IsSignatureNoticeOpen.Should().Be(signatures > 0);
         if (signatures > 0)
         {
-            vm.SignatureNoticeTitle.Should().Be("Signatures not checked");
-            vm.SignatureNoticeMessage.Should().Be("The file you opened holds an electronic signature or seal. Excise can't check whether it is genuine.");
+            vm.SignatureNotice.SignatureNoticeTitle.Should().Be("Signatures not checked");
+            vm.SignatureNotice.SignatureNoticeMessage.Should().Be("The file you opened holds an electronic signature or seal. Excise can't check whether it is genuine.");
         }
         vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(file.PdfPath);
         await vm.SaveFileCommand.Execute();

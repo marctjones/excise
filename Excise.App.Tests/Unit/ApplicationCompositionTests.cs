@@ -50,8 +50,8 @@ public class ApplicationCompositionTests
         try
         {
             await viewModel.LoadDocumentAsync(pdf);
-            await viewModel.VerifySignaturesCommand.Execute();
-            viewModel.SignatureNoticeTitle.Should().Be("No certificate signatures");
+            await viewModel.SignatureNotice.VerifySignaturesCommand.Execute();
+            viewModel.SignatureNotice.SignatureNoticeTitle.Should().Be("No certificate signatures");
         }
         finally
         {

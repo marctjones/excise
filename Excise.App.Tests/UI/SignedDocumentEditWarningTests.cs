@@ -286,7 +286,7 @@ public class SignedDocumentEditWarningTests : IDisposable
         var (vm, dialog) = Open(CreateSignedForm(locked: "Name"));
 
         var field = vm.PdfCoreDocument!.GetAcroForm()!.FindField("Name")!;
-        vm.RefusalToFill(field).Should().Be("Ann Lee locked this field when signing.");
+        vm.CertificateSigning.RefusalToFill(field).Should().Be("Ann Lee locked this field when signing.");
 
         field.IsReadOnly.Should().BeTrue("signing makes the locked fields read-only (#2616)");
 

@@ -81,7 +81,7 @@ public sealed class SignaturePictureTests : IDisposable
         _store.Add(picture, "Mine", initials: false);
         var vm = await OpenAsync(new Presenter(_ => throw new InvalidOperationException("no window is needed")), rotation);
 
-        await vm.PlaceSignatureCommand.Execute();
+        await vm.Signatures.PlaceSignatureCommand.Execute();
         vm.Placing.ClickPage(1, 300, 400);
         vm.Placing.Finish().Should().BeTrue();
 
@@ -122,7 +122,7 @@ public sealed class SignaturePictureTests : IDisposable
             made.ConfirmCommand.Execute().Subscribe();
         }));
 
-        await vm.PlaceSignatureCommand.Execute();
+        await vm.Signatures.PlaceSignatureCommand.Execute();
 
         vm.Placement.Should().NotBeNull();
         _store.List().Select(s => s.Name).Should().Equal(keep ? ["Ann Example"] : []);
@@ -133,7 +133,7 @@ public sealed class SignaturePictureTests : IDisposable
     public async Task CancellingTheWindow_PlacesAndSavesNothing()
     {
         var vm = await OpenAsync(new Presenter(dialog => ((NewSignatureDialogViewModel)dialog).CancelCommand.Execute().Subscribe()));
-        await vm.PlaceInitialsCommand.Execute();
+        await vm.Signatures.PlaceInitialsCommand.Execute();
         vm.Placement.Should().BeNull();
         _store.List().Should().BeEmpty();
     }
@@ -143,7 +143,7 @@ public sealed class SignaturePictureTests : IDisposable
     {
         _store.Add(Picture(), "Mine", initials: false);
         var vm = await OpenAsync();
-        await vm.PlaceSignatureCommand.Execute();
+        await vm.Signatures.PlaceSignatureCommand.Execute();
         vm.Placing.ClickPage(1, 300, 400);
         vm.Placing.Finish();
         var placed = SignatureOn(vm)!;
@@ -153,14 +153,14 @@ public sealed class SignaturePictureTests : IDisposable
         vm.ContextMenuPageNumber = 1;
         vm.ContextMenuAnnotation = placed;
         vm.ContextMenuAnnotationIsSignature.Should().BeTrue();
-        await vm.MoveContextSignatureCommand.Execute();
+        await vm.Signatures.MoveContextSignatureCommand.Execute();
         vm.Placement!.ContentRect!.Value.Left.Should().BeApproximately(before.Left, 0.01);
         (SignatureOn(vm)!.RawDictionary.GetDirectInt("F", 0) & (int)PdfAnnotationFlags.Hidden).Should().NotBe(0, "the frame shows it");
         vm.Placing.Cancel();
         SignatureOn(vm)!.RawDictionary.GetDirectInt("F", 0).Should().Be(flags);
         SignatureOn(vm)!.Rect.Normalize().Should().Be(before);
 
-        await vm.MoveContextSignatureCommand.Execute();
+        await vm.Signatures.MoveContextSignatureCommand.Execute();
         vm.Placement!.Nudge(25, 0);
         vm.Placing.Finish();
         var moved = SignatureOn(vm)!;
@@ -176,14 +176,14 @@ public sealed class SignaturePictureTests : IDisposable
     {
         _store.Add(Picture(), "Mine", initials: false);
         var vm = await OpenAsync(signatureField: true);
-        vm.UnsignedSignatureFieldAt(1, 50, 50).Should().BeNull();
-        var field = vm.UnsignedSignatureFieldAt(1, 200, 120)!;
+        vm.Signatures.UnsignedSignatureFieldAt(1, 50, 50).Should().BeNull();
+        var field = vm.Signatures.UnsignedSignatureFieldAt(1, 200, 120)!;
         field.FullName.Should().Be("Buyer");
 
         MainWindow.SignatureFieldMenu(vm, 1, field).Items.Cast<MenuItem>().Select(i => i.Header)
             .Should().Equal("Place My _Signature", "Sign with _Certificate...");
 
-        await vm.PlaceSignatureInFieldAsync(1, field);
+        await vm.Signatures.PlaceSignatureInFieldAsync(1, field);
         vm.Placing.Finish().Should().BeTrue();
 
         var rect = SignatureOn(vm)!.Rect.Normalize();
@@ -191,7 +191,7 @@ public sealed class SignaturePictureTests : IDisposable
         rect.Right.Should().BeLessThanOrEqualTo(SignatureBox.Right + 0.01);
         rect.Bottom.Should().BeGreaterThanOrEqualTo(SignatureBox.Bottom - 0.01);
         rect.Top.Should().BeLessThanOrEqualTo(SignatureBox.Top + 0.01);
-        vm.UnsignedSignatureFieldAt(1, 200, 120).Should().NotBeNull();
+        vm.Signatures.UnsignedSignatureFieldAt(1, 200, 120).Should().NotBeNull();
         _store.Usual(initials: false)!.LastWidth.Should().Be(0, "a form's box says nothing about the usual size");
     }
 
@@ -203,7 +203,7 @@ public sealed class SignaturePictureTests : IDisposable
         _store.Add(Picture(), "Mine", initials: false);
         var vm = await OpenAsync(rotation: rotation);
         vm.CanSaveFlattenedCopy.Should().BeFalse("there is nothing to fix in place");
-        await vm.PlaceSignatureCommand.Execute();
+        await vm.Signatures.PlaceSignatureCommand.Execute();
         vm.Placing.ClickPage(1, 300, 400);
         vm.CanSaveFlattenedCopy.Should().BeTrue("a signature just put down counts");
         vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Should().BeEmpty();

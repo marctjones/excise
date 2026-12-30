@@ -32,7 +32,7 @@ internal sealed class ViewerConnection
         _markedPlace = markedPlace;
 
         viewer.DocumentWorkTracker = viewModel.DocumentWork;
-        viewer.FormFieldRefusal = viewModel.RefusalToFill;
+        viewer.FormFieldRefusal = viewModel.CertificateSigning.RefusalToFill;
         viewer.FormFieldStore = viewModel.FormFields.StoreXfaValue;
         ConnectViewport(remember);
         ConnectDocument(remember);

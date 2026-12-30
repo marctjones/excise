@@ -1,3 +1,4 @@
+using System.Reactive;
 using System;
 using System.IO;
 using System.Linq;
@@ -38,7 +39,10 @@ internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
         _toastService = toastService;
         _trust = trust;
         _host = host;
+        VerifySignaturesCommand = ReactiveCommand.CreateFromTask(CheckAgainAsync);
     }
+
+    public ReactiveCommand<Unit, Unit> VerifySignaturesCommand { get; }
 
     private CancellationTokenSource? _signatureCheckCancellation;
     private SignatureReport? _signatureReport;
