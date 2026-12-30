@@ -76,4 +76,6 @@ internal partial class MainWindowViewModel : ITypewriterHost
         this.RaisePropertyChanged(nameof(SaveButtonText));
         this.RaisePropertyChanged(nameof(StatusBarText));
     }
+
+    void ITypewriterHost.OnTypedTextChanged() => Search.DocumentChanged();
 }

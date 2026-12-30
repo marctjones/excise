@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Excise.App.Services;
 using Excise.Core.Document;
+using Excise.Core.Editing;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
 namespace Excise.App.ViewModels;
@@ -20,5 +21,8 @@ internal interface IDocumentSearchHost
     void RequestTextIndexBuild();
     PdfCoreDocument? PdfCoreDocument { get; }
     string CurrentFilePath { get; }
+
+    /// <summary>The boxes of text typed onto the pages, which a save puts into the document.</summary>
+    IReadOnlyList<PdfTypewriterTextOperation> UnsavedTypedText { get; }
     bool HasDocumentService { get; }
 }

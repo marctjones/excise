@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Reactive;
 using Excise.App.Models;
 using Excise.Core.Document;
+using Excise.Core.Editing;
 using ReactiveUI;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
@@ -188,5 +190,6 @@ internal partial class MainWindowViewModel : IDocumentSearchHost
     void IDocumentSearchHost.RequestTextIndexBuild() => _textIndexSession.RequestBuild();
     PdfCoreDocument? IDocumentSearchHost.PdfCoreDocument => PdfCoreDocument;
     string IDocumentSearchHost.CurrentFilePath => Document.WorkingPath;
+    IReadOnlyList<PdfTypewriterTextOperation> IDocumentSearchHost.UnsavedTypedText => Typewriter.UnsavedText();
     bool IDocumentSearchHost.HasDocumentService => _documentService != null;
 }
