@@ -1,3 +1,282 @@
+namespace Excise.Core.Redaction
+{
+    public sealed class CarrierResult : System.IEquatable<Excise.Core.Redaction.CarrierResult>
+    {
+        public CarrierResult(string Carrier, bool Scrubbed, string? RefusedReason) { }
+        public string Carrier { get; init; }
+        public string? RefusedReason { get; init; }
+        public bool Scrubbed { get; init; }
+    }
+    public enum CarrierScrubMode
+    {
+        Strip = 0,
+        RemoveWhole = 1,
+        ReportOnly = 2,
+    }
+    public sealed class CarrierScrubOutcome : System.IEquatable<Excise.Core.Redaction.CarrierScrubOutcome>
+    {
+        public CarrierScrubOutcome(bool Changed, System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.CarrierScrubResult> Carriers) { }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.CarrierScrubResult> Carriers { get; init; }
+        public bool Changed { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.CarrierScrubResult> NeedingAttention { get; }
+        public static Excise.Core.Redaction.CarrierScrubOutcome Empty { get; }
+        public Excise.Core.Redaction.CarrierScrubResult? For(Excise.Core.Redaction.RedactionCarriers carrier) { }
+    }
+    public sealed class CarrierScrubPolicy : System.IEquatable<Excise.Core.Redaction.CarrierScrubPolicy>
+    {
+        public static readonly System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactionCarriers> AllCarriers;
+        public static Excise.Core.Redaction.CarrierScrubPolicy Default { get; }
+        public bool Equals(Excise.Core.Redaction.CarrierScrubPolicy? other) { }
+        public override bool Equals(object? obj) { }
+        public override int GetHashCode() { }
+        public bool IsUniform(Excise.Core.Redaction.CarrierScrubMode mode) { }
+        public Excise.Core.Redaction.CarrierScrubMode ModeFor(Excise.Core.Redaction.RedactionCarriers carrier) { }
+        public override string ToString() { }
+        public Excise.Core.Redaction.CarrierScrubPolicy With(Excise.Core.Redaction.RedactionCarriers carriers, Excise.Core.Redaction.CarrierScrubMode mode) { }
+        public static Excise.Core.Redaction.CarrierScrubPolicy Uniform(Excise.Core.Redaction.CarrierScrubMode mode) { }
+    }
+    public sealed class CarrierScrubResult : System.IEquatable<Excise.Core.Redaction.CarrierScrubResult>
+    {
+        public CarrierScrubResult(Excise.Core.Redaction.RedactionCarriers Carrier, Excise.Core.Redaction.CarrierScrubMode Mode, bool TermFound, bool Modified, string? RefusedReason = null) { }
+        public Excise.Core.Redaction.RedactionCarriers Carrier { get; init; }
+        public Excise.Core.Redaction.CarrierScrubMode Mode { get; init; }
+        public bool Modified { get; init; }
+        public string? RefusedReason { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> RemovedWhole { get; init; }
+        public bool TermFound { get; init; }
+    }
+    public sealed class PageRedactionResult : System.IEquatable<Excise.Core.Redaction.PageRedactionResult>
+    {
+        public PageRedactionResult(int PageNumber, int MatchesLocated, int OccurrencesRemainingAfter, Excise.Core.Redaction.RedactionOutcome Outcome) { }
+        public int MatchesLocated { get; init; }
+        public int OccurrencesRemainingAfter { get; init; }
+        public Excise.Core.Redaction.RedactionOutcome Outcome { get; init; }
+        public int PageNumber { get; init; }
+    }
+    public static class PdfDocumentRedactionExtensions
+    {
+        public static Excise.Core.Redaction.RedactionReport RedactText(this Excise.Core.Document.PdfDocument document, string text, Excise.Core.Redaction.RedactionOptions options, System.Action<int, int>? progress = null) { }
+    }
+    public static class PdfDocumentSanitizer
+    {
+        public static bool ScrubTerms(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<string> terms, bool caseSensitive = false) { }
+        public static bool ScrubTerms(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<string> terms, bool caseSensitive, Excise.Core.Redaction.RedactionCarriers carriers) { }
+        public static Excise.Core.Redaction.CarrierScrubOutcome ScrubTerms(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<string> terms, bool caseSensitive, Excise.Core.Redaction.RedactionCarriers carriers, Excise.Core.Redaction.CarrierScrubPolicy policy, bool wholeWord = false) { }
+    }
+    public static class PdfPageRedactionExtensions
+    {
+        public static void RedactArea(this Excise.Core.Document.PdfPage page, Excise.Core.Primitives.PdfRectangle area, Excise.Core.Redaction.RedactionOptions options) { }
+        public static Excise.Core.Redaction.RedactionReport RedactAreaWithReport(this Excise.Core.Document.PdfPage page, Excise.Core.Primitives.PdfRectangle area, Excise.Core.Redaction.RedactionOptions options) { }
+        public static void RedactAreas(this Excise.Core.Document.PdfPage page, System.Collections.Generic.IEnumerable<Excise.Core.Primitives.PdfRectangle> areas, Excise.Core.Redaction.RedactionOptions options) { }
+        public static Excise.Core.Redaction.RedactionReport RedactAreasWithReport(this Excise.Core.Document.PdfPage page, System.Collections.Generic.IEnumerable<Excise.Core.Primitives.PdfRectangle> areas, Excise.Core.Redaction.RedactionOptions options) { }
+    }
+    public enum RedactedContentVerificationStatus
+    {
+        NotChecked = 0,
+        Verified = 1,
+        Warning = 2,
+    }
+    public sealed class RedactedCopySafetyArea : System.IEquatable<Excise.Core.Redaction.RedactedCopySafetyArea>
+    {
+        public RedactedCopySafetyArea(int PageNumber, Excise.Core.Document.PdfPageRect PageArea, string? CapturedText = null) { }
+        public string? CapturedText { get; init; }
+        public Excise.Core.Document.PdfPageRect PageArea { get; init; }
+        public int PageNumber { get; init; }
+    }
+    public enum RedactedCopySafetyFailureStage
+    {
+        MetadataInspection = 0,
+        AttachmentInspection = 1,
+        MetadataScrub = 2,
+        AttachmentScrub = 3,
+        RequestedTermScrub = 4,
+        ContentVerification = 5,
+        HiddenTextAudit = 6,
+        RasterRedactionAudit = 7,
+        UnresolvedRedactAnnotationInspection = 8,
+    }
+    public sealed class RedactedCopySafetyOptions : System.IEquatable<Excise.Core.Redaction.RedactedCopySafetyOptions>
+    {
+        public RedactedCopySafetyOptions() { }
+        public bool InspectKeptAttachments { get; init; }
+        public bool RefuseOnUnresolvedRedactAnnotations { get; init; }
+        public bool RunCarrierAudit { get; init; }
+        public bool RunHiddenTextAudit { get; init; }
+        public bool RunRasterRedactionAudit { get; init; }
+        public bool ScrubMetadata { get; init; }
+        public bool ScrubRequestedTerms { get; init; }
+        public bool VerifyRequestedTerms { get; init; }
+        public static Excise.Core.Redaction.RedactedCopySafetyOptions Default { get; }
+    }
+    public static class RedactedCopySafetyPolicy
+    {
+        public const string SourceRepairedNotePrefix = "SOURCE REPAIRED ON OPEN: ";
+        public static Excise.Core.Redaction.RedactedCopySafetyReport Evaluate(Excise.Core.Document.PdfDocument document, Excise.Core.Redaction.RedactedCopySafetyRequest request) { }
+    }
+    public sealed class RedactedCopySafetyReport : System.IEquatable<Excise.Core.Redaction.RedactedCopySafetyReport>
+    {
+        public bool AccessibilityAndInteractivityRemoved { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> AttachmentResults { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult>? Attachments { get; init; }
+        public required bool AttachmentsScrubbed { get; init; }
+        public required int CheckedTermCount { get; init; }
+        public required Excise.Core.Redaction.RedactedContentVerificationStatus ContentVerificationStatus { get; init; }
+        public required int EmbeddedFileCountBefore { get; init; }
+        public required System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedCopySafetyFailureStage> FailedStages { get; init; }
+        public required bool HadXmpMetadata { get; init; }
+        public bool HasWarnings { get; }
+        public required Excise.Core.Redaction.RedactedContentVerificationStatus HiddenTextAuditStatus { get; init; }
+        public required int HiddenTextFindingCount { get; init; }
+        public required int InfoFieldsScrubbed { get; init; }
+        public required bool MetadataScrubbed { get; init; }
+        public bool PdfAIdentificationPreserved { get; init; }
+        public Excise.Core.Redaction.RedactionProfile Profile { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedFeatureRemoval>? ProfileRemovals { get; init; }
+        public required Excise.Core.Redaction.RedactedContentVerificationStatus RasterRedactionAuditStatus { get; init; }
+        public required int RedactionAreaCount { get; init; }
+        public required int RemainingRasterOverlapCount { get; init; }
+        public required int RemainingTermCount { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedFeatureRemoval> Removals { get; }
+        public required int RequestedTermCount { get; init; }
+        public required int SkippedRedactionAreaCount { get; init; }
+        public required int SkippedShortTermCount { get; init; }
+        public int UnresolvedRedactAnnotationCount { get; init; }
+        public required System.Collections.Generic.IReadOnlyList<string> Warnings { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string>? XfaRemovals { get; init; }
+    }
+    public sealed class RedactedCopySafetyRequest : System.IEquatable<Excise.Core.Redaction.RedactedCopySafetyRequest>
+    {
+        public RedactedCopySafetyRequest(System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedCopySafetyArea> RedactionAreas, System.Collections.Generic.IReadOnlyList<string> RequestedTerms, int SkippedRedactionAreaCount, Excise.Core.Redaction.RedactionOptions Redaction, Excise.Core.Redaction.RedactedCopySafetyOptions Options) { }
+        public Excise.Core.Redaction.RedactedCopySafetyOptions Options { get; init; }
+        public Excise.Core.Redaction.RedactionOptions Redaction { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedCopySafetyArea> RedactionAreas { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> RequestedTerms { get; init; }
+        public int SkippedRedactionAreaCount { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string>? SourceLoadWarnings { get; init; }
+        public static Excise.Core.Redaction.RedactedCopySafetyRequest ForAreas(System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedCopySafetyArea> areas, Excise.Core.Redaction.RedactionOptions redaction, int skippedRedactionAreaCount = 0, Excise.Core.Redaction.RedactedCopySafetyOptions? options = null) { }
+        public static Excise.Core.Redaction.RedactedCopySafetyRequest ForTerms(System.Collections.Generic.IReadOnlyList<string> terms, Excise.Core.Redaction.RedactionOptions redaction, Excise.Core.Redaction.RedactedCopySafetyOptions? options = null) { }
+    }
+    public sealed class RedactedFeatureRemoval : System.IEquatable<Excise.Core.Redaction.RedactedFeatureRemoval>
+    {
+        public RedactedFeatureRemoval(string Feature, int Count, string? Detail = null) { }
+        public int Count { get; init; }
+        public string? Detail { get; init; }
+        public string Feature { get; init; }
+        public override string ToString() { }
+    }
+    [System.Flags]
+    public enum RedactionCarriers
+    {
+        None = 0,
+        Info = 1,
+        Xmp = 2,
+        Xfa = 4,
+        Outlines = 8,
+        Annotations = 16,
+        FormFields = 32,
+        StructTree = 64,
+        JavaScript = 128,
+        EmbeddedFiles = 256,
+        ActionUris = 512,
+        MarkedContent = 1024,
+        PageLabels = 2048,
+        NameTreeKeys = 4096,
+        Signatures = 8192,
+        OptionalContent = 16384,
+        UnexecutedOperands = 32768,
+        All = 65535,
+    }
+    public sealed class RedactionOptions : System.IEquatable<Excise.Core.Redaction.RedactionOptions>
+    {
+        public RedactionOptions() { }
+        [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "R",
+                "G",
+                "B"})]
+        public System.ValueTuple<double, double, double>? BoxColor { get; init; }
+        public Excise.Core.Redaction.CarrierScrubPolicy CarrierPolicy { get; init; }
+        public Excise.Core.Redaction.RedactionCarriers Carriers { get; init; }
+        public bool CaseSensitive { get; init; }
+        public bool DrawBox { get; init; }
+        public bool EvenOutLetterShifts { get; init; }
+        public bool FlattenInteractiveContent { get; init; }
+        public bool IgnoreAccents { get; init; }
+        public bool IncludeHiddenLayers { get; init; }
+        public bool KeepAttachments { get; init; }
+        public bool MatchClosedCompounds { get; init; }
+        public bool MatchHyphenAsSpace { get; init; }
+        public bool MatchWordForms { get; init; }
+        public Excise.Core.Redaction.RedactionProfile Profile { get; init; }
+        public bool RemoveBookmarks { get; init; }
+        public bool RemoveExternalActions { get; init; }
+        public bool RemoveFieldNames { get; init; }
+        public bool RemoveHiddenAnnotationAppearances { get; init; }
+        public bool RemoveHiddenLayerContent { get; init; }
+        public bool RemoveLinkAnnotations { get; init; }
+        public bool RemoveMarkupAnnotations { get; init; }
+        public bool RemovePieceInfo { get; init; }
+        public bool RemoveScripts { get; init; }
+        public bool RemoveThumbnails { get; init; }
+        public bool RemoveVoidedCertification { get; init; }
+        public bool ScrubDocumentCarriers { get; init; }
+        public Excise.Core.Text.GlyphRemovalStrategy Strategy { get; init; }
+        public bool StripDocumentMetadata { get; init; }
+        public bool WholeWord { get; init; }
+        public Excise.Core.Redaction.WidthPolicy Width { get; init; }
+        public static Excise.Core.Redaction.RedactionOptions Default { get; }
+        public static Excise.Core.Redaction.RedactionOptions Maximum { get; }
+        public static Excise.Core.Redaction.RedactionOptions ForProfile(Excise.Core.Redaction.RedactionProfile profile) { }
+    }
+    public enum RedactionOutcome
+    {
+        RemovedVerified = 0,
+        RemovalUnverified = 1,
+        NothingToRemove = 2,
+    }
+    public enum RedactionProfile
+    {
+        Standard = 0,
+        Maximum = 1,
+    }
+    public sealed class RedactionReport
+    {
+        public RedactionReport() { }
+        public bool AccessibilityAndInteractivityRemoved { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> Attachments { get; init; }
+        public required System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.CarrierResult> Carriers { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.HyphenatedTermCandidate> HyphenatedCandidates { get; init; }
+        public int ImageRegionsRedacted { get; init; }
+        public int ImagesDroppedWhole { get; init; }
+        public bool IsCleanSuccess { get; }
+        public bool MatchClosedCompounds { get; init; }
+        public bool MatchHyphenAsSpace { get; init; }
+        public bool MatchWordForms { get; init; }
+        public int MatchesLocated { get; }
+        public required System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.PageRedactionResult> Pages { get; init; }
+        public Excise.Core.Redaction.RedactionProfile Profile { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.RedactedFeatureRemoval> Removals { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> SourceLoadWarnings { get; init; }
+        public int Survived { get; }
+        public required string Term { get; init; }
+        public int VerifiedRemovals { get; }
+        public bool WholeWord { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.WordWrapTermCandidate> WordWrapCandidates { get; init; }
+        public override string ToString() { }
+    }
+    public sealed class UnresolvedRedactAnnotationsException : System.InvalidOperationException
+    {
+        public UnresolvedRedactAnnotationsException(int annotationCount) { }
+        public int AnnotationCount { get; }
+    }
+    public enum WidthPolicy
+    {
+        CollapsePreserveLayout = 0,
+        CloseGap = 1,
+        OvershootPreserveLayout = 2,
+        FixedMarker = 3,
+        QuantizeGap = 4,
+    }
+}
 namespace Excise.Redaction
 {
     public static class ImageTextCoverage

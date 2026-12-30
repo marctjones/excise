@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ACertificateHasExpiredButA" xml:space="preserve">
+    <value>un certificado ha caducado, pero un sello de tiempo de confianza muestra que la firma es anterior</value>
+  </data>
+  <data name="ACertificateHasExpiredSinceThe" xml:space="preserve">
+    <value>un certificado ha caducado desde entonces; la fecha del propio servicio es anterior, y las pruebas del sello coinciden con ella</value>
+  </data>
+  <data name="EmptySignatureContent" xml:space="preserve">
+    <value>El contenido de la firma está vacío</value>
+  </data>
+  <data name="ExciseCantAddAnswersToAn" xml:space="preserve">
+    <value>Excise no puede agregar respuestas a un formulario XFA sin reescribirlo.</value>
+  </data>
+  <data name="ExciseCantAddToThisFile" xml:space="preserve">
+    <value>Excise no puede agregar nada a este archivo sin reescribirlo.</value>
+  </data>
+  <data name="InvalidByteRange" xml:space="preserve">
+    <value>ByteRange no válido: {0}</value>
+  </data>
+  <data name="InvalidOrMissingByteRange" xml:space="preserve">
+    <value>ByteRange no válido o ausente</value>
+  </data>
+  <data name="InvalidSignatureContent" xml:space="preserve">
+    <value>Contenido de firma no válido: {0}</value>
+  </data>
+  <data name="ItExpiredOn" xml:space="preserve">
+    <value>Caducó el {0:d}.</value>
+  </data>
+  <data name="ItHasMoreThanSignedFiles" xml:space="preserve">
+    <value>Contiene más de {0} archivos firmados unos dentro de otros.</value>
+  </data>
+  <data name="ItHasNoPrivateKey" xml:space="preserve">
+    <value>No tiene clave privada.</value>
+  </data>
+  <data name="ItHasNoSignatureInIt" xml:space="preserve">
+    <value>no contiene ninguna firma</value>
+  </data>
+  <data name="ItHoldsOnlyASignatureThe" xml:space="preserve">
+    <value>Solo contiene una firma. El documento al que pertenece es un archivo aparte.</value>
+  </data>
+  <data name="ItIsAnEncryptedMessageOpen" xml:space="preserve">
+    <value>Es un mensaje cifrado. Ábralo en el programa de correo que tiene su certificado y guarde el documento desde allí.</value>
+  </data>
+  <data name="ItIsNotMeantForSigning" xml:space="preserve">
+    <value>No está destinado a firmar.</value>
+  </data>
+  <data name="ItIsNotValidBefore" xml:space="preserve">
+    <value>No es válido antes del {0:d}.</value>
+  </data>
+  <data name="ItsKindOfKeyCannotSign" xml:space="preserve">
+    <value>Su tipo de clave no puede firmar un PDF.</value>
+  </data>
+  <data name="NoMatchingSigningCertificateFoundIn" xml:space="preserve">
+    <value>No se encontró un certificado de firma coincidente en la firma CMS</value>
+  </data>
+  <data name="NoSignerInformationFoundInCMS" xml:space="preserve">
+    <value>No se encontró información del firmante en la firma CMS</value>
+  </data>
+  <data name="NotIssuedForSigning" xml:space="preserve">
+    <value>el certificado no se emitió para firmar documentos</value>
+  </data>
+  <data name="NotIssuedForTimestamps" xml:space="preserve">
+    <value>el certificado no se emitió para sellos de tiempo</value>
+  </data>
+  <data name="SignatureCouldNotBeVerified" xml:space="preserve">
+    <value>No se pudo verificar la firma: {0}</value>
+  </data>
+  <data name="SignatureIsCryptographicallyValidAndByteRange" xml:space="preserve">
+    <value>La firma es criptográficamente válida y el resumen de ByteRange coincide</value>
+  </data>
+  <data name="SignatureVerificationFailedOrByteRangeDigest" xml:space="preserve">
+    <value>La verificación de la firma falló o el resumen de ByteRange no coincide</value>
+  </data>
+  <data name="SignatureVerificationFailedOrByteRangeDigestMismatch" xml:space="preserve">
+    <value>La verificación de la firma falló o el resumen de ByteRange no coincide: {0}</value>
+  </data>
+  <data name="SignedFilesOverMBCantBe" xml:space="preserve">
+    <value>No se pueden abrir archivos firmados de más de {0} MB.</value>
+  </data>
+  <data name="SignerChainsToTrustedRoot" xml:space="preserve">
+    <value>el firmante está vinculado a la raíz de confianza: {0}</value>
+  </data>
+  <data name="SignerDoesNotChainToA" xml:space="preserve">
+    <value>el firmante no está vinculado a una raíz de confianza</value>
+  </data>
+  <data name="SigningCertificateWasNotValidAt" xml:space="preserve">
+    <value>El certificado de firma no era válido en la hora de firma declarada: {0}</value>
+  </data>
+  <data name="TheFileHoldsNoCertificate" xml:space="preserve">
+    <value>El archivo no contiene ningún certificado.</value>
+  </data>
+  <data name="TheFileIsDamagedOrIsnt" xml:space="preserve">
+    <value>El archivo está dañado o no es un archivo firmado.</value>
+  </data>
+  <data name="TheFormsFieldsAreNotThe" xml:space="preserve">
+    <value>Los campos del formulario no son los que se firmaron.</value>
+  </data>
+  <data name="TheIssuerCancelledTheCertificateAccording" xml:space="preserve">
+    <value>el emisor revocó el certificado, según las pruebas incluidas en el archivo</value>
+  </data>
+  <data name="TheSignatureDataIsDamaged" xml:space="preserve">
+    <value>los datos de la firma están dañados</value>
+  </data>
+  <data name="TheSignatureDoesNotMatchThe" xml:space="preserve">
+    <value>La firma no coincide con el archivo que contiene</value>
+  </data>
+  <data name="TheSignatureMatchesTheFileInside" xml:space="preserve">
+    <value>La firma coincide con el archivo que contiene</value>
+  </data>
+  <data name="TheSignersCertificateIsNotIn" xml:space="preserve">
+    <value>el certificado del firmante no está en el archivo</value>
+  </data>
+  <data name="TrustEvaluationFailed" xml:space="preserve">
+    <value>no se pudo evaluar la confianza: {0}</value>
+  </data>
+  <data name="VerificationFailed" xml:space="preserve">
+    <value>La verificación falló: {0}</value>
+  </data>
+</root>

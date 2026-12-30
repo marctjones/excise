@@ -10,6 +10,14 @@ namespace Excise.Core.Tests.Xfa;
 /// </summary>
 public class FormCalcContainmentTests
 {
+    /// <summary>Core, what is built on it, and the libraries that were folders of Core until 3.53.0.</summary>
+    private static readonly string[] EveryProject =
+    [
+        "Excise.Core", "Excise.Cli", "Excise.App", "Excise.Rendering", "Excise.Avalonia", "Excise.Redaction",
+        "Excise.Commands", "Excise.Signatures", "Excise.Interchange", "Excise.Validation", "Excise.Authoring",
+        "Excise.Assembly", "Excise.HiddenContent", "Excise.Unredact", "Excise.Safety",
+    ];
+
     private static IEnumerable<(string Path, string Text)> Sources(params string[] roots)
     {
         foreach (var root in roots)
@@ -29,7 +37,7 @@ public class FormCalcContainmentTests
     [Fact]
     public void OnlyTheXfaScriptRunnerReachesTheInterpreter()
     {
-        var offenders = Sources("Excise.Core", "Excise.Cli", "Excise.App", "Excise.Rendering", "Excise.Avalonia", "Excise.Redaction")
+        var offenders = Sources(EveryProject)
             .Where(s => s.Text.Contains("FormCalcInterpreter", StringComparison.Ordinal)
                         && !s.Path.Contains($"{Path.DirectorySeparatorChar}FormCalc{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                         && Path.GetFileName(s.Path) != "XfaScripts.cs")
@@ -40,7 +48,7 @@ public class FormCalcContainmentTests
     [Fact]
     public void OnlyApplyXfaLayoutRunsScripts()
     {
-        var offenders = Sources("Excise.Core", "Excise.Cli", "Excise.App", "Excise.Rendering", "Excise.Avalonia")
+        var offenders = Sources(EveryProject)
             .Where(s => s.Text.Contains("XfaScripts.Run(", StringComparison.Ordinal)
                         && Path.GetFileName(s.Path) is not ("PdfXfaLayout.cs" or "XfaScripts.cs"))
             .Select(s => s.Path).ToList();
@@ -51,7 +59,7 @@ public class FormCalcContainmentTests
     [Fact]
     public void OnlyFillingAFieldRunsItsEventScripts()
     {
-        var offenders = Sources("Excise.Core", "Excise.Cli", "Excise.App", "Excise.Rendering", "Excise.Avalonia", "Excise.Redaction")
+        var offenders = Sources(EveryProject)
             .Where(s => (s.Text.Contains("XfaScripts.RunEvent(", StringComparison.Ordinal)
                          || s.Text.Contains("XfaScripts.RunCheck(", StringComparison.Ordinal)
                          || s.Text.Contains("PdfXfaLayout.MergeForEvents(", StringComparison.Ordinal))
@@ -64,8 +72,8 @@ public class FormCalcContainmentTests
     public void RedactionAndSaveDoNotLayOutForms()
     {
         var offenders = Sources(
-                "Excise.Core/Redaction", "Excise.Core/HiddenContent", "Excise.Core/Unredact", "Excise.Core/Text",
-                "Excise.Core/Writing", "Excise.Core/IO", "Excise.Core/Operations", "Excise.Core/Authoring")
+                "Excise.Redaction", "Excise.HiddenContent", "Excise.Unredact", "Excise.Core/Text",
+                "Excise.Core/Writing", "Excise.Core/IO", "Excise.Assembly", "Excise.Authoring")
             .Where(s => Path.GetFileName(s.Path) != "HiddenContentCleaner.cs") // has to lay a form out to see what it hides
             .Where(s => s.Text.Contains("ApplyXfaLayout", StringComparison.Ordinal) || s.Text.Contains("Relayout(", StringComparison.Ordinal))
             .Select(s => s.Path).ToList();
@@ -94,7 +102,7 @@ public class FormCalcContainmentTests
     [Fact]
     public void OnlyTheFillPathLaysAFormOutAgain()
     {
-        var offenders = Sources("Excise.Core", "Excise.Cli", "Excise.App", "Excise.Rendering", "Excise.Avalonia")
+        var offenders = Sources(EveryProject)
             .Where(s => s.Text.Contains("PdfXfaLayout.Relayout(", StringComparison.Ordinal)
                         && Path.GetFileName(s.Path) is not ("XfaDynamicFill.cs" or "XfaFormWork.cs"))
             .Select(s => s.Path).ToList();

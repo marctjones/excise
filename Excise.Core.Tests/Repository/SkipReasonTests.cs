@@ -17,6 +17,8 @@ public class SkipReasonTests
     [
         "Excise.App.Tests", "Excise.Avalonia.Tests", "Excise.Cli.Tests", "Excise.Core.Tests",
         "Excise.Copy.Tests", "Excise.Pages.Tests", "Excise.Redaction.Tests", "Excise.Rendering.Tests",
+        "Excise.Commands.Tests", "Excise.Signatures.Tests", "Excise.Interchange.Tests", "Excise.Validation.Tests",
+        "Excise.Authoring.Tests", "Excise.Assembly.Tests", "Excise.HiddenContent.Tests", "Excise.Unredact.Tests", "Excise.Safety.Tests",
         "Excise.TestSupport",
     ];
 

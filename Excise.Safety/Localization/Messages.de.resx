@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ALinkInItStartsAProgram" xml:space="preserve">
+    <value>Ein Link darin startet ein Programm: {0}</value>
+  </data>
+  <data name="AnAttachmentsNameHidesItsType" xml:space="preserve">
+    <value>Der Name eines Anhangs verbirgt, um welche Art Datei es sich handelt: {0}</value>
+  </data>
+  <data name="AnotherFileFollowsItsEnd" xml:space="preserve">
+    <value>Nach ihrem Ende ist eine weitere Datei versteckt ({0}).</value>
+  </data>
+  <data name="AProgramIsAttached" xml:space="preserve">
+    <value>Ein Programm ist angehängt: {0}</value>
+  </data>
+  <data name="AScriptInItLooksLikeAnAttack" xml:space="preserve">
+    <value>Ein Skript darin verwendet eine von Angriffen bekannte Methode: {0}</value>
+  </data>
+  <data name="AScriptInItReachesOutside" xml:space="preserve">
+    <value>Ein Skript darin versucht, ohne Klick etwas zu senden, abzurufen oder zu öffnen: {0}</value>
+  </data>
+  <data name="CompressedPartsAreDamaged_One" xml:space="preserve">
+    <value>Ein komprimierter Teil ist beschädigt und kann nicht gelesen werden.</value>
+  </data>
+  <data name="CompressedPartsAreDamaged_Other" xml:space="preserve">
+    <value>{0} komprimierte Teile sind beschädigt und können nicht gelesen werden.</value>
+  </data>
+  <data name="DataFollowsItsEnd" xml:space="preserve">
+    <value>Nach ihrem Ende folgen andere Daten ({0} Byte).</value>
+  </data>
+  <data name="FilesAreAttached_One" xml:space="preserve">
+    <value>Eine Datei ist angehängt.</value>
+  </data>
+  <data name="FilesAreAttached_Other" xml:space="preserve">
+    <value>{0} Dateien sind angehängt.</value>
+  </data>
+  <data name="ItContainsScripts_One" xml:space="preserve">
+    <value>Sie enthält ein Skript, wie viele Formulare.</value>
+  </data>
+  <data name="ItContainsScripts_Other" xml:space="preserve">
+    <value>Sie enthält {0} Skripte, wie viele Formulare.</value>
+  </data>
+  <data name="ItIsAlsoAnotherKindOfFile" xml:space="preserve">
+    <value>Sie ist zugleich eine andere Art Datei ({0}) und kann in einem anderen Programm etwas anderes tun.</value>
+  </data>
+  <data name="ItsActionsRunInALoop" xml:space="preserve">
+    <value>Ihre Aktionen starten einander in einer Schleife, was ein Leseprogramm blockieren kann.</value>
+  </data>
+  <data name="ItsBookmarksLeadInACircle" xml:space="preserve">
+    <value>Ihre Lesezeichen führen im Kreis.</value>
+  </data>
+  <data name="ItsPageListContainsItself" xml:space="preserve">
+    <value>Die Seitenliste enthält sich selbst. Jede Seite wurde einmal gelesen.</value>
+  </data>
+  <data name="ItsDrawingsRepeatEachOther" xml:space="preserve">
+    <value>Ihre Zeichnungen wiederholen einander mehr als eine Million Mal, was ein Leseprogramm blockieren kann.</value>
+  </data>
+  <data name="ItsFormAsksForAnOutsideFile" xml:space="preserve">
+    <value>Ihre Formulardaten verlangen eine Datei von außerhalb des Dokuments: {0}</value>
+  </data>
+  <data name="ItsPagesCouldNotBeRead" xml:space="preserve">
+    <value>Nicht alles darin konnte gelesen werden: {0}</value>
+  </data>
+  <data name="ItTriesToContactAnAddress" xml:space="preserve">
+    <value>Sie versucht, ohne Klick eine Adresse zu kontaktieren: {0}</value>
+  </data>
+  <data name="ItTriesToOpenANetworkFile" xml:space="preserve">
+    <value>Sie versucht, ohne Klick eine Datei auf einem anderen Computer zu öffnen. Das kann Ihre Windows-Anmeldedaten verraten: {0}</value>
+  </data>
+  <data name="ItTriesToOpenAnotherFile" xml:space="preserve">
+    <value>Sie versucht, ohne Klick eine andere Datei zu öffnen: {0}</value>
+  </data>
+  <data name="ItTriesToStartAProgram" xml:space="preserve">
+    <value>Sie versucht, ohne Klick ein Programm zu starten oder eine Datei zu öffnen: {0}</value>
+  </data>
+  <data name="ItUnpacksToAHugeSize" xml:space="preserve">
+    <value>Ein kleiner Teil davon wird entpackt {0} MB oder größer, was ein Leseprogramm blockieren kann.</value>
+  </data>
+  <data name="LinksOpenOtherFiles_One" xml:space="preserve">
+    <value>Ein Link darin öffnet eine andere Datei.</value>
+  </data>
+  <data name="LinksOpenOtherFiles_Other" xml:space="preserve">
+    <value>{0} Links darin öffnen andere Dateien.</value>
+  </data>
+  <data name="NoPageToMakeACopyFrom" xml:space="preserve">
+    <value>Keine ihrer Seiten ist lesbar, deshalb lässt sich keine Kopie erstellen.</value>
+  </data>
+  <data name="PartOfItsContentIsElsewhere" xml:space="preserve">
+    <value>Ein Teil des Inhalts wird von anderswo geladen: {0}</value>
+  </data>
+  <data name="PartsOfItAreDamaged_One" xml:space="preserve">
+    <value>Ein Teil davon ist beschädigt und kann nicht gelesen werden.</value>
+  </data>
+  <data name="PartsOfItAreDamaged_Other" xml:space="preserve">
+    <value>{0} Teile davon sind beschädigt und können nicht gelesen werden.</value>
+  </data>
+</root>

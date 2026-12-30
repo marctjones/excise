@@ -26,6 +26,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Assembly\Excise.Assembly.csproj" />
+    <ProjectReference Include="..\Excise.Authoring\Excise.Authoring.csproj" />
+    <ProjectReference Include="..\Excise.Unredact\Excise.Unredact.csproj" />
     <ProjectReference Include="..\Excise.LibJpeg\Excise.LibJpeg.csproj" />
   </ItemGroup>
 

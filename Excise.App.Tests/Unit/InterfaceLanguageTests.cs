@@ -45,7 +45,12 @@ public partial class InterfaceLanguageTests
     public void ATranslation_HasTheTextsAndPlacesOfTheEnglish(string language)
     {
         var wrong = new List<string>();
-        foreach (var manager in new[] { Strings.ResourceManager, Messages.ResourceManager })
+        foreach (var manager in new[]
+                 {
+                     Strings.ResourceManager, Messages.ResourceManager, CommandsMessages.ResourceManager,
+                     HiddenContentMessages.ResourceManager, InterchangeMessages.ResourceManager, RedactionMessages.ResourceManager,
+                     SafetyMessages.ResourceManager, SignaturesMessages.ResourceManager, AssemblyMessages.ResourceManager,
+                 })
         {
             var english = Texts(manager, CultureInfo.InvariantCulture);
             var translated = Texts(manager, CultureInfo.GetCultureInfo(language));

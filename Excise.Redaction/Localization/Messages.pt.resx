@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Attachment" xml:space="preserve">
+    <value>Anexo {0}.</value>
+  </data>
+  <data name="CarrierSetToAndItCONTAINS" xml:space="preserve">
+    <value>Elemento {0}: está definido como {1} e CONTÉM o texto tarjado, mantido sem alteração de propósito; revise-o antes de compartilhar esta cópia.</value>
+  </data>
+  <data name="CarrierStructureTreeAltAlternateText" xml:space="preserve">
+    <value>Elemento /Alt da árvore de estrutura: {0} elemento(s) de texto alternativo não têm vínculo com o conteúdo que descrevem, então NÃO puderam ser verificados. Leia-os antes de compartilhar esta cópia ou use o perfil de saída Máximo para eliminá-los.</value>
+  </data>
+  <data name="CarrierTheRedactedTextWasNOT" xml:space="preserve">
+    <value>Elemento {0}: {1}. O texto tarjado NÃO foi removido dele.</value>
+  </data>
+  <data name="DamagedPartsOfTheDocumentCould" xml:space="preserve">
+    <value>Não foi possível procurar o texto tarjado nas partes danificadas do documento.</value>
+  </data>
+  <data name="EmbeddedFileScrubCouldNotBe" xml:space="preserve">
+    <value>Não foi possível concluir a limpeza dos arquivos incorporados.</value>
+  </data>
+  <data name="EntriesRemovedWhole" xml:space="preserve">
+    <value>{0}; entradas removidas por inteiro, porque o resto revelaria o termo: {1}</value>
+  </data>
+  <data name="ExciseDoesNotInspectItMay" xml:space="preserve">
+    <value>o Excise não examina {0}; pode conter o texto tarjado</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>{0} arquivos</value>
+  </data>
+  <data name="FilesOfThisType" xml:space="preserve">
+    <value>arquivos deste tipo</value>
+  </data>
+  <data name="HiddenTextAuditCouldNotBe" xml:space="preserve">
+    <value>Não foi possível concluir a auditoria de texto oculto.</value>
+  </data>
+  <data name="HiddenTextFontUnread" xml:space="preserve">
+    <value>O Excise não conseguiu ler a fonte {0} na página {1}, então não pôde procurar texto oculto nela.</value>
+  </data>
+  <data name="IncomingRedactAnnotationsCouldNotBe" xml:space="preserve">
+    <value>Não foi possível examinar as anotações /Redact recebidas, então não se sabe se este documento contém marcas de tarja não resolvidas.</value>
+  </data>
+  <data name="ItDescribesRemovedTextAndIs" xml:space="preserve">
+    <value>ele descreve texto removido e também é usado por conteúdo que permanece</value>
+  </data>
+  <data name="ItIsAPDFExciseCould" xml:space="preserve">
+    <value>é um PDF que o Excise não conseguiu abrir ou que está protegido por senha ({0})</value>
+  </data>
+  <data name="ItIsAPDFNestedMore" xml:space="preserve">
+    <value>é um PDF aninhado em mais de {0} níveis</value>
+  </data>
+  <data name="ItMayShowInAnotherPlace" xml:space="preserve">
+    <value>pode aparecer em outro lugar, então o conteúdo oculto dele foi mantido</value>
+  </data>
+  <data name="ItsContentCouldNotBeRead" xml:space="preserve">
+    <value>não foi possível ler ou regravar o conteúdo dele, então nada foi retirado</value>
+  </data>
+  <data name="ItsContentCouldNotBeWritten" xml:space="preserve">
+    <value>não foi possível regravar o conteúdo dele, então nada foi retirado</value>
+  </data>
+  <data name="ItsContentWasNotReadThe" xml:space="preserve">
+    <value>o conteúdo dele não foi lido da mesma forma duas vezes, então nada foi retirado</value>
+  </data>
+  <data name="KeptAttachment" xml:space="preserve">
+    <value>Anexo mantido: {0}.</value>
+  </data>
+  <data name="ScanTextBesideItsPicture" xml:space="preserve">
+    <value>Na página {0}, o texto pesquisável não está onde a digitalização o mostra. Partes de uma palavra ocultada ainda podem estar visíveis; verifique a página antes de a partilhar.</value>
+  </data>
+  <data name="MarkedCharactersStillOnPage_One" xml:space="preserve">
+    <value>{0} caractere marcado ainda está na página {1}</value>
+  </data>
+  <data name="MarkedCharactersStillOnPage_Other" xml:space="preserve">
+    <value>{0} caracteres marcados ainda estão na página {1}</value>
+  </data>
+  <data name="MarkedContentValueSStillRead" xml:space="preserve">
+    <value>Outros programas ainda leem “{1}” em {0} valor(es) de conteúdo marcado.</value>
+  </data>
+  <data name="MarkedTextWasNotFullyRemoved" xml:space="preserve">
+    <value>O texto marcado não foi removido por completo: {0}. Não compartilhe esta cópia.</value>
+  </data>
+  <data name="MaximumProfileThisCopyIsNO" xml:space="preserve">
+    <value>Perfil Máximo: esta cópia NÃO É MAIS acessível nem interativa. Formulários e anotações foram achatados, e marcadores, links, comentários, nomes de campos e texto alternativo foram removidos. Ela não atenderá ao PDF/UA e não será lida corretamente por um leitor de tela.</value>
+  </data>
+  <data name="MetadataScrubCouldNotBeCompleted" xml:space="preserve">
+    <value>Não foi possível concluir a limpeza dos metadados.</value>
+  </data>
+  <data name="NestedPDFRedactedButNotCleanly" xml:space="preserve">
+    <value>PDF aninhado tarjado, mas não limpo: {0}</value>
+  </data>
+  <data name="NestedPDFRedactedWithTheSame" xml:space="preserve">
+    <value>PDF aninhado tarjado com as mesmas opções ({0} removidos)</value>
+  </data>
+  <data name="NestedPDFRedactedWithTheSameOptionsNo" xml:space="preserve">
+    <value>PDF aninhado tarjado com as mesmas opções; nenhuma ocorrência nas páginas dele</value>
+  </data>
+  <data name="OnlyThisTextWasLookedFor" xml:space="preserve">
+    <value>só foi procurado este texto, e seus valores e datas em outras formas comuns</value>
+  </data>
+  <data name="Page" xml:space="preserve">
+    <value>página {0}</value>
+  </data>
+  <data name="PartOfThePageCouldNot" xml:space="preserve">
+    <value>não foi possível ler parte da página</value>
+  </data>
+  <data name="PropertyList" xml:space="preserve">
+    <value>{0}, lista de propriedades {1}</value>
+  </data>
+  <data name="RasterImageInvocationSStillOverlap" xml:space="preserve">
+    <value>{0} imagem(ns) rasterizadas ainda se sobrepõem a áreas de tarja; é necessária uma revisão manual ou a tarja das imagens.</value>
+  </data>
+  <data name="RasterRedactionAuditCouldNotBe" xml:space="preserve">
+    <value>Não foi possível concluir a auditoria das tarjas em imagens rasterizadas.</value>
+  </data>
+  <data name="RedactionAreaSWereSkippedBecause" xml:space="preserve">
+    <value>{0} área(s) de tarja foram ignoradas porque a página delas não existe mais.</value>
+  </data>
+  <data name="RemovedItsNameInTheDocuments" xml:space="preserve">
+    <value>removido: o nome dele na lista de anexos do documento continha o termo</value>
+  </data>
+  <data name="RemovedTextVerificationCouldNotBe" xml:space="preserve">
+    <value>Não foi possível concluir a verificação do texto removido.</value>
+  </data>
+  <data name="RequestedRedactionTermSStillAppear" xml:space="preserve">
+    <value>{0} termo(s) de tarja solicitados ainda aparecem no texto extraído das páginas.</value>
+  </data>
+  <data name="RequestedTextCouldNotBeScrubbed" xml:space="preserve">
+    <value>Não foi possível eliminar o texto solicitado de todos os elementos do documento.</value>
+  </data>
+  <data name="SomeOfItsHiddenTextCould" xml:space="preserve">
+    <value>parte do texto oculto dele não pôde ser separada do texto em volta</value>
+  </data>
+  <data name="SomeOfItsHiddenTextShapes" xml:space="preserve">
+    <value>parte do texto oculto dele dá forma ou cobre outras coisas que ele mostra, então esse texto foi mantido</value>
+  </data>
+  <data name="SomePageOfTheDocumentIs" xml:space="preserve">
+    <value>alguma página do documento está danificada, então podem ter restado anexos</value>
+  </data>
+  <data name="StructurallyHiddenTextFindingSRemain" xml:space="preserve">
+    <value>{0} ocorrência(s) de texto oculto na estrutura restam para revisão manual.</value>
+  </data>
+  <data name="TextWasCutOutOfIt" xml:space="preserve">
+    <value>foi retirado texto dele, mas {0}</value>
+  </data>
+  <data name="TheDocumentIsADynamicXFA" xml:space="preserve">
+    <value>o documento é um formulário XFA dinâmico, do qual fazem parte os campos ocultos e os scripts, então eles foram mantidos</value>
+  </data>
+  <data name="TheDocumentIsAPortfolioWhose" xml:space="preserve">
+    <value>o documento é um portfólio cujos anexos são o conteúdo, então eles foram mantidos</value>
+  </data>
+  <data name="TheFilesContentCouldNotBe" xml:space="preserve">
+    <value>não foi possível decodificar o conteúdo do arquivo</value>
+  </data>
+  <data name="TheFilesContentIsNotEmbedded" xml:space="preserve">
+    <value>o conteúdo do arquivo não está incorporado</value>
+  </data>
+  <data name="ThePageCouldNotBeRead" xml:space="preserve">
+    <value>não foi possível ler a página</value>
+  </data>
+  <data name="TheRedactionCoversOnlyWhatThe" xml:space="preserve">
+    <value>{0}{1} A tarja cobre apenas o que o reparo recuperou.</value>
+  </data>
+  <data name="ThereWasNoTermToLook" xml:space="preserve">
+    <value>não havia termo a procurar (tarja de área); o arquivo pode conter o texto tarjado</value>
+  </data>
+  <data name="TheTermCanBeReadIn" xml:space="preserve">
+    <value>o termo pode ser lido nele em outra codificação de texto, diferente da do próprio arquivo, então não foi retirado</value>
+  </data>
+  <data name="TheTermIsShorterThanCharacters" xml:space="preserve">
+    <value>o termo tem menos de {0} caracteres, então os anexos não foram pesquisados</value>
+  </data>
+  <data name="TheTermWasCutOutBut" xml:space="preserve">
+    <value>o termo foi retirado, mas ainda pode ser lido em outra codificação do arquivo</value>
+  </data>
+  <data name="TheTermWasCutOutOf" xml:space="preserve">
+    <value>o termo foi retirado do texto, inclusive valores e datas escritos de outra forma</value>
+  </data>
+  <data name="TheTermWasCutOutOfTheText" xml:space="preserve">
+    <value>o termo foi retirado do texto</value>
+  </data>
+  <data name="TheWholeContentWasRemoved" xml:space="preserve">
+    <value>todo o conteúdo foi removido, porque o que sobraria de um corte poderia revelar o termo ou ficar ilegível</value>
+  </data>
+  <data name="UnresolvedRedactionMarks_One" xml:space="preserve">
+    <value>Este documento contém {0} marca de tarja não resolvida (anotações /Redact). O Excise não criará uma cópia tarjada segura a partir dele, porque o conteúdo marcado NÃO foi removido. Aplique ou remova primeiro a marca de forma deliberada ou salve uma cópia comum.</value>
+  </data>
+  <data name="UnresolvedRedactionMarks_Other" xml:space="preserve">
+    <value>Este documento contém {0} marcas de tarja não resolvidas (anotações /Redact). O Excise não criará uma cópia tarjada segura a partir dele, porque o conteúdo marcado NÃO foi removido. Aplique ou remova primeiro as marcas de forma deliberada ou salve uma cópia comum.</value>
+  </data>
+  <data name="WholeFileCheckFailed" xml:space="preserve">
+    <value>O Excise não conseguiu terminar de procurar o texto tarjado em todo o arquivo.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_One" xml:space="preserve">
+    <value>O Excise não pôde procurar o texto tarjado em {0} lugar, porque os dados estão danificados ou em um formato que o Excise não consegue ler: {1}.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_Other" xml:space="preserve">
+    <value>O Excise não pôde procurar o texto tarjado em {0} lugares, porque os dados estão danificados ou em um formato que o Excise não consegue ler: {1}.</value>
+  </data>
+  <data name="WholeFileMore" xml:space="preserve">
+    <value>e mais {0}</value>
+  </data>
+  <data name="WholeFilePlaceUnread" xml:space="preserve">
+    <value>os dados estão danificados ou em um formato que o Excise não consegue ler, então não puderam ser verificados e ainda podem conter o texto tarjado</value>
+  </data>
+  <data name="WholeFileStillHolds_One" xml:space="preserve">
+    <value>O Excise examinou todo o arquivo e ainda encontra o texto tarjado em {0} lugar: {1}. Pode ser a mesma palavra por acaso. Verifique-o antes de compartilhar esta cópia.</value>
+  </data>
+  <data name="WholeFileStillHolds_Other" xml:space="preserve">
+    <value>O Excise examinou todo o arquivo e ainda encontra o texto tarjado em {0} lugares: {1}. Alguns podem ser a mesma palavra por acaso. Verifique-os antes de compartilhar esta cópia.</value>
+  </data>
+  <data name="XFAForm" xml:space="preserve">
+    <value>Formulário XFA</value>
+  </data>
+  <data name="XMPMetadataCouldNotBeInspected" xml:space="preserve">
+    <value>Não foi possível examinar os metadados XMP antes da limpeza.</value>
+  </data>
+</root>

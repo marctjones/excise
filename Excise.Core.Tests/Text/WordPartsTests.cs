@@ -29,7 +29,7 @@ public class WordPartsTests
     public void AWordDrawnInParts_IsReadFoundAndRemoved(string matrix, string because)
     {
         // The S of Helvetica is 8.004 wide in 12 pt.
-        using var document = PdfDocument.Open(ReviewedTermRedactionTests.Pages(null,
+        using var document = PdfDocument.Open(TextPages.Pages(null,
             $"q {matrix} BT /F1 12 Tf 80.004 300 Td (mith signed) Tj ET BT /F1 12 Tf 300 200 Td (Total) Tj ET BT /F1 12 Tf 72 300 Td (S) Tj ET Q"));
         var page = document.GetPage(1);
 

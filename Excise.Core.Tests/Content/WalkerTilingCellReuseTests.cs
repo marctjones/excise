@@ -6,7 +6,7 @@ using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Xunit;
-using static Excise.Core.Tests.Text.Segmentation.FormXObjectRedactionTests;
+using static Excise.TestSupport.PdfPieces;
 
 namespace Excise.Core.Tests.Content;
 

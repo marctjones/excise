@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ACertificateHasExpiredButA" xml:space="preserve">
+    <value>ein Zertifikat ist abgelaufen, aber ein vertrauenswürdiger Zeitstempel zeigt, dass die Signatur älter ist</value>
+  </data>
+  <data name="ACertificateHasExpiredSinceThe" xml:space="preserve">
+    <value>ein Zertifikat ist seitdem abgelaufen; das eigene Datum des Dienstes liegt davor, und der Nachweis im Siegel passt dazu</value>
+  </data>
+  <data name="EmptySignatureContent" xml:space="preserve">
+    <value>Leerer Signaturinhalt</value>
+  </data>
+  <data name="ExciseCantAddAnswersToAn" xml:space="preserve">
+    <value>Excise kann einem XFA-Formular keine Antworten hinzufügen, ohne es neu zu schreiben.</value>
+  </data>
+  <data name="ExciseCantAddToThisFile" xml:space="preserve">
+    <value>Excise kann dieser Datei nichts hinzufügen, ohne sie neu zu schreiben.</value>
+  </data>
+  <data name="InvalidByteRange" xml:space="preserve">
+    <value>Ungültige ByteRange: {0}</value>
+  </data>
+  <data name="InvalidOrMissingByteRange" xml:space="preserve">
+    <value>ByteRange ungültig oder fehlt</value>
+  </data>
+  <data name="InvalidSignatureContent" xml:space="preserve">
+    <value>Ungültiger Signaturinhalt: {0}</value>
+  </data>
+  <data name="ItExpiredOn" xml:space="preserve">
+    <value>Es ist am {0:d} abgelaufen.</value>
+  </data>
+  <data name="ItHasMoreThanSignedFiles" xml:space="preserve">
+    <value>Es enthält mehr als {0} ineinander verschachtelte signierte Dateien.</value>
+  </data>
+  <data name="ItHasNoPrivateKey" xml:space="preserve">
+    <value>Es hat keinen privaten Schlüssel.</value>
+  </data>
+  <data name="ItHasNoSignatureInIt" xml:space="preserve">
+    <value>es enthält keine Signatur</value>
+  </data>
+  <data name="ItHoldsOnlyASignatureThe" xml:space="preserve">
+    <value>Die Datei enthält nur eine Signatur. Das zugehörige Dokument ist eine eigene Datei.</value>
+  </data>
+  <data name="ItIsAnEncryptedMessageOpen" xml:space="preserve">
+    <value>Das ist eine verschlüsselte Nachricht. Öffnen Sie sie in dem E-Mail-Programm, das Ihr Zertifikat hat, und speichern Sie das Dokument von dort.</value>
+  </data>
+  <data name="ItIsNotMeantForSigning" xml:space="preserve">
+    <value>Es ist nicht zum Signieren vorgesehen.</value>
+  </data>
+  <data name="ItIsNotValidBefore" xml:space="preserve">
+    <value>Es ist erst ab dem {0:d} gültig.</value>
+  </data>
+  <data name="ItsKindOfKeyCannotSign" xml:space="preserve">
+    <value>Mit seiner Schlüsselart lässt sich kein PDF signieren.</value>
+  </data>
+  <data name="NoMatchingSigningCertificateFoundIn" xml:space="preserve">
+    <value>Kein passendes Signaturzertifikat in der CMS-Signatur gefunden</value>
+  </data>
+  <data name="NoSignerInformationFoundInCMS" xml:space="preserve">
+    <value>Keine Angaben zum Unterzeichner in der CMS-Signatur gefunden</value>
+  </data>
+  <data name="NotIssuedForSigning" xml:space="preserve">
+    <value>das Zertifikat wurde nicht zum Signieren von Dokumenten ausgestellt</value>
+  </data>
+  <data name="NotIssuedForTimestamps" xml:space="preserve">
+    <value>das Zertifikat wurde nicht für Zeitstempel ausgestellt</value>
+  </data>
+  <data name="SignatureCouldNotBeVerified" xml:space="preserve">
+    <value>Signatur konnte nicht geprüft werden: {0}</value>
+  </data>
+  <data name="SignatureIsCryptographicallyValidAndByteRange" xml:space="preserve">
+    <value>Die Signatur ist kryptografisch gültig, und der ByteRange-Hash stimmt überein</value>
+  </data>
+  <data name="SignatureVerificationFailedOrByteRangeDigest" xml:space="preserve">
+    <value>Signaturprüfung fehlgeschlagen oder ByteRange-Hash abweichend</value>
+  </data>
+  <data name="SignatureVerificationFailedOrByteRangeDigestMismatch" xml:space="preserve">
+    <value>Signaturprüfung fehlgeschlagen oder ByteRange-Hash abweichend: {0}</value>
+  </data>
+  <data name="SignedFilesOverMBCantBe" xml:space="preserve">
+    <value>Signierte Dateien über {0} MB können nicht geöffnet werden.</value>
+  </data>
+  <data name="SignerChainsToTrustedRoot" xml:space="preserve">
+    <value>Kette vom Unterzeichner zur vertrauenswürdigen Stammzertifizierungsstelle: {0}</value>
+  </data>
+  <data name="SignerDoesNotChainToA" xml:space="preserve">
+    <value>keine Kette vom Unterzeichner zu einer vertrauenswürdigen Stammzertifizierungsstelle</value>
+  </data>
+  <data name="SigningCertificateWasNotValidAt" xml:space="preserve">
+    <value>Das Signaturzertifikat war zur angegebenen Signaturzeit nicht gültig: {0}</value>
+  </data>
+  <data name="TheFileHoldsNoCertificate" xml:space="preserve">
+    <value>Die Datei enthält kein Zertifikat.</value>
+  </data>
+  <data name="TheFileIsDamagedOrIsnt" xml:space="preserve">
+    <value>Die Datei ist beschädigt oder keine signierte Datei.</value>
+  </data>
+  <data name="TheFormsFieldsAreNotThe" xml:space="preserve">
+    <value>Die Felder des Formulars sind nicht die, die signiert wurden.</value>
+  </data>
+  <data name="TheIssuerCancelledTheCertificateAccording" xml:space="preserve">
+    <value>der Aussteller hat das Zertifikat widerrufen, laut Nachweis in der Datei</value>
+  </data>
+  <data name="TheSignatureDataIsDamaged" xml:space="preserve">
+    <value>die Signaturdaten sind beschädigt</value>
+  </data>
+  <data name="TheSignatureDoesNotMatchThe" xml:space="preserve">
+    <value>Die Signatur passt nicht zur enthaltenen Datei</value>
+  </data>
+  <data name="TheSignatureMatchesTheFileInside" xml:space="preserve">
+    <value>Die Signatur passt zur enthaltenen Datei</value>
+  </data>
+  <data name="TheSignersCertificateIsNotIn" xml:space="preserve">
+    <value>das Zertifikat des Unterzeichners ist nicht in der Datei</value>
+  </data>
+  <data name="TrustEvaluationFailed" xml:space="preserve">
+    <value>Vertrauensprüfung fehlgeschlagen: {0}</value>
+  </data>
+  <data name="VerificationFailed" xml:space="preserve">
+    <value>Prüfung fehlgeschlagen: {0}</value>
+  </data>
+</root>

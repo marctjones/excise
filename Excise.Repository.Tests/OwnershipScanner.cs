@@ -15,6 +15,8 @@ internal static class OwnershipScanner
     [
         "Excise.Android", "Excise.App", "Excise.Avalonia", "Excise.Cli", "Excise.Core",
         "Excise.Desktop", "Excise.Native", "Excise.Pages", "Excise.Redaction", "Excise.Rendering",
+        "Excise.Commands", "Excise.Signatures", "Excise.Interchange", "Excise.Validation", "Excise.Authoring",
+        "Excise.Assembly", "Excise.HiddenContent", "Excise.Unredact", "Excise.Safety",
     ];
 
     public static List<(string Path, string Text)> ReadShippingSources(string root)

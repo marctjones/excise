@@ -289,7 +289,7 @@ public class RenderAllocationTests
     /// reverted to one call per match — the #919 shape — it allocates
     /// 5,915 MiB (49.3 s wall). The 2 GiB ceiling is 2.4x above the current
     /// code and 2.9x below the regression. The redaction path starts no
-    /// threads (no Parallel/Task.Run/ThreadPool in Excise.Core/Redaction or
+    /// threads (no Parallel/Task.Run/ThreadPool in Excise.Redaction or
     /// Text), so this thread sees all of its allocation; the floor fails if
     /// that ever stops being true, because the ceiling would then pass
     /// vacuously.</para>

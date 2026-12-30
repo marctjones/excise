@@ -1,6 +1,5 @@
 using System.Xml.Linq;
 using Excise.Core.Document;
-using Excise.Core.Operations;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Xfa;

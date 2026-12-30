@@ -12,8 +12,8 @@ public class IncrementalUpdateBoundaryTests
     private static readonly string[] Users =
     [
         "Excise.Core/Writing/PdfIncrementalUpdate.cs",
-        "Excise.Core/Signatures/SignatureApplicationService.cs",
-        "Excise.Core/Signatures/FormAnswers.cs",
+        "Excise.Signatures/SignatureApplicationService.cs",
+        "Excise.Signatures/FormAnswers.cs",
         "Excise.Core/Writing/PdfFileInParts.cs", // the pages of a PDF that Excise itself is still making
         "Excise.Pages/OpenedFile.cs", // highlights and notes in a signed file, for Rackmac
         "Excise.Pages/Marks.cs",
@@ -22,7 +22,12 @@ public class IncrementalUpdateBoundaryTests
     [Fact]
     public void OnlySigningAndSignedFiles_AddToTheEndOfAFile()
     {
-        string[] projects = ["Excise.Core", "Excise.Redaction", "Excise.Rendering", "Excise.Avalonia", "Excise.App", "Excise.Cli", "Excise.Pages"];
+        string[] projects =
+        [
+            "Excise.Core", "Excise.Commands", "Excise.Signatures", "Excise.Interchange", "Excise.Validation", "Excise.Authoring",
+            "Excise.Assembly", "Excise.HiddenContent", "Excise.Unredact", "Excise.Safety",
+            "Excise.Redaction", "Excise.Rendering", "Excise.Avalonia", "Excise.App", "Excise.Cli", "Excise.Pages",
+        ];
 
         var users = projects.SelectMany(project => RepoText.Files(project, "*.cs"))
             .Where(file => RedactionArchitectureTests.CodeOnly(file.Text).Contains("PdfIncrementalUpdate", StringComparison.Ordinal))

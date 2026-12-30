@@ -1,0 +1,241 @@
+namespace Excise.Core.Redaction.Recovery
+{
+    public sealed class CandidateWord : System.IEquatable<Excise.Core.Redaction.Recovery.CandidateWord>
+    {
+        public CandidateWord(string Text, bool IsName, System.Collections.Generic.IReadOnlyList<string> Sources, int SourceCount, double Mentions) { }
+        public bool IsName { get; init; }
+        public double Mentions { get; init; }
+        public int SourceCount { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> Sources { get; init; }
+        public string Text { get; init; }
+    }
+    public sealed class CandidateWords
+    {
+        public const string CallersList = "your list";
+        public const string ListHeader = "# excise word list";
+        public const string ThisFile = "this file";
+        public CandidateWords() { }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.CandidateWord> Words { get; }
+        public void AddFileText(string text, string source) { }
+        public void AddHtml(string html, string source) { }
+        public void AddList(System.Collections.Generic.IEnumerable<string> lines, string source) { }
+        public int AddPdf(Excise.Core.Document.PdfDocument document, string source) { }
+        public void AddText(string text, string source) { }
+    }
+    public enum MarkRecoveryOutcome
+    {
+        Recovered = 0,
+        PartiallyRecovered = 1,
+        CandidatesOnly = 2,
+        ContentSurvives = 3,
+        NotRecovered = 4,
+    }
+    public sealed class MarkSummary : System.IEquatable<Excise.Core.Redaction.Recovery.MarkSummary>
+    {
+        public MarkSummary(Excise.Core.Redaction.Recovery.RedactionMark Mark, Excise.Core.Redaction.Recovery.MarkRecoveryOutcome Outcome, System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.RecoveredFinding> Findings, Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.FitReport? Fit = null) { }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.RecoveredFinding> Findings { get; init; }
+        public Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.FitReport? Fit { get; init; }
+        public string? Label { get; init; }
+        public Excise.Core.Redaction.Recovery.RedactionMark Mark { get; init; }
+        public Excise.Core.Redaction.Recovery.MarkRecoveryOutcome Outcome { get; init; }
+    }
+    public sealed class RecoveredFinding : System.IEquatable<Excise.Core.Redaction.Recovery.RecoveredFinding>
+    {
+        public required System.Collections.Generic.IReadOnlyList<string> Candidates { get; init; }
+        public required string Carrier { get; init; }
+        public required string Channel { get; init; }
+        public required Excise.Core.Redaction.Recovery.RecoveryConfidence Confidence { get; init; }
+        public bool IsScanText { get; init; }
+        public Excise.Core.Redaction.Recovery.RecoveryLocation? Location { get; init; }
+        public string? MarkId { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.RecoveredPart> Parts { get; init; }
+        public required double ResidualBits { get; init; }
+        public double? Score { get; init; }
+        public string? Text { get; init; }
+        public Excise.Core.Redaction.Recovery.RecoveredFinding LinkedTo(string markId) { }
+        public string? TextUnder(string markId) { }
+    }
+    public sealed class RecoveredPart : System.IEquatable<Excise.Core.Redaction.Recovery.RecoveredPart>
+    {
+        public RecoveredPart(string MarkId, string Text, Excise.Core.Primitives.PdfRectangle Rect) { }
+        public string MarkId { get; init; }
+        public Excise.Core.Primitives.PdfRectangle Rect { get; init; }
+        public string Text { get; init; }
+    }
+    public static class RecoveryChannelTiers
+    {
+        public const string OptInFlag = "--images";
+        public static string DeferralReason(string channel) { }
+        public static bool IsDeferred(string channel) { }
+        public static System.Collections.Generic.IReadOnlyList<string> LimitationsFor(System.Collections.Generic.IEnumerable<string>? skippedChannels) { }
+        public static Excise.Core.Redaction.Recovery.RecoveryTier TierOf(string channel) { }
+    }
+    public enum RecoveryConfidence
+    {
+        Certain = 0,
+        Candidate = 1,
+        PresentOnly = 2,
+    }
+    public enum RecoveryFindingClass
+    {
+        RedactionResidue = 0,
+        ContentCarrier = 1,
+        ScanText = 2,
+        DocumentFurniture = 3,
+    }
+    public static class RecoveryFindingClassifier
+    {
+        public static Excise.Core.Redaction.Recovery.RecoveryFindingClass Classify(Excise.Core.Redaction.Recovery.RecoveredFinding finding) { }
+        public static Excise.Core.Redaction.Recovery.RecoveryFindingClass Classify(string channel, string carrier, bool isLinkedToAMark, bool isScanText = false, string? text = null) { }
+        public static bool IndicatesAFailedRedaction(Excise.Core.Redaction.Recovery.RecoveryFindingClass c) { }
+    }
+    public sealed class RecoveryLocation : System.IEquatable<Excise.Core.Redaction.Recovery.RecoveryLocation>
+    {
+        public RecoveryLocation(int PageNumber, Excise.Core.Primitives.PdfRectangle Rect, string Provenance) { }
+        public int PageNumber { get; init; }
+        public string Provenance { get; init; }
+        public Excise.Core.Primitives.PdfRectangle Rect { get; init; }
+    }
+    public sealed class RecoveryReport : System.IEquatable<Excise.Core.Redaction.Recovery.RecoveryReport>
+    {
+        public RecoveryReport(System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.MarkSummary> Marks, System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.RecoveredFinding> Unlinked, System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.RecoveredFinding> DocumentLevel, System.Collections.Generic.IReadOnlyList<string> ChannelsRun, System.Collections.Generic.IReadOnlyDictionary<string, string> ChannelsSkipped) { }
+        public System.Collections.Generic.IEnumerable<Excise.Core.Redaction.Recovery.RecoveredFinding> AllFindings { get; }
+        public System.Collections.Generic.IReadOnlyList<string> ChannelsRun { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> ChannelsSkipped { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.RecoveredFinding> DocumentLevel { get; init; }
+        public int MarkCount { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.MarkSummary> Marks { get; init; }
+        public int MarksCandidatesOnly { get; }
+        public int MarksContentSurvives { get; }
+        public int MarksNotRecovered { get; }
+        public int MarksPartial { get; }
+        public int MarksRecovered { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.RecoveredFinding> Unlinked { get; init; }
+    }
+    public sealed class RecoveryReportBuilder
+    {
+        public RecoveryReportBuilder() { }
+        public Excise.Core.Redaction.Recovery.RecoveryReportBuilder AddFinding(Excise.Core.Redaction.Recovery.RecoveredFinding finding, Excise.Core.Primitives.PdfRectangle? markHint = default) { }
+        public Excise.Core.Redaction.Recovery.RecoveryReportBuilder AddFit(string markId, Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.FitReport fit) { }
+        public Excise.Core.Redaction.Recovery.RecoveryReportBuilder AddMarks(System.Collections.Generic.IEnumerable<Excise.Core.Redaction.Recovery.RedactionMark> marks) { }
+        public Excise.Core.Redaction.Recovery.RecoveryReport Build() { }
+        public Excise.Core.Redaction.Recovery.RecoveryReportBuilder ChannelRan(string channel) { }
+        public Excise.Core.Redaction.Recovery.RecoveryReportBuilder ChannelSkipped(string channel, string reason) { }
+    }
+    public sealed class RecoveryScanOptions : System.IEquatable<Excise.Core.Redaction.Recovery.RecoveryScanOptions>
+    {
+        public static readonly Excise.Core.Redaction.Recovery.RecoveryScanOptions Default;
+        public static readonly Excise.Core.Redaction.Recovery.RecoveryScanOptions IncludingDeferred;
+        public RecoveryScanOptions(bool IncludeDeferredChannels = false) { }
+        public bool IncludeDeferredChannels { get; init; }
+        public bool UseOwnWords { get; init; }
+        public Excise.Core.Redaction.Recovery.CandidateWords? Words { get; init; }
+    }
+    public static class RecoveryScanner
+    {
+        public static Excise.Core.Redaction.Recovery.RecoveryReport Scan(Excise.Core.Document.PdfDocument document, System.Threading.CancellationToken cancellationToken = default, Excise.Core.Redaction.Recovery.RecoveryScanOptions? options = null) { }
+        public static Excise.Core.Redaction.Recovery.RecoveryReport Scan(byte[] pdfBytes, System.Threading.CancellationToken cancellationToken = default, Excise.Core.Redaction.Recovery.RecoveryScanOptions? options = null) { }
+        public static Excise.Core.Redaction.Recovery.RecoveryReportBuilder ScanInto(Excise.Core.Document.PdfDocument document, Excise.Core.Redaction.Recovery.RecoveryReportBuilder builder, System.Threading.CancellationToken cancellationToken = default, System.Collections.Generic.IReadOnlyList<string>? dictionary = null, byte[]? pdfBytes = null, Excise.Core.Redaction.Recovery.RecoveryScanOptions? options = null) { }
+        public static class Channels
+        {
+            public const string Attachment = "attachment";
+            public const string Bookmark = "bookmark";
+            public const string BrokenText = "broken-text";
+            public const string Carrier = "carrier";
+            public const string CoveredImage = "covered-image";
+            public const string CoveredVector = "covered-vector";
+            public const string FormField = "form-field";
+            public const string HiddenText = "hidden-text";
+            public const string ImageLayer = "image-layer";
+            public const string MarkRegion = "mark-region";
+            public const string MarkedContent = "marked-content";
+            public const string OcrDifferential = "ocr-differential";
+            public const string PriorRevision = "prior-revision";
+            public const string Residue = "residue";
+            public const string ScanBox = "scan-box";
+            public const string Spacing = "spacing";
+            public const string Thumbnail = "thumbnail";
+            public const string Xfa = "xfa";
+            public static System.Collections.Generic.IReadOnlyList<string> All { get; }
+        }
+    }
+    public enum RecoveryTier
+    {
+        Text = 1,
+        Deferred = 2,
+    }
+    public static class RedactionFitAnalyzer
+    {
+        public static Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.FitReport Analyse(Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.WidthBudget budget, string baseFont, double fontSizePt, System.Collections.Generic.IReadOnlyList<string>? dictionary = null, double tolerancePt = 0.5, int maxCandidates = 50) { }
+        public static Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.FitReport Analyse(double widthPt, string baseFont, double fontSizePt, System.Collections.Generic.IReadOnlyList<string>? dictionary = null, double tolerancePt = 0.5, int maxCandidates = 50, double paddingPt = 0) { }
+        public static string Describe(Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.FitReport report) { }
+        public static double SpaceAdvancePt(string baseFont, double fontSizePt) { }
+        public readonly struct Candidate : System.IEquatable<Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.Candidate>
+        {
+            public Candidate(string Text, double WidthPt, double ErrorPt) { }
+            public double ErrorPt { get; init; }
+            public string Text { get; init; }
+            public double WidthPt { get; init; }
+            public Excise.Core.Redaction.Recovery.CandidateWord? Word { get; init; }
+        }
+        public sealed class FitReport : System.IEquatable<Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.FitReport>
+        {
+            public required double BitsLeaked { get; init; }
+            public required System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.Candidate> Candidates { get; init; }
+            public required int CandidatesConsidered { get; init; }
+            public int CandidatesFit { get; init; }
+            public int CandidatesNotMeasured { get; init; }
+            public required string Confidence { get; init; }
+            public required string Font { get; init; }
+            public required double FontSizePt { get; init; }
+            public required int MaxCharacters { get; init; }
+            public string? MetricNote { get; init; }
+            public required int MinCharacters { get; init; }
+            public string MissingLetters { get; init; }
+            public required System.Collections.Generic.IReadOnlyList<string> PatternClasses { get; init; }
+            public string WidthBasis { get; init; }
+            public required double WidthPt { get; init; }
+        }
+        public readonly struct WidthBudget : System.IEquatable<Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.WidthBudget>
+        {
+            public WidthBudget(double UpperPt, double PaddingPt, string Basis) { }
+            public string Basis { get; init; }
+            public double LowerPt { get; }
+            public double PaddingPt { get; init; }
+            public double UpperPt { get; init; }
+            public static Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.WidthBudget FromMark(double markWidthPt, double fontSizePt) { }
+            public static Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.WidthBudget FromNeighbourGap(double gapPt, double spaceAdvancePt, int openSides) { }
+            public static Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.WidthBudget Intersect(Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.WidthBudget box, Excise.Core.Redaction.Recovery.RedactionFitAnalyzer.WidthBudget gap, double epsilonPt = 0.5) { }
+        }
+    }
+    public sealed class RedactionMark : System.IEquatable<Excise.Core.Redaction.Recovery.RedactionMark>
+    {
+        public RedactionMark(string Id, int PageNumber, Excise.Core.Primitives.PdfRectangle Rect, Excise.Core.Redaction.Recovery.RedactionMarkKind Kind, string Description) { }
+        public string Description { get; init; }
+        public string Id { get; init; }
+        public Excise.Core.Redaction.Recovery.RedactionMarkKind Kind { get; init; }
+        public int PageNumber { get; init; }
+        public Excise.Core.Primitives.PdfRectangle Rect { get; init; }
+    }
+    public enum RedactionMarkKind
+    {
+        FilledBox = 0,
+        RedactAnnotation = 1,
+        ShapeAnnotation = 2,
+        FormXObjectBox = 3,
+        EmptiedRegion = 4,
+        PictureBox = 5,
+    }
+    public static class RestoredCopyBuilder
+    {
+        public static Excise.Core.Redaction.Recovery.RestoredCopyBuilder.RestoreResult Apply(Excise.Core.Document.PdfDocument document, Excise.Core.Redaction.Recovery.RecoveryReport report, bool drawGuesses = false) { }
+        public readonly struct RestoreResult : System.IEquatable<Excise.Core.Redaction.Recovery.RestoredCopyBuilder.RestoreResult>
+        {
+            public RestoreResult(int ItemsDrawn, int DocumentLevelItems, bool SummaryPageAdded, int UndrawableCharacters = 0) { }
+            public int DocumentLevelItems { get; init; }
+            public int ItemsDrawn { get; init; }
+            public bool SummaryPageAdded { get; init; }
+            public int UndrawableCharacters { get; init; }
+        }
+    }
+}

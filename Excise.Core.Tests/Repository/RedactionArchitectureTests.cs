@@ -16,17 +16,17 @@ namespace Excise.Core.Tests.Repository;
 public class RedactionArchitectureTests
 {
     private const string Service = "Excise.App/Services/RedactionService.cs";          // GUI orchestrator
-    private const string DocumentApi = "Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs"; // doc.RedactText (#928)
-    private const string PageApi = "Excise.Core/Redaction/PdfPageRedactionExtensions.cs";     // page.RedactArea
-    private const string PagePass = "Excise.Core/Redaction/PageAreaRedaction.cs";             // the steps both go through
-    private const string Glyph = "Excise.Core/Redaction/GlyphRemover.cs";
-    private const string Selection = "Excise.Core/Redaction/GlyphSelection.cs";           // which glyphs go
-    private const string BlockWriter = "Excise.Core/Redaction/TextObjectWriter.cs";        // the operators without them
-    private const string Image = "Excise.Core/Redaction/ImageRedactor.cs";
-    private const string Reconstructor = "Excise.Core/Redaction/OperationReconstructor.cs";
+    private const string DocumentApi = "Excise.Redaction/PdfDocumentRedactionExtensions.cs"; // doc.RedactText (#928)
+    private const string PageApi = "Excise.Redaction/PdfPageRedactionExtensions.cs";     // page.RedactArea
+    private const string PagePass = "Excise.Redaction/PageAreaRedaction.cs";             // the steps both go through
+    private const string Glyph = "Excise.Redaction/GlyphRemover.cs";
+    private const string Selection = "Excise.Redaction/GlyphSelection.cs";           // which glyphs go
+    private const string BlockWriter = "Excise.Redaction/TextObjectWriter.cs";        // the operators without them
+    private const string Image = "Excise.Redaction/ImageRedactor.cs";
+    private const string Reconstructor = "Excise.Redaction/OperationReconstructor.cs";
     private const string Parser = "Excise.Core/Content/ContentStreamParser.cs";
     private const string Writer = "Excise.Core/Content/ContentStreamWriter.cs";
-    private const string EndToEnd = "Excise.Core.Tests/Text/Segmentation/PdfPageRedactionEndToEndTests.cs";
+    private const string EndToEnd = "Excise.Redaction.Tests/PdfPageRedactionEndToEndTests.cs";
 
     private static readonly string[] Pipeline = { DocumentApi, PageApi, PagePass, Glyph, Selection, BlockWriter, Image, Reconstructor, Parser, Writer, Service, EndToEnd };
 

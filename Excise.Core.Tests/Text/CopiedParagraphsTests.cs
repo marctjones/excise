@@ -83,7 +83,7 @@ public class CopiedParagraphsTests
     [Fact]
     public void AParagraphOverThePageEnd_IsWhole_WithOneHeader()
     {
-        var pdf = ReviewedTermRedactionTests.Pages(null,
+        var pdf = TextPages.Pages(null,
             Page((72, 750, "Lease of the mill"), (72, 700, One), (72, 120, One), (72, 106, Two), (72, 40, "Page 1 of 2")),
             Page((72, 750, "Lease of the mill"), (72, 700, "to the tenant and to the bank."), (72, 670, "Signed in May."), (72, 40, "Page 2 of 2")));
 
@@ -98,7 +98,7 @@ public class CopiedParagraphsTests
             (72, 760, $"Case 1:16-md-0267 Document 406 Filed 11/27/19 Page {number} of 4"), (72, 746, header),
             (72, 700, $"The tenant keeps garden {number} in order and asks the owner"), (72, 686, Two), (72, 672, number == 4 ? Three : One), (72, 40, footer));
 
-        var text = Copy(ReviewedTermRedactionTests.Pages(null, Stamped(1, "Opinion", "- 1 -"), Stamped(2, "Smith v. Jones", "- 2 -"),
+        var text = Copy(TextPages.Pages(null, Stamped(1, "Opinion", "- 1 -"), Stamped(2, "Smith v. Jones", "- 2 -"),
             Stamped(3, "Opinion", "- 3 -"), Stamped(4, "Smith v. Jones", "- 4 -")));
 
         Regex.Count(text, "Document 406").Should().Be(1);
@@ -113,7 +113,7 @@ public class CopiedParagraphsTests
     {
         static string Stamped(int document, int number) => Page((72, 760, $"Case 1:16-md-0267 Document {document} Page {number} of 2"), (72, 700, One));
 
-        Copy(ReviewedTermRedactionTests.Pages(null, Stamped(406, 1), Stamped(406, 2), Stamped(431, 1), Stamped(431, 2)))
+        Copy(TextPages.Pages(null, Stamped(406, 1), Stamped(406, 2), Stamped(431, 1), Stamped(431, 2)))
             .Should().Contain("Document 406").And.Contain("Document 431");
     }
 
@@ -182,14 +182,14 @@ public class CopiedParagraphsTests
 
     [Fact]
     public void FootnotesAtThePageEnd_ComeAfterTheParagraphThatGoesOn() =>
-        Copy(ReviewedTermRedactionTests.Pages(null,
+        Copy(TextPages.Pages(null,
             Page((72, 120, One), (72, 106, Two)).Replace("ET", "/F1 9 Tf 1 0 0 1 72 60 Tm (1 The rent was set in 2024.) Tj ET", StringComparison.Ordinal),
             Page((72, 700, "to the tenant and to the bank."))))
             .Should().Be($"{One} {Two} to the tenant and to the bank.\n1 The rent was set in 2024.");
 
     [Fact]
     public void AFootnoteWithTwoParagraphs_DoesNotSplitTheSentence() =>
-        Copy(ReviewedTermRedactionTests.Pages(null,
+        Copy(TextPages.Pages(null,
             Page((72, 120, One), (72, 106, Two)).Replace("ET",
                 "/F1 9 Tf 1 0 0 1 72 60 Tm (1 The rent was set in 2024.) Tj 1 0 0 1 72 40 Tm (It can change every year.) Tj ET", StringComparison.Ordinal),
             Page((72, 700, "to the tenant and to the bank."))))
@@ -201,7 +201,7 @@ public class CopiedParagraphsTests
     [InlineData("Total 1,200", "Total 1,350", 650)] // no page number
     public void ALineThatOnlyLooksLikeAHeader_IsCopied(string first, string second, int next)
     {
-        var text = Copy(ReviewedTermRedactionTests.Pages(null,
+        var text = Copy(TextPages.Pages(null,
             Page((72, 700, first), (72, next, "Rent.")), Page((72, 700, second), (72, next, "Heating."))));
 
         Regex.Replace(text, @"\s+", " ").Should().Contain(Regex.Replace(first, @"\s+", " ")).And.Contain(Regex.Replace(second, @"\s+", " "));
@@ -240,7 +240,7 @@ public class CopiedParagraphsTests
     [Fact]
     public void AHeaderBetweenTwoColumns_IsNotInTheirParagraph()
     {
-        var pdf = ReviewedTermRedactionTests.Pages(null, TwoColumns("52.249-2", 8), TwoColumns("52.249-6", 9), TwoColumns("52.250-1", 10));
+        var pdf = TextPages.Pages(null, TwoColumns("52.249-2", 8), TwoColumns("52.249-6", 9), TwoColumns("52.250-1", 10));
         using var document = PdfDocument.Open(pdf);
         var page = document.GetPage(2);
         var whole = Copy(pdf, 2);
@@ -274,7 +274,7 @@ public class CopiedParagraphsTests
     [Fact]
     public void NoWordIsAddedLostOrChanged()
     {
-        var pdf = ReviewedTermRedactionTests.Pages(null,
+        var pdf = TextPages.Pages(null,
             Page((72, 700, "1. Rent."), (90, 686, One), (90, 672, Two), (72, 650, "2. Garden. The attor-"), (72, 636, "ney of the county signs."),
                 (72, 610, "Item"), (300, 610, "Amount"), (72, 596, "Heating"), (300, 596, "1,200"), (72, 106, One), (72, 92, "before cutting down a tree. The tenant answers the land-")),
             Page((72, 700, "lord answers."), (72, 680, "THE TENANT KEEPS THE PAPERS OF THE LANDLORD CONFIDEN-"), (72, 666, "TIAL AND RETURNS THEM"), (72, 630, "Rent"), (320, 630, One), (320, 616, Three)));
@@ -294,7 +294,7 @@ public class CopiedParagraphsTests
         "BT /F1 12 Tf " + string.Concat(lines.Select(l =>
             $"1 0 0 1 {l.X} {l.Y} Tm ({(l.Text.StartsWith('(') ? Regex.Replace(l.Text, @"[()]", @"\$0") : l.Text)}) Tj ")) + "ET";
 
-    private static string Copy(string content) => Copy(ReviewedTermRedactionTests.Pages(null, content));
+    private static string Copy(string content) => Copy(TextPages.Pages(null, content));
 
     /// <summary>Copies all pages, or only <paramref name="only"/>, as plain text.</summary>
     private static string Copy(byte[] pdf, int? only = null)

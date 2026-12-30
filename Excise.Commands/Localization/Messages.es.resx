@@ -1,0 +1,924 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AboutExcise" xml:space="preserve">
+    <value>Acerca de Excise</value>
+  </data>
+  <data name="ActualSize" xml:space="preserve">
+    <value>Tamaño real</value>
+  </data>
+  <data name="AddAPDFFreeTextAnnotation" xml:space="preserve">
+    <value>Agregar una anotación de texto libre con el texto escrito, del tamaño del área arrastrada en la página.</value>
+  </data>
+  <data name="AddCircle" xml:space="preserve">
+    <value>Agregar círculo</value>
+  </data>
+  <data name="AddHighlightFromSelection" xml:space="preserve">
+    <value>Agregar resaltado de la selección</value>
+  </data>
+  <data name="AddImageStamp" xml:space="preserve">
+    <value>Agregar sello de imagen</value>
+  </data>
+  <data name="AddLikelyFormFieldsFromVisible" xml:space="preserve">
+    <value>Agregar los campos de formulario que sugieren los huecos visibles de la página.</value>
+  </data>
+  <data name="AddSquare" xml:space="preserve">
+    <value>Agregar cuadrado</value>
+  </data>
+  <data name="AddSquigglyFromSelection" xml:space="preserve">
+    <value>Agregar subrayado ondulado de la selección</value>
+  </data>
+  <data name="AddStamp" xml:space="preserve">
+    <value>Agregar sello</value>
+  </data>
+  <data name="AddStickyNote" xml:space="preserve">
+    <value>Agregar nota</value>
+  </data>
+  <data name="AddStrikethroughFromSelection" xml:space="preserve">
+    <value>Agregar tachado de la selección</value>
+  </data>
+  <data name="AddText" xml:space="preserve">
+    <value>Agregar texto</value>
+  </data>
+  <data name="AddTextBox" xml:space="preserve">
+    <value>Agregar cuadro de texto</value>
+  </data>
+  <data name="AddTheCommentsAndFillIn" xml:space="preserve">
+    <value>Agregar los comentarios y rellenar las respuestas de un archivo FDF o XFDF. Se puede deshacer.</value>
+  </data>
+  <data name="AddUnderlineFromSelection" xml:space="preserve">
+    <value>Agregar subrayado de la selección</value>
+  </data>
+  <data name="AlsoShowLayerContentThatSome" xml:space="preserve">
+    <value>Mostrar también el contenido de capas que algunos lectores de PDF muestran cuando un formulario deja una capa abierta o cierra una que no abrió. Desactivado de forma predeterminada; siempre activo en el modo Censura y mientras haya una marca de censura pendiente.</value>
+  </data>
+  <data name="AnnotationToolbar" xml:space="preserve">
+    <value>Barra de herramientas Anotaciones</value>
+  </data>
+  <data name="ApplyADigitalSignatureToThe" xml:space="preserve">
+    <value>Firmar digitalmente el archivo guardado con un certificado PKCS#12 (#1308). Firma el archivo del disco y se niega mientras haya cambios sin guardar, porque reescribirlo por completo invalida una firma.</value>
+  </data>
+  <data name="ApplyRedaction" xml:space="preserve">
+    <value>Aplicar censura</value>
+  </data>
+  <data name="ApplyRedactions" xml:space="preserve">
+    <value>Aplicar censuras</value>
+  </data>
+  <data name="ApplyTheCurrentRedactionSelection" xml:space="preserve">
+    <value>Aplicar la selección de censura actual.</value>
+  </data>
+  <data name="Assistant" xml:space="preserve">
+    <value>Asistente</value>
+  </data>
+  <data name="Attachments" xml:space="preserve">
+    <value>Adjuntos</value>
+  </data>
+  <data name="AutoDetectFormFields" xml:space="preserve">
+    <value>Detectar campos de formulario</value>
+  </data>
+  <data name="BatesNumbering" xml:space="preserve">
+    <value>Numeración Bates</value>
+  </data>
+  <data name="Bookmarks" xml:space="preserve">
+    <value>Marcadores</value>
+  </data>
+  <data name="BookmarkTheCurrentPageOrRemove" xml:space="preserve">
+    <value>Agregar un marcador a la página actual o quitarlo. Excise guarda los marcadores; no se escriben en el PDF.</value>
+  </data>
+  <data name="BookmarkThisPage" xml:space="preserve">
+    <value>Agregar esta página a marcadores</value>
+  </data>
+  <data name="ClearAllRedactions" xml:space="preserve">
+    <value>Borrar todas las marcas de censura</value>
+  </data>
+  <data name="ClearPendingRedactionsWithoutChangingThe" xml:space="preserve">
+    <value>Borrar las censuras pendientes sin cambiar el PDF.</value>
+  </data>
+  <data name="CloseDocument" xml:space="preserve">
+    <value>Cerrar documento</value>
+  </data>
+  <data name="CloseExcise" xml:space="preserve">
+    <value>Cerrar Excise.</value>
+  </data>
+  <data name="CloseSearch" xml:space="preserve">
+    <value>Cerrar búsqueda</value>
+  </data>
+  <data name="CloseTheCurrentDocument" xml:space="preserve">
+    <value>Cerrar el documento actual.</value>
+  </data>
+  <data name="CloseTheSearchBar" xml:space="preserve">
+    <value>Cerrar la barra de búsqueda.</value>
+  </data>
+  <data name="Comments" xml:space="preserve">
+    <value>Comentarios</value>
+  </data>
+  <data name="ContinuousScrollView" xml:space="preserve">
+    <value>Vista de desplazamiento continuo</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copiar</value>
+  </data>
+  <data name="CopyAreaAsImage" xml:space="preserve">
+    <value>Copiar área como imagen</value>
+  </data>
+  <data name="CopyHistory" xml:space="preserve">
+    <value>Historial de copia</value>
+  </data>
+  <data name="CopyPageAsImage" xml:space="preserve">
+    <value>Copiar página como imagen</value>
+  </data>
+  <data name="CopyThePageToTheClipboard" xml:space="preserve">
+    <value>Copiar la página al portapapeles como imagen, sin texto detrás.</value>
+  </data>
+  <data name="CopyTheSelectedTextNoteStamp" xml:space="preserve">
+    <value>Copiar al portapapeles el texto, la nota, el sello, la firma o la forma seleccionados.</value>
+  </data>
+  <data name="CreateAPDFHighlightAnnotationFrom" xml:space="preserve">
+    <value>Crear una anotación de resaltado a partir del texto seleccionado.</value>
+  </data>
+  <data name="CreateAPDFSquigglyUnderlineAnnotation" xml:space="preserve">
+    <value>Crear una anotación de subrayado ondulado a partir del texto seleccionado.</value>
+  </data>
+  <data name="CreateAPDFUnderlineAnnotationFrom" xml:space="preserve">
+    <value>Crear una anotación de subrayado a partir del texto seleccionado.</value>
+  </data>
+  <data name="CreateAStickyNoteAnnotation" xml:space="preserve">
+    <value>Crear una nota.</value>
+  </data>
+  <data name="CreateAStrikethroughPDFStrikeOutAnnotation" xml:space="preserve">
+    <value>Crear una anotación de tachado (StrikeOut) a partir del texto seleccionado.</value>
+  </data>
+  <data name="CropPages" xml:space="preserve">
+    <value>Recortar páginas</value>
+  </data>
+  <data name="Cut" xml:space="preserve">
+    <value>Cortar</value>
+  </data>
+  <data name="CutTheFocusedTextFieldsSelection" xml:space="preserve">
+    <value>Cortar y llevar al portapapeles la selección del campo de texto activo, o la nota, el sello, la firma o la forma seleccionados.</value>
+  </data>
+  <data name="DarkPages" xml:space="preserve">
+    <value>Páginas oscuras</value>
+  </data>
+  <data name="DecreaseTheZoomLevel" xml:space="preserve">
+    <value>Reducir el nivel de zoom.</value>
+  </data>
+  <data name="DeleteAnnotation" xml:space="preserve">
+    <value>Eliminar anotación</value>
+  </data>
+  <data name="DeleteTheAnnotationThatWasRight" xml:space="preserve">
+    <value>Eliminar la anotación en la que se hizo clic con el botón derecho. Se puede deshacer.</value>
+  </data>
+  <data name="DiscardEveryUnappliedTypewriterEdit" xml:space="preserve">
+    <value>Descartar todos los textos mecanografiados sin aplicar.</value>
+  </data>
+  <data name="DiscardPendingTypewriterEdits" xml:space="preserve">
+    <value>Descartar los textos mecanografiados pendientes</value>
+  </data>
+  <data name="DocumentProperties" xml:space="preserve">
+    <value>Propiedades del documento</value>
+  </data>
+  <data name="DocumentSecurity" xml:space="preserve">
+    <value>Seguridad del documento</value>
+  </data>
+  <data name="DragOverPartOfThePage" xml:space="preserve">
+    <value>Arrastre sobre parte de la página para copiarla al portapapeles como imagen, sin texto detrás.</value>
+  </data>
+  <data name="DragOverThePartOfThe" xml:space="preserve">
+    <value>Arrastre sobre la parte de la página que quiera conservar y elija esta página, las seleccionadas o todas. El recorte oculta el resto de la página, que sigue en el archivo.</value>
+  </data>
+  <data name="DrawAnnotationsTheFileMarksHidden" xml:space="preserve">
+    <value>Dibujar las anotaciones que el archivo marca como Hidden o NoView. Desactivado de forma predeterminada: muestra lo que ningún visor conforme muestra y nunca afecta a una exportación.</value>
+  </data>
+  <data name="DrawAPDFCircleEllipseAnnotation" xml:space="preserve">
+    <value>Dibujar una anotación de círculo (elipse) en el área arrastrada en la página.</value>
+  </data>
+  <data name="DrawAPDFSquareAnnotationOver" xml:space="preserve">
+    <value>Dibujar una anotación de cuadrado en el área arrastrada en la página.</value>
+  </data>
+  <data name="DrawArrow" xml:space="preserve">
+    <value>Dibujar flecha</value>
+  </data>
+  <data name="DrawCircle" xml:space="preserve">
+    <value>Dibujar círculo</value>
+  </data>
+  <data name="DrawImageStamp" xml:space="preserve">
+    <value>Trazar sello de imagen</value>
+  </data>
+  <data name="DrawInk" xml:space="preserve">
+    <value>Dibujar a mano alzada</value>
+  </data>
+  <data name="DrawLine" xml:space="preserve">
+    <value>Dibujar línea</value>
+  </data>
+  <data name="DrawPolygon" xml:space="preserve">
+    <value>Dibujar polígono</value>
+  </data>
+  <data name="DrawPolyline" xml:space="preserve">
+    <value>Dibujar polilínea</value>
+  </data>
+  <data name="DrawSquare" xml:space="preserve">
+    <value>Dibujar cuadrado</value>
+  </data>
+  <data name="DrawStamp" xml:space="preserve">
+    <value>Trazar sello</value>
+  </data>
+  <data name="DrawTextBox" xml:space="preserve">
+    <value>Trazar cuadro de texto</value>
+  </data>
+  <data name="EditStickyNote" xml:space="preserve">
+    <value>Editar nota</value>
+  </data>
+  <data name="EnforceDocumentRestrictions" xml:space="preserve">
+    <value>Aplicar restricciones del documento</value>
+  </data>
+  <data name="ExciseHelp" xml:space="preserve">
+    <value>Ayuda de Excise</value>
+  </data>
+  <data name="Exit" xml:space="preserve">
+    <value>Salir</value>
+  </data>
+  <data name="ExportAllPagesAsImages" xml:space="preserve">
+    <value>Exportar todas las páginas como imágenes</value>
+  </data>
+  <data name="ExportComments" xml:space="preserve">
+    <value>Exportar comentarios</value>
+  </data>
+  <data name="ExportCurrentPage" xml:space="preserve">
+    <value>Exportar página actual</value>
+  </data>
+  <data name="ExportEveryPageAsImages" xml:space="preserve">
+    <value>Exportar todas las páginas como imágenes.</value>
+  </data>
+  <data name="ExportFormData" xml:space="preserve">
+    <value>Exportar datos del formulario</value>
+  </data>
+  <data name="ExportTheCurrentPageAsAn" xml:space="preserve">
+    <value>Exportar la página actual como imagen.</value>
+  </data>
+  <data name="ExtractPages" xml:space="preserve">
+    <value>Extraer páginas</value>
+  </data>
+  <data name="Find" xml:space="preserve">
+    <value>Buscar</value>
+  </data>
+  <data name="FindNext" xml:space="preserve">
+    <value>Buscar siguiente</value>
+  </data>
+  <data name="FindPrevious" xml:space="preserve">
+    <value>Buscar anterior</value>
+  </data>
+  <data name="FindText" xml:space="preserve">
+    <value>Buscar texto</value>
+  </data>
+  <data name="FitPage" xml:space="preserve">
+    <value>Ajustar página</value>
+  </data>
+  <data name="FitThePageToTheWindow" xml:space="preserve">
+    <value>Ajustar la página al ancho de la ventana.</value>
+  </data>
+  <data name="FitTheWholePageInThe" xml:space="preserve">
+    <value>Ajustar toda la página a la ventana.</value>
+  </data>
+  <data name="FitWidth" xml:space="preserve">
+    <value>Ajustar al ancho</value>
+  </data>
+  <data name="FormAuthoringMode" xml:space="preserve">
+    <value>Modo Creación de formularios</value>
+  </data>
+  <data name="FormsToolbar" xml:space="preserve">
+    <value>Barra de herramientas Formularios</value>
+  </data>
+  <data name="FullScreen" xml:space="preserve">
+    <value>Pantalla completa</value>
+  </data>
+  <data name="GoBack" xml:space="preserve">
+    <value>Atrás</value>
+  </data>
+  <data name="GoForward" xml:space="preserve">
+    <value>Adelante</value>
+  </data>
+  <data name="GoToNextPendingTypewriterEdit" xml:space="preserve">
+    <value>Ir al siguiente texto mecanografiado pendiente</value>
+  </data>
+  <data name="GoToPage" xml:space="preserve">
+    <value>Ir a la página</value>
+  </data>
+  <data name="HighlightFormFields" xml:space="preserve">
+    <value>Resaltar campos de formulario</value>
+  </data>
+  <data name="HighlightTool" xml:space="preserve">
+    <value>Herramienta Resaltado</value>
+  </data>
+  <data name="ImportCommentsOrFormData" xml:space="preserve">
+    <value>Importar comentarios o datos de formulario</value>
+  </data>
+  <data name="IncreaseTheZoomLevel" xml:space="preserve">
+    <value>Aumentar el nivel de zoom.</value>
+  </data>
+  <data name="InsertABlankPageTheSize" xml:space="preserve">
+    <value>Insertar una página en blanco, del tamaño de la página actual, antes de la página actual o de la primera seleccionada.</value>
+  </data>
+  <data name="InsertABlankPageTheSizeOfThe" xml:space="preserve">
+    <value>Insertar una página en blanco, del tamaño de la página actual, después de la página actual o de la última seleccionada.</value>
+  </data>
+  <data name="InsertAllOrSomePagesOf" xml:space="preserve">
+    <value>Insertar todas o algunas páginas de otro PDF, o imágenes como páginas, antes o después de la página actual, o al final.</value>
+  </data>
+  <data name="InsertBlankPageAfter" xml:space="preserve">
+    <value>Insertar página en blanco después</value>
+  </data>
+  <data name="InsertBlankPageBefore" xml:space="preserve">
+    <value>Insertar página en blanco antes</value>
+  </data>
+  <data name="InsertPages" xml:space="preserve">
+    <value>Insertar páginas</value>
+  </data>
+  <data name="InTheTwoPageViewShow" xml:space="preserve">
+    <value>En la vista de dos páginas, mostrar sola la primera, como la portada de un libro.</value>
+  </data>
+  <data name="JumpToSearchMatch" xml:space="preserve">
+    <value>Ir al resultado de la búsqueda</value>
+  </data>
+  <data name="KeyboardShortcuts" xml:space="preserve">
+    <value>Atajos de teclado</value>
+  </data>
+  <data name="ListEveryMatchOfTheSearched" xml:space="preserve">
+    <value>Mostrar todos los resultados del texto buscado y elegir cuáles marcar; no se elimina nada hasta que se aplique la censura.</value>
+  </data>
+  <data name="LockAnnotation" xml:space="preserve">
+    <value>Bloquear anotación</value>
+  </data>
+  <data name="LockTheRightClickedAnnotationSo" xml:space="preserve">
+    <value>Bloquear la anotación en la que se hizo clic con el botón derecho para que no se pueda mover, cambiar ni eliminar. Se puede deshacer.</value>
+  </data>
+  <data name="MarkAllForRedaction" xml:space="preserve">
+    <value>Marcar todo para censurar</value>
+  </data>
+  <data name="MarkForRedaction" xml:space="preserve">
+    <value>Marcar para censurar</value>
+  </data>
+  <data name="MarkSelectionForRedaction" xml:space="preserve">
+    <value>Marcar selección para censurar</value>
+  </data>
+  <data name="MarkTheSelectedTextAsA" xml:space="preserve">
+    <value>Marcar el texto seleccionado como censura pendiente; no se elimina nada hasta que se aplique.</value>
+  </data>
+  <data name="MarkThisSearchResultAsA" xml:space="preserve">
+    <value>Marcar este resultado como censura pendiente; no se elimina nada hasta que se aplique.</value>
+  </data>
+  <data name="MoveOrResize" xml:space="preserve">
+    <value>Mover o cambiar tamaño</value>
+  </data>
+  <data name="MoveOrResizeTheSignaturePicture" xml:space="preserve">
+    <value>Mover o cambiar el tamaño de la imagen de firma en la que se hizo clic con el botón derecho. Se puede deshacer.</value>
+  </data>
+  <data name="MovePagesEarlier" xml:space="preserve">
+    <value>Adelantar páginas</value>
+  </data>
+  <data name="MovePagesLater" xml:space="preserve">
+    <value>Atrasar páginas</value>
+  </data>
+  <data name="MovePagesTo" xml:space="preserve">
+    <value>Mover páginas a</value>
+  </data>
+  <data name="MoveTheSelectedPagesOrThe" xml:space="preserve">
+    <value>Adelantar una posición las páginas seleccionadas o la página actual.</value>
+  </data>
+  <data name="MoveTheSelectedPagesOrTheCurrentPage" xml:space="preserve">
+    <value>Atrasar una posición las páginas seleccionadas o la página actual.</value>
+  </data>
+  <data name="MoveTheSelectedPagesOrTheCurrentPageToTheStart" xml:space="preserve">
+    <value>Mover las páginas seleccionadas, o la página actual, al principio, al final, o antes o después de la página que indique.</value>
+  </data>
+  <data name="MoveToTheNextSearchResult" xml:space="preserve">
+    <value>Ir al siguiente resultado de la búsqueda.</value>
+  </data>
+  <data name="MoveToTheNextUnappliedTypewriter" xml:space="preserve">
+    <value>Ir al siguiente texto mecanografiado sin aplicar.</value>
+  </data>
+  <data name="MoveToThePreviousSearchResult" xml:space="preserve">
+    <value>Ir al resultado anterior de la búsqueda.</value>
+  </data>
+  <data name="NavigateToASpecificPage" xml:space="preserve">
+    <value>Ir a una página concreta.</value>
+  </data>
+  <data name="NavigateToTheNextPage" xml:space="preserve">
+    <value>Ir a la página siguiente.</value>
+  </data>
+  <data name="NavigateToThePreviousPage" xml:space="preserve">
+    <value>Ir a la página anterior.</value>
+  </data>
+  <data name="NextPage" xml:space="preserve">
+    <value>Página siguiente</value>
+  </data>
+  <data name="NoAreasAreMarkedForRedaction" xml:space="preserve">
+    <value>No hay áreas marcadas para censurar.</value>
+  </data>
+  <data name="OpenAPDFDocument" xml:space="preserve">
+    <value>Abrir un documento PDF.</value>
+  </data>
+  <data name="OpenAPDFDocumentAsA" xml:space="preserve">
+    <value>Abrir un documento PDF en una pestaña nueva de esta ventana.</value>
+  </data>
+  <data name="OpenAPDFFirst" xml:space="preserve">
+    <value>Abra primero un PDF.</value>
+  </data>
+  <data name="OpenApplicationPreferences" xml:space="preserve">
+    <value>Abrir las preferencias de la aplicación.</value>
+  </data>
+  <data name="OpenInNewTab" xml:space="preserve">
+    <value>Abrir en una pestaña nueva</value>
+  </data>
+  <data name="OpenPDF" xml:space="preserve">
+    <value>Abrir PDF</value>
+  </data>
+  <data name="OpenTheSearchBarToFind" xml:space="preserve">
+    <value>Abrir la barra de búsqueda para encontrar texto en el documento.</value>
+  </data>
+  <data name="Outline" xml:space="preserve">
+    <value>Esquema</value>
+  </data>
+  <data name="PageDown" xml:space="preserve">
+    <value>Av Pág</value>
+  </data>
+  <data name="PageUp" xml:space="preserve">
+    <value>Re Pág</value>
+  </data>
+  <data name="Paste" xml:space="preserve">
+    <value>Pegar</value>
+  </data>
+  <data name="PasteTextIntoTheFocusedText" xml:space="preserve">
+    <value>Pegar texto en el campo de texto activo, o una nota, un sello, una firma o una forma copiados en la página.</value>
+  </data>
+  <data name="PlaceACheckMarkACross" xml:space="preserve">
+    <value>Colocar con un clic una marca de verificación, una cruz, un punto o la fecha de hoy. La herramienta sigue activa para colocar más hasta pulsar Esc.</value>
+  </data>
+  <data name="PlaceAChosenImageAScanned" xml:space="preserve">
+    <value>Colocar una imagen elegida, como una firma escaneada o un logotipo, como sello en el área arrastrada en la página.</value>
+  </data>
+  <data name="PlaceAStandardPDFRubberStamp" xml:space="preserve">
+    <value>Colocar un sello estándar de PDF (Confidencial, Borrador, Aprobado...) en el área arrastrada en la página.</value>
+  </data>
+  <data name="PlaceEditableTextThatSavesAs" xml:space="preserve">
+    <value>Colocar texto editable que se guarda como contenido de la página.</value>
+  </data>
+  <data name="PlaceMyInitials" xml:space="preserve">
+    <value>Colocar mis iniciales</value>
+  </data>
+  <data name="PlaceMySignature" xml:space="preserve">
+    <value>Colocar mi firma</value>
+  </data>
+  <data name="PlaceQuickMark" xml:space="preserve">
+    <value>Colocar marca rápida</value>
+  </data>
+  <data name="PlaceRenameDeleteOrAddSaved" xml:space="preserve">
+    <value>Colocar, cambiar de nombre, eliminar o agregar imágenes de firma guardadas, y elegir la habitual.</value>
+  </data>
+  <data name="PlaceStickyNote" xml:space="preserve">
+    <value>Colocar nota</value>
+  </data>
+  <data name="PlaceThePictureOfYourInitials" xml:space="preserve">
+    <value>Colocar con un clic la imagen de sus iniciales. La primera vez, dibújelas, escríbalas o impórtelas.</value>
+  </data>
+  <data name="PlaceYourSavedSignaturePictureWith" xml:space="preserve">
+    <value>Colocar con un clic la imagen de su firma guardada. La primera vez, dibújela, escríbala o impórtela. No es una firma con certificado.</value>
+  </data>
+  <data name="Preferences" xml:space="preserve">
+    <value>Preferencias</value>
+  </data>
+  <data name="PreviousPage" xml:space="preserve">
+    <value>Página anterior</value>
+  </data>
+  <data name="Print" xml:space="preserve">
+    <value>Imprimir</value>
+  </data>
+  <data name="PrintTheCurrentDocument" xml:space="preserve">
+    <value>Imprimir el documento actual.</value>
+  </data>
+  <data name="PrintToPDF" xml:space="preserve">
+    <value>Imprimir en PDF</value>
+  </data>
+  <data name="RedactionMode" xml:space="preserve">
+    <value>Modo Censura</value>
+  </data>
+  <data name="Redo" xml:space="preserve">
+    <value>Rehacer</value>
+  </data>
+  <data name="RedoTheLastUndoneEdit" xml:space="preserve">
+    <value>Rehacer el último cambio deshecho.</value>
+  </data>
+  <data name="ReduceFileSize" xml:space="preserve">
+    <value>Reducir tamaño de archivo</value>
+  </data>
+  <data name="RefusePrintingCopyingAndEditingThat" xml:space="preserve">
+    <value>Impedir imprimir, copiar y editar cuando el autor del documento lo restringió, durante esta sesión. Desactivado de forma predeterminada; el valor se define en Preferencias.</value>
+  </data>
+  <data name="RemoveAllAttachments" xml:space="preserve">
+    <value>Quitar todos los adjuntos</value>
+  </data>
+  <data name="RemoveOnePendingRedactionFromThe" xml:space="preserve">
+    <value>Quitar de la lista una censura pendiente.</value>
+  </data>
+  <data name="RemovePages" xml:space="preserve">
+    <value>Quitar páginas</value>
+  </data>
+  <data name="RemovePendingRedaction" xml:space="preserve">
+    <value>Quitar censura pendiente</value>
+  </data>
+  <data name="RemoveRestrictions" xml:space="preserve">
+    <value>Quitar restricciones</value>
+  </data>
+  <data name="RemoveTheContentUnderEveryMarked" xml:space="preserve">
+    <value>Eliminar el contenido bajo todas las áreas marcadas y guardar una copia censurada.</value>
+  </data>
+  <data name="RemoveTheSelectedPagesOrThe" xml:space="preserve">
+    <value>Quitar del documento las páginas seleccionadas o la página actual.</value>
+  </data>
+  <data name="ReopenTheRightClickedStickyNote" xml:space="preserve">
+    <value>Volver a abrir para editarla la nota en la que se hizo clic con el botón derecho.</value>
+  </data>
+  <data name="ResetViewRotation" xml:space="preserve">
+    <value>Restablecer giro de la vista</value>
+  </data>
+  <data name="ResetZoomToActualSize" xml:space="preserve">
+    <value>Restablecer el zoom al tamaño real.</value>
+  </data>
+  <data name="ReturnToThePageBeforeThe" xml:space="preserve">
+    <value>Volver a la página anterior al último enlace, entrada del esquema o número de página escrito.</value>
+  </data>
+  <data name="ReturnToThePageGoBack" xml:space="preserve">
+    <value>Volver a la página que se dejó con Atrás.</value>
+  </data>
+  <data name="RevealHiddenAnnotationsAudit" xml:space="preserve">
+    <value>Mostrar anotaciones ocultas (auditoría)</value>
+  </data>
+  <data name="RotatePage180Degrees" xml:space="preserve">
+    <value>Girar página 180 grados</value>
+  </data>
+  <data name="RotatePageLeft" xml:space="preserve">
+    <value>Girar página a la izquierda</value>
+  </data>
+  <data name="RotatePageRight" xml:space="preserve">
+    <value>Girar página a la derecha</value>
+  </data>
+  <data name="RotateTheSelectedPagesOrThe" xml:space="preserve">
+    <value>Girar 90 grados a la izquierda las páginas seleccionadas o la página actual. Esto cambia el documento; Girar vista no.</value>
+  </data>
+  <data name="RotateTheSelectedPagesOrTheCurrentPage" xml:space="preserve">
+    <value>Girar 90 grados a la derecha las páginas seleccionadas o la página actual. Esto cambia el documento; Girar vista no.</value>
+  </data>
+  <data name="RotateTheSelectedPagesOrTheCurrentPage180DegreesThis" xml:space="preserve">
+    <value>Girar 180 grados las páginas seleccionadas o la página actual. Esto cambia el documento; Girar vista no.</value>
+  </data>
+  <data name="RotateViewLeft" xml:space="preserve">
+    <value>Girar vista a la izquierda</value>
+  </data>
+  <data name="RotateViewRight" xml:space="preserve">
+    <value>Girar vista a la derecha</value>
+  </data>
+  <data name="SaveACopyWhereFormValues" xml:space="preserve">
+    <value>Guardar una copia en la que los valores del formulario y las imágenes de firma forman parte de la página. En el documento abierto se pueden seguir moviendo.</value>
+  </data>
+  <data name="SaveACopyWithNoPassword" xml:space="preserve">
+    <value>Guardar una copia sin contraseña que permita imprimir, copiar y editar.</value>
+  </data>
+  <data name="SaveAllAttachments" xml:space="preserve">
+    <value>Guardar todos los adjuntos</value>
+  </data>
+  <data name="SaveANewPDFThatHolds" xml:space="preserve">
+    <value>Guardar un PDF nuevo solo con lo que saldría en papel: sin texto tapado ni invisible, marcadores, enlaces ni adjuntos.</value>
+  </data>
+  <data name="SaveAs" xml:space="preserve">
+    <value>Guardar como</value>
+  </data>
+  <data name="SaveAttachment" xml:space="preserve">
+    <value>Guardar adjunto</value>
+  </data>
+  <data name="SaveDocument" xml:space="preserve">
+    <value>Guardar documento</value>
+  </data>
+  <data name="SaveEveryEmbeddedFileIntoA" xml:space="preserve">
+    <value>Guardar todos los archivos incrustados en la carpeta que elija.</value>
+  </data>
+  <data name="SaveFlattenedCopy" xml:space="preserve">
+    <value>Guardar copia aplanada</value>
+  </data>
+  <data name="SaveTheAnswersInTheForm" xml:space="preserve">
+    <value>Guardar las respuestas del formulario, sin el PDF, como un archivo FDF o XFDF que otros programas de PDF pueden importar.</value>
+  </data>
+  <data name="SaveTheCommentsWithoutThePDF" xml:space="preserve">
+    <value>Guardar los comentarios, sin el PDF, como un archivo FDF o XFDF que otros programas de PDF pueden importar.</value>
+  </data>
+  <data name="SaveTheCurrentDocumentToA" xml:space="preserve">
+    <value>Guardar el documento actual en un archivo PDF nuevo.</value>
+  </data>
+  <data name="SaveTheCurrentPDFDocument" xml:space="preserve">
+    <value>Guardar el documento PDF actual.</value>
+  </data>
+  <data name="SaveTheSelectedEmbeddedFileTo" xml:space="preserve">
+    <value>Guardar el archivo incrustado seleccionado donde usted elija.</value>
+  </data>
+  <data name="SaveTheSelectedPagesOrThe" xml:space="preserve">
+    <value>Guardar las páginas seleccionadas, o la página actual, como un PDF nuevo.</value>
+  </data>
+  <data name="ScrollToASearchResult" xml:space="preserve">
+    <value>Desplazarse a un resultado de la búsqueda.</value>
+  </data>
+  <data name="SearchForTheEnteredText" xml:space="preserve">
+    <value>Buscar el texto escrito.</value>
+  </data>
+  <data name="SearchForTheSelectedText" xml:space="preserve">
+    <value>Buscar el texto seleccionado.</value>
+  </data>
+  <data name="SearchForTheTextFirst" xml:space="preserve">
+    <value>Busque primero el texto.</value>
+  </data>
+  <data name="SelectAll" xml:space="preserve">
+    <value>Seleccionar todo</value>
+  </data>
+  <data name="SelectAllTextOnTheCurrent" xml:space="preserve">
+    <value>Seleccionar todo el texto de la página actual.</value>
+  </data>
+  <data name="SelectTextMode" xml:space="preserve">
+    <value>Modo Selección de texto</value>
+  </data>
+  <data name="SetChangeOrRemovePasswordProtection" xml:space="preserve">
+    <value>Establecer, cambiar o quitar la protección con contraseña del documento (AES-256 o AES-128).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourTakes" xml:space="preserve">
+    <value>Definir el color del texto mecanografiado. Recibe el color como valor hexadecimal, p. ej., #000000.</value>
+  </data>
+  <data name="SetTheTypewriterTextColourTo" xml:space="preserve">
+    <value>Poner el texto mecanografiado en negro (#000000).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToBlue1565C0" xml:space="preserve">
+    <value>Poner el texto mecanografiado en azul (#1565C0).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToGray555555" xml:space="preserve">
+    <value>Poner el texto mecanografiado en gris (#555555).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToGreen2E7D32" xml:space="preserve">
+    <value>Poner el texto mecanografiado en verde (#2E7D32).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToOrangeF5A623" xml:space="preserve">
+    <value>Poner el texto mecanografiado en naranja (#F5A623).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToPurple6A1B9A" xml:space="preserve">
+    <value>Poner el texto mecanografiado en morado (#6A1B9A).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToRedD0021B" xml:space="preserve">
+    <value>Poner el texto mecanografiado en rojo (#D0021B).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToWhiteFFFFFF" xml:space="preserve">
+    <value>Poner el texto mecanografiado en blanco (#FFFFFF).</value>
+  </data>
+  <data name="SetTypewriterColor" xml:space="preserve">
+    <value>Definir color del texto mecanografiado</value>
+  </data>
+  <data name="ShowAnnotations" xml:space="preserve">
+    <value>Mostrar anotaciones</value>
+  </data>
+  <data name="ShowComments" xml:space="preserve">
+    <value>Mostrar comentarios</value>
+  </data>
+  <data name="ShowCoverPageAlone" xml:space="preserve">
+    <value>Mostrar portada sola</value>
+  </data>
+  <data name="ShowEveryPageTurned90Degrees" xml:space="preserve">
+    <value>Mostrar todas las páginas giradas 90 grados a la izquierda. Solo gira la vista; el documento no cambia.</value>
+  </data>
+  <data name="ShowEveryPageTurned90DegreesToThe" xml:space="preserve">
+    <value>Mostrar todas las páginas giradas 90 grados a la derecha. Solo gira la vista; el documento no cambia.</value>
+  </data>
+  <data name="ShowExciseVersionAndLicenseInformation" xml:space="preserve">
+    <value>Mostrar la versión y la licencia de Excise.</value>
+  </data>
+  <data name="ShowExtendedLayerContent" xml:space="preserve">
+    <value>Mostrar contenido ampliado de capas</value>
+  </data>
+  <data name="ShowFormFieldsAndLinks" xml:space="preserve">
+    <value>Mostrar campos de formulario y enlaces</value>
+  </data>
+  <data name="ShowKeyboardShortcuts" xml:space="preserve">
+    <value>Mostrar los atajos de teclado.</value>
+  </data>
+  <data name="ShowOnlyThePageFillingThe" xml:space="preserve">
+    <value>Mostrar solo la página, a pantalla completa. Esc sale de este modo.</value>
+  </data>
+  <data name="ShowOrHideASecondToolbar" xml:space="preserve">
+    <value>Mostrar u ocultar una segunda barra con todas las herramientas de anotación, además de la barra principal (#1789). Desactivado de forma predeterminada.</value>
+  </data>
+  <data name="ShowOrHideAToolbarRow" xml:space="preserve">
+    <value>Mostrar u ocultar una barra con Creación de formularios y Detectar campos (#2410). Desactivado de forma predeterminada.</value>
+  </data>
+  <data name="ShowOrHideCommentAnnotationsNotes" xml:space="preserve">
+    <value>Mostrar u ocultar los comentarios: notas, resaltados, formas, trazos y sellos.</value>
+  </data>
+  <data name="ShowOrHideFormFieldsAnd" xml:space="preserve">
+    <value>Mostrar u ocultar los campos de formulario y los enlaces. Sus valores son contenido de la página, así que esto es independiente de los comentarios.</value>
+  </data>
+  <data name="ShowOrHideThePagesAnnotations" xml:space="preserve">
+    <value>Mostrar u ocultar las anotaciones de la página. Desactivado, solo se dibuja el contenido de la página.</value>
+  </data>
+  <data name="ShowOrHideTheSidebar" xml:space="preserve">
+    <value>Mostrar u ocultar la barra lateral.</value>
+  </data>
+  <data name="ShowPagesAsLightTextOn" xml:space="preserve">
+    <value>Mostrar las páginas con texto claro sobre fondo oscuro. Las fotos conservan sus colores; la impresión y el archivo no cambian.</value>
+  </data>
+  <data name="ShowPageThumbnailsInTheSidebar" xml:space="preserve">
+    <value>Mostrar las miniaturas de páginas en la barra lateral, u ocultar la barra lateral.</value>
+  </data>
+  <data name="ShowTheAssistantWhichAnswersQuestions" xml:space="preserve">
+    <value>Mostrar en la barra lateral el asistente, que responde preguntas sobre este documento, u ocultar la barra lateral.</value>
+  </data>
+  <data name="ShowTheAttachmentsPaneFilesEmbedded" xml:space="preserve">
+    <value>Mostrar el panel Adjuntos: archivos incrustados en el documento, que se pueden guardar en el disco o quitar.</value>
+  </data>
+  <data name="ShowTheDocumentsCommentsInThe" xml:space="preserve">
+    <value>Mostrar los comentarios del documento en la barra lateral, u ocultar la barra lateral.</value>
+  </data>
+  <data name="ShowTheDocumentsOutlineInThe" xml:space="preserve">
+    <value>Mostrar el esquema del documento en la barra lateral, u ocultar la barra lateral.</value>
+  </data>
+  <data name="ShowTheFilesEmbeddedInThe" xml:space="preserve">
+    <value>Mostrar los archivos incrustados en el documento en la barra lateral, u ocultar la barra lateral.</value>
+  </data>
+  <data name="ShowThePagesTheWayUp" xml:space="preserve">
+    <value>Mostrar las páginas en la orientación que tienen en el documento.</value>
+  </data>
+  <data name="ShowTheTextCopiedFromThis" xml:space="preserve">
+    <value>Mostrar el texto copiado de este documento en la barra lateral, u ocultar la barra lateral.</value>
+  </data>
+  <data name="ShowTheTitleAuthorPDFVersion" xml:space="preserve">
+    <value>Mostrar el título, el autor, la versión de PDF, el tamaño de página, la seguridad y otras propiedades; editar el título, el autor, el asunto y las palabras clave.</value>
+  </data>
+  <data name="ShowTheUserGuideTaskBy" xml:space="preserve">
+    <value>Mostrar la guía del usuario, tarea por tarea. Forma parte de la aplicación y no necesita Internet.</value>
+  </data>
+  <data name="ShowTwoPagesSideBySide" xml:space="preserve">
+    <value>Mostrar dos páginas juntas; activa el desplazamiento continuo.</value>
+  </data>
+  <data name="ShowYourBookmarksInTheSidebar" xml:space="preserve">
+    <value>Mostrar sus marcadores en la barra lateral, u ocultar la barra lateral.</value>
+  </data>
+  <data name="Sidebar" xml:space="preserve">
+    <value>Barra lateral</value>
+  </data>
+  <data name="Signatures" xml:space="preserve">
+    <value>Firmas</value>
+  </data>
+  <data name="SignDocument" xml:space="preserve">
+    <value>Firmar documento</value>
+  </data>
+  <data name="SquigglyTool" xml:space="preserve">
+    <value>Herramienta Subrayado ondulado</value>
+  </data>
+  <data name="StampASequentialBatesNumberOn" xml:space="preserve">
+    <value>Poner un número Bates consecutivo en cada página del documento abierto.</value>
+  </data>
+  <data name="StrikethroughTool" xml:space="preserve">
+    <value>Herramienta Tachado</value>
+  </data>
+  <data name="StripTheDocumentsEmbeddedFilesSave" xml:space="preserve">
+    <value>Quitar los archivos incrustados del documento; guarde después para conservar el cambio.</value>
+  </data>
+  <data name="ThereAreNoAttachmentsToShow" xml:space="preserve">
+    <value>No hay adjuntos que mostrar.</value>
+  </data>
+  <data name="ThisCommandIsNotAvailableIn" xml:space="preserve">
+    <value>Este comando no está disponible en el estado actual del documento.</value>
+  </data>
+  <data name="Thumbnails" xml:space="preserve">
+    <value>Miniaturas</value>
+  </data>
+  <data name="TintFillableFieldsSoTheyAre" xml:space="preserve">
+    <value>Colorear los campos que se pueden rellenar para verlos mejor. Solo en el visor: nunca se incluye en una imagen exportada.</value>
+  </data>
+  <data name="ToggleArrowDrawingDraggingOnThe" xml:space="preserve">
+    <value>Activar o desactivar el dibujo de flechas; al arrastrar en la página se crea una anotación de línea con punta de flecha al final.</value>
+  </data>
+  <data name="ToggleCircleDrawingDraggingOnThe" xml:space="preserve">
+    <value>Activar o desactivar el dibujo de círculos; al arrastrar en la página se crea una anotación de círculo (elipse).</value>
+  </data>
+  <data name="ToggleClickToPlaceStickyNote" xml:space="preserve">
+    <value>Activar o desactivar el modo Nota: haga clic en la página para poner una nota y empiece a escribir.</value>
+  </data>
+  <data name="ToggleContinuousScrolling" xml:space="preserve">
+    <value>Activar o desactivar el desplazamiento continuo.</value>
+  </data>
+  <data name="ToggleFormAuthoringMode" xml:space="preserve">
+    <value>Activar o desactivar el modo Creación de formularios.</value>
+  </data>
+  <data name="ToggleFreeFormDrawingEachStroke" xml:space="preserve">
+    <value>Activar o desactivar el dibujo a mano alzada; cada trazo en la página se convierte en una anotación de tinta.</value>
+  </data>
+  <data name="ToggleHighlightMarkupModeSelectingText" xml:space="preserve">
+    <value>Activar o desactivar el modo Resaltado; el texto seleccionado se resalta en cuanto termina la selección.</value>
+  </data>
+  <data name="ToggleImageStampDrawingDraggingOn" xml:space="preserve">
+    <value>Activar o desactivar el sello de imagen; arrastre en la página y elija un archivo de imagen para colocarla.</value>
+  </data>
+  <data name="ToggleLineDrawingDraggingOnThe" xml:space="preserve">
+    <value>Activar o desactivar el dibujo de líneas; al arrastrar en la página se crea una anotación de línea recta.</value>
+  </data>
+  <data name="TogglePolygonDrawingEachClickPlants" xml:space="preserve">
+    <value>Activar o desactivar el dibujo de polígonos; cada clic pone un vértice y un doble clic o Intro cierra la forma.</value>
+  </data>
+  <data name="TogglePolylineDrawingEachClickPlants" xml:space="preserve">
+    <value>Activar o desactivar el dibujo de polilíneas; cada clic pone un vértice y un doble clic o Intro termina el trazado abierto.</value>
+  </data>
+  <data name="ToggleRedactionMode" xml:space="preserve">
+    <value>Activar o desactivar el modo Censura.</value>
+  </data>
+  <data name="ToggleSelectTextMode" xml:space="preserve">
+    <value>Activar o desactivar el modo Selección de texto.</value>
+  </data>
+  <data name="ToggleSquareDrawingDraggingOnThe" xml:space="preserve">
+    <value>Activar o desactivar el dibujo de cuadrados; al arrastrar en la página se crea una anotación de cuadrado.</value>
+  </data>
+  <data name="ToggleSquigglyMarkupModeSelectingText" xml:space="preserve">
+    <value>Activar o desactivar el modo Subrayado ondulado; el texto seleccionado se subraya en cuanto termina la selección.</value>
+  </data>
+  <data name="ToggleStampDrawingDraggingOnThe" xml:space="preserve">
+    <value>Activar o desactivar el trazado de sellos; al arrastrar en la página se coloca el sello elegido.</value>
+  </data>
+  <data name="ToggleStrikethroughModeSelectingTextBecomes" xml:space="preserve">
+    <value>Activar o desactivar el modo Tachado; el texto seleccionado se tacha en cuanto termina la selección.</value>
+  </data>
+  <data name="ToggleTextBoxDrawingDraggingOn" xml:space="preserve">
+    <value>Activar o desactivar el trazado de cuadros de texto; arrastre en la página y escriba el texto para crear una anotación de texto libre.</value>
+  </data>
+  <data name="ToggleUnderlineMarkupModeSelectingText" xml:space="preserve">
+    <value>Activar o desactivar el modo Subrayado; el texto seleccionado se subraya en cuanto termina la selección.</value>
+  </data>
+  <data name="TwoPages" xml:space="preserve">
+    <value>Dos páginas</value>
+  </data>
+  <data name="TypewriterTextColorBlack" xml:space="preserve">
+    <value>Color del texto mecanografiado: negro</value>
+  </data>
+  <data name="TypewriterTextColorBlue" xml:space="preserve">
+    <value>Color del texto mecanografiado: azul</value>
+  </data>
+  <data name="TypewriterTextColorGray" xml:space="preserve">
+    <value>Color del texto mecanografiado: gris</value>
+  </data>
+  <data name="TypewriterTextColorGreen" xml:space="preserve">
+    <value>Color del texto mecanografiado: verde</value>
+  </data>
+  <data name="TypewriterTextColorOrange" xml:space="preserve">
+    <value>Color del texto mecanografiado: naranja</value>
+  </data>
+  <data name="TypewriterTextColorPurple" xml:space="preserve">
+    <value>Color del texto mecanografiado: morado</value>
+  </data>
+  <data name="TypewriterTextColorRed" xml:space="preserve">
+    <value>Color del texto mecanografiado: rojo</value>
+  </data>
+  <data name="TypewriterTextColorWhite" xml:space="preserve">
+    <value>Color del texto mecanografiado: blanco</value>
+  </data>
+  <data name="UnderlineTool" xml:space="preserve">
+    <value>Herramienta Subrayado</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Deshacer</value>
+  </data>
+  <data name="UndoTheLastDocumentEdit" xml:space="preserve">
+    <value>Deshacer el último cambio del documento.</value>
+  </data>
+  <data name="UnlockAnnotation" xml:space="preserve">
+    <value>Desbloquear anotación</value>
+  </data>
+  <data name="UnlockTheRightClickedAnnotationSo" xml:space="preserve">
+    <value>Desbloquear la anotación en la que se hizo clic con el botón derecho para que se pueda mover, cambiar y eliminar. Se puede deshacer.</value>
+  </data>
+  <data name="UseSelectionForFind" xml:space="preserve">
+    <value>Usar selección para buscar</value>
+  </data>
+  <data name="WriteASmallerCopyOfThe" xml:space="preserve">
+    <value>Escribir una copia más pequeña del documento: volver a comprimir, eliminar duplicados y, si se quiere, reducir las imágenes. El original nunca se sobrescribe.</value>
+  </data>
+  <data name="YouHaveNotBookmarkedAPage" xml:space="preserve">
+    <value>No ha agregado ninguna página de este documento a marcadores.</value>
+  </data>
+  <data name="ZoomIn" xml:space="preserve">
+    <value>Acercar</value>
+  </data>
+  <data name="ZoomOut" xml:space="preserve">
+    <value>Alejar</value>
+  </data>
+</root>

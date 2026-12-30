@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ALinkInItStartsAProgram" xml:space="preserve">
+    <value>A link in it starts a program: {0}</value>
+  </data>
+  <data name="AnAttachmentsNameHidesItsType" xml:space="preserve">
+    <value>The name of an attachment hides what kind of file it is: {0}</value>
+  </data>
+  <data name="AnotherFileFollowsItsEnd" xml:space="preserve">
+    <value>Another file is hidden after its end ({0}).</value>
+  </data>
+  <data name="AProgramIsAttached" xml:space="preserve">
+    <value>A program is attached: {0}</value>
+  </data>
+  <data name="AScriptInItLooksLikeAnAttack" xml:space="preserve">
+    <value>A script in it uses a method known from attacks: {0}</value>
+  </data>
+  <data name="AScriptInItReachesOutside" xml:space="preserve">
+    <value>A script in it tries to send, fetch or open something without a click: {0}</value>
+  </data>
+  <data name="CompressedPartsAreDamaged_One" xml:space="preserve">
+    <value>A compressed part is damaged and can't be read.</value>
+  </data>
+  <data name="CompressedPartsAreDamaged_Other" xml:space="preserve">
+    <value>{0} compressed parts are damaged and can't be read.</value>
+  </data>
+  <data name="DataFollowsItsEnd" xml:space="preserve">
+    <value>Other data follows its end ({0} bytes).</value>
+  </data>
+  <data name="FilesAreAttached_One" xml:space="preserve">
+    <value>A file is attached.</value>
+  </data>
+  <data name="FilesAreAttached_Other" xml:space="preserve">
+    <value>{0} files are attached.</value>
+  </data>
+  <data name="ItContainsScripts_One" xml:space="preserve">
+    <value>It contains a script, as many forms do.</value>
+  </data>
+  <data name="ItContainsScripts_Other" xml:space="preserve">
+    <value>It contains {0} scripts, as many forms do.</value>
+  </data>
+  <data name="ItIsAlsoAnotherKindOfFile" xml:space="preserve">
+    <value>It is also another kind of file ({0}), so it can do something else when a different program opens it.</value>
+  </data>
+  <data name="ItsActionsRunInALoop" xml:space="preserve">
+    <value>Its actions start each other in a loop, which can freeze a reader.</value>
+  </data>
+  <data name="ItsBookmarksLeadInACircle" xml:space="preserve">
+    <value>Its bookmarks lead in a circle.</value>
+  </data>
+  <data name="ItsPageListContainsItself" xml:space="preserve">
+    <value>Its page list contains itself. Each page was read once.</value>
+  </data>
+  <data name="ItsDrawingsRepeatEachOther" xml:space="preserve">
+    <value>Its drawings repeat each other more than a million times, which can freeze a reader.</value>
+  </data>
+  <data name="ItsFormAsksForAnOutsideFile" xml:space="preserve">
+    <value>Its form data asks for a file from outside the document: {0}</value>
+  </data>
+  <data name="ItsPagesCouldNotBeRead" xml:space="preserve">
+    <value>Not everything in it could be read: {0}</value>
+  </data>
+  <data name="ItTriesToContactAnAddress" xml:space="preserve">
+    <value>It tries to contact an address without a click: {0}</value>
+  </data>
+  <data name="ItTriesToOpenANetworkFile" xml:space="preserve">
+    <value>It tries to open a file on another computer without a click, which can give away your Windows sign-in: {0}</value>
+  </data>
+  <data name="ItTriesToOpenAnotherFile" xml:space="preserve">
+    <value>It tries to open another file without a click: {0}</value>
+  </data>
+  <data name="ItTriesToStartAProgram" xml:space="preserve">
+    <value>It tries to start a program or open a file without a click: {0}</value>
+  </data>
+  <data name="ItUnpacksToAHugeSize" xml:space="preserve">
+    <value>A small part of it unpacks to {0} MB or more, which can freeze a reader.</value>
+  </data>
+  <data name="LinksOpenOtherFiles_One" xml:space="preserve">
+    <value>A link in it opens another file.</value>
+  </data>
+  <data name="LinksOpenOtherFiles_Other" xml:space="preserve">
+    <value>{0} links in it open other files.</value>
+  </data>
+  <data name="NoPageToMakeACopyFrom" xml:space="preserve">
+    <value>None of its pages can be read, so there is nothing to make a copy from.</value>
+  </data>
+  <data name="PartOfItsContentIsElsewhere" xml:space="preserve">
+    <value>Part of its content is loaded from somewhere else: {0}</value>
+  </data>
+  <data name="PartsOfItAreDamaged_One" xml:space="preserve">
+    <value>A part of it is damaged and can't be read.</value>
+  </data>
+  <data name="PartsOfItAreDamaged_Other" xml:space="preserve">
+    <value>{0} parts of it are damaged and can't be read.</value>
+  </data>
+</root>

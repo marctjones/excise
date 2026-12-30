@@ -19,7 +19,7 @@ public class AcroFormFlattenerAppearanceTests
 
     /// <summary>One page with <paramref name="field"/> (object 6), its /Kids and other objects from 7 on.</summary>
     private static PdfDocument Form(string field, string[]? more = null, string annots = "6 0 R", bool withFont = true) =>
-        PdfDocument.Open(MarksOnOneLineTests.PdfOf(
+        PdfDocument.Open(CourierPage.PdfOf(
         [
             "<</Type/Catalog/Pages 2 0 R/AcroForm<</Fields[6 0 R]" + (withFont ? "/DR<</Font<</Helv 5 0 R>>>>" : "") + ">>>>",
             "<</Type/Pages/Kids[3 0 R]/Count 1>>",

@@ -90,6 +90,15 @@ jobs:
             --report-xunit-trx --report-xunit-trx-filename core.trx \
             --output Detailed
 
+      - name: The libraries on Excise.Core
+        run: |
+          for library in Redaction Commands Signatures Interchange Validation Authoring Assembly HiddenContent Unredact Safety; do
+            dotnet test --project "Excise.$library.Tests" --no-build -c Debug \
+              --results-directory "$TRX_DIR" \
+              --report-xunit-trx --report-xunit-trx-filename "$library.trx" \
+              --output Detailed
+          done
+
       - name: Excise.Cli.Tests
         run: |
           dotnet test --project Excise.Cli.Tests --no-build -c Debug \

@@ -5,13 +5,18 @@ implementation status. A decision may be superseded only by adding a new entry
 that names the old ID, updates the architecture registries, and changes the
 relevant enforcement and tests.
 
-## AD-001 — Domain semantics live in Excise.Core
+## AD-001 — Domain semantics live in Excise.Core and the libraries on it
 
 **Status:** accepted
 
-PDF object, parsing, content, font, text, mutation, writing, redaction, security,
-and validation behavior belongs in `Excise.Core`. Delivery projects translate
-user or automation intent and must not create substitute PDF engines.
+PDF object, parsing, content, font, text, mutation and writing behavior belongs in
+`Excise.Core`. Each other job has a library of its own on top of it (Marc's decision,
+2026-12-30): `Excise.Authoring`, `Excise.Assembly`, `Excise.Signatures`,
+`Excise.Interchange`, `Excise.Validation`, `Excise.HiddenContent`, `Excise.Unredact`,
+`Excise.Redaction`, `Excise.Safety` and `Excise.Commands`. A library is named after what
+it is for. `Excise.Redaction` and `Excise.Unredact` don't refer to each other, and
+`Excise.Redaction` doesn't refer to `Excise.Safety`. Delivery projects translate user or
+automation intent and must not create substitute PDF engines.
 
 ## AD-002 — Content streams and glyph semantics are first-class
 
@@ -190,19 +195,16 @@ accidental local formatter.
 
 **Status:** accepted
 
-`core-redaction` owns the production files under `Excise.Core/Redaction` for
+`core-redaction` owns the production files of `Excise.Redaction` for
 glyph and image removal, content reconstruction, structure and interactive
 scrubbing, document-carrier sanitation, audits, reports, and safe-copy policy.
 It consumes the authoritative content, document, font, text, filter, primitive,
 and writing contracts; it must not copy those engines or introduce a second
 redaction pipeline.
 
-Files are in folders by purpose, because Excise.Core is being split into libraries by
-purpose (Marc's decision, 2026-12-30): `Excise.Core/Unredact` recovers text from under
-redactions, `Excise.Core/HiddenContent` finds hidden content, and
-`Excise.Core/Text/Search` finds words on a page. Files keep their namespaces when they
-move, so that code that uses the packages still compiles. This replaces the rule of
-2026-12-18 (#2157) that every namespace matches its folder.
+Files keep the namespaces they had in `Excise.Core` when they move to another library, so
+that code that uses the packages still compiles once it refers to the new package. This
+replaces the rule of 2026-12-18 (#2157) that every namespace matches its folder.
 
 Namespace names do not override source-root ownership. Relocations preserve Git
 history and do not change code provenance; a further public namespace redesign
