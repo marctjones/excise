@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Excise.Core.Document;
+using Excise.Core.Content;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Content;
@@ -14,7 +14,7 @@ partial class ContentStreamWalker
     /// reads and prices them. For measuring text that is not on the page. A letter that is missing here has no
     /// width in the file: a subset font leaves out what the document doesn't use.
     /// </summary>
-    internal static IReadOnlyList<FontCode> CodesOf(PdfPage page, PdfDictionary font)
+    internal static IReadOnlyList<FontCode> CodesOf(IPdfPageContent page, PdfDictionary font)
     {
         var walker = new ContentStreamWalker([], page);
         walker.SelectFont(font);

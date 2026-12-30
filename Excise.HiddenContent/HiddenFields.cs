@@ -194,7 +194,7 @@ internal sealed class HiddenFields(PdfDocument document, HiddenLayers layers)
     /// <summary>Its <c>/Rect</c>; null when it has none or one without a size.</summary>
     private PdfRectangle? Area(PdfDictionary annotation)
     {
-        if (!AppearanceMapping.TryGetNumbers(document, annotation.ResolveArray(document, "Rect"), 4, out var r))
+        if (!annotation.ResolveArray(document, "Rect").TryGetNumbers(document, 4, out var r))
             return null;
         var area = new PdfRectangle(r[0], r[1], r[2], r[3]).Normalize();
         return area.Width > 0 && area.Height > 0 ? area : null;

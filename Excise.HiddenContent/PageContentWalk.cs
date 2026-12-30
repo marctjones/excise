@@ -406,7 +406,7 @@ internal sealed class PageContentWalk
         !image.ResolveBool(_document, "ImageMask") && !image.ContainsKey("SMask") && !image.ContainsKey("Mask") && image.ResolveInt(_document, "SMaskInData", 0) == 0;
 
     private double[]? Matrix(PdfStream form) =>
-        AppearanceMapping.TryGetNumbers(_document, form.ResolveArray(_document, "Matrix"), 6, out var m) ? m : null;
+        form.ResolveArray(_document, "Matrix").TryGetNumbers(_document, 6, out var m) ? m : null;
 
     internal void RunForm(PdfStream form, double[]? matrix, bool fromIdentity)
     {
@@ -423,7 +423,7 @@ internal sealed class PageContentWalk
         var (savedBox, savedAlpha, savedBlends, savedFloor) = (_formBox, _groupAlpha, _groupBlends, _markedFloor);
         var (savedForm, savedOperator) = (_form, _operator);
         (_form, _operator) = (form, -1);
-        if (AppearanceMapping.TryGetNumbers(_document, form.ResolveArray(_document, "BBox"), 4, out var box))
+        if (form.ResolveArray(_document, "BBox").TryGetNumbers(_document, 4, out var box))
         {
             var ctm = fromIdentity ? ContentTransform.Identity : _walker.Ctm;
             if (matrix != null)

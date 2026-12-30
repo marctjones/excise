@@ -1,3 +1,4 @@
+using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
@@ -35,7 +36,7 @@ internal static partial class CopiedFormatting
     private sealed record Table(List<List<Cell>> Rows, double[] ColumnEnds, bool RightToLeft, bool AfterGap) : Block(AfterGap);
 
     /// <summary>The table cell each character stands in; null when the selection holds no table.</summary>
-    private static GridCell?[]? TableCells(PdfPage page, string text, Letter?[] owners)
+    private static GridCell?[]? TableCells(IPdfPageContent page, string text, Letter?[] owners)
     {
         var cells = PlacesInTaggedTables(page, text, owners) ?? PlacesInDrawnTables(page, text, owners);
         if (cells == null) return null;
@@ -52,10 +53,10 @@ internal static partial class CopiedFormatting
     }
 
     /// <summary>Whether the page's tags say where its tables are, so that nothing is read from lines and dots.</summary>
-    internal static bool HasTaggedTables(PdfPage page) =>
+    internal static bool HasTaggedTables(IPdfPageContent page) =>
         page.Letters.Any(letter => letter.MarkedContentId != null) && new TaggedCells(page).Read().Count > 0;
 
-    private static GridCell?[]? PlacesInTaggedTables(PdfPage page, string text, Letter?[] owners)
+    private static GridCell?[]? PlacesInTaggedTables(IPdfPageContent page, string text, Letter?[] owners)
     {
         if (!owners.Any(l => l?.MarkedContentId != null)) return null;
         var byMcid = new TaggedCells(page).Read();
@@ -68,7 +69,7 @@ internal static partial class CopiedFormatting
     }
 
     /// <summary>For a page without tagged tables: those that <see cref="DrawnTables"/> finds.</summary>
-    private static GridCell?[]? PlacesInDrawnTables(PdfPage page, string text, Letter?[] owners)
+    private static GridCell?[]? PlacesInDrawnTables(IPdfPageContent page, string text, Letter?[] owners)
     {
         var places = new Dictionary<(double X, double Y), GridCell>();
         foreach (var table in DrawnTables.On(page))
@@ -94,14 +95,14 @@ internal static partial class CopiedFormatting
     }
 
     /// <summary>Reads the cells of a page's tagged tables, also of the tables inside their cells and captions.</summary>
-    private sealed class TaggedCells(PdfPage page)
+    private sealed class TaggedCells(IPdfPageContent page)
     {
         private readonly Dictionary<int, GridCell> _byMcid = [];
 
         /// <returns>The innermost cell of each marked-content sequence that is in one.</returns>
         public Dictionary<int, GridCell> Read()
         {
-            foreach (var table in FromTags(() => PdfStructTreeParser.TablesOn(page), [])) Read(table, null);
+            foreach (var table in FromTags(() => page.TaggedTables(), [])) Read(table, null);
             return _byMcid;
         }
 

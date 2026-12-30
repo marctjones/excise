@@ -1,7 +1,7 @@
 using System;
 using System.Text;
 using System.Threading;
-using Excise.Core.Document;
+using Excise.Core.Content;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Content;
@@ -124,7 +124,7 @@ public class ContentStreamParser
     /// </summary>
     /// <param name="content">Raw content stream bytes.</param>
     /// <param name="page">Optional page reference for font resolution.</param>
-    public ContentStreamParser(byte[] content, PdfPage? page = null, PdfDictionary? resources = null)
+    public ContentStreamParser(byte[] content, IPdfPageContent? page = null, PdfDictionary? resources = null)
     {
         _content = content ?? Array.Empty<byte>();
         _walker = new ContentStreamWalker(_content, page);

@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Excise.Core.Document;
+using Excise.Core.Content;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 
@@ -54,7 +54,7 @@ internal static partial class CopiedFormatting
     /// Finds running lines by comparing a page with the pages near it. Only lines that come back at the
     /// same place with the same words count, so text that merely looks like a header is never dropped.
     /// </summary>
-    private sealed class RunningLines(PdfDocument document)
+    private sealed class RunningLines(IPdfPageContent anyPage)
     {
         private const int MaxLines = 3;
 
@@ -76,13 +76,12 @@ internal static partial class CopiedFormatting
 
         public Body BodyOf(int pageNumber)
         {
-            var own = Edges(pageNumber);
+            var own = Edges(pageNumber)!;
             var (top, bottom) = (0, 0);
             // Left and right pages often have headers of their own, so the page after next counts too.
             foreach (var distance in new[] { 1, -1, 2, -2 })
             {
-                if (pageNumber + distance < 1 || pageNumber + distance > document.PageCount) continue;
-                var other = Edges(pageNumber + distance);
+                if (Edges(pageNumber + distance) is not { } other) continue;
                 top = Math.Max(top, Count(own, own.Top, other.Top, distance));
                 bottom = Math.Max(bottom, Count(own, own.Bottom, other.Bottom, distance));
             }
@@ -91,10 +90,11 @@ internal static partial class CopiedFormatting
                 top == 0 ? double.PositiveInfinity : own.Top[top - 1].Baseline - 0.5 * own.Top[top - 1].Size);
         }
 
-        private PageEdges Edges(int pageNumber)
+        /// <summary>Null when there is no such page.</summary>
+        private PageEdges? Edges(int pageNumber)
         {
             if (_edges.TryGetValue(pageNumber, out var known)) return known;
-            var page = document.GetPage(pageNumber);
+            if (anyPage.PageAt(pageNumber) is not { } page) return null;
             var letters = page.Letters.Where(l => IsUpright(l) && !string.IsNullOrWhiteSpace(l.Value)).ToList();
             var lines = TextSelectionEngine.GroupIntoLines(letters)
                 .Select(line =>

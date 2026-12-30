@@ -20,7 +20,7 @@ namespace Excise.Core.Text;
 /// form XObjects. Those three stay here: a letter is built from the walker's
 /// glyph plus the tagging stacks this walk keeps, and a form is that same walk
 /// nested, so a second owner would be a second walk. Field and annotation
-/// letters are <see cref="FormAnnotationLetters"/>; nested-carrier reach is
+/// letters are <see cref="IFormAnnotationLetters"/>; nested-carrier reach is
 /// <see cref="NestedCarrierReach"/>; nested-carrier text is
 /// <see cref="NestedTextCarrierProbe"/>; words from those letters are
 /// <see cref="ExtractedWords"/>; RTL repair is
@@ -28,7 +28,7 @@ namespace Excise.Core.Text;
 /// </summary>
 public class TextExtractor
 {
-    internal readonly PdfPage _page;
+    internal readonly IPdfPageContent _page;
     internal readonly byte[] _contentStream;
 
     // The walk. Created per extraction and kept afterwards so the annotation
@@ -37,7 +37,7 @@ public class TextExtractor
     // same state machine rather than a second one.
     internal ContentStreamWalker? _walker;
     internal readonly NestedCarrierReach _reach;
-    private readonly FormAnnotationLetters _formLetters;
+    private readonly IFormAnnotationLetters _formLetters;
     private readonly NestedTextCarrierProbe _nested;
 
     internal readonly List<Letter> _letters = new();
@@ -90,41 +90,39 @@ public class TextExtractor
     internal readonly Stack<bool> _unscopedHiddenStack = new();
     internal int _unscopedHiddenDepth;
 
-    public TextExtractor(PdfPage page)
+    public TextExtractor(IPdfPageContent page)
     {
         _page = page;
         _contentStream = page.GetContentStreamBytes();
         _reach = new NestedCarrierReach(page);
-        _formLetters = new FormAnnotationLetters(this);
+        _formLetters = page.FormLettersFor(this);
         _nested = new NestedTextCarrierProbe(this);
     }
 
     /// <summary>For <see cref="OnlyAsDrawn"/>: like the renderer, it passes over content that can't be decoded.</summary>
-    internal static TextExtractor AsDrawn(PdfPage page)
+    internal static TextExtractor AsDrawn(IPdfPageContent page)
     {
-        page.TryGetContentStreamBytes(out var content, out _);
-        return new TextExtractor(page, content) { OnlyAsDrawn = true, StopsAtDamage = true };
+        return new TextExtractor(page, page.GetReadableContentStreamBytes()) { OnlyAsDrawn = true, StopsAtDamage = true };
     }
 
     /// <summary>
     /// For reading a damaged page to someone: content that can't be decoded is passed over, and the text ends
     /// where the content can't be read on. Never for redaction.
     /// </summary>
-    internal static TextExtractor OfWhatIsReadable(PdfPage page)
+    internal static TextExtractor OfWhatIsReadable(IPdfPageContent page)
     {
-        page.TryGetContentStreamBytes(out var content, out _);
-        return new TextExtractor(page, content) { StopsAtDamage = true };
+        return new TextExtractor(page, page.GetReadableContentStreamBytes()) { StopsAtDamage = true };
     }
 
     /// <summary>Whether content that can't be read on ends the page instead of failing it.</summary>
     private bool StopsAtDamage { get; init; }
 
-    private TextExtractor(PdfPage page, byte[] content)
+    private TextExtractor(IPdfPageContent page, byte[] content)
     {
         _page = page;
         _contentStream = content;
         _reach = new NestedCarrierReach(page);
-        _formLetters = new FormAnnotationLetters(this);
+        _formLetters = page.FormLettersFor(this);
         _nested = new NestedTextCarrierProbe(this);
     }
 
@@ -506,7 +504,7 @@ public class TextExtractor
     {
         if (_formXObjectDepth >= MaxFormXObjectDepth)
             return false;
-        if (OnlyAsDrawn && !Document.OptionalContentVisibility.IsVisibleByDefault(_page.Document, stream.GetOptional("OC")))
+        if (OnlyAsDrawn && !_page.IsLayerVisible(stream.GetOptional("OC")))
             return true;
 
         // #1863: a form whose /Filter cannot be decoded is skipped and
@@ -628,7 +626,7 @@ public class TextExtractor
     /// <summary>
     /// True when this BDC opens an <c>/OC</c> span whose optional-content group
     /// is OFF in the default configuration. Resolved through the shared
-    /// <see cref="Document.OptionalContentVisibility"/> so extraction agrees
+    /// <c>OptionalContentVisibility</c> so extraction agrees
     /// with the renderer about hidden layers — OCG (reference-based
     /// OFF/ON/BaseState), OCMD (/P policy and /VE And/Or/Not expressions) and
     /// nested /OC alike. See issue #336. The property object is passed
@@ -654,7 +652,7 @@ public class TextExtractor
             if (propertyObj == null)
                 continue;
 
-            if (!Document.OptionalContentVisibility.IsVisibleByDefault(_page.Document, propertyObj))
+            if (!_page.IsLayerVisible(propertyObj))
                 return true;
         }
 

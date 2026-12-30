@@ -115,9 +115,17 @@ namespace Excise.Core.Content
     }
     public class ContentStreamParser
     {
-        public ContentStreamParser(byte[] content, Excise.Core.Document.PdfPage? page = null, Excise.Core.Primitives.PdfDictionary? resources = null) { }
+        public ContentStreamParser(byte[] content, Excise.Core.Content.IPdfPageContent? page = null, Excise.Core.Primitives.PdfDictionary? resources = null) { }
         public int MaxNestingDepth { get; set; }
         public Excise.Core.Content.ContentStream Parse(System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public interface IPdfPageContent
+    {
+        Excise.Core.Primitives.IPdfObjectSource Document { get; }
+        Excise.Core.Primitives.PdfDictionary? Resources { get; }
+        byte[] GetContentStreamBytes();
+        Excise.Core.Primitives.PdfDictionary? GetFont(string fontName);
+        Excise.Core.Primitives.PdfObject? GetXObject(string name);
     }
     public enum OperatorCategory
     {
@@ -636,7 +644,7 @@ namespace Excise.Core.Document
     {
         public static System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfOutlineItem> Parse(Excise.Core.Document.PdfDocument doc) { }
     }
-    public class PdfPage
+    public class PdfPage : Excise.Core.Content.IPdfPageContent
     {
         public System.Collections.Generic.IReadOnlyDictionary<string, Excise.Core.Document.PdfAction> AdditionalActions { get; }
         public Excise.Core.Primitives.PdfRectangle ArtBox { get; }
@@ -1052,7 +1060,7 @@ namespace Excise.Core.Text
     }
     public class TextExtractor
     {
-        public TextExtractor(Excise.Core.Document.PdfPage page) { }
+        public TextExtractor(Excise.Core.Content.IPdfPageContent page) { }
         public bool IncludeFormFieldValues { get; set; }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> ExtractLetters(System.Threading.CancellationToken cancellationToken = default) { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> ExtractLettersFrom(byte[] content, Excise.Core.Primitives.PdfDictionary? resources, System.Threading.CancellationToken cancellationToken = default) { }

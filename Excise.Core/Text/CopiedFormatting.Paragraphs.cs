@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Excise.Core.Document;
+using Excise.Core.Content;
 using Excise.Core.Graphics;
 
 namespace Excise.Core.Text;
@@ -197,9 +197,9 @@ internal static partial class CopiedFormatting
     /// Finds the paragraph tag of each line. Some producers tag every line, or break a paragraph anywhere,
     /// so the tags count only where most lines that end in the middle of a sentence share one with the next line.
     /// </summary>
-    private static void FindParagraphTags(PdfPage page, List<Line> lines, string text, Letter?[] owners)
+    private static void FindParagraphTags(IPdfPageContent page, List<Line> lines, string text, Letter?[] owners)
     {
-        var paragraphs = FromTags(() => PdfStructTreeParser.ParagraphsOn(page), []);
+        var paragraphs = FromTags(() => page.TaggedParagraphs(), []);
         if (paragraphs.Count == 0) return;
         foreach (var line in lines)
         {

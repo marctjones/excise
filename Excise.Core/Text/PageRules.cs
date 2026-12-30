@@ -24,14 +24,14 @@ internal sealed class PageRules
     private const int MaxFormRuns = 1_000;
     private const int MaxFormDepth = 16;
 
-    private readonly PdfDocument _document;
+    private readonly IPdfObjectSource _document;
     private readonly ContentStreamWalker _walker;
     private readonly List<Rule> _across = [];
     private readonly List<Rule> _down = [];
     private int _formRuns;
     private int _depth;
 
-    private PageRules(PdfPage page)
+    private PageRules(IPdfPageContent page)
     {
         _document = page.Document;
         _walker = new ContentStreamWalker(page.GetContentStreamBytes(), page);
@@ -41,7 +41,7 @@ internal sealed class PageRules
 
     public IReadOnlyList<Rule> Down { get; private set; } = [];
 
-    public static PageRules On(PdfPage page)
+    public static PageRules On(IPdfPageContent page)
     {
         var rules = new PageRules(page);
         var sink = new Sink(rules);
@@ -166,7 +166,7 @@ internal sealed class PageRules
     {
         if (_walker.ResolveXObject(name) is not PdfStream form || form.ResolveName(_document, "Subtype") != "Form"
             || _depth >= MaxFormDepth || ++_formRuns > MaxFormRuns || (form.IsFiltered && !form.TryEnsureDecoded())) return;
-        var matrix = AppearanceMapping.TryGetNumbers(_document, form.ResolveArray(_document, "Matrix"), 6, out var numbers) ? numbers : null;
+        var matrix = form.ResolveArray(_document, "Matrix").TryGetNumbers(_document, 6, out var numbers) ? numbers : null;
         _depth++;
         var sink = new Sink(this);
         _walker.RunNested(form.DecodedData, form.ResolveDictionary(_document, "Resources"),

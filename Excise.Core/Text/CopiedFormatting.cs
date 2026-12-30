@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
@@ -8,7 +9,7 @@ using Excise.Core.Primitives;
 namespace Excise.Core.Text;
 
 /// <summary>One page's share of a selection: its plain text and the letters that text was joined from.</summary>
-internal sealed record CopiedPart(PdfPage Page, string Text, IReadOnlyList<Letter> Letters);
+internal sealed record CopiedPart(IPdfPageContent Page, string Text, IReadOnlyList<Letter> Letters);
 
 /// <summary>
 /// A selection as HTML and RTF, for Word, Pages, OneNote and other apps that keep formatting, and as
@@ -75,7 +76,7 @@ internal static partial class CopiedFormatting
         // Headers and footers are copied once, where they first stand (#2795), and all of them when they are all there is.
         // One page keeps its own, but not in the middle of its text. A selection within a line has none to look for.
         var blocks = parts.Count > 1 || parts.Any(part => part.Text.Contains('\n', StringComparison.Ordinal))
-            ? Read(new RunningLines(parts[0].Page.Document)) : [];
+            ? Read(new RunningLines(parts[0].Page)) : [];
         if (blocks.Count == 0) blocks = Read(null);
         return (Html(blocks), Rtf(blocks), Plain(blocks));
 
@@ -291,7 +292,7 @@ internal static partial class CopiedFormatting
 
     // ── Fonts, sizes and links ──────────────────────────────────────────────
 
-    private static Style[] Styles(PdfPage page, string text, Letter?[] owners)
+    private static Style[] Styles(IPdfPageContent page, string text, Letter?[] owners)
     {
         var fontAt = new Dictionary<(double, double), PdfDictionary?>();
         new TextExtractor(page)
@@ -299,7 +300,7 @@ internal static partial class CopiedFormatting
             IncludeFormFieldValues = false,
             FontObserver = (x, y, font) => fontAt.TryAdd((x, y), font),
         }.ExtractLetters();
-        var links = page.GetLinks().Where(l => l is { Kind: PdfLinkKind.ExternalUri, Uri: not null }).ToList();
+        var links = page.WebLinks();
         var fonts = new Dictionary<PdfDictionary, Font?>(ReferenceEqualityComparer.Instance);
         var byLetter = new Dictionary<Letter, Style>(ReferenceEqualityComparer.Instance);
         var styles = new Style[text.Length];
@@ -328,7 +329,7 @@ internal static partial class CopiedFormatting
         {
             var box = letter.GlyphRectangle.Normalize();
             var (x, y) = ((box.Left + box.Right) / 2, (box.Bottom + box.Top) / 2);
-            var link = links.FirstOrDefault(l => Contains(l.Rect.Normalize(), x, y))?.Uri;
+            var link = links.FirstOrDefault(l => Contains(l.Rect.Normalize(), x, y)).Uri;
             // The invisible text over a scan has a made-up font and size.
             if (letter.IsInvisible || !fontAt.TryGetValue((letter.StartX, letter.StartY), out var dictionary) || dictionary == null)
                 return new Style(null, 0, link);
@@ -356,7 +357,7 @@ internal static partial class CopiedFormatting
     private static partial Regex ItalicName();
 
     /// <summary>What the font calls itself and how it describes itself (ISO 32000-2 §9.8); null for a Type 3 font.</summary>
-    private static Font? ReadFont(PdfDocument document, PdfDictionary font)
+    private static Font? ReadFont(IPdfObjectSource document, PdfDictionary font)
     {
         if (font.ResolveName(document, "BaseFont") is not { Length: > 0 } baseFont) return null;
         var described = font.ResolveArray(document, "DescendantFonts") is { Count: > 0 } inner

@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Threading;
+using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Fonts;
 using Excise.Core.Graphics;
@@ -183,7 +184,7 @@ internal sealed partial class ContentStreamWalker
     // form's bytes.
     private List<(int Start, int End)>? _pendingComments;
     private bool _walkingNested;
-    private readonly PdfPage? _page;
+    private readonly IPdfPageContent? _page;
     private int _pos;
 
     // Hostile-input guards (#346): bound recursion (nested arrays and
@@ -372,7 +373,7 @@ internal sealed partial class ContentStreamWalker
     /// </summary>
     /// <param name="content">Raw content stream bytes.</param>
     /// <param name="page">Optional page reference for font/ExtGState resolution.</param>
-    public ContentStreamWalker(byte[] content, PdfPage? page = null)
+    public ContentStreamWalker(byte[] content, IPdfPageContent? page = null)
         : this(content, page, fonts: null)
     {
     }
@@ -382,7 +383,7 @@ internal sealed partial class ContentStreamWalker
     /// document, so each font's decode tables and metrics are built once (#2386). Share a
     /// cache only while the document's font dictionaries cannot change, as within one render.
     /// </summary>
-    internal ContentStreamWalker(byte[] content, PdfPage? page, FontCache? fonts)
+    internal ContentStreamWalker(byte[] content, IPdfPageContent? page, FontCache? fonts)
     {
         _content = content ?? throw new ArgumentNullException(nameof(content));
         _page = page;

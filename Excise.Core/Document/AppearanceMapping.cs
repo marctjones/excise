@@ -25,9 +25,9 @@ internal static class AppearanceMapping
     {
         formMatrix = [1, 0, 0, 1, 0, 0];
         a = default;
-        if (!TryGetNumbers(document, appearance.ResolveArray(document, "BBox"), 4, out var bbox))
+        if (!appearance.ResolveArray(document, "BBox").TryGetNumbers(document, 4, out var bbox))
             return false;
-        if (TryGetNumbers(document, appearance.ResolveArray(document, "Matrix"), 6, out var m))
+        if (appearance.ResolveArray(document, "Matrix").TryGetNumbers(document, 6, out var m))
             formMatrix = m;
 
         double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
@@ -67,20 +67,6 @@ internal static class AppearanceMapping
             m[2] * a.Sx, m[3] * a.Sy,
             m[4] * a.Sx + a.Ox, m[5] * a.Sy + a.Oy,
         ];
-        return true;
-    }
-
-    internal static bool TryGetNumbers(PdfDocument document, PdfArray? array, int count, out double[] values)
-    {
-        values = new double[count];
-        if (array == null || array.Count < count)
-            return false;
-        for (var i = 0; i < count; i++)
-        {
-            if (document.Resolve(array[i]) is not PdfObject obj || !obj.TryGetNumber(out var n))
-                return false;
-            values[i] = n;
-        }
         return true;
     }
 }

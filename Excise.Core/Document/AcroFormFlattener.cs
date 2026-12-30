@@ -119,7 +119,7 @@ internal static class AcroFormFlattener
         var sb = ClosedOffContent(page);
         foreach (var widget in widgets)
         {
-            if (TryGetNumbers(document, widget.ResolveArray(document, "Rect"), 4, out var r))
+            if (widget.ResolveArray(document, "Rect").TryGetNumbers(document, 4, out var r))
             {
                 var rect = new PdfRectangle(Math.Min(r[0], r[2]), Math.Min(r[1], r[3]), Math.Max(r[0], r[2]), Math.Max(r[1], r[3]));
                 StampWidgetAppearance(document, page, sb, widget, rect);
@@ -281,9 +281,6 @@ internal static class AcroFormFlattener
         sb.Append("Q\n");
         return true;
     }
-
-    private static bool TryGetNumbers(PdfDocument document, PdfArray? array, int count, out double[] values)
-        => AppearanceMapping.TryGetNumbers(document, array, count, out values);
 
     private static string AddXObjectResource(PdfDocument document, PdfPage page, PdfObject appearance)
     {

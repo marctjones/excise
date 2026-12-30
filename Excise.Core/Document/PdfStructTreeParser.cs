@@ -1,4 +1,5 @@
 using Excise.Core.Primitives;
+using Excise.Core.Text;
 using System.Collections.Generic;
 
 namespace Excise.Core.Document;
@@ -199,13 +200,6 @@ internal sealed class PdfStructTreeParser
                 .FirstOrDefault(entry => doc.Resolve(entry.Key) is PdfInteger number && number.Value == key).Value ?? PdfNull.Instance) is PdfArray owners
             ? (new PdfStructTreeParser(doc, root), owners) : null;
     }
-
-    /// <summary>A list item that text on a page belongs to.</summary>
-    /// <param name="Level">Its nesting, from 0.</param>
-    /// <param name="Number">Its place in a numbered list, from 1; null in a list with bullets.</param>
-    /// <param name="IsLabel">This text is the item's bullet or number, not its words.</param>
-    /// <param name="StartsOnOtherPage">The item began on an earlier page.</param>
-    internal sealed record TaggedListItem(PdfDictionary Item, int Level, int? Number, bool IsLabel, bool StartsOnOtherPage);
 
     private static bool IsOrderedList(PdfDocument doc, PdfDictionary list)
     {

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
-using Excise.Core.Document;
+using Excise.Core.Content;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Redaction;
@@ -72,7 +72,7 @@ internal static partial class MarkupText
     /// The text of a value that may be a string or a stream (§7.9.3). Null when it is neither;
     /// <paramref name="unreadable"/> when it is a stream that cannot be decoded.
     /// </summary>
-    internal static string? StringOrStream(PdfDocument document, PdfObject? value, out bool unreadable)
+    internal static string? StringOrStream(IPdfObjectSource document, PdfObject? value, out bool unreadable)
     {
         unreadable = false;
         switch (document.Resolve(value ?? PdfNull.Instance))

@@ -17,7 +17,7 @@ public readonly record struct ContentTransform(
     /// of <paramref name="document"/>, and a non-number reads as the identity's. Drawing, text extraction
     /// and redaction must place a form alike, or a mark over its text misses it.
     /// </summary>
-    internal static ContentTransform FromArray(PdfArray? array, Document.PdfDocument? document)
+    internal static ContentTransform FromArray(PdfArray? array, IPdfObjectSource? document)
     {
         if (array == null || array.Count < 6) return Identity;
         double At(int i, double fallback = 0) => array.NumberAt(i, document, fallback);

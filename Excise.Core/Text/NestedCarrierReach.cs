@@ -25,9 +25,9 @@ namespace Excise.Core.Text;
 /// Only the page walk is in page space. A carrier first met inside another
 /// carrier's probe, or a Type3 font shown there, has no reach.
 /// </summary>
-internal sealed class NestedCarrierReach(PdfPage page)
+internal sealed class NestedCarrierReach(IPdfPageContent page)
 {
-    private readonly PdfPage _page = page;
+    private readonly IPdfPageContent _page = page;
 
     // More distinct glyph orientations than this in one Type3 font and its
     // procedures are given no reach rather than a list that grows with the page.

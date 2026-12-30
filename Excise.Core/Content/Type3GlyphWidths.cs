@@ -1,5 +1,4 @@
 using Excise.Core.Content;
-using Excise.Core.Document;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Fonts;
@@ -14,7 +13,7 @@ namespace Excise.Core.Fonts;
 internal static class Type3GlyphWidths
 {
     /// <summary>The leading <c>d0</c>/<c>d1</c>'s <c>wx</c>, or null when the procedure starts with neither or cannot be read.</summary>
-    public static double? LeadingWx(PdfStream charProc, PdfPage? page, CancellationToken cancellationToken = default)
+    public static double? LeadingWx(PdfStream charProc, IPdfPageContent? page, CancellationToken cancellationToken = default)
     {
         try
         {

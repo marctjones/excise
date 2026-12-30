@@ -1,4 +1,4 @@
-using Excise.Core.Document;
+using Excise.Core.Content;
 using Excise.Core.Graphics;
 
 namespace Excise.Core.Text;
@@ -10,7 +10,7 @@ namespace Excise.Core.Text;
 internal static class DrawnTables
 {
     /// <returns>For each table, its letters with the cells they stand in. Letters that stand twice at one place count once.</returns>
-    public static List<List<(Glyph Glyph, TablePlace Place)>> On(PdfPage page)
+    public static List<List<(Glyph Glyph, TablePlace Place)>> On(IPdfPageContent page)
     {
         var rules = PageRules.On(page);
         if (!RuledTables.MayHaveTables(rules) && !LeaderTables.MayHaveTables(page.Letters)) return [];
@@ -32,7 +32,7 @@ internal static class DrawnTables
     /// The page's letters in reading order, with the cells of its tables one after the other, row by row. A cell with
     /// several lines is then selected whole before the next one, as copying writes it. Tagged tables keep their order.
     /// </summary>
-    public static List<Letter> SortReadingOrder(PdfPage page, IReadOnlyList<Letter> letters, ReadingOrderStrategy strategy)
+    public static List<Letter> SortReadingOrder(IPdfPageContent page, IReadOnlyList<Letter> letters, ReadingOrderStrategy strategy)
     {
         var reading = PageReadingOrder.SortReadingOrder(letters, strategy);
         if (strategy != ReadingOrderStrategy.ColumnAware || CopiedFormatting.HasTaggedTables(page)) return reading;

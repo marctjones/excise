@@ -108,4 +108,21 @@ public static class PdfDictionaryResolveExtensions
 
     private static PdfObject? Read(PdfDictionary dict, Func<PdfObject, PdfObject?> resolve, string key) =>
         dict.GetOptional(key) is PdfReference reference ? resolve(reference) : dict.GetOptional(key);
+
+    /// <summary>
+    /// The first <paramref name="count"/> numbers of <paramref name="array"/>, such as a rectangle or a matrix.
+    /// False when there are fewer, or when one of them is not a number.
+    /// </summary>
+    internal static bool TryGetNumbers(this PdfArray? array, IPdfObjectSource document, int count, out double[] values)
+    {
+        values = new double[count];
+        if (array == null || array.Count < count)
+            return false;
+        for (var i = 0; i < count; i++)
+        {
+            if (!document.Resolve(array[i]).TryGetNumber(out values[i]))
+                return false;
+        }
+        return true;
+    }
 }

@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Excise.Core.Document;
+using Excise.Core.Content;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 
@@ -36,7 +36,7 @@ internal static partial class CopiedFormatting
     /// ("Smith / v. Jones"). Markers that a word processor's list would write differently, such as
     /// "(a)" and "1)", stay part of the text, so that copying never changes a clause number.
     /// </summary>
-    private static void FindListItems(PdfPage page, List<Line> lines, string text, Letter?[] owners, Style[] styles)
+    private static void FindListItems(IPdfPageContent page, List<Line> lines, string text, Letter?[] owners, Style[] styles)
     {
         var candidates = new List<Candidate>();
         foreach (var line in lines)
@@ -98,19 +98,19 @@ internal static partial class CopiedFormatting
     /// </summary>
     private sealed class TaggedListItems
     {
-        private readonly PdfPage _page;
+        private readonly IPdfPageContent _page;
         private readonly string _text;
         private readonly Letter?[] _owners;
         private readonly Style[] _styles;
-        private readonly Dictionary<int, PdfStructTreeParser.TaggedListItem> _tagged;
+        private readonly Dictionary<int, TaggedListItem> _tagged;
         /// <summary>Where each item starts on the page, whatever part of it is selected.</summary>
         private readonly Dictionary<PdfDictionary, (double X, double Y)> _starts = new(ReferenceEqualityComparer.Instance);
         private readonly PdfDictionary? _topItem;
 
-        public TaggedListItems(PdfPage page, string text, Letter?[] owners, Style[] styles)
+        public TaggedListItems(IPdfPageContent page, string text, Letter?[] owners, Style[] styles)
         {
             (_page, _text, _owners, _styles) = (page, text, owners, styles);
-            _tagged = FromTags(() => PdfStructTreeParser.ListItemsOn(page), []);
+            _tagged = FromTags(() => page.TaggedListItems(), []);
             if (_tagged.Count == 0) return;
             foreach (var letter in page.Letters)
             {
@@ -134,11 +134,11 @@ internal static partial class CopiedFormatting
             }
         }
 
-        private PdfStructTreeParser.TaggedListItem? TagOf(Letter letter) =>
+        private TaggedListItem? TagOf(Letter letter) =>
             letter.MarkedContentId is { } id ? _tagged.GetValueOrDefault(id) : null;
 
         /// <summary>A symbol font without a meaning for its bullet gives a control character.</summary>
-        private ListItem? WithUnreadableBullet(Line line, PdfStructTreeParser.TaggedListItem tag)
+        private ListItem? WithUnreadableBullet(Line line, TaggedListItem tag)
         {
             if (!tag.IsLabel || !char.IsControl(_text[line.Start])) return null;
             var words = line.Start + 1;
@@ -147,7 +147,7 @@ internal static partial class CopiedFormatting
         }
 
         /// <summary>The page shows no bullet or number that could be copied, so the tags give it.</summary>
-        private ListItem? WithoutLabel(Line line, Letter first, PdfStructTreeParser.TaggedListItem tag)
+        private ListItem? WithoutLabel(Line line, Letter first, TaggedListItem tag)
         {
             if (tag.IsLabel || line.IsMidWord || !StartsItem(first, tag) || WrittenLabel().IsMatch(_text[line.Start..line.End])
                 || IsRestOfItemBefore(line, first, tag)) return null;
@@ -156,11 +156,11 @@ internal static partial class CopiedFormatting
                 : new ListItem(Numbering.Bullet, "•", 0, line.Start, _styles[line.Start]);
         }
 
-        private bool StartsItem(Letter first, PdfStructTreeParser.TaggedListItem tag) =>
+        private bool StartsItem(Letter first, TaggedListItem tag) =>
             !tag.StartsOnOtherPage && _starts.TryGetValue(tag.Item, out var start) && start == (first.StartX, first.StartY);
 
         /// <summary>Word tags the rest of an item on the next page as an item of a new list. Only a header is above it.</summary>
-        private bool IsRestOfItemBefore(Line line, Letter first, PdfStructTreeParser.TaggedListItem tag)
+        private bool IsRestOfItemBefore(Line line, Letter first, TaggedListItem tag)
         {
             const int header = 80; // letters
             return _topItem == tag.Item && char.IsLower(_text[line.Start])
