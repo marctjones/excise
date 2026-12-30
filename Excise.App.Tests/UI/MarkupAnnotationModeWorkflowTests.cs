@@ -53,7 +53,7 @@ public class MarkupAnnotationModeWorkflowTests
         // already works in both views (#815). Pin single-page here so the
         // rest of this test's geometry (letter -> window point) is
         // predictable; that choice is test setup, not a production default.
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
         vm.ToggleAnnotationToolbarCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();

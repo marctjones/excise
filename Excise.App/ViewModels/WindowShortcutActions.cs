@@ -70,13 +70,13 @@ internal sealed class WindowShortcutActions
                 _vm.Sidebar.ToggleThumbnailsCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ToggleFullScreen:
-                _vm.ToggleFullScreenCommand.Execute().Subscribe();
+                _vm.FullScreen.ToggleFullScreenCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.RotateViewLeft:
-                _vm.RotateViewLeftCommand.Execute().Subscribe();
+                _vm.ViewTurn.RotateViewLeftCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.RotateViewRight:
-                _vm.RotateViewRightCommand.Execute().Subscribe();
+                _vm.ViewTurn.RotateViewRightCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.ZoomActualSize:
                 _vm.ZoomActualSizeCommand?.Execute().Subscribe();
@@ -94,7 +94,7 @@ internal sealed class WindowShortcutActions
                 _vm.ZoomOutCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ToggleContinuousView:
-                _vm.ToggleContinuousViewCommand?.Execute().Subscribe();
+                _vm.PageLayout.ToggleContinuousViewCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.FocusPageBox:
                 _vm.FocusPageBox();

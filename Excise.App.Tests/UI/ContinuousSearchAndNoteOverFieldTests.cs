@@ -39,7 +39,7 @@ public class ContinuousSearchAndNoteOverFieldTests
         try
         {
             await vm.LoadDocumentAsync(path);
-            vm.ViewMode.Should().Be(PdfViewMode.Continuous, "the default view, where #2523 drew nothing");
+            vm.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous, "the default view, where #2523 drew nothing");
             vm.ZoomLevel = 1.5;
             await SettleAsync(window);
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;

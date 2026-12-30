@@ -75,7 +75,7 @@ public sealed class SingleMainViewMoreTests : IDisposable
         await _session.BringForwardAsync(lease);
         await ShownAsync();
         Model.Navigation.CropsMargins.Should().BeFalse();
-        Model.IsDarkPages.Should().BeTrue();
+        Model.PageDisplay.IsDarkPages.Should().BeTrue();
         Model.FileState.HasUnsavedChanges.Should().BeFalse();
     }
 

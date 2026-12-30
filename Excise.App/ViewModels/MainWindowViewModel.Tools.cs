@@ -62,7 +62,7 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
         RaiseToolMode(next);
         this.RaisePropertyChanged(nameof(ActiveTool));
         this.RaisePropertyChanged(nameof(InteractionMode));
-        RefreshShownViewRotation(); // #2324
+        ViewTurn.RefreshShownViewRotation(); // #2324
         this.RaisePropertyChanged(nameof(CurrentModeText));
         this.RaisePropertyChanged(nameof(ArmedAnnotationTool));
         this.RaisePropertyChanged(nameof(IsTypewriterStyleInspectorVisible));
@@ -79,10 +79,7 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
         switch (tool)
         {
             case ActiveTool.TextSelection: this.RaisePropertyChanged(nameof(IsTextSelectionMode)); break;
-            case ActiveTool.Redaction:
-                this.RaisePropertyChanged(nameof(IsRedactionMode));
-                this.RaisePropertyChanged(nameof(ShowsDarkPages)); // #2316
-                break;
+            case ActiveTool.Redaction: this.RaisePropertyChanged(nameof(IsRedactionMode)); break;
             case ActiveTool.FormAuthoring: this.RaisePropertyChanged(nameof(IsFormAuthoringMode)); break;
             case ActiveTool.Typewriter: this.RaisePropertyChanged(nameof(IsTypewriterMode)); break;
             case ActiveTool.PathAnnotation: this.RaisePropertyChanged(nameof(IsPathAnnotationMode)); break;

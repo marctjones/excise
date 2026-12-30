@@ -92,7 +92,7 @@ public sealed class RotatedFormWidgetTests : IDisposable
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         if (s.Dpr != 1) viewer.RenderScalingOverride = s.Dpr;
         await vm.LoadDocumentAsync(source);
-        vm.ViewMode = s.View == RotationView.SinglePage ? PdfViewMode.SinglePage : PdfViewMode.Continuous;
+        vm.PageLayout.ViewMode = s.View == RotationView.SinglePage ? PdfViewMode.SinglePage : PdfViewMode.Continuous;
         for (int i = 0; i < s.UiQuarterTurns; i++) await vm.PageOrganization.RotatePageRightCommand.Execute();
         _out.WriteLine($"{s.Id}: final rotation {s.FinalRotation}, view {s.View}");
 
@@ -144,7 +144,7 @@ public sealed class RotatedFormWidgetTests : IDisposable
         AssertValueDrawnInWidget(first, textRegion);
         PopplerGeometry.Info(first, 1).Rotation.Should().Be(s.FinalRotation);
         await vm.LoadDocumentAsync(first);
-        vm.ViewMode = s.View == RotationView.SinglePage ? PdfViewMode.SinglePage : PdfViewMode.Continuous;
+        vm.PageLayout.ViewMode = s.View == RotationView.SinglePage ? PdfViewMode.SinglePage : PdfViewMode.Continuous;
 
         // 4) Edit again on the reopened file: untick, Undo, Redo, save.
         (page, textBox, checkBox) = await EditorsAsync(window, viewer, s.View, pageW / pageH);

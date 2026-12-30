@@ -362,7 +362,7 @@ internal partial class SingleMainView : UserControl
         }
         // These may have been switched while another document was in front.
         viewModel.KeepUnsavedWork = settings.KeepUnsavedWork;
-        viewModel.IsDarkPages = settings.DarkPages;
+        viewModel.PageDisplay.IsDarkPages = settings.DarkPages;
         viewModel.Navigation.CropsMargins = settings.CropMargins;
 
         AppearanceService.Apply(Application.Current, viewModel.Appearance);
@@ -749,9 +749,9 @@ internal partial class SingleMainView : UserControl
         }, () => _settings.Update(settings =>
         {
             settings.CropMargins = viewModel.Navigation.CropsMargins;
-            settings.DarkPages = viewModel.IsDarkPages;
+            settings.DarkPages = viewModel.PageDisplay.IsDarkPages;
             if (HasRoomForTwoPages)
-                settings.TwoPageView = _twoPages = viewModel.IsTwoPageView;
+                settings.TwoPageView = _twoPages = viewModel.PageLayout.IsTwoPageView;
         }), HasRoomForTwoPages));
         close = () => sheet.Close();
         _ = sheet.ShowAsync<object?>();
@@ -782,7 +782,7 @@ internal partial class SingleMainView : UserControl
                     MoreChoice.Save => viewModel.SaveFileCommand,
                     MoreChoice.SaveAs => viewModel.SaveAsCommand,
                     MoreChoice.Print => viewModel.PrintCommand,
-                    MoreChoice.RotateView => viewModel.RotateViewRightCommand,
+                    MoreChoice.RotateView => viewModel.ViewTurn.RotateViewRightCommand,
                     MoreChoice.Bookmark => viewModel.BookmarksPane.ToggleCurrentPageCommand,
                     MoreChoice.Properties => viewModel.DocumentPropertiesCommand,
                     _ => throw new ArgumentOutOfRangeException(nameof(choice)),

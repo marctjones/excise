@@ -40,7 +40,7 @@ public sealed class RestoredReadingPositionTests
         try
         {
             await UiWait.WindowReadyAsync(window);
-            vm.ApplyContinuousScrollPreference(true);
+            vm.PageLayout.ApplyContinuousScrollPreference(true);
             await vm.LoadDocumentAsync(pdf);
 
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
@@ -79,7 +79,7 @@ public sealed class RestoredReadingPositionTests
         try
         {
             await UiWait.WindowReadyAsync(window);
-            vm.ApplyContinuousScrollPreference(true);
+            vm.PageLayout.ApplyContinuousScrollPreference(true);
             await vm.LoadDocumentAsync(pdf);
             var view = window.FindControl<PdfViewerControl>("PdfViewerControl")!.ContinuousPart;
             await UiWait.UntilAsync(() => view.ContinuousSlots is { Count: 40 }, window);

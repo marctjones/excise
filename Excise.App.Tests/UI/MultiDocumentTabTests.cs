@@ -159,7 +159,7 @@ public sealed class MultiDocumentTabTests : IDisposable
 
         tabs.SelectedTab = tabs.Tabs[0];
         await FlushAsync();
-        a.ViewMode = Excise.Avalonia.Controls.PdfViewMode.SinglePage;
+        a.PageLayout.ViewMode = Excise.Avalonia.Controls.PdfViewMode.SinglePage;
         await a.GoToPageCommand.Execute(2);
         await a.AddStickyNoteAnnotationAsync("Unsaved note");
         await FlushAsync();

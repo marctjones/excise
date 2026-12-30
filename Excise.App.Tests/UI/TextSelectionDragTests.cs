@@ -81,7 +81,7 @@ public class TextSelectionDragTests : IDisposable
         TextSelectionEngine.JoinText(ordered).Should().Be(expected,
             "the construction-known two-column page defines the copy order");
 
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         vm.IsTextSelectionMode = true;
         await ViewerPages.WaitForPageShownAsync(
             window, window.FindControl<PdfViewerControl>("PdfViewerControl")!);
@@ -318,7 +318,7 @@ public class TextSelectionDragTests : IDisposable
     public async Task SelectedText_PressedAndMoved_IsDraggedAsACopy_AndAClickClearsIt(PdfViewMode mode)
     {
         var (vm, window, page, ordered) = await OpenTwoColumnDocAsync();
-        vm.ViewMode = mode;
+        vm.PageLayout.ViewMode = mode;
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         if (mode == PdfViewMode.SinglePage)
             await ViewerPages.WaitForPageShownAsync(window, viewer);
@@ -378,7 +378,7 @@ public class TextSelectionDragTests : IDisposable
         for (var i = 0; i < 20 && vm.PdfCoreDocument == null; i++)
             await Task.Delay(100);
 
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         var page = vm.PdfCoreDocument!.GetPage(1);
         var ordered = TextSelectionEngine.SortReadingOrder(page.Letters).ToList();
         return (vm, window, page, ordered);

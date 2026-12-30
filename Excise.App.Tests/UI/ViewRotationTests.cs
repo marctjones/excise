@@ -34,7 +34,7 @@ public sealed class ViewRotationTests : IDisposable
         var path = Path.Combine(_tempDir, "text.pdf");
         TestPdfGenerator.CreateMultiPagePdf(path, 3);
         await vm.LoadDocumentAsync(path);
-        vm.ViewMode = continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage;
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         await SettledAsync(window, viewer);
         return (window, vm, viewer);
@@ -57,7 +57,7 @@ public sealed class ViewRotationTests : IDisposable
         var before = vm.PdfCoreDocument!.SaveToBytes();
         Shown(viewer)!.Value.Height.Should().BeGreaterThan(Shown(viewer)!.Value.Width);
 
-        await vm.RotateViewRightCommand.Execute();
+        await vm.ViewTurn.RotateViewRightCommand.Execute();
         await SettledAsync(window, viewer);
 
         var turned = Shown(viewer)!.Value;
@@ -76,10 +76,10 @@ public sealed class ViewRotationTests : IDisposable
         vm.FileState.HasUnsavedChanges.Should().BeFalse();
         vm.PdfCoreDocument.SaveToBytes().Length.Should().Be(before.Length);
 
-        await vm.ResetViewRotationCommand.Execute();
+        await vm.ViewTurn.ResetViewRotationCommand.Execute();
         await SettledAsync(window, viewer);
         Shown(viewer)!.Value.Height.Should().BeGreaterThan(Shown(viewer)!.Value.Width);
-        vm.IsViewRotated.Should().BeFalse();
+        vm.ViewTurn.IsViewRotated.Should().BeFalse();
     }
 
     [FixedAvaloniaTheory]
@@ -92,7 +92,7 @@ public sealed class ViewRotationTests : IDisposable
         var page = vm.PdfCoreDocument!.GetPage(1);
         var expected = PdfCoordinateMapper.ToContentPoints(page, vm.CurrentTextSelectionPageArea!.Value);
 
-        await vm.RotateViewLeftCommand.Execute();
+        await vm.ViewTurn.RotateViewLeftCommand.Execute();
         await SettledAsync(window, viewer);
         vm.HasTextSelection.Should().BeFalse("the highlight went with the page it was drawn on");
         await vm.SelectAllTextCommand.Execute();
@@ -108,16 +108,16 @@ public sealed class ViewRotationTests : IDisposable
     public async Task RedactionMode_ShowsThePageAsSaved_AndTheViewTurnsBackAfterIt()
     {
         var (window, vm, viewer) = await ShowAsync(continuous: false);
-        await vm.RotateViewRightCommand.Execute();
+        await vm.ViewTurn.RotateViewRightCommand.Execute();
         await SettledAsync(window, viewer);
 
         vm.IsRedactionMode = true;
-        vm.ShownViewRotation.Should().Be(0);
+        vm.ViewTurn.ShownViewRotation.Should().Be(0);
         viewer.ViewRotation.Should().Be(0);
         Shown(viewer)!.Value.Height.Should().BeGreaterThan(Shown(viewer)!.Value.Width);
 
         vm.IsRedactionMode = false;
-        vm.ShownViewRotation.Should().Be(90);
+        vm.ViewTurn.ShownViewRotation.Should().Be(90);
         viewer.ViewRotation.Should().Be(90);
     }
 
@@ -125,14 +125,14 @@ public sealed class ViewRotationTests : IDisposable
     public async Task OpeningADocument_StartsUpright()
     {
         var (_, vm, _) = await ShowAsync(continuous: true);
-        await vm.RotateViewRightCommand.Execute();
-        await vm.RotateViewRightCommand.Execute();
-        vm.ViewRotation.Should().Be(180);
+        await vm.ViewTurn.RotateViewRightCommand.Execute();
+        await vm.ViewTurn.RotateViewRightCommand.Execute();
+        vm.ViewTurn.ViewRotation.Should().Be(180);
 
         var other = Path.Combine(_tempDir, "other.pdf");
         TestPdfGenerator.CreateMultiPagePdf(other, 1);
         await vm.LoadDocumentAsync(other);
 
-        vm.ViewRotation.Should().Be(0);
+        vm.ViewTurn.ViewRotation.Should().Be(0);
     }
 }

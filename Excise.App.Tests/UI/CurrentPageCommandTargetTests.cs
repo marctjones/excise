@@ -50,7 +50,7 @@ public sealed class CurrentPageCommandTargetTests
         {
             await vm.LoadDocumentAsync(path);
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            vm.ViewMode = PdfViewMode.Continuous;
+            vm.PageLayout.ViewMode = PdfViewMode.Continuous;
             var scroller = viewer.ContinuousPart.ContinuousScrollViewer!;
             await PumpUntilAsync(window, () => scroller.Extent.Height > scroller.Viewport.Height + 100);
 

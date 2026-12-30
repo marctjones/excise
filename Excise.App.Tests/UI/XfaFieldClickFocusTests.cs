@@ -48,7 +48,7 @@ public sealed class XfaFieldClickFocusTests
         // Tall enough that Ohio's row is inside the viewer: at 900 its centre is on the edge of the status bar.
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 1000 };
         window.Show();
-        vm.ApplyContinuousScrollPreference(continuous);
+        vm.PageLayout.ApplyContinuousScrollPreference(continuous);
         return (vm, window, window.FindControl<PdfViewerControl>("PdfViewerControl")!);
     }
 

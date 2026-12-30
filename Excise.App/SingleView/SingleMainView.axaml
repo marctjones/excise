@@ -44,7 +44,7 @@
          tap on it hides or shows the two bars over it. -->
     <!-- The keyboard takes its height from the screen, so everything stays above it (#2680). -->
     <InputPaneAwareDecorator x:Name="KeyboardRoom" Behavior="Resize">
-    <Panel x:Name="Backdrop" Classes="canvas" Classes.dark-pages="{Binding ShowsDarkPages}">
+    <Panel x:Name="Backdrop" Classes="canvas" Classes.dark-pages="{Binding PageDisplay.ShowsDarkPages}">
 
         <!-- For the viewer to keep the keyboard with. -->
         <TextBox x:Name="FocusHolder" Width="1" Height="1" MinWidth="0" MinHeight="0" Opacity="0"
@@ -58,11 +58,11 @@
                                    ShowCommentAnnotations="{Binding PageDisplay.AreCommentAnnotationsVisible}"
                                    ShowFieldAndLinkAnnotations="{Binding PageDisplay.AreFieldAndLinkAnnotationsVisible}"
                                    HighlightFormFields="{Binding PageDisplay.AreFormFieldsHighlighted}"
-                                   InvertPages="{Binding ShowsDarkPages}"
+                                   InvertPages="{Binding PageDisplay.ShowsDarkPages}"
                                    CurrentPage="{Binding CurrentPage}"
-                                   ViewMode="{Binding ViewMode, Mode=TwoWay}"
-                                   PageSpread="{Binding PageSpread}"
-                                   ViewRotation="{Binding ShownViewRotation, Mode=OneWay}"
+                                   ViewMode="{Binding PageLayout.ViewMode, Mode=TwoWay}"
+                                   PageSpread="{Binding PageLayout.PageSpread}"
+                                   ViewRotation="{Binding ViewTurn.ShownViewRotation, Mode=OneWay}"
                                    ReadingOrderStrategy="{Binding ReadingOrderStrategy, Mode=TwoWay}"
                                    WhitespaceMode="{Binding WhitespaceMode, Mode=TwoWay}"
                                    RenderVersion="{Binding RenderVersion}"

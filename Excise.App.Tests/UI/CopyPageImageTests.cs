@@ -65,7 +65,7 @@ public sealed class CopyPageImageTests : IDisposable
         _clipboard.Image.Height.Should().BeCloseTo((int)(page.VisualHeight * PageImageCopyActions.Dpi / 72), 1);
         DarkPixels(_clipboard.Image).Should().BeGreaterThan(0, "the page's text is in the picture");
 
-        await vm.RotateViewRightCommand.Execute();
+        await vm.ViewTurn.RotateViewRightCommand.Execute();
         await vm.PageImageCopy.CopyPageImageCommand.Execute();
         _clipboard.Image!.Width.Should().BeGreaterThan(_clipboard.Image.Height);
         vm.FileState.HasUnsavedChanges.Should().BeFalse();

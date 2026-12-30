@@ -1,3 +1,5 @@
+using System;
+using System.Reactive;
 using Excise.Avalonia.Controls;
 using ReactiveUI;
 
@@ -20,7 +22,16 @@ internal sealed class PageLayoutActions : ViewModelBase
     {
         _viewport = viewport;
         _navigation = navigation;
+        ToggleTwoPageViewCommand = ReactiveCommand.Create(ToggleTwoPageView);
+        ToggleCoverPageCommand = ReactiveCommand.Create(ToggleCoverPage);
+        ToggleContinuousViewCommand = ReactiveCommand.Create(ToggleContinuousView);
     }
+
+    public ReactiveCommand<Unit, Unit> ToggleTwoPageViewCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleCoverPageCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ToggleContinuousViewCommand { get; }
 
     public PdfViewMode ViewMode
     {

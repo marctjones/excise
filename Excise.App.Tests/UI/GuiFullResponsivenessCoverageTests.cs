@@ -66,7 +66,7 @@ public class GuiFullResponsivenessCoverageTests
             AddResult(
                 results,
                 "long-document-continuous-view-toggle",
-                Measure(() => vm.ViewMode = PdfViewMode.Continuous),
+                Measure(() => vm.PageLayout.ViewMode = PdfViewMode.Continuous),
                 passMs: 150,
                 warnMs: 500,
                 phase: "gui.input.continuous-view-toggle");
@@ -150,7 +150,7 @@ public class GuiFullResponsivenessCoverageTests
             viewer.Should().NotBeNull("the main window should host the reusable viewer control");
             await WaitForIdleLayout(window);
 
-            var toggleElapsedMs = Measure(() => vm.ViewMode = PdfViewMode.Continuous);
+            var toggleElapsedMs = Measure(() => vm.PageLayout.ViewMode = PdfViewMode.Continuous);
             AddResult(results, "generated-continuous-view-toggle", toggleElapsedMs, 150, 500, "gui.input.generated-continuous-view-toggle");
             await WaitForIdleLayout(window);
 

@@ -24,7 +24,7 @@ internal sealed class MainWindowKeyboard
         var focused = _window.FocusManager?.GetFocusedElement();
         var action = Excise.App.Services.Input.WindowShortcutResolver.Resolve(e.Key, e.KeyModifiers,
             new(viewModel.Search.IsSearchVisible, viewModel.IsRedactionMode, viewModel.CanCopyText,
-                focused is TextBox, focused is ComboBox, viewModel.ArmedAnnotationTool is not null || viewModel.IsCropMode || viewModel.IsCopyAreaMode || viewModel.Placement is not null, viewModel.IsFullScreen,
+                focused is TextBox, focused is ComboBox, viewModel.ArmedAnnotationTool is not null || viewModel.IsCropMode || viewModel.IsCopyAreaMode || viewModel.Placement is not null, viewModel.FullScreen.IsOn,
                 viewModel.AnnotationSelection.Selected is not null),
             OperatingSystem.IsMacOS());
         if (action == Excise.App.Services.Input.WindowShortcut.None)

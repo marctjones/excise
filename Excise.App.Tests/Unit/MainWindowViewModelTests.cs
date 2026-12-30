@@ -435,43 +435,43 @@ public class MainWindowViewModelTests
     [Fact]
     public void ToggleContinuousViewCommand_TogglesViewMode()
     {
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous);
-        _viewModel.IsContinuousView.Should().BeTrue();
-        _viewModel.ContinuousScrollPreference.Should().BeTrue();
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous);
+        _viewModel.PageLayout.IsContinuousView.Should().BeTrue();
+        _viewModel.PageLayout.ContinuousScrollPreference.Should().BeTrue();
 
-        _viewModel.ToggleContinuousViewCommand.Execute().Subscribe();
+        _viewModel.PageLayout.ToggleContinuousViewCommand.Execute().Subscribe();
 
-        _viewModel.ViewMode.Should().Be(PdfViewMode.SinglePage);
-        _viewModel.IsContinuousView.Should().BeFalse();
-        _viewModel.ContinuousScrollPreference.Should().BeFalse();
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.SinglePage);
+        _viewModel.PageLayout.IsContinuousView.Should().BeFalse();
+        _viewModel.PageLayout.ContinuousScrollPreference.Should().BeFalse();
 
-        _viewModel.ToggleContinuousViewCommand.Execute().Subscribe();
+        _viewModel.PageLayout.ToggleContinuousViewCommand.Execute().Subscribe();
 
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous);
-        _viewModel.IsContinuousView.Should().BeTrue();
-        _viewModel.ContinuousScrollPreference.Should().BeTrue();
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous);
+        _viewModel.PageLayout.IsContinuousView.Should().BeTrue();
+        _viewModel.PageLayout.ContinuousScrollPreference.Should().BeTrue();
     }
 
     [Fact]
     public void ApplyContinuousScrollPreference_SetsCurrentViewAndSavedPreference()
     {
-        _viewModel.ApplyContinuousScrollPreference(false);
+        _viewModel.PageLayout.ApplyContinuousScrollPreference(false);
 
-        _viewModel.ViewMode.Should().Be(PdfViewMode.SinglePage);
-        _viewModel.IsContinuousView.Should().BeFalse();
-        _viewModel.ContinuousScrollPreference.Should().BeFalse();
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.SinglePage);
+        _viewModel.PageLayout.IsContinuousView.Should().BeFalse();
+        _viewModel.PageLayout.ContinuousScrollPreference.Should().BeFalse();
 
-        _viewModel.ApplyContinuousScrollPreference(true);
+        _viewModel.PageLayout.ApplyContinuousScrollPreference(true);
 
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous);
-        _viewModel.IsContinuousView.Should().BeTrue();
-        _viewModel.ContinuousScrollPreference.Should().BeTrue();
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous);
+        _viewModel.PageLayout.IsContinuousView.Should().BeTrue();
+        _viewModel.PageLayout.ContinuousScrollPreference.Should().BeTrue();
     }
 
     [Fact]
     public void ReapplyingInactiveEditingModes_DoesNotOverrideExplicitSinglePageView()
     {
-        _viewModel.ViewMode = PdfViewMode.SinglePage;
+        _viewModel.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
         _viewModel.IsRedactionMode = false;
         _viewModel.IsFormAuthoringMode = false;
@@ -479,9 +479,9 @@ public class MainWindowViewModelTests
         _viewModel.IsPathAnnotationMode = false;
         _viewModel.IsTextSelectionMode = true;
 
-        _viewModel.ViewMode.Should().Be(PdfViewMode.SinglePage,
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.SinglePage,
             "idempotent mode cleanup during document open must not restore continuous view");
-        _viewModel.ContinuousScrollPreference.Should().BeTrue(
+        _viewModel.PageLayout.ContinuousScrollPreference.Should().BeTrue(
             "the explicit effective view and saved reading preference are separate state");
     }
 
@@ -491,14 +491,14 @@ public class MainWindowViewModelTests
     [InlineData(EditingMode.Typewriter)]
     public void EditingModes_StayInTheContinuousView(EditingMode mode)
     {
-        _viewModel.ApplyContinuousScrollPreference(true);
+        _viewModel.PageLayout.ApplyContinuousScrollPreference(true);
 
         SetEditingMode(mode, true);
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous, "every tool works in the scrolling view (#2873)");
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous, "every tool works in the scrolling view (#2873)");
 
         SetEditingMode(mode, false);
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous);
-        _viewModel.ContinuousScrollPreference.Should().BeTrue();
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous);
+        _viewModel.PageLayout.ContinuousScrollPreference.Should().BeTrue();
     }
 
     [Theory]
@@ -507,13 +507,13 @@ public class MainWindowViewModelTests
     [InlineData(EditingMode.Typewriter)]
     public void ExitingEditingMode_DoesNotForceContinuousWhenPreferenceIsSinglePage(EditingMode mode)
     {
-        _viewModel.ApplyContinuousScrollPreference(false);
+        _viewModel.PageLayout.ApplyContinuousScrollPreference(false);
 
         SetEditingMode(mode, true);
         SetEditingMode(mode, false);
 
-        _viewModel.ViewMode.Should().Be(PdfViewMode.SinglePage);
-        _viewModel.IsContinuousView.Should().BeFalse(
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.SinglePage);
+        _viewModel.PageLayout.IsContinuousView.Should().BeFalse(
             "restoring must honour the saved preference, not unconditionally switch to continuous");
     }
 
@@ -523,17 +523,17 @@ public class MainWindowViewModelTests
         // #815: text selection is a read affordance, not a draw/edit mode, so it
         // must NOT force single-page — that is what made selecting undiscoverable
         // in the default continuous view.
-        _viewModel.ApplyContinuousScrollPreference(true);
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous);
+        _viewModel.PageLayout.ApplyContinuousScrollPreference(true);
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous);
 
         _viewModel.IsTextSelectionMode = true;
 
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous,
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous,
             "entering text selection stays in the continuous reading view");
-        _viewModel.IsContinuousView.Should().BeTrue();
+        _viewModel.PageLayout.IsContinuousView.Should().BeTrue();
 
         _viewModel.IsTextSelectionMode = false;
-        _viewModel.ViewMode.Should().Be(PdfViewMode.Continuous,
+        _viewModel.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous,
             "leaving text selection also leaves the reading view untouched");
     }
 

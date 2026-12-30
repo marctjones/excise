@@ -327,7 +327,7 @@ public class ModeSwitchVisualTests
 
     /// <summary>A mode click keeps the reading view (#2873) and turns the mode on.</summary>
     private static bool ModeViewReady(MainWindowViewModel vm, PdfViewerControl viewer, string mode) =>
-        vm.ViewMode == PdfViewMode.Continuous
+        vm.PageLayout.ViewMode == PdfViewMode.Continuous
         && !viewer.IsLoading
         && mode switch
         {

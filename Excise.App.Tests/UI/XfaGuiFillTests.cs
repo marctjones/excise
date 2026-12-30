@@ -364,7 +364,7 @@ public sealed class XfaGuiFillTests : IDisposable
         window.Show();
         try
         {
-            vm.ApplyContinuousScrollPreference(continuous);
+            vm.PageLayout.ApplyContinuousScrollPreference(continuous);
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
 
             IEnumerable<TextBox> Boxes() => viewer.GetVisualDescendants().OfType<TextBox>()

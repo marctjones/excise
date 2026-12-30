@@ -228,7 +228,7 @@ public sealed class SharedCheckBoxTests
         await vm.LoadDocumentAsync(path);
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
-        vm.ApplyContinuousScrollPreference(continuous);
+        vm.PageLayout.ApplyContinuousScrollPreference(continuous);
         vm.ZoomLevel = 2.0;
         return (vm, window, window.FindControl<PdfViewerControl>("PdfViewerControl")!);
     }

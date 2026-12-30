@@ -71,7 +71,7 @@ public sealed class PictureDropTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         await vm.LoadDocumentAsync(source);
-        vm.ApplyContinuousScrollPreference(!singlePage);
+        vm.PageLayout.ApplyContinuousScrollPreference(!singlePage);
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         // Large, because the single-page view gives a small rectangle a least size.
         var target = new PdfRectangle(155, 355, 255, 455);

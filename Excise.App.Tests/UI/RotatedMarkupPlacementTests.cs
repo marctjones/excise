@@ -105,7 +105,7 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         if (s.Dpr != 1) viewer.RenderScalingOverride = s.Dpr;
         await vm.LoadDocumentAsync(source);
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         for (int i = 0; i < s.UiQuarterTurns; i++) await vm.PageOrganization.RotatePageRightCommand.Execute();
         if (s.Zoom > 0) vm.ZoomLevel = s.Zoom;
         _out.WriteLine($"{s.Id} {kind}: fixture={s.FixtureId} final={s.FinalRotation}");
@@ -115,7 +115,7 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         var first = System.IO.Path.Combine(_tempDir, "first.pdf");
         await vm.SaveFileAsAsync(first);
         await vm.LoadDocumentAsync(first);
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         AssertSaved(first, kind, s.FinalRotation, new[] { FirstWord });
 
         // 2) Edit again on the reopened file: mark a second word, Undo, Redo, Save As.
@@ -173,7 +173,7 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         await vm.LoadDocumentAsync(source);
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         vm.ZoomLevel = 1.0;
 
         await MarkSpanAsync(window, viewer, vm, kind, startWord, endWord);

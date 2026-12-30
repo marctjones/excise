@@ -63,7 +63,7 @@ public sealed class StickyNoteCardDragTests : IDisposable
         _window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _window.Show();
         await vm.LoadDocumentAsync(path);
-        vm.ViewMode = continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage;
         await SettleAsync(_window);
         if (rotate != 0)
             vm.ZoomLevel = 0.8; // the turned page puts the note low; keep it in the window

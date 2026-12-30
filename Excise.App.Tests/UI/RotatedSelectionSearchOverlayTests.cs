@@ -217,7 +217,7 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         if (s.Dpr != 1) viewer.RenderScalingOverride = s.Dpr;
         await vm.LoadDocumentAsync(path);
-        vm.ViewMode = s.View == RotationView.SinglePage ? PdfViewMode.SinglePage : PdfViewMode.Continuous;
+        vm.PageLayout.ViewMode = s.View == RotationView.SinglePage ? PdfViewMode.SinglePage : PdfViewMode.Continuous;
         _out.WriteLine($"{s.Id}: fixture={s.FixtureId} turns={s.UiQuarterTurns} final={s.FinalRotation} " +
                        $"view={s.View} zoom={s.Zoom} dpr={s.Dpr}");
         return (vm, window, viewer);

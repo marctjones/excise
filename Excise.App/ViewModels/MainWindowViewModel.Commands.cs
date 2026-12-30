@@ -43,7 +43,6 @@ internal partial class MainWindowViewModel
     // #2411: each page command acts on the pages selected in the thumbnails, or on the
     // current page when none are selected.
 
-
     public ReactiveCommand<Unit, Unit> ToggleRedactionModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ApplyRedactionCommand { get; private set; } = null!;
     public ReactiveCommand<Guid, Unit> RemovePendingRedactionCommand { get; private set; } = null!;
@@ -106,25 +105,10 @@ internal partial class MainWindowViewModel
     /// </summary>
     public ReactiveCommand<Unit, Unit> ToggleStickyNoteToolCommand { get; private set; } = null!;
 
-
-
-
-
-
-
-    /// <summary>Show or hide the page's annotations (#1022).</summary>
-    public ReactiveCommand<Unit, Unit> ToggleAnnotationsCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleCommentAnnotationsCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleFieldAndLinkAnnotationsCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleAnnotationAuditModeCommand { get; private set; } = null!;
-    /// <summary>#2088 — View ▸ Show Extended Layer Content.</summary>
-    public ReactiveCommand<Unit, Unit> ToggleExtendedContentViewCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleFormFieldHighlightingCommand { get; private set; } = null!;
     /// <summary>#1789 — View ▸ Annotation Toolbar (a second, optional toolbar row).</summary>
     public ReactiveCommand<Unit, Unit> ToggleAnnotationToolbarCommand { get; private set; } = null!;
     /// <summary>#2410 — View ▸ Toolbars ▸ Forms (Form Authoring and Auto-detect Fields).</summary>
     public ReactiveCommand<Unit, Unit> ToggleFormsToolbarCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleContinuousViewCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleRevealHiddenTextCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> SecurityCommand { get; private set; } = null!;
     /// <summary>#2086: Document &gt; Remove Restrictions… — save a copy with every permission allowed.</summary>
@@ -147,7 +131,6 @@ internal partial class MainWindowViewModel
 
     /// <summary>Select all text on the current or right-clicked page (#1814).</summary>
     public ReactiveCommand<Unit, Unit> SelectAllTextCommand { get; private set; } = null!;
-
 
     /// <summary>Cut the focused text box's selection (#1888).</summary>
     public ReactiveCommand<Unit, Unit> CutFocusedTextCommand { get; private set; } = null!;
@@ -244,7 +227,6 @@ internal partial class MainWindowViewModel
     {
         OpenFileCommand = ReactiveCommand.CreateFromTask(DocumentOpen.OpenFileAsync);
         SaveFileCommand = ReactiveCommand.CreateFromTask(async () => { await DocumentSave.SaveFileAsync(); });
-
     }
 
     private void InitializeRedactionCommands()
@@ -316,22 +298,8 @@ internal partial class MainWindowViewModel
 
     private void InitializeViewAndNavigationCommands()
     {
-        ToggleFullScreenCommand = ReactiveCommand.Create(FullScreen.Toggle);
-        ToggleDarkPagesCommand = ReactiveCommand.Create(() => { IsDarkPages = !IsDarkPages; });
-        RotateViewLeftCommand = ReactiveCommand.Create(() => RotateView(-90));
-        RotateViewRightCommand = ReactiveCommand.Create(() => RotateView(90));
-        ResetViewRotationCommand = ReactiveCommand.Create(() => { ViewRotation = 0; });
-        ToggleAnnotationsCommand = ReactiveCommand.Create(PageDisplay.ToggleAnnotationsVisible);
-        ToggleCommentAnnotationsCommand = ReactiveCommand.Create(PageDisplay.ToggleCommentAnnotationsVisible);
-        ToggleFieldAndLinkAnnotationsCommand = ReactiveCommand.Create(PageDisplay.ToggleFieldAndLinkAnnotationsVisible);
-        ToggleAnnotationAuditModeCommand = ReactiveCommand.Create(PageDisplay.ToggleAnnotationAuditMode);
-        ToggleExtendedContentViewCommand = ReactiveCommand.Create(PageDisplay.ToggleExtendedContentView);
-        ToggleFormFieldHighlightingCommand = ReactiveCommand.Create(PageDisplay.ToggleFormFieldHighlighting);
         ToggleAnnotationToolbarCommand = ReactiveCommand.Create(ToggleAnnotationToolbar);
         ToggleFormsToolbarCommand = ReactiveCommand.Create(ToggleFormsToolbar);
-        ToggleContinuousViewCommand = ReactiveCommand.Create(PageLayout.ToggleContinuousView);
-        ToggleTwoPageViewCommand = ReactiveCommand.Create(PageLayout.ToggleTwoPageView);
-        ToggleCoverPageCommand = ReactiveCommand.Create(PageLayout.ToggleCoverPage);
         ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
         CopyTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.CopyAsync);
         SelectAllTextCommand = ReactiveCommand.Create(ClipboardEdit.SelectAllText);
@@ -343,7 +311,6 @@ internal partial class MainWindowViewModel
         ToggleContextAnnotationLockCommand = ReactiveCommand.CreateFromTask(ContextAnnotation.ToggleLockAsync);
         AnnotationLockToggleRequestedCommand = ReactiveCommand.CreateFromTask<AnnotationLockToggleRequestedEventArgs>(
             e => Annotations.ToggleAnnotationLockAsync(e.PageNumber, e.Annotation));
-
     }
 
     private void InitializeDocumentUtilityCommands()

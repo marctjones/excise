@@ -119,12 +119,12 @@ public class UndoRedoContinuousKeyboardTests : IDisposable
     public async Task CtrlShiftC_TogglesContinuousScroll()
     {
         var (vm, window) = await OpenAsync(NewPdf("continuous.pdf"));
-        var before = vm.IsContinuousView;
+        var before = vm.PageLayout.IsContinuousView;
 
         await window.PressKeyAsync(Key.C, RawInputModifiers.Control | RawInputModifiers.Shift);
-        await WaitForAsync(() => vm.IsContinuousView != before);
+        await WaitForAsync(() => vm.PageLayout.IsContinuousView != before);
 
-        vm.IsContinuousView.Should().Be(!before, "Ctrl+Shift+C must toggle continuous scroll");
+        vm.PageLayout.IsContinuousView.Should().Be(!before, "Ctrl+Shift+C must toggle continuous scroll");
 
         window.Close();
     }
@@ -145,11 +145,11 @@ public class UndoRedoContinuousKeyboardTests : IDisposable
             await vm.ToggleTextSelectionModeCommand.Execute();
         vm.IsTextSelectionMode.Should().BeTrue("this test is about the copy-branch collision");
 
-        var before = vm.IsContinuousView;
+        var before = vm.PageLayout.IsContinuousView;
         await window.PressKeyAsync(Key.C, RawInputModifiers.Control | RawInputModifiers.Shift);
-        await WaitForAsync(() => vm.IsContinuousView != before);
+        await WaitForAsync(() => vm.PageLayout.IsContinuousView != before);
 
-        vm.IsContinuousView.Should().Be(!before,
+        vm.PageLayout.IsContinuousView.Should().Be(!before,
             "Ctrl+Shift+C must not be swallowed by the Ctrl+C copy branch");
 
         window.Close();

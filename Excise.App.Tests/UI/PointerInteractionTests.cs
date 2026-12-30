@@ -77,7 +77,7 @@ public class PointerInteractionTests : IDisposable
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             _windows.Show(window);
             await UiWait.WindowReadyAsync(window);
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
             await vm.LoadDocumentAsync(path);
             var viewer = await SettleSinglePage(window, vm);
@@ -109,7 +109,7 @@ public class PointerInteractionTests : IDisposable
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             _windows.Show(window);
             await UiWait.WindowReadyAsync(window);
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
             await vm.LoadDocumentAsync(path);
             var viewer = await SettleSinglePage(window, vm);
@@ -661,7 +661,7 @@ public class PointerInteractionTests : IDisposable
             await UiWait.WindowReadyAsync(window);
             // Single-page so the form-field overlay (single-page FormFieldsLayer)
             // is the laid-out surface and its inputs get real, clickable bounds.
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
             await vm.LoadDocumentAsync(path);
 

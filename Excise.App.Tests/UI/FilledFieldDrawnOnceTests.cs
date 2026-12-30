@@ -54,7 +54,7 @@ public sealed class FilledFieldDrawnOnceTests : IDisposable
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
         await vm.LoadDocumentAsync(path);
-        vm.ApplyContinuousScrollPreference(continuous);
+        vm.PageLayout.ApplyContinuousScrollPreference(continuous);
         await Settle(window);
         return (window, vm, window.GetVisualDescendants().OfType<PdfViewerControl>().First());
     }

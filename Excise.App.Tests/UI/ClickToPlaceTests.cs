@@ -52,9 +52,9 @@ public sealed class ClickToPlaceTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         await vm.LoadDocumentAsync(source);
-        vm.ApplyContinuousScrollPreference(view != "single");
+        vm.PageLayout.ApplyContinuousScrollPreference(view != "single");
         if (view == "two-page")
-            vm.ToggleTwoPageViewCommand.Execute().Subscribe();
+            vm.PageLayout.ToggleTwoPageViewCommand.Execute().Subscribe();
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         for (var i = 0; i < 100 && viewer.GetViewerPositionForPageRect(1, Target) is not { Width: > 0 }; i++)
             await SettleAsync(window);

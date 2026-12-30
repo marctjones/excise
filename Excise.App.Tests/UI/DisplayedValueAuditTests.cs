@@ -67,7 +67,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
             // Page box and count on every page, reached with Next Page, and typed back in by label.
             foreach (var single in new[] { false, true })
             {
-                vm.ApplyContinuousScrollPreference(!single);
+                vm.PageLayout.ApplyContinuousScrollPreference(!single);
                 vm.Navigation.GoToFirstPage();
                 await SettleAsync(window);
                 for (var page = 1; page <= QaFixturePdf.PageCount; page++)
@@ -137,7 +137,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
         var (vm, window, viewer) = await OpenAsync(pdf);
         try
         {
-            vm.ApplyContinuousScrollPreference(true);
+            vm.PageLayout.ApplyContinuousScrollPreference(true);
             foreach (var zoom in new[] { 1.0, 0.5, 0.25 })
             {
                 vm.ZoomLevel = zoom;
@@ -355,7 +355,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
         var (vm, window, viewer) = await OpenAsync(pdf);
         try
         {
-            vm.ApplyContinuousScrollPreference(true);
+            vm.PageLayout.ApplyContinuousScrollPreference(true);
             foreach (var level in new[] { 0.5, 1.0, 2.0 })
             {
                 vm.Navigation.ZoomToCommand.Execute(level).Subscribe();
@@ -434,12 +434,12 @@ public sealed class DisplayedValueAuditTests : IDisposable
             {
                 await SettleAsync(window);
                 text.Text.Should().Be(label);
-                vm.IsContinuousView.Should().Be(continuous, label);
+                vm.PageLayout.IsContinuousView.Should().Be(continuous, label);
                 viewer.ViewMode.Should().Be(continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage, label);
                 menu.IsChecked.Should().Be(continuous, $"{label}: View > Page Layout > Continuous Scroll agrees");
             }
 
-            vm.ApplyContinuousScrollPreference(true);
+            vm.PageLayout.ApplyContinuousScrollPreference(true);
             await ExpectAsync("Continuous", continuous: true);
 
             await ClickAsync(window, button);
@@ -448,9 +448,9 @@ public sealed class DisplayedValueAuditTests : IDisposable
             await ClickAsync(window, button);
             await ExpectAsync("Continuous", continuous: true);
 
-            vm.ToggleTwoPageViewCommand.Execute().Subscribe();
+            vm.PageLayout.ToggleTwoPageViewCommand.Execute().Subscribe();
             await ExpectAsync("Two Pages", continuous: true);
-            vm.ToggleTwoPageViewCommand.Execute().Subscribe();
+            vm.PageLayout.ToggleTwoPageViewCommand.Execute().Subscribe();
             await ExpectAsync("Continuous", continuous: true);
 
             vm.IsRedactionMode = true;

@@ -15,7 +15,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
-
 namespace Excise.App.ViewModels;
 
 internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageImageExportHost, IPageImageCopyHost
@@ -75,7 +74,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private readonly DocumentViewportSession _viewportSession = new();
     internal ThumbnailSidebarSession _thumbnailSession;
     internal Services.DocumentTextIndex? TextIndex => _textIndexSession.Current;
-
 
     internal MainWindowViewModel(
         ILogger<MainWindowViewModel> logger,
@@ -413,7 +411,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             Search, HiddenText, AttachmentsPane, AnnotationInventory, Navigation, Lifecycle, Session, _windowHost,
             this, this);
         ViewTurn = new ViewRotationActions(Document, PageTool, Placing, Navigation);
-        ViewTurn.PropertyChanged += OnViewTurnPropertyChanged;
         DocumentLoad = new DocumentLoadActions(
             _logger, Document, _documentService, _documentAcquirer, PageTool, Outline, Thumbnails, _textIndexSession,
             AnnotationInventory, AttachmentsPane, Navigation, ViewTurn, ReadingPlace, EditingState, WriteBack, _recentFilesList,
@@ -652,7 +649,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <inheritdoc cref="AnnotationInventory.RedactMarkNotice"/>
     public string? RedactAnnotationNotice => AnnotationInventory.RedactMarkNotice;
 
-
     public int DisplayPageNumber => Navigation.DisplayPageNumber;
 
     /// <summary>
@@ -703,7 +699,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         set => Navigation.ZoomLevel = value;
     }
 
-
     /// <summary>
     /// Click handler for an outline tree row. Jumps to the node's page
     /// (1-based) if the destination resolved during parse; no-op otherwise.
@@ -748,7 +743,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         }
         // #2316: with no page to show, the window needs its menu and start screen back.
         if (e.PropertyName is nameof(IsDocumentLoaded) && !IsDocumentLoaded)
-            IsFullScreen = false;
+            FullScreen.IsOn = false;
         if (e.PropertyName is nameof(IsDocumentLoaded))
         {
             this.RaisePropertyChanged(nameof(CanPaste)); // #2643: a page to paste on
@@ -762,8 +757,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             this.RaisePropertyChanged(nameof(IsViewModeShown));
             this.RaisePropertyChanged(nameof(ViewModeToolTip));
         }
-        if (e.PropertyName is nameof(IsTwoPageView))
-            this.RaisePropertyChanged(nameof(CurrentModeText));
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(TotalPages) or nameof(CurrentPageIndex))
             PageCommands.RaiseAvailability();
     }
@@ -872,7 +865,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     // PdfDocumentService.GetReEncryptionOptions(), so there is no loss to
     // confirm. Dropping protection is only possible through the Security
     // dialog's explicit Remove Protection action (#641).
-
 
     internal DocumentSaveActions DocumentSave { get; private set; } = null!;
 
@@ -1117,5 +1109,4 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     internal void AddToRecentFiles(string filePath) => _recentFilesList.Add(filePath);
 
     private void ShowPreferences() => Preferences.ShowPreferences();
-
 }

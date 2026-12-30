@@ -175,7 +175,7 @@ public class DocumentContextMenuTests : IDisposable
         window.Show();
         await Task.Delay(200);
         await vm.LoadDocumentAsync(path);
-        vm.ViewMode = PdfViewMode.Continuous;
+        vm.PageLayout.ViewMode = PdfViewMode.Continuous;
         vm.ZoomLevel = 0.3;   // several small pages visible at once
         await Task.Delay(600);
         window.UpdateLayout();

@@ -139,7 +139,7 @@ public class CjkMouseSelectionClipboardTests : IDisposable
         await vm.LoadDocumentAsync(path);
         for (var i = 0; i < 20 && vm.PdfCoreDocument == null; i++)
             await Task.Delay(100);
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         vm.IsTextSelectionMode = true;
         for (var i = 0; i < 20; i++) { await Task.Delay(100); window.UpdateLayout(); }
 
@@ -182,7 +182,7 @@ public class CjkMouseSelectionClipboardTests : IDisposable
         for (var i = 0; i < 20 && vm.PdfCoreDocument == null; i++)
             await Task.Delay(100);
 
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         vm.IsTextSelectionMode = true;
         for (var i = 0; i < 20; i++) { await Task.Delay(100); window.UpdateLayout(); }
 

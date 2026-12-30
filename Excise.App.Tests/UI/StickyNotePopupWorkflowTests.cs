@@ -253,7 +253,7 @@ public class StickyNotePopupWorkflowTests
             .Count(a => a.Subtype == PdfAnnotationSubtype.Text).Should().Be(1, "precondition");
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         await ViewerPages.WaitForPageShownAsync(window, viewer!);
 
         var noteAnnotation = vm.PdfCoreDocument!.GetPage(1).GetAnnotations()

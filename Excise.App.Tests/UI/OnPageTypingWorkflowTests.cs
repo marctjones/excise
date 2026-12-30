@@ -64,7 +64,7 @@ public sealed class OnPageTypingWorkflowTests : IDisposable
         window.Show();
         await Task.Delay(200);
         await vm.LoadDocumentAsync(source);
-        vm.ApplyContinuousScrollPreference(continuous);
+        vm.PageLayout.ApplyContinuousScrollPreference(continuous);
         await Task.Delay(400);
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         if (continuous)

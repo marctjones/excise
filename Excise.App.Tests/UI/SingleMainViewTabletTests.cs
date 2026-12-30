@@ -180,26 +180,26 @@ public sealed class SingleMainViewTabletTests : IDisposable
         await SettleAsync(window);
         await TapAsync(window, () => Named(view.Panels, "Two Pages, off"));
         await SettleAsync(window);
-        vm.IsTwoPageView.Should().BeTrue();
+        vm.PageLayout.IsTwoPageView.Should().BeTrue();
         var (first, second) = (view.Viewer.GetViewerPositionForPageRect(1, new PdfRectangle(0, 0, 100, 100))!.Value,
             view.Viewer.GetViewerPositionForPageRect(2, new PdfRectangle(0, 0, 100, 100))!.Value);
         second.Left.Should().BeGreaterThan(first.Right);
 
         await ResizeAsync(window, 412, 700);
-        vm.IsTwoPageView.Should().BeFalse();
+        vm.PageLayout.IsTwoPageView.Should().BeFalse();
         await ResizeAsync(window, 1280, 700);
-        vm.IsTwoPageView.Should().BeTrue();
+        vm.PageLayout.IsTwoPageView.Should().BeTrue();
 
         // Upright, beside the panel, there is room for one.
         await ResizeAsync(window, 800, 1200);
-        vm.IsTwoPageView.Should().BeTrue();
+        vm.PageLayout.IsTwoPageView.Should().BeTrue();
         await TapAsync(window, () => view.TabletPagesButton);
         await SettleAsync(window);
         view.PagesPane.IsVisible.Should().BeTrue();
-        vm.IsTwoPageView.Should().BeFalse();
+        vm.PageLayout.IsTwoPageView.Should().BeFalse();
         await TapAsync(window, () => view.TabletPagesButton);
         await SettleAsync(window);
-        vm.IsTwoPageView.Should().BeTrue();
+        vm.PageLayout.IsTwoPageView.Should().BeTrue();
         window.Close();
     }
 
@@ -234,10 +234,10 @@ public sealed class SingleMainViewTabletTests : IDisposable
         vm.IsDocumentLoaded.Should().BeTrue("a panel is open");
         await PressAsync(PhysicalKey.Escape, RawInputModifiers.None);
         view.Panels.IsVisible.Should().BeFalse();
-        var rotation = vm.ShownViewRotation;
+        var rotation = vm.ViewTurn.ShownViewRotation;
         await PressAsync(PhysicalKey.R);
         vm.HasUnsavedDocumentChanges.Should().BeFalse("turning pages in the file is not in this app");
-        vm.ShownViewRotation.Should().Be(rotation);
+        vm.ViewTurn.ShownViewRotation.Should().Be(rotation);
         await PressAsync(PhysicalKey.W);
         vm.IsDocumentLoaded.Should().BeFalse();
         window.Close();

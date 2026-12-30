@@ -212,7 +212,7 @@
              says only what macOS names or places differently. -->
         <!-- Full screen hides the row around the menu, because on macOS the window's code hides the
              menu itself and a binding on the menu would show it again. -->
-        <Panel Grid.Row="0" IsVisible="{Binding !IsFullScreen}">
+        <Panel Grid.Row="0" IsVisible="{Binding !FullScreen.IsOn}">
         <Menu x:Name="MainMenuBar"
               Background="{DynamicResource SecondaryBackgroundBrush}">
             <!-- FILE MENU -->
@@ -373,44 +373,44 @@
                     <MenuItem x:Name="ViewContinuousMenuItem"
                               Header="{x:Static l:Strings.ContinuousScroll_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding IsContinuousView, Mode=OneWay}"
-                              Command="{Binding ToggleContinuousViewCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                              IsChecked="{Binding PageLayout.IsContinuousView, Mode=OneWay}"
+                              Command="{Binding PageLayout.ToggleContinuousViewCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                               InputGesture="Ctrl+Shift+C"
                               access:CommandAccessibility.CommandId="view.toggleContinuous"/>
                     <MenuItem x:Name="ViewTwoPagesMenuItem"
                               Header="{x:Static l:Strings.TwoPages_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding IsTwoPageView, Mode=OneWay}"
-                              Command="{Binding ToggleTwoPageViewCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                              IsChecked="{Binding PageLayout.IsTwoPageView, Mode=OneWay}"
+                              Command="{Binding PageLayout.ToggleTwoPageViewCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                               access:CommandAccessibility.CommandId="view.toggleTwoPages"/>
                     <MenuItem x:Name="ViewCoverPageMenuItem"
                               Header="{x:Static l:Strings.ShowCoverPageAlone_Menu}"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding ShowCoverPageAlone, Mode=OneWay}"
-                              Command="{Binding ToggleCoverPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                              IsChecked="{Binding PageLayout.ShowCoverPageAlone, Mode=OneWay}"
+                              Command="{Binding PageLayout.ToggleCoverPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                               access:CommandAccessibility.CommandId="view.toggleCoverPage"/>
                 </MenuItem>
                 <!-- #2324: turns what is shown; the Document menu's Rotate Page changes the file. -->
                 <MenuItem Header="{x:Static l:Strings.RotateViewNotSaved_Menu}" IsEnabled="{Binding IsDocumentLoaded}">
-                    <MenuItem Header="{x:Static l:Strings.Left90_Menu}" Command="{Binding RotateViewLeftCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+L"
+                    <MenuItem Header="{x:Static l:Strings.Left90_Menu}" Command="{Binding ViewTurn.RotateViewLeftCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+L"
                               access:CommandAccessibility.CommandId="view.rotateLeft"/>
-                    <MenuItem Header="{x:Static l:Strings.Right90_Menu}" Command="{Binding RotateViewRightCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+R"
+                    <MenuItem Header="{x:Static l:Strings.Right90_Menu}" Command="{Binding ViewTurn.RotateViewRightCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+R"
                               access:CommandAccessibility.CommandId="view.rotateRight"/>
-                    <MenuItem Header="{x:Static l:Strings.AsInTheDocument_Menu}" Command="{Binding ResetViewRotationCommand}" IsEnabled="{Binding IsViewRotated}"
+                    <MenuItem Header="{x:Static l:Strings.AsInTheDocument_Menu}" Command="{Binding ViewTurn.ResetViewRotationCommand}" IsEnabled="{Binding ViewTurn.IsViewRotated}"
                               access:CommandAccessibility.CommandId="view.resetRotation"/>
                 </MenuItem>
                 <MenuItem x:Name="ViewFullScreenMenuItem"
                           Header="{x:Static l:Strings.FullScreen_Menu}"
                           ToggleType="CheckBox"
-                          IsChecked="{Binding IsFullScreen, Mode=OneWay}"
-                          Command="{Binding ToggleFullScreenCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          IsChecked="{Binding FullScreen.IsOn, Mode=OneWay}"
+                          Command="{Binding FullScreen.ToggleFullScreenCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           InputGesture="F11"
                           access:CommandAccessibility.CommandId="view.toggleFullScreen"/>
                 <MenuItem x:Name="ViewDarkPagesMenuItem"
                           Header="{x:Static l:Strings.DarkPages_Menu}"
                           ToggleType="CheckBox"
-                          IsChecked="{Binding IsDarkPages, Mode=OneWay}"
-                          Command="{Binding ToggleDarkPagesCommand}"
+                          IsChecked="{Binding PageDisplay.IsDarkPages, Mode=OneWay}"
+                          Command="{Binding PageDisplay.ToggleDarkPagesCommand}"
                           access:CommandAccessibility.CommandId="view.toggleDarkPages"/>
                 <Separator/>
                 <MenuItem Header="{x:Static l:Strings.Navigation_Menu}" IsEnabled="{Binding IsDocumentLoaded}">
@@ -515,26 +515,26 @@
                               Header="{x:Static l:Strings.ShowAnnotations_Menu}"
                               ToggleType="CheckBox"
                               IsChecked="{Binding PageDisplay.AreAnnotationsVisible, Mode=OneWay}"
-                              Command="{Binding ToggleAnnotationsCommand}"
+                              Command="{Binding PageDisplay.ToggleAnnotationsCommand}"
                               access:CommandAccessibility.CommandId="view.toggleAnnotations"/>
                     <MenuItem x:Name="ViewCommentAnnotationsMenuItem"
                               Header="{x:Static l:Strings.ShowComments_Menu}"
                               ToggleType="CheckBox"
                               IsChecked="{Binding PageDisplay.AreCommentAnnotationsVisible, Mode=OneWay}"
-                              Command="{Binding ToggleCommentAnnotationsCommand}"
+                              Command="{Binding PageDisplay.ToggleCommentAnnotationsCommand}"
                               access:CommandAccessibility.CommandId="view.toggleCommentAnnotations"/>
                     <MenuItem x:Name="ViewFieldAndLinkAnnotationsMenuItem"
                               Header="{x:Static l:Strings.ShowFormFieldsAndLinks_Menu}"
                               ToggleType="CheckBox"
                               IsChecked="{Binding PageDisplay.AreFieldAndLinkAnnotationsVisible, Mode=OneWay}"
-                              Command="{Binding ToggleFieldAndLinkAnnotationsCommand}"
+                              Command="{Binding PageDisplay.ToggleFieldAndLinkAnnotationsCommand}"
                               access:CommandAccessibility.CommandId="view.toggleFieldAndLinkAnnotations"/>
                     <Separator/>
                     <MenuItem x:Name="ViewHighlightFormFieldsMenuItem"
                               Header="{x:Static l:Strings.HighlightFormFields_Menu}"
                               ToggleType="CheckBox"
                               IsChecked="{Binding PageDisplay.AreFormFieldsHighlighted, Mode=OneWay}"
-                              Command="{Binding ToggleFormFieldHighlightingCommand}"
+                              Command="{Binding PageDisplay.ToggleFormFieldHighlightingCommand}"
                               access:CommandAccessibility.CommandId="view.toggleFormFieldHighlighting"/>
                 </MenuItem>
             </MenuItem>
@@ -823,7 +823,7 @@
                               Header="{x:Static l:Strings.RevealHiddenAnnotations_Menu}"
                               ToggleType="CheckBox"
                               IsChecked="{Binding PageDisplay.IsAnnotationAuditModeEnabled, Mode=OneWay}"
-                              Command="{Binding ToggleAnnotationAuditModeCommand}"
+                              Command="{Binding PageDisplay.ToggleAnnotationAuditModeCommand}"
                               access:CommandAccessibility.CommandId="view.toggleAnnotationAuditMode"/>
                     <!-- #2088: off = the ISO 32000-2 §14.6 reading (Poppler, PDFium); on = also
                          what MuPDF and Ghostscript paint. Redaction mode and pending marks force it on. -->
@@ -832,7 +832,7 @@
                               ToolTip.Tip="{x:Static l:Strings.AlsoShowLayerContentThatSome}"
                               ToggleType="CheckBox"
                               IsChecked="{Binding PageDisplay.IsExtendedContentViewEnabled, Mode=OneWay}"
-                              Command="{Binding ToggleExtendedContentViewCommand}"
+                              Command="{Binding PageDisplay.ToggleExtendedContentViewCommand}"
                               access:CommandAccessibility.CommandId="view.toggleExtendedContent"/>
                 </MenuItem>
                 <Separator/>
@@ -900,7 +900,7 @@
              owns it. A contextual item binds PriorityToolbarPanel.IsAvailable. -->
         <!-- #2554: in Mac full screen these rows move down over the page, clear of the system
              title bar (MacFullScreenTitleBar), hence the ZIndex. -->
-        <StackPanel x:Name="ToolbarRows" Grid.Row="1" ZIndex="1" IsVisible="{Binding !IsFullScreen}">
+        <StackPanel x:Name="ToolbarRows" Grid.Row="1" ZIndex="1" IsVisible="{Binding !FullScreen.IsOn}">
         <!-- #2465: each row is one Tab stop, with the arrow keys inside it. -->
         <Border x:Name="ToolbarBorder"
                 toolbar:ToolStrip.IsOneTabStop="True"
@@ -1202,8 +1202,8 @@
                                 <MenuItem x:Name="ZoomMenuContinuousItem"
                                           Header="{x:Static l:Strings.ContinuousScroll_Menu}"
                                           ToggleType="CheckBox"
-                                          IsChecked="{Binding IsContinuousView, Mode=OneWay}"
-                                          Command="{Binding ToggleContinuousViewCommand}"
+                                          IsChecked="{Binding PageLayout.IsContinuousView, Mode=OneWay}"
+                                          Command="{Binding PageLayout.ToggleContinuousViewCommand}"
                                           access:CommandAccessibility.CommandId="view.toggleContinuous"/>
                             </MenuFlyout>
                         </Button.Flyout>
@@ -1831,7 +1831,7 @@
              every time one opens or closes. #1619 was exactly that: an
              attachments toast auto-dismissing after 5 s re-laid out the window
              and jumped the page three seconds after the document had settled. -->
-        <StackPanel Grid.Row="3" IsVisible="{Binding !IsFullScreen}">
+        <StackPanel Grid.Row="3" IsVisible="{Binding !FullScreen.IsOn}">
             <!-- #1554: in-app document tabs. Its DataContext is the window's
                  DocumentTabsViewModel, set in code-behind; it shows only when
                  the window holds more than one document. -->
@@ -2003,7 +2003,7 @@
             <Border x:Name="DocumentArea"
                     Grid.Column="1"
                     ClipToBounds="True"
-                    Classes.dark-pages="{Binding ShowsDarkPages}">
+                    Classes.dark-pages="{Binding PageDisplay.ShowsDarkPages}">
                 <Grid>
                     <!-- Start screen (#2547), shown while no document is open: open a file, or
                          go back to a recent one. A template, so nothing is built until it shows. -->
@@ -2125,11 +2125,11 @@
                                                RevealHiddenAnnotations="{Binding PageDisplay.IsAnnotationAuditModeEnabled}"
                                                ShowExtendedOptionalContent="{Binding PageDisplay.ShowsExtendedOptionalContent}"
                                                HighlightFormFields="{Binding PageDisplay.AreFormFieldsHighlighted}"
-                                               InvertPages="{Binding ShowsDarkPages}"
+                                               InvertPages="{Binding PageDisplay.ShowsDarkPages}"
                                                CurrentPage="{Binding CurrentPage}"
-                                               ViewMode="{Binding ViewMode, Mode=TwoWay}"
-                                               PageSpread="{Binding PageSpread}"
-                                               ViewRotation="{Binding ShownViewRotation, Mode=OneWay}"
+                                               ViewMode="{Binding PageLayout.ViewMode, Mode=TwoWay}"
+                                               PageSpread="{Binding PageLayout.PageSpread}"
+                                               ViewRotation="{Binding ViewTurn.ShownViewRotation, Mode=OneWay}"
                                                ReadingOrderStrategy="{Binding ReadingOrderStrategy, Mode=TwoWay}"
                                                WhitespaceMode="{Binding WhitespaceMode, Mode=TwoWay}"
                                                RenderVersion="{Binding RenderVersion}"
@@ -2182,13 +2182,13 @@
                             <ContextMenu>
                                 <!-- #2316: with the menu bar hidden, the pointer's way out. -->
                                 <MenuItem access:CommandAccessibility.CommandId="view.toggleFullScreen"
-                                          Header="{x:Static l:Strings.LeaveFullScreen_Menu}" Command="{Binding ToggleFullScreenCommand}"
-                                          IsVisible="{Binding IsFullScreen}"/>
+                                          Header="{x:Static l:Strings.LeaveFullScreen_Menu}" Command="{Binding FullScreen.ToggleFullScreenCommand}"
+                                          IsVisible="{Binding FullScreen.IsOn}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="view.toggleDarkPages"
-                                          Header="{x:Static l:Strings.DarkPages_Menu}" Command="{Binding ToggleDarkPagesCommand}"
-                                          ToggleType="CheckBox" IsChecked="{Binding IsDarkPages, Mode=OneWay}"
-                                          IsVisible="{Binding IsFullScreen}"/>
-                                <Separator IsVisible="{Binding IsFullScreen}"/>
+                                          Header="{x:Static l:Strings.DarkPages_Menu}" Command="{Binding PageDisplay.ToggleDarkPagesCommand}"
+                                          ToggleType="CheckBox" IsChecked="{Binding PageDisplay.IsDarkPages, Mode=OneWay}"
+                                          IsVisible="{Binding FullScreen.IsOn}"/>
+                                <Separator IsVisible="{Binding FullScreen.IsOn}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.editNote"
                                           Header="{x:Static l:Strings.EditStickyNote_Menu}" Command="{Binding EditContextStickyNoteCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsStickyNote}"
@@ -2926,7 +2926,7 @@
 
         <!-- Status Bar -->
         <Border Grid.Row="5"
-                IsVisible="{Binding !IsFullScreen}"
+                IsVisible="{Binding !FullScreen.IsOn}"
                 Background="{DynamicResource SecondaryBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,1,0,0"
@@ -2953,7 +2953,7 @@
                     <Button x:Name="ViewModeStatusButton"
                             Classes="status-mode"
                             Padding="0" Background="Transparent" BorderThickness="0"
-                            Command="{Binding ToggleContinuousViewCommand}"
+                            Command="{Binding PageLayout.ToggleContinuousViewCommand}"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             IsHitTestVisible="{Binding IsViewModeShown}"
                             Focusable="{Binding IsViewModeShown}"

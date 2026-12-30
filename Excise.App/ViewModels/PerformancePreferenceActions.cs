@@ -41,9 +41,9 @@ internal sealed class PerformancePreferenceActions
     internal void ApplyPersistedPreferences(WindowSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        _vm.ApplyContinuousScrollPreference(settings.ContinuousScrollEnabled);
+        _vm.PageLayout.ApplyContinuousScrollPreference(settings.ContinuousScrollEnabled);
         _vm.PageLayout.ApplyPageSpreadPreference(settings.TwoPageView, settings.CoverPageAlone);
-        _vm.IsDarkPages = settings.DarkPages;
+        _vm.PageDisplay.IsDarkPages = settings.DarkPages;
         _vm.Sidebar.ApplySidebarPreference(settings.SidebarOpen, settings.SidebarPane);
         if (Enum.TryParse<Excise.Content.Text.ReadingOrderStrategy>(
                 settings.ReadingOrderStrategy, out var strategy))
@@ -79,10 +79,10 @@ internal sealed class PerformancePreferenceActions
     internal void WriteWindowStateTo(WindowSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        settings.ContinuousScrollEnabled = _vm.ContinuousScrollPreference;
-        settings.TwoPageView = _vm.IsTwoPageView;
-        settings.CoverPageAlone = _vm.ShowCoverPageAlone;
-        settings.DarkPages = _vm.IsDarkPages;
+        settings.ContinuousScrollEnabled = _vm.PageLayout.ContinuousScrollPreference;
+        settings.TwoPageView = _vm.PageLayout.IsTwoPageView;
+        settings.CoverPageAlone = _vm.PageLayout.ShowCoverPageAlone;
+        settings.DarkPages = _vm.PageDisplay.IsDarkPages;
         settings.SidebarOpen = _vm.Sidebar.IsSidebarOpen;
         settings.SidebarPane = _vm.Sidebar.ChosenSidebarPaneName;
         settings.AnnotationToolbarVisible = _vm.IsAnnotationToolbarVisible;

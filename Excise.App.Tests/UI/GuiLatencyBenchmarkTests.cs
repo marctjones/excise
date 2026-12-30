@@ -95,7 +95,7 @@ public class GuiLatencyBenchmarkTests
             results.Add(Bench("zoom-fit-width", () => vm.ZoomFitWidthCommand.Execute().Subscribe()));
 
             // Continuous scroll-offset lookup (cached slot binary search).
-            vm.ViewMode = PdfViewMode.Continuous;
+            vm.PageLayout.ViewMode = PdfViewMode.Continuous;
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
             var scroll = viewer?.ContinuousPart.ContinuousScrollViewer;
             if (scroll != null)
@@ -107,7 +107,7 @@ public class GuiLatencyBenchmarkTests
                     scroll.Offset = new Vector(0, y);
                 }));
             }
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
             results.Add(Bench("redaction-preview-state", () =>
             {

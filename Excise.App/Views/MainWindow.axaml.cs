@@ -311,7 +311,7 @@ internal partial class MainWindow : Window
             if (args.PropertyName is null
                 or nameof(viewModel.StickyNotePopup)
                 or nameof(viewModel.ZoomLevel)
-                or nameof(viewModel.ViewMode))
+                or nameof(viewModel.PageLayout.ViewMode))
             {
                 _stickyNoteCard.RepositionStickyNotePopup(viewModel);
             }
@@ -324,7 +324,7 @@ internal partial class MainWindow : Window
             if (args.PropertyName is null
                 or nameof(viewModel.FreeTextEditor)
                 or nameof(viewModel.ZoomLevel)
-                or nameof(viewModel.ViewMode))
+                or nameof(viewModel.PageLayout.ViewMode))
             {
                 RepositionFreeTextEditor(viewModel);
             }
@@ -332,7 +332,7 @@ internal partial class MainWindow : Window
             if (args.PropertyName is null
                 or nameof(viewModel.Placement)
                 or nameof(viewModel.ZoomLevel)
-                or nameof(viewModel.ViewMode)
+                or nameof(viewModel.PageLayout.ViewMode)
                 or nameof(viewModel.CurrentPageIndex))
             {
                 _placement.OnPlacementViewChanged(viewModel, args.PropertyName);
@@ -340,6 +340,8 @@ internal partial class MainWindow : Window
         };
         viewModel.PropertyChanged += pageChanged;
         _sessionBinding.Remember(() => viewModel.PropertyChanged -= pageChanged);
+        viewModel.PageLayout.PropertyChanged += pageChanged;
+        _sessionBinding.Remember(() => viewModel.PageLayout.PropertyChanged -= pageChanged);
     }
 
     // ── #1554: in-app document tabs ─────────────────────────────────────────
@@ -431,8 +433,8 @@ internal partial class MainWindow : Window
     /// The window follows View ▸ Full Screen (#2316). Leaving puts back the state it had, which on
     /// macOS can be full screen too: the green button keeps the toolbar, this command hides it.
     /// </summary>
-    internal void OnViewingModeChanged(object? sender, PropertyChangedEventArgs e) =>
-        _fullScreen.OnViewingModeChanged(sender, e);
+    internal void OnViewingModeChanged(MainWindowViewModel viewModel, PropertyChangedEventArgs e) =>
+        _fullScreen.OnViewingModeChanged(viewModel, e);
 
     private void MainWindow_KeyDown(object? sender, KeyEventArgs e) =>
         _keyboard.OnKeyDown(sender, e);

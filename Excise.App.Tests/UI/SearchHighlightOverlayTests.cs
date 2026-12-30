@@ -64,7 +64,7 @@ public class SearchHighlightOverlayTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         await vm.LoadDocumentAsync(path);
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         vm.Search.SearchText = "Page";
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         IReadOnlyList<PdfSearchHighlight> Shown() => viewer.PageSlot()?.SearchRects ?? [];

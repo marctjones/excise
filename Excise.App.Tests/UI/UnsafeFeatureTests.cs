@@ -82,7 +82,7 @@ public class UnsafeFeatureTests : IDisposable
     public async Task AClick_IsRefusedAskedAboutOrIgnored()
     {
         var (vm, window) = await ShowAsync();
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
 
         foreach (var action in UnsafeFeatureFixtures.Actions)

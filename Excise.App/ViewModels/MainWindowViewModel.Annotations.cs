@@ -134,7 +134,6 @@ internal partial class MainWindowViewModel : IAnnotationSelectionHost
     /// <summary>View ▸ Toolbars ▸ Forms.</summary>
     public void ToggleFormsToolbar() => IsFormsToolbarVisible = !IsFormsToolbarVisible;
 
-
     /// <summary>Re-raises the annotation tools' property changes under the same names.</summary>
     private void OnAnnotationToolsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         => this.RaisePropertyChanged(e.PropertyName);
@@ -267,7 +266,6 @@ internal partial class MainWindowViewModel : IAnnotationSelectionHost
 
     /// <inheritdoc cref="StickyNoteActions.CommitOpenStickyNotePopup"/>
     public void CommitOpenStickyNotePopup() => StickyNotes.CommitOpenStickyNotePopup();
-
 
     /// <summary>Re-raises the sticky notes' property changes under the same names.</summary>
     private void OnStickyNotesPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

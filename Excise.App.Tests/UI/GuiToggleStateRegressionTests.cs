@@ -30,7 +30,7 @@ public class GuiToggleStateRegressionTests
         {
             window.Show();
             await PumpAsync(window);
-            vm.ApplyContinuousScrollPreference(true);
+            vm.PageLayout.ApplyContinuousScrollPreference(true);
             // The QA fixture has an outline and two attachments, so every pane is on offer.
             await vm.LoadDocumentAsync(QaFixturePdf.Write(Path.Combine(dir, "qa.pdf")));
             await PumpAsync(window);
@@ -127,8 +127,8 @@ public class GuiToggleStateRegressionTests
 
             Click(continuous);
             await PumpAsync(window);
-            vm.IsContinuousView.Should().BeFalse();
-            vm.ContinuousScrollPreference.Should().BeFalse();
+            vm.PageLayout.IsContinuousView.Should().BeFalse();
+            vm.PageLayout.ContinuousScrollPreference.Should().BeFalse();
             continuous.IsChecked.Should().BeFalse();
         }
         finally
@@ -177,7 +177,7 @@ public class GuiToggleStateRegressionTests
     public void MacNativeMenuToggleItems_TrackViewModelStateAndExecuteSharedCommands()
     {
         var vm = MainWindowViewModelTestFactory.Create();
-        vm.ApplyContinuousScrollPreference(true);
+        vm.PageLayout.ApplyContinuousScrollPreference(true);
         var menu = MacNativeMenuTestHost.Create(vm);
 
         var sidebar = RequiredNative(menu, "Sidebar");
@@ -235,8 +235,8 @@ public class GuiToggleStateRegressionTests
         formsToolbar.IsChecked.Should().BeTrue();
 
         continuous.Command!.Execute(null);
-        vm.IsContinuousView.Should().BeFalse();
-        vm.ContinuousScrollPreference.Should().BeFalse();
+        vm.PageLayout.IsContinuousView.Should().BeFalse();
+        vm.PageLayout.ContinuousScrollPreference.Should().BeFalse();
         continuous.IsChecked.Should().BeFalse();
 
         revealHidden.Command!.Execute(null);
@@ -303,7 +303,7 @@ public class GuiToggleStateRegressionTests
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
         await PumpAsync(window);
-        vm.ApplyContinuousScrollPreference(true);
+        vm.PageLayout.ApplyContinuousScrollPreference(true);
         await PumpAsync(window);
 
         var modeStatus = Required<TextBlock>(window, "CurrentModeStatusText");
@@ -341,7 +341,7 @@ public class GuiToggleStateRegressionTests
         vm.IsRedactionMode = false;
         await PumpAsync(window);
 
-        vm.IsContinuousView.Should().BeTrue("and leaves it as it was");
+        vm.PageLayout.IsContinuousView.Should().BeTrue("and leaves it as it was");
         continuous.IsChecked.Should().BeTrue();
     }
 

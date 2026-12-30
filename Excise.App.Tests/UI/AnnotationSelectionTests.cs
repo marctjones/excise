@@ -123,7 +123,7 @@ public sealed class AnnotationSelectionTests : IDisposable
     public async Task TheOutline_IsOnIt_AndFollowsTheDrag(PdfViewMode mode, int turned)
     {
         await OpenAsync(d => Add(d, "Stamp"));
-        _vm.ViewMode = mode;
+        _vm.PageLayout.ViewMode = mode;
         _viewer.ViewRotation = turned;
         _vm.ZoomLevel = 0.5; // all of the page in the window, whichever way up
         await PageShownAsync();

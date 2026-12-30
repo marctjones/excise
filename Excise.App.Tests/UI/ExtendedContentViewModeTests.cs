@@ -131,7 +131,7 @@ public sealed class ExtendedContentViewModeTests : IDisposable
         // The page is first shown (and cached) in single-page view under the spec reading.
         // Entering redaction mode must re-render it, not reuse that cached bitmap.
         var (window, vm, viewer) = await OpenAsync();
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         (await ShownInkOnceSettledAsync(window, viewer, _ => DisplayedInk(viewer, "VISIBLE") > 20)).Should().Be(0,
             "the default view hides HIDDENSECRET (§14.6)");
         DisplayedInk(viewer, "VISIBLE").Should().BeGreaterThan(20, "the measurement must see the row that always paints");
@@ -141,7 +141,7 @@ public sealed class ExtendedContentViewModeTests : IDisposable
             "in redaction mode the page on screen must show what MuPDF shows a recipient");
 
         vm.ToggleRedactionModeCommand.Execute().Subscribe();
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         (await ShownInkOnceSettledAsync(window, viewer, ink => ink == 0)).Should().Be(0,
             "leaving redaction mode returns the page on screen to the spec reading");
     }

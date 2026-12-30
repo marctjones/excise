@@ -185,7 +185,7 @@ public sealed class ToolsInScrollingViewTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         window.Show();
-        vm.ViewMode = PdfViewMode.Continuous;
+        vm.PageLayout.ViewMode = PdfViewMode.Continuous;
         await vm.LoadDocumentAsync(path);
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         vm.ZoomLevel = zoom;

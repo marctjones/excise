@@ -68,7 +68,7 @@ public class RedactionCopyRecoveryTests
             await vm.LoadDocumentAsync(originalPath);
             await SettleLayout(window);
             vm.ZoomActualSizeCommand.Execute().Subscribe();
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
             vm.IsTextSelectionMode = true;
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             await ViewerPages.WaitForPageShownAsync(window, viewer);
@@ -99,7 +99,7 @@ public class RedactionCopyRecoveryTests
             await vm.LoadDocumentAsync(redactedPath);
             await SettleLayout(window);
             vm.ZoomActualSizeCommand.Execute().Subscribe();
-            vm.ViewMode = PdfViewMode.SinglePage;
+            vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
             vm.IsTextSelectionMode = true;
             await ViewerPages.WaitForPageShownAsync(window, viewer);
 

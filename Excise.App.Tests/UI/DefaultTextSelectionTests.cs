@@ -89,7 +89,7 @@ public class DefaultTextSelectionTests
             // Text selection is opt-in: the user turns it on, and the mode must
             // reach the control THROUGH THE BINDING.
             vm.IsTextSelectionMode = true;
-            vm.ViewMode.Should().Be(PdfViewMode.Continuous, "continuous is the app default view");
+            vm.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous, "continuous is the app default view");
             vm.InteractionMode.Should().Be(InteractionMode.TextSelection,
                 "text selection was switched on");
 

@@ -71,7 +71,7 @@ public sealed class FullScreenTests : IDisposable
 
         Press(window, Key.Escape, PhysicalKey.Escape);
         window.WindowState.Should().Be(WindowState.Maximized);
-        vm.IsFullScreen.Should().BeFalse();
+        vm.FullScreen.IsOn.Should().BeFalse();
         vm.Sidebar.IsSidebarVisible.Should().BeTrue();
         (await UiWait.UntilAsync(() => Shown(window, "ToolbarBorder"), window)).Should().BeTrue();
     }
@@ -82,8 +82,8 @@ public sealed class FullScreenTests : IDisposable
         var (window, vm) = await ShowAsync();
         Shown(window, "MainMenuBar").Should().Be(!OperatingSystem.IsMacOS());
 
-        vm.IsFullScreen = true;
-        vm.IsFullScreen = false;
+        vm.FullScreen.IsOn = true;
+        vm.FullScreen.IsOn = false;
 
         Shown(window, "MainMenuBar").Should().Be(!OperatingSystem.IsMacOS());
     }
@@ -92,12 +92,12 @@ public sealed class FullScreenTests : IDisposable
     public async Task LeavingFullScreenThroughTheSystem_BringsTheToolbarBack()
     {
         var (window, vm) = await ShowAsync();
-        vm.IsFullScreen = true;
+        vm.FullScreen.IsOn = true;
         window.WindowState.Should().Be(WindowState.FullScreen);
 
         window.WindowState = WindowState.Normal;
 
-        vm.IsFullScreen.Should().BeFalse();
+        vm.FullScreen.IsOn.Should().BeFalse();
     }
 
     [FixedAvaloniaFact]
@@ -106,10 +106,10 @@ public sealed class FullScreenTests : IDisposable
         // macOS's green button: full screen with the toolbar.
         var (window, vm) = await ShowAsync();
         window.WindowState = WindowState.FullScreen;
-        vm.IsFullScreen.Should().BeFalse();
+        vm.FullScreen.IsOn.Should().BeFalse();
 
-        vm.IsFullScreen = true;
-        vm.IsFullScreen = false;
+        vm.FullScreen.IsOn = true;
+        vm.FullScreen.IsOn = false;
 
         window.WindowState.Should().Be(WindowState.FullScreen);
     }
@@ -118,15 +118,15 @@ public sealed class FullScreenTests : IDisposable
     public async Task AnotherTab_TakesFullScreenOver_AndClosingTheDocumentLeavesIt()
     {
         var (window, first) = await ShowAsync();
-        first.IsFullScreen = true;
+        first.FullScreen.IsOn = true;
         var second = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         await second.LoadDocumentAsync(Path.Combine(_tempDir, "book.pdf"));
 
         window.DataContext = second;
-        second.IsFullScreen.Should().BeTrue();
+        second.FullScreen.IsOn.Should().BeTrue();
         await second.CloseDocumentCommand.Execute();
 
-        second.IsFullScreen.Should().BeFalse();
+        second.FullScreen.IsOn.Should().BeFalse();
         window.WindowState.Should().NotBe(WindowState.FullScreen);
     }
 
@@ -134,7 +134,7 @@ public sealed class FullScreenTests : IDisposable
     public async Task ClosingInFullScreen_KeepsTheSavedWindowSize()
     {
         var (window, vm) = await ShowAsync();
-        vm.IsFullScreen = true;
+        vm.FullScreen.IsOn = true;
         var settings = new WindowSettings { X = 10, Y = 20, Width = 900, Height = 700, IsMaximized = true };
 
         settings.CaptureFrom(window);

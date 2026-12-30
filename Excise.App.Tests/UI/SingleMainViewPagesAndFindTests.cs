@@ -177,14 +177,14 @@ public sealed class SingleMainViewPagesAndFindTests : IDisposable
     {
         var (window, view, vm) = await SingleMainViewTests.OpenAsync(
             path => TestPdfGenerator.CreateTextOnlyPdf(path, "The tenant pays the consideration"));
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         vm.Search.SearchText = "consideration";
         vm.Search.FindNow();
         IReadOnlyList<PdfSearchHighlight> Found() => view.Viewer.PageSlot()?.SearchRects ?? [];
         (await UiWait.UntilAsync(() => Found().Count == 1, window)).Should().BeTrue();
         Found()[0].Width.Should().BeGreaterThan(Found()[0].Height);
 
-        await vm.RotateViewRightCommand.Execute();
+        await vm.ViewTurn.RotateViewRightCommand.Execute();
 
         (await UiWait.UntilAsync(() => Found() is [var word] && word.Height > word.Width, window))
             .Should().BeTrue("the word runs down the page now");

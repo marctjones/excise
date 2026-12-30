@@ -424,7 +424,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
             await Task.Delay(200);
             await vm.LoadDocumentAsync(path);
             vm.IgnoreDocumentPermissions = ignorePermissions;
-            vm.ViewMode.Should().Be(PdfViewMode.Continuous, "continuous scroll is the default view");
+            vm.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous, "continuous scroll is the default view");
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
 
             var box = await ContinuousFormFillTests.WaitForFieldOnPageAsync<TextBox>(window, viewer, "name");

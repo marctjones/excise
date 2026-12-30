@@ -74,18 +74,18 @@ public sealed class ReadingNavigationChromeTests
         var (vm, window, pdf) = await OpenAsync();
         try
         {
-            vm.ApplyContinuousScrollPreference(false);
+            vm.PageLayout.ApplyContinuousScrollPreference(false);
             var viewer = window.FindControl<Excise.Avalonia.Controls.PdfViewerControl>("PdfViewerControl")!;
 
-            vm.ToggleTwoPageViewCommand.Execute().Subscribe();
-            vm.IsContinuousView.Should().BeTrue("two pages is a continuous-view layout");
+            vm.PageLayout.ToggleTwoPageViewCommand.Execute().Subscribe();
+            vm.PageLayout.IsContinuousView.Should().BeTrue("two pages is a continuous-view layout");
             viewer.PageSpread.Should().Be(Excise.Avalonia.Controls.PdfPageSpread.TwoPages);
             await UiWait.UntilAsync(() => viewer.ContinuousPart.ContinuousItems.ItemsSource is System.Collections.Generic.IReadOnlyList<Excise.Avalonia.Controls.PdfSpreadRow>, window);
             var rows = (System.Collections.Generic.IReadOnlyList<Excise.Avalonia.Controls.PdfSpreadRow>)viewer.ContinuousPart.ContinuousItems.ItemsSource!;
             rows.Should().HaveCount(4);
             rows[0].Left!.PageNumber.Should().Be(1);
 
-            vm.ToggleCoverPageCommand.Execute().Subscribe();
+            vm.PageLayout.ToggleCoverPageCommand.Execute().Subscribe();
             viewer.PageSpread.Should().Be(Excise.Avalonia.Controls.PdfPageSpread.TwoPagesWithCover);
 
             var settings = new Excise.App.Models.WindowSettings();
@@ -93,9 +93,9 @@ public sealed class ReadingNavigationChromeTests
             settings.TwoPageView.Should().BeTrue();
             settings.CoverPageAlone.Should().BeTrue();
 
-            vm.ToggleTwoPageViewCommand.Execute().Subscribe();
+            vm.PageLayout.ToggleTwoPageViewCommand.Execute().Subscribe();
             viewer.PageSpread.Should().Be(Excise.Avalonia.Controls.PdfPageSpread.Single);
-            vm.ShowCoverPageAlone.Should().BeTrue("the cover choice is kept for the next time two pages is on");
+            vm.PageLayout.ShowCoverPageAlone.Should().BeTrue("the cover choice is kept for the next time two pages is on");
         }
         finally
         {

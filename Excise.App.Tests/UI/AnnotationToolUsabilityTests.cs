@@ -353,7 +353,7 @@ public sealed class AnnotationToolUsabilityTests : IDisposable
             AnnotationPlacementAccuracyTests.ChangedBounds(empty, shown).Width.Should().BeGreaterThan(0, "the square itself is drawn");
         }
 
-        _vm.ToggleAnnotationsCommand.Execute().Subscribe();
+        _vm.PageDisplay.ToggleAnnotationsCommand.Execute().Subscribe();
         using (var hidden = await CaptureAsync())
             AnnotationPlacementAccuracyTests.ChangedBounds(empty, hidden).Should().Be(default(Rect), "a hidden annotation leaves nothing");
 

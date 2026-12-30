@@ -273,7 +273,7 @@ internal sealed class AppPerfScenarioTarget : IPerfScenarioTarget
 
     public Task SetViewModeAsync(string mode, CancellationToken cancellationToken)
     {
-        ViewModel.ViewMode = mode.Equals("continuous", StringComparison.OrdinalIgnoreCase)
+        ViewModel.PageLayout.ViewMode = mode.Equals("continuous", StringComparison.OrdinalIgnoreCase)
             ? PdfViewMode.Continuous
             : PdfViewMode.SinglePage;
         return Task.CompletedTask;

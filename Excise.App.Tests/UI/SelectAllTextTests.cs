@@ -41,7 +41,7 @@ public class SelectAllTextTests : IDisposable
         window.Show();
         await Task.Delay(200);
         await vm.LoadDocumentAsync(path);
-        vm.ViewMode = mode;
+        vm.PageLayout.ViewMode = mode;
         await Task.Delay(500);
         window.UpdateLayout();
         return (vm, window, window.FindControl<PdfViewerControl>("PdfViewerControl")!, path);

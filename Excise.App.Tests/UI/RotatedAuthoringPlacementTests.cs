@@ -84,7 +84,7 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         if (s.Dpr != 1) viewer.RenderScalingOverride = s.Dpr;
         await vm.LoadDocumentAsync(source);
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         for (int i = 0; i < s.UiQuarterTurns; i++) await vm.PageOrganization.RotatePageRightCommand.Execute();
         if (s.Zoom > 0) vm.ZoomLevel = s.Zoom;
         _out.WriteLine($"{s.Id} {tool}: fixture={s.FixtureId} final={s.FinalRotation}");
@@ -96,7 +96,7 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
         PopplerGeometry.Info(firstPath, 1).Rotation.Should().Be(s.FinalRotation);
         AssertLanded(firstPath, tool, first);
         await vm.LoadDocumentAsync(firstPath);
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
         // Edit again: a second placement, Undo, Redo, Save As.
         var second = await PlaceAsync(window, viewer, vm, tool, "SECOND1985", avoid: first.Region);

@@ -94,7 +94,7 @@ public class ContinuousFormFillTests
             await vm.LoadDocumentAsync(path);
             // The DEFAULT view: no explicit ViewMode assignment, so this test cannot
             // quietly run in single-page view, which is what hid #1807.
-            vm.ViewMode.Should().Be(PdfViewMode.Continuous, "continuous scroll is the default view");
+            vm.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous, "continuous scroll is the default view");
 
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             var edits = new System.Collections.Generic.List<(string Name, string? Value, int Page)>();
@@ -366,7 +366,7 @@ public class ContinuousFormFillTests
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             window.Show();
             await vm.LoadDocumentAsync(path);
-            vm.ApplyContinuousScrollPreference(continuous);
+            vm.PageLayout.ApplyContinuousScrollPreference(continuous);
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
 
             async Task<TextBox> Box()
@@ -461,7 +461,7 @@ public class ContinuousFormFillTests
             window.Show();
             await vm.LoadDocumentAsync(path);
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            vm.ViewMode.Should().Be(PdfViewMode.Continuous);
+            vm.PageLayout.ViewMode.Should().Be(PdfViewMode.Continuous);
             for (var i = 0; i < 6; i++) await vm.ZoomOutCommand.Execute(); // all three pages realized at once
 
             TextBox Input(string name) => ContinuousFieldInputs<TextBox>(viewer)
@@ -511,7 +511,7 @@ public class ContinuousFormFillTests
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
             window.Show();
             await vm.LoadDocumentAsync(path);
-            vm.ViewMode = mode;
+            vm.PageLayout.ViewMode = mode;
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             string? Focused() => (TopLevel.GetTopLevel(window)!.FocusManager!.GetFocusedElement() as Control)?.Tag is PdfField f ? f.FullName : null;
             TextBox? Input(string name) => viewer.GetVisualDescendants().OfType<TextBox>()

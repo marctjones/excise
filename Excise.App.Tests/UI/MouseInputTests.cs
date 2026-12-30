@@ -205,7 +205,7 @@ public class MouseInputTests : IDisposable
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _windows.Show(window);
         await UiWait.WindowReadyAsync(window);
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
         await vm.LoadDocumentAsync(PragmaticBook);
         var indexDeadline = DateTime.UtcNow.AddSeconds(60);
@@ -370,7 +370,7 @@ public class MouseInputTests : IDisposable
     public async Task PlainWheel_RealGesture_ScrollsAndDoesNotZoom()
     {
         var (vm, window, viewer) = await OpenBookAsync();
-        vm.IsContinuousView.Should().BeTrue("continuous scroll is the app's default view mode");
+        vm.PageLayout.IsContinuousView.Should().BeTrue("continuous scroll is the app's default view mode");
         var sv = await WaitForContinuousLaidOutAsync(window, viewer);
 
         var zoomBefore = viewer.ZoomLevel;
@@ -480,7 +480,7 @@ public class MouseInputTests : IDisposable
     public async Task LeftButtonDrag_WithNoTool_OverText_SelectsText_AndCopyIsAvailable()
     {
         var (vm, window, _) = await OpenBookAsync();
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.None);
         var page = vm.PdfCoreDocument!.GetPage(1);
         var ordered = TextSelectionEngine.SortReadingOrder(page.Letters!.ToList());
@@ -644,7 +644,7 @@ public class MouseInputTests : IDisposable
         var focus = ordered[4];
 
         vm.CurrentPageIndex = targetPageNumber - 1;
-        vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
         vm.IsTextSelectionMode = true;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.TextSelection);
         var overlay = viewer!.PageCanvas();
@@ -757,7 +757,7 @@ public class MouseInputTests : IDisposable
         var focus = ordered[9];
 
         vm.CurrentPageIndex = targetPageNumber - 1;
-        vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
         vm.IsTextSelectionMode = true;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.TextSelection);
         var overlay = viewer!.PageCanvas();
@@ -826,7 +826,7 @@ public class MouseInputTests : IDisposable
         var singleLetter = ordered[0];
 
         vm.CurrentPageIndex = targetPageNumber - 1;
-        vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
         vm.IsTextSelectionMode = true;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.TextSelection);
         var overlay = viewer!.PageCanvas();
@@ -874,7 +874,7 @@ public class MouseInputTests : IDisposable
         var clickLetter = ordered[2]; // Middle of a word
 
         vm.CurrentPageIndex = targetPageNumber - 1;
-        vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
         vm.IsTextSelectionMode = true;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.TextSelection);
         var overlay = viewer!.PageCanvas();
@@ -923,7 +923,7 @@ public class MouseInputTests : IDisposable
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
         _windows.Show(window);
         await UiWait.WindowReadyAsync(window);
-        vm.ViewMode = PdfViewMode.SinglePage;
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage;
 
         await vm.LoadDocumentAsync(PragmaticBook);
         var indexDeadline = DateTime.UtcNow.AddSeconds(60);
@@ -1031,7 +1031,7 @@ public class MouseInputTests : IDisposable
         vm.CurrentPageIndex = targetPageNumber - 1;
 
         // Step 3: Enable text-selection mode
-        vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
+        vm.PageLayout.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
         vm.IsTextSelectionMode = true;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.TextSelection);
         viewer?.InteractionMode.Should().Be(Excise.Avalonia.Controls.InteractionMode.TextSelection);

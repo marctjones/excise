@@ -169,7 +169,7 @@ public class AnnotationHoverReadingTests : IDisposable
         var window = new MainWindow { DataContext = vm, Width = 1000, Height = 800 };
         window.Show();
         await vm.LoadDocumentAsync(path);
-        vm.ViewMode = mode;
+        vm.PageLayout.ViewMode = mode;
         for (int i = 0; i < 10; i++) { await Task.Delay(100); window.UpdateLayout(); }
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         return (window, vm, viewer);

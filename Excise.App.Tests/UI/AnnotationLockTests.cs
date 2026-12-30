@@ -112,7 +112,7 @@ public class AnnotationLockTests : IDisposable
         window.Show();
         await Task.Delay(200);
         await vm.LoadDocumentAsync(path);
-        vm.ViewMode = PdfViewMode.Continuous;
+        vm.PageLayout.ViewMode = PdfViewMode.Continuous;
         vm.ZoomLevel = 1.0;
         await Task.Delay(600);
         window.UpdateLayout();
