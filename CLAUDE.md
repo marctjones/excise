@@ -48,7 +48,9 @@ unless Marc asks for the full run. The tag is the one package build.
 ## Where things are
 
 - Redaction engine: `Excise.Core/Redaction/`. The app's `Services/RedactionService.cs` only calls it.
-- Content streams: `Excise.Core/Content/`. Text extraction: `Excise.Core/Text/`.
+- Text recovered from under redactions: `Excise.Core/Unredact/`. Finding hidden content: `Excise.Core/HiddenContent/`;
+  removing it: `Excise.Core/Redaction/HiddenContent/`.
+- Content streams: `Excise.Core/Content/`. Text extraction: `Excise.Core/Text/`, and searching it: `Excise.Core/Text/Search/`.
 - Signs of attack and damage (`excise scan`), and removing them (`excise clean`), both also in the app's banner: `Excise.Core/Safety/`.
 - App: XAML in `Views/`, state and commands in `ViewModels/`, logic in `Services/`.
 - Texts a person reads: `Excise.App/Localization/Strings.resx`; what the engine and the viewer say is in

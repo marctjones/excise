@@ -197,10 +197,13 @@ It consumes the authoritative content, document, font, text, filter, primitive,
 and writing contracts; it must not copy those engines or introduce a second
 redaction pipeline.
 
-Every file's namespace matches its folder (#2157, Marc's decision 2026-12-18; the
-`Excise.Core.Text.Segmentation` and `Excise.Core.Operations` redaction types now
-live in `Excise.Core.Redaction`, and `Excise.Core.Security` became
-`Excise.Core.Encryption`). The public API baselines carry the namespace change.
+Files are in folders by purpose, because Excise.Core is being split into libraries by
+purpose (Marc's decision, 2026-12-30): `Excise.Core/Unredact` recovers text from under
+redactions, `Excise.Core/HiddenContent` finds hidden content, and
+`Excise.Core/Text/Search` finds words on a page. Files keep their namespaces when they
+move, so that code that uses the packages still compiles. This replaces the rule of
+2026-12-18 (#2157) that every namespace matches its folder.
+
 Namespace names do not override source-root ownership. Relocations preserve Git
 history and do not change code provenance; a further public namespace redesign
 requires an explicit versioned API decision and approval-baseline change.

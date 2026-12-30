@@ -55,7 +55,7 @@ internal static class KnownOffenders
         ["file:Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs"] = 2383,
         ["file:Excise.Core/Redaction/PdfPageRedactionExtensions.cs"] = 892,
         ["file:Excise.Core/Redaction/WidthClosureLedger.cs"] = 959,
-        ["file:Excise.Core/Writing/PdfDocumentOptimizer.cs"] = 814,
+        ["file:Excise.Core/Operations/PdfDocumentOptimizer.cs"] = 814,
         ["file:Excise.Core/Xfa/PdfXfaLayout.cs"] = 939,
         ["file:Excise.Core/Xfa/XfaDynamicFill.cs"] = 1008,
         ["file:Excise.Core/Xfa/XfaPdfWriter.cs"] = 846,

@@ -263,7 +263,7 @@ public class CarrierTextRecoveryTrapTests
         callers.Should().Equal(new[]
         {
             "Excise.Core/HiddenContent/HiddenContentScanner.cs",
-            "Excise.Core/Redaction/Recovery/RecoveryScanner.cs",
+            "Excise.Core/Unredact/RecoveryScanner.cs",
         }, "the carrier scan is an audit, not something open/render/redact may pay for");
     }
 }
