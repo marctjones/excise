@@ -97,9 +97,14 @@ Redaction -> Text
 Redaction -> Xfa
 Safety -> Content
 Safety -> Document
+Safety -> Encryption
+Safety -> Filters
 Safety -> Localization
 Safety -> Parsing
 Safety -> Primitives
+Safety -> Redaction
+Safety -> Signatures
+Safety -> Xfa
 Signatures -> Content
 Signatures -> Document
 Signatures -> IO
