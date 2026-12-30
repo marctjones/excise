@@ -8,6 +8,7 @@ using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.Core.Document;
+using Excise.Objects.Primitives;
 using Excise.Redaction;
 using Excise.TestSupport;
 using Excise.ReferenceTools;
@@ -431,6 +432,87 @@ public class ScriptedGuiTests
         after.Should().BeEquivalentTo(before,
             "every intermediate the multi-term redaction loop creates, including the last one, must be deleted");
     }
+
+    /// <summary>
+    /// #3023: a marked area beside a queued text was recorded as redacted and stayed in the file, whether
+    /// it was applied before the text was queued, with it, or only by the save.
+    /// </summary>
+    [Theory]
+    [InlineData("save only")]
+    [InlineData("apply together")]
+    [InlineData("apply the area first")]
+    public async Task SaveDocumentCommand_AreaBesideQueuedText_RemovesBoth(string order)
+    {
+        var sourcePdf = Path.Combine(_testDataDir, $"area-and-text-{Guid.NewGuid():N}.pdf");
+        File.WriteAllBytes(sourcePdf, AreaAndTextFixture());
+        var outputPdf = Path.Combine(_testDataDir, $"area-and-text-saved-{Guid.NewGuid():N}.pdf");
+        try
+        {
+            var viewModel = MainWindowViewModelTestFactory.Create(settingsStore: new InMemorySettingsStore());
+            await viewModel.LoadDocumentHeadlessAsync(sourcePdf);
+            viewModel.RedactionWorkflow.MarkArea(AreaWord, "AREAWORD");
+            if (order == "apply the area first")
+                await viewModel.ApplyRedactionsCommand();
+            await viewModel.RedactTextCommand("QUEUEDWORD");
+            if (order == "apply together")
+                await viewModel.ApplyRedactionsCommand();
+            await viewModel.SaveDocumentCommand(outputPdf);
+
+            var saved = File.ReadAllBytes(outputPdf);
+            SavedPdfLeakScanner.FindTerm(saved, "AREAWORD").Should().BeEmpty("the area was marked over it");
+            SavedPdfLeakScanner.FindTerm(saved, "QUEUEDWORD").Should().BeEmpty("its text was queued");
+            SavedPdfLeakScanner.FindTerm(saved, "KEPTWORD").Should().NotBeEmpty("nothing marked it");
+            viewModel.PendingRedactions.Should().BeEmpty();
+            viewModel.FileState.HasUnsavedChanges.Should().BeFalse();
+        }
+        finally
+        {
+            File.Delete(sourcePdf);
+            File.Delete(outputPdf);
+        }
+    }
+
+    /// <summary>#3023: the open document kept the words, so the next save wrote them back.</summary>
+    [Fact]
+    public async Task SaveDocumentCommand_AreaAfterASavedText_KeepsTheTextRemoved()
+    {
+        var sourcePdf = Path.Combine(_testDataDir, $"text-then-area-{Guid.NewGuid():N}.pdf");
+        File.WriteAllBytes(sourcePdf, AreaAndTextFixture());
+        var firstPdf = Path.Combine(_testDataDir, $"text-then-area-1-{Guid.NewGuid():N}.pdf");
+        var secondPdf = Path.Combine(_testDataDir, $"text-then-area-2-{Guid.NewGuid():N}.pdf");
+        try
+        {
+            var viewModel = MainWindowViewModelTestFactory.Create(settingsStore: new InMemorySettingsStore());
+            await viewModel.LoadDocumentHeadlessAsync(sourcePdf);
+            await viewModel.RedactTextCommand("QUEUEDWORD");
+            await viewModel.SaveDocumentCommand(firstPdf);
+            viewModel.RedactionWorkflow.MarkArea(AreaWord, "AREAWORD");
+            await viewModel.SaveDocumentCommand(secondPdf);
+
+            var saved = File.ReadAllBytes(secondPdf);
+            SavedPdfLeakScanner.FindTerm(saved, "QUEUEDWORD").Should().BeEmpty("the first save removed it");
+            SavedPdfLeakScanner.FindTerm(saved, "AREAWORD").Should().BeEmpty("the area was marked over it");
+            viewModel.PdfCoreDocument.Should().BeSameAs(viewModel.SaveDocumentForTests);
+        }
+        finally
+        {
+            foreach (var path in new[] { sourcePdf, firstPdf, secondPdf })
+                File.Delete(path);
+        }
+    }
+
+    private static readonly PdfPageRect AreaWord = PdfPageRect.FromContentPoints(1, new PdfRectangle(60, 690, 300, 715));
+
+    private static byte[] AreaAndTextFixture() => RawPdf.FromObjects([
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        RawPdf.Stream(
+            "BT /F1 12 Tf 72 740 Td (QUEUEDWORD) Tj ET " +
+            "BT /F1 12 Tf 72 700 Td (AREAWORD) Tj ET " +
+            "BT /F1 12 Tf 72 660 Td (KEPTWORD) Tj ET"),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    ], version: "1.4");
 
     /// <summary>
     /// Regression for #1501 item 4: a <see cref="System.Threading.CancellationTokenSource"/>
