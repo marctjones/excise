@@ -67,7 +67,7 @@ public sealed class UndoPastSaveTests : IDisposable
     public async Task ASavedRotation_IsUndone_AndTheNextSaveWritesThat()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileAsAsync(Output);
         SavedRotation().Should().Be(90);
         vm.CanUndo.Should().BeTrue();
@@ -93,7 +93,7 @@ public sealed class UndoPastSaveTests : IDisposable
     public async Task ANewEdit_AfterUndoingASavedOne_LeavesBothUnsaved()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileAsAsync(Output);
         await vm.UndoCommand.Execute();
         await vm.AddStickyNoteAnnotationAsync("NEWNOTE");
@@ -138,7 +138,7 @@ public sealed class UndoPastSaveTests : IDisposable
         vm.HasUnsavedDocumentChanges.Should().BeFalse();
         vm.TypewriterTextOperations.Should().BeEmpty("the text is part of the page again");
 
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileCommand.Execute();
         Saved(d => d.GetPage(1).Text).Split("TYPED2617").Should().HaveCount(2);
     }
@@ -152,7 +152,7 @@ public sealed class UndoPastSaveTests : IDisposable
         File.WriteAllBytes(Source, RemovedPageFixtures.Build(back, "1.7"));
         var vm = await OpenSourceAsync();
         vm.ContextMenuPageNumber = 2;
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         await vm.SaveFileAsAsync(Output);
         var tokens = RemovedPageFixtures.RemovedTokens(back);
         foreach (var token in tokens)
@@ -173,9 +173,9 @@ public sealed class UndoPastSaveTests : IDisposable
     public async Task Undo_GoesBackPastTwoSaves_AndRedoComesForwardAgain()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileAsAsync(Output);
-        await vm.MovePageAsync(0, 2);
+        await vm.PageOrganization.MovePageAsync(0, 2);
         await vm.SaveFileCommand.Execute();
 
         await vm.UndoCommand.Execute();
@@ -218,7 +218,7 @@ public sealed class UndoPastSaveTests : IDisposable
     public async Task ANoteLeftOpenAtSave_IsItsOwnUndoStep()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.PlaceStickyNoteAsync(1, 100, 500);
         vm.StickyNotePopup!.Text = "OPENNOTE";
         await vm.SaveFileAsAsync(Output);
@@ -235,7 +235,7 @@ public sealed class UndoPastSaveTests : IDisposable
     public async Task AppliedRedactions_StillEndUndo()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         vm.FileState.AppliedRedactionsCount = 1;
         await vm.SaveFileAsAsync(Output);
         vm.CanUndo.Should().BeFalse("what a redaction removed must not come back");

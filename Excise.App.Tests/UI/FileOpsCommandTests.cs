@@ -99,7 +99,7 @@ public class FileOpsCommandTests
         await vm.LoadDocumentAsync(sourcePath);
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
 
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
 
         host.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
 
@@ -136,7 +136,7 @@ public class FileOpsCommandTests
         vm.FileState.IsOriginalFile.Should().BeFalse("Save As must make the current path distinct from the original");
 
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         vm.FileState.HasUnsavedChanges.Should().BeTrue();
 
         await vm.SaveFileCommand.Execute();
@@ -254,7 +254,7 @@ public class FileOpsCommandTests
 
         host.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
 
-        await vm.ExportCurrentPageCommand.Execute();
+        await vm.PageImageExport.ExportCurrentPageCommand.Execute();
 
         File.Exists(outputPath).Should().BeTrue("the Export Current Page command must write to the dialog's chosen path");
         new FileInfo(outputPath).Length.Should().BeGreaterThan(0);
@@ -275,7 +275,7 @@ public class FileOpsCommandTests
         vm.PdfCoreDocument!.GetPage(1).Rotation = 90;
         host.StorageProviderOverride = CreateStorageProviderStub(saveFile: outputPath);
 
-        await vm.ExportCurrentPageCommand.Execute();
+        await vm.PageImageExport.ExportCurrentPageCommand.Execute();
 
         using var exported = SKBitmap.Decode(outputPath);
         exported.Should().NotBeNull();
@@ -300,7 +300,7 @@ public class FileOpsCommandTests
 
         host.StorageProviderOverride = CreateStorageProviderStub(folder: exportDir);
 
-        await vm.ExportPagesCommand.Execute();
+        await vm.PageImageExport.ExportPagesCommand.Execute();
 
         for (int i = 1; i <= 3; i++)
         {

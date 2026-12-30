@@ -231,8 +231,8 @@ public class ThumbnailDropTests : IDisposable
     {
         var (vm, window, strip) = await OpenAsync();
         var (other, otherWindow, otherStrip) = await OpenAsync();
-        vm.SelectThumbnail(0, toggle: false, extend: false);
-        vm.SelectThumbnail(2, toggle: true, extend: false);
+        vm.PageCommands.SelectThumbnail(0, toggle: false, extend: false);
+        vm.PageCommands.SelectThumbnail(2, toggle: true, extend: false);
 
         await DragOutAsync(window, strip, 0, t =>
         {
@@ -246,7 +246,7 @@ public class ThumbnailDropTests : IDisposable
         await SettleAsync(otherWindow, () => other.TotalPages == 5);
 
         vm.TotalPages.Should().Be(3);
-        vm.SelectedPageCount.Should().Be(2, "pressing a selected page to drag it keeps the selection");
+        vm.PageCommands.SelectedPageCount.Should().Be(2, "pressing a selected page to drag it keeps the selection");
         var pages = await SavedPagesAsync(other);
         pages.Select(p => p.Split('\n')[0].Trim()).Should().Equal(
             "Page 1 Content", "Page 1 Content", "Page 3 Content", "Page 2 Content", "Page 3 Content");
@@ -258,8 +258,8 @@ public class ThumbnailDropTests : IDisposable
     public async Task PagesDraggedOutAndBack_Move_AndUndoPutsThemBack()
     {
         var (vm, window, strip) = await OpenAsync();
-        vm.SelectThumbnail(0, toggle: false, extend: false);
-        vm.SelectThumbnail(1, toggle: true, extend: false);
+        vm.PageCommands.SelectThumbnail(0, toggle: false, extend: false);
+        vm.PageCommands.SelectThumbnail(1, toggle: true, extend: false);
 
         await DragOutAsync(window, strip, 1, t =>
         {
@@ -308,16 +308,16 @@ public class ThumbnailDropTests : IDisposable
     public async Task ClickingOneOfSeveralSelectedPages_StillGoesToIt_AndClearsTheSelection()
     {
         var (vm, window, strip) = await OpenAsync();
-        vm.SelectThumbnail(0, toggle: false, extend: false);
-        vm.SelectThumbnail(1, toggle: true, extend: false);
+        vm.PageCommands.SelectThumbnail(0, toggle: false, extend: false);
+        vm.PageCommands.SelectThumbnail(1, toggle: true, extend: false);
 
         var at = At(window, strip, 1, 0.5);
         window.MouseDown(at, MouseButton.Left);
-        vm.SelectedPageCount.Should().Be(2);
+        vm.PageCommands.SelectedPageCount.Should().Be(2);
         window.MouseUp(at, MouseButton.Left);
         await SettleAsync(window, () => vm.CurrentPageIndex == 1);
 
-        vm.SelectedPageCount.Should().Be(0);
+        vm.PageCommands.SelectedPageCount.Should().Be(0);
         window.Close();
     }
 
@@ -395,8 +395,8 @@ public class ThumbnailDropTests : IDisposable
     public async Task Escape_CancelsTheDrag_AndKeepsTheSelection_ThenClearsIt()
     {
         var (vm, window, strip) = await OpenAsync();
-        vm.SelectThumbnail(0, toggle: false, extend: false);
-        vm.SelectThumbnail(1, toggle: true, extend: false);
+        vm.PageCommands.SelectThumbnail(0, toggle: false, extend: false);
+        vm.PageCommands.SelectThumbnail(1, toggle: true, extend: false);
         var to = At(window, strip, 2, 0.8);
         void Escape() => window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
 
@@ -410,10 +410,10 @@ public class ThumbnailDropTests : IDisposable
 
         Order(vm).Should().Be("1,2,3");
         vm.CanUndo.Should().BeFalse();
-        vm.SelectedPageCount.Should().Be(2, "Escape ended the drag and nothing else");
+        vm.PageCommands.SelectedPageCount.Should().Be(2, "Escape ended the drag and nothing else");
         strip.ContainerFromIndex(0)!.Focus();
         Escape();
-        vm.SelectedPageCount.Should().Be(0, "with no drag, Escape still clears the selection");
+        vm.PageCommands.SelectedPageCount.Should().Be(0, "with no drag, Escape still clears the selection");
         window.Close();
     }
 

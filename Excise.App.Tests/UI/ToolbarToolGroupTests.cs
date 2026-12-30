@@ -144,7 +144,7 @@ public class ToolbarToolGroupTests
             await Flush(window);
             undo.IsEnabled.Should().BeFalse("nothing to undo yet");
 
-            await vm.RotatePageLeftCommand.Execute();
+            await vm.PageOrganization.RotatePageLeftCommand.Execute();
             await Flush(window);
             undo.IsEnabled.Should().BeTrue();
             AutomationProperties.GetName(undo).Should().Be(vm.UndoLabel);

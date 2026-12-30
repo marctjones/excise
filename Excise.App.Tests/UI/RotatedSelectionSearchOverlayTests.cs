@@ -226,7 +226,7 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
     private static async Task RotateAsync(MainWindowViewModel vm, int quarterTurns)
     {
         for (int i = 0; i < quarterTurns; i++)
-            await vm.RotatePageRightCommand.Execute();
+            await vm.PageOrganization.RotatePageRightCommand.Execute();
     }
 
     /// <summary>MuPDF's displayed page for the document as it stands, rotation checked by Poppler.</summary>

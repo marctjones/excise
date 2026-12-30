@@ -85,7 +85,7 @@ public sealed class RotatedAuthoringPlacementTests : IDisposable
         if (s.Dpr != 1) viewer.RenderScalingOverride = s.Dpr;
         await vm.LoadDocumentAsync(source);
         vm.ViewMode = PdfViewMode.SinglePage;
-        for (int i = 0; i < s.UiQuarterTurns; i++) await vm.RotatePageRightCommand.Execute();
+        for (int i = 0; i < s.UiQuarterTurns; i++) await vm.PageOrganization.RotatePageRightCommand.Execute();
         if (s.Zoom > 0) vm.ZoomLevel = s.Zoom;
         _out.WriteLine($"{s.Id} {tool}: fixture={s.FixtureId} final={s.FinalRotation}");
 

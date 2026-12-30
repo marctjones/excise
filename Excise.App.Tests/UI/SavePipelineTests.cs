@@ -172,7 +172,7 @@ public sealed class SavePipelineTests : IDisposable
 
         for (var save = 1; save <= 2; save++)
         {
-            await vm.RotatePageRightCommand.Execute();
+            await vm.PageOrganization.RotatePageRightCommand.Execute();
             await vm.SaveFileCommand.Execute();
 
             vm.HasUnsavedDocumentChanges.Should().BeFalse($"save {save} wrote the edit");
@@ -185,7 +185,7 @@ public sealed class SavePipelineTests : IDisposable
         vm.FileState.CurrentFilePath.Should().Be(source);
 
         await vm.LoadDocumentAsync(source);
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileCommand.Execute();
         dialog.Asked.Should().HaveCount(2, "opening the document again asks again");
     }
@@ -199,7 +199,7 @@ public sealed class SavePipelineTests : IDisposable
         var dialog = new ReplaceDialog(SaveOverOriginalDecision.Replace);
         var vm = MainWindowViewModelTestFactory.Create(dialogService: dialog, thumbnailPrewarmEnabled: false);
         await vm.LoadDocumentAsync(source);
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileCommand.Execute();
         vm.HasUnsavedDocumentChanges.Should().BeFalse();
 
@@ -272,7 +272,7 @@ public sealed class SavePipelineTests : IDisposable
         var dialog = new ConfirmDialog(saveAnyway);
         var vm = MainWindowViewModelTestFactory.Create(dialogService: dialog, thumbnailPrewarmEnabled: false);
         await vm.LoadDocumentAsync(source);
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         var output = Path.Combine(_dir, "copy.pdf");
 
         await vm.SaveFileAsAsync(output);

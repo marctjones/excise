@@ -333,7 +333,7 @@ public class GuiFullResponsivenessCoverageTests
             });
             AddResult(results, "redaction-preview-state", redactionPreviewMs, 150, 750, "gui.redaction.preview-state");
 
-            var pageOrganizationMs = await MeasureAsync(() => vm.MovePageAsync(fromIndex: 0, toIndex: 5));
+            var pageOrganizationMs = await MeasureAsync(() => vm.PageOrganization.MovePageAsync(fromIndex: 0, toIndex: 5));
             AddResult(results, "page-organization-move-page", pageOrganizationMs, 3_000, 8_000, "gui.page-organization.move-page");
 
             var saveMs = await MeasureAsync(() => vm.SaveFileAsAsync(outputPath));

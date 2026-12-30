@@ -93,7 +93,7 @@ public sealed class RotatedFormWidgetTests : IDisposable
         if (s.Dpr != 1) viewer.RenderScalingOverride = s.Dpr;
         await vm.LoadDocumentAsync(source);
         vm.ViewMode = s.View == RotationView.SinglePage ? PdfViewMode.SinglePage : PdfViewMode.Continuous;
-        for (int i = 0; i < s.UiQuarterTurns; i++) await vm.RotatePageRightCommand.Execute();
+        for (int i = 0; i < s.UiQuarterTurns; i++) await vm.PageOrganization.RotatePageRightCommand.Execute();
         _out.WriteLine($"{s.Id}: final rotation {s.FinalRotation}, view {s.View}");
 
         // Where MuPDF draws the two widgets on the page as it now stands.

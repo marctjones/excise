@@ -236,9 +236,9 @@
                           access:CommandAccessibility.CommandId="app.signDocument"/>
                 <!-- #2321: File > Export, where Preview and the other readers keep it, not among the page edits. -->
                 <MenuItem Header="{x:Static l:Strings.Export_Menu}" IsEnabled="{Binding IsDocumentLoaded}">
-                    <MenuItem Header="{x:Static l:Strings.CurrentPageAsImage_Menu}" Command="{Binding ExportCurrentPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                    <MenuItem Header="{x:Static l:Strings.CurrentPageAsImage_Menu}" Command="{Binding PageImageExport.ExportCurrentPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                               access:CommandAccessibility.CommandId="document.exportCurrentPage"/>
-                    <MenuItem Header="{x:Static l:Strings.AllPagesAsImages_Menu}" Command="{Binding ExportPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                    <MenuItem Header="{x:Static l:Strings.AllPagesAsImages_Menu}" Command="{Binding PageImageExport.ExportPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                               access:CommandAccessibility.CommandId="document.exportAllPages"/>
                     <MenuItem Header="{x:Static l:Strings.Comments_Menu}" Command="{Binding ExportCommentsCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                               access:CommandAccessibility.CommandId="document.exportComments"/>
@@ -309,9 +309,9 @@
                     </MenuItem.IsEnabled>
                 </MenuItem>
                 <!-- #2327: pictures of the page, so with no hidden text behind them. -->
-                <MenuItem Header="{x:Static l:Strings.CopyPageAsImage_Menu}" Command="{Binding CopyPageImageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                <MenuItem Header="{x:Static l:Strings.CopyPageAsImage_Menu}" Command="{Binding PageImageCopy.CopyPageImageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="edit.copyPageImage"/>
-                <MenuItem Header="{x:Static l:Strings.CopyAreaAsImage_Menu}" Command="{Binding ToggleCopyAreaModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                <MenuItem Header="{x:Static l:Strings.CopyAreaAsImage_Menu}" Command="{Binding AreaTools.ToggleCopyAreaModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox" IsChecked="{Binding IsCopyAreaMode, Mode=OneWay}"
                           access:CommandAccessibility.CommandId="edit.copyAreaImage"/>
                 <MenuItem Header="{x:Static l:Strings.SelectAll_Menu}" Command="{Binding SelectAllTextCommand}" InputGesture="Ctrl+A"
@@ -680,47 +680,47 @@
             <!-- DOCUMENT MENU. #2411: every page command acts on the pages selected in the
                  thumbnails, or on the current page when none are; the label says which. -->
             <MenuItem Header="{x:Static l:Strings.Document_Menu}">
-                <MenuItem Header="{x:Static l:Strings.InsertPages_Menu}" Command="{Binding InsertPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                <MenuItem Header="{x:Static l:Strings.InsertPages_Menu}" Command="{Binding PageOrganization.InsertPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.insertPages">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconAdd}"/></MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Header="{x:Static l:Strings.InsertBlankPage_Menu}" IsEnabled="{Binding IsDocumentLoaded}">
-                    <MenuItem Header="{x:Static l:Strings.BeforeThisPage_Menu}" Command="{Binding InsertBlankPageBeforeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                    <MenuItem Header="{x:Static l:Strings.BeforeThisPage_Menu}" Command="{Binding PageOrganization.InsertBlankPageBeforeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                               access:CommandAccessibility.CommandId="document.insertBlankPageBefore"/>
-                    <MenuItem Header="{x:Static l:Strings.AfterThisPage_Menu}" Command="{Binding InsertBlankPageAfterCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                    <MenuItem Header="{x:Static l:Strings.AfterThisPage_Menu}" Command="{Binding PageOrganization.InsertBlankPageAfterCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                               access:CommandAccessibility.CommandId="document.insertBlankPageAfter"/>
                 </MenuItem>
-                <MenuItem Header="{Binding PageCommandTarget, StringFormat={x:Static l:Strings.Extract_Menu}}" Command="{Binding ExtractPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                <MenuItem Header="{Binding PageCommands.PageCommandTarget, StringFormat={x:Static l:Strings.Extract_Menu}}" Command="{Binding PageOrganization.ExtractPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.extractPages"/>
                 <Separator/>
-                <MenuItem Header="{Binding PageCommandTarget, StringFormat={x:Static l:Strings.MoveEarlier_Menu}}" Command="{Binding MovePagesEarlierCommand}"
-                          IsEnabled="{Binding CanMovePagesEarlier}"
+                <MenuItem Header="{Binding PageCommands.PageCommandTarget, StringFormat={x:Static l:Strings.MoveEarlier_Menu}}" Command="{Binding PageOrganization.MovePagesEarlierCommand}"
+                          IsEnabled="{Binding PageCommands.CanMovePagesEarlier}"
                           access:CommandAccessibility.CommandId="document.movePagesEarlier"/>
-                <MenuItem Header="{Binding PageCommandTarget, StringFormat={x:Static l:Strings.MoveLater_Menu}}" Command="{Binding MovePagesLaterCommand}"
-                          IsEnabled="{Binding CanMovePagesLater}"
+                <MenuItem Header="{Binding PageCommands.PageCommandTarget, StringFormat={x:Static l:Strings.MoveLater_Menu}}" Command="{Binding PageOrganization.MovePagesLaterCommand}"
+                          IsEnabled="{Binding PageCommands.CanMovePagesLater}"
                           access:CommandAccessibility.CommandId="document.movePagesLater"/>
-                <MenuItem Header="{Binding PageCommandTarget, StringFormat={x:Static l:Strings.MoveTo_Menu}}" Command="{Binding MovePagesToCommand}"
-                          IsEnabled="{Binding CanMovePagesTo}"
+                <MenuItem Header="{Binding PageCommands.PageCommandTarget, StringFormat={x:Static l:Strings.MoveTo_Menu}}" Command="{Binding PageOrganization.MovePagesToCommand}"
+                          IsEnabled="{Binding PageCommands.CanMovePagesTo}"
                           access:CommandAccessibility.CommandId="document.movePagesTo"/>
-                <MenuItem Header="{x:Static l:Strings.RotatePageLeft90_Menu}" Command="{Binding RotatePageLeftCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+L"
+                <MenuItem Header="{x:Static l:Strings.RotatePageLeft90_Menu}" Command="{Binding PageOrganization.RotatePageLeftCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+L"
                           access:CommandAccessibility.CommandId="document.rotateLeft"/>
-                <MenuItem Header="{x:Static l:Strings.RotatePageRight90_Menu}" Command="{Binding RotatePageRightCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+R"
+                <MenuItem Header="{x:Static l:Strings.RotatePageRight90_Menu}" Command="{Binding PageOrganization.RotatePageRightCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+R"
                           access:CommandAccessibility.CommandId="document.rotateRight"/>
-                <MenuItem Header="{x:Static l:Strings.RotatePage180_Menu}" Command="{Binding RotatePage180Command}" IsEnabled="{Binding IsDocumentLoaded}"
+                <MenuItem Header="{x:Static l:Strings.RotatePage180_Menu}" Command="{Binding PageOrganization.RotatePage180Command}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.rotate180"/>
-                <MenuItem Header="{x:Static l:Strings.CropPages_Menu}" Command="{Binding ToggleCropModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                <MenuItem Header="{x:Static l:Strings.CropPages_Menu}" Command="{Binding AreaTools.ToggleCropModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox" IsChecked="{Binding IsCropMode, Mode=OneWay}"
                           access:CommandAccessibility.CommandId="document.crop"/>
                 <Separator/>
-                <MenuItem Header="{Binding PageCommandTarget, StringFormat={x:Static l:Strings.Remove_Menu}}" Command="{Binding RemovePagesCommand}"
-                          IsEnabled="{Binding CanRemovePages}"
+                <MenuItem Header="{Binding PageCommands.PageCommandTarget, StringFormat={x:Static l:Strings.Remove_Menu}}" Command="{Binding PageOrganization.RemovePagesCommand}"
+                          IsEnabled="{Binding PageCommands.CanRemovePages}"
                           access:CommandAccessibility.CommandId="document.removePages">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconDelete}"/></MenuItem.Icon>
                 </MenuItem>
                 <Separator/>
-                <MenuItem Header="{x:Static l:Strings.CombineFilesIntoPDF_Menu}" Command="{Binding CombineDocumentsCommand}"
+                <MenuItem Header="{x:Static l:Strings.CombineFilesIntoPDF_Menu}" Command="{Binding PageOrganization.CombineDocumentsCommand}"
                           access:CommandAccessibility.CommandId="document.combine"/>
-                <MenuItem Header="{x:Static l:Strings.SplitDocument_Menu}" Command="{Binding SplitDocumentCommand}"
+                <MenuItem Header="{x:Static l:Strings.SplitDocument_Menu}" Command="{Binding PageOrganization.SplitDocumentCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.split"/>
                 <Separator/>
@@ -1110,7 +1110,7 @@
 
                     <!-- Page Rotation -->
                     <Button toolbar:PriorityToolbarPanel.Priority="10"
-                            Command="{Binding RotatePageLeftCommand}"
+                            Command="{Binding PageOrganization.RotatePageLeftCommand}"
                             Classes="toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="document.rotateLeft"
@@ -1120,7 +1120,7 @@
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRotateLeft}"/>
                     </Button>
                     <Button toolbar:PriorityToolbarPanel.Priority="10"
-                            Command="{Binding RotatePageRightCommand}"
+                            Command="{Binding PageOrganization.RotatePageRightCommand}"
                             Classes="toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="document.rotateRight"
@@ -2290,30 +2290,30 @@
                                           ToolTip.Tip="{Binding AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.rotateLeft"
-                                          Header="{x:Static l:Strings.RotatePageLeft90_Menu}" Command="{Binding RotatePageLeftCommand}"/>
+                                          Header="{x:Static l:Strings.RotatePageLeft90_Menu}" Command="{Binding PageOrganization.RotatePageLeftCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.rotateRight"
-                                          Header="{x:Static l:Strings.RotatePageRight90_Menu}" Command="{Binding RotatePageRightCommand}"/>
+                                          Header="{x:Static l:Strings.RotatePageRight90_Menu}" Command="{Binding PageOrganization.RotatePageRightCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.extractPages"
-                                          Header="{Binding PageCommandTarget, StringFormat={x:Static l:Strings.Extract_Menu}}" Command="{Binding ExtractPagesCommand}"/>
+                                          Header="{Binding PageCommands.PageCommandTarget, StringFormat={x:Static l:Strings.Extract_Menu}}" Command="{Binding PageOrganization.ExtractPagesCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.copyPageImage"
-                                          Header="{x:Static l:Strings.CopyPageAsImage_Menu}" Command="{Binding CopyPageImageCommand}"
+                                          Header="{x:Static l:Strings.CopyPageAsImage_Menu}" Command="{Binding PageImageCopy.CopyPageImageCommand}"
                                           IsEnabled="{Binding CanCopyContent}"
                                           ToolTip.Tip="{Binding CopyDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.copyAreaImage"
-                                          Header="{x:Static l:Strings.CopyAreaAsImage_Menu}" Command="{Binding ToggleCopyAreaModeCommand}"
+                                          Header="{x:Static l:Strings.CopyAreaAsImage_Menu}" Command="{Binding AreaTools.ToggleCopyAreaModeCommand}"
                                           IsEnabled="{Binding CanCopyContent}"
                                           ToolTip.Tip="{Binding CopyDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.exportCurrentPage"
-                                          Header="{x:Static l:Strings.ExportThisPage_Menu}" Command="{Binding ExportCurrentPageCommand}"
+                                          Header="{x:Static l:Strings.ExportThisPage_Menu}" Command="{Binding PageImageExport.ExportCurrentPageCommand}"
                                           IsEnabled="{Binding CanCopyContent}"
                                           ToolTip.Tip="{Binding CopyDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <Separator/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.removePages"
-                                          Header="{Binding PageCommandTarget, StringFormat={x:Static l:Strings.Remove_Menu}}" Command="{Binding RemovePagesCommand}"
-                                          IsEnabled="{Binding CanRemovePages}"/>
+                                          Header="{Binding PageCommands.PageCommandTarget, StringFormat={x:Static l:Strings.Remove_Menu}}" Command="{Binding PageOrganization.RemovePagesCommand}"
+                                          IsEnabled="{Binding PageCommands.CanRemovePages}"/>
                             </ContextMenu>
                         </controls:PdfViewerControl.ContextMenu>
                     </controls:PdfViewerControl>

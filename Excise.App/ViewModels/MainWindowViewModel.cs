@@ -222,7 +222,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         PageSelection = new PageSelection(_thumbnailSession.Items);
         EditingState = new EditingStateIndicators(RedactionWorkflow, FileState, () => IsDocumentLoaded, _toastService);
         EditingState.PropertyChanged += OnEditingStatePropertyChanged;
-        PageSelection.Changed += (_, _) => RaiseSelectedPagePropertiesChanged();
         _memoryReclaimer = memoryReclaimer ?? throw new ArgumentNullException(nameof(memoryReclaimer));
         // #2384: background work on a document reports to the reclaimer.
         _thumbnailSession.WorkTracker = _memoryReclaimer;
@@ -301,6 +300,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             Permissions, OutgoingCopies, _toastService, this);
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
         Navigation.PropertyChanged += OnNavigationPropertyChanged;
+        PageCommands = new PageCommandsViewModel(Document, PageSelection, Navigation, () => CommandTargetPageIndex);
         RedactionArea = new DrawnRedactionArea(Document, Navigation);
         Links = new LinkActions(_logger, _dialogService);
         Links.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(StatusBarText));
@@ -528,55 +528,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <summary>The thumbnails marked for a page command, and the one showing the current page.</summary>
     internal PageSelection PageSelection { get; private set; }
 
-    public int SelectedPageCount => PageSelection.Count;
-    public bool HasSelectedPages => SelectedPageCount > 0;
-    public bool CanRemoveSelectedPages => HasSelectedPages && SelectedPageCount < TotalPages;
-    public bool CanMoveSelectedPagesEarlier => PageSelection.Indices.Any(i => i > 0);
-    public bool CanMoveSelectedPagesLater => PageSelection.Indices.Any(i => i < TotalPages - 1);
-
-    /// <inheritdoc cref="PageSelection.Summary"/>
-    public string PageSelectionSummary => PageSelection.Summary;
-
-    /// <inheritdoc cref="PageSelection.CommandTarget"/>
-    public string PageCommandTarget => PageSelection.CommandTarget;
-
-    /// <summary>Remove Pages is enabled while at least one page would remain (#2411).</summary>
-    public bool CanRemovePages => IsDocumentLoaded && (HasSelectedPages ? CanRemoveSelectedPages : TotalPages > 1);
-
-    /// <summary>
-    /// Move Pages Earlier: a selected page can move, or (no selection) the page the command acts on
-    /// is not the first (#2441).
-    /// </summary>
-    public bool CanMovePagesEarlier => IsDocumentLoaded
-        && (HasSelectedPages ? CanMoveSelectedPagesEarlier : CommandTargetPageIndex > 0);
-
-    /// <summary>
-    /// Move Pages Later: a selected page can move, or (no selection) the page the command acts on
-    /// is not the last (#2441).
-    /// </summary>
-    public bool CanMovePagesLater => IsDocumentLoaded
-        && (HasSelectedPages ? CanMoveSelectedPagesLater : CommandTargetPageIndex < TotalPages - 1);
-
-    /// <summary>Move Pages To (#2597): at least one page stays put for the others to move past.</summary>
-    public bool CanMovePagesTo => IsDocumentLoaded && Math.Max(1, SelectedPageCount) < TotalPages;
-
-    /// <inheritdoc cref="PageSelection.Click"/>
-    internal bool SelectThumbnail(int pageIndex, bool toggle, bool extend) =>
-        PageSelection.Click(pageIndex, toggle, extend, CurrentPageIndex);
-
-    /// <summary>
-    /// A click or key on a thumbnail (#2472): select by <see cref="PageSelection.Click"/>'s rules,
-    /// and go to the page when they say a plain click does.
-    /// </summary>
-    internal void ActivateThumbnail(int pageIndex, bool toggle, bool extend)
-    {
-        if (SelectThumbnail(pageIndex, toggle, extend))
-            Navigation.GoToPage(pageIndex);
-    }
-
-    /// <inheritdoc cref="PageSelection.ContextClick"/>
-    internal void SelectThumbnailForContextMenu(int pageIndex) => PageSelection.ContextClick(pageIndex);
-
+    /// <summary>What the page commands act on, and which of them can run; XAML binds to it directly.</summary>
+    public PageCommandsViewModel PageCommands { get; private set; } = null!;
     public DocumentOutline Outline { get; }
 
     private Models.OutlineNode? _selectedOutlineNode;
@@ -788,8 +741,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     private void RaisePageCommandStateWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(TotalPages))
-            this.RaisePropertyChanged(nameof(CanRemovePages));
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(PdfCoreDocument) or nameof(HasXfaRowSections))
         {
             this.RaisePropertyChanged(nameof(HasFormFields));
@@ -814,11 +765,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         if (e.PropertyName is nameof(IsTwoPageView))
             this.RaisePropertyChanged(nameof(CurrentModeText));
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(TotalPages) or nameof(CurrentPageIndex))
-        {
-            this.RaisePropertyChanged(nameof(CanMovePagesEarlier));
-            this.RaisePropertyChanged(nameof(CanMovePagesLater));
-            this.RaisePropertyChanged(nameof(CanMovePagesTo));
-        }
+            PageCommands.RaiseAvailability();
     }
 
     private void RaiseCanCopyTextWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -1083,31 +1030,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     private void UpdateThumbnailSelection() => PageSelection.ShowCurrentPage(CurrentPageIndex);
 
-    public void MarkPageForOperation(int pageIndex, bool isSelected) => PageSelection.Mark(pageIndex, isSelected);
-
-    private IReadOnlyList<int> GetSelectedPageIndices() => PageSelection.Indices;
-
-    private void ClearSelectedPages() => PageSelection.Clear();
-
-    private void RestoreSelectedPages(IEnumerable<int> pageIndices) => PageSelection.Restore(pageIndices);
-
-    private void RaiseSelectedPagePropertiesChanged()
-    {
-        this.RaisePropertyChanged(nameof(SelectedPageCount));
-        this.RaisePropertyChanged(nameof(HasSelectedPages));
-        this.RaisePropertyChanged(nameof(CanRemoveSelectedPages));
-        this.RaisePropertyChanged(nameof(CanMoveSelectedPagesEarlier));
-        this.RaisePropertyChanged(nameof(CanMoveSelectedPagesLater));
-        this.RaisePropertyChanged(nameof(PageSelectionSummary));
-        this.RaisePropertyChanged(nameof(PageCommandTarget));
-        this.RaisePropertyChanged(nameof(CanRemovePages));
-        this.RaisePropertyChanged(nameof(CanMovePagesEarlier));
-        this.RaisePropertyChanged(nameof(CanMovePagesLater));
-        this.RaisePropertyChanged(nameof(CanMovePagesTo));
-    }
-
     /// <summary>File ▸ Export of the current page or every page as images.</summary>
-    internal PageImageExportActions PageImageExport { get; private set; }
+    public PageImageExportActions PageImageExport { get; private set; }
 
     /// <summary>Comments and form data in FDF and XFDF files.</summary>
     internal FormsDataActions FormsData { get; private set; } = null!;
@@ -1115,7 +1039,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     int IPageImageExportHost.CommandTargetPageIndex => CommandTargetPageIndex;
 
     /// <summary>Copy Page as Image and Copy Area as Image (#2327).</summary>
-    internal PageImageCopyActions PageImageCopy { get; private set; }
+    public PageImageCopyActions PageImageCopy { get; private set; }
 
     int IPageImageCopyHost.CommandTargetPageIndex => CommandTargetPageIndex;
 

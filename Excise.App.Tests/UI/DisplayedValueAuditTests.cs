@@ -112,7 +112,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
             // Nothing is unsaved, no page is selected, nothing is restricted.
             vm.FileState.UnsavedEditCount.Should().Be(0);
             vm.IsChangesIndicatorVisible.Should().BeFalse();
-            vm.PageSelectionSummary.Should().Be("No pages selected");
+            vm.PageCommands.PageSelectionSummary.Should().Be("No pages selected");
             vm.HasDocumentRestrictions.Should().BeFalse();
             vm.WindowTitle.Should().Contain("qa.pdf");
 
@@ -244,15 +244,15 @@ public sealed class DisplayedValueAuditTests : IDisposable
             await CheckAsync("open");
 
             vm.Navigation.GoToPage(2);
-            await vm.RotatePageRightCommand.Execute();
+            await vm.PageOrganization.RotatePageRightCommand.Execute();
             expectedEdits++;
             await CheckAsync("rotate page 3");
 
-            await vm.RemovePagesCommand.Execute();
+            await vm.PageOrganization.RemovePagesCommand.Execute();
             expectedPages--; expectedEdits++;
             await CheckAsync("remove page 3");
 
-            await vm.MovePageAsync(0, 3);
+            await vm.PageOrganization.MovePageAsync(0, 3);
             expectedEdits++;
             await CheckAsync("move page 1 to 4");
 
@@ -295,14 +295,14 @@ public sealed class DisplayedValueAuditTests : IDisposable
             {
                 vm.Navigation.GoToPage(page);
                 await SettleAsync(window);
-                (vm.CanMovePagesEarlier, vm.CanMovePagesLater).Should().Be(expected[page], $"on page {page + 1}");
+                (vm.PageCommands.CanMovePagesEarlier, vm.PageCommands.CanMovePagesLater).Should().Be(expected[page], $"on page {page + 1}");
             }
 
-            vm.MarkPageForOperation(0, true);
-            vm.MarkPageForOperation(1, true);
-            vm.CanMovePagesEarlier.Should().BeTrue("page 2 of the selection can move earlier");
-            vm.PageSelectionSummary.Should().Be("2 selected");
-            vm.PageCommandTarget.Should().Be("2 Pages");
+            vm.PageSelection.Mark(0, true);
+            vm.PageSelection.Mark(1, true);
+            vm.PageCommands.CanMovePagesEarlier.Should().BeTrue("page 2 of the selection can move earlier");
+            vm.PageCommands.PageSelectionSummary.Should().Be("2 selected");
+            vm.PageCommands.PageCommandTarget.Should().Be("2 Pages");
         }
         finally
         {

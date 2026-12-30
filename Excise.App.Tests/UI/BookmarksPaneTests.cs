@@ -146,7 +146,7 @@ public sealed class BookmarksPaneTests : IDisposable
         await BookmarkAsync(vm, 1, "first");
         await BookmarkAsync(vm, 3, "third");
 
-        await vm.MovePageAsync(2, 0);
+        await vm.PageOrganization.MovePageAsync(2, 0);
         Rows(vm).Should().Equal((1, "third"), (2, "first"));
         Stored(path).Should().Equal([(1, "first"), (3, "third")], "the file on disk still has the old order");
 
@@ -157,7 +157,7 @@ public sealed class BookmarksPaneTests : IDisposable
         Stored(path).Should().Equal((1, "first"), (3, "third"));
 
         // The save reopened the document: the bookmarks still follow their pages.
-        await vm.MovePageAsync(0, 4);
+        await vm.PageOrganization.MovePageAsync(0, 4);
         Rows(vm).Should().Equal((1, "first"), (5, "third"));
     }
 

@@ -53,7 +53,7 @@ public sealed class CombinePasswordTests : IDisposable
         var notifications = new List<ToastService.ToastEventArgs>();
         var vm = CreateViewModel(dialog, new[] { first, second }, output, notifications);
 
-        await vm.CombineDocumentsCommand.Execute();
+        await vm.PageOrganization.CombineDocumentsCommand.Execute();
 
         dialog.Messages.Should().HaveCount(2);
         dialog.Messages[0].Should().Contain(Path.GetFileName(first));
@@ -139,7 +139,7 @@ public sealed class CombinePasswordTests : IDisposable
         var notifications = new List<ToastService.ToastEventArgs>();
         var vm = CreateViewModel(dialog, new[] { first, second }, output, notifications);
 
-        await vm.CombineDocumentsCommand.Execute();
+        await vm.PageOrganization.CombineDocumentsCommand.Execute();
 
         dialog.Messages.Should().HaveCount(2, "failure on a later source must preserve the entire destination");
         File.ReadAllBytes(output).Should().Equal(originalBytes);

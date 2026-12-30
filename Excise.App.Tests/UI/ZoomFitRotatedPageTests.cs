@@ -43,7 +43,7 @@ public class ZoomFitRotatedPageTests
 
             // Rotate page 2 to landscape, then leave the reader on page 1 (portrait).
             vm.CurrentPageIndex = 1;
-            await vm.RotatePageRightCommand.Execute();
+            await vm.PageOrganization.RotatePageRightCommand.Execute();
             vm.CurrentPageIndex = 0;
             vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be(0, "page 1 stays portrait");
             vm.PdfCoreDocument!.GetPage(2).Rotation.Should().Be(90, "page 2 is now landscape");
@@ -92,7 +92,7 @@ public class ZoomFitRotatedPageTests
                 "fixture sanity: fit-width on the portrait page fits its 612pt width");
 
             // Rotate the current page 90° → displayed landscape (792pt wide).
-            await vm.RotatePageRightCommand.Execute();
+            await vm.PageOrganization.RotatePageRightCommand.Execute();
             vm.PdfCoreDocument!.GetPage(vm.CurrentPageIndex + 1).Rotation.Should().Be(90,
                 "sanity: rotating the page must surface as page.Rotation=90 for the fit math to see it");
 

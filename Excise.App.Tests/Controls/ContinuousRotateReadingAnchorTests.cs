@@ -106,7 +106,7 @@ public class ContinuousRotateReadingAnchorTests
 
         // Rotate a page (the current page). The reading anchor must keep the reader's
         // VIEWPORT-TOP content in place regardless of which page re-lays out.
-        await Dispatcher.UIThread.InvokeAsync(() => vm.RotatePageRightCommand.Execute().Subscribe());
+        await Dispatcher.UIThread.InvokeAsync(() => vm.PageOrganization.RotatePageRightCommand.Execute().Subscribe());
         await Pump(window, 30); // let the rebuild + extent-settle anchor loop converge
 
         int pageAfter = 0; double fractionAfter = 0;
@@ -191,7 +191,7 @@ public class ContinuousRotateReadingAnchorTests
         PageText(5).Should().Contain("Page 5", "fixture: the reader's content is page 5");
 
         // Move page 2 (index 1) to after page 6 (index 6) — an earlier page relocates.
-        await Dispatcher.UIThread.InvokeAsync(async () => await vm.MovePageAsync(1, 6));
+        await Dispatcher.UIThread.InvokeAsync(async () => await vm.PageOrganization.MovePageAsync(1, 6));
         await Pump(window, 30);
 
         int pageAfter = 0; double fracAfter = 0;

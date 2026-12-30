@@ -98,7 +98,7 @@ public class PageChangeMessageTests : IDisposable
 
         await vm.InsertDroppedFilesAsync([source], 1);
         vm.CurrentPageIndex = 0;
-        await vm.InsertBlankPageAfterCommand.Execute();
+        await vm.PageOrganization.InsertBlankPageAfterCommand.Execute();
 
         _toasts.Select(t => t.Message).Should().Equal("4 pages added after page 1", "1 page added after page 1");
     }
@@ -128,8 +128,8 @@ public class PageChangeMessageTests : IDisposable
     {
         var vm = await OpenAsync(3);
 
-        await vm.MovePagesLaterCommand.Execute();
-        await vm.MovePagesEarlierCommand.Execute();
+        await vm.PageOrganization.MovePagesLaterCommand.Execute();
+        await vm.PageOrganization.MovePagesEarlierCommand.Execute();
         await vm.PageOrganization.MovePagesToAsync([1], 2);
 
         _toasts.Should().BeEmpty();
@@ -141,7 +141,7 @@ public class PageChangeMessageTests : IDisposable
         var vm = await OpenAsync(3);
         var extracted = Path.Combine(_dir, "extracted.pdf");
 
-        await vm.ExtractPagesToFileAsync(extracted, [1, 2]);
+        await vm.PageOrganization.ExtractPagesToFileAsync(extracted, [1, 2]);
 
         var toast = _toasts.Should().ContainSingle().Subject;
         (toast.Message, toast.Details, toast.Action!.Label).Should().Be(("Pages extracted", "Saved to extracted.pdf", "Open"));
@@ -155,7 +155,7 @@ public class PageChangeMessageTests : IDisposable
     {
         var vm = await OpenAsync(3);
         var extracted = Path.Combine(_dir, "extracted.pdf");
-        await vm.ExtractPagesToFileAsync(extracted, [1]);
+        await vm.PageOrganization.ExtractPagesToFileAsync(extracted, [1]);
         File.Delete(extracted);
 
         await _toasts.Single().Action!.RunAsync();

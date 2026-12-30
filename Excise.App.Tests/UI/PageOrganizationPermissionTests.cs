@@ -73,8 +73,8 @@ public class PageOrganizationPermissionTests : IDisposable
             vm.IsDocumentLoaded.Should().BeTrue();
             vm.PageThumbnails.Should().HaveCount(4);
             vm.CurrentPageIndex = 1;
-            vm.MarkPageForOperation(1, true);
-            vm.MarkPageForOperation(2, true);
+            vm.PageSelection.Mark(1, true);
+            vm.PageSelection.Mark(2, true);
             vm.IgnoreDocumentPermissions = ignorePermissions;
             var pickerCalls = 0;
             vm.PickPdfFilesOverride = _ =>
@@ -132,26 +132,26 @@ public class PageOrganizationPermissionTests : IDisposable
     {
         switch (operation)
         {
-            case "RemovePagesCommand": await vm.RemovePagesCommand.Execute(); break;
+            case "RemovePagesCommand": await vm.PageOrganization.RemovePagesCommand.Execute(); break;
             case "InsertPagesCommand:Before" or "InsertPagesCommand:After" or "InsertPagesCommand:End":
-                await vm.InsertPagesCommand.Execute(); break;
-            case "AddPagesFromFileAsync": await vm.AddPagesFromFileAsync(insertSource); break;
+                await vm.PageOrganization.InsertPagesCommand.Execute(); break;
+            case "AddPagesFromFileAsync": await vm.PageOrganization.AddPagesFromFileAsync(insertSource); break;
             case "InsertPagesFromFileAsync": await vm.InsertPagesFromFileAsync(insertSource, 1); break;
-            case "MovePagesEarlierCommand": await vm.MovePagesEarlierCommand.Execute(); break;
-            case "MovePagesLaterCommand": await vm.MovePagesLaterCommand.Execute(); break;
+            case "MovePagesEarlierCommand": await vm.PageOrganization.MovePagesEarlierCommand.Execute(); break;
+            case "MovePagesLaterCommand": await vm.PageOrganization.MovePagesLaterCommand.Execute(); break;
             case "MovePagesToCommand":
                 vm.AnswerDialog<MovePagesDialogViewModel>(async dialog =>
                 {
                     dialog.MoveToStart = true;
                     await dialog.ConfirmCommand.Execute();
                 });
-                await vm.MovePagesToCommand.Execute(); break;
-            case "MovePageAsync": await vm.MovePageAsync(0, 3); break;
-            case "MoveCurrentPageAsync": await vm.MoveCurrentPageAsync(3); break;
-            case "MoveSelectedPagesAsync": await vm.MoveSelectedPagesAsync(-1); break;
-            case "RotatePageLeftCommand": await vm.RotatePageLeftCommand.Execute(); break;
-            case "RotatePageRightCommand": await vm.RotatePageRightCommand.Execute(); break;
-            case "RotatePage180Command": await vm.RotatePage180Command.Execute(); break;
+                await vm.PageOrganization.MovePagesToCommand.Execute(); break;
+            case "MovePageAsync": await vm.PageOrganization.MovePageAsync(0, 3); break;
+            case "MoveCurrentPageAsync": await vm.PageOrganization.MoveCurrentPageAsync(3); break;
+            case "MoveSelectedPagesAsync": await vm.PageOrganization.MoveSelectedPagesAsync(-1); break;
+            case "RotatePageLeftCommand": await vm.PageOrganization.RotatePageLeftCommand.Execute(); break;
+            case "RotatePageRightCommand": await vm.PageOrganization.RotatePageRightCommand.Execute(); break;
+            case "RotatePage180Command": await vm.PageOrganization.RotatePage180Command.Execute(); break;
             default: throw new ArgumentOutOfRangeException(nameof(operation), operation, null);
         }
     }

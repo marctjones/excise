@@ -7,31 +7,18 @@ using ReactiveUI;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// Page organization lives in <see cref="PageOrganizationViewModel"/> (#2381). The window keeps
-/// the public methods tests, drag-and-drop and scripts call, forwarding to it, and supplies what
-/// it needs through <see cref="IPageOrganizationHost"/>.
+/// Page organization lives in <see cref="PageOrganizationViewModel"/> (#2381). The views, the
+/// macOS menu and tests use it directly; the window supplies what it needs through <see cref="IPageOrganizationHost"/>.
 /// </summary>
 internal partial class MainWindowViewModel : IPageOrganizationHost
 {
-    internal PageOrganizationViewModel PageOrganization { get; private set; }
+    public PageOrganizationViewModel PageOrganization { get; private set; }
 
     /// <summary>What the Crop tool's drag does (#2375).</summary>
     internal PageCropActions PageCrop { get; private set; }
 
-    public Task AddPagesFromFileAsync(string sourcePdfPath) =>
-        PageOrganization.AddPagesFromFileAsync(sourcePdfPath);
-
     public Task InsertPagesFromFileAsync(string sourcePdfPath, int insertAtIndex) =>
         PageOrganization.InsertPagesFromFilesAsync([sourcePdfPath], insertAtIndex);
-
-    public Task ExtractPagesToFileAsync(string outputPath, IEnumerable<int> pageIndices) =>
-        PageOrganization.ExtractPagesToFileAsync(outputPath, pageIndices);
-
-    public Task MoveCurrentPageAsync(int toIndex) => PageOrganization.MoveCurrentPageAsync(toIndex);
-
-    public Task MovePageAsync(int fromIndex, int toIndex) => PageOrganization.MovePageAsync(fromIndex, toIndex);
-
-    public Task MoveSelectedPagesAsync(int delta) => PageOrganization.MoveSelectedPagesAsync(delta);
 
     int IPageOrganizationHost.CommandTargetPageIndex => CommandTargetPageIndex;
 
@@ -50,7 +37,6 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
 
     void IPageOrganizationHost.FreezePendingMarksOnPage(int pageIndex) =>
         FreezePendingMarksOnPage(pageIndex);
-
 
     bool IPageOrganizationHost.HasOutline => Outline.HasNodes;
 
@@ -89,7 +75,7 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
 
     bool IPageOrganizationHost.HasUnsavedChanges => FileState.HasUnsavedChanges;
 
-    IReadOnlyList<int> IPageOrganizationHost.GetSelectedPageIndices() => GetSelectedPageIndices();
+    IReadOnlyList<int> IPageOrganizationHost.GetSelectedPageIndices() => PageSelection.Indices;
 
-    void IPageOrganizationHost.RestoreSelectedPages(IEnumerable<int> pageIndices) => RestoreSelectedPages(pageIndices);
+    void IPageOrganizationHost.RestoreSelectedPages(IEnumerable<int> pageIndices) => PageSelection.Restore(pageIndices);
 }

@@ -51,7 +51,7 @@ public class PageOrganizationCommandTests
         var (vm, window) = await OpenAsync(src);
 
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
-        await vm.RotatePageLeftCommand.Execute();
+        await vm.PageOrganization.RotatePageLeftCommand.Execute();
         vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be((before + 270) % 360);
 
         Close(window, dir);
@@ -65,7 +65,7 @@ public class PageOrganizationCommandTests
         var (vm, window) = await OpenAsync(src);
 
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
-        await vm.RotatePage180Command.Execute();
+        await vm.PageOrganization.RotatePage180Command.Execute();
         vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be((before + 180) % 360);
 
         Close(window, dir);
@@ -80,7 +80,7 @@ public class PageOrganizationCommandTests
         var (vm, window) = await OpenAsync(src);
         vm.CurrentPageIndex = 2; // Page 3
 
-        await vm.MovePagesEarlierCommand.Execute();
+        await vm.PageOrganization.MovePagesEarlierCommand.Execute();
 
         // [P1, P2, P3] → move P3 earlier ⇒ [P1, P3, P2]
         PageText(vm, 2).Should().Contain("Page 3 Content");
@@ -97,7 +97,7 @@ public class PageOrganizationCommandTests
         var (vm, window) = await OpenAsync(src);
         vm.CurrentPageIndex = 1; // Page 2
 
-        await vm.MovePagesLaterCommand.Execute();
+        await vm.PageOrganization.MovePagesLaterCommand.Execute();
 
         // [P1, P2, P3] → move P2 later ⇒ [P1, P3, P2]
         PageText(vm, 3).Should().Contain("Page 2 Content");
@@ -115,7 +115,7 @@ public class PageOrganizationCommandTests
         var (vm, window) = await OpenAsync(src);
         Select(vm, 1); // mark Page 2
 
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
 
         vm.TotalPages.Should().Be(3);
         // [P1, P2, P3, P4] − P2 ⇒ [P1, P3, P4]
@@ -133,7 +133,7 @@ public class PageOrganizationCommandTests
         var (vm, window) = await OpenAsync(src);
         Select(vm, 2); // mark Page 3 (index 2)
 
-        await vm.MovePagesEarlierCommand.Execute();
+        await vm.PageOrganization.MovePagesEarlierCommand.Execute();
 
         // Page 3 moves from index 2 → index 1 ⇒ 1-based page 2 is now Page 3
         PageText(vm, 2).Should().Contain("Page 3 Content");
@@ -149,7 +149,7 @@ public class PageOrganizationCommandTests
         var (vm, window) = await OpenAsync(src);
         Select(vm, 1); // mark Page 2 (index 1)
 
-        await vm.MovePagesLaterCommand.Execute();
+        await vm.PageOrganization.MovePagesLaterCommand.Execute();
 
         // Page 2 moves from index 1 → index 2 ⇒ 1-based page 3 is now Page 2
         PageText(vm, 3).Should().Contain("Page 2 Content");
@@ -172,7 +172,7 @@ public class PageOrganizationCommandTests
             await dialog.ConfirmCommand.Execute();
         });
 
-        await vm.MovePagesToCommand.Execute();
+        await vm.PageOrganization.MovePagesToCommand.Execute();
 
         PageOrder(vm).Should().Equal(2, 4, 1, 3, 5);
         vm.PageSelection.Indices.Should().Equal([2, 3], "the pages stay selected where they went");
@@ -195,7 +195,7 @@ public class PageOrganizationCommandTests
             dialog.MoveToEnd = true;
             await dialog.CancelCommand.Execute();
         });
-        await vm.MovePagesToCommand.Execute();
+        await vm.PageOrganization.MovePagesToCommand.Execute();
         PageOrder(vm).Should().Equal(1, 2, 3);
         vm.CanUndo.Should().BeFalse();
 
@@ -204,7 +204,7 @@ public class PageOrganizationCommandTests
             dialog.MoveToEnd = true;
             await dialog.ConfirmCommand.Execute();
         });
-        await vm.MovePagesToCommand.Execute();
+        await vm.PageOrganization.MovePagesToCommand.Execute();
         PageOrder(vm).Should().Equal(2, 3, 1);
         vm.CurrentPageIndex.Should().Be(2, "the page on screen stays on screen");
 
@@ -218,9 +218,9 @@ public class PageOrganizationCommandTests
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 2);
         var (vm, window) = await OpenAsync(src);
 
-        vm.CanMovePagesTo.Should().BeTrue();
+        vm.PageCommands.CanMovePagesTo.Should().BeTrue();
         Select(vm, 0, 1);
-        vm.CanMovePagesTo.Should().BeFalse("every page is selected");
+        vm.PageCommands.CanMovePagesTo.Should().BeFalse("every page is selected");
 
         Close(window, dir);
     }
@@ -240,7 +240,7 @@ public class PageOrganizationCommandTests
         Select(vm, 1);
         Select(vm, 3);
 
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
 
         Enumerable.Range(1, 4).Select(n => vm.PdfCoreDocument!.GetPage(n).Rotation)
             .Should().Equal(0, 90, 0, 90);
@@ -258,15 +258,15 @@ public class PageOrganizationCommandTests
         TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 4);
         var (vm, window) = await OpenAsync(src);
 
-        vm.PageCommandTarget.Should().Be("Page");
-        vm.CanRemovePages.Should().BeTrue();
+        vm.PageCommands.PageCommandTarget.Should().Be("Page");
+        vm.PageCommands.CanRemovePages.Should().BeTrue();
         Select(vm, 2);
-        vm.PageCommandTarget.Should().Be("Page 3");
+        vm.PageCommands.PageCommandTarget.Should().Be("Page 3");
         Select(vm, 0);
-        vm.PageCommandTarget.Should().Be("2 Pages");
+        vm.PageCommands.PageCommandTarget.Should().Be("2 Pages");
         for (var i = 0; i < 4; i++)
-            vm.MarkPageForOperation(i, true);
-        vm.CanRemovePages.Should().BeFalse("removing every page would leave an empty document");
+            vm.PageSelection.Mark(i, true);
+        vm.PageCommands.CanRemovePages.Should().BeFalse("removing every page would leave an empty document");
 
         Close(window, dir);
     }
@@ -279,21 +279,21 @@ public class PageOrganizationCommandTests
         var (vm, window) = await OpenAsync(src);
         vm.CurrentPageIndex = 1;
 
-        vm.SelectThumbnail(3, toggle: true, extend: false).Should().BeFalse("a Ctrl/Cmd-click selects without moving");
+        vm.PageCommands.SelectThumbnail(3, toggle: true, extend: false).Should().BeFalse("a Ctrl/Cmd-click selects without moving");
         Marked(vm).Should().Equal(1, 3);
-        vm.SelectThumbnail(3, toggle: true, extend: false);
+        vm.PageCommands.SelectThumbnail(3, toggle: true, extend: false);
         Marked(vm).Should().Equal(1);
 
-        vm.SelectThumbnail(4, toggle: false, extend: true).Should().BeFalse();
+        vm.PageCommands.SelectThumbnail(4, toggle: false, extend: true).Should().BeFalse();
         Marked(vm).Should().Equal(1, 2, 3, 4);
 
-        vm.SelectThumbnail(0, toggle: false, extend: false).Should().BeTrue("a plain click goes to the page");
+        vm.PageCommands.SelectThumbnail(0, toggle: false, extend: false).Should().BeTrue("a plain click goes to the page");
         Marked(vm).Should().BeEmpty("and clears the selection, so the commands act on that page");
 
-        vm.MarkPageForOperation(2, true);
-        vm.SelectThumbnailForContextMenu(2);
+        vm.PageSelection.Mark(2, true);
+        vm.PageSelection.ContextClick(2);
         Marked(vm).Should().Equal(2);
-        vm.SelectThumbnailForContextMenu(4);
+        vm.PageSelection.ContextClick(4);
         Marked(vm).Should().Equal(4);
 
         Close(window, dir);
@@ -336,24 +336,24 @@ public class PageOrganizationCommandTests
         vm.CurrentPageIndex = 1;
         Highlighted(vm).Should().Equal(1);
 
-        vm.SelectThumbnail(1, toggle: true, extend: false).Should().BeFalse();
+        vm.PageCommands.SelectThumbnail(1, toggle: true, extend: false).Should().BeFalse();
         Highlighted(vm).Should().BeEmpty("Ctrl/Cmd-click on the page on screen deselects it");
-        vm.SelectThumbnail(1, toggle: true, extend: false);
+        vm.PageCommands.SelectThumbnail(1, toggle: true, extend: false);
         Highlighted(vm).Should().Equal([1], "and a second one selects it again");
 
-        vm.SelectThumbnail(1, toggle: true, extend: false);
-        vm.SelectThumbnail(3, toggle: true, extend: false);
+        vm.PageCommands.SelectThumbnail(1, toggle: true, extend: false);
+        vm.PageCommands.SelectThumbnail(3, toggle: true, extend: false);
         Highlighted(vm).Should().Equal([3], "a deselected page on screen is not added back with the next page");
 
         vm.CurrentPageIndex = 3;
-        vm.SelectThumbnail(3, toggle: false, extend: false).Should().BeFalse("a click on the one selected page deselects it");
-        vm.HasSelectedPages.Should().BeFalse();
+        vm.PageCommands.SelectThumbnail(3, toggle: false, extend: false).Should().BeFalse("a click on the one selected page deselects it");
+        vm.PageCommands.HasSelectedPages.Should().BeFalse();
         Highlighted(vm).Should().Equal([3], "the page on screen is the selection again");
 
-        vm.MarkPageForOperation(0, true);
-        vm.MarkPageForOperation(2, true);
+        vm.PageSelection.Mark(0, true);
+        vm.PageSelection.Mark(2, true);
         Highlighted(vm).Should().Equal(0, 2);
-        vm.SelectThumbnail(2, toggle: true, extend: false);
+        vm.PageCommands.SelectThumbnail(2, toggle: true, extend: false);
         Highlighted(vm).Should().Equal(0);
 
         Close(window, dir);
@@ -370,11 +370,11 @@ public class PageOrganizationCommandTests
         var (vm, window) = await OpenAsync(src);
         Select(vm, 0);
         Select(vm, 2);
-        vm.SelectedPageCount.Should().Be(2);
+        vm.PageCommands.SelectedPageCount.Should().Be(2);
 
-        await vm.ClearSelectedPagesCommand.Execute();
+        await vm.PageCommands.ClearSelectedPagesCommand.Execute();
 
-        vm.SelectedPageCount.Should().Be(0);
+        vm.PageCommands.SelectedPageCount.Should().Be(0);
         vm.PageThumbnails.Should().OnlyContain(t => !t.IsMarkedForPageOperation);
 
         Close(window, dir);
@@ -393,7 +393,7 @@ public class PageOrganizationCommandTests
         InsertPagesDialogViewModel? offered = null;
         vm.AnswerInsertPages(InsertPagesPosition.AtEnd, shown: d => offered = d);
 
-        await vm.InsertPagesCommand.Execute();
+        await vm.PageOrganization.InsertPagesCommand.Execute();
 
         new[] { offered!.BeforeCurrentLabel, offered.AfterCurrentLabel }.Should().Equal("Before page 1", "After page 1");
         vm.TotalPages.Should().Be(4);
@@ -414,7 +414,7 @@ public class PageOrganizationCommandTests
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
         vm.AnswerInsertPages(InsertPagesPosition.BeforeCurrent);
 
-        await vm.InsertPagesCommand.Execute();
+        await vm.PageOrganization.InsertPagesCommand.Execute();
 
         vm.TotalPages.Should().Be(4);
         // [P1, INSERTED, P2, P3]
@@ -436,7 +436,7 @@ public class PageOrganizationCommandTests
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
         vm.AnswerInsertPages(InsertPagesPosition.AfterCurrent);
 
-        await vm.InsertPagesCommand.Execute();
+        await vm.PageOrganization.InsertPagesCommand.Execute();
 
         vm.TotalPages.Should().Be(4);
         // [P1, P2, INSERTED, P3]
@@ -457,7 +457,7 @@ public class PageOrganizationCommandTests
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { insertPath });
         vm.AnswerInsertPages(position: null);
 
-        await vm.InsertPagesCommand.Execute();
+        await vm.PageOrganization.InsertPagesCommand.Execute();
 
         vm.TotalPages.Should().Be(3, "cancelling the position choice inserts nothing");
         vm.CanUndo.Should().BeFalse();
@@ -478,7 +478,7 @@ public class PageOrganizationCommandTests
         InsertPagesDialogViewModel? offered = null;
         vm.AnswerInsertPages(InsertPagesPosition.AtEnd, pages: "3, 1", shown: d => offered = d);
 
-        await vm.InsertPagesCommand.Execute();
+        await vm.PageOrganization.InsertPagesCommand.Execute();
 
         offered!.SourcePageCount.Should().Be(3, "the dialog is told how many pages the source has");
         vm.TotalPages.Should().Be(4);
@@ -515,8 +515,8 @@ public class PageOrganizationCommandTests
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { src });
         vm.AnswerInsertPages(InsertPagesPosition.AtEnd);
 
-        await vm.ExtractPagesCommand.Execute();
-        await vm.InsertPagesCommand.Execute();
+        await vm.PageOrganization.ExtractPagesCommand.Execute();
+        await vm.PageOrganization.InsertPagesCommand.Execute();
 
         toasts.Should().Contain(t => t.EndsWith("Saved to extracted.pdf. The attached file factur-x.xml was left out"));
         toasts.Should().Contain(t => t.StartsWith("The attached file factur-x.xml was left out|"));
@@ -535,7 +535,7 @@ public class PageOrganizationCommandTests
         vm.CurrentPageIndex = 1; // Page 2
         vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(outPath);
 
-        await vm.ExtractPagesCommand.Execute();
+        await vm.PageOrganization.ExtractPagesCommand.Execute();
 
         File.Exists(outPath).Should().BeTrue();
         using var extracted = PdfDocument.Open(outPath);
@@ -557,7 +557,7 @@ public class PageOrganizationCommandTests
         Select(vm, 2); // Page 3
         vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(outPath);
 
-        await vm.ExtractPagesCommand.Execute();
+        await vm.PageOrganization.ExtractPagesCommand.Execute();
 
         File.Exists(outPath).Should().BeTrue();
         using var extracted = PdfDocument.Open(outPath);
@@ -587,7 +587,7 @@ public class PageOrganizationCommandTests
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { a, b });
         vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(outPath);
 
-        await vm.CombineDocumentsCommand.Execute();
+        await vm.PageOrganization.CombineDocumentsCommand.Execute();
 
         File.Exists(outPath).Should().BeTrue();
         using var combined = PdfDocument.Open(outPath);
@@ -623,7 +623,7 @@ public class PageOrganizationCommandTests
             await dialog.ConfirmCommand.Execute();
         });
 
-        await vm.CombineDocumentsCommand.Execute();
+        await vm.PageOrganization.CombineDocumentsCommand.Execute();
 
         using var combined = PdfDocument.Open(outPath);
         combined.GetPage(1).Text.Should().Contain("BRAVO_DOC", "b.pdf was moved to the top");
@@ -650,7 +650,7 @@ public class PageOrganizationCommandTests
         vm.PickSavePdfPathOverride = () => { savePickerCalls++; return Task.FromResult<string?>(outPath); };
         vm.AnswerDialog<CombineDocumentsDialogViewModel>(async dialog => await dialog.CancelCommand.Execute());
 
-        await vm.CombineDocumentsCommand.Execute();
+        await vm.PageOrganization.CombineDocumentsCommand.Execute();
 
         savePickerCalls.Should().Be(0, "cancelling the review ends Combine before the save picker");
         File.Exists(outPath).Should().BeFalse();
@@ -670,7 +670,7 @@ public class PageOrganizationCommandTests
         vm.PickFolderOverride = () => Task.FromResult<string?>(outFolder);
 
         vm.AnswerDialog<SplitDocumentDialogViewModel>(split => split.ConfirmCommand.Execute().ToTask());
-        await vm.SplitDocumentCommand.Execute();
+        await vm.PageOrganization.SplitDocumentCommand.Execute();
 
         var files = Directory.GetFiles(outFolder, "*.pdf").OrderBy(f => f).ToList();
         files.Should().HaveCount(4, "the default choice splits one page per file");
@@ -727,7 +727,7 @@ public class PageOrganizationCommandTests
         vm.CurrentPageIndex = 1; // Page 2
         vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(outPath);
 
-        await vm.ExtractPagesCommand.Execute();
+        await vm.PageOrganization.ExtractPagesCommand.Execute();
 
         QpdfReferenceTool.PageCount(outPath).Should().Be(1,
             "an independent parser must agree the extract is a one-page document");
@@ -751,7 +751,7 @@ public class PageOrganizationCommandTests
         Select(vm, 2); // Page 3
         vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(outPath);
 
-        await vm.ExtractPagesCommand.Execute();
+        await vm.PageOrganization.ExtractPagesCommand.Execute();
 
         QpdfReferenceTool.PageCount(outPath).Should().Be(2);
         // Order matters: marked pages must land in document order, not selection order.
@@ -782,7 +782,7 @@ public class PageOrganizationCommandTests
         vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { a, b });
         vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(outPath);
 
-        await vm.CombineDocumentsCommand.Execute();
+        await vm.PageOrganization.CombineDocumentsCommand.Execute();
 
         QpdfReferenceTool.PageCount(outPath).Should().Be(2);
         StripWs(MutoolTextExtractor.ExtractPage(outPath, 1)).Should().Contain("ALPHA_DOC");
@@ -804,7 +804,7 @@ public class PageOrganizationCommandTests
         vm.PickFolderOverride = () => Task.FromResult<string?>(outFolder);
 
         vm.AnswerDialog<SplitDocumentDialogViewModel>(split => split.ConfirmCommand.Execute().ToTask());
-        await vm.SplitDocumentCommand.Execute();
+        await vm.PageOrganization.SplitDocumentCommand.Execute();
 
         var files = Directory.GetFiles(outFolder, "*.pdf").OrderBy(f => f).ToList();
         files.Should().HaveCount(4);

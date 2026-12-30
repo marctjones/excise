@@ -115,7 +115,7 @@ public sealed class ReadingNavigationChromeTests
             vm.Navigation.JumpTo(5);
             vm.CurrentPageIndex.Should().Be(5);
 
-            await vm.MovePageAsync(0, 7);   // the page Back returns to moves to the end
+            await vm.PageOrganization.MovePageAsync(0, 7);   // the page Back returns to moves to the end
             vm.CurrentPageIndex.Should().Be(4, "the reader's page moved up one");
             vm.Navigation.CanGoBack.Should().BeTrue("a move keeps the history");
 
@@ -151,7 +151,7 @@ public sealed class ReadingNavigationChromeTests
             var file = menu.Items.OfType<MenuItem>().Single(m => (m.Header as string) == "_File");
             var export = file.Items.OfType<MenuItem>().Single(m => (m.Header as string) == "_Export");
             export.Items.OfType<MenuItem>().Select(m => m.Command).Should().Equal(
-                vm.ExportCurrentPageCommand, vm.ExportPagesCommand, vm.ExportCommentsCommand, vm.ExportFormDataCommand);
+                vm.PageImageExport.ExportCurrentPageCommand, vm.PageImageExport.ExportPagesCommand, vm.ExportCommentsCommand, vm.ExportFormDataCommand);
         }
         finally
         {

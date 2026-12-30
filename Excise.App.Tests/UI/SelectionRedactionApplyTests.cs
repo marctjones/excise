@@ -126,7 +126,7 @@ public class SelectionRedactionApplyTests : IDisposable
 
         // A page operation between the marks: the witness page goes first, so the
         // selection's page is now page 2 and the sentence's page 3.
-        await vm.MovePageAsync(2, 0);
+        await vm.PageOrganization.MovePageAsync(2, 0);
         vm.RedactionWorkflow.PendingRedactions.Single().PageNumber.Should().Be(2, "the mark follows its page");
 
         // A dragged mark over "approved" on the sentence's page.

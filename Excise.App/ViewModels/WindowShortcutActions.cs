@@ -154,10 +154,10 @@ internal sealed class WindowShortcutActions
                 _vm.Navigation.GoToLastPage();
                 return true;
             case WindowShortcut.RotatePageLeft:
-                _vm.RotatePageLeftCommand?.Execute().Subscribe();
+                _vm.PageOrganization.RotatePageLeftCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.RotatePageRight:
-                _vm.RotatePageRightCommand?.Execute().Subscribe();
+                _vm.PageOrganization.RotatePageRightCommand?.Execute().Subscribe();
                 return true;
             default:
                 return false;

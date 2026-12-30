@@ -242,7 +242,7 @@ public sealed class RedactionReviewTests : IDisposable
         await vm.RedactionReview.MarkCommand.Execute();
 
         vm.CurrentPageIndex = 0;
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
 
         var group = (PendingRedactionGroup)vm.RedactionWorkflow.Entries[0];
         (await UiWait.UntilAsync(() => group.Marks.Count(m => m.IsOnRemovedPage) == 2)).Should().BeTrue();

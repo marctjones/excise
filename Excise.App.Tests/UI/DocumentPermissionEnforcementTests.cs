@@ -368,7 +368,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         var fixturePath = SaveWithPermissions("Assemble-forbidden page", -4 & ~1024L); // bit 11 cleared
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath);
 
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
 
         vm.SaveDocumentForTests!.GetPage(1).Rotation.Should().Be(0, "the fixture denies /P bit 11 (assemble)");
         vm.CanUndo.Should().BeFalse("a refused rotation records no undo step");

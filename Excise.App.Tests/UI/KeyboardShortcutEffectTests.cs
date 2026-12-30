@@ -448,7 +448,7 @@ public class KeyboardShortcutEffectTests
         await vm.LoadDocumentAsync(path);
 
         var exported = false;
-        using var sub = vm.ExportCurrentPageCommand!.Subscribe(_ => exported = true);
+        using var sub = vm.PageImageExport.ExportCurrentPageCommand!.Subscribe(_ => exported = true);
         vm.SelectedText = "  Page 1 ";
         vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(
             pageNumber: 1, x: 10, y: 20, width: 30, height: 40,

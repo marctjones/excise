@@ -261,7 +261,7 @@ public class EditingStateClarityTests : IDisposable
         vm.UndoLabel.Should().Be("Undo");
         vm.RedoLabel.Should().Be("Redo");
 
-        await vm.RotatePageLeftCommand.Execute();
+        await vm.PageOrganization.RotatePageLeftCommand.Execute();
         vm.UndoLabel.Should().Be("Undo Rotate page left");
         vm.UndoMenuHeader.Should().Be("_Undo Rotate page left");
 

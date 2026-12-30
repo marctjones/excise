@@ -77,7 +77,7 @@ public class UndoRedoContinuousKeyboardTests : IDisposable
         var (vm, window) = await OpenAsync(NewPdf("undo.pdf"));
 
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await WaitForAsync(() => vm.PdfCoreDocument!.GetPage(1).Rotation != before);
         var rotated = vm.PdfCoreDocument!.GetPage(1).Rotation;
         rotated.Should().NotBe(before, "the fixture edit must actually have happened");
@@ -98,7 +98,7 @@ public class UndoRedoContinuousKeyboardTests : IDisposable
         var (vm, window) = await OpenAsync(NewPdf("redo.pdf"));
 
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await WaitForAsync(() => vm.PdfCoreDocument!.GetPage(1).Rotation != before);
         var rotated = vm.PdfCoreDocument!.GetPage(1).Rotation;
 
@@ -166,7 +166,7 @@ public class UndoRedoContinuousKeyboardTests : IDisposable
         var (vm, window) = await OpenAsync(NewPdf("undo-guard.pdf"));
 
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await WaitForAsync(() => vm.PdfCoreDocument!.GetPage(1).Rotation != before);
         var rotated = vm.PdfCoreDocument!.GetPage(1).Rotation;
 

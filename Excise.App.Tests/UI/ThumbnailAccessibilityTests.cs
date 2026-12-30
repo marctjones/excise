@@ -104,16 +104,16 @@ public class ThumbnailAccessibilityTests
             vm.PageThumbnails.Select(t => t.IsInSelection).Should().Equal([false, true, false, false, false]);
 
             await window.PressKeyAsync(global::Avalonia.Input.Key.Down, global::Avalonia.Input.RawInputModifiers.Shift);
-            vm.PageSelectionSummary.Should().Be("2 selected", "Shift+Down extends the selection");
+            vm.PageCommands.PageSelectionSummary.Should().Be("2 selected", "Shift+Down extends the selection");
             vm.CurrentPageIndex.Should().Be(1, "extending does not move the view");
             ((ListBoxItem)list.ContainerFromIndex(2)!).IsSelected.Should().BeTrue();
 
             await window.PressKeyAsync(global::Avalonia.Input.Key.Space);
-            vm.PageSelectionSummary.Should().Be("1 selected", "Space takes the focused page out");
+            vm.PageCommands.PageSelectionSummary.Should().Be("1 selected", "Space takes the focused page out");
 
             await window.PressKeyAsync(global::Avalonia.Input.Key.End);
             vm.CurrentPageIndex.Should().Be(4);
-            vm.PageSelectionSummary.Should().Be("No pages selected", "a plain move clears the marks, as a plain click does");
+            vm.PageCommands.PageSelectionSummary.Should().Be("No pages selected", "a plain move clears the marks, as a plain click does");
 
             await window.PressKeyAsync(global::Avalonia.Input.Key.Home);
             vm.CurrentPageIndex.Should().Be(0);

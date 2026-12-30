@@ -1,3 +1,6 @@
+using ReactiveUI;
+using System;
+using System.Reactive;
 using System.Threading.Tasks;
 using Excise.Objects.Primitives;
 
@@ -17,7 +20,15 @@ internal sealed class AreaToolActions
         _tool = tool;
         _imageCopy = imageCopy;
         _crop = crop;
+        ToggleCropModeCommand = ReactiveCommand.Create(ToggleCropMode);
+        ToggleCopyAreaModeCommand = ReactiveCommand.Create(ToggleCopyAreaMode);
     }
+
+    /// <summary>Document > Crop Pages (#2375): arm or put down the Crop tool.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleCropModeCommand { get; }
+
+    /// <summary>Edit > Copy Area as Image (#2327): the next drag on the page copies what is inside it.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleCopyAreaModeCommand { get; }
 
     internal void ToggleCopyAreaMode()
     {

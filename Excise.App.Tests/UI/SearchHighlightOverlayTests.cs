@@ -78,7 +78,7 @@ public class SearchHighlightOverlayTests : IDisposable
             .ToArray();
         var pageHeight = vm.PdfCoreDocument!.GetPage(1).MediaBox.Height * (96.0 / 72.0);
 
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await Task.Delay(300);
         window.UpdateLayout();
         vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be(90);

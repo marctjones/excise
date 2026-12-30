@@ -42,26 +42,8 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> SaveFileCommand { get; private set; } = null!;
     // #2411: each page command acts on the pages selected in the thumbnails, or on the
     // current page when none are selected.
-    public ReactiveCommand<Unit, Unit> RemovePagesCommand => PageOrganization.RemovePagesCommand;
-    public ReactiveCommand<Unit, Unit> InsertPagesCommand => PageOrganization.InsertPagesCommand;
-    public ReactiveCommand<Unit, Unit> InsertBlankPageBeforeCommand => PageOrganization.InsertBlankPageBeforeCommand;
-    public ReactiveCommand<Unit, Unit> InsertBlankPageAfterCommand => PageOrganization.InsertBlankPageAfterCommand;
-    /// <summary>Document > Crop Pages (#2375): arm or put down the Crop tool.</summary>
-    public ReactiveCommand<Unit, Unit> ToggleCropModeCommand { get; private set; } = null!;
 
-    /// <summary>Edit > Copy Page as Image (#2327).</summary>
-    public ReactiveCommand<Unit, Unit> CopyPageImageCommand { get; private set; } = null!;
 
-    /// <summary>Edit > Copy Area as Image (#2327): the next drag on the page copies what is inside it.</summary>
-    public ReactiveCommand<Unit, Unit> ToggleCopyAreaModeCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ExtractPagesCommand => PageOrganization.ExtractPagesCommand;
-    public ReactiveCommand<Unit, Unit> CombineDocumentsCommand => PageOrganization.CombineDocumentsCommand;
-    public ReactiveCommand<Unit, Unit> SplitDocumentCommand => PageOrganization.SplitDocumentCommand;
-    public ReactiveCommand<Unit, Unit> MovePagesEarlierCommand => PageOrganization.MovePagesEarlierCommand;
-    public ReactiveCommand<Unit, Unit> MovePagesLaterCommand => PageOrganization.MovePagesLaterCommand;
-    public ReactiveCommand<Unit, Unit> MovePagesToCommand => PageOrganization.MovePagesToCommand;
-    /// <summary>Escape in the thumbnails clears the page selection (#2411).</summary>
-    public ReactiveCommand<Unit, Unit> ClearSelectedPagesCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleRedactionModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ApplyRedactionCommand { get; private set; } = null!;
     public ReactiveCommand<Guid, Unit> RemovePendingRedactionCommand { get; private set; } = null!;
@@ -190,11 +172,6 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> NextPageCommand => Navigation.NextPageCommand;
     public ReactiveCommand<Unit, Unit> PreviousPageCommand => Navigation.PreviousPageCommand;
     public ReactiveCommand<int, Unit> GoToPageCommand => Navigation.GoToPageCommand;
-
-    public ReactiveCommand<Unit, Unit> RotatePageLeftCommand => PageOrganization.RotatePageLeftCommand;
-    public ReactiveCommand<Unit, Unit> RotatePageRightCommand => PageOrganization.RotatePageRightCommand;
-    public ReactiveCommand<Unit, Unit> RotatePage180Command => PageOrganization.RotatePage180Command;
-
     public ReactiveCommand<Unit, Unit> ZoomActualSizeCommand => Navigation.ZoomActualSizeCommand;
     public ReactiveCommand<Unit, Unit> ZoomFitWidthCommand => Navigation.ZoomFitWidthCommand;
     public ReactiveCommand<Unit, Unit> ZoomFitPageCommand => Navigation.ZoomFitPageCommand;
@@ -204,8 +181,6 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> ExitCommand { get; private set; } = null!;
     public ReactiveCommand<string, Unit> LoadRecentFileCommand { get; private set; } = null!;
 
-    public ReactiveCommand<Unit, Unit> ExportCurrentPageCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ExportPagesCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ExportCommentsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ExportFormDataCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ImportFormsDataCommand { get; private set; } = null!;
@@ -260,7 +235,7 @@ internal partial class MainWindowViewModel
         AnnotationPathDrawnCommand = ViewerEventCommand.CreateFromTask<AnnotationPathDrawnEventArgs>(
             _toastService, Strings.AddingTheAnnotation, e => OnAnnotationPathDrawnAsync(e.Strokes, e.PageNumber));
         CropRectDrawnCommand = ViewerEventCommand.CreateFromTask<CropRectDrawnEventArgs>(
-            _toastService, Strings.Cropping, e => OnCropRectDrawnAsync(e.Rect, e.PageNumber));
+            _toastService, Strings.Cropping, e => AreaTools.OnCropRectDrawnAsync(e.Rect, e.PageNumber));
         ShapeAnnotationRectDrawnCommand = ViewerEventCommand.CreateFromTask<ShapeAnnotationRectDrawnEventArgs>(
             _toastService, Strings.AddingTheAnnotation, e => OnShapeAnnotationRectDrawnAsync(e.Rect, e.PageNumber));
     }
@@ -270,10 +245,6 @@ internal partial class MainWindowViewModel
         OpenFileCommand = ReactiveCommand.CreateFromTask(DocumentOpen.OpenFileAsync);
         SaveFileCommand = ReactiveCommand.CreateFromTask(async () => { await DocumentSave.SaveFileAsync(); });
 
-        ClearSelectedPagesCommand = ReactiveCommand.Create(ClearSelectedPages);
-        ToggleCropModeCommand = ReactiveCommand.Create(ToggleCropMode);
-        CopyPageImageCommand = ReactiveCommand.CreateFromTask(PageImageCopy.CopyPageAsync);
-        ToggleCopyAreaModeCommand = ReactiveCommand.Create(ToggleCopyAreaMode);
     }
 
     private void InitializeRedactionCommands()
@@ -407,8 +378,6 @@ internal partial class MainWindowViewModel
         ExitCommand = ReactiveCommand.CreateFromTask(DocumentClose.ExitAsync);
         LoadRecentFileCommand = ReactiveCommand.CreateFromTask<string>(DocumentOpen.LoadRecentFileAsync);
 
-        ExportCurrentPageCommand = ReactiveCommand.CreateFromTask(PageImageExport.ExportCurrentPageAsync);
-        ExportPagesCommand = ReactiveCommand.CreateFromTask(PageImageExport.ExportPagesAsync);
         ExportCommentsCommand = ReactiveCommand.CreateFromTask(() => FormsData.ExportCommentsAsync());
         ExportFormDataCommand = ReactiveCommand.CreateFromTask(() => FormsData.ExportFormDataAsync());
         ImportFormsDataCommand = ReactiveCommand.CreateFromTask(() => FormsData.ImportAsync());

@@ -95,7 +95,7 @@ public class InsertPagesUndoTests : IDisposable
         RequireOracles();
         var (vm, window, source) = await OpenAsync();
 
-        await vm.AddPagesFromFileAsync(source);
+        await vm.PageOrganization.AddPagesFromFileAsync(source);
         vm.TotalPages.Should().Be(4);
         vm.UndoMenuHeader.Should().Be("_Undo Add pages");
 

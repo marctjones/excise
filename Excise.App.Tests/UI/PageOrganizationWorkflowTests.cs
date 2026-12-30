@@ -41,7 +41,7 @@ public class PageOrganizationWorkflowTests : IDisposable
             dialogService: new NullUserDialogService());
         vm.FileState.SetDocument(filePath);
 
-        await vm.MoveCurrentPageAsync(1);
+        await vm.PageOrganization.MoveCurrentPageAsync(1);
 
         vm.FileState.HasUnsavedChanges.Should().BeTrue();
         vm.PdfCoreDocument.Should().NotBeNull("page organization refreshes the document bound to PdfViewerControl");
@@ -75,7 +75,7 @@ public class PageOrganizationWorkflowTests : IDisposable
         vm.FileState.SetDocument(filePath);
         vm.CurrentPageIndex = 2;
 
-        await vm.MovePageAsync(fromIndex: 0, toIndex: 2);
+        await vm.PageOrganization.MovePageAsync(fromIndex: 0, toIndex: 2);
 
         vm.CurrentPageIndex.Should().Be(1, "the same page stays current after another page moves after it");
         vm.FileState.HasUnsavedChanges.Should().BeTrue();
@@ -97,12 +97,12 @@ public class PageOrganizationWorkflowTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create();
 
-        vm.InsertPagesCommand.Should().NotBeNull();
-        vm.ExtractPagesCommand.Should().NotBeNull();
-        vm.RemovePagesCommand.Should().NotBeNull();
-        vm.MovePagesEarlierCommand.Should().NotBeNull();
-        vm.MovePagesLaterCommand.Should().NotBeNull();
-        vm.ClearSelectedPagesCommand.Should().NotBeNull();
+        vm.PageOrganization.InsertPagesCommand.Should().NotBeNull();
+        vm.PageOrganization.ExtractPagesCommand.Should().NotBeNull();
+        vm.PageOrganization.RemovePagesCommand.Should().NotBeNull();
+        vm.PageOrganization.MovePagesEarlierCommand.Should().NotBeNull();
+        vm.PageOrganization.MovePagesLaterCommand.Should().NotBeNull();
+        vm.PageCommands.ClearSelectedPagesCommand.Should().NotBeNull();
     }
 
     public void Dispose()

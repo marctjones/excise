@@ -241,7 +241,7 @@ public class SignedDocumentEditWarningTests : IDisposable
     {
         var (vm, dialog) = Open(CreateSignedForm());
         dialog.ConfirmResult = true;
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         var output = Path.Combine(_tempDir, "rotated.pdf");
         await vm.SaveFileAsAsync(output);
         FillIn(vm, "Name", "Bo Ek");
@@ -262,7 +262,7 @@ public class SignedDocumentEditWarningTests : IDisposable
     {
         var (vm, dialog) = Open(CreateSignedForm());
         dialog.ConfirmResult = true;
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         FillIn(vm, "Name", "Bo Ek");
         var output = Path.Combine(_tempDir, "answered.pdf");
         await vm.SaveFileAsAsync(output);

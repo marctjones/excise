@@ -15,7 +15,7 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
 {
     internal PageTool PageTool { get; } = new();
 
-    internal AreaToolActions AreaTools { get; private set; } = null!;
+    public AreaToolActions AreaTools { get; private set; } = null!;
 
     /// <summary>The active tool. Set it through <see cref="PageTool"/> or the <c>Is…Mode</c> properties.</summary>
     public ActiveTool ActiveTool => PageTool.Active;
@@ -37,13 +37,6 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
 
     /// <summary>When true, a drag on the page copies the area inside it as an image (#2327).</summary>
     public bool IsCopyAreaMode => PageTool.Is(ActiveTool.CopyArea);
-
-    private void ToggleCopyAreaMode() => AreaTools.ToggleCopyAreaMode();
-
-    private void ToggleCropMode() => AreaTools.ToggleCropMode();
-
-    /// <inheritdoc cref="AreaToolActions.OnCropRectDrawnAsync"/>
-    internal Task OnCropRectDrawnAsync(PdfRectangle keep, int pageNumber) => AreaTools.OnCropRectDrawnAsync(keep, pageNumber);
 
     private void OnToolChoosing(object? sender, EventArgs e)
     {

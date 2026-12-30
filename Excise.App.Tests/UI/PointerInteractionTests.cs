@@ -811,7 +811,7 @@ public class PointerInteractionTests : IDisposable
             }
 
             await CtrlClick(thumbs[0]);
-            vm.PageSelectionSummary.Should().Be("2 selected", "Ctrl-click adds page 2 to the page on screen");
+            vm.PageCommands.PageSelectionSummary.Should().Be("2 selected", "Ctrl-click adds page 2 to the page on screen");
             vm.PageThumbnails.Select(t => t.IsInSelection).Should().Equal([true, true, false, false]);
             thumbs[0].IsSelected.Should().BeTrue("the list item reports the view model's selection (#2472)");
             thumbs[0].Classes.Should().Contain(":pointerover", "the pointer is still on the thumbnail just clicked");

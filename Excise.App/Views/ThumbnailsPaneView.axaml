@@ -17,14 +17,14 @@
          removes them, Escape clears the selection, right-click offers the rest. -->
     <Grid RowDefinitions="Auto,*">
         <Grid.KeyBindings>
-            <KeyBinding Gesture="Delete" Command="{Binding RemovePagesCommand}"/>
-            <KeyBinding Gesture="Back" Command="{Binding RemovePagesCommand}"/>
+            <KeyBinding Gesture="Delete" Command="{Binding PageOrganization.RemovePagesCommand}"/>
+            <KeyBinding Gesture="Back" Command="{Binding PageOrganization.RemovePagesCommand}"/>
         </Grid.KeyBindings>
         <Border Grid.Row="0" Classes="pane-header">
             <Grid RowDefinitions="Auto">
                 <DockPanel Grid.Row="0" HorizontalSpacing="8">
                     <TextBlock Classes="pane-title" Text="{x:Static l:Strings.Thumbnails}"/>
-                    <TextBlock Classes="caption" Text="{Binding PageSelectionSummary}"
+                    <TextBlock Classes="caption" Text="{Binding PageCommands.PageSelectionSummary}"
                                HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>
             </Grid>
@@ -108,44 +108,44 @@
                             <ContextMenu x:Name="ThumbnailContextMenu">
                                 <MenuItem Header="{x:Static l:Strings.InsertBlankPage_Menu}">
                                     <MenuItem Header="{x:Static l:Strings.BeforeThisPage_Menu}"
-                                              Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).InsertBlankPageBeforeCommand}"
+                                              Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageOrganization.InsertBlankPageBeforeCommand}"
                                               access:CommandAccessibility.CommandId="document.insertBlankPageBefore"/>
                                     <MenuItem Header="{x:Static l:Strings.AfterThisPage_Menu}"
-                                              Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).InsertBlankPageAfterCommand}"
+                                              Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageOrganization.InsertBlankPageAfterCommand}"
                                               access:CommandAccessibility.CommandId="document.insertBlankPageAfter"/>
                                 </MenuItem>
-                                <MenuItem Header="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat={x:Static l:Strings.Extract_Menu}}"
-                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).ExtractPagesCommand}"
+                                <MenuItem Header="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageCommands.PageCommandTarget, StringFormat={x:Static l:Strings.Extract_Menu}}"
+                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageOrganization.ExtractPagesCommand}"
                                           access:CommandAccessibility.CommandId="document.extractPages"/>
                                 <Separator/>
-                                <MenuItem Header="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat={x:Static l:Strings.MoveEarlier_Menu}}"
-                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).MovePagesEarlierCommand}"
-                                          IsEnabled="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).CanMovePagesEarlier}"
+                                <MenuItem Header="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageCommands.PageCommandTarget, StringFormat={x:Static l:Strings.MoveEarlier_Menu}}"
+                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageOrganization.MovePagesEarlierCommand}"
+                                          IsEnabled="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageCommands.CanMovePagesEarlier}"
                                           access:CommandAccessibility.CommandId="document.movePagesEarlier"/>
-                                <MenuItem Header="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat={x:Static l:Strings.MoveLater_Menu}}"
-                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).MovePagesLaterCommand}"
-                                          IsEnabled="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).CanMovePagesLater}"
+                                <MenuItem Header="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageCommands.PageCommandTarget, StringFormat={x:Static l:Strings.MoveLater_Menu}}"
+                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageOrganization.MovePagesLaterCommand}"
+                                          IsEnabled="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageCommands.CanMovePagesLater}"
                                           access:CommandAccessibility.CommandId="document.movePagesLater"/>
-                                <MenuItem Header="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat={x:Static l:Strings.MoveTo_Menu}}"
-                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).MovePagesToCommand}"
-                                          IsEnabled="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).CanMovePagesTo}"
+                                <MenuItem Header="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageCommands.PageCommandTarget, StringFormat={x:Static l:Strings.MoveTo_Menu}}"
+                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageOrganization.MovePagesToCommand}"
+                                          IsEnabled="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageCommands.CanMovePagesTo}"
                                           access:CommandAccessibility.CommandId="document.movePagesTo"/>
                                 <MenuItem Header="{x:Static l:Strings.RotatePageLeft90_Menu}"
-                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).RotatePageLeftCommand}"
+                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageOrganization.RotatePageLeftCommand}"
                                           access:CommandAccessibility.CommandId="document.rotateLeft"/>
                                 <MenuItem Header="{x:Static l:Strings.RotatePageRight90_Menu}"
-                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).RotatePageRightCommand}"
+                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageOrganization.RotatePageRightCommand}"
                                           access:CommandAccessibility.CommandId="document.rotateRight"/>
                                 <MenuItem Header="{x:Static l:Strings.RotatePage180_Menu}"
-                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).RotatePage180Command}"
+                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageOrganization.RotatePage180Command}"
                                           access:CommandAccessibility.CommandId="document.rotate180"/>
                                 <MenuItem Header="{x:Static l:Strings.CropPages_Menu}"
-                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).ToggleCropModeCommand}"
+                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).AreaTools.ToggleCropModeCommand}"
                                           access:CommandAccessibility.CommandId="document.crop"/>
                                 <Separator/>
-                                <MenuItem Header="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat={x:Static l:Strings.Remove_Menu}}" InputGesture="Delete"
-                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).RemovePagesCommand}"
-                                          IsEnabled="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).CanRemovePages}"
+                                <MenuItem Header="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageCommands.PageCommandTarget, StringFormat={x:Static l:Strings.Remove_Menu}}" InputGesture="Delete"
+                                          Command="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageOrganization.RemovePagesCommand}"
+                                          IsEnabled="{Binding $parent[views:ThumbnailsPaneView].((vm:MainWindowViewModel)DataContext).PageCommands.CanRemovePages}"
                                           access:CommandAccessibility.CommandId="document.removePages"/>
                             </ContextMenu>
                         </Border.ContextMenu>

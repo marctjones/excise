@@ -137,13 +137,13 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     {
         switch (edit)
         {
-            case "rotate": await vm.RotatePageRightCommand.Execute(); break;
+            case "rotate": await vm.PageOrganization.RotatePageRightCommand.Execute(); break;
             case "note": await vm.AddStickyNoteAnnotationAsync(Typed); break;
             case "text box": TypeInBox(vm, Typed); break;
-            case "move page": await vm.MovePageAsync(0, 2); break;
+            case "move page": await vm.PageOrganization.MovePageAsync(0, 2); break;
             case "remove page":
                 vm.ContextMenuPageNumber = 2;
-                await vm.RemovePagesCommand.Execute();
+                await vm.PageOrganization.RemovePagesCommand.Execute();
                 break;
             case "field":
                 var field = NameField(vm);
@@ -155,7 +155,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
                 var other = TestPdfGenerator.CreateSimpleTextPdf(Path.Combine(Path.GetDirectoryName(vm.CurrentFilePath)!, "other.pdf"), "INSERTED");
                 await vm.PageOrganization.InsertPagesFromFilesAsync([other], 1);
                 break;
-            case "blank page": await vm.InsertBlankPageAfterCommand.Execute(); break;
+            case "blank page": await vm.PageOrganization.InsertBlankPageAfterCommand.Execute(); break;
             case "new field": vm.OnFormFieldRectDrawn(new PdfRectangle(72, 500, 300, 524), 1); break;
             case "highlight":
                 vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(1, 120, 120, 180, 30, MainWindowViewModel.DefaultViewerRenderDpi);
@@ -273,7 +273,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         var word = vm.PdfCoreDocument!.FindTextMatches("OMEGA2664", RedactionOptions.Default).Matches.Single().Boxes[0];
         vm.RedactionWorkflow.MarkArea(PdfCoordinateMapper.ToViewerDips(
             vm.PdfCoreDocument!.GetPage(1), PdfPageRect.FromContentPoints(1, word), MainWindowViewModel.DefaultViewerRenderDpi), "OMEGA2664");
-        await vm.MovePageAsync(0, 1);
+        await vm.PageOrganization.MovePageAsync(0, 1);
 
         var recovered = await RecoverAsync(await CrashAsync(vm));
 
@@ -422,7 +422,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     public async Task AfterUndoingPastASave_TheWholeOlderDocumentIsKept()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await vm.SaveFileAsAsync(Path.Combine(_dir, "saved.pdf"));
         await vm.UndoCommand.Execute();
         var item = await CrashAsync(vm);
@@ -442,7 +442,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         async Task<(MainWindowViewModel Vm, string Copy)> EditedAsync()
         {
             var vm = await OpenAsync();
-            await vm.RotatePageRightCommand.Execute();
+            await vm.PageOrganization.RotatePageRightCommand.Execute();
             await KeepAsync(vm);
             var copy = vm.Recovery!.CopyPath!;
             File.Exists(copy).Should().BeTrue();
@@ -464,7 +464,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         var off = await EditedAsync();
         off.Vm.KeepUnsavedWork = false;
         File.Exists(off.Copy).Should().BeFalse("turned off");
-        await off.Vm.RotatePageRightCommand.Execute();
+        await off.Vm.PageOrganization.RotatePageRightCommand.Execute();
         await KeepAsync(off.Vm);
         Directory.GetFiles(AppPaths.RecoveryDir, "*.recovery").Should().BeEmpty("still off");
     }
@@ -476,7 +476,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         var recovery = vm.Recovery!;
         var now = DateTime.UtcNow;
         recovery.Now = () => now;
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         now += TimeSpan.FromSeconds(2);
         recovery.Tick();
         recovery.CopyPath.Should().BeNull("the edit may go on");
@@ -499,7 +499,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     public async Task WhenTheOriginalChanged_TheWorkStaysAndSaysWhy()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         var item = await CrashAsync(vm);
         var written = File.GetLastWriteTimeUtc(Source);
         File.SetLastWriteTimeUtc(Source, written.AddTicks(-1));
@@ -529,7 +529,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     public async Task ADamagedCopy_IsRefusedAndKept()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         var item = await CrashAsync(vm);
         var bytes = File.ReadAllBytes(item.Work.CopyPath);
         File.WriteAllBytes(item.Work.CopyPath, bytes[..^10]);
@@ -546,7 +546,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     public async Task OnlyWorkOfAnExciseThatIsGone_IsOffered_AndOldWorkIsDeleted()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await KeepAsync(vm);
         var copy = vm.Recovery!.CopyPath!;
         using var other = new RecoveryStore(NullLogger<RecoveryStore>.Instance);
@@ -569,7 +569,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         if (OperatingSystem.IsWindows())
             return;
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await KeepAsync(vm);
         File.GetUnixFileMode(AppPaths.RecoveryDir).Should().Be(
             UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
@@ -580,7 +580,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     public async Task TheStartScreenListsTheWork_AndTheNoticeRecoversIt()
     {
         var vm = await OpenAsync();
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         await CrashAsync(vm);
         vm.Recovery!.Discard();
 

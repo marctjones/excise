@@ -128,7 +128,7 @@ public sealed class OutgoingCopyTests : IDisposable
         var vm = await OpenAsync(markedPage: 2);
         var copy = Target("copy.pdf");
         await vm.SaveFileAsAsync(copy);
-        vm.RotatePageRightCommand.Execute().Subscribe();
+        vm.PageOrganization.RotatePageRightCommand.Execute().Subscribe();
         vm.FileState.PageEditsCount.Should().Be(1);
         var before = File.ReadAllBytes(copy);
 
@@ -319,7 +319,7 @@ public sealed class OutgoingCopyTests : IDisposable
         _dialogs.Answer = MarkedAreasDecision.Redact;
         var output = Target("extract.pdf");
 
-        await vm.ExtractPagesToFileAsync(output, [0, 1]);
+        await vm.PageOrganization.ExtractPagesToFileAsync(output, [0, 1]);
 
         Holds(output, Secret(2)).Should().BeFalse();
         TextOf(output).Should().Contain(Secret(1));
@@ -331,7 +331,7 @@ public sealed class OutgoingCopyTests : IDisposable
         var vm = await OpenAsync(markedPage: 2, typed: true);
         var output = Target("extract-other.pdf");
 
-        await vm.ExtractPagesToFileAsync(output, [0]);
+        await vm.PageOrganization.ExtractPagesToFileAsync(output, [0]);
 
         _dialogs.Questions.Should().BeEmpty();
         TextOf(output).Should().Contain(Secret(1)).And.Contain(TypedText);
@@ -343,7 +343,7 @@ public sealed class OutgoingCopyTests : IDisposable
         var vm = await OpenAsync(markedPage: 2);
         var output = Target("extract-cancelled.pdf");
 
-        await vm.ExtractPagesToFileAsync(output, [1]);
+        await vm.PageOrganization.ExtractPagesToFileAsync(output, [1]);
 
         File.Exists(output).Should().BeFalse();
     }
@@ -356,7 +356,7 @@ public sealed class OutgoingCopyTests : IDisposable
         _dialogs.Answer = MarkedAreasDecision.Redact;
         var output = Target("extract-encrypted.pdf");
 
-        await vm.ExtractPagesToFileAsync(output, [1]);
+        await vm.PageOrganization.ExtractPagesToFileAsync(output, [1]);
 
         using var written = PdfDocument.Open(output);
         written.IsEncrypted.Should().BeTrue();

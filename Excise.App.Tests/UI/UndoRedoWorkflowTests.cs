@@ -119,7 +119,7 @@ public class UndoRedoWorkflowTests
         await vm.LoadDocumentAsync(sourcePath);
         FirstPageText(vm).Should().Contain("Page 1 Content");
 
-        await vm.MovePageAsync(0, 2); // P1 → index 2 ⇒ order becomes [P2,P3,P1,P4]
+        await vm.PageOrganization.MovePageAsync(0, 2); // P1 → index 2 ⇒ order becomes [P2,P3,P1,P4]
         FirstPageText(vm).Should().Contain("Page 2 Content");
         vm.CanUndo.Should().BeTrue();
 
@@ -147,7 +147,7 @@ public class UndoRedoWorkflowTests
         await vm.LoadDocumentAsync(sourcePath);
         var before = vm.PdfCoreDocument!.GetPage(1).Rotation;
 
-        await vm.RotatePageRightCommand.Execute();
+        await vm.PageOrganization.RotatePageRightCommand.Execute();
         vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be((before + 90) % 360);
 
         await vm.UndoCommand.Execute();
@@ -179,7 +179,7 @@ public class UndoRedoWorkflowTests
         vm.TotalPages.Should().Be(4);
         FirstPageText(vm).Should().Contain("Page 1 Content");
 
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         vm.TotalPages.Should().Be(3);
         FirstPageText(vm).Should().Contain("Page 2 Content", "page 1 is gone; page 2 is now first");
         vm.CanUndo.Should().BeTrue();
@@ -215,7 +215,7 @@ public class UndoRedoWorkflowTests
 
         await vm.LoadDocumentAsync(sourcePath);
         vm.ContextMenuPageNumber = 2; // remove page 2, as the right-click menu does (#1817)
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         vm.TotalPages.Should().Be(2);
         vm.PdfCoreDocument!.GetPage(2).Text.Should().Contain(RemovedPageFixtures.KeptThree, "page 2 was the one removed");
 
@@ -256,7 +256,7 @@ public class UndoRedoWorkflowTests
 
         // Removed again (a new edit after the save): the saved copy must not carry it.
         vm.ContextMenuPageNumber = 2;
-        await vm.RemovePagesCommand.Execute();
+        await vm.PageOrganization.RemovePagesCommand.Execute();
         vm.TotalPages.Should().Be(2);
         vm.PdfCoreDocument!.GetPage(1).Text.Should().Contain(RemovedPageFixtures.KeptOne, "page 2 was the one removed again");
         vm.PdfCoreDocument!.GetPage(2).Text.Should().Contain(RemovedPageFixtures.KeptThree, "page 2 was the one removed again");
