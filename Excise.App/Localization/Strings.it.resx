@@ -2869,6 +2869,9 @@ Non è stato rimosso nulla e non è stato scritto alcun file. Le tue {0} aree co
   <data name="FullScreen_Menu" xml:space="preserve">
     <value>_Schermo intero</value>
   </data>
+  <data name="FullyTransparentPictures" xml:space="preserve">
+    <value>Immagini completamente trasparenti</value>
+  </data>
   <data name="GapRoundedToAWholeEm" xml:space="preserve">
     <value>Spazio arrotondato a un quadratone, nessun riquadro</value>
   </data>
@@ -2984,6 +2987,9 @@ Scegliere ora il PDF?</value>
   </data>
   <data name="HiddenTextGoesAlongTooEach" xml:space="preserve">
     <value>Viene inviato anche il testo nascosto. Ogni domanda successiva invia di nuovo il documento.</value>
+  </data>
+  <data name="HiddenWordsOfPage" xml:space="preserve">
+    <value>Parole nascoste della pagina {0}</value>
   </data>
   <data name="HideMatches" xml:space="preserve">
     <value>Nascondi risultati</value>
@@ -4850,6 +4856,9 @@ La divisione lo sostituisce.</value>
   <data name="PicturesOutsideTheVisiblePage" xml:space="preserve">
     <value>Immagini fuori dalla pagina visibile</value>
   </data>
+  <data name="PicturesYouCannotSee" xml:space="preserve">
+    <value>Immagini che non puoi vedere</value>
+  </data>
   <data name="PKCS12Certificate" xml:space="preserve">
     <value>Certificato PKCS#12</value>
   </data>
@@ -6124,6 +6133,9 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="SavingWritesANewFileThe" xml:space="preserve">
     <value>Il salvataggio scrive un nuovo file; l'originale non cambia.</value>
+  </data>
+  <data name="ScanTextOnABlankPlace" xml:space="preserve">
+    <value>Testo della scansione in un punto vuoto</value>
   </data>
   <data name="SCertificate" xml:space="preserve">
     <value>il certificato di {0}</value>
@@ -7490,6 +7502,9 @@ Importarli comunque?</value>
   </data>
   <data name="TheWindowsPrintDialogCouldNot" xml:space="preserve">
     <value>Impossibile mostrare la finestra di stampa di Windows.</value>
+  </data>
+  <data name="TheWordsCanAlsoBeHonest" xml:space="preserve">
+    <value>Può anche essere testo corretto, spostato rispetto alla stampa. Confronta le parole con la pagina.</value>
   </data>
   <data name="TheyAreUnchanged" xml:space="preserve">
     <value>Sono invariati.</value>

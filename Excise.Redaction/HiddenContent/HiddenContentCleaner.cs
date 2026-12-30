@@ -33,26 +33,29 @@ internal static class HiddenContentCleaner
     /// needed, and so cannot be changed.
     /// </param>
     /// <param name="encryption">For the copy: <see cref="PdfDocument.GetReEncryptionOptions"/> of an encrypted document.</param>
+    /// <param name="drawPage">As for <see cref="HiddenContentScanner.Scan"/>. Only <see cref="HiddenContentChoice.ScanTextOnBlank"/> needs it.</param>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     public static CleanedCopy Clean(
         byte[] document, IReadOnlySet<HiddenContentChoice> choices, PdfEncryptionOptions? encryption = null,
-        IProgress<HiddenContentProgress>? progress = null, CancellationToken cancellationToken = default)
+        IProgress<HiddenContentProgress>? progress = null, CancellationToken cancellationToken = default, DrawPage? drawPage = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(choices);
 
-        var before = Check(document, new Part(progress, 0), cancellationToken);
+        if (!choices.Contains(HiddenContentChoice.ScanTextOnBlank))
+            drawPage = null; // drawing takes time
+        var before = Check(document, new Part(progress, 0), cancellationToken, drawPage);
 
         using var copy = PdfDocument.Open(document);
         var notRemoved = new List<CarrierResult>();
         // First, or the details below would take a certification out without a count.
         var signaturesRemoved = Excise.Redaction.VoidedSignatures.Remove(copy, keepsBoxes: true, notRemoved);
-        new Cleaning(copy, before, choices, notRemoved).Run(new Part(progress, 1), cancellationToken);
+        new Cleaning(copy, before, choices, notRemoved, drawPage).Run(new Part(progress, 1), cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var bytes = copy.SaveToBytes();
 
         // The saved bytes are checked, not the copy in memory.
-        var after = Check(bytes, new Part(progress, 2), cancellationToken);
+        var after = Check(bytes, new Part(progress, 2), cancellationToken, drawPage);
         var found = Counts(before);
         var left = Counts(after);
         return new CleanedCopy(
@@ -67,13 +70,13 @@ internal static class HiddenContentCleaner
     /// form hides are included. Run it on a background thread.
     /// </summary>
     public static HiddenContentReport Check(
-        byte[] bytes, IProgress<HiddenContentProgress>? progress = null, CancellationToken cancellationToken = default)
+        byte[] bytes, IProgress<HiddenContentProgress>? progress = null, CancellationToken cancellationToken = default, DrawPage? drawPage = null)
     {
         using var document = PdfDocument.Open(bytes);
         // The fields a dynamic form hides are known only once it is laid out.
         if (document.DetectXfaForm() == PdfXfaFormKind.Dynamic)
             document.ApplyXfaLayout(cancellationToken: cancellationToken);
-        return HiddenContentScanner.Scan(document, progress, cancellationToken);
+        return HiddenContentScanner.Scan(document, progress, cancellationToken, drawPage);
     }
 
     private static Dictionary<HiddenContentChoice, int> Counts(HiddenContentReport report) =>
@@ -88,14 +91,15 @@ internal static class HiddenContentCleaner
 
     /// <summary>Orders the hidden-content removal steps. Each step has its own owner.</summary>
     private sealed class Cleaning(
-        PdfDocument copy, HiddenContentReport before, IReadOnlySet<HiddenContentChoice> choices, List<CarrierResult> notRemoved)
+        PdfDocument copy, HiddenContentReport before, IReadOnlySet<HiddenContentChoice> choices, List<CarrierResult> notRemoved,
+        DrawPage? drawPage)
     {
         private readonly HiddenLayers _layers = new(copy);
 
         public void Run(Part progress, CancellationToken cancellationToken)
         {
             // Content first: it goes by where the operators stand in the streams, which every other step can move.
-            var contentChanged = new HiddenContentPageContentRemover(copy, choices, notRemoved, _layers)
+            var contentChanged = new HiddenContentPageContentRemover(copy, choices, notRemoved, _layers, drawPage)
                 .Remove(progress, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             new HiddenContentFieldCommentRemover(copy, choices, _layers).Remove(cancellationToken);

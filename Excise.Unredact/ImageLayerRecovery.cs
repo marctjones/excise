@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Excise.Core.Document;
+using Excise.HiddenContent;
 using Excise.Objects;
 using Excise.Objects.Primitives;
 
@@ -103,7 +104,7 @@ internal static class ImageLayerRecovery
 
             if (image.ResolveStream(document, "SMask") is not { } mask)
                 continue;
-            if (IsFullyTransparent(document, mask) is not { } transparent)
+            if (PictureTransparency.IsFullyTransparent(document, mask) is not { } transparent)
             {
                 onIncomplete?.Invoke($"the mask of image object {number} could not be read, so excise couldn't check whether it hides the picture");
                 continue;
@@ -118,23 +119,6 @@ internal static class ImageLayerRecovery
                 $"image object {number} ({width}x{height}) is drawn under a fully transparent " +
                 "/SMask — invisible, and recovered whole by removing the mask"));
         }
-    }
-
-    /// <summary>
-    /// A soft mask whose every sample is zero makes its image completely
-    /// transparent (§11.6.5.3). Null when the mask can't be decoded: neither yes nor no.
-    /// </summary>
-    private static bool? IsFullyTransparent(PdfDocument document, PdfStream mask)
-    {
-        byte[] data;
-        try { data = mask.DecodedData; }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
-        if (data.Length == 0) return false;
-
-        // Only the simple 8-bit grey case is judged; anything else is left
-        // alone rather than approximated.
-        if (mask.ResolveInt(document, "BitsPerComponent", 0) != 8) return false;
-        return data.All(b => b == 0);
     }
 
     private static (int Width, int Height) Dimensions(PdfDocument document, PdfStream image)

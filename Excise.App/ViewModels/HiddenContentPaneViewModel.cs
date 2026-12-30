@@ -16,6 +16,7 @@ using Excise.HiddenContent;
 using Excise.Objects.Encryption;
 using Excise.Objects.IO;
 using Excise.Redaction.HiddenContent;
+using Excise.Rendering.Verification;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
@@ -239,7 +240,7 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
             using var copy = await _outgoing.PrepareAsync(MarkedAreasDecision.Keep);
             var read = copy!.Bytes();
             var progress = ProgressOf(work);
-            var report = await Task.Run(() => HiddenContentCleaner.Check(read(), progress, work.Token), work.Token);
+            var report = await Task.Run(() => HiddenContentCleaner.Check(read(), progress, work.Token, ScanPictures.Draw), work.Token);
             if (!IsCurrent(work))
                 return;
             _checkedRevision = revision;
@@ -368,6 +369,12 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
         ? UiText.Format(Strings.PagePlaceOf, finding.Places[_placeIndex].PageNumber, _placeIndex + 1, finding.Places.Count)
         : string.Empty;
 
+    /// <summary>All the words of the scanned page the viewer is taken to; null when the finding has none of its own there.</summary>
+    public string? PlaceWords => Finding is { Places.Count: > 0 } finding ? finding.Places[_placeIndex].Text : null;
+
+    public string PlaceWordsTitle => PlaceWords == null
+        ? string.Empty : UiText.Format(Strings.HiddenWordsOfPage, Finding!.Places[_placeIndex].PageNumber);
+
     /// <summary>The viewer should scroll this place into view.</summary>
     public event EventHandler<PdfPageRect>? RevealRequested;
 
@@ -407,6 +414,8 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
     private void RaisePlace()
     {
         this.RaisePropertyChanged(nameof(PlaceText));
+        this.RaisePropertyChanged(nameof(PlaceWords));
+        this.RaisePropertyChanged(nameof(PlaceWordsTitle));
         this.RaisePropertyChanged(nameof(SelectedArea));
     }
 
@@ -418,7 +427,7 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
     public bool CanMarkAll => !IsOutOfDate;
 
     /// <summary>There is something to do with the chosen finding.</summary>
-    public bool HasActions => HasSeveralPlaces || Finding is { CanMark: true };
+    public bool HasActions => HasSeveralPlaces || PlaceWords != null || Finding is { CanMark: true };
 
     private void MarkSelected()
     {
@@ -501,7 +510,7 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
             var progress = ProgressOf(work);
             var cleaned = await Task.Run(() =>
             {
-                var result = HiddenContentCleaner.Clean(read(), choices, encryption, progress, work.Token);
+                var result = HiddenContentCleaner.Clean(read(), choices, encryption, progress, work.Token, ScanPictures.Draw);
                 work.Token.ThrowIfCancellationRequested();
                 AtomicFileReplace.Write(path, stream => stream.Write(result.Bytes));
                 return result;

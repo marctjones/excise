@@ -256,12 +256,16 @@ You can also say whether readers may print, copy or change the copy. Most PDF pr
 **Tools > Audit > Review Hidden Content** opens a list in the sidebar:
 
 - text that is covered, cut off, invisible or in the color of the page
+- the searchable text of scans, and apart from it the words where the scan shows no text
+- pictures that are fully transparent
 - hidden form fields and annotations, and those that only print
 - layers that are not shown
 - content outside the visible page
 - attachments, scripts and document details
 
 Choose a line to go to its place on the page. The list includes changes you have not saved yet.
+
+For a scan, choose **Searchable text of scans** and its line below to read the hidden words of each page, and compare them with the picture. Excise cannot tell whether words that lie on print are the printed ones. A word it lists as lying on a blank place can also be right and only out of place.
 
 To share the document without these things:
 

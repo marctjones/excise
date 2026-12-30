@@ -14,7 +14,10 @@ internal static class HiddenTextCollector
     /// <summary>What a page hides beyond this goes in one block for each way of hiding.</summary>
     private const int MaxBlocksPerPage = 50;
 
-    internal static void Collect(PageContentWalk walk)
+    /// <summary>Letters beyond which a scan's words are cut. A page of small print has about 10,000 letters.</summary>
+    private const int MostScanWords = 30_000;
+
+    internal static void Collect(PageContentWalk walk, DrawPage? drawPage)
     {
         // A scan: pictures at least half as wide as the page that together fill half of it. The invisible text on
         // them, or the text they are laid over, is what makes the scan searchable, not something hidden.
@@ -22,25 +25,23 @@ internal static class HiddenTextCollector
         var scans = walk.Pictures.Where(p => p.Width >= walk.Visible.Width / 2).ToList();
         var isScan = scans.Sum(p => p.Width * p.Height) >= pageArea / 2;
 
+        if (isScan)
+            CollectScanText(walk, [.. walk.Glyphs.Where(g => g.State != PageContentWalk.GlyphState.Visible && IsScanText(g, scans))], drawPage);
+
         var blocks = new List<Block>();
-        var rest = new Dictionary<(PageContentWalk.GlyphState, string?), Block>();
+        var rest = new Dictionary<(PageContentWalk.GlyphState, bool, string?), Block>();
         Block? current = null;
         foreach (var glyph in walk.Glyphs)
         {
             if (glyph.State == PageContentWalk.GlyphState.Visible)
                 continue;
-            if (isScan && IsScanText(glyph, scans))
-            {
-                glyph.Mark?.Kind = HiddenContentKind.ScanTextLayer;
-                glyph.IsScanText = true;
-                walk.ScanText = walk.ScanText is { } sofar ? PlaceList.Union(sofar, glyph.Cell) : glyph.Cell;
+            if (glyph is { IsScanText: true, IsOnBlank: false })
                 continue;
-            }
 
             if (current?.Continues(glyph) != true)
             {
                 // Past the limit, what is hidden in the same way is one row wherever it is.
-                var way = (glyph.State, glyph.Cover?.Name);
+                var way = (glyph.State, glyph.IsOnBlank, glyph.Cover?.Name);
                 if (blocks.Count < MaxBlocksPerPage || !rest.TryGetValue(way, out current))
                 {
                     current = new Block(glyph);
@@ -50,13 +51,35 @@ internal static class HiddenTextCollector
                 }
             }
             current.Add(glyph);
-            glyph.Mark?.Kind = KindOf(glyph.State);
+            glyph.Mark?.Kind = KindOf(glyph);
         }
         walk.HiddenText.AddRange(blocks.Select(b => b.ToHiddenText()));
     }
 
-    internal static HiddenContentKind KindOf(PageContentWalk.GlyphState state) => state switch
+    private static void CollectScanText(PageContentWalk walk, List<PageContentWalk.Glyph> glyphs, DrawPage? drawPage)
     {
+        if (glyphs.Count == 0)
+            return;
+        var text = new TextJoiner(MostScanWords);
+        var area = glyphs[0].Cell;
+        var words = new List<List<PageContentWalk.Glyph>>();
+        foreach (var glyph in glyphs)
+        {
+            glyph.IsScanText = true;
+            glyph.Mark?.Kind = HiddenContentKind.ScanTextLayer;
+            area = PlaceList.Union(area, glyph.Cell);
+            if (text.Add(glyph.Text, glyph.Cell, glyph.SpaceBefore) != null || words.Count == 0)
+                words.Add([]);
+            words[^1].Add(glyph);
+        }
+        (walk.ScanText, walk.ScanWords) = (area, text.ToString());
+        if (drawPage != null)
+            BlankScanWords.Mark(words, drawPage(walk.Page, walk.CancellationToken));
+    }
+
+    private static HiddenContentKind KindOf(PageContentWalk.Glyph glyph) => glyph.State switch
+    {
+        _ when glyph.IsOnBlank => HiddenContentKind.ScanTextOnBlank,
         PageContentWalk.GlyphState.Covered => HiddenContentKind.CoveredText,
         PageContentWalk.GlyphState.BackgroundColored => HiddenContentKind.BackgroundColoredText,
         PageContentWalk.GlyphState.Clipped => HiddenContentKind.ClippedText,
@@ -69,8 +92,9 @@ internal static class HiddenTextCollector
         private PdfRectangle _area = first.Cell;
         private PageContentWalk.Glyph _last = first;
 
-        public bool Continues(PageContentWalk.Glyph glyph) => glyph.State == _last.State && glyph.Cover?.Name == _last.Cover?.Name
-            && ((glyph.Cover != null && ReferenceEquals(glyph.Cover, _last.Cover)) || PageContentWalk.IsNear(_area, glyph.Cell));
+        public bool Continues(PageContentWalk.Glyph glyph) => glyph.State == _last.State
+            && glyph.IsOnBlank == _last.IsOnBlank && glyph.Cover?.Name == _last.Cover?.Name
+            && ((glyph is { Cover: not null, IsOnBlank: false } && ReferenceEquals(glyph.Cover, _last.Cover)) || PlaceList.IsNear(_area, glyph.Cell));
 
         public void Add(PageContentWalk.Glyph glyph)
         {
@@ -83,12 +107,13 @@ internal static class HiddenTextCollector
         {
             var why = _last.State switch
             {
+                _ when _last.IsOnBlank => Messages.TheScanShowsNoTextHere,
                 PageContentWalk.GlyphState.Covered => MessageText.Format(Messages.CoveredBy, _last.Cover?.Name),
                 PageContentWalk.GlyphState.BackgroundColored => Messages.NearlyTheSameColorAsWhat,
                 PageContentWalk.GlyphState.Clipped => Messages.OutsideTheAreaItsPartOf,
                 _ => Messages.SetToBeInvisible,
             };
-            return new HiddenTextBlock(KindOf(_last.State), why, _text.ToString(), _area);
+            return new HiddenTextBlock(KindOf(_last), why, _text.ToString(), _area);
         }
     }
 

@@ -84,7 +84,7 @@ internal sealed class HiddenContentFindingRow : HiddenContentRow
         Name = Clean(finding.Name);
         Text = finding.IsValueWithheld ? Strings.PasswordNotShown : Clean(finding.Text);
         Places = [.. finding.Places.Select(p => new HiddenContentRowPlace(
-            p.PageNumber, p.Area is { } area ? PdfPageRect.FromContentPoints(p.PageNumber, area) : null))];
+            p.PageNumber, p.Area is { } area ? PdfPageRect.FromContentPoints(p.PageNumber, area) : null, Clean(p.Text)))];
     }
 
     public HiddenContentKind Kind { get; }
@@ -119,7 +119,7 @@ internal sealed class HiddenContentFindingRow : HiddenContentRow
 
     /// <summary>Text on the page that the user can mark for redaction. Not a scan's whole text: that would redact the scan.</summary>
     public bool CanMark => Kind is HiddenContentKind.CoveredText or HiddenContentKind.BackgroundColoredText
-        or HiddenContentKind.InvisibleText or HiddenContentKind.ClippedText && Places.Any(p => p.Area != null);
+        or HiddenContentKind.InvisibleText or HiddenContentKind.ClippedText or HiddenContentKind.ScanTextOnBlank && Places.Any(p => p.Area != null);
 
     public string ToolTipText => string.Join(Environment.NewLine, new[] { Name, Text, Explanation }.Where(t => !string.IsNullOrEmpty(t)));
 
@@ -130,8 +130,8 @@ internal sealed class HiddenContentFindingRow : HiddenContentRow
         string.IsNullOrWhiteSpace(text) ? null : UnicodeTextSafety.EscapeForDisplay(text.Trim());
 }
 
-/// <summary>A place of a finding; the area is null when there is nothing to outline.</summary>
-internal readonly record struct HiddenContentRowPlace(int PageNumber, PdfPageRect? Area);
+/// <summary>A place of a finding, and the words there; the area is null when there is nothing to outline.</summary>
+internal readonly record struct HiddenContentRowPlace(int PageNumber, PdfPageRect? Area, string? Text);
 
 /// <summary>What the Hidden Content pane calls things.</summary>
 internal static class HiddenContentWords
@@ -139,6 +139,7 @@ internal static class HiddenContentWords
     public static string Title(HiddenContentGroup group) => group switch
     {
         HiddenContentGroup.Text => Strings.TextYouCannotSee,
+        HiddenContentGroup.Pictures => Strings.PicturesYouCannotSee,
         HiddenContentGroup.FieldsAndComments => Strings.HiddenFieldsAndAnnotations,
         HiddenContentGroup.Layers => Strings.LayersNotShown,
         HiddenContentGroup.OutsidePage => Strings.OutsideTheVisiblePage,
@@ -153,6 +154,8 @@ internal static class HiddenContentWords
         HiddenContentChoice.InvisibleText => Strings.InvisibleText,
         HiddenContentChoice.ClippedText => Strings.CutOffText,
         HiddenContentChoice.ScanTextLayer => Strings.SearchableTextOfScans,
+        HiddenContentChoice.ScanTextOnBlank => Strings.ScanTextOnABlankPlace,
+        HiddenContentChoice.TransparentPictures => Strings.FullyTransparentPictures,
         HiddenContentChoice.HiddenFields => Strings.HiddenFields,
         HiddenContentChoice.PrintOnlyFields => Strings.FieldsShownOnlyInPrint,
         HiddenContentChoice.HiddenComments => Strings.HiddenAnnotations,
@@ -183,6 +186,7 @@ internal static class HiddenContentWords
     {
         null => Strings.RemovingCoveredTextCanChangeHow,
         HiddenContentChoice.ScanTextLayer => Strings.WithoutItTheScannedPagesCan,
+        HiddenContentChoice.ScanTextOnBlank => Strings.TheWordsCanAlsoBeHonest,
         HiddenContentChoice.HiddenFields => Strings.AFormsCalculationsCanStopWorking,
         HiddenContentChoice.PrintOnlyFields or HiddenContentChoice.PrintOnlyComments or HiddenContentChoice.PrintOnlyLayers =>
             Strings.WithoutItAPrintedCopyLooks,

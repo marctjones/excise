@@ -283,7 +283,7 @@ public static class RecoveryScanner
 
     /// <summary>Words blacked out in the picture of a scan that its searchable text still holds.</summary>
     private static void AddScanBoxes(
-        PdfDocument document, IReadOnlyList<RedactionMark> marks, SortedSet<int> scanPages, Func<PdfPage, CancellationToken, ScanPicture>? drawPage,
+        PdfDocument document, IReadOnlyList<RedactionMark> marks, SortedSet<int> scanPages, DrawPage? drawPage,
         RecoveryReportBuilder builder, CancellationToken cancellationToken, Action<int> beforePage)
     {
         if (drawPage == null)

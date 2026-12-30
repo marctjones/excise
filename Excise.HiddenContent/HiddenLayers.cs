@@ -123,16 +123,24 @@ internal sealed class PlaceList
 
     public int? LastPage => _places.Count > 0 ? _places[^1].PageNumber : null;
 
-    public void Add(int page, PdfRectangle area)
+    public void Add(int page, PdfRectangle area, string? text = null)
     {
         if (_places.Count > 0 && _places[^1].PageNumber == page)
-            _places[^1] = new(page, Union(_places[^1].Area ?? area, area));
+            _places[^1] = new(page, Union(_places[^1].Area ?? area, area), _places[^1].Text);
         else
-            _places.Add(new(page, area));
+            _places.Add(new(page, area, text));
     }
 
     public IReadOnlyList<HiddenContentPlace> ToList() => [.. _places];
 
     public static PdfRectangle Union(PdfRectangle a, PdfRectangle b) => new(
         Math.Min(a.Left, b.Left), Math.Min(a.Bottom, b.Bottom), Math.Max(a.Right, b.Right), Math.Max(a.Top, b.Top));
+
+    /// <summary>Within about two lines of the block so far.</summary>
+    internal static bool IsNear(PdfRectangle block, PdfRectangle cell)
+    {
+        var reach = 2 * Math.Max(cell.Height, 1);
+        return cell.Left <= block.Right + reach && cell.Right >= block.Left - reach
+            && cell.Bottom <= block.Top + reach && cell.Top >= block.Bottom - reach;
+    }
 }

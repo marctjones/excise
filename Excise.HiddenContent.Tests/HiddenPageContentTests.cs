@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -153,6 +154,119 @@ public class HiddenPageContentTests
 
         finding.Kind.Should().Be(HiddenContentKind.ScanTextLayer);
         finding.Places.Select(p => p.PageNumber).Should().Equal(1, 2, 3);
+    }
+
+    [Fact]
+    public void TheWordsOfAScan_AreListedForEachPage()
+    {
+        var pdf = Pages(2, "q 612 0 0 792 0 0 cm /Im0 Do Q 3 Tr BT /F1 9 Tf 60 700 Td (Page {page} of) Tj 0 -14 Td (the scan) Tj ET");
+        Scan(pdf).Findings.Should().ContainSingle().Which.Places.Select(p => p.Text)
+            .Should().Equal("Page 1 of\nthe scan", "Page 2 of\nthe scan");
+    }
+
+    [Theory]
+    [InlineData("q 612 0 0 792 0 0 cm /Im0 Do Q 3 Tr ", "")]
+    [InlineData("", " q 612 0 0 792 0 0 cm /Im0 Do Q")]
+    public void ScanTextWhereThePictureIsBlank_IsListedApart(string before, string after)
+    {
+        var pdf = Pdf(before + "BT /F1 12 Tf 100 600 Td (Printed words) Tj ET BT /F1 12 Tf 100 300 Td (hidden words) Tj ET" + after);
+        using var document = PdfDocument.Open(pdf);
+
+        // Print at the first line only, two points beside its text.
+        var findings = HiddenContentScanner.Scan(document, drawPage: (page, _) => Picture(230, new(102, 600, 180, 608))).Findings;
+
+        findings.Select(f => f.Kind).Should().BeEquivalentTo([HiddenContentKind.ScanTextLayer, HiddenContentKind.ScanTextOnBlank]);
+        var blank = findings.Single(f => f.Kind == HiddenContentKind.ScanTextOnBlank);
+        blank.Text.Should().Be("hidden words");
+        blank.Explanation.Should().Be("The scan shows no text here.");
+        blank.Area!.Value.Bottom.Should().BeInRange(290, 301);
+        findings.Single(f => f.Kind == HiddenContentKind.ScanTextLayer).Places.Should().ContainSingle()
+            .Which.Text.Should().Contain("Printed words").And.Contain("hidden words");
+    }
+
+    [Fact]
+    public void ScanTextUnderASolidBox_IsAtAPlaceThatShowsNoText()
+    {
+        using var document = PdfDocument.Open(Pdf("q 612 0 0 792 0 0 cm /Im0 Do Q 3 Tr " + Secret));
+        HiddenContentScanner.Scan(document, drawPage: (page, _) => Picture(255, new(60, 660, 400, 740), solid: true))
+            .Findings.Should().Contain(f => f.Kind == HiddenContentKind.ScanTextOnBlank && f.Text == "SECRET WORD");
+    }
+
+    [Fact]
+    public void OnlyScannedPages_AreDrawn()
+    {
+        using var document = PdfDocument.Open(Pdf("3 Tr " + Secret));
+        HiddenContentScanner.Scan(document, drawPage: (_, _) => throw new InvalidOperationException("drawn"))
+            .PagesNotFullyChecked.Should().BeEmpty();
+    }
+
+    /// <summary>A page of paper with grain, one pixel to a point, and upright strokes, or a solid box, at one place.</summary>
+    private static ScanPicture Picture(byte paper, PdfRectangle print, bool solid = false)
+    {
+        var gray = new byte[612 * 792];
+        for (var i = 0; i < gray.Length; i++)
+        {
+            int x = i % 612, y = 791 - i / 612;
+            var isInk = x >= print.Left && x < print.Right && y >= print.Bottom && y < print.Top && (solid || x % 3 == 0);
+            gray[i] = isInk ? (byte)30 : (byte)(paper - i * 7 % 20);
+        }
+        return new ScanPicture(gray, 612, 792, 1, new PdfRectangle(0, 0, 612, 792));
+    }
+
+    // ── Transparent pictures ──────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("q /Clear gs 200 0 0 20 90 695 cm /Im0 Do Q", 1)]
+    [InlineData("q /Clear gs 200 0 0 20 90 695 cm BI /W 3 /H 2 /BPC 8 /CS /G ID abcdef EI Q", 3)]
+    public void ATransparentPicture_IsFound_WithItsPlaceAndSize(string content, int width)
+    {
+        var finding = ScanPage(content).Findings.Should().ContainSingle().Subject;
+
+        finding.Kind.Should().Be(HiddenContentKind.TransparentPicture);
+        finding.Group.Should().Be(HiddenContentGroup.Pictures);
+        finding.Explanation.Should().StartWith($"Fully transparent picture, {width} × ");
+        finding.Area.Should().Be(new PdfRectangle(90, 695, 290, 715));
+    }
+
+    [Fact]
+    public void APictureInATransparentGroup_IsFound() =>
+        ScanPage("/Clear gs /Fm Do", Stream(Box + "/Group << /S /Transparency >> /Resources << /XObject << /Im0 6 0 R >> >>", "q 50 0 0 50 90 600 cm /Im0 Do Q"))
+            .Findings.Should().ContainSingle().Which.Kind.Should().Be(HiddenContentKind.TransparentPicture);
+
+    [Theory]
+    [InlineData("q /Half gs 200 0 0 20 90 695 cm /Im0 Do Q")]                     // half transparent shows
+    [InlineData("q 0 0 50 50 re W n /Clear gs 200 0 0 20 90 695 cm /Im0 Do Q")]   // nothing of it is on the page
+    public void OtherPictures_AreNotReportedAsTransparent(string content) => ScanPage(content).Findings.Should().BeEmpty();
+
+    [Fact]
+    public void TheSameTransparentPictureOnEveryPage_IsOneFinding_AndManyAreNotAFlood()
+    {
+        Scan(Pages(3, "q /Clear gs 200 0 0 20 90 695 cm /Im0 Do Q")).Findings.Should().ContainSingle()
+            .Which.Places.Select(p => p.PageNumber).Should().Equal(1, 2, 3);
+        ScanPage("/Clear gs " + string.Concat(Enumerable.Range(0, 200).Select(i => $"q 9 0 0 9 {i} {3 * i} cm /Im0 Do Q ")))
+            .Findings.Should().HaveCount(51);
+    }
+
+    [Theory]
+    [InlineData("SMask", 8, null, new byte[] { 0, 2, 1, 0 }, true)]
+    [InlineData("SMask", 8, null, new byte[] { 0, 0, 9, 0 }, false)]
+    [InlineData("SMask", 8, "1 0", new byte[] { 255, 255, 255, 255 }, true)]
+    [InlineData("SMask", 16, null, new byte[] { 0, 200, 0, 0, 0, 0, 0, 0 }, true)]
+    [InlineData("SMask", 1, null, new byte[] { 0x3F, 0x3F }, true)]     // the rest of a row does not count
+    [InlineData("SMask", 1, null, new byte[] { 0x40, 0 }, false)]
+    [InlineData("Mask", 1, null, new byte[] { 0xC0, 0xC0 }, true)]      // 1 is masked out
+    [InlineData("Mask", 1, null, new byte[] { 0, 0 }, false)]
+    [InlineData("Mask", 1, "1 0", new byte[] { 0, 0 }, true)]
+    [InlineData("SMask", 8, null, new byte[] { 0 }, null)]              // too short to tell
+    public void AMaskThatHidesAllOfAPicture_MakesItTransparent(string key, int bits, string? decode, byte[] samples, bool? expected)
+    {
+        var data = Encoding.Latin1.GetString(samples);
+        using var document = PdfDocument.Open(Build(
+            Obj("<< /Type /Catalog /Pages 2 0 R >>"), Obj("<< /Type /Pages /Count 0 /Kids [] >>"),
+            Stream($"/Subtype /Image /Width 2 /Height 2 /{key} 4 0 R", "x"),
+            Stream($"/Subtype /Image /Width 2 /Height 2 /BitsPerComponent {bits} {(decode == null ? "" : $"/Decode [{decode}]")}", data)));
+
+        PictureTransparency.IsMaskedAway(document, (PdfDictionary)document.GetObject(3)!).Should().Be(expected);
     }
 
     [Fact]

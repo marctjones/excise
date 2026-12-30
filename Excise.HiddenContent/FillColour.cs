@@ -17,6 +17,9 @@ internal readonly record struct FillColour(double R, double G, double B)
 
     public bool IsNearlyWhite => R >= 0.95 && G >= 0.95 && B >= 0.95;
 
+    public static double Distance(FillColour a, FillColour b) =>
+        Math.Sqrt((a.R - b.R) * (a.R - b.R) + (a.G - b.G) * (a.G - b.G) + (a.B - b.B) * (a.B - b.B));
+
     /// <summary>DeviceCMYK as the renderer paints it, so the audit and the page agree on what is dark.</summary>
     public static FillColour FromCmyk(double c, double m, double y, double k)
     {

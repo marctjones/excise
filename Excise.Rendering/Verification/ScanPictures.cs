@@ -1,10 +1,10 @@
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
-using Excise.Unredact;
+using Excise.HiddenContent;
 
 namespace Excise.Rendering.Verification;
 
-/// <summary>Draws a page for <see cref="RecoveryScanOptions.DrawPage"/>.</summary>
+/// <summary>Draws a page for <see cref="DrawPage"/>.</summary>
 internal static class ScanPictures
 {
     /// <summary>Enough to tell the strokes of small print from a solid box.</summary>

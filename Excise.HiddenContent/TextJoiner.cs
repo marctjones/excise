@@ -5,7 +5,7 @@ using Excise.Objects.Primitives;
 namespace Excise.HiddenContent;
 
 /// <summary>Puts glyphs back together as text: a space for a gap, a line break for a new line.</summary>
-internal sealed class TextJoiner
+internal sealed class TextJoiner(int maxLength = TextJoiner.MaxLength)
 {
     internal const int MaxLength = 2000;
 
@@ -30,7 +30,7 @@ internal sealed class TextJoiner
             return before;
         if (before is { } separator)
             _text.Append(separator);
-        if (_text.Length + text.Length > MaxLength)
+        if (_text.Length + text.Length > maxLength)
         {
             _text.Append('…');
             _full = true;

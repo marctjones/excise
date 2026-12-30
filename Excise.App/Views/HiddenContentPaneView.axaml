@@ -130,6 +130,13 @@
         <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
                 Padding="8" IsVisible="{Binding HiddenContent.HasActions}">
             <StackPanel Spacing="8">
+                <TextBlock Classes="caption" Text="{Binding HiddenContent.PlaceWordsTitle}"
+                           IsVisible="{Binding HiddenContent.PlaceWords, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                <TextBox x:Name="HiddenWordsBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="200"
+                         FontSize="{DynamicResource CaptionFontSize}"
+                         Text="{Binding HiddenContent.PlaceWords, Mode=OneWay}"
+                         IsVisible="{Binding HiddenContent.PlaceWords, Converter={x:Static ObjectConverters.IsNotNull}}"
+                         AutomationProperties.Name="{Binding HiddenContent.PlaceWordsTitle}"/>
                 <DockPanel HorizontalSpacing="8" IsVisible="{Binding HiddenContent.HasSeveralPlaces}">
                     <Button x:Name="NextHiddenPlaceButton" DockPanel.Dock="Right" Classes="compact"
                             Content="{x:Static l:Strings.Next}"

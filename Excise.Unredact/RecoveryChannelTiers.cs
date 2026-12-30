@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Excise.Core.Document;
+using Excise.HiddenContent;
 
 namespace Excise.Unredact;
 
@@ -179,5 +180,5 @@ public sealed record RecoveryScanOptions(bool IncludeDeferredChannels = false)
     /// Draws a page, to find the dark boxes in the picture of a scan. This assembly cannot, so without it that
     /// channel is reported as skipped.
     /// </summary>
-    internal Func<PdfPage, CancellationToken, ScanPicture>? DrawPage { get; init; }
+    internal DrawPage? DrawPage { get; init; }
 }

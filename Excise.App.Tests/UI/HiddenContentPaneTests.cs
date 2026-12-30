@@ -171,6 +171,32 @@ public sealed class HiddenContentPaneTests : IDisposable
     }
 
     [FixedAvaloniaFact]
+    public async Task AScan_ShowsItsHiddenWords_AndWhichOfThemLieOnABlankPlace()
+    {
+        var vm = await OpenAsync(HiddenContentPdf.Scan());
+        var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1200, Height = 900 });
+        await vm.ReviewHiddenContentCommand.Execute();
+        await DoneAsync(vm);
+
+        vm.HiddenContent.Rows.OfType<HiddenContentKindRow>().Select(r => (r.GroupTitle, r.Title, r.Count, r.IsTicked)).Should().Equal(
+            ("Text you cannot see", "Searchable text of scans", 1, false),
+            (null, "Scan text on a blank place", 1, false),
+            ("Pictures you cannot see", "Fully transparent pictures", 1, true));
+        var blank = Findings(vm).Single(r => r.Kind == HiddenContentKind.ScanTextOnBlank);
+        (blank.Text, blank.PageText, blank.CanMark).Should().Be(("approve this application", "2 pages", true));
+
+        var box = window.FindControl<HiddenContentPaneView>("HiddenContentPanel")!.FindControl<TextBox>("HiddenWordsBox")!;
+        vm.HiddenContent.Selected = blank;
+        box.IsVisible.Should().BeFalse("the row has all its words");
+        vm.HiddenContent.Selected = Findings(vm).Single(r => r.Kind == HiddenContentKind.ScanTextLayer);
+        box.IsVisible.Should().BeTrue();
+        box.Text.Should().Be("Dear Ms Example\napprove this application");
+        vm.HiddenContent.PlaceWordsTitle.Should().Be("Hidden words of page 1");
+        await vm.HiddenContent.NextPlaceCommand.Execute();
+        box.Text.Should().Be("Yours sincerely\napprove this application");
+    }
+
+    [FixedAvaloniaFact]
     public async Task CoveredText_CanBeMarked_AndRedactingRemovesIt()
     {
         var vm = await ReviewAsync();

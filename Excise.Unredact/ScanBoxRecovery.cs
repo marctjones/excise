@@ -22,7 +22,7 @@ internal static class ScanBoxRecovery
     /// <param name="beforePage">Called with each page number, for progress and to stop by throwing.</param>
     /// <param name="cancellationToken">Stops the scan.</param>
     public static IEnumerable<Hit> Scan(
-        PdfDocument document, IEnumerable<int> scanPages, Func<PdfPage, CancellationToken, ScanPicture> drawPage,
+        PdfDocument document, IEnumerable<int> scanPages, DrawPage drawPage,
         Action<string> onIncomplete, Action<int> beforePage, CancellationToken cancellationToken)
     {
         var unreadable = new List<int>();

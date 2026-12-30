@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Fonts;
+using Excise.HiddenContent;
 using Excise.Objects.Primitives;
 using Xunit;
 
