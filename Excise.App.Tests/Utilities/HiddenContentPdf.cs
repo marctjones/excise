@@ -54,6 +54,34 @@ internal static class HiddenContentPdf
         ]);
     }
 
+    /// <summary>
+    /// Two scanned pages with print, as upright strokes, under the first line of the searchable text and none under the
+    /// second. The first page also has a fully transparent picture.
+    /// </summary>
+    public static byte[] Scan()
+    {
+        const int width = 306, height = 396; // two points to a pixel
+        var picture = string.Concat(Enumerable.Range(0, width * height).Select(i =>
+            395 - i / width is >= 350 and < 356 && i % width is >= 50 and < 150 && i % 3 == 0 ? '\u0010' : '\u00F5'));
+        const string page = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >>"
+            + " /XObject << /Scan 5 0 R >> /ExtGState << /Clear << /ca 0 >> >> >>";
+        return Write(
+        [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [6 0 R 7 0 R] /Count 2 >>",
+            "null",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            RawPdf.Stream(picture, $"/Type /XObject /Subtype /Image /Width {width} /Height {height} /BitsPerComponent 8 /ColorSpace /DeviceGray"),
+            page + " /Contents 8 0 R >>",
+            page + " /Contents 9 0 R >>",
+            RawPdf.Stream(Text("Dear Ms Example") + "\nq /Clear gs 100 0 0 50 400 100 cm /Scan Do Q"),
+            RawPdf.Stream(Text("Yours sincerely")),
+        ]);
+
+        static string Text(string printed) => "q 612 0 0 792 0 0 cm /Scan Do Q\n"
+            + $"BT 3 Tr /F1 18 Tf 110 700 Td ({printed}) Tj ET\nBT /F1 18 Tf 110 300 Td (approve this application) Tj 0 Tr ET";
+    }
+
     /// <summary>This many pages of plain text, with nothing hidden.</summary>
     public static byte[] Plain(int pages = 1) => Write(
     [

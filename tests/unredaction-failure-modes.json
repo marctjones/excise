@@ -224,7 +224,7 @@
       "channel": "image-layer",
       "status": "partial",
       "evidence": "FailureModeChannelTests.FullyMaskedImage_IsReportedAsAPresentOnlyLeak",
-      "note": "An all-zero 8-bit /SMask is detected. NOT detected: an image drawn with /ca 0 in the graphics state, since this channel looks at the image objects and not at how the page draws them, and masks in other bit depths or color spaces."
+      "note": "An /SMask that hides all of the image is detected, at any bit depth. NOT detected: an image drawn with /ca 0 in the graphics state, since this channel looks at the image objects and not at how the page draws them, and masks stored as JPEG or JPEG 2000."
     },
     {
       "id": "incremental-update-prior-revision",

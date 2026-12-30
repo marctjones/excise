@@ -119,9 +119,8 @@ internal static partial class FailureModeFixtures
     internal static byte[] SMaskAllZero(int size = 32) => FullyMaskedImage(size);
 
     /// <summary>
-    /// ⚠️ EXPECTED NOT RECOVERED. A mask that is all-zero except four samples —
-    /// visually identical to fully transparent, structurally not all-zero. The
-    /// documented gap in #1608, now measured instead of described.
+    /// A mask that is all-zero except four samples — visually identical to fully
+    /// transparent, structurally not all-zero.
     /// </summary>
     internal static byte[] SMaskNearlyAllZero(int size = 32)
     {

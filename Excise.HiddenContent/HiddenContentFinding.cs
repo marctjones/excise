@@ -8,6 +8,9 @@ internal enum HiddenContentGroup
     /// <summary>Text on a page that a reader cannot see.</summary>
     Text,
 
+    /// <summary>Pictures on a page that a reader cannot see.</summary>
+    Pictures,
+
     /// <summary>Form fields and comments that are not shown.</summary>
     FieldsAndComments,
 
@@ -38,6 +41,12 @@ internal enum HiddenContentKind
 
     /// <summary>The searchable text of scanned pages. One finding for the document.</summary>
     ScanTextLayer,
+
+    /// <summary>Searchable text of a scan at a place where its picture shows nothing.</summary>
+    ScanTextOnBlank,
+
+    /// <summary>A picture that is drawn fully transparent.</summary>
+    TransparentPicture,
 
     /// <summary>A form field with a box that is not shown.</summary>
     HiddenField,
@@ -112,7 +121,8 @@ internal enum HiddenItemReason
 /// The place to outline, in PDF points from the bottom left; null when there is nothing to outline (a field
 /// without a size).
 /// </param>
-internal readonly record struct HiddenContentPlace(int PageNumber, PdfRectangle? Area);
+/// <param name="Text">The words there, when they differ from place to place: the searchable text of each scanned page.</param>
+internal readonly record struct HiddenContentPlace(int PageNumber, PdfRectangle? Area, string? Text = null);
 
 /// <summary>One row of the Hidden Content panel.</summary>
 internal sealed record HiddenContentFinding(HiddenContentKind Kind, string Explanation)
@@ -158,6 +168,7 @@ internal sealed record HiddenContentFinding(HiddenContentKind Kind, string Expla
 
     public HiddenContentGroup Group => Kind switch
     {
+        HiddenContentKind.TransparentPicture => HiddenContentGroup.Pictures,
         HiddenContentKind.HiddenField or HiddenContentKind.HiddenAnnotation => HiddenContentGroup.FieldsAndComments,
         HiddenContentKind.LayerNotShown or HiddenContentKind.LayerOnlyPrinted
             or HiddenContentKind.ExtendedLayerContent => HiddenContentGroup.Layers,

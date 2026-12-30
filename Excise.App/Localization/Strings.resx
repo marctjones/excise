@@ -2869,6 +2869,9 @@ Nothing was removed and no file was written. Your {0} marked areas are still pen
   <data name="FullScreen_Menu" xml:space="preserve">
     <value>F_ull Screen</value>
   </data>
+  <data name="FullyTransparentPictures" xml:space="preserve">
+    <value>Fully transparent pictures</value>
+  </data>
   <data name="GapRoundedToAWholeEm" xml:space="preserve">
     <value>Gap rounded to a whole em, no box</value>
   </data>
@@ -2984,6 +2987,9 @@ Choose the PDF now?</value>
   </data>
   <data name="HiddenTextGoesAlongTooEach" xml:space="preserve">
     <value>Hidden text goes along too. Each further question sends the document again.</value>
+  </data>
+  <data name="HiddenWordsOfPage" xml:space="preserve">
+    <value>Hidden words of page {0}</value>
   </data>
   <data name="HideMatches" xml:space="preserve">
     <value>Hide Matches</value>
@@ -4850,6 +4856,9 @@ Splitting replaces it.</value>
   <data name="PicturesOutsideTheVisiblePage" xml:space="preserve">
     <value>Pictures outside the visible page</value>
   </data>
+  <data name="PicturesYouCannotSee" xml:space="preserve">
+    <value>Pictures you cannot see</value>
+  </data>
   <data name="PKCS12Certificate" xml:space="preserve">
     <value>PKCS#12 certificate</value>
   </data>
@@ -6124,6 +6133,9 @@ Splitting replaces it.</value>
   </data>
   <data name="SavingWritesANewFileThe" xml:space="preserve">
     <value>Saving writes a new file; the original is not changed.</value>
+  </data>
+  <data name="ScanTextOnABlankPlace" xml:space="preserve">
+    <value>Scan text on a blank place</value>
   </data>
   <data name="SCertificate" xml:space="preserve">
     <value>{0}'s certificate</value>
@@ -7490,6 +7502,9 @@ Import them anyway?</value>
   </data>
   <data name="TheWindowsPrintDialogCouldNot" xml:space="preserve">
     <value>The Windows print dialog could not be shown.</value>
+  </data>
+  <data name="TheWordsCanAlsoBeHonest" xml:space="preserve">
+    <value>The words can also be honest text that lies beside its print. Compare them with the page.</value>
   </data>
   <data name="TheyAreUnchanged" xml:space="preserve">
     <value>They are unchanged.</value>

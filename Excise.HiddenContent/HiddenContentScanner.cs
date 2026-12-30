@@ -25,9 +25,13 @@ internal static class HiddenContentScanner
     /// meanwhile: give it a copy of the open one.
     /// </summary>
     /// <param name="progress">Told after every page.</param>
+    /// <param name="drawPage">
+    /// Draws scanned pages, to find searchable text where the scan shows nothing. Without it such text is not told apart.
+    /// </param>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     public static HiddenContentReport Scan(
-        PdfDocument document, IProgress<HiddenContentProgress>? progress = null, CancellationToken cancellationToken = default)
+        PdfDocument document, IProgress<HiddenContentProgress>? progress = null, CancellationToken cancellationToken = default,
+        DrawPage? drawPage = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
@@ -46,7 +50,7 @@ internal static class HiddenContentScanner
                 var page = document.GetPage(number);
                 var annotations = page.GetAnnotations();
                 findings.AddRange(fields.OnPage(page, annotations));
-                pages.Add(page, PageContentWalk.Run(page, annotations, layers, fonts, cancellationToken));
+                pages.Add(page, PageContentWalk.Run(page, annotations, layers, fonts, cancellationToken, drawPage: drawPage));
             }
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
@@ -94,6 +98,9 @@ internal static class HiddenContentScanner
 
     private sealed class PageFindings
     {
+        /// <summary>What a page has beyond this goes in one row.</summary>
+        private const int MostPicturesPerPage = 50;
+
         private readonly PlaceList _marks = new();
         private readonly PlaceList _scans = new();
         private readonly PlaceList _extended = new();
@@ -119,10 +126,11 @@ internal static class HiddenContentScanner
                     hidden.Text + "\0" + hidden.Explanation, block);
             }
             if (walk.ScanText is { } scan)
-                _scans.Add(number, scan);
+                _scans.Add(number, scan, walk.ScanWords);
             if (walk.ExtendedContent is { } extended)
                 _extended.Add(number, extended);
 
+            AddTransparent(number, walk.TransparentPictures);
             if (walk.TextOutside.Area is { } text)
                 AddRow(number, text, new(HiddenContentKind.TextOutsidePage, Messages.OutsideTheVisiblePage) { Text = walk.OutsideText },
                     // The line a print file carries beside every page differs in its page number and time.
@@ -133,12 +141,24 @@ internal static class HiddenContentScanner
                     PlaceKey(pictures, pictureCount), 0);
             if (walk.DrawingsOutside is { Area: { } drawings, Count: var drawingCount })
             {
-                if (PageContentWalk.HasPrintersMargin(page))
+                if (OutsideContent.HasPrintersMargin(page))
                     _marks.Add(number, drawings);
                 else
                     AddRow(number, drawings, new(HiddenContentKind.DrawingOutsidePage, Messages.LinesOrShapesOutsideTheVisible),
                         PlaceKey(drawings, drawingCount), 0);
             }
+        }
+
+        /// <summary>The same picture at the same place on many pages is one row.</summary>
+        private void AddTransparent(int page, List<TransparentPicture> pictures)
+        {
+            for (var i = 0; i < Math.Min(pictures.Count, MostPicturesPerPage); i++)
+                AddRow(page, pictures[i].Area, new(HiddenContentKind.TransparentPicture,
+                    MessageText.Format(Messages.TransparentPictureOfPixels, pictures[i].Width, pictures[i].Height)),
+                    string.Create(CultureInfo.InvariantCulture, $"{PlaceKey(pictures[i].Area, 1)} {pictures[i].Width} {pictures[i].Height}"), i + 1);
+            if (pictures.Count > MostPicturesPerPage)
+                AddRow(page, pictures.Skip(MostPicturesPerPage).Select(p => p.Area).Aggregate(PlaceList.Union),
+                    new(HiddenContentKind.TransparentPicture, Messages.MoreTransparentPictures), "more", 0);
         }
 
         private void AddRow(int page, PdfRectangle area, HiddenContentFinding finding, string key, int block)

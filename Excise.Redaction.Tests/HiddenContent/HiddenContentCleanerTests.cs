@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.HiddenContent;
 using Excise.Objects.Encryption;
+using Excise.Objects.Primitives;
 using Excise.Redaction.HiddenContent;
 using Excise.TestSupport;
 using Xunit;
@@ -118,6 +120,40 @@ public class HiddenContentCleanerTests
         var copy = Clean(pdf, HiddenContentChoice.ScanTextLayer);
         Holds(copy.Bytes, "Quillfeather").Should().BeFalse();
         copy.StillThere.Findings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ScanTextOnABlankPlace_GoesAlone_OrWithAllOfTheScansText()
+    {
+        var pdf = Pdf("q 612 0 0 792 0 0 cm /Im0 Do Q 3 Tr " + Secret() + "BT /F1 12 Tf 100 300 Td (Honestword) Tj ET");
+        // Print, in upright strokes, only where the second line is.
+        static ScanPicture Draw(PdfPage page, CancellationToken cancellationToken) => new(
+            [.. Enumerable.Range(0, 612 * 792).Select(i => (byte)(791 - i / 612 is >= 300 and < 309 && i % 612 is >= 100 and < 170 && i % 3 == 0 ? 0 : 255))],
+            612, 792, 1, new PdfRectangle(0, 0, 612, 792));
+
+        var copy = HiddenContentCleaner.Clean(pdf, new HashSet<HiddenContentChoice> { HiddenContentChoice.ScanTextOnBlank }, drawPage: Draw);
+        copy.Removals.Should().Equal(new HiddenContentRemoval(HiddenContentChoice.ScanTextOnBlank, 1, 0));
+        Holds(copy.Bytes, "Quillfeather").Should().BeFalse();
+        Holds(copy.Bytes, "Honestword").Should().BeTrue();
+
+        copy = HiddenContentCleaner.Clean(pdf, new HashSet<HiddenContentChoice> { HiddenContentChoice.ScanTextLayer }, drawPage: Draw);
+        Holds(copy.Bytes, "Quillfeather").Should().BeFalse();
+        Holds(copy.Bytes, "Honestword").Should().BeFalse();
+    }
+
+    [Fact]
+    public void ATransparentPicture_LeavesTheFile_UnlessItShowsSomewhere()
+    {
+        const string hidden = "q /Clear gs 20 0 0 20 90 650 cm /Im0 Do Q ";
+        var copy = Clean(Pdf(Shown + hidden), HiddenContentChoice.TransparentPictures);
+        copy.StillThere.Findings.Should().BeEmpty();
+        copy.Removals.Should().Equal(new HiddenContentRemoval(HiddenContentChoice.TransparentPictures, 1, 0));
+        Encoding.Latin1.GetString(copy.Bytes).Should().NotContain("/Subtype /Image", "nothing draws the picture any more");
+        Content(copy.Bytes).Should().Contain("Plain words");
+
+        copy = Clean(Pdf(Shown + hidden + "q 20 0 0 20 90 50 cm /Im0 Do Q"), HiddenContentChoice.TransparentPictures);
+        copy.StillThere.Findings.Should().BeEmpty();
+        Encoding.Latin1.GetString(copy.Bytes).Should().Contain("/Subtype /Image", "it still shows in the other place");
     }
 
     [Fact]
@@ -363,7 +399,7 @@ public class HiddenContentCleanerTests
     [Fact]
     public void WhatIsMeantForPaper_AndAScansText_AreNotTickedAtFirst() =>
         Enum.GetValues<HiddenContentChoice>().Where(c => !HiddenContentChoices.IsTickedAtFirst(c)).Should().BeEquivalentTo(
-            [HiddenContentChoice.ScanTextLayer, HiddenContentChoice.PrintOnlyFields, HiddenContentChoice.PrintOnlyComments,
+            [HiddenContentChoice.ScanTextLayer, HiddenContentChoice.ScanTextOnBlank, HiddenContentChoice.PrintOnlyFields, HiddenContentChoice.PrintOnlyComments,
              HiddenContentChoice.PrintOnlyLayers, HiddenContentChoice.PrinterMarks]);
 
     // ── Helpers ───────────────────────────────────────────────────────────

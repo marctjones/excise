@@ -109,19 +109,12 @@ public class FailureModeFixturesHardTests
             .Any(f => f.Channel == RecoveryScanner.Channels.ImageLayer)
             .Should().BeTrue();
 
-    /// <summary>
-    /// ⚠️ EXPECTED MISS — #1608's documented gap, measured. Four non-zero samples
-    /// in an otherwise empty mask are visually identical to fully transparent and
-    /// structurally not all-zero.
-    /// </summary>
+    /// <summary>Four samples of 1 in an otherwise empty mask cannot be seen.</summary>
     [Fact]
-    public void SMask_NearlyAllZero_IsNotYetDetected()
+    public void SMask_NearlyAllZero_IsDetected()
         => Scan(FailureModeFixtures.SMaskNearlyAllZero()).AllFindings
             .Any(f => f.Channel == RecoveryScanner.Channels.ImageLayer)
-            .Should().BeFalse(
-                "#1608: only an EXACTLY all-zero 8-bit grey mask is detected. If this " +
-                "starts passing the gap has closed — promote the registry row from " +
-                "`partial` rather than deleting this test");
+            .Should().BeTrue();
 
     /// <summary>
     /// ⚠️ EXPECTED MISS — the other half of #1608. Transparency by /ExtGState

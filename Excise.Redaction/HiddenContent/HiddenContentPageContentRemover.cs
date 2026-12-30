@@ -12,7 +12,7 @@ namespace Excise.Redaction.HiddenContent;
 /// by where the operators stand in the streams, which every other step can move.
 /// </summary>
 internal sealed class HiddenContentPageContentRemover(
-    PdfDocument copy, IReadOnlySet<HiddenContentChoice> choices, List<CarrierResult> notRemoved, HiddenLayers layers)
+    PdfDocument copy, IReadOnlySet<HiddenContentChoice> choices, List<CarrierResult> notRemoved, HiddenLayers layers, DrawPage? drawPage)
 {
     internal bool Remove(IProgress<HiddenContentProgress> progress, CancellationToken cancellationToken)
     {
@@ -29,7 +29,7 @@ internal sealed class HiddenContentPageContentRemover(
             try
             {
                 var page = copy.GetPage(number);
-                PageContentWalk.Run(page, page.GetAnnotations(), layers, fonts, cancellationToken, marks);
+                PageContentWalk.Run(page, page.GetAnnotations(), layers, fonts, cancellationToken, marks, drawPage);
                 if (marks.KeptSomeText)
                     notRemoved.Add(new CarrierResult(MessageText.Format(Messages.Page, number), false,
                         Messages.SomeOfItsHiddenTextShapes));

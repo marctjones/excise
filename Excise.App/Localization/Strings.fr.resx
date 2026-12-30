@@ -2869,6 +2869,9 @@ Rien n'a été supprimé et aucun fichier n'a été écrit. Vos {0} zones marqu�
   <data name="FullScreen_Menu" xml:space="preserve">
     <value>Ple_in écran</value>
   </data>
+  <data name="FullyTransparentPictures" xml:space="preserve">
+    <value>Images entièrement transparentes</value>
+  </data>
   <data name="GapRoundedToAWholeEm" xml:space="preserve">
     <value>Espace arrondi au cadratin, sans cadre</value>
   </data>
@@ -2984,6 +2987,9 @@ Choisir le PDF maintenant ?</value>
   </data>
   <data name="HiddenTextGoesAlongTooEach" xml:space="preserve">
     <value>Le texte masqué est envoyé aussi. Chaque nouvelle question renvoie le document.</value>
+  </data>
+  <data name="HiddenWordsOfPage" xml:space="preserve">
+    <value>Mots masqués de la page {0}</value>
   </data>
   <data name="HideMatches" xml:space="preserve">
     <value>Masquer les résultats</value>
@@ -4850,6 +4856,9 @@ La division le remplace.</value>
   <data name="PicturesOutsideTheVisiblePage" xml:space="preserve">
     <value>Images hors de la page visible</value>
   </data>
+  <data name="PicturesYouCannotSee" xml:space="preserve">
+    <value>Images que vous ne pouvez pas voir</value>
+  </data>
   <data name="PKCS12Certificate" xml:space="preserve">
     <value>Certificat PKCS#12</value>
   </data>
@@ -6124,6 +6133,9 @@ La division le remplace.</value>
   </data>
   <data name="SavingWritesANewFileThe" xml:space="preserve">
     <value>L'enregistrement crée un nouveau fichier ; l'original n'est pas modifié.</value>
+  </data>
+  <data name="ScanTextOnABlankPlace" xml:space="preserve">
+    <value>Texte de numérisation à un endroit vide</value>
   </data>
   <data name="SCertificate" xml:space="preserve">
     <value>le certificat de {0}</value>
@@ -7490,6 +7502,9 @@ Les importer quand même ?</value>
   </data>
   <data name="TheWindowsPrintDialogCouldNot" xml:space="preserve">
     <value>La fenêtre d'impression de Windows n'a pas pu être affichée.</value>
+  </data>
+  <data name="TheWordsCanAlsoBeHonest" xml:space="preserve">
+    <value>Il peut aussi s'agir d'un texte correct, décalé par rapport à l'impression. Comparez ces mots avec la page.</value>
   </data>
   <data name="TheyAreUnchanged" xml:space="preserve">
     <value>Elles sont inchangées.</value>

@@ -1,3 +1,4 @@
+using Excise.HiddenContent;
 using Excise.Objects.Primitives;
 
 namespace Excise.Unredact;

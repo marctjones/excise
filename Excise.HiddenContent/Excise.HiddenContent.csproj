@@ -33,6 +33,7 @@
     <InternalsVisibleTo Include="Excise.Redaction.Tests" />
     <InternalsVisibleTo Include="Excise.Rendering" />
     <InternalsVisibleTo Include="Excise.Rendering.Tests" />
+    <InternalsVisibleTo Include="excise" />
     <InternalsVisibleTo Include="Excise.Unredact" />
     <InternalsVisibleTo Include="Excise.Unredact.Tests" />
     <InternalsVisibleTo Include="Excise.HiddenContent.Tests" />

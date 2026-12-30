@@ -118,7 +118,7 @@ internal static class HiddenTextAudit
         glyph.State != PageContentWalk.GlyphState.Visible ? null : shapes.Find(shape =>
             shape.Order < glyph.DrawnBeforeOrder && shape.Hides && shape.Color is { } color
             && color.IsDark(DarkFillThreshold)
-            && PageContentWalk.Distance(glyph.Fill, color) >= PageContentWalk.SameColorDistance
+            && FillColour.Distance(glyph.Fill, color) >= PageContentWalk.SameColorDistance
             && PageContentWalk.IsCovered(glyph.Cell, shape) && !StandsOnLight(glyph, shape, shapes));
 
     /// <summary>Letters in a row on the same dark box.</summary>
@@ -202,7 +202,7 @@ internal static class HiddenTextAudit
         }
 
         public bool Continues(PageContentWalk.Glyph glyph, bool isScanText) => isScanText == _isScanText && glyph.State == _last.State && glyph.Cover?.Name == _last.Cover?.Name
-            && ((glyph.Cover != null && ReferenceEquals(glyph.Cover, _last.Cover)) || PageContentWalk.IsNear(_area, glyph.Cell) || IsOnNextLine(glyph.Cell));
+            && ((glyph.Cover != null && ReferenceEquals(glyph.Cover, _last.Cover)) || PlaceList.IsNear(_area, glyph.Cell) || IsOnNextLine(glyph.Cell));
 
         /// <summary>A passage that begins in the middle of a line goes on at the left, where nothing of it stood so far.</summary>
         private bool IsOnNextLine(PdfRectangle cell) =>

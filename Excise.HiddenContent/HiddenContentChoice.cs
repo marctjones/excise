@@ -7,6 +7,8 @@ internal enum HiddenContentChoice
     InvisibleText,
     ClippedText,
     ScanTextLayer,
+    ScanTextOnBlank,
+    TransparentPictures,
     HiddenFields,
     PrintOnlyFields,
     HiddenComments,
@@ -41,15 +43,19 @@ internal static class HiddenContentChoices
 
     /// <summary>
     /// Whether to tick it to begin with. Not what is meant for paper, and not a scan's text, without which nobody
-    /// can search the scan or copy from it.
+    /// can search the scan or copy from it. Text on a blank place can be honest text that is out of place.
     /// </summary>
     public static bool IsTickedAtFirst(HiddenContentChoice choice) => choice is not (
-        HiddenContentChoice.ScanTextLayer or HiddenContentChoice.PrintOnlyFields or HiddenContentChoice.PrintOnlyComments
+        HiddenContentChoice.ScanTextLayer or HiddenContentChoice.ScanTextOnBlank or HiddenContentChoice.PrintOnlyFields or HiddenContentChoice.PrintOnlyComments
         or HiddenContentChoice.PrintOnlyLayers or HiddenContentChoice.PrinterMarks);
 
-    /// <summary>The kinds of page content that <paramref name="choices"/> cover.</summary>
+    /// <summary>
+    /// The kinds of page content that <paramref name="choices"/> cover. All of a scan's text includes what is on a
+    /// blank place.
+    /// </summary>
     internal static HashSet<HiddenContentKind> ContentKinds(IReadOnlySet<HiddenContentChoice> choices) =>
-        [.. Enum.GetValues<HiddenContentKind>().Where(k => ForContent(k) is { } choice && choices.Contains(choice))];
+        [.. Enum.GetValues<HiddenContentKind>().Where(k => (ForContent(k) is { } choice && choices.Contains(choice))
+            || (k == HiddenContentKind.ScanTextOnBlank && choices.Contains(HiddenContentChoice.ScanTextLayer)))];
 
     private static HiddenContentChoice? ForContent(HiddenContentKind kind) => kind switch
     {
@@ -57,6 +63,8 @@ internal static class HiddenContentChoices
         HiddenContentKind.InvisibleText => HiddenContentChoice.InvisibleText,
         HiddenContentKind.ClippedText => HiddenContentChoice.ClippedText,
         HiddenContentKind.ScanTextLayer => HiddenContentChoice.ScanTextLayer,
+        HiddenContentKind.ScanTextOnBlank => HiddenContentChoice.ScanTextOnBlank,
+        HiddenContentKind.TransparentPicture => HiddenContentChoice.TransparentPictures,
         HiddenContentKind.LayerNotShown => HiddenContentChoice.HiddenLayers,
         HiddenContentKind.LayerOnlyPrinted => HiddenContentChoice.PrintOnlyLayers,
         HiddenContentKind.ExtendedLayerContent => HiddenContentChoice.ExtendedLayerContent,

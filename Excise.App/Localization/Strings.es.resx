@@ -2869,6 +2869,9 @@ No se eliminó nada ni se escribió ningún archivo. Sus {0} áreas marcadas sig
   <data name="FullScreen_Menu" xml:space="preserve">
     <value>Pa_ntalla completa</value>
   </data>
+  <data name="FullyTransparentPictures" xml:space="preserve">
+    <value>Imágenes totalmente transparentes</value>
+  </data>
   <data name="GapRoundedToAWholeEm" xml:space="preserve">
     <value>Hueco redondeado al ancho de un cuadratín, sin recuadro</value>
   </data>
@@ -2984,6 +2987,9 @@ No se eliminó nada ni se escribió ningún archivo. Sus {0} áreas marcadas sig
   </data>
   <data name="HiddenTextGoesAlongTooEach" xml:space="preserve">
     <value>El texto oculto también se envía. Cada pregunta posterior vuelve a enviar el documento.</value>
+  </data>
+  <data name="HiddenWordsOfPage" xml:space="preserve">
+    <value>Palabras ocultas de la página {0}</value>
   </data>
   <data name="HideMatches" xml:space="preserve">
     <value>Ocultar resultados</value>
@@ -4850,6 +4856,9 @@ Al dividir se reemplaza.</value>
   <data name="PicturesOutsideTheVisiblePage" xml:space="preserve">
     <value>Imágenes fuera de la página visible</value>
   </data>
+  <data name="PicturesYouCannotSee" xml:space="preserve">
+    <value>Imágenes que no puede ver</value>
+  </data>
   <data name="PKCS12Certificate" xml:space="preserve">
     <value>Certificado PKCS#12</value>
   </data>
@@ -6124,6 +6133,9 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="SavingWritesANewFileThe" xml:space="preserve">
     <value>Al guardar se escribe un archivo nuevo; el original no cambia.</value>
+  </data>
+  <data name="ScanTextOnABlankPlace" xml:space="preserve">
+    <value>Texto del escaneo en un lugar vacío</value>
   </data>
   <data name="SCertificate" xml:space="preserve">
     <value>el certificado de {0}</value>
@@ -7490,6 +7502,9 @@ Haga esto solo con documentos que tenga derecho a imprimir, copiar y editar, com
   </data>
   <data name="TheWindowsPrintDialogCouldNot" xml:space="preserve">
     <value>No se pudo mostrar el cuadro de impresión de Windows.</value>
+  </data>
+  <data name="TheWordsCanAlsoBeHonest" xml:space="preserve">
+    <value>También puede ser texto correcto, desplazado respecto a lo impreso. Compare las palabras con la página.</value>
   </data>
   <data name="TheyAreUnchanged" xml:space="preserve">
     <value>No han cambiado.</value>

@@ -171,6 +171,9 @@
   <data name="LinesOrShapesOutsideTheVisible" xml:space="preserve">
     <value>Líneas o formas fuera de la página visible.</value>
   </data>
+  <data name="MoreTransparentPictures" xml:space="preserve">
+    <value>Más imágenes totalmente transparentes.</value>
+  </data>
   <data name="NearlyTheSameColorAsWhat" xml:space="preserve">
     <value>Casi del mismo color que lo que tiene detrás.</value>
   </data>
@@ -225,6 +228,9 @@
   <data name="TheFormPutsItOnNo" xml:space="preserve">
     <value>El formulario no lo pone en ninguna página.</value>
   </data>
+  <data name="TheScanShowsNoTextHere" xml:space="preserve">
+    <value>Aquí no se ve ningún texto en la página escaneada.</value>
+  </data>
   <data name="TheSearchableTextOfScannedPages" xml:space="preserve">
     <value>El texto de las páginas escaneadas en el que se puede buscar, detrás o encima de sus imágenes.</value>
   </data>
@@ -233,6 +239,9 @@
   </data>
   <data name="ThisLayerIsOffOnScreen" xml:space="preserve">
     <value>Esta capa está desactivada en pantalla y se imprime.</value>
+  </data>
+  <data name="TransparentPictureOfPixels" xml:space="preserve">
+    <value>Imagen totalmente transparente, {0} × {1} píxeles.</value>
   </data>
   <data name="TurnedOffByTheForm" xml:space="preserve">
     <value>Desactivado por el formulario.</value>
