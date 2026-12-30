@@ -76,7 +76,8 @@ internal static class UnredactCommandHandler
                 if (restoreError != null) return restoreError;
                 restore = restored;
             }
-            var quantification = Quantify(mode, certain, residue, recovery);
+            var termsInMetadata = RecoveryFindingClassifier.RedactedTermsInMetadata(recoveryReport);
+            var quantification = Quantify(mode, certain, residue, recovery, termsInMetadata.Count);
             // ⚠️ #1690 — derived from the channels this run actually skipped,
             // never asserted. `--include-deferred` runs the image channels; a
             // fixed sentence would have claimed a blind spot this report does
@@ -102,7 +103,7 @@ internal static class UnredactCommandHandler
                 present.Count > 0 ? present : null,
                 input.IncludeVisibleCarriers ? duplicates : null,
                 limitations.Count > 0 ? limitations : null,
-                RecoveryFindingClassifier.RedactedTermsInMetadata(recoveryReport),
+                termsInMetadata,
                 notRead.Count > 0 ? notRead : null,
                 comparison);
             // The exit code reads EVERY channel, not just the two lists: a
@@ -532,7 +533,8 @@ internal static class UnredactCommandHandler
         UnredactMode mode,
         IReadOnlyList<UnredactCertainFinding> certain,
         IReadOnlyList<UnredactResidueFinding> residue,
-        UnredactRecoveryModel recovery)
+        UnredactRecoveryModel recovery,
+        int termsInMetadata)
     {
         var leaks = residue.Where(finding => finding.Status != "no-box").ToList();
 
@@ -567,8 +569,15 @@ internal static class UnredactCommandHandler
         var gradedCertain = certain
             .Where(f => !RecoveryChannelTiers.IsDeferred(ChannelOfLegacyFinding(f)))
             .ToList();
-        var modelCertain = modelOnly.Count(
-            f => f.Confidence == "certain" && !RecoveryChannelTiers.IsDeferred(f.Channel));
+        var modelCertain = modelOnly
+            .Where(f => f.Confidence == "certain" && !RecoveryChannelTiers.IsDeferred(f.Channel))
+            .ToList();
+        var classes = gradedCertain.Select(f => f.Class).Concat(modelCertain.Select(f => f.Class)).ToList();
+        // Metadata counts where it is tied to a redaction, as it does for the exit code (#1704): a link under a mark,
+        // or a word of the caller's list that fits one.
+        var linkedMetadata = certain.Count == 0 ? 0 : termsInMetadata + recovery.Linked.Count(f => f is
+            { Confidence: "certain", Class: RecoveryFindingClass.DocumentFurniture } && f.Carrier.StartsWith("action /URI", StringComparison.Ordinal));
+        var recovered = classes.Count(RecoveryFindingClassifier.IndicatesAFailedRedaction) + linkedMetadata;
         var residueBitsTotal = Math.Round(leaks.Sum(finding => finding.ResidualEntropyBits), 2);
         var corroboration = mode is UnredactMode.Residue or UnredactMode.Both
             ? "none — uncorroborated width estimate"
@@ -579,12 +588,16 @@ internal static class UnredactCommandHandler
         // rows from it would make the lists below not add up.
         return new UnredactQuantification(
             certain.Count + leaks.Count + modelOnly.Count,
-            gradedCertain.Count + modelCertain,
+            recovered,
             leaks.Count,
             residueBitsTotal,
             // A width gives candidates. Even a single word that fits is a guess, so no gap counts as recovered.
-            gradedCertain.Count + modelCertain,
-            corroboration);
+            recovered,
+            corroboration)
+        {
+            ScanText = classes.Count(c => c == RecoveryFindingClass.ScanText),
+            Metadata = Math.Max(0, classes.Count(c => c == RecoveryFindingClass.DocumentFurniture) - linkedMetadata),
+        };
     }
 
     /// <summary>

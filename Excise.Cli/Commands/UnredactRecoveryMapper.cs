@@ -85,7 +85,10 @@ internal static class UnredactRecoveryMapper
         finding.Location is { } location ? Rect(location.Rect) : null,
         finding.Location?.Provenance,
         finding.MarkId,
-        finding.Parts.Count == 0 ? null : finding.Parts.Select(part => part.MarkId).ToList());
+        finding.Parts.Count == 0 ? null : finding.Parts.Select(part => part.MarkId).ToList())
+    {
+        Class = RecoveryFindingClassifier.Classify(finding),
+    };
 
     private static IReadOnlyList<double> Rect(Excise.Objects.Primitives.PdfRectangle rect)
     {
