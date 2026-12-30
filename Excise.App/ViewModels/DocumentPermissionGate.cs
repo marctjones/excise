@@ -21,9 +21,6 @@ namespace Excise.App.ViewModels;
 /// rendering, thumbnails, the accessibility/automation tree, and redaction keep working on a
 /// copy-restricted document. Redaction is never gated — a document author's no-modify bit must
 /// not prevent a user from redacting their own copy (#643).
-///
-/// Split out of <c>MainWindowViewModel</c> (#2150): the main view-model keeps forwarding
-/// members with the same names.
 /// </summary>
 internal sealed class DocumentPermissionGate : ViewModelBase
 {

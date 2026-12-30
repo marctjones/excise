@@ -13,8 +13,7 @@ namespace Excise.App.ViewModels;
 /// focus/select event, so the OnTypewriterText* handlers set it (see
 /// <c>MainWindowViewModel.Typewriter.cs</c>). The engine (PdfTypewriterTextStyle +
 /// PdfTypewriterTextOperation.WithStyle) does the styling. Split out of
-/// <c>MainWindowViewModel</c> (#2150); the main view-model keeps forwarding members with the
-/// same names, so bindings are unchanged. The boxes and their undo history stay on the window,
+/// <c>MainWindowViewModel</c> (#2150). The boxes and their undo history stay on the window,
 /// reached through <see cref="ITypewriterStyleHost"/>.
 /// </summary>
 internal sealed class TypewriterStyleInspector : ViewModelBase

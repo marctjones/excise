@@ -15,11 +15,10 @@ namespace Excise.App.ViewModels;
 /// a drawn stroke, a note on the text selection, and deleting an annotation, each undoable.
 /// </summary>
 /// <remarks>
-/// Split out of <c>MainWindowViewModel</c> (#2150): the window's view-model keeps forwarding
-/// members with the same names, so XAML bindings, the macOS menu and tests are unchanged. This
-/// class reaches the rest of the app only through <see cref="IAnnotationHost"/>. Which kind a gesture
-/// becomes is the armed tool's (<see cref="AnnotationToolModes"/>); the window passes it in.
-/// Each command family has its own owner; this type keeps the names the window already binds.
+/// Split out of <c>MainWindowViewModel</c> (#2150). This class reaches the rest of the app only
+/// through <see cref="IAnnotationHost"/>. Which kind a gesture becomes is the armed tool's
+/// (<see cref="AnnotationToolModes"/>); the window passes it in.
+/// Each command family has its own owner; this type holds the commands the views bind to.
 /// </remarks>
 internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipant
 {

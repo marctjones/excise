@@ -14,8 +14,8 @@ namespace Excise.App.ViewModels;
 /// <summary>
 /// Page navigation and zoom: the current page, next/previous/go-to, the zoom level, the fit
 /// modes and the viewport they fit against, and the persisted zoom preference. Split out of
-/// <c>MainWindowViewModel</c> (#2381). The main view-model forwards the members its bindings and
-/// its other features use; what this needs from the open document comes through
+/// <c>MainWindowViewModel</c> (#2381). The main view-model passes on the page and the zoom; what this needs
+/// from the open document comes through
 /// <see cref="IPageNavigationHost"/>.
 /// </summary>
 internal sealed class PageNavigationViewModel : ViewModelBase

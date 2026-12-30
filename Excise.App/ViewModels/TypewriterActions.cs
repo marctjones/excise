@@ -15,8 +15,7 @@ namespace Excise.App.ViewModels;
 /// Type-over text: the pending text boxes, adding, editing, moving and deleting them as undoable
 /// edits, the unencodable-character warning, discarding them, finding the next page that has
 /// one, and drawing them into the pages on save. Split out of <c>MainWindowViewModel</c> (#2381).
-/// The window keeps the typewriter tool itself and forwards these members under the same names,
-/// so XAML bindings and tests are unchanged. It reaches the window only through
+/// The window keeps the typewriter tool itself. This class reaches the window only through
 /// <see cref="ITypewriterHost"/>; the style inspector is <see cref="TypewriterStyleInspector"/>.
 /// </summary>
 internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipant

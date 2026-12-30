@@ -20,9 +20,8 @@ namespace Excise.App.ViewModels;
 /// Form Copy.
 /// </summary>
 /// <remarks>
-/// Split out of <c>MainWindowViewModel</c> (#2150): the window's view-model keeps forwarding
-/// members with the same names, so XAML bindings, the macOS menu and tests are unchanged. This
-/// class reaches the window only through <see cref="IFormFieldHost"/>. Arming the authoring
+/// Split out of <c>MainWindowViewModel</c> (#2150). This class reaches the window only through
+/// <see cref="IFormFieldHost"/>. Arming the authoring
 /// tool (<c>IsFormAuthoringMode</c>) stays with the other tools on the window's view-model.
 /// </remarks>
 internal sealed class FormFieldActions : ViewModelBase

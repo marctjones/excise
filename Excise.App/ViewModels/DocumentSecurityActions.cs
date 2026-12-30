@@ -31,8 +31,7 @@ namespace Excise.App.ViewModels;
 /// the new file is written from a private, decrypted copy of the open document
 /// (<see cref="PickAndWriteAsync"/>).
 ///
-/// Split out of <c>MainWindowViewModel</c> (#2150): the window's view-model keeps
-/// forwarding members, and this class reaches it only through
+/// Split out of <c>MainWindowViewModel</c> (#2150). This class reaches the window only through
 /// <see cref="IDocumentSecurityHost"/> (the document name, and showing the dialog window).
 /// </summary>
 internal sealed class DocumentSecurityActions
