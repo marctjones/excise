@@ -28,13 +28,13 @@ internal static class BzzDecoder
     {
         var value = 0;
         for (var i = 0; i < bits; i++)
-            value = (value << 1) | zp.DecodeRaw();
+            value = (value << 1) | zp.DecodeEven();
         return value;
     }
 
     private static void DecodeBlock(ZpDecoder zp, byte[] contexts, int size, MemoryStream output)
     {
-        var speed = zp.DecodeRaw() == 0 ? 0 : 1 + zp.DecodeRaw();
+        var speed = zp.DecodeEven() == 0 ? 0 : 1 + zp.DecodeEven();
         var list = new MoveToFrontList(speed);
         var sorted = new byte[size];
         var marker = -1;

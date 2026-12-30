@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Xunit;
 using Excise.Formats.DjVu;
+using Excise.Formats.DjVu.Coding;
 using Excise.Formats.DjVu.Mask;
 
 namespace Excise.Formats.Tests.DjVu;
@@ -36,6 +37,34 @@ public class DecodingTests
 
         pixels.Should().HaveCount(expected.Length);
         pixels.Zip(expected, (a, b) => Math.Abs(a - b)).Max().Should().BeLessThanOrEqualTo(tolerance);
+    }
+
+    /// <summary>Files of one picture and nothing else, as c44 writes with -photo or an old encoder does.</summary>
+    [Theory]
+    [InlineData("photo", "PM44")]
+    [InlineData("gray", "BM44")]
+    public void A_picture_without_a_page_around_it_is_a_page(string name, string form)
+    {
+        var file = Sample.Read(name + ".djvu");
+        var text = System.Text.Encoding.Latin1.GetString(file).Replace("DJVU", form).Replace("BG44", form);
+        var page = DjVuDocument.Open(System.Text.Encoding.Latin1.GetBytes(text)).Pages.Should().ContainSingle().Subject;
+
+        page.Info.Dpi.Should().Be(100);
+        page.DecodeBackground()!.Pixels.Should().Equal(Sample.Open(name + ".djvu").Pages[0].DecodeBackground()!.Pixels);
+        (page.Info.Width, page.Info.Height).Should().Be((page.DecodeBackground()!.Width, page.DecodeBackground()!.Height));
+    }
+
+    /// <summary>Four blocks. The size of all but the first is read by another rule than the reference prints.</summary>
+    [Fact]
+    public void Compressed_text_of_several_blocks_is_read_to_its_end() =>
+        System.Text.Encoding.ASCII.GetString(BzzDecoder.Decode(Sample.Read("numbers.bzz")))
+            .Should().Be(string.Join('\n', Enumerable.Range(0, 12000).Select(number => number % 100)));
+
+    [Fact]
+    public void One_page_of_several_files_finds_its_shared_shapes_beside_it()
+    {
+        var page = DjVuDocument.Open(Sample.Read("indirect/p0.djvu"), name => Sample.Read("indirect/" + name)).Pages[0];
+        page.DecodeMask()!.Draw().Bits.Should().Equal(Sample.Expected("book-1.pbm"));
     }
 
     [Fact]

@@ -28,6 +28,9 @@ public sealed class DjVuDocument
             case "DJVU":
                 Pages = [new DjVuPage(this, new DjVuComponent("", "", "", ComponentKind.Page, 0), root)];
                 break;
+            case "PM44" or "BM44":
+                Pages = [DjVuPage.OfPicture(this, root)];
+                break;
             case "DJVM":
                 var chunks = root.Children().ToList();
                 var directory = chunks.Find(chunk => chunk.Id == "DIRM");
@@ -36,7 +39,7 @@ public sealed class DjVuDocument
                 _directory = DjVuDirectory.Read(directory.Data);
                 Pages = ReadPages(_directory);
                 if (chunks.Find(chunk => chunk.Id == "NAVM") is { Id: not null } outline)
-                    Bookmarks = DjVuBookmark.ReadAll(BzzDecoder.Decode(outline.Data));
+                    Bookmarks = ReadBookmarks(outline.Data);
                 break;
             default:
                 throw new DjVuFormatException("This DjVu file has no pages.");
@@ -78,6 +81,19 @@ public sealed class DjVuDocument
         return page >= 0 && page < Pages.Count ? (int)page : null;
     }
 
+    /// <summary>The outline, or none when it is damaged: the pages can be read without it.</summary>
+    private static IReadOnlyList<DjVuBookmark> ReadBookmarks(ReadOnlyMemory<byte> data)
+    {
+        try
+        {
+            return DjVuBookmark.ReadAll(BzzDecoder.Decode(data));
+        }
+        catch (DjVuFormatException)
+        {
+            return [];
+        }
+    }
+
     private List<DjVuPage> ReadPages(DjVuDirectory directory)
     {
         var pages = new List<DjVuPage>();
@@ -100,6 +116,18 @@ public sealed class DjVuDocument
                 : _loadComponent?.Invoke(component.Name) is { } file ? ReadRoot(file) : null;
             return chunk is { Id: "FORM" } ? chunk : null;
         })).Value;
+
+    /// <summary>
+    /// A component that a page includes. One page of a document in several files, opened by itself, has no
+    /// directory, and names the file beside it.
+    /// </summary>
+    private DjVuChunk? ReadIncluded(string id)
+    {
+        if (_directory != null)
+            return _directory.Components.FirstOrDefault(component => component.Id == id) is { } component ? ReadComponent(component) : null;
+        return _components.GetOrAdd(id, name => new Lazy<DjVuChunk?>(
+            () => _loadComponent?.Invoke(name) is { } file ? ReadRoot(file) : null)).Value;
+    }
 
     private static DjVuChunk? ReadRoot(ReadOnlyMemory<byte> file)
     {
@@ -125,9 +153,8 @@ public sealed class DjVuDocument
                 continue;
             }
             var id = Encoding.UTF8.GetString(chunk.Data.Span).TrimEnd('\0', '\n', '\r', ' ');
-            var component = _directory?.Components.FirstOrDefault(c => c.Id == id);
             // Each is included once, so components that include each other come to an end.
-            if (component != null && depth < DjVuLimits.Depth && included.Add(id) && ReadComponent(component) is { } shared)
+            if (depth < DjVuLimits.Depth && included.Add(id) && ReadIncluded(id) is { } shared)
                 Collect(shared, chunks, included, depth + 1);
         }
     }

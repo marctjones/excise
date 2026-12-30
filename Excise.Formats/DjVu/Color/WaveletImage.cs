@@ -10,6 +10,9 @@ internal sealed class WaveletImage
 {
     private const int MajorVersion = 1;
 
+    /// <summary>Serial number, slices, version and color type, minor version, width, height, chroma delay.</summary>
+    private const int HeaderLength = 9;
+
     private readonly WaveletPlane[] _planes;
     private int _chromaDelay;
     private int _nextSerial = 1;
@@ -42,12 +45,10 @@ internal sealed class WaveletImage
         return (image ?? throw Damaged()).ToColors();
     }
 
-    private static WaveletImage Start(ReadOnlyMemory<byte> chunk)
+    /// <summary>The size of a layer, from the header of its first chunk.</summary>
+    public static (int Width, int Height) ReadSize(ReadOnlySpan<byte> data)
     {
-        // Serial number, slices, version and color type, minor version, width, height, chroma delay.
-        const int header = 9;
-        var data = chunk.Span;
-        if (data.Length < header || data[0] != 0 || (data[2] & 0x7F) != MajorVersion)
+        if (data.Length < HeaderLength || data[0] != 0 || (data[2] & 0x7F) != MajorVersion)
             throw Damaged();
         var width = BinaryPrimitives.ReadUInt16BigEndian(data[4..]);
         var height = BinaryPrimitives.ReadUInt16BigEndian(data[6..]);
@@ -55,8 +56,15 @@ internal sealed class WaveletImage
             throw Damaged();
         if ((long)width * height > DjVuLimits.ColorPixels)
             throw new DjVuFormatException("A picture in the DjVu file has too many pixels.");
+        return (width, height);
+    }
+
+    private static WaveletImage Start(ReadOnlyMemory<byte> chunk)
+    {
+        var data = chunk.Span;
+        var (width, height) = ReadSize(data);
         var image = new WaveletImage(width, height, gray: (data[2] & 0x80) != 0, chromaDelay: data[8] & 0x7F);
-        image.DecodeSlices(chunk[header..], data[1]);
+        image.DecodeSlices(chunk[HeaderLength..], data[1]);
         return image;
     }
 

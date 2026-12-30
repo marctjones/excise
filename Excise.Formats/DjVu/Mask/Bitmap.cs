@@ -24,6 +24,14 @@ public sealed class Bitmap
 
     public bool this[int x, int y] => (Bits[y * (long)Stride + (x >> 3)] & (0x80 >> (x & 7))) != 0;
 
+    internal long CountBlack()
+    {
+        var count = 0L;
+        foreach (var bits in Bits)
+            count += System.Numerics.BitOperations.PopCount(bits);
+        return count;
+    }
+
     /// <summary>Unpacks a row to one byte (0 or 1) per pixel.</summary>
     internal void ReadRow(int y, Span<byte> pixels)
     {

@@ -17,15 +17,31 @@ public sealed class DjVuPage
     private readonly DjVuDocument _document;
     private readonly DjVuChunk _form;
 
+    /// <summary>The chunks that hold the background picture.</summary>
+    private readonly string _background;
+
     internal DjVuPage(DjVuDocument document, DjVuComponent component, DjVuChunk form)
+        : this(document, component.Id, component.Title, form, "BG44",
+            DjVuPageInfo.Read(form.Children().FirstOrDefault(chunk => chunk.Id == "INFO").Data.Span))
     {
-        _document = document;
-        _form = form;
-        Id = component.Id;
-        Title = component.Title;
-        var info = form.Children().FirstOrDefault(chunk => chunk.Id == "INFO");
-        Info = DjVuPageInfo.Read(info.Data.Span);
     }
+
+    private DjVuPage(DjVuDocument document, string id, string title, DjVuChunk form, string background, DjVuPageInfo info) =>
+        (_document, Id, Title, _form, _background, Info) = (document, id, title, form, background, info);
+
+    /// <summary>
+    /// The page of a file that is one color (PM44) or gray (BM44) picture and nothing else (10.2). Its chunks have
+    /// the name of the form.
+    /// </summary>
+    internal static DjVuPage OfPicture(DjVuDocument document, DjVuChunk form)
+    {
+        var picture = form.Children().FirstOrDefault(chunk => chunk.Id == form.FormType);
+        var (width, height) = WaveletImage.ReadSize(picture.Data.Span);
+        return new DjVuPage(document, "", "", form, form.FormType, new DjVuPageInfo(width, height, PictureDpi, 0));
+    }
+
+    /// <summary>Such a file states no resolution. DjVuLibre's programs take this one.</summary>
+    private const int PictureDpi = 100;
 
     /// <summary>The name other parts of the document refer to the page by.</summary>
     public string Id { get; }
@@ -48,7 +64,7 @@ public sealed class DjVuPage
     internal ReadOnlyMemory<byte>? FaxMask => Find(Chunks(), "Smmr");
 
     /// <summary>The background picture, or null when the page has none or stores it as <see cref="BackgroundJpeg"/>.</summary>
-    public ColorImage? DecodeBackground() => DecodeLayer("BG44");
+    public ColorImage? DecodeBackground() => DecodeLayer(_background);
 
     /// <summary>The background as a JPEG file (8.3.13), if that is how the page stores it.</summary>
     public ReadOnlyMemory<byte>? BackgroundJpeg => Find(Chunks(), "BGjp");

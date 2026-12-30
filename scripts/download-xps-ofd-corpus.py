@@ -6,8 +6,10 @@ policy documents that the Chinese government publishes as OFD and PDF. Output: t
 Many of the OFD files are invoices and contracts with people's data, so none of them may be added to the repository.
 `ofdrw-viewer/ofd_pdf_match` holds a PDF beside most files, made by that reader.
 """
-import shutil, subprocess, sys, tempfile, urllib.request
+import sys, urllib.request
 from pathlib import Path
+
+from github_files import fetch_all
 
 DEST = Path(__file__).resolve().parent.parent / "test-pdfs/xps-ofd"
 COLLECTIONS = [
@@ -76,27 +78,6 @@ GOVERNMENT_FILES = """
 """
 
 
-def fetch(folder, repository, commit, patterns):
-    with tempfile.TemporaryDirectory(prefix="excise-corpus-") as work:
-        def git(*arguments):
-            subprocess.run(["git", "-C", work, *arguments], check=True, stdout=subprocess.DEVNULL)
-
-        git("init", "-q")
-        git("remote", "add", "origin", f"https://github.com/{repository}")
-        git("config", "remote.origin.promisor", "true")
-        git("config", "remote.origin.partialclonefilter", "blob:none")
-        git("fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", commit)
-        git("sparse-checkout", "set", "--no-cone", *patterns)
-        git("checkout", "-q", commit)
-        files = [f for f in Path(work).rglob("*") if f.suffix.lower() in (".xps", ".ofd", ".pdf")
-                 and f.is_file() and not f.is_symlink()]
-        for file in files:
-            target = DEST / folder / file.relative_to(work)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(file, target)
-        return len(files)
-
-
 def fetch_government_file(month, name):
     target = DEST / "ofd/gov.cn" / name
     if target.is_file():
@@ -110,18 +91,7 @@ def fetch_government_file(month, name):
     return 1
 
 
-failed = 0
-for collection in COLLECTIONS:
-    done = DEST / collection[0] / ".commit"
-    if done.is_file() and done.read_text() == collection[2]:
-        continue
-    try:
-        count = fetch(*collection)
-        done.write_text(collection[2])
-        print(f"fetched {count} files from {collection[1]}")
-    except (OSError, subprocess.CalledProcessError) as error:
-        print(f"DOWNLOAD FAILED: {collection[1]}: {error}", file=sys.stderr)
-        failed += 1
+failed = fetch_all(DEST, COLLECTIONS, (".xps", ".ofd", ".pdf"))
 count = 0
 for month, _, names in (line.strip().partition("/") for line in GOVERNMENT_FILES.strip().splitlines()):
     for name in (name + suffix for name, suffix in zip(names.split(), (".ofd", ".pdf"))):
