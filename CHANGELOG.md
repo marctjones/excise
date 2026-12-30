@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.53.0] - 2026-12-30
+
 ### Added
 
 - **`excise scan` looks for hostile and damaged PDFs**, in single files or whole folders. It reports programs, addresses and files that open by themselves, attached programs, scripts that use known attacks, data that unpacks to a huge size and more, each with a plain sentence, and what is damaged. The exit code tells the result, and `--json` lists everything. It is not a virus scan, and a file with nothing found can still be harmful. See `docs/CLI.md`.
