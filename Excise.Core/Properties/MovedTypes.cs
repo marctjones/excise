@@ -1,14 +1,24 @@
 using System.Runtime.CompilerServices;
 
-// The public types that moved down to Excise.Objects and Excise.Fonts in 3.55.0. A program built against the
-// Excise.Core that still held them finds them here.
+// The public types that moved down to Excise.Objects and Excise.Fonts in 3.55.0, and to Excise.Content in 3.56.0.
+// A program built against the Excise.Core that still held them finds them here.
 [assembly: TypeForwardedTo(typeof(Excise.Core.ColorSpaces.PdfColorSpace))]
 [assembly: TypeForwardedTo(typeof(Excise.Core.ColorSpaces.PdfColorSpaceType))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Content.ContentOperator))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Content.ContentStream))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Content.ContentStreamParser))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Content.IPdfPageContent))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Content.OperatorCategory))]
 [assembly: TypeForwardedTo(typeof(Excise.Core.Document.PdfDictionaryResolveExtensions))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Document.PdfMarkedContentReference))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Document.PdfStructElement))]
 [assembly: TypeForwardedTo(typeof(Excise.Core.Encryption.DocumentAction))]
 [assembly: TypeForwardedTo(typeof(Excise.Core.Encryption.PdfEncryptionAlgorithm))]
 [assembly: TypeForwardedTo(typeof(Excise.Core.Encryption.PdfEncryptionOptions))]
 [assembly: TypeForwardedTo(typeof(Excise.Core.Encryption.PdfPermissions))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Graphics.ContentTransform))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Graphics.Letter))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Graphics.PdfColor))]
 [assembly: TypeForwardedTo(typeof(Excise.Core.IO.PrivateTemp))]
 [assembly: TypeForwardedTo(typeof(Excise.Core.Parsing.PdfEncryptionNotSupportedException))]
 [assembly: TypeForwardedTo(typeof(Excise.Core.Parsing.PdfParseException))]
@@ -29,3 +39,11 @@ using System.Runtime.CompilerServices;
 [assembly: TypeForwardedTo(typeof(Excise.Core.Primitives.PdfStream))]
 [assembly: TypeForwardedTo(typeof(Excise.Core.Primitives.PdfString))]
 [assembly: TypeForwardedTo(typeof(Excise.Core.Primitives.UnicodeTextSafety))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Redaction.HyphenatedTermCandidate))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Redaction.WordWrapTermCandidate))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Text.GlyphRemovalStrategy))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Text.ReadingOrderStrategy))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Text.TextExtractor))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Text.TextSelectionEngine))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Text.WhitespaceMode))]
+[assembly: TypeForwardedTo(typeof(Excise.Core.Text.Word))]

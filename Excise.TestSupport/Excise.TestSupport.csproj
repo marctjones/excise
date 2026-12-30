@@ -11,6 +11,7 @@
        keep seeing them rather than every helper becoming public API. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Excise.Core.Tests" />
+    <InternalsVisibleTo Include="Excise.Content.Tests" />
     <InternalsVisibleTo Include="Excise.Objects.Tests" />
     <InternalsVisibleTo Include="Excise.Fonts.Tests" />
     <InternalsVisibleTo Include="Excise.Xfa.Tests" />

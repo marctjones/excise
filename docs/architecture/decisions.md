@@ -9,9 +9,10 @@ relevant enforcement and tests.
 
 **Status:** accepted
 
-Content, text, mutation and writing behavior belongs in `Excise.Core`. Below it are
+The document, its changes and its writing belong in `Excise.Core`. Below it are
 `Excise.Objects` (objects, parsing, filters, encryption, color spaces), which refers to no
-other library, and `Excise.Fonts`. Each other job has a library of its own on top of Core
+other library, `Excise.Fonts`, and `Excise.Content` (page content, text, search and
+copying), which reads a page through `IPdfPageContent`. Each other job has a library of its own on top of Core
 (Marc's decision, 2026-12-30): `Excise.Xfa`, `Excise.Authoring`, `Excise.Assembly`, `Excise.Signatures`,
 `Excise.Interchange`, `Excise.Validation`, `Excise.HiddenContent`, `Excise.Unredact`,
 `Excise.Redaction`, `Excise.Safety` and `Excise.Commands`. A library is named after what

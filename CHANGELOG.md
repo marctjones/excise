@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **Library: `Excise.Content` holds page content, text, search and copying**, which were part of Excise.Core. `Excise.Core` brings it with it and forwards its types, so a program compiles without a change.
+
 ## [3.55.0] - 2026-12-30
 
 ### Changed

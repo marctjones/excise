@@ -20,7 +20,7 @@ internal static class MetricsScanner
         "Excise.Desktop", "Excise.Native", "Excise.Pages", "Excise.Redaction", "Excise.Rendering",
         "Excise.Commands", "Excise.Signatures", "Excise.Interchange", "Excise.Validation", "Excise.Authoring",
         "Excise.Assembly", "Excise.HiddenContent", "Excise.Unredact", "Excise.Safety",
-        "Excise.Objects", "Excise.Fonts", "Excise.Xfa",
+        "Excise.Objects", "Excise.Fonts", "Excise.Content", "Excise.Xfa",
     ];
 
     private static readonly HashSet<string> PredefinedTypes = new(StringComparer.Ordinal)

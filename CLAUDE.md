@@ -16,7 +16,8 @@ The PDF engine is our own; PdfPig, PDFsharp and PDFtoImage were removed on purpo
 |---|---|
 | `Excise.Objects` | What a PDF file is made of: objects, parser, filters, encryption, color spaces. Refers to no other library |
 | `Excise.Fonts` | Reading and changing fonts, and the bundled standard fonts |
-| `Excise.Core` | The document: opening, saving, pages, text and forms. Pure managed code |
+| `Excise.Content` | Reading page content: operators, text, reading order, search in text, copying with formatting |
+| `Excise.Core` | The document: opening, saving, pages, forms and comments. Pure managed code |
 | `Excise.Xfa` | XFA forms: layout, filling in and scripts. A program switches it on with `XfaForms.Enable()` |
 | `Excise.Authoring` | Making new PDFs, typewriter text, Bates numbers, tags |
 | `Excise.Assembly` | Merging, splitting and Reduce File Size |
@@ -62,7 +63,7 @@ unless Marc asks for the full run. The tag is the one package build.
 - Redaction engine: `Excise.Redaction/`. The app's `Services/RedactionService.cs` only calls it.
 - Text recovered from under redactions: `Excise.Unredact/`. Finding hidden content: `Excise.HiddenContent/`;
   removing it: `Excise.Redaction/HiddenContent/`.
-- Content streams: `Excise.Core/Content/`. Text extraction: `Excise.Core/Text/`, and searching it: `Excise.Core/Text/Search/`.
+- Content streams: `Excise.Content/`. Text extraction: `Excise.Content/Text/`, and searching it: `Excise.Content/Text/Search/`.
 - Signs of attack and damage (`excise scan`), and removing them (`excise clean`), both also in the app's banner: `Excise.Safety/`.
 - App: XAML in `Views/`, state and commands in `ViewModels/`, logic in `Services/`.
 - Texts a person reads: `Excise.App/Localization/Strings.resx`; what the engine and the viewer say is in

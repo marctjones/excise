@@ -1,0 +1,268 @@
+namespace Excise.Core.Content
+{
+    public class ContentOperator
+    {
+        public ContentOperator(string name) { }
+        public ContentOperator(string name, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfObject> operands) { }
+        public Excise.Core.Primitives.PdfRectangle? BoundingBox { get; }
+        public Excise.Core.Content.OperatorCategory Category { get; }
+        public Excise.Core.Graphics.ContentTransform? GraphicsTransform { get; }
+        public byte[]? InlineImageData { get; }
+        public string Name { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfObject> Operands { get; }
+        public string? TextContent { get; }
+        public Excise.Core.Primitives.PdfArray? GetArray(int index) { }
+        public string GetName(int index) { }
+        public double GetNumber(int index) { }
+        public string GetString(int index) { }
+        public bool IntersectsWith(Excise.Core.Primitives.PdfRectangle rect) { }
+        public bool IsContainedIn(Excise.Core.Primitives.PdfRectangle rect) { }
+        public override string ToString() { }
+        public static Excise.Core.Content.ContentOperator BeginText() { }
+        public static Excise.Core.Content.ContentOperator CloseAndStroke() { }
+        public static Excise.Core.Content.ContentOperator ClosePath() { }
+        public static Excise.Core.Content.ContentOperator CurveTo(double x1, double y1, double x2, double y2, double x3, double y3) { }
+        public static Excise.Core.Content.ContentOperator EndPath() { }
+        public static Excise.Core.Content.ContentOperator EndText() { }
+        public static Excise.Core.Content.ContentOperator Fill() { }
+        public static Excise.Core.Content.ContentOperator FillAndStroke() { }
+        public static Excise.Core.Content.ContentOperator FillEvenOdd() { }
+        public static Excise.Core.Content.ContentOperator InvokeXObject(string name) { }
+        public static Excise.Core.Content.ContentOperator LineTo(double x, double y) { }
+        public static Excise.Core.Content.ContentOperator MoveTo(double x, double y) { }
+        public static Excise.Core.Content.ContentOperator Rectangle(Excise.Core.Primitives.PdfRectangle rect) { }
+        public static Excise.Core.Content.ContentOperator Rectangle(double x, double y, double width, double height) { }
+        public static Excise.Core.Content.ContentOperator RestoreState() { }
+        public static Excise.Core.Content.ContentOperator SaveState() { }
+        public static Excise.Core.Content.ContentOperator SetFillBlack() { }
+        public static Excise.Core.Content.ContentOperator SetFillGray(double gray) { }
+        public static Excise.Core.Content.ContentOperator SetFillRgb(double r, double g, double b) { }
+        public static Excise.Core.Content.ContentOperator SetFillWhite() { }
+        public static Excise.Core.Content.ContentOperator SetFont(string fontName, double size) { }
+        public static Excise.Core.Content.ContentOperator SetLineWidth(double width) { }
+        public static Excise.Core.Content.ContentOperator SetStrokeGray(double gray) { }
+        public static Excise.Core.Content.ContentOperator SetStrokeRgb(double r, double g, double b) { }
+        public static Excise.Core.Content.ContentOperator ShowText(string text) { }
+        public static Excise.Core.Content.ContentOperator Stroke() { }
+        public static Excise.Core.Content.ContentOperator TextMatrix(double a, double b, double c, double d, double e, double f) { }
+        public static Excise.Core.Content.ContentOperator TextPosition(double tx, double ty) { }
+        public static Excise.Core.Content.ContentOperator Transform(double a, double b, double c, double d, double e, double f) { }
+    }
+    public class ContentStream
+    {
+        public ContentStream() { }
+        public ContentStream(System.Collections.Generic.IEnumerable<Excise.Core.Content.ContentOperator> operators) { }
+        public int Count { get; }
+        public Excise.Core.Content.ContentOperator this[int index] { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Content.ContentOperator> Operators { get; }
+        public System.Collections.Generic.IEnumerable<Excise.Core.Content.ContentOperator> PathOperators { get; }
+        public System.Collections.Generic.IEnumerable<Excise.Core.Content.ContentOperator> TextOperators { get; }
+        public System.Collections.Generic.IEnumerable<Excise.Core.Content.ContentOperator> XObjectOperators { get; }
+        public Excise.Core.Content.ContentStream Append(Excise.Core.Content.ContentOperator op) { }
+        public Excise.Core.Content.ContentStream Append(System.Collections.Generic.IEnumerable<Excise.Core.Content.ContentOperator> ops) { }
+        public Excise.Core.Content.ContentStream Concat(Excise.Core.Content.ContentStream other) { }
+        public Excise.Core.Content.ContentStream Filter(System.Func<Excise.Core.Content.ContentOperator, bool> predicate) { }
+        public System.Collections.Generic.IEnumerable<Excise.Core.Content.ContentOperator> FindText(string searchText, System.StringComparison comparison = 4) { }
+        public System.Collections.Generic.IEnumerator<Excise.Core.Content.ContentOperator> GetEnumerator() { }
+        public Excise.Core.Content.ContentStream Insert(int index, Excise.Core.Content.ContentOperator op) { }
+        public System.Collections.Generic.IEnumerable<Excise.Core.Content.ContentOperator> OfCategory(Excise.Core.Content.OperatorCategory category) { }
+        public Excise.Core.Content.ContentStream Prepend(Excise.Core.Content.ContentOperator op) { }
+        public Excise.Core.Content.ContentStream Prepend(System.Collections.Generic.IEnumerable<Excise.Core.Content.ContentOperator> ops) { }
+        public Excise.Core.Content.ContentStream Redact(Excise.Core.Primitives.PdfRectangle area, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "R",
+                "G",
+                "B"})] System.ValueTuple<double, double, double>? markerColor = default) { }
+        public Excise.Core.Content.ContentStream RedactWithBlackMarker(Excise.Core.Primitives.PdfRectangle area) { }
+        public Excise.Core.Content.ContentStream RemoveCategory(Excise.Core.Content.OperatorCategory category) { }
+        public Excise.Core.Content.ContentStream RemoveContainedIn(Excise.Core.Primitives.PdfRectangle area) { }
+        public Excise.Core.Content.ContentStream RemoveIntersecting(Excise.Core.Primitives.PdfRectangle area) { }
+        public Excise.Core.Content.ContentStream Replace(int index, Excise.Core.Content.ContentOperator op) { }
+        public override string ToString() { }
+        public Excise.Core.Content.ContentStream Transform(System.Func<Excise.Core.Content.ContentOperator, Excise.Core.Content.ContentOperator> transformer) { }
+        public Excise.Core.Content.ContentStream Where(System.Func<Excise.Core.Content.ContentOperator, bool> predicate) { }
+    }
+    public class ContentStreamParser
+    {
+        public ContentStreamParser(byte[] content, Excise.Core.Content.IPdfPageContent? page = null, Excise.Core.Primitives.PdfDictionary? resources = null) { }
+        public int MaxNestingDepth { get; set; }
+        public Excise.Core.Content.ContentStream Parse(System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public interface IPdfPageContent
+    {
+        Excise.Core.Primitives.IPdfObjectSource Document { get; }
+        Excise.Core.Primitives.PdfDictionary? Resources { get; }
+        byte[] GetContentStreamBytes();
+        Excise.Core.Primitives.PdfDictionary? GetFont(string fontName);
+        Excise.Core.Primitives.PdfObject? GetXObject(string name);
+    }
+    public enum OperatorCategory
+    {
+        Unknown = 0,
+        GraphicsState = 1,
+        PathConstruction = 2,
+        PathPainting = 3,
+        Clipping = 4,
+        TextState = 5,
+        TextPositioning = 6,
+        TextShowing = 7,
+        TextObject = 8,
+        Color = 9,
+        Shading = 10,
+        XObject = 11,
+        MarkedContent = 12,
+        Compatibility = 13,
+        Type3GlyphMetrics = 14,
+    }
+}
+namespace Excise.Core.Document
+{
+    public readonly struct PdfMarkedContentReference : System.IEquatable<Excise.Core.Document.PdfMarkedContentReference>
+    {
+        public PdfMarkedContentReference(int Mcid, int? PageNumber) { }
+        public int Mcid { get; init; }
+        public int? PageNumber { get; init; }
+    }
+    public sealed class PdfStructElement
+    {
+        public string? ActualText { get; }
+        public string? AltText { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfStructElement> Children { get; }
+        public string? Language { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfMarkedContentReference> MarkedContent { get; }
+        public int? PageNumber { get; }
+        public Excise.Core.Primitives.PdfDictionary RawDictionary { get; }
+        public string RoleMappedType { get; }
+        public string Type { get; }
+        public override string ToString() { }
+    }
+}
+namespace Excise.Core.Graphics
+{
+    public readonly struct ContentTransform : System.IEquatable<Excise.Core.Graphics.ContentTransform>
+    {
+        public ContentTransform(double A, double B, double C, double D, double E, double F) { }
+        public double A { get; init; }
+        public double B { get; init; }
+        public double C { get; init; }
+        public double D { get; init; }
+        public double E { get; init; }
+        public double F { get; init; }
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})]
+        public System.ValueTuple<double, double> TransformPoint(double x, double y) { }
+    }
+    public class Letter
+    {
+        public Letter(string value, Excise.Core.Primitives.PdfRectangle glyphRectangle, double fontSize, string fontName, double startX, double startY, double width, int characterCode, int codeByteLength = 1) { }
+        public int CharacterCode { get; }
+        public int CodeByteLength { get; }
+        public double DisplacementThousandths { get; set; }
+        public string FontName { get; }
+        public double FontSize { get; }
+        public Excise.Core.Primitives.PdfRectangle GlyphRectangle { get; }
+        public bool IsCidFont { get; set; }
+        public bool IsInHiddenOptionalContent { get; set; }
+        public bool IsInvisible { get; }
+        public bool IsVerticalWriting { get; }
+        public int? MarkedContentId { get; set; }
+        public int OperandByteOffset { get; set; }
+        public double StartX { get; }
+        public double StartY { get; }
+        public int TextRenderMode { get; }
+        public int TjElementIndex { get; set; }
+        public string Value { get; }
+        public double Width { get; }
+        public override string ToString() { }
+    }
+    public readonly struct PdfColor : System.IEquatable<Excise.Core.Graphics.PdfColor>
+    {
+        public static readonly Excise.Core.Graphics.PdfColor Black;
+        public static readonly Excise.Core.Graphics.PdfColor Blue;
+        public static readonly Excise.Core.Graphics.PdfColor Cyan;
+        public static readonly Excise.Core.Graphics.PdfColor Green;
+        public static readonly Excise.Core.Graphics.PdfColor Magenta;
+        public static readonly Excise.Core.Graphics.PdfColor Red;
+        public static readonly Excise.Core.Graphics.PdfColor White;
+        public static readonly Excise.Core.Graphics.PdfColor Yellow;
+        public PdfColor(double r, double g, double b) { }
+        public double B { get; }
+        public double G { get; }
+        public bool IsGrayscale { get; }
+        public double R { get; }
+        public bool Equals(Excise.Core.Graphics.PdfColor other) { }
+        public override bool Equals(object? obj) { }
+        public override int GetHashCode() { }
+        public override string ToString() { }
+        public static Excise.Core.Graphics.PdfColor FromGray(double gray) { }
+        public static Excise.Core.Graphics.PdfColor FromRgb(byte r, byte g, byte b) { }
+        public static bool operator !=(Excise.Core.Graphics.PdfColor left, Excise.Core.Graphics.PdfColor right) { }
+        public static bool operator ==(Excise.Core.Graphics.PdfColor left, Excise.Core.Graphics.PdfColor right) { }
+    }
+}
+namespace Excise.Core.Redaction
+{
+    public sealed class HyphenatedTermCandidate : System.IEquatable<Excise.Core.Redaction.HyphenatedTermCandidate>
+    {
+        public HyphenatedTermCandidate(int PageNumber, string BeforeBreak, string AfterBreak) { }
+        public string AfterBreak { get; init; }
+        public string BeforeBreak { get; init; }
+        public int PageNumber { get; init; }
+        public override string ToString() { }
+    }
+    public sealed class WordWrapTermCandidate : System.IEquatable<Excise.Core.Redaction.WordWrapTermCandidate>
+    {
+        public WordWrapTermCandidate(int PageNumber, string BeforeBreak, string AfterBreak) { }
+        public string AfterBreak { get; init; }
+        public string BeforeBreak { get; init; }
+        public int PageNumber { get; init; }
+        public override string ToString() { }
+    }
+}
+namespace Excise.Core.Text
+{
+    public enum GlyphRemovalStrategy
+    {
+        AnyOverlap = 0,
+        FullyContained = 1,
+        CenterPoint = 2,
+    }
+    public enum ReadingOrderStrategy
+    {
+        ColumnAware = 0,
+        Simple = 1,
+        RawStream = 2,
+    }
+    public class TextExtractor
+    {
+        public TextExtractor(Excise.Core.Content.IPdfPageContent page) { }
+        public bool IncludeFormFieldValues { get; set; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> ExtractLetters(System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> ExtractLettersFrom(byte[] content, Excise.Core.Primitives.PdfDictionary? resources, System.Threading.CancellationToken cancellationToken = default) { }
+        public string ExtractText(System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Word> ExtractWords(System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+    public static class TextSelectionEngine
+    {
+        public static Excise.Core.Graphics.Letter? HitTest(System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> letters, double pdfX, double pdfY) { }
+        public static string JoinText(System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> letters) { }
+        public static string JoinText(System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> letters, Excise.Core.Text.WhitespaceMode mode) { }
+        public static System.Collections.Generic.List<Excise.Core.Graphics.Letter> RangeBetween(System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> ordered, Excise.Core.Graphics.Letter anchor, Excise.Core.Graphics.Letter focus) { }
+        public static System.Collections.Generic.List<Excise.Core.Graphics.Letter> SortReadingOrder(System.Collections.Generic.IEnumerable<Excise.Core.Graphics.Letter> letters) { }
+        public static System.Collections.Generic.List<Excise.Core.Graphics.Letter> SortReadingOrder(System.Collections.Generic.IEnumerable<Excise.Core.Graphics.Letter> letters, Excise.Core.Text.ReadingOrderStrategy strategy) { }
+    }
+    public enum WhitespaceMode
+    {
+        Smart = 0,
+        LineFaithful = 1,
+    }
+    public class Word
+    {
+        public Word(System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> letters) { }
+        public Excise.Core.Primitives.PdfRectangle BoundingBox { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> Letters { get; }
+        public string Text { get; }
+        public override string ToString() { }
+    }
+}

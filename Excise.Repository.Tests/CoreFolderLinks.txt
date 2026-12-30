@@ -1,17 +1,10 @@
-Content -> Text
-Document -> Content
 Document -> Forms
 Document -> Graphics
 Document -> Localization
-Document -> Text
 Document -> Writing
-Forms -> Content
 Forms -> Document
 Forms -> Graphics
 Forms -> Localization
-Forms -> Text
-Graphics -> Content
 Graphics -> Document
-Text -> Content
 Writing -> Document
 Writing -> Localization

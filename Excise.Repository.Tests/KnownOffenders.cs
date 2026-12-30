@@ -38,7 +38,7 @@ internal static class KnownOffenders
         ["file:Excise.Avalonia/Controls/Viewer/ViewerAccessibility.cs"] = 1075,
         ["file:Excise.Authoring/PdfDocumentBuilder.cs"] = 909,
         ["file:Excise.Objects/ColorSpaces/PdfIccProfile.cs"] = 859,
-        ["file:Excise.Core/Content/ContentStreamWalker.Glyphs.cs"] = 968,
+        ["file:Excise.Content/ContentStreamWalker.Glyphs.cs"] = 968,
         ["file:Excise.Core/Document/AcroFormAuthoring.cs"] = 978,
         ["file:Excise.Core/Document/PageCollection.cs"] = 820,
         ["file:Excise.Core/Document/PdfAnnotationAuthoring.cs"] = 1907,

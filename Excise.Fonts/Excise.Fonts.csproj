@@ -49,6 +49,8 @@
     <InternalsVisibleTo Include="Excise.Authoring" />
     <InternalsVisibleTo Include="Excise.Core" />
     <InternalsVisibleTo Include="Excise.Core.Tests" />
+    <InternalsVisibleTo Include="Excise.Content" />
+    <InternalsVisibleTo Include="Excise.Content.Tests" />
     <InternalsVisibleTo Include="Excise.Fonts.Tests" />
     <InternalsVisibleTo Include="Excise.Formats" />
     <InternalsVisibleTo Include="Excise.Formats.Tests" />

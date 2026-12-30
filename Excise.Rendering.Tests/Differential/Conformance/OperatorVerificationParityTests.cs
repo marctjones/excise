@@ -578,7 +578,7 @@ public partial class OperatorVerificationParityTests : IDisposable
 
     /// <summary>
     /// The SAME 73-operator content stream as
-    /// <c>Excise.Core.Tests/Content/OperatorCoverageTests.cs::
+    /// <c>Excise.Content.Tests/OperatorCoverageTests.cs::
     /// AuthoritativeOperatorInventory_AllStandardOperators_ParseAndRoundTrip</c>
     /// (kept byte-identical deliberately -- one inventory, not two that could
     /// drift), wrapped in a minimal real PDF and round-tripped through excise,

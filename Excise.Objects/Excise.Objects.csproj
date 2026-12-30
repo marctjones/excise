@@ -48,6 +48,8 @@
     <InternalsVisibleTo Include="Excise.Fuzz" />
     <InternalsVisibleTo Include="Excise.HiddenContent" />
     <InternalsVisibleTo Include="Excise.Interchange" />
+    <InternalsVisibleTo Include="Excise.Content" />
+    <InternalsVisibleTo Include="Excise.Content.Tests" />
     <InternalsVisibleTo Include="Excise.Objects.Tests" />
     <InternalsVisibleTo Include="Excise.Redaction" />
     <InternalsVisibleTo Include="Excise.Redaction.Tests" />

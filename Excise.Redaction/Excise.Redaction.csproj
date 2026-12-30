@@ -35,6 +35,7 @@
     <InternalsVisibleTo Include="Excise.Safety" />
     <InternalsVisibleTo Include="excise" />
     <InternalsVisibleTo Include="Excise.Xfa.Tests" />
+    <InternalsVisibleTo Include="Excise.Content.Tests" />
     <InternalsVisibleTo Include="Excise.Redaction.Tests" />
   </ItemGroup>
 

@@ -144,9 +144,9 @@ A Form XObject is a stream, so it can never sit inside a compressed object strea
 | File | Role |
 |---|---|
 | `Excise.Redaction/PdfDocumentRedactionExtensions.cs` | `RedactText`, the document entry point |
-| `Excise.Core/Text/Search/SearchablePage.cs`, `PageLines.cs`, `PageSearchText.cs` | The one search for a term on a page, over its line model. Find uses it too, through `PageFind.cs` |
-| `Excise.Core/Text/WordSpaces.cs`, `Excise.Core/Text/Search/WordSpacing.cs` | Where a word ends without a space, and the other spacings a term is searched in besides |
-| `Excise.Core/Text/Search/PageTermSearch.cs` | That search as the letters to remove, and what a line break hides from it |
+| `Excise.Content/Text/Search/SearchablePage.cs`, `PageLines.cs`, `PageSearchText.cs` | The one search for a term on a page, over its line model. Find uses it too, through `PageFind.cs` |
+| `Excise.Content/Text/WordSpaces.cs`, `Excise.Content/Text/Search/WordSpacing.cs` | Where a word ends without a space, and the other spacings a term is searched in besides |
+| `Excise.Content/Text/Search/PageTermSearch.cs` | That search as the letters to remove, and what a line break hides from it |
 | `Excise.Redaction/RedactionBoxes.cs` | The area that removes a line of a match, and the box drawn over it |
 | `Excise.Redaction/PdfPageRedactionExtensions.cs` | `RedactArea*`, the page entry points, and their report |
 | `Excise.Redaction/PageAreaRedaction.cs` | The steps that remove a list of areas from a page, for marks and for terms |
@@ -159,8 +159,8 @@ A Form XObject is a stream, so it can never sit inside a compressed object strea
 | `Excise.Redaction/InteractiveRedactionScrubber.cs` | Form fields and annotations under a redaction, which are not in the page's content |
 | `Excise.Redaction/FormFieldScrubber.cs`, `TermFieldCut.cs`, `WholeFieldCut.cs` | Select the fields, and cut a term or everything from each by its type |
 | `Excise.Redaction/WidgetAppearanceCut.cs` | Cut a term from what a field's widgets draw |
-| `Excise.Core/Content/ContentStreamParser.cs`, `ContentStreamWriter.cs` | Read operators with bounds and write them back, both on `ContentStreamWalker` |
-| `Excise.Core/Text/TextExtractor.cs` | The letters and positions that matching depends on |
+| `Excise.Content/ContentStreamParser.cs`, `ContentStreamWriter.cs` | Read operators with bounds and write them back, both on `ContentStreamWalker` |
+| `Excise.Content/Text/TextExtractor.cs` | The letters and positions that matching depends on |
 | `Excise.App/Services/RedactionService.cs` | GUI orchestration only |
 
 Tests are in `Excise.Redaction.Tests/`, `Excise.HiddenContent.Tests/`, `Excise.Unredact.Tests/` and

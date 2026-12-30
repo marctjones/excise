@@ -24,11 +24,6 @@
     <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
-  <!-- English irregular word forms, written for excise (see Resources/WordForms/LICENSE.md). Loaded by EnglishWordForms. #2067 -->
-  <ItemGroup>
-    <EmbeddedResource Include="Resources\WordForms\english-irregular-forms.txt" LogicalName="WordForms/english-irregular-forms.txt" />
-  </ItemGroup>
-
   <ItemGroup>
     <!-- Digital signatures (Excise.Core.Signatures). Pure managed, MIT. 2.7.0 tightened
          CmsSignedData byte[] parsing; see SignatureContentsReader and #1494. Do NOT pin back to 2.6.2. -->
@@ -38,6 +33,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Excise.Objects\Excise.Objects.csproj" />
     <ProjectReference Include="..\Excise.Fonts\Excise.Fonts.csproj" />
+    <ProjectReference Include="..\Excise.Content\Excise.Content.csproj" />
   </ItemGroup>
 
   <!--
@@ -70,6 +66,7 @@
          compiled into test assemblies that already had a grant; as a project they need their own. -->
     <InternalsVisibleTo Include="Excise.TestSupport" />
     <InternalsVisibleTo Include="Excise.Core.Tests" />
+    <InternalsVisibleTo Include="Excise.Content.Tests" />
     <InternalsVisibleTo Include="Excise.Fuzz" />
     <InternalsVisibleTo Include="Excise.Benchmarks" />
     <InternalsVisibleTo Include="excise" />

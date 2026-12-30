@@ -2,7 +2,7 @@
   <!-- Imported from the command line by bench/code-metrics.py, so it also measures tags from before this file existed.
        Makes the .NET SDK's code-metrics rules report every member and type, not only those past a limit, into one
        SARIF file for each project that ships. Excise.LibJpeg is vendored and left out. -->
-  <PropertyGroup Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(MSBuildProjectName)', '^Excise\.(Core|Commands|Signatures|Interchange|Validation|Authoring|Assembly|HiddenContent|Unredact|Safety|Objects|Fonts|Xfa|Rendering|Redaction|Avalonia|App|Desktop|Cli|Native|Pages|XfaJavaScript)$'))">
+  <PropertyGroup Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(MSBuildProjectName)', '^Excise\.(Core|Commands|Signatures|Interchange|Validation|Authoring|Assembly|HiddenContent|Unredact|Safety|Objects|Fonts|Content|Xfa|Rendering|Redaction|Avalonia|App|Desktop|Cli|Native|Pages|XfaJavaScript)$'))">
     <ErrorLog>$(CodeMetricsDirectory)$(MSBuildProjectName).sarif,version=2.1</ErrorLog>
   </PropertyGroup>
   <ItemGroup Condition="'$(ErrorLog)' != ''">

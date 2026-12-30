@@ -24,8 +24,8 @@ public class RedactionArchitectureTests
     private const string BlockWriter = "Excise.Redaction/TextObjectWriter.cs";        // the operators without them
     private const string Image = "Excise.Redaction/ImageRedactor.cs";
     private const string Reconstructor = "Excise.Redaction/OperationReconstructor.cs";
-    private const string Parser = "Excise.Core/Content/ContentStreamParser.cs";
-    private const string Writer = "Excise.Core/Content/ContentStreamWriter.cs";
+    private const string Parser = "Excise.Content/ContentStreamParser.cs";
+    private const string Writer = "Excise.Content/ContentStreamWriter.cs";
     private const string EndToEnd = "Excise.Redaction.Tests/PdfPageRedactionEndToEndTests.cs";
 
     private static readonly string[] Pipeline = { DocumentApi, PageApi, PagePass, Glyph, Selection, BlockWriter, Image, Reconstructor, Parser, Writer, Service, EndToEnd };

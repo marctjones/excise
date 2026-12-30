@@ -62,7 +62,7 @@ All commands, options and exit codes: [docs/CLI.md](docs/CLI.md). Automation con
 | Package | What it is |
 |---|---|
 | `Excise.Core` | Opening and saving PDFs, pages, text and forms. Managed code, no native dependency. |
-| `Excise.Objects`, `Excise.Fonts` | The parser, filters, encryption and color spaces; fonts. `Excise.Core` brings both with it. |
+| `Excise.Objects`, `Excise.Fonts`, `Excise.Content` | The parser, filters, encryption and color spaces; fonts; page content, text and search. `Excise.Core` brings them with it. |
 | `Excise.Xfa` | XFA forms. |
 | `Excise.Redaction` | The redaction engine. |
 | `Excise.HiddenContent`, `Excise.Unredact`, `Excise.Safety` | Find hidden content, text under redactions, and signs of attack or damage. |
