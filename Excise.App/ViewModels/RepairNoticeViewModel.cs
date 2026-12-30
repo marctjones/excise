@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Excise.App.Services;
+using Excise.Core.Document;
 using Excise.Core.Safety;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
@@ -27,24 +28,28 @@ namespace Excise.App.ViewModels;
 internal sealed class RepairNoticeViewModel : ViewModelBase, IDisposable
 {
     /// <summary>The banner names this many findings; more would cover the page.</summary>
-    private const int MaxShown = 3;
+    private const int MaxShown = 2;
 
     private readonly ILogger _logger;
     private readonly OpenDocument _document;
     private readonly PdfDocumentService _documentService;
     private readonly SafetyCopyActions _cleaning;
+    private readonly IUserDialogService _dialogService;
     private IReadOnlyList<SafetyFinding> _findings = [];
     private bool _isOpen;
     private string _title = string.Empty;
     private string _message = string.Empty;
+    private string? _detailsLabel;
     private CancellationTokenSource? _scanCancellation;
 
-    public RepairNoticeViewModel(ILogger logger, OpenDocument document, PdfDocumentService documentService, SafetyCopyActions cleaning)
+    public RepairNoticeViewModel(
+        ILogger logger, OpenDocument document, PdfDocumentService documentService, SafetyCopyActions cleaning, IUserDialogService dialogService)
     {
         _logger = logger;
         _document = document;
         _documentService = documentService;
         _cleaning = cleaning;
+        _dialogService = dialogService;
     }
 
     public string Title
@@ -65,6 +70,13 @@ internal sealed class RepairNoticeViewModel : ViewModelBase, IDisposable
     {
         get => _message;
         private set => this.RaiseAndSetIfChanged(ref _message, value);
+    }
+
+    /// <summary>The text of the button that lists all findings; null while there are none to list.</summary>
+    public string? DetailsLabel
+    {
+        get => _detailsLabel;
+        private set => this.RaiseAndSetIfChanged(ref _detailsLabel, value);
     }
 
     /// <summary>The scan in progress or last finished; a test awaits it.</summary>
@@ -106,7 +118,7 @@ internal sealed class RepairNoticeViewModel : ViewModelBase, IDisposable
             _logger.LogWarning("The file has signs of an attack: {Kinds}",
                 string.Join(", ", report.Findings.Where(f => f.Level == SafetyLevel.Suspicious).Select(f => f.Kind)));
             _findings = report.Findings;
-            Show(Strings.ThisFileMayBeHarmful, Describe(report.Findings) + (repairs == null ? "" : "\n" + repairs));
+            ShowSuspicious(report.Findings, repairs);
         }
         catch (OperationCanceledException)
         {
@@ -125,18 +137,31 @@ internal sealed class RepairNoticeViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>The banner's button: a copy without what it is about.</summary>
-    internal Task SaveCleanedCopyAsync() => _cleaning.SaveAsync(_findings, _document.Pdf is { LoadWarnings.Count: > 0 });
+    internal Task SaveCleanedCopyAsync() => _cleaning.SaveAsync(_findings, _document.Pdf is { LoadWarnings.Count: > 0 }, HasXfa);
 
-    private static string Describe(IReadOnlyList<SafetyFinding> findings)
+    /// <summary>Everything the scan found, and what Excise blocks of it.</summary>
+    internal Task ShowDetailsAsync() =>
+        _dialogService.ShowMessageAsync(Strings.WhatExciseFound, SafetyWords.Details(_findings, HasXfa));
+
+    private bool HasXfa => _document.Pdf is { } pdf && pdf.DetectXfaForm() != PdfXfaFormKind.None;
+
+    /// <summary>What Excise blocked comes first; what it can't block is said to be so.</summary>
+    private void ShowSuspicious(IReadOnlyList<SafetyFinding> findings, string? repairs)
     {
-        // The same program or address behind a click as well is no news.
-        var suspicious = findings.Where(f => f.Level == SafetyLevel.Suspicious)
-            .DistinctBy(f => f.Detail.Length == 0 ? f.Kind.ToString() : f.Detail).ToList();
-        var lines = suspicious.Take(MaxShown).Select(f => f.Text).ToList();
-        if (suspicious.Count > MaxShown)
-            lines.Add(UiText.Plural(nameof(Strings.MoreSignsOfAnAttack_Other), suspicious.Count - MaxShown));
-        lines.Add(Strings.ExciseDoesNoneOfThisByItself);
-        return string.Join("\n", lines);
+        var hasXfa = HasXfa;
+        var suspicious = SafetyWords.Suspicious(findings);
+        var blocked = suspicious.Where(f => SafetyWords.IsBlocked(f, hasXfa)).ToList();
+        var open = suspicious.Except(blocked).ToList();
+        var lines = blocked.Take(open.Count > 0 ? MaxShown - 1 : MaxShown).Select(f => f.Text).ToList();
+        lines.AddRange(open.Take(MaxShown - lines.Count)
+            .Select(f => blocked.Count > 0 ? UiText.Format(Strings.NotBlocked, f.Text) : f.Text));
+        if (suspicious.Count > lines.Count)
+            lines.Add(UiText.Plural(nameof(Strings.MoreSignsOfAnAttack_Other), suspicious.Count - lines.Count));
+        lines.Add(open.Count > 0 ? Strings.BeCarefulWithTheFile : Strings.AnotherProgramMayNotBlockThis);
+        if (repairs != null)
+            lines.Add(repairs);
+        Show(blocked.Count > 0 ? Strings.ExciseBlockedHarmfulContent : Strings.ThisFileMayBeHarmful, string.Join("\n", lines));
+        DetailsLabel = Strings.Details;
     }
 
     private void Show(string title, string message)
@@ -156,6 +181,7 @@ internal sealed class RepairNoticeViewModel : ViewModelBase, IDisposable
         _findings = [];
         Title = string.Empty;
         Message = string.Empty;
+        DetailsLabel = null;
     }
 
     /// <summary>The window's session is over; closing its document has already stopped the scan.</summary>

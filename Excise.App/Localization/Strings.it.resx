@@ -387,6 +387,9 @@
   <data name="AlsoFindOtherEnglishFormsOf" xml:space="preserve">
     <value>Trova anche le altre forme inglesi di un termine di una sola parola, come parole intere e senza distinguere le maiuscole: «goose» trova anche geese, «burn» trova burnt e burning, «went» trova go e gone. Disattivato per impostazione predefinita, perché le regole delle forme regolari possono trovare troppo. Non si applica a un'espressione regolare.</value>
   </data>
+  <data name="AlsoInTheFile" xml:space="preserve">
+    <value>Inoltre nel file</value>
+  </data>
   <data name="AlsoInTheseAreCutWhen" xml:space="preserve">
     <value>Anche in: {0}. Viene rimosso quando applichi, anche per i risultati che lasci.</value>
   </data>
@@ -505,6 +508,9 @@ L'esportazione le sostituisce.</value>
   </data>
   <data name="AnotherProgramChangedThisFile" xml:space="preserve">
     <value>Un altro programma ha modificato questo file</value>
+  </data>
+  <data name="AnotherProgramMayNotBlockThis" xml:space="preserve">
+    <value>Puoi leggere il file qui, ma un altro programma potrebbe non bloccarlo.</value>
   </data>
   <data name="AnotherSheetIsOpenOnThe" xml:space="preserve">
     <value>C'è già un'altra finestra di dialogo aperta in Excise. Chiudila e stampa di nuovo.</value>
@@ -892,6 +898,9 @@ Il file salvato conterrebbe ancora ciò che c'è sotto.</value>
   <data name="BatesSuffix" xml:space="preserve">
     <value>Suffisso Bates</value>
   </data>
+  <data name="BeCarefulWithTheFile" xml:space="preserve">
+    <value>Fai attenzione al file se non sai chi lo ha inviato.</value>
+  </data>
   <data name="BeforePage" xml:space="preserve">
     <value>Prima della pagina</value>
   </data>
@@ -915,6 +924,9 @@ Il file salvato conterrebbe ancora ciò che c'è sotto.</value>
   </data>
   <data name="BlockedByDocumentPermissionsRequiresWhich" xml:space="preserve">
     <value>Bloccato dalle autorizzazioni del documento. Operazione: {0}. Autorizzazione necessaria: {1}, che questo documento nega ({2}).</value>
+  </data>
+  <data name="BlockedFindings" xml:space="preserve">
+    <value>Bloccato</value>
   </data>
   <data name="BlueInk" xml:space="preserve">
     <value>Inchiostro blu</value>
@@ -1313,16 +1325,16 @@ Il file salvato conterrebbe ancora ciò che c'è sotto.</value>
     <value>Copia pulita salvata</value>
   </data>
   <data name="CleaningMakesACopy" xml:space="preserve">
-    <value>Excise crea una copia senza le parti dannose o danneggiate che trova. Questo documento e il suo file non cambiano.</value>
+    <value>Excise salva una copia senza ciò che ha trovato. Questo file resta com’è.</value>
   </data>
   <data name="CleaningRemovesAttachments" xml:space="preserve">
-    <value>Tutti gli allegati vengono rimossi, perché uno di essi potrebbe essere dannoso.</value>
+    <value>Tutti gli allegati, perché uno di essi potrebbe essere dannoso.</value>
   </data>
   <data name="CleaningRemovesScripts" xml:space="preserve">
-    <value>Tutti gli script vengono rimossi, quindi un modulo non calcola né controlla più ciò che scrivi.</value>
+    <value>Tutti gli script. I moduli conservano i dati inseriti, ma non li calcolano né controllano più.</value>
   </data>
   <data name="CleaningRemovesSignatures" xml:space="preserve">
-    <value>Le firme con certificato vengono omesse, perché non corrisponderebbero alla copia.</value>
+    <value>Le firme con certificato, perché non corrisponderebbero alla copia.</value>
   </data>
   <data name="Clear" xml:space="preserve">
     <value>Cancella</value>
@@ -1898,6 +1910,9 @@ Non è stato rimosso nulla e non è stato scritto alcun file. Le tue {0} aree co
   <data name="CuttingA" xml:space="preserve">
     <value>Taglio: {0}</value>
   </data>
+  <data name="DamagedFindings" xml:space="preserve">
+    <value>Danneggiato</value>
+  </data>
   <data name="DamagedPagesAreEmptyHere_One" xml:space="preserve">
     <value>{0} pagina danneggiata è vuota qui</value>
   </data>
@@ -2309,6 +2324,9 @@ Non è stato rimosso nulla e non è stato scritto alcun file. Le tue {0} aree co
   <data name="ExactWidthBoxLayoutKept" xml:space="preserve">
     <value>Riquadro di larghezza esatta, layout conservato</value>
   </data>
+  <data name="ExciseBlockedHarmfulContent" xml:space="preserve">
+    <value>Excise ha bloccato contenuti dannosi in questo file</value>
+  </data>
   <data name="ExciseBlockedThisLinkBecauseIt" xml:space="preserve">
     <value>Excise ha bloccato questo link perché avvia un'applicazione o un file esterno. Questo tipo di azione è un comune veicolo di malware nei PDF.</value>
   </data>
@@ -2362,9 +2380,6 @@ Non è stato rimosso nulla e non è stato scritto alcun file. Le tue {0} aree co
   </data>
   <data name="ExciseDetectedLayoutOmissionsOrFailed" xml:space="preserve">
     <value>Excise ha rilevato omissioni nel layout o calcoli non riusciti. Il contenuto può mancare, essere tagliato o aver cambiato pagina. Non considerare questa vista come il modulo completo; verificalo in Adobe Acrobat Reader o Firefox.</value>
-  </data>
-  <data name="ExciseDoesNoneOfThisByItself" xml:space="preserve">
-    <value>Excise non fa nulla di tutto questo da solo, ma un altro programma potrebbe farlo. Fai attenzione al file se non sai chi l’ha inviato.</value>
   </data>
   <data name="ExciseDoesNotGoOnlineTo" xml:space="preserve">
     <value>Excise non va su Internet per controllare se un certificato è stato revocato. Una data viene dal computer del firmatario, salvo che sia indicato un servizio di marcatura temporale.</value>
@@ -3440,6 +3455,9 @@ La divisione lo sostituisce.</value>
   <data name="Left90_Menu" xml:space="preserve">
     <value>90° a _sinistra</value>
   </data>
+  <data name="LeftOutOfTheCopy" xml:space="preserve">
+    <value>Non incluso nella copia</value>
+  </data>
   <data name="Legal" xml:space="preserve">
     <value>Legal</value>
   </data>
@@ -4045,6 +4063,12 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="NotAvailableOnThisDeviceYet" xml:space="preserve">
     <value>Non ancora disponibile su questo dispositivo</value>
+  </data>
+  <data name="NotBlocked" xml:space="preserve">
+    <value>Non bloccato: {0}</value>
+  </data>
+  <data name="NotBlockedFindings" xml:space="preserve">
+    <value>Non bloccato</value>
   </data>
   <data name="NotChangedSinceSigning" xml:space="preserve">
     <value>Non modificato dopo la firma.</value>
@@ -5849,9 +5873,6 @@ La divisione lo sostituisce.</value>
   <data name="Save2" xml:space="preserve">
     <value>Salva…</value>
   </data>
-  <data name="SaveACleanedCopyQuestion" xml:space="preserve">
-    <value>Salvare una copia ripulita?</value>
-  </data>
   <data name="SaveACopy" xml:space="preserve">
     <value>Salva una copia…</value>
   </data>
@@ -6037,6 +6058,9 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="SaveTheChangesThenContinue" xml:space="preserve">
     <value>Salva le modifiche e continua.</value>
+  </data>
+  <data name="SaveTheCopy" xml:space="preserve">
+    <value>Salva copia…</value>
   </data>
   <data name="SaveTheDocumentBeforeSigning" xml:space="preserve">
     <value>Salva il documento prima di firmare</value>
@@ -6907,6 +6931,9 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="TheConnectionClosedBeforeTheAnswer" xml:space="preserve">
     <value>La connessione si è chiusa prima che la risposta fosse completa.</value>
+  </data>
+  <data name="TheCopyAlsoLoses" xml:space="preserve">
+    <value>La copia perde anche</value>
   </data>
   <data name="TheCopyCantBeRead" xml:space="preserve">
     <value>Impossibile leggere la copia.</value>
@@ -8073,6 +8100,9 @@ Importarli comunque?</value>
   </data>
   <data name="WatermarkSizeInPercentOfThe" xml:space="preserve">
     <value>Dimensioni della filigrana in percentuale della pagina</value>
+  </data>
+  <data name="WhatExciseFound" xml:space="preserve">
+    <value>Cosa ha trovato Excise</value>
   </data>
   <data name="WhatSealedHasNotChanged" xml:space="preserve">
     <value>Ciò che {0} ha sigillato non è cambiato</value>

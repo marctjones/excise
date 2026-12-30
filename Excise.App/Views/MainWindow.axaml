@@ -2407,6 +2407,20 @@
                         Spacing="4"
                         Margin="12,12,12,0">
 
+                <!-- #2276: the parser repaired a damaged file to open it, or the file
+                     has signs of an attack. Both stay true for as long as the document
+                     is open, so the notice stays until closed or the document changes.
+                     First, because it matters most. -->
+                <toolbar:NoticeBar x:Name="RepairInfoBar" Classes="fade-in"
+                                   IsOpen="{Binding RepairNotice.IsOpen, Mode=TwoWay}"
+                                   Severity="Warning"
+                                   Title="{Binding RepairNotice.Title}"
+                                   Message="{Binding RepairNotice.Message}"
+                                   DetailsLabel="{Binding RepairNotice.DetailsLabel}"
+                                   DetailsRequested="OnSafetyDetailsRequested"
+                                   ActionLabel="{x:Static l:Strings.SaveCleanedCopyOfFile}"
+                                   ActionRequested="OnSaveCleanedCopyRequested"/>
+
                 <!-- #2664: work a crash left behind, when a document is open and the start screen
                      with its list is not. -->
                 <toolbar:NoticeBar x:Name="UnsavedWorkInfoBar" Classes="fade-in"
@@ -2541,17 +2555,6 @@
                                    Message="{Binding SignatureNoticeMessage}"
                                    ActionLabel="{Binding SignatureNoticeActionLabel}"
                                    ActionRequested="OnSignatureDetailsRequested"/>
-
-                <!-- #2276: the parser repaired a damaged file to open it, or the file
-                     has signs of an attack. Both stay true for as long as the document
-                     is open, so the notice stays until closed or the document changes. -->
-                <toolbar:NoticeBar x:Name="RepairInfoBar" Classes="fade-in"
-                                   IsOpen="{Binding RepairNotice.IsOpen, Mode=TwoWay}"
-                                   Severity="Warning"
-                                   Title="{Binding RepairNotice.Title}"
-                                   Message="{Binding RepairNotice.Message}"
-                                   ActionLabel="{x:Static l:Strings.SaveCleanedCopyOfFile}"
-                                   ActionRequested="OnSaveCleanedCopyRequested"/>
 
                 <!-- Toast Notification InfoBar. Last, so a passing toast never moves the lasting
                      notices above it. -->

@@ -387,6 +387,9 @@
   <data name="AlsoFindOtherEnglishFormsOf" xml:space="preserve">
     <value>Trouve aussi les autres formes anglaises d'un terme d'un seul mot, en mots entiers et quelle que soit la casse : « goose » trouve aussi geese, « burn » burnt et burning, « went » go et gone. Désactivé par défaut, car les règles des formes régulières peuvent trouver trop de résultats. Ne s'applique pas à une expression régulière.</value>
   </data>
+  <data name="AlsoInTheFile" xml:space="preserve">
+    <value>Également dans le fichier</value>
+  </data>
   <data name="AlsoInTheseAreCutWhen" xml:space="preserve">
     <value>Présent aussi ici : {0}. Ces occurrences sont supprimées à l'application, même pour les résultats que vous laissez.</value>
   </data>
@@ -505,6 +508,9 @@ L'exportation les remplace.</value>
   </data>
   <data name="AnotherProgramChangedThisFile" xml:space="preserve">
     <value>Un autre programme a modifié ce fichier</value>
+  </data>
+  <data name="AnotherProgramMayNotBlockThis" xml:space="preserve">
+    <value>Vous pouvez lire le fichier ici, mais un autre programme ne bloquera peut-être pas cela.</value>
   </data>
   <data name="AnotherSheetIsOpenOnThe" xml:space="preserve">
     <value>Une autre feuille est ouverte dans la fenêtre d'Excise. Fermez-la et relancez l'impression.</value>
@@ -892,6 +898,9 @@ Le fichier enregistré contiendrait encore ce qu'elles recouvrent.</value>
   <data name="BatesSuffix" xml:space="preserve">
     <value>Suffixe Bates</value>
   </data>
+  <data name="BeCarefulWithTheFile" xml:space="preserve">
+    <value>Soyez prudent avec ce fichier si vous ne savez pas qui l’a envoyé.</value>
+  </data>
   <data name="BeforePage" xml:space="preserve">
     <value>Avant la page</value>
   </data>
@@ -915,6 +924,9 @@ Le fichier enregistré contiendrait encore ce qu'elles recouvrent.</value>
   </data>
   <data name="BlockedByDocumentPermissionsRequiresWhich" xml:space="preserve">
     <value>Bloqué par les autorisations du document. Opération : {0}. Autorisation requise : {1}, que ce document refuse ({2}).</value>
+  </data>
+  <data name="BlockedFindings" xml:space="preserve">
+    <value>Bloqué</value>
   </data>
   <data name="BlueInk" xml:space="preserve">
     <value>Encre bleue</value>
@@ -1313,16 +1325,16 @@ Le fichier enregistré contiendrait encore ce qu'elles recouvrent.</value>
     <value>Copie nettoyée enregistrée</value>
   </data>
   <data name="CleaningMakesACopy" xml:space="preserve">
-    <value>Excise crée une copie sans les parties dangereuses ou endommagées qu’il trouve. Ce document et son fichier ne changent pas.</value>
+    <value>Excise enregistre une copie sans ce qu’il a trouvé. Ce fichier reste tel quel.</value>
   </data>
   <data name="CleaningRemovesAttachments" xml:space="preserve">
-    <value>Toutes les pièces jointes sont supprimées, car l’une d’elles est peut-être dangereuse.</value>
+    <value>Toutes les pièces jointes, car l’une d’elles est peut-être dangereuse.</value>
   </data>
   <data name="CleaningRemovesScripts" xml:space="preserve">
-    <value>Tous les scripts sont supprimés : un formulaire ne calcule et ne vérifie plus ce que vous saisissez.</value>
+    <value>Tous les scripts. Les formulaires gardent les données saisies, mais ne les calculent et ne les vérifient plus.</value>
   </data>
   <data name="CleaningRemovesSignatures" xml:space="preserve">
-    <value>Ses signatures par certificat sont omises, car elles ne correspondraient pas à la copie.</value>
+    <value>Ses signatures par certificat, car elles ne correspondraient pas à la copie.</value>
   </data>
   <data name="Clear" xml:space="preserve">
     <value>Effacer</value>
@@ -1898,6 +1910,9 @@ Rien n'a été supprimé et aucun fichier n'a été écrit. Vos {0} zones marqu�
   <data name="CuttingA" xml:space="preserve">
     <value>Couper : {0}</value>
   </data>
+  <data name="DamagedFindings" xml:space="preserve">
+    <value>Endommagé</value>
+  </data>
   <data name="DamagedPagesAreEmptyHere_One" xml:space="preserve">
     <value>{0} page endommagée est vide ici</value>
   </data>
@@ -2309,6 +2324,9 @@ Rien n'a été supprimé et aucun fichier n'a été écrit. Vos {0} zones marqu�
   <data name="ExactWidthBoxLayoutKept" xml:space="preserve">
     <value>Cadre de largeur exacte, mise en page conservée</value>
   </data>
+  <data name="ExciseBlockedHarmfulContent" xml:space="preserve">
+    <value>Excise a bloqué du contenu dangereux dans ce fichier</value>
+  </data>
   <data name="ExciseBlockedThisLinkBecauseIt" xml:space="preserve">
     <value>Excise a bloqué ce lien, car il lance une application ou un fichier externe. Ce type d'action est un vecteur courant de logiciels malveillants dans les PDF.</value>
   </data>
@@ -2362,9 +2380,6 @@ Rien n'a été supprimé et aucun fichier n'a été écrit. Vos {0} zones marqu�
   </data>
   <data name="ExciseDetectedLayoutOmissionsOrFailed" xml:space="preserve">
     <value>Excise a détecté des omissions de mise en page ou des calculs en échec. Du contenu peut manquer, être tronqué ou avoir changé de page. Ne considérez pas cette vue comme le formulaire complet ; vérifiez-le dans Adobe Acrobat Reader ou Firefox.</value>
-  </data>
-  <data name="ExciseDoesNoneOfThisByItself" xml:space="preserve">
-    <value>Excise ne fait rien de cela de lui-même, mais un autre programme pourrait le faire. Méfiez-vous du fichier si vous ne savez pas qui l’a envoyé.</value>
   </data>
   <data name="ExciseDoesNotGoOnlineTo" xml:space="preserve">
     <value>Excise ne se connecte pas à Internet pour vérifier si un certificat a été révoqué. Une date provient de l'ordinateur du signataire, sauf si un service d'horodatage est indiqué.</value>
@@ -3440,6 +3455,9 @@ La division le remplace.</value>
   <data name="Left90_Menu" xml:space="preserve">
     <value>90° à _gauche</value>
   </data>
+  <data name="LeftOutOfTheCopy" xml:space="preserve">
+    <value>Absent de la copie</value>
+  </data>
   <data name="Legal" xml:space="preserve">
     <value>Légal US</value>
   </data>
@@ -4045,6 +4063,12 @@ La division le remplace.</value>
   </data>
   <data name="NotAvailableOnThisDeviceYet" xml:space="preserve">
     <value>Pas encore disponible sur cet appareil</value>
+  </data>
+  <data name="NotBlocked" xml:space="preserve">
+    <value>Non bloqué : {0}</value>
+  </data>
+  <data name="NotBlockedFindings" xml:space="preserve">
+    <value>Non bloqué</value>
   </data>
   <data name="NotChangedSinceSigning" xml:space="preserve">
     <value>Non modifié depuis la signature.</value>
@@ -5849,9 +5873,6 @@ La division le remplace.</value>
   <data name="Save2" xml:space="preserve">
     <value>Enregistrer…</value>
   </data>
-  <data name="SaveACleanedCopyQuestion" xml:space="preserve">
-    <value>Enregistrer une copie nettoyée ?</value>
-  </data>
   <data name="SaveACopy" xml:space="preserve">
     <value>Enregistrer une copie…</value>
   </data>
@@ -6037,6 +6058,9 @@ La division le remplace.</value>
   </data>
   <data name="SaveTheChangesThenContinue" xml:space="preserve">
     <value>Enregistrer les modifications, puis continuer.</value>
+  </data>
+  <data name="SaveTheCopy" xml:space="preserve">
+    <value>Enregistrer la copie…</value>
   </data>
   <data name="SaveTheDocumentBeforeSigning" xml:space="preserve">
     <value>Enregistrez le document avant de signer</value>
@@ -6907,6 +6931,9 @@ La division le remplace.</value>
   </data>
   <data name="TheConnectionClosedBeforeTheAnswer" xml:space="preserve">
     <value>La connexion a été fermée avant la fin de la réponse.</value>
+  </data>
+  <data name="TheCopyAlsoLoses" xml:space="preserve">
+    <value>La copie perd aussi</value>
   </data>
   <data name="TheCopyCantBeRead" xml:space="preserve">
     <value>La copie ne peut pas être lue.</value>
@@ -8073,6 +8100,9 @@ Les importer quand même ?</value>
   </data>
   <data name="WatermarkSizeInPercentOfThe" xml:space="preserve">
     <value>Taille du filigrane en pour cent de la page</value>
+  </data>
+  <data name="WhatExciseFound" xml:space="preserve">
+    <value>Ce qu’Excise a trouvé</value>
   </data>
   <data name="WhatSealedHasNotChanged" xml:space="preserve">
     <value>Ce que {0} a cacheté n'a pas changé</value>

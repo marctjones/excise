@@ -387,6 +387,9 @@
   <data name="AlsoFindOtherEnglishFormsOf" xml:space="preserve">
     <value>Also find other English forms of a one-word term, as whole words in any case: 'goose' also finds geese, 'burn' also finds burnt and burning, 'went' also finds go and gone. Off by default because the regular-form rules can over-match. Not applied to a regular expression.</value>
   </data>
+  <data name="AlsoInTheFile" xml:space="preserve">
+    <value>Also in the file</value>
+  </data>
   <data name="AlsoInTheseAreCutWhen" xml:space="preserve">
     <value>Also in {0}. These are cut when you apply, also for matches you leave.</value>
   </data>
@@ -505,6 +508,9 @@ Exporting replaces them.</value>
   </data>
   <data name="AnotherProgramChangedThisFile" xml:space="preserve">
     <value>Another program changed this file</value>
+  </data>
+  <data name="AnotherProgramMayNotBlockThis" xml:space="preserve">
+    <value>You can read the file here, but another program may not block this.</value>
   </data>
   <data name="AnotherSheetIsOpenOnThe" xml:space="preserve">
     <value>Another sheet is open on the excise window. Close it and print again.</value>
@@ -892,6 +898,9 @@ The saved file would still contain what is under them.</value>
   <data name="BatesSuffix" xml:space="preserve">
     <value>Bates suffix</value>
   </data>
+  <data name="BeCarefulWithTheFile" xml:space="preserve">
+    <value>Be careful with the file unless you know who sent it.</value>
+  </data>
   <data name="BeforePage" xml:space="preserve">
     <value>Before page</value>
   </data>
@@ -915,6 +924,9 @@ The saved file would still contain what is under them.</value>
   </data>
   <data name="BlockedByDocumentPermissionsRequiresWhich" xml:space="preserve">
     <value>Blocked by document permissions: {0} requires {1}, which this document denies ({2}).</value>
+  </data>
+  <data name="BlockedFindings" xml:space="preserve">
+    <value>Blocked</value>
   </data>
   <data name="BlueInk" xml:space="preserve">
     <value>Blue ink</value>
@@ -1313,16 +1325,16 @@ The saved file would still contain what is under them.</value>
     <value>Cleaned copy saved</value>
   </data>
   <data name="CleaningMakesACopy" xml:space="preserve">
-    <value>Excise makes a copy without the harmful and damaged parts it finds. This document and its file do not change.</value>
+    <value>Excise saves a copy without what it found. This file stays as it is.</value>
   </data>
   <data name="CleaningRemovesAttachments" xml:space="preserve">
-    <value>All attachments are removed, because one of them may be harmful.</value>
+    <value>All attachments, because one of them may be harmful.</value>
   </data>
   <data name="CleaningRemovesScripts" xml:space="preserve">
-    <value>Any scripts are removed, so a form no longer calculates or checks what you type.</value>
+    <value>All scripts. Forms keep what was filled in, but no longer calculate or check it.</value>
   </data>
   <data name="CleaningRemovesSignatures" xml:space="preserve">
-    <value>Its certificate signatures are left out, because they would not match the copy.</value>
+    <value>Its certificate signatures, because they would not match the copy.</value>
   </data>
   <data name="Clear" xml:space="preserve">
     <value>Clear</value>
@@ -1898,6 +1910,9 @@ Nothing was removed and no file was written. Your {0} marked areas are still pen
   <data name="CuttingA" xml:space="preserve">
     <value>Cutting a {0}</value>
   </data>
+  <data name="DamagedFindings" xml:space="preserve">
+    <value>Damaged</value>
+  </data>
   <data name="DamagedPagesAreEmptyHere_One" xml:space="preserve">
     <value>{0} damaged pages are empty here</value>
   </data>
@@ -2309,6 +2324,9 @@ Nothing was removed and no file was written. Your {0} marked areas are still pen
   <data name="ExactWidthBoxLayoutKept" xml:space="preserve">
     <value>Exact-width box, layout kept</value>
   </data>
+  <data name="ExciseBlockedHarmfulContent" xml:space="preserve">
+    <value>Excise blocked harmful content in this file</value>
+  </data>
   <data name="ExciseBlockedThisLinkBecauseIt" xml:space="preserve">
     <value>excise blocked this link because it launches an external application or file. This kind of action is a common malware vector in PDFs.</value>
   </data>
@@ -2362,9 +2380,6 @@ Nothing was removed and no file was written. Your {0} marked areas are still pen
   </data>
   <data name="ExciseDetectedLayoutOmissionsOrFailed" xml:space="preserve">
     <value>excise detected layout omissions or failed calculations. Content may be missing, clipped, or moved between pages. Do not rely on this view as the complete form; verify it in Adobe Acrobat Reader or Firefox.</value>
-  </data>
-  <data name="ExciseDoesNoneOfThisByItself" xml:space="preserve">
-    <value>Excise does none of this by itself, but another program might. Be careful with the file unless you know who sent it.</value>
   </data>
   <data name="ExciseDoesNotGoOnlineTo" xml:space="preserve">
     <value>Excise does not go online to look up whether a certificate was cancelled. A date comes from the signer's computer unless a timestamp service is named.</value>
@@ -3440,6 +3455,9 @@ Splitting replaces it.</value>
   <data name="Left90_Menu" xml:space="preserve">
     <value>_Left 90°</value>
   </data>
+  <data name="LeftOutOfTheCopy" xml:space="preserve">
+    <value>Left out of the copy</value>
+  </data>
   <data name="Legal" xml:space="preserve">
     <value>Legal</value>
   </data>
@@ -4045,6 +4063,12 @@ Splitting replaces it.</value>
   </data>
   <data name="NotAvailableOnThisDeviceYet" xml:space="preserve">
     <value>Not available on this device yet</value>
+  </data>
+  <data name="NotBlocked" xml:space="preserve">
+    <value>Not blocked: {0}</value>
+  </data>
+  <data name="NotBlockedFindings" xml:space="preserve">
+    <value>Not blocked</value>
   </data>
   <data name="NotChangedSinceSigning" xml:space="preserve">
     <value>Not changed since signing.</value>
@@ -5849,9 +5873,6 @@ Splitting replaces it.</value>
   <data name="Save2" xml:space="preserve">
     <value>Save…</value>
   </data>
-  <data name="SaveACleanedCopyQuestion" xml:space="preserve">
-    <value>Save a cleaned copy?</value>
-  </data>
   <data name="SaveACopy" xml:space="preserve">
     <value>Save a Copy…</value>
   </data>
@@ -6037,6 +6058,9 @@ Splitting replaces it.</value>
   </data>
   <data name="SaveTheChangesThenContinue" xml:space="preserve">
     <value>Save the changes, then continue.</value>
+  </data>
+  <data name="SaveTheCopy" xml:space="preserve">
+    <value>Save Copy…</value>
   </data>
   <data name="SaveTheDocumentBeforeSigning" xml:space="preserve">
     <value>Save the document before signing</value>
@@ -6907,6 +6931,9 @@ Splitting replaces it.</value>
   </data>
   <data name="TheConnectionClosedBeforeTheAnswer" xml:space="preserve">
     <value>The connection closed before the answer was complete.</value>
+  </data>
+  <data name="TheCopyAlsoLoses" xml:space="preserve">
+    <value>The copy also loses</value>
   </data>
   <data name="TheCopyCantBeRead" xml:space="preserve">
     <value>The copy can't be read.</value>
@@ -8073,6 +8100,9 @@ Import them anyway?</value>
   </data>
   <data name="WatermarkSizeInPercentOfThe" xml:space="preserve">
     <value>Watermark size in percent of the page</value>
+  </data>
+  <data name="WhatExciseFound" xml:space="preserve">
+    <value>What Excise Found</value>
   </data>
   <data name="WhatSealedHasNotChanged" xml:space="preserve">
     <value>What {0} sealed has not changed</value>
