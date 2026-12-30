@@ -121,8 +121,7 @@ internal static class RealWorldLeakSurvey
         // graded headline, and a channel nobody measures is a channel that
         // rots. Each row records whether a GRADED channel found it, so the
         // shipped default's view of the same document stays readable.
-        var report = RecoveryScanner.Scan(
-            File.ReadAllBytes(pdfPath), options: RecoveryScanOptions.IncludingDeferred);
+        var report = Scan(document, pdfPath);
 
         var xrayHits = XRayBadRedactionDetector.Inspect(pdfPath);
 
@@ -149,6 +148,24 @@ internal static class RealWorldLeakSurvey
                 xrayHits == null ? null : xrayHits.Any(h => Overlaps(h, mark.Mark))));
         }
         return rows;
+    }
+
+    /// <summary>
+    /// A failing scan is named by its type only. The original message would end up in the test's
+    /// output, and it can quote the document (#1602).
+    /// </summary>
+    private static RecoveryReport Scan(Document document, string pdfPath)
+    {
+        string failure;
+        try
+        {
+            return RecoveryScanner.Scan(File.ReadAllBytes(pdfPath), options: RecoveryScanOptions.IncludingDeferred);
+        }
+        catch (Exception problem)
+        {
+            failure = problem.GetType().Name;
+        }
+        throw new InvalidOperationException($"{document.Id}: the scan failed with {failure}");
     }
 
     /// <summary>

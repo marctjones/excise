@@ -2,6 +2,10 @@
 # download-unredaction-bench.sh — fetch the unredaction bench's real-world
 # documents (#1591) into the gitignored test-pdfs/unredaction-bench/.
 #
+# The benchmark keeps verdicts, never the text it recovered (#1602), because
+# real people's withheld details are in these documents. That rule is for the
+# benchmark and its tests only: `excise unredact` itself shows what it reads.
+#
 # WHAT MAKES THIS DIFFERENT FROM THE OTHER CORPUS SCRIPTS
 # -------------------------------------------------------
 # Every other corpus here is a rendering or conformance suite: fetching the
@@ -31,6 +35,7 @@
 #   scripts/download-unredaction-bench.sh --ground-truth   explain the local file
 #   scripts/download-unredaction-bench.sh --score [EXCISE] compare what unredact reads with answers.tsv
 #                                                          (EXCISE: how to start it; default: dotnet run)
+#                                                          and save the verdicts in logs/unredaction-bench/
 
 set -uo pipefail
 
@@ -199,6 +204,6 @@ case "${1:---fetch}" in
     --score)        shift; exec python3 "$SCRIPT_DIR/score-unredaction-bench.py" -- "$@" ;;
     --hash)         [ $# -ge 2 ] || { echo "usage: $0 --hash <url>" >&2; exit 2; }; cmd_hash "$2" ;;
     --fetch|"")     cmd_fetch ;;
-    -h|--help)      sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//' ;;
+    -h|--help)      sed -n '2,39p' "$0" | sed 's/^# \{0,1\}//' ;;
     *)              echo "${RED}unknown option: $1${RESET}" >&2; exit 2 ;;
 esac

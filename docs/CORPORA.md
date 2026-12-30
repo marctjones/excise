@@ -121,12 +121,18 @@ sets. They test things excise does not claim to do.
 
 ## Real failed redactions
 
+This benchmark compares what it recovers in memory and keeps only the verdict: found, guessed, missed or wrongly
+reported. No recovered text goes into its results, its logs or the message of a failing test, because the documents
+hold what a court or an agency withheld. **The rule is for the benchmark and its tests only, never for
+`excise unredact`**, which shows everything it reads.
+
 `scripts/download-unredaction-bench.sh` fetches public documents whose redaction failed, or that were released
 twice with different redactions, into `test-pdfs/unredaction-bench/`. `tests/unredaction-bench/manifest.tsv` says
 where each file comes from and why it may be used, and also lists the well-known cases that were left out, with the
 reason. `tests/unredaction-bench/answers.tsv` says what was hidden, as hashes and never as text. Then
-`scripts/download-unredaction-bench.sh --score` compares what `excise unredact` reads with those answers. Both run
-only when someone starts them.
+`scripts/download-unredaction-bench.sh --score` compares what `excise unredact` reads with those answers, and
+saves the verdicts and the counts for each technique in `logs/unredaction-bench/`. `diff` two of those files to compare
+two versions. Both commands run only when someone starts them.
 
 ## What does not exist
 
