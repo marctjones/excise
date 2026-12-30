@@ -66,7 +66,7 @@ internal sealed class SingleMainViewFormFill
         {
             if (_view.Find.IsVisible)
             {
-                viewModel.CloseSearchCommand?.Execute().Subscribe();
+                viewModel.Search.CloseSearchCommand?.Execute().Subscribe();
                 input.Focus();
             }
             _backToPageWidth = viewModel.Navigation.FitMode == ZoomFitMode.FitWidth;

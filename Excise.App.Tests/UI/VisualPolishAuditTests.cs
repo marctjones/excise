@@ -80,13 +80,13 @@ public class VisualPolishAuditTests
                 "Document navigation, thumbnails, page organization controls, zoom, and rotate buttons.",
                 () => PageIsDrawn(window)));
 
-            vm.IsSearchVisible = true;
-            vm.SearchText = "Page";
+            vm.Search.IsSearchVisible = true;
+            vm.Search.SearchText = "Page";
             captures.Add(await CaptureWindow(window, output, "03-search.png",
                 "Search bar, result controls, and search results panel — after the search completed.",
-                () => !vm.IsSearching && vm.SearchMatches.Count > 0 && PageIsDrawn(window)));
+                () => !vm.Search.IsSearching && vm.Search.SearchMatches.Count > 0 && PageIsDrawn(window)));
 
-            vm.IsSearchVisible = false;
+            vm.Search.IsSearchVisible = false;
             vm.IsRedactionMode = true;
             captures.Add(await CaptureWindow(window, output, "04-redaction.png",
                 "Redaction mode, apply button, and pending-redaction sidebar area.",

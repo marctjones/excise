@@ -852,8 +852,8 @@ public class PointerInteractionTests : IDisposable
                 MatchedText = "target",
                 Context = "…target…",
             };
-            vm.SearchMatches = new ObservableCollection<SearchMatch> { match };
-            vm.IsSearchVisible = true;
+            vm.Search.SearchMatches = new ObservableCollection<SearchMatch> { match };
+            vm.Search.IsSearchVisible = true;
             vm.ShowSearchResultsPanel.Should().BeTrue();
             vm.IsRightSidebarVisible.Should().BeTrue("the results live in the right sidebar host");
 

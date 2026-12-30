@@ -56,7 +56,7 @@ internal sealed class SingleMainViewFind
 
     internal void OnSideFindClicked(object? sender, RoutedEventArgs e)
     {
-        var command = _view.Find.IsVisible ? _view.Connected?.CloseSearchCommand : _view.Connected?.ShowSearchCommand;
+        var command = _view.Find.IsVisible ? _view.Connected?.Search.CloseSearchCommand : _view.Connected?.Search.ShowSearchCommand;
         command?.Execute().Subscribe();
     }
 
@@ -64,7 +64,7 @@ internal sealed class SingleMainViewFind
     {
         if (_view.Connected is not { } viewModel)
             return;
-        viewModel.UseSelectionForFindCommand.Execute().Subscribe();
+        viewModel.SelectionFind.UseSelectionForFindCommand.Execute().Subscribe();
         _view.Viewer.ClearTextSelection();
     }
 }

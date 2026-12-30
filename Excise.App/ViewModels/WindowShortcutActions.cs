@@ -112,19 +112,19 @@ internal sealed class WindowShortcutActions
         switch (action)
         {
             case WindowShortcut.UseSelectionForFind:
-                _vm.UseSelectionForFindCommand.Execute().Subscribe();
+                _vm.SelectionFind.UseSelectionForFindCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.ToggleSearch:
-                _vm.ShowSearchCommand?.Execute().Subscribe();
+                _vm.Search.ShowSearchCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.FindNext:
-                _vm.FindNextCommand?.Execute().Subscribe();
+                _vm.Search.FindNextCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.FindPrevious:
-                _vm.FindPreviousCommand?.Execute().Subscribe();
+                _vm.Search.FindPreviousCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.CloseSearch:
-                _vm.CloseSearchCommand?.Execute().Subscribe();
+                _vm.Search.CloseSearchCommand?.Execute().Subscribe();
                 return true;
             default:
                 return false;

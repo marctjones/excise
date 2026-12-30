@@ -507,7 +507,7 @@ public class MouseInputTests : IDisposable
         vm.InteractionMode.Should().Be(InteractionMode.None, "selecting text must not switch tools");
         vm.CanCopyText.Should().BeTrue("Copy must work on a selection made with no tool active");
         Excise.App.Services.Input.WindowShortcutResolver.Resolve(Key.C, KeyModifiers.Control,
-                new(vm.IsSearchVisible, vm.IsRedactionMode, vm.CanCopyText, false, false))
+                new(vm.Search.IsSearchVisible, vm.IsRedactionMode, vm.CanCopyText, false, false))
             .Should().Be(Excise.App.Services.Input.WindowShortcut.CopyText);
 
         // #2387: a click on blank page clears the selection. #2510: the blank point sits between

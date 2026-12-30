@@ -52,16 +52,16 @@ public class SearchOptionInteractionTests
         {
             await RunSearch(window, vm, "alpha");
             // Substring finds 'alpha' three times: standalone, inside 'alphabet', and 'ALPHA'.
-            var before = vm.SearchMatches.Count;
+            var before = vm.Search.SearchMatches.Count;
             before.Should().Be(3, "substring search must find 'alpha' inside 'alphabet' as well as the two whole words");
 
             await ClickOptionCheckbox(window, "Whole words");
-            vm.SearchWholeWords.Should().BeTrue("a real click on the Whole words box must toggle the bound option");
+            vm.Search.SearchWholeWords.Should().BeTrue("a real click on the Whole words box must toggle the bound option");
 
             await RunSearch(window, vm, "alpha");
-            vm.SearchMatches.Count.Should().Be(2,
+            vm.Search.SearchMatches.Count.Should().Be(2,
                 "whole-word search must drop the 'alpha' embedded in 'alphabet' and keep only the two whole words");
-            vm.SearchMatches.Should().OnlyContain(m => m.MatchedText.Equals("alpha", StringComparison.OrdinalIgnoreCase),
+            vm.Search.SearchMatches.Should().OnlyContain(m => m.MatchedText.Equals("alpha", StringComparison.OrdinalIgnoreCase),
                 "every whole-word match must be the standalone word, never a fragment of 'alphabet'");
 
             AssertRecorded("Whole words");
@@ -76,14 +76,14 @@ public class SearchOptionInteractionTests
         try
         {
             await RunSearch(window, vm, "alpha");
-            vm.SearchMatches.Should().Contain(m => m.MatchedText == "ALPHA",
+            vm.Search.SearchMatches.Should().Contain(m => m.MatchedText == "ALPHA",
                 "case-insensitive search must first find 'ALPHA'");
 
             await ClickOptionCheckbox(window, "Case sensitive");
-            vm.SearchCaseSensitive.Should().BeTrue("a real click on the Case sensitive box must toggle the bound option");
+            vm.Search.SearchCaseSensitive.Should().BeTrue("a real click on the Case sensitive box must toggle the bound option");
 
             await RunSearch(window, vm, "alpha");
-            vm.SearchMatches.Should().NotContain(m => m.MatchedText == "ALPHA",
+            vm.Search.SearchMatches.Should().NotContain(m => m.MatchedText == "ALPHA",
                 "case-sensitive search for 'alpha' must reject the upper-case 'ALPHA'");
 
             AssertRecorded("Case sensitive");
@@ -99,13 +99,13 @@ public class SearchOptionInteractionTests
         {
             // "al.ha" as a LITERAL matches nothing (there is no dot in the text).
             await RunSearch(window, vm, "al.ha");
-            vm.SearchMatches.Should().BeEmpty("as a literal, 'al.ha' cannot match text that contains no dot");
+            vm.Search.SearchMatches.Should().BeEmpty("as a literal, 'al.ha' cannot match text that contains no dot");
 
             await ClickOptionCheckbox(window, "Regular expression");
-            vm.SearchUseRegex.Should().BeTrue("a real click on the Regular expression box must toggle the bound option");
+            vm.Search.SearchUseRegex.Should().BeTrue("a real click on the Regular expression box must toggle the bound option");
 
             await RunSearch(window, vm, "al.ha");
-            vm.SearchMatches.Should().NotBeEmpty(
+            vm.Search.SearchMatches.Should().NotBeEmpty(
                 "as a regex, 'al.ha' must match 'alpha'/'ALPHA' — the option changed the engine, not just the box");
 
             AssertRecorded("Regular expression");
@@ -119,8 +119,8 @@ public class SearchOptionInteractionTests
         var (window, vm) = await OpenWithSearchBar("separator-defaults", SeparatorPageText);
         try
         {
-            vm.SearchHyphenAsSpace.Should().BeTrue("a hyphen and a space match each other by default, as in redaction");
-            vm.SearchMatchClosedCompounds.Should().BeFalse("matching no separator is opt-in");
+            vm.Search.SearchHyphenAsSpace.Should().BeTrue("a hyphen and a space match each other by default, as in redaction");
+            vm.Search.SearchMatchClosedCompounds.Should().BeFalse("matching no separator is opt-in");
             OptionCheckbox(window, "Hyphens match spaces").IsChecked.Should().Be(true);
             OptionCheckbox(window, "Match without spaces").IsChecked.Should().Be(false);
         }
@@ -134,14 +134,14 @@ public class SearchOptionInteractionTests
         try
         {
             await RunSearch(window, vm, "open source");
-            vm.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["open-source"],
+            vm.Search.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["open-source"],
                 "by default 'open source' finds the hyphenated spelling and not the closed one");
 
             await ClickOptionCheckbox(window, "Hyphens match spaces");
-            vm.SearchHyphenAsSpace.Should().BeFalse("a real click must toggle the bound option");
+            vm.Search.SearchHyphenAsSpace.Should().BeFalse("a real click must toggle the bound option");
             // No Enter: toggling an option re-runs the current search, like the others.
             await WaitForResults(vm, count: 0);
-            vm.SearchMatches.Should().BeEmpty("with the option off a space matches only a space");
+            vm.Search.SearchMatches.Should().BeEmpty("with the option off a space matches only a space");
 
             AssertRecorded("Hyphens match spaces");
         }
@@ -155,12 +155,12 @@ public class SearchOptionInteractionTests
         try
         {
             await RunSearch(window, vm, "open source");
-            vm.SearchMatches.Should().HaveCount(1);
+            vm.Search.SearchMatches.Should().HaveCount(1);
 
             await ClickOptionCheckbox(window, "Match without spaces");
-            vm.SearchMatchClosedCompounds.Should().BeTrue("a real click must toggle the bound option");
+            vm.Search.SearchMatchClosedCompounds.Should().BeTrue("a real click must toggle the bound option");
             await WaitForResults(vm, count: 2);
-            vm.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["open-source", "opensource"]);
+            vm.Search.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["open-source", "opensource"]);
 
             AssertRecorded("Match without spaces");
         }
@@ -176,17 +176,17 @@ public class SearchOptionInteractionTests
         var (window, vm) = await OpenWithSearchBar("ignoreaccents", AccentPageText);
         try
         {
-            vm.SearchIgnoreAccents.Should().BeTrue("accents are ignored by default, as in redaction");
+            vm.Search.SearchIgnoreAccents.Should().BeTrue("accents are ignored by default, as in redaction");
             OptionCheckbox(window, "Ignore accents").IsChecked.Should().Be(true);
 
             await RunSearch(window, vm, "cafe");
-            vm.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["café", "cafe"],
+            vm.Search.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["café", "cafe"],
                 "by default 'cafe' finds both spellings, each shown as on the page");
 
             await ClickOptionCheckbox(window, "Ignore accents");
-            vm.SearchIgnoreAccents.Should().BeFalse("a real click must toggle the bound option");
+            vm.Search.SearchIgnoreAccents.Should().BeFalse("a real click must toggle the bound option");
             await WaitForResults(vm, count: 1);
-            vm.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["cafe"],
+            vm.Search.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["cafe"],
                 "with the option off an accented letter matches only itself");
 
             AssertRecorded("Ignore accents");
@@ -203,16 +203,16 @@ public class SearchOptionInteractionTests
         var (window, vm) = await OpenWithSearchBar("wordforms", WordFormsPageText);
         try
         {
-            vm.SearchMatchWordForms.Should().BeFalse("word forms are off by default, as in redaction");
+            vm.Search.SearchMatchWordForms.Should().BeFalse("word forms are off by default, as in redaction");
             OptionCheckbox(window, "Also match word forms").IsChecked.Should().Be(false);
 
             await RunSearch(window, vm, "goose");
-            vm.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["goose"]);
+            vm.Search.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["goose"]);
 
             await ClickOptionCheckbox(window, "Also match word forms");
-            vm.SearchMatchWordForms.Should().BeTrue("a real click must toggle the bound option");
+            vm.Search.SearchMatchWordForms.Should().BeTrue("a real click must toggle the bound option");
             await WaitForResults(vm, count: 2);
-            vm.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["goose", "geese"],
+            vm.Search.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["goose", "geese"],
                 "with the option on 'goose' also finds its plural, and not 'moose'");
 
             AssertRecorded("Also match word forms");
@@ -241,7 +241,7 @@ public class SearchOptionInteractionTests
             root.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             await KeyboardTestHelpers.FlushDispatcherAsync();
             button.Flyout.IsOpen.Should().BeFalse("Escape closes the menu");
-            vm.IsSearchVisible.Should().BeTrue("the search bar behind it stays");
+            vm.Search.IsSearchVisible.Should().BeTrue("the search bar behind it stays");
         }
         finally { window.Close(); }
     }
@@ -312,7 +312,7 @@ public class SearchOptionInteractionTests
         for (var i = 0; i < 120; i++)
         {
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            if (!vm.IsSearching && vm.SearchMatches.Count == count) return;
+            if (!vm.Search.IsSearching && vm.Search.SearchMatches.Count == count) return;
             await Task.Delay(25);
         }
     }
@@ -340,7 +340,7 @@ public class SearchOptionInteractionTests
         // Real Ctrl+F opens the search bar (and lays out its option checkboxes).
         await window.PressKeyAsync(Key.F, RawInputModifiers.Control);
         await KeyboardTestHelpers.FlushDispatcherAsync();
-        vm.IsSearchVisible.Should().BeTrue("Ctrl+F must open the search bar so its checkboxes lay out");
+        vm.Search.IsSearchVisible.Should().BeTrue("Ctrl+F must open the search bar so its checkboxes lay out");
         window.UpdateLayout();
 
         return (window, vm);
@@ -348,7 +348,7 @@ public class SearchOptionInteractionTests
 
     private static async Task RunSearch(MainWindow window, MainWindowViewModel vm, string term)
     {
-        vm.SearchText = term;
+        vm.Search.SearchText = term;
         var searchBox = window.FindControl<TextBox>("SearchTextBox");
         searchBox.Should().NotBeNull();
         // Real Enter in the search box runs the search immediately (skips debounce).
@@ -370,7 +370,7 @@ public class SearchOptionInteractionTests
         for (var i = 0; i < 80; i++)
         {
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            if (!vm.IsSearching) return;
+            if (!vm.Search.IsSearching) return;
             await Task.Delay(25);
         }
     }

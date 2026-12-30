@@ -65,7 +65,7 @@ public class SearchHighlightOverlayTests : IDisposable
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         await vm.LoadDocumentAsync(path);
         vm.ViewMode = PdfViewMode.SinglePage;
-        vm.SearchText = "Page";
+        vm.Search.SearchText = "Page";
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         IReadOnlyList<PdfSearchHighlight> Shown() => viewer.PageSlot()?.SearchRects ?? [];
         Rect At100(PdfSearchHighlight r) => new Rect(r.X, r.Y, r.Width, r.Height) * (1 / viewer.ZoomLevel);
@@ -113,7 +113,7 @@ public class SearchHighlightOverlayTests : IDisposable
         await vm.LoadDocumentAsync(path);
 
         // Trigger search the same way Ctrl+F → typing does in the GUI.
-        vm.SearchText = "Page";
+        vm.Search.SearchText = "Page";
 
         // Poll for the VM's debounced (~300 ms) walk of the document, then for the
         // highlight-overlay update that follows it:
@@ -124,10 +124,10 @@ public class SearchHighlightOverlayTests : IDisposable
         viewer.Should().NotBeNull("MainWindow exposes PdfViewerControl by name");
         var deadline = DateTime.UtcNow.AddSeconds(20);
         while (DateTime.UtcNow < deadline &&
-               (vm.SearchMatches.Count < 8 || (viewer!.PageSlot()?.SearchRects.Count ?? 0) < 2))
+               (vm.Search.SearchMatches.Count < 8 || (viewer!.PageSlot()?.SearchRects.Count ?? 0) < 2))
             await Task.Delay(50);
 
-        vm.SearchMatches.Should().HaveCount(8, "'Page' occurs twice on each of the 4 pages");
+        vm.Search.SearchMatches.Should().HaveCount(8, "'Page' occurs twice on each of the 4 pages");
         vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Should().HaveCount(2,
             "the search gives highlights page by page: 'Page 1 Content' and 'Secret on Page 1'");
 

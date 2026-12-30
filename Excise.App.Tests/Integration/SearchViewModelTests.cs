@@ -61,21 +61,21 @@ public class SearchViewModelTests : IDisposable
 
         // Setting SearchText schedules a debounced search (300 ms wait
         // + service walk + Dispatcher.UIThread.Post to publish results).
-        vm.SearchText = "Page";
+        vm.Search.SearchText = "Page";
 
         var deadline = DateTime.UtcNow.AddSeconds(20);
-        while (DateTime.UtcNow < deadline && vm.SearchMatches.Count == 0)
+        while (DateTime.UtcNow < deadline && vm.Search.SearchMatches.Count == 0)
             await Task.Delay(50);
 
-        _out.WriteLine($"SearchMatches.Count = {vm.SearchMatches.Count}");
-        if (vm.SearchMatches.Count > 0)
+        _out.WriteLine($"SearchMatches.Count = {vm.Search.SearchMatches.Count}");
+        if (vm.Search.SearchMatches.Count > 0)
             _out.WriteLine(
-                $"first match: page {vm.SearchMatches[0].PageIndex + 1}, " +
-                $"text='{vm.SearchMatches[0].MatchedText}', " +
-                $"box=({vm.SearchMatches[0].X:F1},{vm.SearchMatches[0].Y:F1}," +
-                $"{vm.SearchMatches[0].Width:F1}×{vm.SearchMatches[0].Height:F1})");
+                $"first match: page {vm.Search.SearchMatches[0].PageIndex + 1}, " +
+                $"text='{vm.Search.SearchMatches[0].MatchedText}', " +
+                $"box=({vm.Search.SearchMatches[0].X:F1},{vm.Search.SearchMatches[0].Y:F1}," +
+                $"{vm.Search.SearchMatches[0].Width:F1}×{vm.Search.SearchMatches[0].Height:F1})");
 
-        vm.SearchMatches.Should().HaveCount(PageCount * 2,
+        vm.Search.SearchMatches.Should().HaveCount(PageCount * 2,
             "'Page' appears twice per page ('Page N Content' and 'Secret on Page N') — " +
             "if SearchMatches is empty or short the VM bridge is broken");
     }
@@ -86,9 +86,9 @@ public class SearchViewModelTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(CreateDoc());
 
-        vm.SearchText = "Content";
+        vm.Search.SearchText = "Content";
         var deadline = DateTime.UtcNow.AddSeconds(20);
-        while (DateTime.UtcNow < deadline && vm.SearchMatches.Count == 0)
+        while (DateTime.UtcNow < deadline && vm.Search.SearchMatches.Count == 0)
             await Task.Delay(50);
 
         // After NavigateToSearchMatch the VM jumps to the page with the
@@ -100,7 +100,7 @@ public class SearchViewModelTests : IDisposable
             $"After search: CurrentPageIndex={vm.CurrentPageIndex}, " +
             $"highlights={vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Count}");
 
-        vm.SearchMatches.Should().HaveCount(PageCount, "'Content' appears once per page");
+        vm.Search.SearchMatches.Should().HaveCount(PageCount, "'Content' appears once per page");
         vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Should().NotBeEmpty(
             "the current page should contain at least one highlight rectangle " +
             "after the VM auto-navigates to the first match");
@@ -122,28 +122,28 @@ public class SearchViewModelTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(CreateDoc());
 
-        vm.SearchText = "Secret";
+        vm.Search.SearchText = "Secret";
         var deadline = DateTime.UtcNow.AddSeconds(20);
-        while (DateTime.UtcNow < deadline && vm.SearchMatches.Count < 2)
+        while (DateTime.UtcNow < deadline && vm.Search.SearchMatches.Count < 2)
             await Task.Delay(50);
 
-        vm.SearchMatches.Should().HaveCount(PageCount,
+        vm.Search.SearchMatches.Should().HaveCount(PageCount,
             "'Secret on Page N' appears once per page — we need at least " +
             "two matches to verify jumping moves between distinct locations");
 
         // First match is normally on page 1.
-        vm.CurrentPageIndex.Should().Be(vm.SearchMatches[0].PageIndex,
+        vm.CurrentPageIndex.Should().Be(vm.Search.SearchMatches[0].PageIndex,
             "VM auto-navigates to first match");
-        vm.CurrentSearchMatchIndex.Should().Be(0);
+        vm.Search.CurrentSearchMatchIndex.Should().Be(0);
 
         // Jump to a later match on a different page.
-        var laterMatch = vm.SearchMatches.First(m => m.PageIndex != vm.SearchMatches[0].PageIndex);
-        vm.JumpToSearchMatch(laterMatch);
+        var laterMatch = vm.Search.SearchMatches.First(m => m.PageIndex != vm.Search.SearchMatches[0].PageIndex);
+        vm.Search.JumpToSearchMatch(laterMatch);
         await Task.Delay(100);
 
         vm.CurrentPageIndex.Should().Be(laterMatch.PageIndex,
             "JumpToSearchMatch must navigate to that match's page");
-        vm.CurrentSearchMatchIndex.Should().Be(vm.SearchMatches.IndexOf(laterMatch),
+        vm.Search.CurrentSearchMatchIndex.Should().Be(vm.Search.SearchMatches.IndexOf(laterMatch),
             "selected-match index updates so prev/next resume from here");
     }
 
@@ -166,8 +166,8 @@ public class SearchViewModelTests : IDisposable
 
         void OnMatchSelected(object? sender, PropertyChangedEventArgs args)
         {
-            if (queued || args.PropertyName != nameof(vm.CurrentSearchMatchIndex)
-                || vm.CurrentSearchMatchIndex != 0 || vm.SearchMatches.Count < 2)
+            if (queued || args.PropertyName != nameof(vm.Search.CurrentSearchMatchIndex)
+                || vm.Search.CurrentSearchMatchIndex != 0 || vm.Search.SearchMatches.Count < 2)
                 return;
             queued = true;
             Dispatcher.UIThread.Post(() =>
@@ -175,25 +175,25 @@ public class SearchViewModelTests : IDisposable
                 switch (intent)
                 {
                     case "selection":
-                        vm.JumpToSearchMatch(vm.SearchMatches[1]);
+                        vm.Search.JumpToSearchMatch(vm.Search.SearchMatches[1]);
                         break;
                     case "replacement":
-                        vm.SearchText = "NoSuchSearchTerm";
+                        vm.Search.SearchText = "NoSuchSearchTerm";
                         break;
                     case "cancellation":
-                        vm.SearchText = string.Empty;
+                        vm.Search.SearchText = string.Empty;
                         break;
                 }
                 Dispatcher.UIThread.Post(() => observation.TrySetResult(
-                    (vm.CurrentPageIndex, vm.CurrentSearchMatchIndex)),
+                    (vm.CurrentPageIndex, vm.Search.CurrentSearchMatchIndex)),
                     DispatcherPriority.Background);
             }, DispatcherPriority.Normal);
         }
 
-        vm.PropertyChanged += OnMatchSelected;
+        vm.Search.PropertyChanged += OnMatchSelected;
         try
         {
-            vm.SearchText = "Secret";
+            vm.Search.SearchText = "Secret";
             var observed = await observation.Task.WaitAsync(TimeSpan.FromSeconds(20));
             observed.PageIndex.Should().Be(expectedPageIndex,
                 "queued initial navigation must respect newer UI intent");
@@ -202,8 +202,8 @@ public class SearchViewModelTests : IDisposable
         }
         finally
         {
-            vm.PropertyChanged -= OnMatchSelected;
-            vm.SearchText = string.Empty;
+            vm.Search.PropertyChanged -= OnMatchSelected;
+            vm.Search.SearchText = string.Empty;
         }
     }
 
@@ -221,12 +221,12 @@ public class SearchViewModelTests : IDisposable
         vm.ShowPendingRedactionsPanel.Should().BeTrue("redaction mode → pending");
         vm.ShowSearchResultsPanel.Should().BeFalse();
 
-        vm.IsSearchVisible = true;
+        vm.Search.IsSearchVisible = true;
         vm.ShowSearchResultsPanel.Should().BeTrue(
             "search bar trumps redaction-mode for the right sidebar");
         vm.ShowPendingRedactionsPanel.Should().BeFalse();
 
-        vm.IsSearchVisible = false;
+        vm.Search.IsSearchVisible = false;
         vm.ShowPendingRedactionsPanel.Should().BeTrue(
             "closing search returns to redaction view");
     }
@@ -240,12 +240,12 @@ public class SearchViewModelTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(CreateDoc());
 
-        vm.SearchText = "Secret";
+        vm.Search.SearchText = "Secret";
         // Wait long enough to cover the 300 ms search debounce + the
         // service walk + dispatcher post; cross-test contention on the
         // shared headless dispatcher can stretch this on a busy run.
         var deadline = DateTime.UtcNow.AddSeconds(20);
-        while (DateTime.UtcNow < deadline && vm.SearchMatches.Count == 0)
+        while (DateTime.UtcNow < deadline && vm.Search.SearchMatches.Count == 0)
             await Task.Delay(50);
         for (int i = 0; i < 20 && vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Count == 0; i++)
             await Task.Delay(50);

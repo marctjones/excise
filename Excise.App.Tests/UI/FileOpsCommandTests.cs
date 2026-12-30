@@ -320,15 +320,15 @@ public class FileOpsCommandTests
         TestPdfGenerator.CreateSimpleTextPdf(sourcePath, "Close me");
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(sourcePath);
-        vm.SearchText = "Close";
-        vm.IsSearchVisible = true;
+        vm.Search.SearchText = "Close";
+        vm.Search.IsSearchVisible = true;
 
         await vm.CloseDocumentCommand.Execute();
 
         vm.IsDocumentLoaded.Should().BeFalse();
         vm.PdfCoreDocument.Should().BeNull();
-        vm.SearchText.Should().BeEmpty();
-        vm.IsSearchVisible.Should().BeFalse();
+        vm.Search.SearchText.Should().BeEmpty();
+        vm.Search.IsSearchVisible.Should().BeFalse();
         vm.CurrentPageIndex.Should().Be(0);
 
         var secondClose = async () => await vm.CloseDocumentCommand.Execute();
@@ -367,9 +367,9 @@ public class FileOpsCommandTests
         vm.HasOutline.Should().BeTrue();
         vm.AttachmentsPane.HasAttachments.Should().BeTrue();
 
-        vm.SearchMatches = new System.Collections.ObjectModel.ObservableCollection<Excise.App.Models.SearchMatch>(
+        vm.Search.SearchMatches = new System.Collections.ObjectModel.ObservableCollection<Excise.App.Models.SearchMatch>(
             [new Excise.App.Models.SearchMatch { PageIndex = 0, MatchedText = "x", Width = 5, Height = 5 }]);
-        vm.MatchesByPageIndexForBenchmark.Should().NotBeEmpty();
+        vm.Search.MatchesByPageIndexForBenchmark.Should().NotBeEmpty();
         vm.OperationStatus = "Indexing for search… 1/2";
         vm.IsFormAuthoringMode = true;
 
@@ -387,8 +387,8 @@ public class FileOpsCommandTests
         vm.AttachmentsPane.Attachments.Should().BeEmpty("the attachments list must not describe a closed document");
         vm.AttachmentsPane.HasAttachments.Should().BeFalse();
         raised.Should().Contain(nameof(DocumentAttachmentsViewModel.HasAttachments));
-        vm.SearchMatches.Should().BeEmpty();
-        vm.MatchesByPageIndexForBenchmark.Should().BeEmpty(
+        vm.Search.SearchMatches.Should().BeEmpty();
+        vm.Search.MatchesByPageIndexForBenchmark.Should().BeEmpty(
             "a stale per-page index would re-highlight the old matches on the next document");
         vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Should().BeEmpty();
         vm.HiddenTextHighlights.Should().BeEmpty();

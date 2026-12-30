@@ -151,7 +151,7 @@
                 <Border.IsVisible>
                     <MultiBinding Converter="{x:Static BoolConverters.And}">
                         <Binding Path="IsDocumentLoaded"/>
-                        <Binding Path="!IsSearchVisible"/>
+                        <Binding Path="!Search.IsSearchVisible"/>
                     </MultiBinding>
                 </Border.IsVisible>
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="4">
@@ -196,14 +196,14 @@
                 <Border.IsVisible>
                     <MultiBinding Converter="{x:Static BoolConverters.And}">
                         <Binding Path="IsDocumentLoaded"/>
-                        <Binding Path="!IsSearchVisible"/>
+                        <Binding Path="!Search.IsSearchVisible"/>
                     </MultiBinding>
                 </Border.IsVisible>
                 <UniformGrid Rows="1">
                     <Button Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Pages}" HorizontalAlignment="Center"
                             Click="OnPagesClicked"/>
                     <Button Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Find}" HorizontalAlignment="Center"
-                            Command="{Binding ShowSearchCommand}"/>
+                            Command="{Binding Search.ShowSearchCommand}"/>
                     <Button Classes="toolbar-button bar-button" Content="{x:Static l:Strings.Sign}" HorizontalAlignment="Center"
                             Click="OnSignClicked"/>
                     <Button Classes="toolbar-button bar-button" Content="{x:Static l:Strings.More}" HorizontalAlignment="Center"

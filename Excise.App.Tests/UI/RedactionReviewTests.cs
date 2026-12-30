@@ -50,17 +50,17 @@ public sealed class RedactionReviewTests : IDisposable
 
     private static async Task SearchAsync(MainWindowViewModel vm, string text, int results, Window? window = null)
     {
-        vm.IsSearchVisible = true;
-        vm.SearchText = text;
-        (await UiWait.UntilAsync(() => vm.SearchMatches.Count == results, window)).Should().BeTrue("the search finds them");
+        vm.Search.IsSearchVisible = true;
+        vm.Search.SearchText = text;
+        (await UiWait.UntilAsync(() => vm.Search.SearchMatches.Count == results, window)).Should().BeTrue("the search finds them");
     }
 
     private async Task<MainWindowViewModel> OpenAndReviewAsync(string text = "Smith", Action<PdfDocument>? add = null)
     {
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(SmithPdf(add));
-        vm.IsSearchVisible = true;
-        vm.SearchText = text;
+        vm.Search.IsSearchVisible = true;
+        vm.Search.SearchText = text;
         await vm.RedactionReview.StartAsync();
         return vm;
     }
@@ -94,7 +94,7 @@ public sealed class RedactionReviewTests : IDisposable
         group.Marks.Select(m => m.PageNumber).Should().Equal(1, 2, 3);
         group.Marks[0].ContextText.Should().Contain("Dana Smith called");
         vm.OperationStatus.Should().Be("3 areas marked. Nothing is removed until you apply.");
-        vm.IsSearchVisible.Should().BeFalse();
+        vm.Search.IsSearchVisible.Should().BeFalse();
         vm.IsRedactionMode.Should().BeFalse();
         vm.ShowPendingRedactionsPanel.Should().BeTrue("the marks can be reviewed and applied without redaction mode");
         vm.FileState.HasUnsavedChanges.Should().BeTrue();
@@ -123,14 +123,14 @@ public sealed class RedactionReviewTests : IDisposable
         var vm = await OpenAndReviewAsync();
         await vm.RedactionReview.MarkCommand.Execute();
 
-        vm.IsSearchVisible = true;
-        vm.SearchText = "Smith";
+        vm.Search.IsSearchVisible = true;
+        vm.Search.SearchText = "Smith";
         await vm.RedactionReview.StartAsync();
         await vm.RedactionReview.MarkCommand.Execute();
         vm.RedactionWorkflow.PendingCount.Should().Be(4);
 
-        vm.IsSearchVisible = true;
-        vm.SearchText = "Dana";
+        vm.Search.IsSearchVisible = true;
+        vm.Search.SearchText = "Dana";
         await vm.RedactionReview.StartAsync();
         await vm.RedactionReview.MarkCommand.Execute();
         vm.RedactionWorkflow.Entries.Cast<PendingRedactionGroup>().Select(g => g.Title).Should().Equal("Smith (4)", "Dana (1)");
@@ -141,11 +141,11 @@ public sealed class RedactionReviewTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(SmithPdf());
-        vm.IsSearchVisible = true;
+        vm.Search.IsSearchVisible = true;
         vm.RedactionReview.StartDisabledReason.Should().Be("Search for the text first.");
 
-        vm.SearchText = "Sm.th";
-        vm.SearchUseRegex = true;
+        vm.Search.SearchText = "Sm.th";
+        vm.Search.SearchUseRegex = true;
 
         vm.RedactionReview.CanStart.Should().BeFalse();
         vm.RedactionReview.StartDisabledReason.Should().Contain("regular expression");
@@ -156,7 +156,7 @@ public sealed class RedactionReviewTests : IDisposable
     {
         var vm = await OpenAndReviewAsync();
 
-        vm.SearchCaseSensitive = true;
+        vm.Search.SearchCaseSensitive = true;
 
         vm.RedactionReview.IsOpen.Should().BeFalse("the list was made by other rules");
         vm.ShowSearchResultsList.Should().BeTrue();
@@ -207,7 +207,7 @@ public sealed class RedactionReviewTests : IDisposable
         await vm.LoadDocumentAsync(SmithPdf());
         await SearchAsync(vm, "Smith", results: 4);
 
-        await vm.RedactionReview.MarkOneCommand.Execute(vm.SearchMatches[1]);
+        await vm.RedactionReview.MarkOneCommand.Execute(vm.Search.SearchMatches[1]);
 
         var mark = vm.RedactionWorkflow.PendingRedactions.Should().ContainSingle().Subject;
         mark.PageNumber.Should().Be(1);

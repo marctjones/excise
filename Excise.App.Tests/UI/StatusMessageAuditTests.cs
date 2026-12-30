@@ -57,15 +57,15 @@ public class StatusMessageAuditTests
         };
         window.Show();
 
-        vm.SearchText = "Page";
+        vm.Search.SearchText = "Page";
         vm.OperationStatus.Should().Be("Searching…");
 
-        vm.SearchText = string.Empty;
+        vm.Search.SearchText = string.Empty;
         await Dispatcher.UIThread.InvokeAsync(() => { });
 
         vm.OperationStatus.Should().BeEmpty();
-        vm.IsSearching.Should().BeFalse();
-        vm.SearchProgressText.Should().BeEmpty();
+        vm.Search.IsSearching.Should().BeFalse();
+        vm.Search.SearchProgressText.Should().BeEmpty();
 
         window.Close();
     }

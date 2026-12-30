@@ -156,7 +156,7 @@ public class TypewriterWorkflowTests
             if (OperatingSystem.IsMacOS())
             {
                 await window.PressKeyAsync(Key.F, RawInputModifiers.Control);
-                vm.IsSearchVisible.Should().BeFalse("macOS Control-F belongs to the editor, not global Find (#1977)");
+                vm.Search.IsSearchVisible.Should().BeFalse("macOS Control-F belongs to the editor, not global Find (#1977)");
             }
             // TextInput alone bypasses shortcut routing: exercise the real key-down first (#1976).
             await window.PressKeyAsync(Key.R);

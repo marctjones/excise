@@ -187,7 +187,7 @@ internal sealed class AppPerfScenarioTarget : IPerfScenarioTarget
 
             var settled = inFlight == 0
                 && !loading
-                && !ViewModel.IsSearching
+                && !ViewModel.Search.IsSearching
                 && renderVersion == lastRenderVersion
                 && share < QuietCpuShare;
 
@@ -281,17 +281,17 @@ internal sealed class AppPerfScenarioTarget : IPerfScenarioTarget
 
     public async Task SearchAsync(string term, CancellationToken cancellationToken)
     {
-        ViewModel.SearchText = term;
+        ViewModel.Search.SearchText = term;
 
         // FindNow is fire-and-forget (it posts to a worker), so the completion
         // signal is IsSearching going false.
-        ViewModel.FindNow();
+        ViewModel.Search.FindNow();
 
         var deadline = Environment.TickCount64 + 60_000;
         while (Environment.TickCount64 < deadline)
         {
             await Task.Delay(PollInterval, cancellationToken).ConfigureAwait(true);
-            if (!ViewModel.IsSearching) return;
+            if (!ViewModel.Search.IsSearching) return;
         }
     }
 

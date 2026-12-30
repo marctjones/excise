@@ -382,13 +382,18 @@ internal partial class SingleMainView : UserControl
             }
             else if (e.PropertyName == nameof(MainWindowViewModel.Placement))
                 _signing.ShowPlacement(viewModel);
-            else if (e.PropertyName == nameof(MainWindowViewModel.IsSearchVisible))
-                _find.ShowFind(viewModel.IsSearchVisible);
             else if (e.PropertyName == nameof(MainWindowViewModel.OperationStatus))
                 _print.ShowPrintStatus(viewModel);
         };
         viewModel.PropertyChanged += propertyChanged;
         _disconnect.Add(() => viewModel.PropertyChanged -= propertyChanged);
+        PropertyChangedEventHandler searchChanged = (_, e) =>
+        {
+            if (e.PropertyName == nameof(DocumentSearchViewModel.IsSearchVisible))
+                _find.ShowFind(viewModel.Search.IsSearchVisible);
+        };
+        viewModel.Search.PropertyChanged += searchChanged;
+        _disconnect.Add(() => viewModel.Search.PropertyChanged -= searchChanged);
 
         // #2664: what is being typed is unsaved work too.
         EventHandler<TextChangedEventArgs> typed = (_, _) => viewModel.NoteTyping();
@@ -410,7 +415,7 @@ internal partial class SingleMainView : UserControl
         _signing.ConnectPlacement(viewModel);
         ConnectMargins(viewModel);
         ApplyTabletSettings();
-        _find.ShowFind(viewModel.IsSearchVisible);
+        _find.ShowFind(viewModel.Search.IsSearchVisible);
         ArrangeForBars();
     }
 
@@ -631,7 +636,7 @@ internal partial class SingleMainView : UserControl
         else if (FormBar.IsVisible)
             FinishFillingIn();
         else if (Find.IsVisible)
-            _connected?.CloseSearchCommand?.Execute().Subscribe();
+            _connected?.Search.CloseSearchCommand?.Execute().Subscribe();
         else if (PagesPane.IsVisible && !_tablet) // there it is a part of the screen that stays
         {
             _pagesBeside = false;
@@ -704,7 +709,7 @@ internal partial class SingleMainView : UserControl
             if (_tablet)
                 _settings.Update(settings => settings.TabletPaneOpen = _pagesBeside);
             if (Find.IsVisible)
-                viewModel.CloseSearchCommand?.Execute().Subscribe();
+                viewModel.Search.CloseSearchCommand?.Execute().Subscribe();
             Arrange();
             return;
         }

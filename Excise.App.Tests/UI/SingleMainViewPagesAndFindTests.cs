@@ -116,21 +116,21 @@ public sealed class SingleMainViewPagesAndFindTests : IDisposable
         view.BottomBar.IsVisible.Should().BeFalse();
 
         window.KeyTextInput(QaFixturePdf.SearchWord);
-        (await UiWait.UntilAsync(() => vm.SearchMatches.Count == 4 && vm.CurrentPageIndex == 1, window)).Should().BeTrue();
+        (await UiWait.UntilAsync(() => vm.Search.SearchMatches.Count == 4 && vm.CurrentPageIndex == 1, window)).Should().BeTrue();
         view.Find.ResultText.Text.Should().Be("1 of 4");
-        vm.SearchMatches.Should().OnlyContain(m => m.ContextMatch == m.MatchedText);
+        vm.Search.SearchMatches.Should().OnlyContain(m => m.ContextMatch == m.MatchedText);
         await MatchIsInSightAsync();
 
         window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-        vm.CurrentSearchMatchIndex.Should().Be(1);
+        vm.Search.CurrentSearchMatchIndex.Should().Be(1);
         view.Find.SearchBox.IsFocused.Should().BeFalse("the keyboard goes away and leaves the page more room");
         await MatchIsInSightAsync();
 
         await TapAsync(window, () => Named(view.Find, "Next match"));
-        vm.CurrentSearchMatchIndex.Should().Be(2);
+        vm.Search.CurrentSearchMatchIndex.Should().Be(2);
         await MatchIsInSightAsync();
         await TapAsync(window, () => view.Find.Matches.ContainerFromIndex(3));
-        vm.CurrentSearchMatchIndex.Should().Be(3);
+        vm.Search.CurrentSearchMatchIndex.Should().Be(3);
         (await UiWait.UntilAsync(() => vm.CurrentPageIndex == 5, window)).Should().BeTrue();
         await MatchIsInSightAsync();
 
@@ -142,7 +142,7 @@ public sealed class SingleMainViewPagesAndFindTests : IDisposable
 
         await TapAsync(window, () => ButtonWith(view.Find, "Options"));
         await TapAsync(window, () => Named(view.Panels, "Whole words"));
-        vm.SearchWholeWords.Should().BeTrue();
+        vm.Search.SearchWholeWords.Should().BeTrue();
         SingleMainViewTests.PressBack(window).Should().BeTrue();
         view.Panels.IsVisible.Should().BeFalse();
         view.Find.IsVisible.Should().BeTrue("one press closes one thing");
@@ -160,14 +160,14 @@ public sealed class SingleMainViewPagesAndFindTests : IDisposable
         {
             (await UiWait.UntilAsync(() =>
             {
-                if (vm.SelectedSearchMatch is not { } match)
+                if (vm.Search.SelectedSearchMatch is not { } match)
                     return false;
                 var area = new PdfRectangle(match.X, match.Y, match.X + match.Width, match.Y + match.Height);
                 if (view.Viewer.GetViewerPositionForPageRect(match.PageNumber, area) is not { } at)
                     return false;
                 var top = view.Viewer.TranslatePoint(at.TopLeft, view)!.Value.Y;
                 return top >= view.Find.Bar.Bounds.Bottom - 1 && top + at.Height <= view.Find.List.Bounds.Top + 1;
-            }, window)).Should().BeTrue($"match {vm.CurrentSearchMatchIndex + 1} is between the field and the list");
+            }, window)).Should().BeTrue($"match {vm.Search.CurrentSearchMatchIndex + 1} is between the field and the list");
         }
     }
 
@@ -178,8 +178,8 @@ public sealed class SingleMainViewPagesAndFindTests : IDisposable
         var (window, view, vm) = await SingleMainViewTests.OpenAsync(
             path => TestPdfGenerator.CreateTextOnlyPdf(path, "The tenant pays the consideration"));
         vm.ViewMode = PdfViewMode.SinglePage;
-        vm.SearchText = "consideration";
-        vm.FindNow();
+        vm.Search.SearchText = "consideration";
+        vm.Search.FindNow();
         IReadOnlyList<PdfSearchHighlight> Found() => view.Viewer.PageSlot()?.SearchRects ?? [];
         (await UiWait.UntilAsync(() => Found().Count == 1, window)).Should().BeTrue();
         Found()[0].Width.Should().BeGreaterThan(Found()[0].Height);
@@ -203,7 +203,7 @@ public sealed class SingleMainViewPagesAndFindTests : IDisposable
         window.TouchEnd(finger, at);
 
         await TapAsync(window, () => ButtonWith(view.SelectionMenu, "Find"));
-        (await UiWait.UntilAsync(() => vm.SearchMatches.Count == 2, window)).Should().BeTrue();
+        (await UiWait.UntilAsync(() => vm.Search.SearchMatches.Count == 2, window)).Should().BeTrue();
         view.Find.SearchBox.Text.Should().Be("shall");
         view.SelectionMenu.IsVisible.Should().BeFalse();
         window.Close();

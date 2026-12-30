@@ -186,8 +186,6 @@ internal partial class MainWindowViewModel
     /// <summary>Select all text on the current or right-clicked page (#1814).</summary>
     public ReactiveCommand<Unit, Unit> SelectAllTextCommand { get; private set; } = null!;
 
-    /// <summary>Find the selected text: macOS's Use Selection for Find, ⌘E / Ctrl+E (#2456).</summary>
-    public ReactiveCommand<Unit, Unit> UseSelectionForFindCommand { get; private set; } = null!;
 
     /// <summary>Cut the focused text box's selection (#1888).</summary>
     public ReactiveCommand<Unit, Unit> CutFocusedTextCommand { get; private set; } = null!;
@@ -399,7 +397,6 @@ internal partial class MainWindowViewModel
         SelectAllTextCommand = ReactiveCommand.Create(ClipboardEdit.SelectAllText);
         CutFocusedTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.CutAsync);
         PasteFocusedTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.PasteAsync);
-        UseSelectionForFindCommand = ReactiveCommand.Create(UseSelectionForFind);
         RedactSelectionCommand = ReactiveCommand.CreateFromTask(RedactSelectionAsync);
         DeleteContextAnnotationCommand = ReactiveCommand.CreateFromTask(ContextAnnotation.DeleteAsync);
         EditContextStickyNoteCommand = ReactiveCommand.Create(ContextAnnotation.EditStickyNote);

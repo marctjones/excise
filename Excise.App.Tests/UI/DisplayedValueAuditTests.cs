@@ -328,14 +328,14 @@ public sealed class DisplayedValueAuditTests : IDisposable
         var (vm, window, _) = await OpenAsync(pdf);
         try
         {
-            vm.SearchText = QaFixturePdf.SearchWord;
+            vm.Search.SearchText = QaFixturePdf.SearchWord;
             var total = expected.Sum(p => p.Count);
-            await UiWait.UntilAsync(() => vm.SearchMatches.Count == total && vm.SearchResultText.Contains(" of ", StringComparison.Ordinal),
+            await UiWait.UntilAsync(() => vm.Search.SearchMatches.Count == total && vm.Search.SearchResultText.Contains(" of ", StringComparison.Ordinal),
                 window, TimeSpan.FromSeconds(10));
-            vm.SearchMatches.Should().HaveCount(total);
-            vm.SearchMatches.GroupBy(m => m.PageNumber).Select(g => (g.Key, g.Count()))
+            vm.Search.SearchMatches.Should().HaveCount(total);
+            vm.Search.SearchMatches.GroupBy(m => m.PageNumber).Select(g => (g.Key, g.Count()))
                 .Should().Equal(expected);
-            vm.SearchResultText.Should().StartWith($"1 of {total}");
+            vm.Search.SearchResultText.Should().StartWith($"1 of {total}");
             await SettleAsync(window, passes: 6);
             vm.CurrentPage.Should().Be(expected[0].Page, "a find goes to the first match");
             AssertPageBox(vm, expected[0].Page, "after the find");
@@ -515,7 +515,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
                 await SettleAsync(window);
                 await window.PressKeyAsync(global::Avalonia.Input.Key.F, global::Avalonia.Input.RawInputModifiers.Control);
                 await SettleAsync(window);
-                vm.IsSearchVisible.Should().BeTrue($"Find press {press} must leave the search bar open");
+                vm.Search.IsSearchVisible.Should().BeTrue($"Find press {press} must leave the search bar open");
                 box.IsFocused.Should().BeTrue($"Find press {press} must put the caret in the search field");
             }
 

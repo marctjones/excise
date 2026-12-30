@@ -32,11 +32,11 @@ public class SearchDebounceTests
         // Each pause is far below the 150 ms debounce, so 'a' and 'ab' are
         // superseded before their delay elapses. Without a debounce 'a' would
         // start immediately and be logged well inside the first pause.
-        vm.SearchText = "a";
+        vm.Search.SearchText = "a";
         await Task.Delay(30);
-        vm.SearchText = "ab";
+        vm.Search.SearchText = "ab";
         await Task.Delay(30);
-        vm.SearchText = "abc";
+        vm.Search.SearchText = "abc";
 
         await WaitUntilAsync(() => log.SearchedFor.Contains("abc"));
         // Give a wrongly-surviving earlier request time to show up after the
@@ -52,12 +52,12 @@ public class SearchDebounceTests
     {
         var log = new CapturingLogger();
         var vm = MainWindowViewModelTestFactory.Create(logger: log);
-        vm.SearchText = "word";
+        vm.Search.SearchText = "word";
         await WaitUntilAsync(() => log.SearchedFor.Count == 1);
 
-        vm.SearchWholeWords = true;
+        vm.Search.SearchWholeWords = true;
         await Task.Delay(30);
-        vm.SearchCaseSensitive = true;
+        vm.Search.SearchCaseSensitive = true;
 
         await WaitUntilAsync(() => log.SearchedFor.Count >= 2);
         await Task.Delay(100);
@@ -72,18 +72,18 @@ public class SearchDebounceTests
         var vm = MainWindowViewModelTestFactory.Create();
 
         // No matches initially
-        vm.SearchResultText.Should().Be("No matches");
+        vm.Search.SearchResultText.Should().Be("No matches");
 
         // Add fake matches by manipulating the collection (in real tests, we load a PDF)
-        vm.SearchMatches.Add(new SearchMatch { PageIndex = 0 });
-        vm.SearchMatches.Add(new SearchMatch { PageIndex = 0 });
-        vm.SearchMatches.Add(new SearchMatch { PageIndex = 0 });
+        vm.Search.SearchMatches.Add(new SearchMatch { PageIndex = 0 });
+        vm.Search.SearchMatches.Add(new SearchMatch { PageIndex = 0 });
+        vm.Search.SearchMatches.Add(new SearchMatch { PageIndex = 0 });
 
         // Set current match index to first one
-        vm.CurrentSearchMatchIndex = 0;
+        vm.Search.CurrentSearchMatchIndex = 0;
 
         // Should show "1 of 3"
-        vm.SearchResultText.Should().Be("1 of 3");
+        vm.Search.SearchResultText.Should().Be("1 of 3");
     }
 
     [Fact]
@@ -91,18 +91,18 @@ public class SearchDebounceTests
     {
         var vm = MainWindowViewModelTestFactory.Create();
 
-        vm.SearchMatches.Add(new SearchMatch { PageIndex = 0 });
-        vm.SearchMatches.Add(new SearchMatch { PageIndex = 0 });
-        vm.SearchMatches.Add(new SearchMatch { PageIndex = 0 });
+        vm.Search.SearchMatches.Add(new SearchMatch { PageIndex = 0 });
+        vm.Search.SearchMatches.Add(new SearchMatch { PageIndex = 0 });
+        vm.Search.SearchMatches.Add(new SearchMatch { PageIndex = 0 });
 
-        vm.CurrentSearchMatchIndex = 0;
-        vm.SearchResultText.Should().Be("1 of 3");
+        vm.Search.CurrentSearchMatchIndex = 0;
+        vm.Search.SearchResultText.Should().Be("1 of 3");
 
-        vm.CurrentSearchMatchIndex = 1;
-        vm.SearchResultText.Should().Be("2 of 3");
+        vm.Search.CurrentSearchMatchIndex = 1;
+        vm.Search.SearchResultText.Should().Be("2 of 3");
 
-        vm.CurrentSearchMatchIndex = 2;
-        vm.SearchResultText.Should().Be("3 of 3");
+        vm.Search.CurrentSearchMatchIndex = 2;
+        vm.Search.SearchResultText.Should().Be("3 of 3");
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)

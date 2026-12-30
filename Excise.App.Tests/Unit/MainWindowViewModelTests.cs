@@ -406,9 +406,9 @@ public class MainWindowViewModelTests
     {
         _viewModel.IsRightSidebarVisible.Should().BeFalse("no search and no redaction, so nothing to show");
 
-        _viewModel.IsSearchVisible = true;
+        _viewModel.Search.IsSearchVisible = true;
         _viewModel.IsRightSidebarVisible.Should().BeTrue("search results");
-        _viewModel.IsSearchVisible = false;
+        _viewModel.Search.IsSearchVisible = false;
         _viewModel.IsRightSidebarVisible.Should().BeFalse();
     }
 

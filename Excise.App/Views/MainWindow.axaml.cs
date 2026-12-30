@@ -286,6 +286,14 @@ internal partial class MainWindow : Window
         viewModel.ClipboardEdit.PasteFocusedTextRequested += pasteFocusedTextRequested;
         _sessionBinding.Remember(() => viewModel.ClipboardEdit.PasteFocusedTextRequested -= pasteFocusedTextRequested);
 
+        System.ComponentModel.PropertyChangedEventHandler searchChanged = (_, args) =>
+        {
+            if (args.PropertyName == nameof(viewModel.Search.IsSearchVisible) && !viewModel.Search.IsSearchVisible)
+                _areas.ReturnFocusToPageAfterSearch();
+        };
+        viewModel.Search.PropertyChanged += searchChanged;
+        _sessionBinding.Remember(() => viewModel.Search.PropertyChanged -= searchChanged);
+
         // Subscribe to page changes to update redaction overlays
         System.ComponentModel.PropertyChangedEventHandler pageChanged = (_, args) =>
         {
@@ -294,9 +302,6 @@ internal partial class MainWindow : Window
                 _viewerConnection.UpdateRedactionOverlays();
                 ThumbnailsPanel.KeepPageInView(viewModel.CurrentPageIndex);
             }
-
-            if (args.PropertyName == nameof(viewModel.IsSearchVisible) && !viewModel.IsSearchVisible)
-                _areas.ReturnFocusToPageAfterSearch();
 
             // #1794: the card's overlay must track the note's on-screen
             // rect exactly, not just appear/disappear — a zoom change (or the

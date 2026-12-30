@@ -27,6 +27,8 @@ internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveH
 
     Task IDocumentLoadHost.RestoreUnsavedWorkAsync(RecoveredWork work) => RestoreUnsavedWorkAsync(work);
 
+    bool IDocumentLoadHost.IsSearchVisible => Search.IsSearchVisible;
+
     Task IDocumentLoadHost.ShowErrorDialogAsync(string title, string message) => ShowErrorDialogAsync(title, message);
 
     Task IDocumentLoadHost.OfferToSaveSignedContentAsync(string signedPath, byte[] content) =>
@@ -34,11 +36,11 @@ internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveH
 
     void IDocumentCloseHost.ClearSearch()
     {
-        SearchText = string.Empty;
+        Search.SearchText = string.Empty;
         // #1562: ClearSearch (not SearchMatches.Clear()) so the per-page match
         // index is emptied too.
         Search.ClearSearch();
-        IsSearchVisible = false;
+        Search.IsSearchVisible = false;
     }
 
     void IDocumentCloseHost.RaiseClosedDocumentState()

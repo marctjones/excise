@@ -95,7 +95,7 @@ public sealed class KeyboardAreasTests : IDisposable
     public async Task F6_ReachesTheFindBar_AndClosingItReturnsToThePage()
     {
         var (window, vm) = await ShowAsync();
-        vm.IsSearchVisible = true;
+        vm.Search.IsSearchVisible = true;
         window.UpdateLayout();
         window.FindControl<PdfViewerControl>("PdfViewerControl")!.Focus();
 
@@ -103,7 +103,7 @@ public sealed class KeyboardAreasTests : IDisposable
         HasFocus(window, "SearchBar").Should().BeTrue("the empty result list is passed over");
 
         await window.PressEscapeAsync();
-        vm.IsSearchVisible.Should().BeFalse();
+        vm.Search.IsSearchVisible.Should().BeFalse();
         (await UiWait.UntilAsync(() => HasFocus(window, "DocumentArea"), window)).Should().BeTrue();
     }
 }

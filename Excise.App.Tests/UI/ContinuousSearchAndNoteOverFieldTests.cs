@@ -47,13 +47,13 @@ public class ContinuousSearchAndNoteOverFieldTests
 
             // Two matches on page 1, near its top and near its bottom: the W-9's "certification"
             // in the Part II heading and again lower down.
-            vm.IsSearchVisible = true;
+            vm.Search.IsSearchVisible = true;
             vm.Search.SearchMatches = new ObservableCollection<SearchMatch>
             {
                 Match(pageIndex: 0, y: 740),
                 Match(pageIndex: 0, y: 60),
             };
-            vm.CurrentSearchMatchIndex = 0;
+            vm.Search.CurrentSearchMatchIndex = 0;
             await SettleAsync(window);
 
             var slot = viewer.ContinuousPart.ContinuousSlots![0];
@@ -66,7 +66,7 @@ public class ContinuousSearchAndNoteOverFieldTests
                 .Should().Be(2, "the page's highlight layer draws both matches (#2516)");
 
             var before = scroller.Offset.Y;
-            await vm.FindNextCommand!.Execute();
+            await vm.Search.FindNextCommand!.Execute();
             await SettleAsync(window);
             await WaitAsync(window, () => slot.SearchRects.Count == 2 && slot.SearchRects.Single(r => r.IsCurrent).Y > slot.DisplayHeight / 2,
                 "the lower match becomes the current one");

@@ -31,7 +31,7 @@ public class CutFocusedTextWiringTests
             await KeyboardTestHelpers.FlushDispatcherAsync();
             vm.CanCutFocusedText.Should().BeFalse("nothing editable has focus yet");
 
-            vm.IsSearchVisible = true;
+            vm.Search.IsSearchVisible = true;
             await KeyboardTestHelpers.FlushDispatcherAsync();
             var searchBox = window.FindControl<TextBox>("SearchTextBox")!;
             searchBox.Focus();
@@ -68,7 +68,7 @@ public class CutFocusedTextWiringTests
             await KeyboardTestHelpers.FlushDispatcherAsync();
             vm.CanPasteFocusedText.Should().BeFalse("nothing editable has focus, so there is nowhere to paste");
 
-            vm.IsSearchVisible = true;
+            vm.Search.IsSearchVisible = true;
             await KeyboardTestHelpers.FlushDispatcherAsync();
             var searchBox = window.FindControl<TextBox>("SearchTextBox")!;
             searchBox.Text = "";

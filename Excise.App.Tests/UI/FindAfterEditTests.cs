@@ -51,7 +51,7 @@ public sealed class FindAfterEditTests : IAsyncLifetime
     private async Task OpenAndSearchAsync()
     {
         await _vm.LoadDocumentAsync(_path);
-        _vm.IsSearchVisible = true;
+        _vm.Search.IsSearchVisible = true;
         await CountAsync("zebra", 0, "nothing holds it yet");
         await _vm._textIndexSession.BuildCompletion;
         _vm.TextIndex!.IsReady.Should().BeTrue();
@@ -64,10 +64,10 @@ public sealed class FindAfterEditTests : IAsyncLifetime
 
     private async Task<IReadOnlyList<Models.SearchMatch>> FoundAsync(string text)
     {
-        _vm.SearchText = text;
-        _vm.FindNow();
+        _vm.Search.SearchText = text;
+        _vm.Search.FindNow();
         await SettledAsync();
-        return _vm.SearchMatches;
+        return _vm.Search.SearchMatches;
     }
 
     private async Task SettledAsync()
@@ -169,21 +169,21 @@ public sealed class FindAfterEditTests : IAsyncLifetime
         _vm.OnTypewriterTextEdited(box.Id, "a zebra", 1);
         _vm.Search.MatchesAreCurrent.Should().BeFalse("open results follow the typing");
         await SettledAsync();
-        var match = _vm.SearchMatches.Should().ContainSingle().Subject;
+        var match = _vm.Search.SearchMatches.Should().ContainSingle().Subject;
         (match.PageIndex, match.X, match.Y, match.Width, match.Height).Should().Be((0, 72, 300, 228, 30));
         match.Context.Should().Contain("a zebra");
 
         _vm.OnTypewriterTextBoundsChanged(box.Id, new PdfRectangle(72, 200, 300, 230), 2);
         await SettledAsync();
-        _vm.SearchMatches.Should().ContainSingle().Which.PageIndex.Should().Be(1, "the box moved");
+        _vm.Search.SearchMatches.Should().ContainSingle().Which.PageIndex.Should().Be(1, "the box moved");
 
         await _vm.UndoCommand.Execute();
         await _vm.UndoCommand.Execute();
         await SettledAsync();
-        _vm.SearchMatches.Should().BeEmpty("the text was undone");
+        _vm.Search.SearchMatches.Should().BeEmpty("the text was undone");
         await _vm.RedoCommand.Execute();
         await SettledAsync();
-        _vm.SearchMatches.Should().ContainSingle();
+        _vm.Search.SearchMatches.Should().ContainSingle();
 
         var copy = Path.ChangeExtension(_path, ".copy.pdf");
         try
@@ -191,7 +191,7 @@ public sealed class FindAfterEditTests : IAsyncLifetime
             await _vm.SaveFileAsAsync(copy);
             await SettledAsync();
             _vm.TypewriterTextOperations.Should().BeEmpty();
-            _vm.SearchMatches.Should().ContainSingle("it is on the page now, and only there");
+            _vm.Search.SearchMatches.Should().ContainSingle("it is on the page now, and only there");
             await _vm.CloseDocumentCommand.Execute();
         }
         finally
@@ -208,13 +208,13 @@ public sealed class FindAfterEditTests : IAsyncLifetime
         _vm.OnTypewriterTextEdited(_vm.TypewriterTextOperations.Single().Id, "contracts", 1);
 
         (await FoundAsync("Contract")).Select(m => m.PageIndex).Should().Equal(0, 0, 1);
-        _vm.SearchCaseSensitive = true;
+        _vm.Search.SearchCaseSensitive = true;
         await CountAsync("Contract", 2, "the typed word has a small letter");
-        _vm.SearchCaseSensitive = false;
-        _vm.SearchWholeWords = true;
+        _vm.Search.SearchCaseSensitive = false;
+        _vm.Search.SearchWholeWords = true;
         await CountAsync("Contract", 2, "the typed word is longer");
-        _vm.SearchWholeWords = false;
-        _vm.SearchUseRegex = true;
+        _vm.Search.SearchWholeWords = false;
+        _vm.Search.SearchUseRegex = true;
         await CountAsync("contracts$", 1, "a pattern reads it too");
     }
 
@@ -223,9 +223,9 @@ public sealed class FindAfterEditTests : IAsyncLifetime
     {
         await OpenAndSearchAsync();
         await CountAsync("Contract", 2, "it is on both pages");
-        _vm.Search.JumpToSearchMatch(_vm.SearchMatches[1]);
+        _vm.Search.JumpToSearchMatch(_vm.Search.SearchMatches[1]);
         await SettledAsync();
-        var current = _vm.SearchMatches[1];
+        var current = _vm.Search.SearchMatches[1];
         var reveals = 0;
         _vm.Search.SearchMatchRevealRequested += (_, _) => reveals++;
 
@@ -233,7 +233,7 @@ public sealed class FindAfterEditTests : IAsyncLifetime
         _vm.Search.MatchesAreCurrent.Should().BeFalse("the document is another one now");
         await SettledAsync();
 
-        _vm.SearchMatches.Should().HaveCount(4, "the field's value counts twice, as page text and as a form value");
+        _vm.Search.SearchMatches.Should().HaveCount(4, "the field's value counts twice, as page text and as a form value");
         _vm.Search.SelectedSearchMatch!.PageIndex.Should().Be(1);
         _vm.Search.SelectedSearchMatch.Y.Should().Be(current.Y);
         _vm.CurrentPageIndex.Should().Be(1);

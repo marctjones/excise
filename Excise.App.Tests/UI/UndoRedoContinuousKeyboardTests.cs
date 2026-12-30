@@ -172,7 +172,7 @@ public class UndoRedoContinuousKeyboardTests : IDisposable
 
         // Ctrl+F opens the search bar and focuses its TextBox.
         await window.PressKeyAsync(Key.F, RawInputModifiers.Control);
-        await WaitForAsync(() => vm.IsSearchVisible);
+        await WaitForAsync(() => vm.Search.IsSearchVisible);
         await WaitForAsync(() =>
             window.FocusManager?.GetFocusedElement() is global::Avalonia.Controls.TextBox);
 

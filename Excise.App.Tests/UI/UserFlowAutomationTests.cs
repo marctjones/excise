@@ -305,17 +305,17 @@ public class UserFlowAutomationTests
         await Task.Delay(100);
 
         // Act - search for text that appears on every page
-        vm.SearchText = "Page";
+        vm.Search.SearchText = "Page";
 
         // Poll for search completion with generous timeout
         var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (DateTime.UtcNow < deadline && vm.SearchMatches.Count == 0)
+        while (DateTime.UtcNow < deadline && vm.Search.SearchMatches.Count == 0)
             await Task.Delay(100);
 
         await Task.Delay(200);
 
         // Assert
-        vm.SearchMatches.Should().NotBeEmpty(
+        vm.Search.SearchMatches.Should().NotBeEmpty(
             "should find 'Page' text on all pages");
     }
 
@@ -336,16 +336,16 @@ public class UserFlowAutomationTests
         await Task.Delay(100);
 
         // Act - search for repeated text
-        vm.SearchText = "Secret";
+        vm.Search.SearchText = "Secret";
 
         var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (DateTime.UtcNow < deadline && vm.SearchMatches.Count == 0)
+        while (DateTime.UtcNow < deadline && vm.Search.SearchMatches.Count == 0)
             await Task.Delay(100);
 
         await Task.Delay(200);
 
         // Assert
-        vm.SearchMatches.Should().NotBeEmpty(
+        vm.Search.SearchMatches.Should().NotBeEmpty(
             "should find 'Secret' repeated on multiple pages");
         vm.CurrentPageIndex.Should().BeGreaterThanOrEqualTo(0,
             "should be on a valid page");
@@ -368,17 +368,17 @@ public class UserFlowAutomationTests
         await Task.Delay(100);
 
         // First find something
-        vm.SearchText = "Page";
+        vm.Search.SearchText = "Page";
         var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (DateTime.UtcNow < deadline && vm.SearchMatches.Count == 0)
+        while (DateTime.UtcNow < deadline && vm.Search.SearchMatches.Count == 0)
             await Task.Delay(100);
 
         // Act - clear search
-        vm.SearchText = string.Empty;
+        vm.Search.SearchText = string.Empty;
         await Task.Delay(200);
 
         // Assert
-        vm.SearchMatches.Count.Should().Be(0,
+        vm.Search.SearchMatches.Count.Should().Be(0,
             "empty search should have no results");
     }
 
@@ -510,11 +510,11 @@ public class UserFlowAutomationTests
         var zoomedLevel = vm.ZoomLevel;
 
         // Act 4: Search
-        vm.SearchText = "Page";
+        vm.Search.SearchText = "Page";
         var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (DateTime.UtcNow < deadline && vm.SearchMatches.Count == 0)
+        while (DateTime.UtcNow < deadline && vm.Search.SearchMatches.Count == 0)
             await Task.Delay(100);
-        var matchCount = vm.SearchMatches.Count;
+        var matchCount = vm.Search.SearchMatches.Count;
 
         // Assert - validate complete workflow
         openPageCount.Should().Be(5, "should open 5-page PDF");

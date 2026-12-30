@@ -156,7 +156,7 @@ public sealed class SingleMainViewSidewaysTests : IDisposable
         view.SideBar.IsVisible.Should().BeTrue();
 
         window.KeyTextInput(QaFixturePdf.SearchWord);
-        (await UiWait.UntilAsync(() => vm.SearchMatches.Count == 4, window)).Should().BeTrue();
+        (await UiWait.UntilAsync(() => vm.Search.SearchMatches.Count == 4, window)).Should().BeTrue();
         await TapAsync(window, () => view.Find.Matches.ContainerFromIndex(1));
         await InSightAsync();
         PageArea(view).Should().Be((view.Find.Bounds.Right, 924 - 84));
@@ -176,7 +176,7 @@ public sealed class SingleMainViewSidewaysTests : IDisposable
 
         async Task InSightAsync() => (await UiWait.UntilAsync(() =>
         {
-            var match = vm.SelectedSearchMatch!;
+            var match = vm.Search.SelectedSearchMatch!;
             var area = new PdfRectangle(match.X, match.Y, match.X + match.Width, match.Y + match.Height);
             return view.Viewer.GetViewerPositionForPageRect(match.PageNumber, area) is { } at
                 && new Rect(view.Viewer.Bounds.Size).Contains(at);

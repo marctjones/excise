@@ -30,10 +30,10 @@ public class SearchResultsListTests
         try
         {
             await vm.LoadDocumentAsync(path);
-            vm.IsSearchVisible = true;
+            vm.Search.IsSearchVisible = true;
             // All on the last page, so the viewer (on page 1) draws no highlights: this measures the list.
             vm.Search.SearchMatches = Matches(20_000, pageCount: 1, firstPage: 3);
-            vm.CurrentSearchMatchIndex = 0;
+            vm.Search.CurrentSearchMatchIndex = 0;
             await SettleAsync(window);
 
             var list = window.FindControl<ListBox>("SearchResultsList")!;
@@ -60,21 +60,21 @@ public class SearchResultsListTests
         try
         {
             await vm.LoadDocumentAsync(path);
-            vm.IsSearchVisible = true;
+            vm.Search.IsSearchVisible = true;
             vm.Search.SearchMatches = Matches(8, pageCount: 4);
-            vm.CurrentSearchMatchIndex = 0;
+            vm.Search.CurrentSearchMatchIndex = 0;
             await SettleAsync(window);
             var list = window.FindControl<ListBox>("SearchResultsList")!;
             list.SelectedIndex.Should().Be(0);
 
-            await vm.FindNextCommand!.Execute();
+            await vm.Search.FindNextCommand!.Execute();
             await SettleAsync(window);
             list.SelectedIndex.Should().Be(1, "Find Next moves the list's selection with the viewer");
 
             list.SelectedIndex = 6;
             await SettleAsync(window);
-            vm.CurrentSearchMatchIndex.Should().Be(6, "choosing a row makes it the current match");
-            vm.CurrentPageIndex.Should().Be(vm.SearchMatches[6].PageIndex, "choosing a row jumps to its page");
+            vm.Search.CurrentSearchMatchIndex.Should().Be(6, "choosing a row makes it the current match");
+            vm.CurrentPageIndex.Should().Be(vm.Search.SearchMatches[6].PageIndex, "choosing a row jumps to its page");
 
             vm.Search.ClearSearch();
             await SettleAsync(window);

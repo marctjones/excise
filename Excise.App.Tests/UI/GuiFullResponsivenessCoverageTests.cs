@@ -270,13 +270,13 @@ public class GuiFullResponsivenessCoverageTests
             var openElapsedMs = await MeasureAsync(() => vm.LoadDocumentAsync(inputPath));
             AddResult(results, "realistic-document-open", openElapsedMs, 6_000, 12_000, "gui.document-open.total");
 
-            var searchScheduleMs = Measure(() => vm.SearchText = "Secret");
+            var searchScheduleMs = Measure(() => vm.Search.SearchText = "Secret");
             AddResult(results, "search-type-schedule", searchScheduleMs, 150, 500, "gui.search.type-schedule");
 
             var searchCompleteMs = await MeasureAsync(async () =>
             {
-                vm.FindNow();
-                await WaitForAsync(() => vm.SearchMatches.Count >= 40 && !vm.IsSearching, TimeSpan.FromSeconds(8));
+                vm.Search.FindNow();
+                await WaitForAsync(() => vm.Search.SearchMatches.Count >= 40 && !vm.Search.IsSearching, TimeSpan.FromSeconds(8));
             });
             AddResult(
                 results,
@@ -287,17 +287,17 @@ public class GuiFullResponsivenessCoverageTests
                 new Dictionary<string, long>(StringComparer.Ordinal)
                 {
                     ["gui.search.complete"] = searchCompleteMs,
-                    ["gui.search.worker"] = vm.LastSearchWorkerElapsedMs,
-                    ["gui.search.ui-queue"] = vm.LastSearchUiQueueElapsedMs,
-                    ["gui.search.ui-publish"] = vm.LastSearchUiPublishElapsedMs,
-                    ["gui.search.total"] = vm.LastSearchTotalElapsedMs,
+                    ["gui.search.worker"] = vm.Search.LastSearchWorkerElapsedMs,
+                    ["gui.search.ui-queue"] = vm.Search.LastSearchUiQueueElapsedMs,
+                    ["gui.search.ui-publish"] = vm.Search.LastSearchUiPublishElapsedMs,
+                    ["gui.search.total"] = vm.Search.LastSearchTotalElapsedMs,
                 });
-            vm.SearchMatches.Should().HaveCountGreaterThanOrEqualTo(40);
+            vm.Search.SearchMatches.Should().HaveCountGreaterThanOrEqualTo(40);
 
             AddResult(
                 results,
                 "search-result-navigation",
-                Measure(() => vm.JumpToSearchMatch(vm.SearchMatches.Last())),
+                Measure(() => vm.Search.JumpToSearchMatch(vm.Search.SearchMatches.Last())),
                 passMs: 150,
                 warnMs: 500,
                 phase: "gui.search.result-navigation");

@@ -60,7 +60,7 @@ public class GuiResponsivenessBudgetTests
             window.Show();
             await vm.LoadDocumentAsync(path);
 
-            Measure(() => vm.SearchText = "Page")
+            Measure(() => vm.Search.SearchText = "Page")
                 .Should().BeLessThan(DirectInputBudget,
                     "typing in search should schedule debounce/background work without blocking input");
 
@@ -94,7 +94,7 @@ public class GuiResponsivenessBudgetTests
                 .Should().BeLessThan(DirectInputBudget,
                     "form edits should mark state dirty without blocking on save or flattening");
 
-            vm.SearchText = string.Empty;
+            vm.Search.SearchText = string.Empty;
         }
         finally
         {

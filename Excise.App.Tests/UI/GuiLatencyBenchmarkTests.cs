@@ -62,10 +62,10 @@ public class GuiLatencyBenchmarkTests
             // Populate a many-match search: "e" appears several times on every
             // page, so SearchMatches grows into the thousands — the worst case
             // for the per-navigation highlight recomputation.
-            vm.SearchText = "e";
-            vm.FindNow();
-            await WaitForAsync(() => vm.SearchMatches.Count > 0 && !vm.IsSearching, TimeSpan.FromSeconds(60));
-            var matchCount = vm.SearchMatches.Count;
+            vm.Search.SearchText = "e";
+            vm.Search.FindNow();
+            await WaitForAsync(() => vm.Search.SearchMatches.Count > 0 && !vm.Search.IsSearching, TimeSpan.FromSeconds(60));
+            var matchCount = vm.Search.SearchMatches.Count;
 
             // Page navigation WITH the active many-match search.
             results.Add(BenchToggle("page-navigation.active-search", vm, 10, 20));
@@ -78,8 +78,8 @@ public class GuiLatencyBenchmarkTests
             // Each sample resolves the matches for ONE page, so the reported
             // avg is the cost of a SINGLE per-navigation lookup (a real page
             // flip does one, not many).
-            var matches = vm.SearchMatches;
-            var index = vm.MatchesByPageIndexForBenchmark;
+            var matches = vm.Search.SearchMatches;
+            var index = vm.Search.MatchesByPageIndexForBenchmark;
             results.Add(BenchLookup("highlight-lookup.old-linear-scan", i =>
             {
                 int p = (i * 37) % LargePageCount;

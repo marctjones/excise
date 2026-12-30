@@ -63,7 +63,7 @@ public sealed class SavePipelineTests : IDisposable
         var writing = new TaskCompletionSource<bool>();
         var save = vm.Document.WhileBusyAsync(() => writing.Task);
         PressKeyAndClick();
-        vm.IsSearchVisible.Should().BeFalse();
+        vm.Search.IsSearchVisible.Should().BeFalse();
         pressed.Should().Be(0);
         window.Close();
         Dispatcher.UIThread.RunJobs();

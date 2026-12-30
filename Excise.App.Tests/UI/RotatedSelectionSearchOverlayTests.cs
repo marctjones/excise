@@ -75,8 +75,8 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
 
         // Search BEFORE the UI turns, so the highlights have to follow the rotation.
         // issue14497's header is drawn with a 90-degree text matrix; it is one line (#2008).
-        vm.SearchText = searchTerm;
-        await WaitAsync(() => vm.SearchMatches.Count > 0, "search results");
+        vm.Search.SearchText = searchTerm;
+        await WaitAsync(() => vm.Search.SearchMatches.Count > 0, "search results");
 
         await RotateAsync(vm, s.UiQuarterTurns);
         if (s.Zoom > 0) vm.ZoomLevel = s.Zoom;
@@ -87,13 +87,13 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
         await AssertSearchHighlightsAsync(window, viewer, oracle, searchTerm, "after the UI turns");
 
         // Find Next / Previous keep every highlight on its glyphs.
-        if (vm.SearchMatches.Count > 1)
+        if (vm.Search.SearchMatches.Count > 1)
         {
-            await vm.FindNextCommand!.Execute();
-            vm.CurrentSearchMatchIndex.Should().Be(1);
+            await vm.Search.FindNextCommand!.Execute();
+            vm.Search.CurrentSearchMatchIndex.Should().Be(1);
             await AssertSearchHighlightsAsync(window, viewer, oracle, searchTerm, "after Find Next");
-            await vm.FindPreviousCommand!.Execute();
-            vm.CurrentSearchMatchIndex.Should().Be(0);
+            await vm.Search.FindPreviousCommand!.Execute();
+            vm.Search.CurrentSearchMatchIndex.Should().Be(0);
             await AssertSearchHighlightsAsync(window, viewer, oracle, searchTerm, "after Find Previous");
         }
 
