@@ -373,7 +373,6 @@ internal static class DctImageDecoder
             return null;
         }
 
-        var maxBytes = request.MaxDecodedBytes;
         var decompressor = new jpeg_decompress_struct();
         try
         {
@@ -387,66 +386,8 @@ internal static class DctImageDecoder
                 return null;
             }
 
-            // #2104: the full-scale sample buffer below is sized from the
-            // DICTIONARY's /Width and /Height, which a 1x1 JPEG does not
-            // bound, and the decode allocates the SOF's geometry.
-            var denominator = 1;
-            if (!FitsCeiling(request.SourceWidth, request.SourceHeight, components, maxBytes) ||
-                !FitsCeiling(decompressor.Image_width, decompressor.Image_height, decompressor.Num_components, maxBytes) ||
-                (decompressor.jpeg_has_multiple_scans() && CoefficientBufferBytes(decompressor) > maxBytes))
-            {
-                var aligned = decompressor.Image_width == request.SourceWidth &&
-                              decompressor.Image_height == request.SourceHeight &&
-                              decompressor.Num_components == components;
-                if (!aligned)
-                {
-                    StreamDecodeLimits.ThrowIfImageExceeds(
-                        "DCTDecode image", request.SourceWidth, request.SourceHeight, components, maxBytes);
-                    ThrowIfOverDecodeCeiling(decompressor, maxBytes);
-                }
-
-                var targetDenominator = ChooseScaleDenominator(
-                    request.SourceWidth, request.SourceHeight, request.TargetWidth, request.TargetHeight);
-                denominator = FitScaleDenominatorToCeiling(
-                    decompressor, request.Bytes, 1, targetDenominator, maxBytes);
-                reducedForCeiling = denominator > 1;
-            }
-            else if (colorSpace.Type != PdfColorSpaceType.Indexed &&
-                     request.ColorKeyMask == null &&
-                     decompressor.Image_width == request.SourceWidth &&
-                     decompressor.Image_height == request.SourceHeight &&
-                     decompressor.Num_components == components)
-            {
-                // #2307: a Separation or DeviceN JPEG drawn smaller than its
-                // pixel size is box-averaged to the deepest 1/2, 1/4 or 1/8 that
-                // still covers the draw while the scanlines stream past, instead
-                // of buffering every full-size sample and reducing after. The
-                // tints are averaged before the tint transform, as the reduction
-                // below averages raw samples (#2306). Indexed stays full-size:
-                // an index cannot be averaged. So does a colour-keyed image: the
-                // /Mask ranges test each source sample, and an average of keyed
-                // and unkeyed tints could land on either side.
-                denominator = ChooseScaleDenominator(
-                    request.SourceWidth, request.SourceHeight, request.TargetWidth, request.TargetHeight);
-            }
-
-            // libjpeg's defaults already follow the JFIF / Adobe markers. A
-            // declared /DecodeParms /ColorTransform governs only when the
-            // Adobe marker is absent, as for the other DCT paths.
-            if (!TryGetAdobeColorTransform(request.Bytes, out _) &&
-                request.DecodeParametersColorTransform is { } declared)
-            {
-                if (decompressor.Num_components == 3)
-                {
-                    decompressor.Jpeg_color_space = declared == 0 ? J_COLOR_SPACE.JCS_RGB : J_COLOR_SPACE.JCS_YCbCr;
-                    decompressor.Out_color_space = J_COLOR_SPACE.JCS_RGB;
-                }
-                else if (decompressor.Num_components == 4)
-                {
-                    decompressor.Jpeg_color_space = declared == 0 ? J_COLOR_SPACE.JCS_CMYK : J_COLOR_SPACE.JCS_YCCK;
-                    decompressor.Out_color_space = J_COLOR_SPACE.JCS_CMYK;
-                }
-            }
+            var denominator = ChooseColorantScale(decompressor, request, out reducedForCeiling);
+            ApplyDeclaredColorTransform(decompressor, request);
 
             if (decompressor.jpeg_has_multiple_scans())
                 LibJpegGuard.ThrowIfTooManyScans(request.Bytes);
@@ -539,6 +480,81 @@ internal static class DctImageDecoder
             catch (Exception ex) when (Excise.Objects.ExceptionPolicy.IsRecoverable(ex))
             {
                 // Malformed JPEG data can also make cleanup fail.
+            }
+        }
+    }
+
+    /// <summary>The 1/d scale to read the samples at; <paramref name="reducedForCeiling"/> when full size is past the decode ceiling.</summary>
+    /// <exception cref="Excise.Objects.Parsing.PdfParseException">Past the decode ceiling at any scale.</exception>
+    private static int ChooseColorantScale(
+        jpeg_decompress_struct decompressor, DctColorantDecodeRequest request, out bool reducedForCeiling)
+    {
+        // #2104: the full-scale sample buffer is sized from the
+        // DICTIONARY's /Width and /Height, which a 1x1 JPEG does not
+        // bound, and the decode allocates the SOF's geometry.
+        reducedForCeiling = false;
+        var (colorSpace, components, maxBytes) = (request.ColorSpace, request.ColorSpace.Components, request.MaxDecodedBytes);
+        if (!FitsCeiling(request.SourceWidth, request.SourceHeight, components, maxBytes) ||
+            !FitsCeiling(decompressor.Image_width, decompressor.Image_height, decompressor.Num_components, maxBytes) ||
+            (decompressor.jpeg_has_multiple_scans() && CoefficientBufferBytes(decompressor) > maxBytes))
+        {
+            var aligned = decompressor.Image_width == request.SourceWidth &&
+                          decompressor.Image_height == request.SourceHeight &&
+                          decompressor.Num_components == components;
+            if (!aligned)
+            {
+                StreamDecodeLimits.ThrowIfImageExceeds(
+                    "DCTDecode image", request.SourceWidth, request.SourceHeight, components, maxBytes);
+                ThrowIfOverDecodeCeiling(decompressor, maxBytes);
+            }
+
+            var targetDenominator = ChooseScaleDenominator(
+                request.SourceWidth, request.SourceHeight, request.TargetWidth, request.TargetHeight);
+            var denominator = FitScaleDenominatorToCeiling(
+                decompressor, request.Bytes, 1, targetDenominator, maxBytes);
+            reducedForCeiling = denominator > 1;
+            return denominator;
+        }
+
+        if (colorSpace.Type != PdfColorSpaceType.Indexed &&
+            request.ColorKeyMask == null &&
+            decompressor.Image_width == request.SourceWidth &&
+            decompressor.Image_height == request.SourceHeight &&
+            decompressor.Num_components == components)
+        {
+            // #2307: a Separation or DeviceN JPEG drawn smaller than its
+            // pixel size is box-averaged to the deepest 1/2, 1/4 or 1/8 that
+            // still covers the draw while the scanlines stream past, instead
+            // of buffering every full-size sample and reducing after. The
+            // tints are averaged before the tint transform, as the reduction
+            // after decoding averages raw samples (#2306). Indexed stays full-size:
+            // an index cannot be averaged. So does a colour-keyed image: the
+            // /Mask ranges test each source sample, and an average of keyed
+            // and unkeyed tints could land on either side.
+            return ChooseScaleDenominator(
+                request.SourceWidth, request.SourceHeight, request.TargetWidth, request.TargetHeight);
+        }
+
+        return 1;
+    }
+
+    private static void ApplyDeclaredColorTransform(jpeg_decompress_struct decompressor, DctColorantDecodeRequest request)
+    {
+        // libjpeg's defaults already follow the JFIF / Adobe markers. A
+        // declared /DecodeParms /ColorTransform governs only when the
+        // Adobe marker is absent, as for the other DCT paths.
+        if (!TryGetAdobeColorTransform(request.Bytes, out _) &&
+            request.DecodeParametersColorTransform is { } declared)
+        {
+            if (decompressor.Num_components == 3)
+            {
+                decompressor.Jpeg_color_space = declared == 0 ? J_COLOR_SPACE.JCS_RGB : J_COLOR_SPACE.JCS_YCbCr;
+                decompressor.Out_color_space = J_COLOR_SPACE.JCS_RGB;
+            }
+            else if (decompressor.Num_components == 4)
+            {
+                decompressor.Jpeg_color_space = declared == 0 ? J_COLOR_SPACE.JCS_CMYK : J_COLOR_SPACE.JCS_YCCK;
+                decompressor.Out_color_space = J_COLOR_SPACE.JCS_CMYK;
             }
         }
     }
