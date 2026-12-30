@@ -1324,9 +1324,6 @@ Il file salvato conterrebbe ancora ciò che c'è sotto.</value>
   <data name="CleanedCopySaved2" xml:space="preserve">
     <value>Copia pulita salvata</value>
   </data>
-  <data name="CleaningMakesACopy" xml:space="preserve">
-    <value>Excise salva una copia senza ciò che ha trovato. Questo file resta com’è.</value>
-  </data>
   <data name="CleaningRemovesAttachments" xml:space="preserve">
     <value>Tutti gli allegati, perché uno di essi potrebbe essere dannoso.</value>
   </data>
@@ -5891,6 +5888,9 @@ La divisione lo sostituisce.</value>
   <data name="SaveACopyWithNoPassword" xml:space="preserve">
     <value>Salva una copia senza password che consenta di stampare, copiare e modificare.</value>
   </data>
+  <data name="SaveACopyWithoutHarmfulContent" xml:space="preserve">
+    <value>Salva una copia senza i contenuti dannosi</value>
+  </data>
   <data name="SaveAll" xml:space="preserve">
     <value>Salva tutto…</value>
   </data>
@@ -5920,6 +5920,9 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="SaveAPIKey" xml:space="preserve">
     <value>Salva chiave API</value>
+  </data>
+  <data name="SaveARepairedCopy" xml:space="preserve">
+    <value>Salva una copia riparata</value>
   </data>
   <data name="SaveAs" xml:space="preserve">
     <value>Salva con nome</value>
@@ -7198,6 +7201,9 @@ La divisione lo sostituisce.</value>
   </data>
   <data name="TheModelServerWantsAPassword" xml:space="preserve">
     <value>Il server di modelli richiede una password, che Excise non può fornire.</value>
+  </data>
+  <data name="TheOpenFileIsNotChanged" xml:space="preserve">
+    <value>Il file aperto non viene modificato.</value>
   </data>
   <data name="ThePasswordToChangePermissionsMustDiffer" xml:space="preserve">
     <value>Deve essere diversa dalla password di apertura. Altrimenti chiunque possa aprire la copia può rimuovere le limitazioni.</value>

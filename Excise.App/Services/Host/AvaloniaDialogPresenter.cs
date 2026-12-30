@@ -32,6 +32,7 @@ internal sealed class AvaloniaDialogPresenter : IDialogPresenter
             SecurityDialogViewModel => new SecurityDialog(),
             ReduceFileSizeDialogViewModel => new ReduceFileSizeDialog(),
             ApplyRedactionsDialogViewModel => new ApplyRedactionsDialog(),
+            FindingsDialogViewModel => new FindingsDialog(),
             BatesNumberingDialogViewModel => new BatesNumberingDialog(),
             InsertPagesDialogViewModel => new InsertPagesDialog(),
             MovePagesDialogViewModel => new MovePagesDialog(),

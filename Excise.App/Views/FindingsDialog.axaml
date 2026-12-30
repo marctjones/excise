@@ -1,0 +1,70 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:l="using:Excise.App.Localization"
+        xmlns:sys="using:System"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Excise.App.ViewModels"
+        xmlns:ctl="using:Excise.App.Controls"
+        x:Class="Excise.App.Views.FindingsDialog"
+        x:DataType="vm:FindingsDialogViewModel"
+        Title="{Binding Title}"
+        Width="500" MaxHeight="600" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
+        CanResize="False">
+
+    <Grid RowDefinitions="*,Auto">
+      <!-- A long list scrolls; the buttons stay. -->
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="dialog-body" Spacing="16">
+          <StackPanel Spacing="8"
+                      IsVisible="{Binding Introduction, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock x:Name="FindingsHeading" Classes="dialog-title" TextWrapping="Wrap"
+                       Text="{Binding Heading}"
+                       IsVisible="{Binding Heading, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <SelectableTextBlock TextWrapping="Wrap" Text="{Binding Introduction}"/>
+          </StackPanel>
+
+          <ItemsControl x:Name="FindingsSections" ItemsSource="{Binding Sections}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="16"/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FindingsSection">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="field-label" TextWrapping="Wrap" Text="{Binding Heading}"/>
+                  <ItemsControl ItemsSource="{Binding Lines}" AutomationProperties.Name="{Binding Heading}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><StackPanel Spacing="4"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="sys:String">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                          <TextBlock Text="•" AutomationProperties.AccessibilityView="Raw"/>
+                          <SelectableTextBlock Grid.Column="1" TextWrapping="Wrap" Text="{Binding}"/>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <TextBlock Classes="help" Text="{Binding Note}"
+                     IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        </StackPanel>
+      </ScrollViewer>
+
+      <Border Grid.Row="1" Classes="dialog-footer">
+          <ctl:DialogButtonPanel>
+              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="FindingsCancelButton" Content="{x:Static l:Strings.Cancel}"
+                      Classes="dialog-button"
+                      IsVisible="{Binding IsQuestion}"
+                      IsCancel="True" Command="{Binding CancelCommand}"/>
+              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="FindingsActionButton" Content="{Binding ActionText}"
+                      Classes="dialog-button accent"
+                      IsDefault="True" Command="{Binding ConfirmCommand}"/>
+          </ctl:DialogButtonPanel>
+      </Border>
+    </Grid>
+</Window>

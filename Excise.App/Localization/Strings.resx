@@ -1324,14 +1324,11 @@ The saved file would still contain what is under them.</value>
   <data name="CleanedCopySaved2" xml:space="preserve">
     <value>Cleaned copy saved</value>
   </data>
-  <data name="CleaningMakesACopy" xml:space="preserve">
-    <value>Excise saves a copy without what it found. This file stays as it is.</value>
-  </data>
   <data name="CleaningRemovesAttachments" xml:space="preserve">
     <value>All attachments, because one of them may be harmful.</value>
   </data>
   <data name="CleaningRemovesScripts" xml:space="preserve">
-    <value>All scripts. Forms keep what was filled in, but no longer calculate or check it.</value>
+    <value>All scripts. Forms keep their entries but no longer calculate.</value>
   </data>
   <data name="CleaningRemovesSignatures" xml:space="preserve">
     <value>Its certificate signatures, because they would not match the copy.</value>
@@ -5891,6 +5888,9 @@ Splitting replaces it.</value>
   <data name="SaveACopyWithNoPassword" xml:space="preserve">
     <value>Save a copy with no password that allows printing, copying and editing.</value>
   </data>
+  <data name="SaveACopyWithoutHarmfulContent" xml:space="preserve">
+    <value>Save a copy without the harmful content</value>
+  </data>
   <data name="SaveAll" xml:space="preserve">
     <value>Save All…</value>
   </data>
@@ -5920,6 +5920,9 @@ Splitting replaces it.</value>
   </data>
   <data name="SaveAPIKey" xml:space="preserve">
     <value>Save API Key</value>
+  </data>
+  <data name="SaveARepairedCopy" xml:space="preserve">
+    <value>Save a repaired copy</value>
   </data>
   <data name="SaveAs" xml:space="preserve">
     <value>Save As</value>
@@ -7198,6 +7201,9 @@ Splitting replaces it.</value>
   </data>
   <data name="TheModelServerWantsAPassword" xml:space="preserve">
     <value>The model server wants a password, which Excise can't give it.</value>
+  </data>
+  <data name="TheOpenFileIsNotChanged" xml:space="preserve">
+    <value>The open file is not changed.</value>
   </data>
   <data name="ThePasswordToChangePermissionsMustDiffer" xml:space="preserve">
     <value>This must differ from the password to open. Otherwise anyone who can open the copy can lift the restrictions.</value>
