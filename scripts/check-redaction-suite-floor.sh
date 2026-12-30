@@ -52,9 +52,10 @@
 #              least one result. This is the containment proof and it needs no
 #              filter semantics at all: producers that run every test of every
 #              test project are a superset of any filter over them.
-#   --discover `dotnet test --solution <sln> --list-tests --filter-method '*Redaction*'`
-#              is the AUTHORITATIVE population (3.3 s, discovery only), and every
-#              class it names must have a result here.
+#   --discover `dotnet test --solution <sln> --list-tests --filter-method '*Redaction*'
+#              --filter-method 'Excise.Unredact.Tests.*'` is the AUTHORITATIVE
+#              population (3.3 s, discovery only), and every class it names must
+#              have a result here.
 #
 # --discover is checked per CLASS, not per test, deliberately. On 2026-09-21 the
 # union held 735 of the 736 discovered method FQNs, the loser being one method
@@ -66,7 +67,9 @@
 # THE SELECTION RULE
 #
 # A result is a redaction result when 'redaction' appears, case-insensitively,
-# in className + '.' + methodName. Measured against the real filtered run of
+# in className + '.' + methodName, or when its class is in Excise.Unredact.Tests:
+# those tests check redactions too, and their names no longer say so since the
+# namespaces follow the libraries (3.56.0). Measured against the real filtered run of
 # 2026-09-21 this is EXACT — 0 results selected that the filter did not collect
 # — and its two edges are both live in the repo:
 #   * Unredaction* IS selected (the filter's ~ is case-insensitive 'contains')
@@ -140,7 +143,7 @@ if [ "$DISCOVER" = "1" ]; then
     # A project with no match exits 8, so the exit code says nothing here; the
     # emptiness check below is the guard.
     dotnet test --solution "$SLN" -c "${CONFIG:-Debug}" --no-build --list-tests \
-            --filter-method '*Redaction*' 2>/dev/null \
+            --filter-method '*Redaction*' --filter-method 'Excise.Unredact.Tests.*' 2>/dev/null \
             | sed -n 's/^  \(Excise\..*\)$/\1/p' | sed 's/[[:space:]]*$//' \
             > "$DISCOVERED"
 fi
@@ -228,7 +231,8 @@ for path in trx_files:
         if short in class_floors:
             by_class[short]["results"] += 1
             by_class[short][outcome] += 1
-        if select and "redaction" not in (cls + "." + meth).lower():
+        if select and not ("redaction" in (cls + "." + meth).lower()
+                           or cls.startswith("Excise.Unredact.Tests.")):
             continue
         by_asm[asm]["results"] += 1
         by_asm[asm][outcome] += 1

@@ -162,6 +162,9 @@ write_trx "$TMP/unredaction.trx" Excise.Rendering.Tests 8 Passed \
     Excise.Rendering.Tests.Differential.UnredactionBenchManifestTests Row
 saw "Unredaction* IS selected (the filter's ~ is case-insensitive)" "results=8" \
     "$GATE" --label selftest --select --trx "$TMP/unredaction.trx"
+write_trx "$TMP/unredact.trx" Excise.Unredact.Tests 8 Passed Excise.Unredact.Tests.TermRecoveryTests Finds
+saw "every test of Excise.Unredact.Tests is selected" "results=8" \
+    "$GATE" --label selftest --select --trx "$TMP/unredact.trx"
 # The real shape is a display name `...(mode: Redaction)` whose FQN has no
 # 'redaction' in it; the filter does not collect it and neither may we.
 write_trx "$TMP/displayonly.trx" Excise.App.Tests 8 Passed \
