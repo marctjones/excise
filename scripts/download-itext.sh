@@ -15,9 +15,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 TARGET="$ROOT/tools/vendor/itext"
 MAVEN="${MAVEN_BASE:-https://repo1.maven.org/maven2}"
-IT="9.7.0"          # iText core (AGPL); cleanup 5.0.7 pins root 9.7.0
-SWEEP="5.0.7"       # the redaction module, renamed pdfSweep -> cleanup in iText 8+
+IT="9.8.0"          # iText core (AGPL); cleanup 5.0.8 needs 9.8.0
+SWEEP="5.0.8"       # the redaction module, renamed pdfSweep -> cleanup in iText 8+
 SLF4J="1.7.36"
+IMAGING="1.0-alpha1" # pictures under an area need it (bench/redaction-quality)
 
 mkdir -p "$TARGET"
 
@@ -37,6 +38,7 @@ done
 fetch com.itextpdf cleanup "$SWEEP"
 fetch com.itextpdf bouncy-castle-connector "$IT"
 fetch org.slf4j slf4j-api "$SLF4J"
+fetch org.apache.commons commons-imaging "$IMAGING"
 
 echo "iText jars in $TARGET:"
 ls -1 "$TARGET"/*.jar | sed 's#.*/#  #'

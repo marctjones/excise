@@ -33,6 +33,7 @@ semantic versioning.
 
 ### Tests
 
+- **`bench/redaction-quality` compares redaction with iText pdfSweep and PyMuPDF**, and with Acrobat Pro or Foxit files made by hand: 45 tasks with planted secrets, scored for leaks, clues and damage. It runs by hand only.
 - **`scripts/corpus.sh fetch djvu` downloads 233 real DjVu files** (#2766). About 1,100 pages of them were compared with DjVuLibre.
 
 ## [3.57.0] - 2026-12-30
