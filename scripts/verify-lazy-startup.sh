@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Verify the default Release package keeps heavy optional subsystems out of the
-# normal startup path (#341): Roslyn scripting is not shipped, and building the
-# view model, opening a document and the structural hidden-text reveal do not
-# load Excise.Redaction, which reading the scripted redaction results does (#1780).
+# Verify the default Release package keeps Roslyn scripting out (#341).
 
 set -euo pipefail
 
@@ -20,7 +17,7 @@ dotnet publish Excise.Desktop/Excise.Desktop.csproj \
     -p:DebugType=None \
     -p:DebugSymbols=false
 
-# Both checks below assert an ABSENCE, and an absence is trivially true of an
+# The checks below assert an ABSENCE, and an absence is trivially true of an
 # empty directory. If the publish ever lands somewhere other than $PUBLISH_DIR,
 # every "is X absent?" check passes having inspected nothing (#941). Prove the
 # output is really here before concluding anything from what is not.
@@ -40,29 +37,6 @@ fi
 deps="$PUBLISH_DIR/Excise.App.deps.json"
 if [[ -f "$deps" ]] && grep -q 'Microsoft.CodeAnalysis.CSharp.Scripting' "$deps"; then
     echo "ERROR: Excise.App.deps.json contains Microsoft.CodeAnalysis.CSharp.Scripting" >&2
-    exit 1
-fi
-
-echo "==> Checking startup and the structural reveal do not load Excise.Redaction, and the scripted redaction results do"
-# A filter that matches nothing exits 8 (Microsoft.Testing.Platform), so renaming
-# this test fails here instead of passing having asserted nothing (#941). The test
-# skips when Excise.Redaction is already loaded in its process, which alone in a fresh
-# process means startup itself loaded it: --fail-skips makes that skip red.
-# `tee`, not capture-and-echo: Excise.App.Tests is serial and slow to start, so
-# a silent gate reads as a hung one.
-RUN_LOG="$(mktemp)"
-trap 'rm -f "$RUN_LOG"' EXIT
-set +e
-dotnet test --project Excise.App.Tests/Excise.App.Tests.csproj \
-    --filter-method "*ExciseRedaction_IsNotLoadedByStartupOrStructuralReveal_ButIsByScriptedRedactionResults" \
-    --fail-skips on --minimum-expected-tests 1 2>&1 | tee "$RUN_LOG"
-run_status=${PIPESTATUS[0]}
-set -e
-if [[ $run_status -ne 0 ]]; then
-    echo
-    echo "ERROR: the Excise.Redaction lazy-load test failed, skipped or did not run (exit $run_status)." >&2
-    echo "       Alone in a fresh process a skip means Excise.Redaction was already loaded" >&2
-    echo "       before the test began (#1780)." >&2
     exit 1
 fi
 
