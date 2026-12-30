@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 using Excise.Core.Xfa;
 using Excise.TestSupport;
 
@@ -232,7 +233,7 @@ public class XfaEventScriptTests
         using var document = Form(Text("A", 1, On("exit", "More.presence = \"hidden\"")) + Text("More", 2));
         Set(document, "A", "no");
         XfaWidgetWriter.ReadPresence(document, document.Pages[0]).Should().NotBeEmpty();
-        PdfXfaLayout.RemoveXfaFormForRedaction(document);
+        XfaFormRedaction.Remove(document);
         XfaWidgetWriter.ReadPresence(document, document.Pages[0]).Should().BeEmpty();
     }
 

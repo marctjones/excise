@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Operations;
 using Excise.Core.Parsing;
@@ -193,11 +194,11 @@ public static partial class CarrierTextRecovery
 
     private static void ScanSignatures(PdfDocument doc, Collector c)
     {
-        var signatures = RedactionFeatureStripper.SignatureDictionaries(doc);
+        var signatures = SignatureDictionaries.All(doc);
         foreach (var sig in signatures)
-            foreach (var key in RedactionFeatureStripper.SignerKeys)
+            foreach (var key in SignatureDictionaries.SignerKeys)
                 c.Text($"signature /{key}", ReadText(doc, sig, key), 0, doc.GetReferenceTo(sig)?.ObjectNum ?? 0);
-        var bytes = RedactionFeatureStripper.CertificateData(doc, signatures).Sum(data => (long)data.Length);
+        var bytes = SignatureDictionaries.CertificateData(doc, signatures).Sum(data => (long)data.Length);
         if (bytes > 0)
             c.Presence("signature certificates", $"{bytes} bytes of certificate data (/Contents, /Cert, /DSS), not decoded; they name the signer", 0);
     }
@@ -206,7 +207,7 @@ public static partial class CarrierTextRecovery
 
     private static void ScanLayerNames(PdfDocument doc, Collector c)
     {
-        foreach (var (key, text, _) in Excise.Core.Redaction.PdfDocumentSanitizer.OptionalContentLabels(doc))
+        foreach (var (key, text, _) in OptionalContentText.Labels(doc))
             c.Text($"layer /{key}", text, 0);
     }
 
@@ -219,10 +220,10 @@ public static partial class CarrierTextRecovery
     /// </summary>
     private static void ScanUnexecutedOperands(PdfDocument doc, Collector c)
     {
-        Excise.Core.Redaction.MarkedContentCarrierScrubber.RewriteEveryContentStream(doc, mayHold: null, content =>
+        DocumentContentStreams.Rewrite(doc, mayHold: null, content =>
         {
             c.Token.ThrowIfCancellationRequested();
-            foreach (var text in Excise.Core.Redaction.UnexecutedOperandScrubber.DeadStrings(content))
+            foreach (var text in UndrawnStrings.DeadStrings(content))
                 if (text.Trim() is not ("DSBlank" or "DSUnknown")) // Acrobat's comments in the empty layers of a signature field (#1669)
                     c.Text("content-stream string no operator draws", text, 0);
             return null;

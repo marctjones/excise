@@ -779,80 +779,18 @@ public static class PdfXfaLayout
         return true;
     }
 
-    /// <summary>
-    /// The redaction rule for XFA documents, run by the engine at the start of every redaction
-    /// (<c>RedactArea</c>/<c>RedactAreas</c> and their report variants, <c>RedactText</c>), before
-    /// anything reads or rewrites page content. Two steps, in this order:
-    /// <list type="number">
-    /// <item>Decision 17 (#2028, moved into the engine by #2037): the AcroForm widgets the layout
-    /// generated are baked into their pages and removed with their fields
-    /// (<see cref="FlattenGeneratedXfaFields"/>). This runs FIRST, so the stamped appearance glyphs
-    /// are ordinary page content that the glyph-level pipeline then removes; a flatten after the
-    /// removal would put the value back. It runs whether or not <c>/XFA</c> is still present: a
-    /// laid-out copy whose XFA was removed still carries the widgets. On a document with no
-    /// generated widget it reads one <c>/PieceInfo</c> entry per page and writes nothing.</item>
-    /// <item>Decision 5: the XFA packet goes, whatever the caller's carrier scope.</item>
-    /// </list>
-    /// Returns the carrier-row texts, flatten first, empty when neither step applied. Each row is
-    /// also recorded on the document's redaction ledger for reports that run afterwards.
-    /// </summary>
-    /// <remarks>
-    /// <para>#1547 phase 2 applied decision 5 to forms excise laid out itself. #1574
-    /// extends it to every document with <c>/AcroForm /XFA</c>: a static XFA
-    /// form restates each field value in its <c>datasets</c> packet, Acrobat
-    /// merges those values back onto the page when it opens the file, and an
-    /// area redaction has no term to scrub them by. A static form keeps its
-    /// AcroForm fields, which every non-XFA viewer already uses, so what is
-    /// lost is the XFA behaviour (scripts, dynamic layout) in Acrobat.</para>
-    /// </remarks>
-    internal static IReadOnlyList<string> RemoveXfaFormForRedaction(PdfDocument document)
-    {
-        var rows = new List<string>(2);
-        if (HasXfaEntry(document) || document.Pages.Any(p => GeneratedXfaWidgets(p).Count > 0))
-            document.RedactionLedger.RestatedXfaValues.AddRange(RestatedFieldValues.Read(document));
-        if (FlattenGeneratedXfaFields(document) is { } flattened)
-            rows.Add(flattened);
-        // A guess at a removed value can be checked against the hash, and area redaction keeps /PieceInfo.
-        if (XfaWidgetWriter.RemoveDatasetsHash(document))
-        {
-            const string hashRow = "hash of the XFA form data (removed)";
-            document.RedactionLedger.RecordXfaRemoval(hashRow);
-            rows.Add(hashRow);
-        }
-
-        if (!HasXfaEntry(document))
-            return rows;
-
-        var kind = document.HasXfaLayoutPages()
-            ? "the form excise laid out into these pages"
-            : document.DetectXfaForm() == PdfXfaFormKind.Static
-                ? "static XFA form; the AcroForm fields remain"
-                : "dynamic XFA form excise did not lay out; only the pages already in the file remain";
-        if (!document.RemoveXfaForm())
-            return rows;
-
-        var row = $"/XFA ({kind}; removed whole)";
-        // The layout it filled is gone, and the session holds every value of it.
-        document.XfaFillSession = null;
-        document.RedactionLedger.RecordXfaRemoval(row);
-        rows.Add(row);
-        return rows;
-    }
-
     /// <summary>The start of <see cref="FlattenGeneratedXfaFields"/>'s report row ("generated XFA fields flattened (...)").</summary>
     internal const string GeneratedFieldsFlattenedRow = "generated XFA fields flattened";
 
     /// <summary>
     /// Decision 17 (#2028): bake the AcroForm widgets the layout generated into their pages and remove
-    /// them and their fields, before a redaction runs. Hidden and duplicate (<c>match="global"</c>)
-    /// generated widgets would otherwise keep a value an area redaction removed from the visible field.
-    /// The redaction engine calls it through <see cref="RemoveXfaFormForRedaction"/> at the start of
-    /// every redaction (#2037), so no caller can skip it; <c>/XFA</c> stays for decision 5, which runs
-    /// next. Returns the report row ("generated XFA fields flattened ...") and, with
-    /// <paramref name="forRedaction"/>, records it with the document's XFA removals; null when the
-    /// document carries no generated widget (a second call finds nothing). The flattened-copy paths
-    /// (GUI Save Flattened Copy, <c>fill-form --flatten</c>) call it with
-    /// <paramref name="forRedaction"/> false before <see cref="PdfDocument.FlattenAcroForm"/>.
+    /// them and their fields. Returns a report row ("generated XFA fields flattened ..."), which says
+    /// "before redaction" with <paramref name="forRedaction"/>; null when the document carries no generated
+    /// widget (a second call finds nothing). <c>/XFA</c> stays. A redaction does this first (#2037): hidden and
+    /// duplicate (<c>match="global"</c>) generated widgets would otherwise keep a value an area redaction
+    /// removed from the visible field. The flattened-copy paths (GUI Save Flattened Copy,
+    /// <c>fill-form --flatten</c>) call it with <paramref name="forRedaction"/> false before
+    /// <see cref="PdfDocument.FlattenAcroForm"/>.
     /// </summary>
     internal static string? FlattenGeneratedXfaFields(PdfDocument document, bool forRedaction = true)
     {
@@ -861,11 +799,8 @@ public static class PdfXfaLayout
         int count = XfaWidgetWriter.Flatten(document);
         if (count == 0)
             return null;
-        var row = $"{GeneratedFieldsFlattenedRow} ({count} widget{(count == 1 ? string.Empty : "s")} baked into the page content"
+        return $"{GeneratedFieldsFlattenedRow} ({count} widget{(count == 1 ? string.Empty : "s")} baked into the page content"
             + (forRedaction ? " before redaction)" : ")");
-        if (forRedaction)
-            document.RedactionLedger.RecordXfaRemoval(row);
-        return row;
     }
 
     /// <summary>

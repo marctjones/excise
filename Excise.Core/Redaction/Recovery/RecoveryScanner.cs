@@ -132,7 +132,7 @@ public static class RecoveryScanner
         steps.Next(50);
         var carriers = CarrierTextRecovery.Scan(document, cancellationToken);
         AddIncomplete(builder, "Text outside the pages (partial)",
-            [.. RedactedCopyWholeFileCheck.UnreadRows(document).Select(row => $"{row.Carrier} could not be read, so it was not searched")]);
+            [.. WholeFileCheck.Find(document, [], isKept: null, isSavedFile: false).Unread.Select(place => $"{place.Describe()} could not be read, so it was not searched")]);
         var visibleCarrierText = AddCarriers(carriers, builder, cancellationToken);
         AddMarkedContent(document, builder, cancellationToken, steps.Next(2));
         AddCoveredContent(document, builder, cancellationToken, options, steps.Next(1));

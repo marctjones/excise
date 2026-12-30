@@ -128,7 +128,7 @@ public static partial class PdfDocumentRedactionExtensions
         int depth,
         ReviewedRedaction.Tracker? kept)
     {
-        private readonly TermQuery _query = TermQuery.From(text, options);
+        private readonly TermQuery _query = options.QueryFor(text);
 
         // What the report is made of.
         private readonly List<PageRedactionResult> _pageResults = new();
@@ -219,7 +219,7 @@ public static partial class PdfDocumentRedactionExtensions
             // hidden or duplicate widget keeps no copy of a value, and the stamped
             // glyphs are page content the page loop locates and removes.
             _xfaPackets = RetainedOriginals.XfaPackets(document);
-            foreach (var xfaRow in Excise.Core.Xfa.PdfXfaLayout.RemoveXfaFormForRedaction(document))
+            foreach (var xfaRow in XfaFormRedaction.Remove(document))
                 _carrierResults.Add(new CarrierResult(xfaRow, true, null));
         }
 

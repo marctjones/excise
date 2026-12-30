@@ -229,21 +229,4 @@ public static class PdfDocumentSanitizer
         => CarrierScrubPolicy.AllCarriers.Any(
             c => (carriers & c) != 0 && policy.ActsOnShortTerms(c));
 
-    /// <summary>
-    /// Every text string in the optional-content tree, with the key that holds it
-    /// (an array element reports its array's key) and a writer for its slot. The
-    /// walk starts at the catalog's <c>/OCProperties</c> and at every reachable
-    /// <c>/Type /OCG</c>, so a layer that only a <c>/Properties</c> or <c>/OC</c>
-    /// entry names is reached too. It does not enter a stream or the page tree.
-    /// </summary>
-    internal static List<(string Key, string Text, Action<string> Write)> OptionalContentStrings(PdfDocument document)
-        => OptionalContentCarrierScrubber.OptionalContentStrings(document);
-
-    /// <summary>
-    /// The <see cref="OptionalContentStrings"/> a person wrote: a tool-written
-    /// <c>/Creator</c> and a <c>/Lang</c> tag are left out, as recovery leaves out
-    /// <c>/Info /Producer</c>. The scrub still cuts the term from them.
-    /// </summary>
-    internal static IEnumerable<(string Key, string Text, Action<string> Write)> OptionalContentLabels(PdfDocument document) =>
-        OptionalContentCarrierScrubber.OptionalContentLabels(document);
 }

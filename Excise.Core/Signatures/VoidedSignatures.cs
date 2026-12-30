@@ -25,7 +25,7 @@ internal static class VoidedSignatures
         var signed = FieldTree.Walk(document)
             .Where(f => f.Field.GetOptional("V") != null && SignedFieldDetector.IsSignatureField(document, f.Field))
             .Select(f => f.Field).ToList();
-        var dictionaries = RedactionFeatureStripper.SignatureDictionaries(document).Count;
+        var dictionaries = SignatureDictionaries.All(document).Count;
         // The certificates and answers kept to check signatures name the signers too, and can outlive them.
         if (signed.Count == 0 && dictionaries == 0 && !document.Catalog.ContainsKey("DSS"))
             return 0;

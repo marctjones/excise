@@ -12,10 +12,6 @@ namespace Excise.Core.Redaction;
 /// <param name="Rules">The rules.</param>
 internal readonly record struct TermQuery(string Text, MatchRules Rules)
 {
-    /// <summary><paramref name="text"/> under the rules <paramref name="options"/> asks for.</summary>
-    public static TermQuery From(string text, RedactionOptions options) =>
-        new(text, options.Rules);
-
     /// <summary>Whether <paramref name="value"/> holds the term.</summary>
     public bool IsIn(string value) => TermMatch.Holds(value, [Text], Rules);
 

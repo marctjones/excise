@@ -114,7 +114,7 @@ internal static class ActionUriCarrierScrubber
         }
 
         // Outline items — /A can be a URI action; ScrubOutlines only touches /Title.
-        foreach (var item in OutlineCarrierScrubber.OutlineItems(document))
+        foreach (var item in PdfOutlineParser.AllItems(document))
             changed |= ScrubUriAction(document, item.GetOptional("A"), scrub, "a bookmark");
 
         // What is left: the address that relative links start from, and any other action.

@@ -27,6 +27,17 @@ namespace Excise.Core.Document;
 /// </remarks>
 internal sealed class StructureTreeContent
 {
+    /// <summary>
+    /// The entries of a structure element that hold text (§14.7.2 Table 355), in scrub
+    /// order. <c>/T</c> is the element's human-readable title — "Section
+    /// Quillfeather" — and #1583 measured it surviving a redaction that
+    /// cleared <c>/ActualText</c>, <c>/Alt</c> and <c>/E</c> around it. It is
+    /// shown in Acrobat's tag tree and read by assistive technology, so it is
+    /// a carrier in exactly the sense #636 was filed for.
+    /// </summary>
+    internal static readonly string[] TextKeys =
+        { "ActualText", "Alt", "E", "T" };
+
     private readonly PdfDocument _document;
     private readonly IReadOnlySet<int> _removedPages;
     private readonly IReadOnlySet<int> _removedObjects;

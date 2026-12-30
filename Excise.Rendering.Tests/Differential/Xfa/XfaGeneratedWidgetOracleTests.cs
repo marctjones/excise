@@ -450,7 +450,7 @@ public class XfaGeneratedWidgetOracleTests : IDisposable
             "fixture sanity: the hidden field's widget holds the value (K.2)");
 
         // An explicit flatten first, as S1 orchestrators did: the engine's own flatten (#2037) then finds nothing.
-        var row = PdfXfaLayout.FlattenGeneratedXfaFields(document);
+        var row = XfaFormRedaction.FlattenGeneratedFields(document);
         document.Pages[0].RedactArea(FullNameBox, RedactionOptions.Default with { DrawBox = false });
         var path = Save(document, "area");
 
@@ -567,7 +567,7 @@ public class XfaGeneratedWidgetOracleTests : IDisposable
     /// <remarks>
     /// The ordering (flatten, then parse/filter/rebuild) is proven by planted runs of the #2037 tests
     /// below, recorded on #2037: with the flatten skipped inside
-    /// <c>PdfXfaLayout.RemoveXfaFormForRedaction</c> every one of them fails on the inflating scanner;
+    /// <c>XfaFormRedaction.Remove</c> every one of them fails on the inflating scanner;
     /// with the flatten moved after the content rewrite (end of <c>RedactAreasWithReport</c> and of
     /// <c>RedactText</c>'s page loop) the area tests fail on the scanner and the term tests on qpdf's
     /// decoded dump, because the stamp puts the value back. Excise's own located counts are NOT a

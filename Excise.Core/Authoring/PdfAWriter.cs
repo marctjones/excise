@@ -5,16 +5,6 @@ using Excise.Core.Primitives;
 
 namespace Excise.Core.Authoring;
 
-/// <summary>The PDF/A conformance level to target.</summary>
-public enum PdfAConformance
-{
-    /// <summary>PDF/A-2b — visual reproducibility (recommended for archival).</summary>
-    PdfA2B,
-
-    /// <summary>PDF/A-1b — the original visual-reproducibility level.</summary>
-    PdfA1B,
-}
-
 /// <summary>
 /// Adds the document-level structures a PDF/A file requires: an XMP metadata
 /// packet with the <c>pdfaid</c> identifier, and an OutputIntent referencing an
@@ -30,7 +20,7 @@ internal static class PdfAWriter
     public static void Apply(PdfDocument document, PdfAConformance conformance, bool declarePdfUa = false)
     {
         WriteXmp(document, conformance, declarePdfUa);
-        WriteOutputIntent(document);
+        PdfAOutputIntent.Write(document);
         RemoveForbiddenActions(document);
         document.InvalidateDerivedState(
             PdfDocumentDerivedStateScope.Metadata | PdfDocumentDerivedStateScope.CatalogActionsAndNames);
@@ -309,34 +299,6 @@ internal static class PdfAWriter
         document.Catalog["Metadata"] = document.AddIndirectObject(new PdfStream(dict, bytes));
     }
 
-    internal static void WriteOutputIntent(PdfDocument document)
-    {
-        if (document.Catalog.ContainsKey("OutputIntents")) return;
-
-        var iccRef = AddSrgbProfile(document);
-        var outputIntent = new PdfDictionary();
-        outputIntent.SetName("Type", "OutputIntent");
-        outputIntent.SetName("S", "GTS_PDFA1");
-        outputIntent.SetString("OutputConditionIdentifier", "sRGB IEC61966-2.1");
-        outputIntent.SetString("Info", "sRGB IEC61966-2.1");
-        outputIntent.Set("DestOutputProfile", iccRef);
-
-        document.Catalog["OutputIntents"] = new PdfArray(outputIntent);
-    }
-
-    internal static PdfReference AddSrgbProfile(PdfDocument document)
-    {
-        var icc = Convert.FromBase64String(SrgbIccProfileBase64);
-        var iccDict = new PdfDictionary();
-        iccDict.SetInt("N", 3);
-        iccDict.SetInt("Length", icc.Length);
-        return document.AddIndirectObject(new PdfStream(iccDict, icc));
-    }
-
     private static string XmlEscape(string s) =>
         s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
-
-    // Minimal valid sRGB v2 ICC profile (736 bytes), suitable for PDF/A OutputIntent embedding.
-    private const string SrgbIccProfileBase64 =
-        "AAAC4GxjbXMCEAAAbW50clJHQiBYWVogB+IAAwAUAAkADgAdYWNzcE1TRlQAAAAAc2F3c2N0cmwAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1oYW5kk7I0qQ6wIoqY/Zqvo2eJmwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJZGVzYwAAAPAAAABfY3BydAAAAQwAAAAMd3RwdAAAARgAAAAUclhZWgAAASwAAAAUZ1hZWgAAAUAAAAAUYlhZWgAAAVQAAAAUclRSQwAAAWgAAAF4Z1RSQwAAAWgAAAF4YlRSQwAAAWgAAAF4ZGVzYwAAAAAAAAAFc1JHQgAAAAAAAAAAAAAAAHRleHQAAAAAQ0MwAFhZWiAAAAAAAADzVAABAAAAARbJWFlaIAAAAAAAAG+gAAA48gAAA49YWVogAAAAAAAAYpYAALeJAAAY2lhZWiAAAAAAAAAkoAAAD4UAALbEY3VydgAAAAAAAAC2AAAAHAA4AFQAcACMAKgAxADhAQABIgFGAW0BlQHBAfACIAJVAosCxAMBAz8DggPGBA4EWQSnBPkFTAWkBf4GXAa+ByEHigf0CGMI1QlJCcMKPwq/C0ILyQxUDOENdA4JDqIPQA/gEIURLRHaEooTPhP2FLIVcRY2Fv0XyhiZGW4aRhsiHAMc5x3QHr0friCkIZ4inCOfJKUlsSbAJ9Uo7SoKKyssUS18Lqov3jEWMlIzlDTZNiQ3czjGOiA7fDzfPkU/sEEhQpZEEEWPRxJIm0ooS7tNUU7uUI9SNVPgVZBXRVkAWr5chF5MYBth72PHZaZniWlxa19tUW9KcUZzSnVRd155cXuIfaZ/yIHwhB6GUIiJisWNCY9RkZ+T85ZLmKubDp14n+eiW6TWp1ap26xnrvexj7Qqtsy5dLwhvtXBjcRMxxDJ2syrz3/SXNU92CTbEt4E4P7j/OcB6gztHPA081D2c/mb/Mr//w==";
 }

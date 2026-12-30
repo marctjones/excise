@@ -31,6 +31,11 @@ internal static class PdfNameTree
         }
     }
 
+    /// <summary>The text of every key.</summary>
+    internal static HashSet<string> KeyTexts(PdfDocument doc, PdfDictionary? root) =>
+        Enumerate(doc, root).Select(p => doc.Resolve(p.Key)).OfType<PdfString>()
+            .Select(k => k.Value).ToHashSet(StringComparer.Ordinal);
+
     /// <summary>
     /// Replace the tree under <paramref name="root"/> with one leaf holding
     /// <paramref name="pairs"/>, sorted by key bytes as §7.9.6 requires. A root holds

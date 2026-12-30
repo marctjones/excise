@@ -118,9 +118,9 @@ internal sealed class ReviewedRedaction
         List<PdfDocumentRedactionExtensions.TextOccurrence> occurrences, FoundTextMatch match)
     {
         if (match.Boxes.Count == 0) return null;
-        var centre = PdfDocumentRedactionExtensions.CentreOf(match.Boxes[0]);
+        var centre = MatchPlace.CentreOf(match.Boxes[0]);
         bool IsAt(PdfDocumentRedactionExtensions.TextOccurrence o) =>
-            PdfDocumentRedactionExtensions.Near(o.Centre, centre, UnmovedTolerance);
+            MatchPlace.Near(o.Centre, centre, UnmovedTolerance);
         return match.Order >= 0 && match.Order < occurrences.Count && IsAt(occurrences[match.Order])
             ? occurrences[match.Order]
             : occurrences.Find(IsAt);
@@ -305,9 +305,9 @@ internal sealed class ReviewedRedaction
 
     private static bool IsUnmoved(Letter before, Letter now) =>
         before.Value == now.Value
-        && PdfDocumentRedactionExtensions.Near(
-            PdfDocumentRedactionExtensions.CentreOf(before.GlyphRectangle),
-            PdfDocumentRedactionExtensions.CentreOf(now.GlyphRectangle), UnmovedTolerance);
+        && MatchPlace.Near(
+            MatchPlace.CentreOf(before.GlyphRectangle),
+            MatchPlace.CentreOf(now.GlyphRectangle), UnmovedTolerance);
 
     private static List<Letter> Visible(IEnumerable<Letter> letters) =>
         letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToList();

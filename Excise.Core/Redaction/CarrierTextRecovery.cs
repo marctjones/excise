@@ -354,7 +354,7 @@ public static partial class CarrierTextRecovery
 
     /// <summary>
     /// The stream's data, or null when it can't be unpacked. A caller that finds no text says so itself, or leaves it
-    /// to <see cref="RedactedCopyWholeFileCheck.UnreadRows"/>, which lists every such place for a redaction and for unredact.
+    /// to <see cref="WholeFileCheck"/>, which lists every such place for a redaction and for unredact.
     /// </summary>
     internal static byte[]? SafeDecoded(PdfStream stream)
     {

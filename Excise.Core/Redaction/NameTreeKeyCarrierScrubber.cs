@@ -31,7 +31,7 @@ internal static class NameTreeKeyCarrierScrubber
         var destTree = names?.ResolveDictionary(document, "Dests");
 
         // One map for both destination stores: a /Dest name is resolved against either.
-        var destTaken = KeyTexts(document, destTree);
+        var destTaken = PdfNameTree.KeyTexts(document, destTree);
         destTaken.UnionWith(legacy?.Keys.Select(k => k.Value) ?? []);
         var destRenames = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -41,7 +41,7 @@ internal static class NameTreeKeyCarrierScrubber
             if (tree.Value == "EmbeddedFiles" || document.Resolve(value) is not PdfDictionary root) continue;
             var isDests = tree.Value == "Dests";
             changed |= RenameTreeKeys(document, root, scrub,
-                isDests ? destTaken : KeyTexts(document, root),
+                isDests ? destTaken : PdfNameTree.KeyTexts(document, root),
                 isDests ? destRenames : new Dictionary<string, string>(StringComparer.Ordinal));
         }
 
@@ -56,10 +56,6 @@ internal static class NameTreeKeyCarrierScrubber
 
         return RenameDestinationReferences(document, scrub, destTaken, destRenames) | changed;
     }
-
-    internal static HashSet<string> KeyTexts(PdfDocument document, PdfDictionary? root) =>
-        PdfNameTree.Enumerate(document, root).Select(p => document.Resolve(p.Key)).OfType<PdfString>()
-            .Select(k => k.Value).ToHashSet(StringComparer.Ordinal);
 
     internal static bool RenameTreeKeys(
         PdfDocument document, PdfDictionary root, CarrierScrub scrub, HashSet<string> taken, Dictionary<string, string> renames)

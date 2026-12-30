@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Operations;
 using Excise.Core.Primitives;
@@ -332,12 +333,12 @@ internal sealed record RedactionCarrierAudit(
     {
         try
         {
-            var signatures = RedactionFeatureStripper.SignatureDictionaries(document);
+            var signatures = SignatureDictionaries.All(document);
             if (terms == null) return signatures.Count + (document.Catalog.GetOptional("DSS") != null ? 1 : 0);
-            return signatures.Sum(sig => RedactionFeatureStripper.SignerKeys.Count(
+            return signatures.Sum(sig => SignatureDictionaries.SignerKeys.Count(
                        key => document.Resolve(sig.GetOptional(key) ?? PdfNull.Instance) is PdfString value
                               && Matches(value.Value, terms, rules)))
-                   + RedactionFeatureStripper.CertificateData(document, signatures).Count(
+                   + SignatureDictionaries.CertificateData(document, signatures).Count(
                        bytes => Matches(System.Text.Encoding.UTF8.GetString(bytes), terms, rules)
                                 || Matches(System.Text.Encoding.BigEndianUnicode.GetString(bytes), terms, rules));
         }
@@ -357,8 +358,8 @@ internal sealed record RedactionCarrierAudit(
         try
         {
             var strings = terms == null
-                ? PdfDocumentSanitizer.OptionalContentLabels(document)
-                : PdfDocumentSanitizer.OptionalContentStrings(document);
+                ? OptionalContentText.Labels(document)
+                : OptionalContentText.Strings(document);
             return strings.Count(s => !string.IsNullOrWhiteSpace(s.Text) && Matches(s.Text, terms, rules));
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
@@ -378,9 +379,9 @@ internal sealed record RedactionCarrierAudit(
         try
         {
             var count = 0;
-            MarkedContentCarrierScrubber.RewriteEveryContentStream(document, mayHold: null, content =>
+            DocumentContentStreams.Rewrite(document, mayHold: null, content =>
             {
-                count += UnexecutedOperandScrubber.CountHolding(
+                count += UndrawnStrings.CountHolding(
                     content, s => !string.IsNullOrWhiteSpace(s) && Matches(s, terms, rules));
                 return null;
             }, out var unreadable);

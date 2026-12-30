@@ -52,7 +52,7 @@ named below), not to this page.
    lost is the XFA behaviour in Acrobat. This deliberately overrides the XFA
    carrier's "RemoveWhole is not defined" refusal, which still applies to a
    direct `PdfDocumentSanitizer.ScrubTerms` call. The removal is reported as an
-   `/XFA` carrier row (`PdfXfaLayout.RemoveXfaFormForRedaction`) and, for area
+   `/XFA` carrier row (`XfaFormRedaction.Remove`) and, for area
    redaction, on the redacted-copy report.
    A static form's filled value also sits in its widgets' `/V`, `/AP`, `/AS` and `/Opt`, and
    under decision 11 a dynamic form's will too. Removing `/XFA` does not touch those; the
@@ -307,7 +307,7 @@ named below), not to this page.
     and duplicate widgets can hold a value that an area redaction removed from a visible field,
     so the generated fields are baked into the page content, then the normal parse, filter,
     rebuild pipeline runs, then decision 5 removes the datasets. The redaction report says
-    "generated XFA fields flattened". The ENGINE does it (#2037): `PdfXfaLayout.RemoveXfaFormForRedaction`
+    "generated XFA fields flattened". The ENGINE does it (#2037): `XfaFormRedaction.Remove`
     calls `FlattenGeneratedXfaFields` first, before anything reads or rewrites page content, for
     every engine entry point (`RedactArea`, `RedactAreas`, `RedactText`, and the report variants),
     so a library caller cannot skip it; a flatten after the content rewrite would stamp the value

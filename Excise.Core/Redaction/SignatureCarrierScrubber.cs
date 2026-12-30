@@ -16,16 +16,16 @@ internal static class SignatureCarrierScrubber
     internal static bool ScrubSignatures(PdfDocument document, CarrierScrub scrub)
     {
         var changed = false;
-        var signatures = Excise.Core.Redaction.RedactionFeatureStripper.SignatureDictionaries(document);
+        var signatures = SignatureDictionaries.All(document);
         foreach (var sig in signatures)
-            foreach (var key in Excise.Core.Redaction.RedactionFeatureStripper.SignerKeys)
+            foreach (var key in SignatureDictionaries.SignerKeys)
             {
                 if (!scrub.TryApply(CarrierStringReader.ResolveStringOrNull(document, sig, key), out var scrubbed)) continue;
                 if (scrubbed.Length == 0) sig.Remove(key);
                 else sig[key] = new PdfString(scrubbed);
                 changed = true;
             }
-        if (Excise.Core.Redaction.RedactionFeatureStripper.CertificateData(document, signatures).Any(
+        if (SignatureDictionaries.CertificateData(document, signatures).Any(
                 bytes => scrub.Hits(Encoding.UTF8.GetString(bytes)) || scrub.Hits(Encoding.BigEndianUnicode.GetString(bytes))))
             scrub.Unexamined = "a certificate (a signature's /Contents or /Cert, or the /DSS) holds the term and was kept: "
                 + "a name cannot be cut out of DER, and the maximum profile removes the signature";

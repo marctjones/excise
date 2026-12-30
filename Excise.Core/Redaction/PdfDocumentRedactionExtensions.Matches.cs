@@ -15,9 +15,6 @@ public static partial class PdfDocumentRedactionExtensions
     /// <summary>Characters of context shown on each side of a match.</summary>
     private const int ContextLength = 40;
 
-    // Two matches whose centres are this close are one word drawn twice (#1101).
-    internal const double OverprintTolerance = 2.0;
-
     /// <summary>
     /// Every match <see cref="RedactText(PdfDocument, string, RedactionOptions, Action{int, int})"/> would
     /// remove from the pages, in page order. Changes nothing.
@@ -83,7 +80,7 @@ public static partial class PdfDocumentRedactionExtensions
                             occurrence.Owner == null && visibility.IsHidden(occurrence.Letters)));
                     }
                 }
-                new PageTermSearch(letters).FindWrapped(TermQuery.From(term, options), pageNumber, hyphenated, wrapped);
+                new PageTermSearch(letters).FindWrapped(options.QueryFor(term), pageNumber, hyphenated, wrapped);
             }
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
@@ -119,7 +116,7 @@ public static partial class PdfDocumentRedactionExtensions
         var searched = options.IncludeHiddenLayers
             ? letters
             : letters.Where(l => !l.IsInHiddenOptionalContent).ToList();
-        var matches = new PageTermSearch(searched).FindMatches(TermQuery.From(term, options));
+        var matches = new PageTermSearch(searched).FindMatches(options.QueryFor(term));
         var occurrences = new List<TextOccurrence>(matches.Count);
         if (matches.Count == 0) return occurrences;
 
@@ -131,7 +128,7 @@ public static partial class PdfDocumentRedactionExtensions
             var owner = ownerOf.Of(matched);
             var same = owner != null
                 ? occurrences.Find(o => o.Owner != null && o.Owner.Keys[0].Equals(owner.Keys[0]))
-                : occurrences.Find(o => o.Owner == null && Near(o.Centre, CentreOf(lines[0]), OverprintTolerance)
+                : occurrences.Find(o => o.Owner == null && MatchPlace.Near(o.Centre, CentreOf(lines[0]), MatchPlace.OverprintTolerance)
                                         && o.Lines.Count == lines.Count);
             if (same == null)
             {
@@ -144,13 +141,7 @@ public static partial class PdfDocumentRedactionExtensions
         return occurrences;
     }
 
-    internal static (double X, double Y) CentreOf(IReadOnlyList<Letter> letters) => CentreOf(RedactionBoxes.BoundingBoxOf(letters));
-
-    internal static (double X, double Y) CentreOf(PdfRectangle box) =>
-        ((box.Left + box.Right) / 2, (box.Bottom + box.Top) / 2);
-
-    internal static bool Near((double X, double Y) a, (double X, double Y) b, double tolerance) =>
-        Math.Abs(a.X - b.X) <= tolerance && Math.Abs(a.Y - b.Y) <= tolerance;
+    internal static (double X, double Y) CentreOf(IReadOnlyList<Letter> letters) => MatchPlace.CentreOf(RedactionBoxes.BoundingBoxOf(letters));
 
     internal static bool IsInteractive(Letter letter) =>
         letter.FontName.StartsWith("AcroForm:", StringComparison.Ordinal)

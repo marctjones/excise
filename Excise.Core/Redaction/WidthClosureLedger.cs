@@ -560,7 +560,7 @@ internal sealed class WidthClosureLedger
 
     private static bool OnLine(ContentOperator op, Line line)
     {
-        if (op.BoundingBox is not { } box || UnitOf(op) is null) return false;
+        if (op.BoundingBox is not { } box || TextAdvance.UnitOf(op) is null) return false;
         var m = op.TextTransform!.Value.Multiply(op.GraphicsTransform!.Value);
         var x = box.Normalize().Left;
         return Math.Abs(m.F - line.Y) <= SameLineEms * line.Em && x >= line.Lo - Eps && x <= line.Hi + Eps;
@@ -570,7 +570,7 @@ internal sealed class WidthClosureLedger
         GlyphRemoval removal, IReadOnlyList<Letter> letters,
         IReadOnlyList<GlyphArea> areas, GlyphRemovalStrategy strategy, PdfRectangle? page)
     {
-        if (UnitOf(removal.Op) is not double unit)
+        if (TextAdvance.UnitOf(removal.Op) is not double unit)
         {
             _notes.Add($"line at y={Baseline(removal.ToRemove):F1}: rotated, skewed, vertical or zero-size " +
                        "text; its gap was closed inside its own text run only, so text placed separately " +
@@ -717,7 +717,7 @@ internal sealed class WidthClosureLedger
         for (var i = 0; i < _operations.Count; i++)
         {
             var op = _operations[i];
-            if (op.Category != OperatorCategory.TextShowing || op.BoundingBox is null || UnitOf(op) is null) continue;
+            if (op.Category != OperatorCategory.TextShowing || op.BoundingBox is null || TextAdvance.UnitOf(op) is null) continue;
             var m = op.TextTransform!.Value.Multiply(op.GraphicsTransform!.Value);
             if (Math.Abs(m.F - y) > SameLineEms * em) continue;
             foreach (var letter in _lettersOf(op)) result.TryAdd(letter, i);
@@ -914,12 +914,12 @@ internal sealed class WidthClosureLedger
     /// <summary>
     /// The target shift of a text-showing operator's glyphs, from where its
     /// first glyph sits. Null when it draws nothing; NaN when a shift cannot be
-    /// expressed for it (<see cref="UnitOf"/>).
+    /// expressed for it (<see cref="TextAdvance.UnitOf"/>).
     /// </summary>
     internal double? TargetOf(ContentOperator op)
     {
         if (op.BoundingBox is not { } box) return null;
-        if (UnitOf(op) is null) return double.NaN;
+        if (TextAdvance.UnitOf(op) is null) return double.NaN;
         var m = op.TextTransform!.Value.Multiply(op.GraphicsTransform!.Value);
         return ShiftAt(box.Normalize().Left, m.F);
     }
@@ -932,31 +932,14 @@ internal sealed class WidthClosureLedger
     internal static ContentOperator ShiftOperator(ContentOperator op, double shift) =>
         new("TJ", new PdfObject[]
         {
-            new PdfArray(new PdfObject[] { new PdfReal(-shift / UnitOf(op)!.Value) }),
+            new PdfArray(new PdfObject[] { new PdfReal(-shift / TextAdvance.UnitOf(op)!.Value) }),
         });
 
     /// <summary>
-    /// Page-space length of one TJ unit (a thousandth of text space) for
-    /// <paramref name="op"/>: Tfs × Th × the horizontal scale of Tm × CTM.
-    /// Null for text that is not horizontal, left-to-right and axis-aligned in
-    /// page space, or has no expressible size — a shift along x is not a shift
-    /// along its baseline.
-    /// </summary>
-    internal static double? UnitOf(ContentOperator op)
-    {
-        if (op.TextState is not { IsVerticalWriting: false } state) return null;
-        if (op.TextTransform is not { } tm || op.GraphicsTransform is not { } ctm) return null;
-        var m = tm.Multiply(ctm);
-        if (!(m.A > 0) || Math.Abs(m.B) > 1e-6 * m.A || Math.Abs(m.C) > 1e-6 * Math.Abs(m.D)) return null;
-        var unit = state.FontSize * (state.HorizontalScaling / 100.0) * m.A / 1000.0;
-        return unit > 1e-9 && double.IsFinite(unit) ? unit : null;
-    }
-
-    /// <summary>
-    /// #2062: <see cref="UnitOf"/> for text turned by a quarter turn (its
+    /// #2062: <see cref="TextAdvance.UnitOf"/> for text turned by a quarter turn (its
     /// baseline along −x, +y or −y in page space) and not skewed: the page-space
     /// length of one TJ unit along the baseline. Null for upright text (that is
-    /// <see cref="UnitOf"/>'s) and for any other direction.
+    /// <see cref="TextAdvance.UnitOf"/>'s) and for any other direction.
     /// </summary>
     internal static double? TurnedUnitOf(ContentOperator op)
     {

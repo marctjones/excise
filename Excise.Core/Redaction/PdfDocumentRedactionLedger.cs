@@ -1,7 +1,7 @@
+using Excise.Core.Document;
 using Excise.Core.Primitives;
-using Excise.Core.Redaction;
 
-namespace Excise.Core.Document;
+namespace Excise.Core.Redaction;
 
 /// <summary>
 /// What redaction removed WHOLE from this document instance, for the callers
@@ -117,11 +117,11 @@ internal sealed class PdfDocumentRedactionLedger
     internal void RecordUncertainScanWord(int page) => _uncertainScanPages.Add(page);
 
     /// <summary>One row for each page of <see cref="UncertainScanPages"/> after the first <paramref name="already"/>.</summary>
-    internal IEnumerable<Excise.Core.Redaction.CarrierResult> UncertainScanRows(int already = 0) =>
-        _uncertainScanPages.Skip(already).Distinct().Select(page => new Excise.Core.Redaction.CarrierResult(
+    internal IEnumerable<CarrierResult> UncertainScanRows(int already = 0) =>
+        _uncertainScanPages.Skip(already).Distinct().Select(page => new CarrierResult(
             "scanned page", false, MessageText.Format(Messages.ScanTextBesideItsPicture, page)));
 
-    private readonly List<Excise.Core.Redaction.CarrierResult> _annotationCutRefusals = new();
+    private readonly List<CarrierResult> _annotationCutRefusals = new();
 
     /// <summary>
     /// #2045/#1753: structure-tree <c>/OBJR</c> items cut because they named an
@@ -132,24 +132,24 @@ internal sealed class PdfDocumentRedactionLedger
     internal int AnnotationStructureItemsCut { get; private set; }
 
     /// <summary>A removed annotation the object graph still reaches after the cut: its text is still in the file.</summary>
-    internal IReadOnlyList<Excise.Core.Redaction.CarrierResult> AnnotationCutRefusals => _annotationCutRefusals;
+    internal IReadOnlyList<CarrierResult> AnnotationCutRefusals => _annotationCutRefusals;
 
-    internal void RecordAnnotationCut(int cut, IEnumerable<Excise.Core.Redaction.CarrierResult> refusals)
+    internal void RecordAnnotationCut(int cut, IEnumerable<CarrierResult> refusals)
     {
         AnnotationStructureItemsCut += cut;
         _annotationCutRefusals.AddRange(refusals);
     }
 
-    private readonly List<Excise.Core.Redaction.CarrierResult> _fontScrubRefusals = new();
+    private readonly List<CarrierResult> _fontScrubRefusals = new();
 
     /// <summary>
     /// #2066: a font an AREA redaction stopped drawing characters from that the
     /// #1920 edit could not take them out of. The GUI drops the area report,
     /// so they are recorded here for the redacted-copy dialog.
     /// </summary>
-    internal IReadOnlyList<Excise.Core.Redaction.CarrierResult> FontScrubRefusals => _fontScrubRefusals;
+    internal IReadOnlyList<CarrierResult> FontScrubRefusals => _fontScrubRefusals;
 
-    internal void RecordFontScrubRefusals(IEnumerable<Excise.Core.Redaction.CarrierResult> refusals)
+    internal void RecordFontScrubRefusals(IEnumerable<CarrierResult> refusals)
     {
         // One row per font: area after area refuses the same font again.
         foreach (var refusal in refusals)
@@ -179,12 +179,12 @@ internal sealed class PdfDocumentRedactionLedger
 
     internal void RecordDrawingsRemoved(int count) => DrawingsRemoved += count;
 
-    private readonly List<Excise.Core.Redaction.CarrierResult> _drawingRefusals = new();
+    private readonly List<CarrierResult> _drawingRefusals = new();
 
     /// <summary>What an area redaction left under a mark because it also paints elsewhere. The GUI drops the area report.</summary>
-    internal IReadOnlyList<Excise.Core.Redaction.CarrierResult> DrawingRefusals => _drawingRefusals;
+    internal IReadOnlyList<CarrierResult> DrawingRefusals => _drawingRefusals;
 
-    internal void RecordDrawingRefusals(IEnumerable<Excise.Core.Redaction.CarrierResult> refusals) =>
+    internal void RecordDrawingRefusals(IEnumerable<CarrierResult> refusals) =>
         _drawingRefusals.AddRange(refusals.Except(_drawingRefusals).ToList());
 
     private readonly HashSet<PdfStream> _originals = new(ReferenceEqualityComparer.Instance);
@@ -216,18 +216,12 @@ internal sealed class PdfDocumentRedactionLedger
     internal KeptCarriers? Kept { get; set; }
 }
 
-public partial class PdfDocument
+/// <summary>Gives a document its ledger.</summary>
+internal static class PdfDocumentRedactionLedgerExtensions
 {
-    internal PdfDocumentRedactionLedger RedactionLedger { get; } = new();
-
-    /// <summary>
-    /// #2662: give a redacted document an identifier of its own (§14.4). The source's links the copy to the
-    /// original, and a program can have put readable text in it. A save derives any encryption key from
-    /// the identifier it writes, so an encrypted copy still opens.
-    /// </summary>
-    internal void ReplaceFileId()
+    extension(PdfDocument document)
     {
-        var id = new PdfString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16), isHex: true);
-        Trailer["ID"] = new PdfArray(id, id);
+        /// <summary>What redaction removed from this document so far. The document only holds it.</summary>
+        internal PdfDocumentRedactionLedger RedactionLedger => (PdfDocumentRedactionLedger)document.RedactionRecord(static () => new PdfDocumentRedactionLedger());
     }
 }

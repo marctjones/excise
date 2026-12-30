@@ -57,6 +57,31 @@ public static class PdfOutlineParser
         return ParseSiblingChain(doc, firstObj, namedDests, new HashSet<(int, int)>(), depth: 0);
     }
 
+    /// <summary>
+    /// Every bookmark in the file: the /First and /Next tree a reader shows, plus any other
+    /// dictionary shaped like an outline item. In a damaged list an item can be reachable only
+    /// through its neighbour's /Prev, and it is saved all the same.
+    /// </summary>
+    internal static List<PdfDictionary> AllItems(PdfDocument document)
+    {
+        var items = new List<PdfDictionary>();
+        var visited = new HashSet<PdfDictionary>();
+        var stack = new Stack<PdfObject>(
+            Redaction.RedactionObjectGraph.ReachableDictionaries(document)
+                .Where(d => d.ContainsKey("Title") && (d.ContainsKey("Parent") || d.ContainsKey("Prev") || d.ContainsKey("Next"))));
+        if (document.Catalog?.ResolveDictionary(document, "Outlines") is { } outlines
+            && outlines.GetOptional("First") is { } first)
+            stack.Push(first);
+        while (stack.Count > 0)
+        {
+            if (document.Resolve(stack.Pop()) is not PdfDictionary item || !visited.Add(item)) continue;
+            items.Add(item);
+            if (item.GetOptional("Next") is { } next) stack.Push(next);
+            if (item.GetOptional("First") is { } child) stack.Push(child);
+        }
+        return items;
+    }
+
     private const int MaxDepth = 32;
 
     private static List<PdfOutlineItem> ParseSiblingChain(PdfDocument doc, PdfObject firstObj,

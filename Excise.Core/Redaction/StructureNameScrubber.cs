@@ -59,7 +59,7 @@ internal static partial class StructureNameScrubber
     {
         var tree = root?.ResolveDictionary(document, "IDTree");
         var ids = nodes.Select(n => Text(document, n, "ID"))
-            .Concat(NameTreeKeyCarrierScrubber.KeyTexts(document, tree));
+            .Concat(PdfNameTree.KeyTexts(document, tree));
         var names = new NewNames(scrub, ids);
         var changed = false;
         foreach (var node in nodes)
@@ -151,7 +151,7 @@ internal static partial class StructureNameScrubber
     /// <summary>The tag of <c>BMC</c>, <c>BDC</c>, <c>MP</c> and <c>DP</c>, often the element's own (§14.6).</summary>
     private static bool RenameMarks(PdfDocument document, NewNames names, CarrierScrub scrub)
     {
-        var changed = MarkedContentCarrierScrubber.RewriteEveryContentStream(document,
+        var changed = DocumentContentStreams.Rewrite(document,
             bytes => HoldsNameWithTerm(bytes, scrub),
             content =>
             {

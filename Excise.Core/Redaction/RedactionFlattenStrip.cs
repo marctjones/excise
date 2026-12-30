@@ -27,7 +27,7 @@ internal static class RedactionFlattenStrip
             refusals.Add(new CarrierResult("/AcroForm", false,
                 "the form could not be flattened, so its field dictionaries and their values are still in the file"));
         var (signatureDictionaries, dss) = SignatureDictionaryRemover.RemoveSignatures(
-            document, reachable().Any(d => SignatureDictionaryRemover.IsSignatureDictionary(document, d)), refusals);
+            document, reachable().Any(d => SignatureDictionaries.Is(document, d)), refusals);
         row("signature dictionary(ies) removed", signatureDictionaries,
             "each named its signer; its /Perms entry (DocMDP, UR3) and every other reference to it went too");
         row("/DSS document security store", dss, "the certificates, OCSP responses and CRLs that name the signers");

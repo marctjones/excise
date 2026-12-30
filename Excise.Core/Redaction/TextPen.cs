@@ -131,10 +131,10 @@ internal sealed class TextPen
     {
         var scale = CutText.Scale.Of(source);
         LastShow = null;
-        if (CutText.IsAdvance(show))
+        if (TextAdvance.Is(show))
         {
             // Under a policy that closes gaps, a kerning number between removed pieces goes with them.
-            if (_ledger != null && _gapIsCut && !cut && OperandGlyphSplitter.IsKerning(CutText.NumberOf(show))) return;
+            if (_ledger != null && _gapIsCut && !cut && OperandGlyphSplitter.IsKerning(TextAdvance.NumberOf(show))) return;
             _gapIsCut |= cut;
             AddAdvance(show, scale);
             return;
@@ -149,7 +149,7 @@ internal sealed class TextPen
             if (Math.Abs(number) >= 0.5)
             {
                 if (cut && show.ExecutedOperands is [PdfArray rest])
-                    show = WithElements(show, rest.Prepend(CutText.Number(number)));
+                    show = WithElements(show, rest.Prepend(TextAdvance.Number(number)));
                 else
                     _output.Add(CutText.Advance(number));
             }
@@ -264,7 +264,7 @@ internal sealed class TextPen
         // in that case fall back to today's behavior rather than guessing.
         if (removed.TextAdvanceThousandths is not double advance) return;
         var number = -advance;
-        if (_ledger != null && WidthClosureLedger.UnitOf(removed) is double unit)
+        if (_ledger != null && TextAdvance.UnitOf(removed) is double unit)
         {
             number -= _ledger.InternalShift(index) / unit;
             _chain += _ledger.InternalShift(index);
@@ -294,7 +294,7 @@ internal sealed class TextPen
     private void Move(ContentOperator source, double target)
     {
         if (RewritePositioning(source, target)) return;
-        if (WidthClosureLedger.UnitOf(source) is null) return;
+        if (TextAdvance.UnitOf(source) is null) return;
 
         AddAdvance(WidthClosureLedger.ShiftOperator(source, target - _chain), CutText.Scale.Of(source));
         _notes.Add($"line at y={source.TextTransform!.Value.Multiply(source.GraphicsTransform!.Value).F:F1}: " +

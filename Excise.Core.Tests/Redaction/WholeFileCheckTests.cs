@@ -16,7 +16,7 @@ public class WholeFileCheckTests
     private static IReadOnlyList<WholeFileFinding> Look(RawPdf pdf, string term = Term, bool isSavedFile = true, RedactionOptions? options = null)
     {
         using var document = PdfDocument.Open(pdf.Build());
-        return WholeFileCheck.Find(document, [TermQuery.From(term, options ?? RedactionOptions.Default)], kept: null, isSavedFile).Found;
+        return WholeFileCheck.Find(document, [(options ?? RedactionOptions.Default).QueryFor(term)], isKept: null, isSavedFile).Found;
     }
 
     private static RawPdf WithCatalog(string entries, params string[] objects)
@@ -192,7 +192,7 @@ public class WholeFileCheckTests
         pdf.Set(11, $"<< /Type /Annot /Subtype /Text /Rect [0 0 9 9] /Contents ({Term}) >>");
         using var document = PdfDocument.Open(pdf.Build());
 
-        WholeFileCheck.Find(document, [TermQuery.From(Term, RedactionOptions.Default)], new KeptCarriers([10]), isSavedFile: true).Found
+        WholeFileCheck.Find(document, [RedactionOptions.Default.QueryFor(Term)], new KeptCarriers([10]).Holds, isSavedFile: true).Found
             .Should().ContainSingle().Which.ObjectNumber.Should().Be(11);
     }
 }

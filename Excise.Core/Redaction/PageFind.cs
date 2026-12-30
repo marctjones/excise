@@ -59,7 +59,7 @@ internal sealed class PageFind
         foreach (var match in matches)
         {
             var boxes = match.Lines.ConvertAll(BoxOf);
-            if (boxes.Count == 0 || !places.Add(PdfDocumentRedactionExtensions.CentreOf(boxes[0]), boxes.Count)) continue;
+            if (boxes.Count == 0 || !places.Add(MatchPlace.CentreOf(boxes[0]), boxes.Count)) continue;
             var (before, startsPage) = Around(match.Text, match.From, -1);
             var (after, endsPage) = Around(match.Text, match.To, 1);
             found.Add(new PageFindMatch(
@@ -156,7 +156,7 @@ internal sealed class PageFind
     /// <summary>The places matches have been found at, to know a word drawn twice in one place.</summary>
     private sealed class SamePlace
     {
-        private const double Tolerance = PdfDocumentRedactionExtensions.OverprintTolerance;
+        private const double Tolerance = MatchPlace.OverprintTolerance;
         private readonly Dictionary<(long, long), List<((double X, double Y) Centre, int Lines)>> _cells = [];
 
         /// <summary>Whether no match with as many lines has been added here yet.</summary>
@@ -166,7 +166,7 @@ internal sealed class PageFind
             for (var dx = -1; dx <= 1; dx++)
                 for (var dy = -1; dy <= 1; dy++)
                     if (_cells.TryGetValue((x + dx, y + dy), out var near)
-                        && near.Exists(m => m.Lines == lines && PdfDocumentRedactionExtensions.Near(m.Centre, centre, Tolerance)))
+                        && near.Exists(m => m.Lines == lines && MatchPlace.Near(m.Centre, centre, Tolerance)))
                         return false;
             if (!_cells.TryGetValue((x, y), out var cell)) _cells[(x, y)] = cell = [];
             cell.Add((centre, lines));
