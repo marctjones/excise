@@ -2956,3 +2956,283 @@ source	price-list	original	all	rtf-pages	Lists	0	0	1	0	0.0000
 source	price-list	original	all	rtf-pages	Tables	17	17	17	17	1.0000
 source	price-list	original	all	rtf-pages	Emphasis	3	3	3	3	1.0000
 source	price-list	original	all	rtf-pages	Links	0	0	0	0	
+excise	court-opinion	supreme-court	across-pages	html	Order	139	139	139	139	1.0000
+excise	court-opinion	supreme-court	across-pages	html	Words	139	139	145	139	0.9789
+excise	court-opinion	supreme-court	across-pages	html	Paragraphs	2	2	3	3	1.0000
+excise	court-opinion	supreme-court	across-pages	html	Whole	2	2	2	2	1.0000
+excise	court-opinion	supreme-court	across-pages	html	Lists	0	0	0	0	
+excise	court-opinion	supreme-court	across-pages	html	Tables	0	0	0	0	
+excise	court-opinion	supreme-court	across-pages	html	Emphasis	0	0	0	0	
+excise	court-opinion	supreme-court	across-pages	html	Links	0	0	0	0	
+excise	court-opinion	supreme-court	across-pages	rtf	Order	139	139	139	139	1.0000
+excise	court-opinion	supreme-court	across-pages	rtf	Words	139	139	145	139	0.9789
+excise	court-opinion	supreme-court	across-pages	rtf	Paragraphs	2	2	3	3	1.0000
+excise	court-opinion	supreme-court	across-pages	rtf	Whole	2	2	2	2	1.0000
+excise	court-opinion	supreme-court	across-pages	rtf	Lists	0	0	0	0	
+excise	court-opinion	supreme-court	across-pages	rtf	Tables	0	0	0	0	
+excise	court-opinion	supreme-court	across-pages	rtf	Emphasis	0	0	0	0	
+excise	court-opinion	supreme-court	across-pages	rtf	Links	0	0	0	0	
+excise	court-opinion	supreme-court	across-pages	txt	Order	139	139	139	139	1.0000
+excise	court-opinion	supreme-court	across-pages	txt	Words	139	139	145	139	0.9789
+excise	court-opinion	supreme-court	across-pages	txt	Paragraphs	2	2	3	3	1.0000
+excise	court-opinion	supreme-court	across-pages	txt	Whole	2	2	2	2	1.0000
+excise	court-opinion	supreme-court	half-paragraph	html	Order	34	34	34	34	1.0000
+excise	court-opinion	supreme-court	half-paragraph	html	Words	34	34	34	34	1.0000
+excise	court-opinion	supreme-court	half-paragraph	html	Paragraphs	0	0	0	0	
+excise	court-opinion	supreme-court	half-paragraph	html	Whole	1	1	1	1	1.0000
+excise	court-opinion	supreme-court	half-paragraph	html	Lists	0	0	0	0	
+excise	court-opinion	supreme-court	half-paragraph	html	Tables	0	0	0	0	
+excise	court-opinion	supreme-court	half-paragraph	html	Emphasis	0	0	0	0	
+excise	court-opinion	supreme-court	half-paragraph	html	Links	0	0	0	0	
+excise	court-opinion	supreme-court	half-paragraph	rtf	Order	34	34	34	34	1.0000
+excise	court-opinion	supreme-court	half-paragraph	rtf	Words	34	34	34	34	1.0000
+excise	court-opinion	supreme-court	half-paragraph	rtf	Paragraphs	0	0	0	0	
+excise	court-opinion	supreme-court	half-paragraph	rtf	Whole	1	1	1	1	1.0000
+excise	court-opinion	supreme-court	half-paragraph	rtf	Lists	0	0	0	0	
+excise	court-opinion	supreme-court	half-paragraph	rtf	Tables	0	0	0	0	
+excise	court-opinion	supreme-court	half-paragraph	rtf	Emphasis	0	0	0	0	
+excise	court-opinion	supreme-court	half-paragraph	rtf	Links	0	0	0	0	
+excise	court-opinion	supreme-court	half-paragraph	txt	Order	34	34	34	34	1.0000
+excise	court-opinion	supreme-court	half-paragraph	txt	Words	34	34	34	34	1.0000
+excise	court-opinion	supreme-court	half-paragraph	txt	Paragraphs	0	0	0	0	
+excise	court-opinion	supreme-court	half-paragraph	txt	Whole	1	1	1	1	1.0000
+excise	court-opinion	supreme-court	quotation	html	Order	196	196	196	196	1.0000
+excise	court-opinion	supreme-court	quotation	html	Words	196	196	196	196	1.0000
+excise	court-opinion	supreme-court	quotation	html	Paragraphs	2	2	2	2	1.0000
+excise	court-opinion	supreme-court	quotation	html	Whole	2	2	2	2	1.0000
+excise	court-opinion	supreme-court	quotation	html	Lists	0	0	0	0	
+excise	court-opinion	supreme-court	quotation	html	Tables	0	0	0	0	
+excise	court-opinion	supreme-court	quotation	html	Emphasis	0	0	0	0	
+excise	court-opinion	supreme-court	quotation	html	Links	0	0	0	0	
+excise	court-opinion	supreme-court	quotation	rtf	Order	196	196	196	196	1.0000
+excise	court-opinion	supreme-court	quotation	rtf	Words	196	196	196	196	1.0000
+excise	court-opinion	supreme-court	quotation	rtf	Paragraphs	2	2	2	2	1.0000
+excise	court-opinion	supreme-court	quotation	rtf	Whole	2	2	2	2	1.0000
+excise	court-opinion	supreme-court	quotation	rtf	Lists	0	0	0	0	
+excise	court-opinion	supreme-court	quotation	rtf	Tables	0	0	0	0	
+excise	court-opinion	supreme-court	quotation	rtf	Emphasis	0	0	0	0	
+excise	court-opinion	supreme-court	quotation	rtf	Links	0	0	0	0	
+excise	court-opinion	supreme-court	quotation	txt	Order	196	196	196	196	1.0000
+excise	court-opinion	supreme-court	quotation	txt	Words	196	196	196	196	1.0000
+excise	court-opinion	supreme-court	quotation	txt	Paragraphs	2	2	2	2	1.0000
+excise	court-opinion	supreme-court	quotation	txt	Whole	2	2	2	2	1.0000
+excise	court-opinion	supreme-court	section	html	Order	266	266	266	266	1.0000
+excise	court-opinion	supreme-court	section	html	Words	266	266	266	266	1.0000
+excise	court-opinion	supreme-court	section	html	Paragraphs	1	1	1	1	1.0000
+excise	court-opinion	supreme-court	section	html	Whole	2	2	2	2	1.0000
+excise	court-opinion	supreme-court	section	html	Lists	0	0	0	0	
+excise	court-opinion	supreme-court	section	html	Tables	0	0	0	0	
+excise	court-opinion	supreme-court	section	html	Emphasis	10	10	10	10	1.0000
+excise	court-opinion	supreme-court	section	html	Links	0	0	0	0	
+excise	court-opinion	supreme-court	section	rtf	Order	266	266	266	266	1.0000
+excise	court-opinion	supreme-court	section	rtf	Words	266	266	266	266	1.0000
+excise	court-opinion	supreme-court	section	rtf	Paragraphs	1	1	1	1	1.0000
+excise	court-opinion	supreme-court	section	rtf	Whole	2	2	2	2	1.0000
+excise	court-opinion	supreme-court	section	rtf	Lists	0	0	0	0	
+excise	court-opinion	supreme-court	section	rtf	Tables	0	0	0	0	
+excise	court-opinion	supreme-court	section	rtf	Emphasis	10	10	10	10	1.0000
+excise	court-opinion	supreme-court	section	rtf	Links	0	0	0	0	
+excise	court-opinion	supreme-court	section	txt	Order	266	266	266	266	1.0000
+excise	court-opinion	supreme-court	section	txt	Words	266	266	266	266	1.0000
+excise	court-opinion	supreme-court	section	txt	Paragraphs	1	1	1	1	1.0000
+excise	court-opinion	supreme-court	section	txt	Whole	2	2	2	2	1.0000
+excise	court-order	gpo	over-footnote	html	Order	205	205	205	205	1.0000
+excise	court-order	gpo	over-footnote	html	Words	229	229	250	229	0.9562
+excise	court-order	gpo	over-footnote	html	Paragraphs	3	3	5	3	0.7500
+excise	court-order	gpo	over-footnote	html	Whole	4	3	4	3	0.7500
+excise	court-order	gpo	over-footnote	html	Lists	0	0	0	0	
+excise	court-order	gpo	over-footnote	html	Tables	0	0	0	0	
+excise	court-order	gpo	over-footnote	html	Emphasis	0	0	0	0	
+excise	court-order	gpo	over-footnote	html	Links	0	0	0	0	
+excise	court-order	gpo	over-footnote	rtf	Order	205	205	205	205	1.0000
+excise	court-order	gpo	over-footnote	rtf	Words	229	229	250	229	0.9562
+excise	court-order	gpo	over-footnote	rtf	Paragraphs	3	3	5	3	0.7500
+excise	court-order	gpo	over-footnote	rtf	Whole	4	3	4	3	0.7500
+excise	court-order	gpo	over-footnote	rtf	Lists	0	0	0	0	
+excise	court-order	gpo	over-footnote	rtf	Tables	0	0	0	0	
+excise	court-order	gpo	over-footnote	rtf	Emphasis	0	0	0	0	
+excise	court-order	gpo	over-footnote	rtf	Links	0	0	0	0	
+excise	court-order	gpo	over-footnote	txt	Order	205	205	205	205	1.0000
+excise	court-order	gpo	over-footnote	txt	Words	229	229	250	229	0.9562
+excise	court-order	gpo	over-footnote	txt	Paragraphs	3	3	5	3	0.7500
+excise	court-order	gpo	over-footnote	txt	Whole	4	3	4	3	0.7500
+excise	court-order	gpo	section	html	Order	383	383	383	383	1.0000
+excise	court-order	gpo	section	html	Words	383	383	404	383	0.9733
+excise	court-order	gpo	section	html	Paragraphs	2	2	4	2	0.6667
+excise	court-order	gpo	section	html	Whole	2	1	2	1	0.5000
+excise	court-order	gpo	section	html	Lists	0	0	0	0	
+excise	court-order	gpo	section	html	Tables	0	0	0	0	
+excise	court-order	gpo	section	html	Emphasis	59	59	59	59	1.0000
+excise	court-order	gpo	section	html	Links	0	0	0	0	
+excise	court-order	gpo	section	rtf	Order	383	383	383	383	1.0000
+excise	court-order	gpo	section	rtf	Words	383	383	404	383	0.9733
+excise	court-order	gpo	section	rtf	Paragraphs	2	2	4	2	0.6667
+excise	court-order	gpo	section	rtf	Whole	2	1	2	1	0.5000
+excise	court-order	gpo	section	rtf	Lists	0	0	0	0	
+excise	court-order	gpo	section	rtf	Tables	0	0	0	0	
+excise	court-order	gpo	section	rtf	Emphasis	59	59	59	59	1.0000
+excise	court-order	gpo	section	rtf	Links	0	0	0	0	
+excise	court-order	gpo	section	txt	Order	383	383	383	383	1.0000
+excise	court-order	gpo	section	txt	Words	383	383	404	383	0.9733
+excise	court-order	gpo	section	txt	Paragraphs	2	2	4	2	0.6667
+excise	court-order	gpo	section	txt	Whole	2	1	2	1	0.5000
+excise	court-order	gpo	third-paragraph	html	Order	75	75	75	75	1.0000
+excise	court-order	gpo	third-paragraph	html	Words	75	75	75	75	1.0000
+excise	court-order	gpo	third-paragraph	html	Paragraphs	0	0	0	0	
+excise	court-order	gpo	third-paragraph	html	Whole	1	1	1	1	1.0000
+excise	court-order	gpo	third-paragraph	html	Lists	0	0	0	0	
+excise	court-order	gpo	third-paragraph	html	Tables	0	0	0	0	
+excise	court-order	gpo	third-paragraph	html	Emphasis	0	0	0	0	
+excise	court-order	gpo	third-paragraph	html	Links	0	0	0	0	
+excise	court-order	gpo	third-paragraph	rtf	Order	75	75	75	75	1.0000
+excise	court-order	gpo	third-paragraph	rtf	Words	75	75	75	75	1.0000
+excise	court-order	gpo	third-paragraph	rtf	Paragraphs	0	0	0	0	
+excise	court-order	gpo	third-paragraph	rtf	Whole	1	1	1	1	1.0000
+excise	court-order	gpo	third-paragraph	rtf	Lists	0	0	0	0	
+excise	court-order	gpo	third-paragraph	rtf	Tables	0	0	0	0	
+excise	court-order	gpo	third-paragraph	rtf	Emphasis	0	0	0	0	
+excise	court-order	gpo	third-paragraph	rtf	Links	0	0	0	0	
+excise	court-order	gpo	third-paragraph	txt	Order	75	75	75	75	1.0000
+excise	court-order	gpo	third-paragraph	txt	Words	75	75	75	75	1.0000
+excise	court-order	gpo	third-paragraph	txt	Paragraphs	0	0	0	0	
+excise	court-order	gpo	third-paragraph	txt	Whole	1	1	1	1	1.0000
+excise	court-scan	gpo-scan	across-pages	html	Order	276	276	276	276	1.0000
+excise	court-scan	gpo-scan	across-pages	html	Words	279	276	292	276	0.9667
+excise	court-scan	gpo-scan	across-pages	html	Paragraphs	0	0	1	0	0.0000
+excise	court-scan	gpo-scan	across-pages	html	Whole	1	0	1	0	0.0000
+excise	court-scan	gpo-scan	across-pages	html	Lists	0	0	0	0	
+excise	court-scan	gpo-scan	across-pages	html	Tables	0	0	0	0	
+excise	court-scan	gpo-scan	across-pages	html	Emphasis	32	32	32	32	1.0000
+excise	court-scan	gpo-scan	across-pages	html	Links	0	0	0	0	
+excise	court-scan	gpo-scan	across-pages	rtf	Order	276	276	276	276	1.0000
+excise	court-scan	gpo-scan	across-pages	rtf	Words	279	276	292	276	0.9667
+excise	court-scan	gpo-scan	across-pages	rtf	Paragraphs	0	0	1	0	0.0000
+excise	court-scan	gpo-scan	across-pages	rtf	Whole	1	0	1	0	0.0000
+excise	court-scan	gpo-scan	across-pages	rtf	Lists	0	0	0	0	
+excise	court-scan	gpo-scan	across-pages	rtf	Tables	0	0	0	0	
+excise	court-scan	gpo-scan	across-pages	rtf	Emphasis	32	32	32	32	1.0000
+excise	court-scan	gpo-scan	across-pages	rtf	Links	0	0	0	0	
+excise	court-scan	gpo-scan	across-pages	txt	Order	276	276	276	276	1.0000
+excise	court-scan	gpo-scan	across-pages	txt	Words	279	276	292	276	0.9667
+excise	court-scan	gpo-scan	across-pages	txt	Paragraphs	0	0	1	0	0.0000
+excise	court-scan	gpo-scan	across-pages	txt	Whole	1	0	1	0	0.0000
+excise	court-scan	gpo-scan	half-paragraph	html	Order	23	23	23	23	1.0000
+excise	court-scan	gpo-scan	half-paragraph	html	Words	23	23	23	23	1.0000
+excise	court-scan	gpo-scan	half-paragraph	html	Paragraphs	0	0	0	0	
+excise	court-scan	gpo-scan	half-paragraph	html	Whole	1	1	1	1	1.0000
+excise	court-scan	gpo-scan	half-paragraph	html	Lists	0	0	0	0	
+excise	court-scan	gpo-scan	half-paragraph	html	Tables	0	0	0	0	
+excise	court-scan	gpo-scan	half-paragraph	html	Emphasis	0	0	0	0	
+excise	court-scan	gpo-scan	half-paragraph	html	Links	0	0	0	0	
+excise	court-scan	gpo-scan	half-paragraph	rtf	Order	23	23	23	23	1.0000
+excise	court-scan	gpo-scan	half-paragraph	rtf	Words	23	23	23	23	1.0000
+excise	court-scan	gpo-scan	half-paragraph	rtf	Paragraphs	0	0	0	0	
+excise	court-scan	gpo-scan	half-paragraph	rtf	Whole	1	1	1	1	1.0000
+excise	court-scan	gpo-scan	half-paragraph	rtf	Lists	0	0	0	0	
+excise	court-scan	gpo-scan	half-paragraph	rtf	Tables	0	0	0	0	
+excise	court-scan	gpo-scan	half-paragraph	rtf	Emphasis	0	0	0	0	
+excise	court-scan	gpo-scan	half-paragraph	rtf	Links	0	0	0	0	
+excise	court-scan	gpo-scan	half-paragraph	txt	Order	23	23	23	23	1.0000
+excise	court-scan	gpo-scan	half-paragraph	txt	Words	23	23	23	23	1.0000
+excise	court-scan	gpo-scan	half-paragraph	txt	Paragraphs	0	0	0	0	
+excise	court-scan	gpo-scan	half-paragraph	txt	Whole	1	1	1	1	1.0000
+excise	court-scan	gpo-scan	over-footnote	html	Order	238	238	238	238	1.0000
+excise	court-scan	gpo-scan	over-footnote	html	Words	414	413	426	413	0.9833
+excise	court-scan	gpo-scan	over-footnote	html	Paragraphs	2	2	4	2	0.6667
+excise	court-scan	gpo-scan	over-footnote	html	Whole	3	2	3	2	0.6667
+excise	court-scan	gpo-scan	over-footnote	html	Lists	0	0	0	0	
+excise	court-scan	gpo-scan	over-footnote	html	Tables	0	0	0	0	
+excise	court-scan	gpo-scan	over-footnote	html	Emphasis	5	5	5	5	1.0000
+excise	court-scan	gpo-scan	over-footnote	html	Links	0	0	0	0	
+excise	court-scan	gpo-scan	over-footnote	rtf	Order	238	238	238	238	1.0000
+excise	court-scan	gpo-scan	over-footnote	rtf	Words	414	413	426	413	0.9833
+excise	court-scan	gpo-scan	over-footnote	rtf	Paragraphs	2	2	4	2	0.6667
+excise	court-scan	gpo-scan	over-footnote	rtf	Whole	3	2	3	2	0.6667
+excise	court-scan	gpo-scan	over-footnote	rtf	Lists	0	0	0	0	
+excise	court-scan	gpo-scan	over-footnote	rtf	Tables	0	0	0	0	
+excise	court-scan	gpo-scan	over-footnote	rtf	Emphasis	5	5	5	5	1.0000
+excise	court-scan	gpo-scan	over-footnote	rtf	Links	0	0	0	0	
+excise	court-scan	gpo-scan	over-footnote	txt	Order	238	238	238	238	1.0000
+excise	court-scan	gpo-scan	over-footnote	txt	Words	414	413	426	413	0.9833
+excise	court-scan	gpo-scan	over-footnote	txt	Paragraphs	2	2	4	2	0.6667
+excise	court-scan	gpo-scan	over-footnote	txt	Whole	3	2	3	2	0.6667
+excise	tax-publication	irs	column-to-column	html	Order	323	323	323	323	1.0000
+excise	tax-publication	irs	column-to-column	html	Words	324	323	331	323	0.9863
+excise	tax-publication	irs	column-to-column	html	Paragraphs	16	16	17	16	0.9697
+excise	tax-publication	irs	column-to-column	html	Whole	7	5	7	5	0.7143
+excise	tax-publication	irs	column-to-column	html	Lists	11	11	11	11	1.0000
+excise	tax-publication	irs	column-to-column	html	Tables	0	0	0	0	
+excise	tax-publication	irs	column-to-column	html	Emphasis	56	56	56	56	1.0000
+excise	tax-publication	irs	column-to-column	html	Links	1	1	1	1	1.0000
+excise	tax-publication	irs	column-to-column	rtf	Order	323	323	323	323	1.0000
+excise	tax-publication	irs	column-to-column	rtf	Words	324	323	331	323	0.9863
+excise	tax-publication	irs	column-to-column	rtf	Paragraphs	16	16	17	16	0.9697
+excise	tax-publication	irs	column-to-column	rtf	Whole	7	5	7	5	0.7143
+excise	tax-publication	irs	column-to-column	rtf	Lists	11	11	11	11	1.0000
+excise	tax-publication	irs	column-to-column	rtf	Tables	0	0	0	0	
+excise	tax-publication	irs	column-to-column	rtf	Emphasis	56	56	56	56	1.0000
+excise	tax-publication	irs	column-to-column	rtf	Links	1	1	1	1	1.0000
+excise	tax-publication	irs	column-to-column	txt	Order	323	323	323	323	1.0000
+excise	tax-publication	irs	column-to-column	txt	Words	324	323	331	323	0.9863
+excise	tax-publication	irs	column-to-column	txt	Paragraphs	16	16	17	16	0.9697
+excise	tax-publication	irs	column-to-column	txt	Whole	7	5	7	5	0.7143
+excise	tax-publication	irs	half-paragraph	html	Order	19	19	19	19	1.0000
+excise	tax-publication	irs	half-paragraph	html	Words	19	19	19	19	1.0000
+excise	tax-publication	irs	half-paragraph	html	Paragraphs	0	0	0	0	
+excise	tax-publication	irs	half-paragraph	html	Whole	1	1	1	1	1.0000
+excise	tax-publication	irs	half-paragraph	html	Lists	0	0	0	0	
+excise	tax-publication	irs	half-paragraph	html	Tables	0	0	0	0	
+excise	tax-publication	irs	half-paragraph	html	Emphasis	0	0	0	0	
+excise	tax-publication	irs	half-paragraph	html	Links	0	0	0	0	
+excise	tax-publication	irs	half-paragraph	rtf	Order	19	19	19	19	1.0000
+excise	tax-publication	irs	half-paragraph	rtf	Words	19	19	19	19	1.0000
+excise	tax-publication	irs	half-paragraph	rtf	Paragraphs	0	0	0	0	
+excise	tax-publication	irs	half-paragraph	rtf	Whole	1	1	1	1	1.0000
+excise	tax-publication	irs	half-paragraph	rtf	Lists	0	0	0	0	
+excise	tax-publication	irs	half-paragraph	rtf	Tables	0	0	0	0	
+excise	tax-publication	irs	half-paragraph	rtf	Emphasis	0	0	0	0	
+excise	tax-publication	irs	half-paragraph	rtf	Links	0	0	0	0	
+excise	tax-publication	irs	half-paragraph	txt	Order	19	19	19	19	1.0000
+excise	tax-publication	irs	half-paragraph	txt	Words	19	19	19	19	1.0000
+excise	tax-publication	irs	half-paragraph	txt	Paragraphs	0	0	0	0	
+excise	tax-publication	irs	half-paragraph	txt	Whole	1	1	1	1	1.0000
+excise	tax-publication	irs	lists	html	Order	78	78	78	78	1.0000
+excise	tax-publication	irs	lists	html	Words	78	78	78	78	1.0000
+excise	tax-publication	irs	lists	html	Paragraphs	7	7	7	7	1.0000
+excise	tax-publication	irs	lists	html	Whole	1	1	1	1	1.0000
+excise	tax-publication	irs	lists	html	Lists	6	6	6	6	1.0000
+excise	tax-publication	irs	lists	html	Tables	0	0	0	0	
+excise	tax-publication	irs	lists	html	Emphasis	6	6	6	6	1.0000
+excise	tax-publication	irs	lists	html	Links	1	1	1	1	1.0000
+excise	tax-publication	irs	lists	rtf	Order	78	78	78	78	1.0000
+excise	tax-publication	irs	lists	rtf	Words	78	78	78	78	1.0000
+excise	tax-publication	irs	lists	rtf	Paragraphs	7	7	7	7	1.0000
+excise	tax-publication	irs	lists	rtf	Whole	1	1	1	1	1.0000
+excise	tax-publication	irs	lists	rtf	Lists	6	6	6	6	1.0000
+excise	tax-publication	irs	lists	rtf	Tables	0	0	0	0	
+excise	tax-publication	irs	lists	rtf	Emphasis	6	6	6	6	1.0000
+excise	tax-publication	irs	lists	rtf	Links	1	1	1	1	1.0000
+excise	tax-publication	irs	lists	txt	Order	78	78	78	78	1.0000
+excise	tax-publication	irs	lists	txt	Words	78	78	78	78	1.0000
+excise	tax-publication	irs	lists	txt	Paragraphs	7	7	7	7	1.0000
+excise	tax-publication	irs	lists	txt	Whole	1	1	1	1	1.0000
+excise	tax-publication	irs	table	html	Order	70	70	70	70	1.0000
+excise	tax-publication	irs	table	html	Words	70	70	383	70	0.3091
+excise	tax-publication	irs	table	html	Paragraphs	0	0	0	0	
+excise	tax-publication	irs	table	html	Whole	0	0	0	0	
+excise	tax-publication	irs	table	html	Lists	9	0	7	0	0.0000
+excise	tax-publication	irs	table	html	Tables	13	5	13	5	0.3846
+excise	tax-publication	irs	table	html	Emphasis	6	6	6	6	1.0000
+excise	tax-publication	irs	table	html	Links	0	0	0	0	
+excise	tax-publication	irs	table	rtf	Order	70	70	70	70	1.0000
+excise	tax-publication	irs	table	rtf	Words	70	70	383	70	0.3091
+excise	tax-publication	irs	table	rtf	Paragraphs	0	0	0	0	
+excise	tax-publication	irs	table	rtf	Whole	0	0	0	0	
+excise	tax-publication	irs	table	rtf	Lists	9	0	7	0	0.0000
+excise	tax-publication	irs	table	rtf	Tables	13	5	13	5	0.3846
+excise	tax-publication	irs	table	rtf	Emphasis	6	6	6	6	1.0000
+excise	tax-publication	irs	table	rtf	Links	0	0	0	0	
+excise	tax-publication	irs	table	txt	Order	70	70	70	70	1.0000
+excise	tax-publication	irs	table	txt	Words	70	70	390	70	0.3043
+excise	tax-publication	irs	table	txt	Paragraphs	0	0	0	0	
+excise	tax-publication	irs	table	txt	Whole	0	0	0	0	

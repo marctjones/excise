@@ -57,9 +57,10 @@ live clipboard into LibreOffice and Pages. It takes over the screen, the mouse a
 A selection that runs over a page break doesn't work in Acrobat yet.
 
 The sources and the partial selections are in `tests/copy-benchmark/`. `first-results.tsv` there is the run of
-2026-12-25 on Linux (LibreOffice 24.2, pandoc 3.1.3, Chrome 159). Other versions lay pages out differently, so compare
-two builds of Excise on one machine: run the older one first, then the newer one with `--earlier`. A score is F1: it falls
-both for what the copy lost and for what it made up. Missing words count under Words only.
+2026-12-25 on Linux (LibreOffice 24.2, pandoc 3.1.3, Chrome 159). The court opinions, the scan and the IRS publication
+came later: their rows are from 2026-12-30, with 3.56.0. Other versions lay pages out differently, so compare two builds
+of Excise on one machine: run the older one first, then the newer one with `--earlier`. A score is F1: it falls both for
+what the copy lost and for what it made up. Missing words count under Words only.
 
 "Whole" is stricter: the share of paragraphs that paste as exactly one paragraph, neither split nor joined to another.
 It counts paragraphs of at least 15 words, because shorter ones hardly ever wrap.
