@@ -26,7 +26,7 @@ internal static class FontGlyphMapPlan
             var users = infos.Values.Where(i => ReferenceEquals(i.CidToGidMap, map)).ToList();
             var why = FontGlyphSupport.SharedCarrierRefusal(users, fieldOnly.Any(f => ReferenceEquals(f.CidToGidMap, map)), "/CIDToGIDMap");
             if (why != null) { FontGlyphSupport.RefuseUsers(users, plans, refused, why); continue; }
-            var edited = FontGlyphCidToGidEditor.EditCidToGidMap(map.DecodedData, users);
+            var edited = FontGlyphCidToGidEditor.EditCidToGidMap(document, map.DecodedData, users);
             if (edited != null) cidToGidEdits[map] = edited;
         }
 

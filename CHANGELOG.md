@@ -25,6 +25,9 @@ semantic versioning.
 
 ### Fixed
 
+- **Redacting a part of a JPEG picture blanks that part** instead of removing the whole picture, for an area as well as for a word of a searchable scan. The rest of the picture keeps its quality and the file doesn't grow. CMYK JPEGs, JPEG 2000 pictures and pictures with a mask still go whole, and the report says so. A part of a picture whose colors come from a profile can be blanked now too.
+- **Special letters of a removed name leave the font also when it holds all plain letters**, as fonts written by ReportLab, tFPDF and similar libraries do. Until now nothing was taken out of such a font.
+- **Marking one row of a table with tight rows leaves the row below it.** An area that ended between the two rows also removed the text of the lower one, although it didn't touch its letters. This works for text in TrueType fonts, which most programs write; with others an area still takes such a row.
 - **A scripted save removes marked areas also when words are waiting to be redacted** (#3023). It removed only the words and recorded the areas as redacted. A second scripted save could also bring back words that the first had removed. The app's own Save never did either.
 - **DjVu pages drawn with many colored shapes look right** (#2766). Where such shapes touch, light lines showed, and text on a colored ground was hard to read.
 - **DjVu files with long recognized text or many colored shapes open** (#2766), instead of now and then being called damaged.

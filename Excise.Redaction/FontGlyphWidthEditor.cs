@@ -23,9 +23,10 @@ internal static class FontGlyphWidthEditor
         if (!plan.RemovedCodes.Any(c => c >= first && c < first + widths.Count)) return null;
         var explicitCodes = Enumerable.Range(0, widths.Count)
             .Where(i => document.Resolve(widths[i]).TryGetNumber(out var w) && w != 0).Select(i => first + i).ToList();
-        if (!SfntGlyphEditor.TracksUsage(explicitCodes, plan.CodesBefore)) return null;
+        if (FontStandingLetters.In(explicitCodes, plan.CodesBefore, wide => FontStandingLetters.CodesOf(document, plan, wide)) is not { } plain
+            || !plan.RemovedCodes.Any(c => !plain.Contains(c))) return null;
 
-        var kept = Kept(plan, explicitCodes, plan.CodesKept, plan.RemovedCodes)
+        var kept = Kept(plan, explicitCodes, plan.CodesKept, plan.RemovedCodes).Union(explicitCodes.Where(plain.Contains))
             .Where(c => c >= first && c < first + widths.Count).ToHashSet();
         var (from, to) = kept.Count == 0 ? (0, 0) : (kept.Min(), kept.Max());
         var copy = new PdfArray();
@@ -37,9 +38,11 @@ internal static class FontGlyphWidthEditor
     internal static FontWidthEdit? EditW(PdfDocument document, FontGlyphInfo plan)
     {
         if (plan.CidFont == null || plan.RemovedCids.Count == 0 || ReadW(document, plan.CidFont) is not { } widths
-            || !plan.RemovedCids.Any(widths.ContainsKey) || !SfntGlyphEditor.TracksUsage(widths.Keys, plan.CidsBefore))
+            || !plan.RemovedCids.Any(widths.ContainsKey)
+            || FontStandingLetters.In(widths.Keys, plan.CidsBefore, wide => FontStandingLetters.CodesOf(document, plan, wide)) is not { } plain
+            || !plan.RemovedCids.Any(c => !plain.Contains(c)))
             return null;
-        var kept = Kept(plan, widths.Keys, plan.CidsKept, plan.RemovedCids);
+        var kept = Kept(plan, widths.Keys, plan.CidsKept, plan.RemovedCids).Union(plain).ToHashSet();
         return new FontWidthEdit(plan.CidFont, WriteW(widths.Where(entry => kept.Contains(entry.Key))));
     }
 

@@ -45,7 +45,7 @@ internal sealed class RedactionWorkflowService
                 // the letters RedactionService.RedactArea removes (AnyOverlap)
                 // in the viewer selection's reading order and word spacing.
                 previewText = TextSelectionEngine.JoinText(
-                    TextSelectionEngine.SelectInRectangle(page.Letters, area, GlyphRemovalStrategy.AnyOverlap));
+                    TextSelectionEngine.SelectInRectangle(page.Letters, AreaText.Of(page, [area])[0], GlyphRemovalStrategy.AnyOverlap));
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {

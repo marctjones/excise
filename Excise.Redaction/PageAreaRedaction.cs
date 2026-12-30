@@ -21,6 +21,7 @@ internal sealed class PageAreaRedaction(
     PdfPage page, IReadOnlyList<GlyphArea> glyphAreas, IReadOnlyList<PdfRectangle> imageAreas)
 {
     private readonly List<GlyphArea> _glyphAreas = glyphAreas.Select(a => a with { Box = a.Box.Normalize() }).ToList();
+    private readonly List<PdfRectangle> _markedAreas = glyphAreas.Select(a => a.Box.Normalize()).ToList();
     private readonly List<PdfRectangle> _imageAreas = imageAreas.Select(a => a.Normalize()).ToList();
 
     /// <summary>The page's content after flattening: the bounds and source bytes the later steps work from.</summary>
@@ -86,6 +87,8 @@ internal sealed class PageAreaRedaction(
         if (_glyphAreas.Count == 0) return default;
 
         RemoveDocumentCarriers();
+        // A matched word is found by its middle, so only a marked area can reach into the next row.
+        if (MarkerIsArea && Strategy == GlyphRemovalStrategy.AnyOverlap) KeepRowsBelow();
         ScrubAnnotationsAndStructure();
 
         // Tracked spans: untouched operators keep their original bytes when the
@@ -117,6 +120,17 @@ internal sealed class PageAreaRedaction(
 
         return new ImageRedactionCounts(0, 0, _originals, sharedCarriers, decorations,
             drawings.Count, drawings.Refusals) + images;
+    }
+
+    private void KeepRowsBelow()
+    {
+        var areas = AreaText.Of(page, _glyphAreas.ConvertAll(a => a.Box));
+        for (var i = 0; i < areas.Count; i++)
+        {
+            if (areas[i] == _glyphAreas[i].Box) continue;
+            page.Document.RedactionLedger.TextAreas[(page.PageNumber, _glyphAreas[i].Box)] = areas[i];
+            _glyphAreas[i] = areas[i];
+        }
     }
 
     private void RemoveDocumentCarriers()
@@ -160,8 +174,9 @@ internal sealed class PageAreaRedaction(
 
     private void ScrubAnnotationsAndStructure()
     {
-        foreach (var area in _glyphAreas)
-            InteractiveRedactionScrubber.ScrubArea(page, area.Box);
+        // By the area as it was marked: a comment or a field isn't a line of text.
+        foreach (var area in _markedAreas)
+            InteractiveRedactionScrubber.ScrubArea(page, area);
 
         // Structure-tree carriers (#636). Must run BEFORE the content stream is
         // rewritten: it reads the page's original operators and letters to learn
@@ -184,11 +199,11 @@ internal sealed class PageAreaRedaction(
     /// </summary>
     private void FlattenForms()
     {
-        foreach (var area in _glyphAreas)
+        foreach (var area in _markedAreas)
         {
             if (_content.Operators.Count == 0) return;
             if (!FormXObjectFlattener.FlattenOverlapping(
-                    page, _content.Operators, area.Box, out var flattened, out var inlinedForms, _originals))
+                    page, _content.Operators, area, out var flattened, out var inlinedForms, _originals))
                 continue;
 
             page.SetContentStream(_content.With(flattened));

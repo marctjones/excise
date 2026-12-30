@@ -24,7 +24,7 @@ internal static class FontGlyphProgramPlan
                 ?? (fieldOnly.Any(f => ReferenceEquals(f.Program, program)) ? "a form field's font shares its program" : null);
             if (why != null) { FontGlyphSupport.RefuseUsers(users, plans, refused, why); continue; }
 
-            var edit = FontGlyphProgramEditor.EditProgram(program, users, out var blanked, out var type1Edit, out var removedCids, out var refusal);
+            var edit = FontGlyphProgramEditor.EditProgram(document, program, users, out var blanked, out var type1Edit, out var removedCids, out var refusal);
             if (refusal != null) { FontGlyphSupport.RefuseUsers(users, plans, refused, refusal); continue; }
             if (edit != null && removedCids is { Count: > 0 })
             {

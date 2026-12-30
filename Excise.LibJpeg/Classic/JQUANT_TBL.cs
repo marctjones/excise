@@ -26,6 +26,14 @@
         }
 
         /// <summary>
+        /// The quantization step of a coefficient, in natural order.
+        /// </summary>
+        public int this[int index]
+        {
+            get { return quantval[index]; }
+        }
+
+        /// <summary>
         /// Gets or sets a value indicating whether the table has been output to file.
         /// </summary>
         /// <value>It's initialized <c>false</c> when the table is created, and set 

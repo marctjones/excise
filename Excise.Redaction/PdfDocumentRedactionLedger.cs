@@ -46,6 +46,9 @@ internal sealed class PdfDocumentRedactionLedger
     private static (object? File, string Location) KeyOf(PdfAttachmentGraph.Found file) =>
         ((object?)file.FileSpec ?? file.Payload, file.Location);
 
+    /// <summary>The marked areas, by page, that chose their text with only a part of themselves (<see cref="AreaText"/>).</summary>
+    internal Dictionary<(int Page, PdfRectangle Area), PdfRectangle> TextAreas { get; } = [];
+
     internal IReadOnlyList<string> XfaRemovals => _xfaRemovals;
 
     internal void RecordRemovedAttachments(IEnumerable<AttachmentRedactionResult> removed)

@@ -31,6 +31,8 @@ namespace Excise.Redaction;
 /// OUTWARD to whole pixels — fail secure). A uniform overwrite carries no
 /// information regardless of colour space, so it is security-sufficient; the
 /// rendered colour of the patch is the drawn redaction box's job.</para>
+/// <para>A JPEG (#1195) has another gate: it decodes without a warning to the size and number of colors that its
+/// dictionary states, and reads back as written (<see cref="JpegArea"/>).</para>
 /// <para>The redacted image is written as a NEW XObject under a fresh name and
 /// this page's <c>Do</c> is remapped to it; the original is left untouched so a
 /// shared image on another (un-redacted) page is unaffected. The existing
@@ -76,17 +78,30 @@ internal static class ImageRegionRedactor
         // the saved file agree on every page, and a #1492 release can drop and
         // re-decode it safely. The pages still drawing it are reported by
         // RedactText, not silently redacted (surface, don't guess).
-        var pixels = samples.CopyData();
-        var blanked = false;
-        foreach (var area in areas)
-            blanked |= Blank(pixels, samples, toUnit.TransformBounds(area.Normalize()));
-        if (!blanked)
+        var boxes = areas.Select(area => PixelsOf(samples, toUnit.TransformBounds(area.Normalize())))
+            .Where(box => box.Left < box.Right && box.Top < box.Bottom).ToList();
+        if (boxes.Count == 0)
             return false; // no coverage: the caller drops the image
+
+        var isJpeg = PictureSamples.IsJpeg(image);
+        byte[] pixels;
+        if (isJpeg)
+        {
+            var components = PictureSamples.ComponentCount(page, image);
+            if (JpegArea.Blank(image.DecodedData, samples.Width, samples.Height, components, boxes) is not { } jpeg)
+                return false;
+            pixels = jpeg;
+        }
+        else
+        {
+            pixels = samples.CopyData();
+            foreach (var box in boxes) Blank(pixels, samples, box);
+        }
 
         int width = samples.Width, height = samples.Height, bpc = samples.BitsPerComponent;
         var imageMask = image.ResolveBool(page.Document, "ImageMask");
-        // Re-encode the edited samples as Flate and register a fresh XObject.
-        var flate = BasicStreamFilters.EncodeFlate(pixels);
+        // Re-encode the edited samples as Flate and register a fresh XObject. A JPEG stays one.
+        var encoded = isJpeg ? pixels : BasicStreamFilters.EncodeFlate(pixels);
         var dict = new PdfDictionary();
         dict["Type"] = new PdfName("XObject");
         dict["Subtype"] = new PdfName("Image");
@@ -99,14 +114,16 @@ internal static class ImageRegionRedactor
             dict["ImageMask"] = PdfBoolean.True;
         else
             dict["BitsPerComponent"] = new PdfInteger(bpc);
-        dict["Filter"] = new PdfName("FlateDecode");
-        var redacted = new PdfStream(dict, flate);
-        redacted["Length"] = new PdfInteger(flate.Length);
+        dict["Filter"] = new PdfName(isJpeg ? "DCTDecode" : "FlateDecode");
+        if (isJpeg && PictureSamples.LastDecodeParms(page, image) is { } parms)
+            dict["DecodeParms"] = parms;
+        var redacted = new PdfStream(dict, encoded);
+        redacted["Length"] = new PdfInteger(encoded.Length);
         // Cache the decoded samples so a SECOND redaction area on this same image
         // (a term that repeats on the scan — the common case) sees pixels, not a
         // "stream not decoded" throw that would drop the whole image and reinstate
         // the collateral this class removes. The writer still emits EncodedData
-        // (the Flate bytes), so the saved file is unaffected.
+        // (the Flate bytes), so the saved file is unaffected. A JPEG's decoded data is the JPEG.
         redacted.SetDecodedData(pixels);
 
         var xobjects = page.Resources?.ResolveDictionary(page.Document, "XObject");
@@ -120,26 +137,29 @@ internal static class ImageRegionRedactor
         return true;
     }
 
-    /// <summary>
-    /// Zero the samples a box of the unit square covers, rounded outward to whole pixels (fail secure). Only the
-    /// covered pixels: at one bit each, a whole byte is up to seven more, enough to cut into the next word.
-    /// </summary>
-    private static bool Blank(byte[] pixels, PictureSamples samples, PdfRectangle unit)
+    /// <summary>The pixels a box of the unit square covers, rounded outward to whole ones (fail secure).</summary>
+    private static PixelBox PixelsOf(PictureSamples samples, PdfRectangle unit)
     {
         // unit (u,v): u is left→right, v is bottom→top. Image row 0 is the TOP.
         int x0 = (int)Math.Floor(Math.Clamp(unit.Left, 0, 1) * samples.Width);
         int x1 = (int)Math.Ceiling(Math.Clamp(unit.Right, 0, 1) * samples.Width);
         int y0 = (int)Math.Floor((1.0 - Math.Clamp(unit.Top, 0, 1)) * samples.Height);
         int y1 = (int)Math.Ceiling((1.0 - Math.Clamp(unit.Bottom, 0, 1)) * samples.Height);
-        if (x0 >= x1 || y0 >= y1)
-            return false;
+        return new PixelBox(x0, y0, x1, y1);
+    }
 
+    /// <summary>
+    /// Zero the samples of a box. Only the covered pixels: at one bit each, a whole byte is up to seven more, enough
+    /// to cut into the next word.
+    /// </summary>
+    private static void Blank(byte[] pixels, PictureSamples samples, PixelBox box)
+    {
         var bitsPerPixel = (long)samples.Components * samples.BitsPerComponent;
-        long bitStart = x0 * bitsPerPixel, bitEnd = x1 * bitsPerPixel;
+        long bitStart = box.Left * bitsPerPixel, bitEnd = box.Right * bitsPerPixel;
         long firstByte = bitStart >> 3, lastByte = (bitEnd - 1) >> 3;
         var keepBefore = (byte)~(0xFF >> (int)(bitStart & 7));
         var keepAfter = (byte)(0xFF >> (int)(((bitEnd - 1) & 7) + 1));
-        for (long y = y0; y < y1; y++)
+        for (long y = box.Top; y < box.Bottom; y++)
         {
             var row = y * samples.BytesPerRow;
             byte first = pixels[row + firstByte], last = pixels[row + lastByte];
@@ -147,7 +167,6 @@ internal static class ImageRegionRedactor
             pixels[row + firstByte] |= (byte)(first & keepBefore);
             pixels[row + lastByte] |= (byte)(last & keepAfter);
         }
-        return true;
     }
 
     private static void CopyIfPresent(PdfStream src, PdfDictionary dst, string key)

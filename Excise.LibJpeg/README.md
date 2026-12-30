@@ -11,7 +11,8 @@ Licence: BSD 3-Clause, with Bit Miracle's notice, in [LICENSE.md](LICENSE.md).
 ## What Excise uses it for
 
 It decodes every JPEG that Excise reads: those in PDFs, picture files, stamps, TIFF and DjVu files. It also
-decodes and encodes for Reduce File Size. `JpegPictureDecoder` in `Excise.Rendering` turns a JPEG into a
+decodes and encodes for Reduce File Size, and blanks a part of a JPEG for a redaction (`JpegArea` in
+`Excise.Redaction`). `JpegPictureDecoder` in `Excise.Rendering` turns a JPEG into a
 picture, and `DctImageDecoder` reads the samples of a JPEG whose colours the PDF explains. SkiaSharp gets none.
 
 ## What was copied
@@ -66,6 +67,12 @@ fuzz run found no crash or hang.
 |---|---|
 | `Internal/arith_entropy_decoder.cs` | Reads arithmetic coding. A port of `jdarith.c` and `jaricom.c` of the IJG's libjpeg 9f, by Guido Vollbeding. Before, it refused the file |
 | `Internal/huff_entropy_decoder.cs`, `jpeg_compress_struct.cs` | A file that leaves out the Huffman tables is read with the standard ones, as in libjpeg-turbo |
+
+### Blanking a part of a JPEG (2026-12-30)
+
+| File | Change |
+|---|---|
+| `JQUANT_TBL.cs`, the indexer | Reads a quantisation step. A redaction edits the coefficients of the blocks at the edge of an area |
 
 There is no unsafe code. Checked on 544 valid files from the IJG's encoder (all samplings, restarts,
 progressive, sizes from 1x1 up) and 39 other files:

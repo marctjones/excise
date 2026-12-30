@@ -137,7 +137,8 @@ internal sealed class ReviewedRedaction
     {
         foreach (var pageNumber in _seen.Keys.ToList())
         {
-            var onPage = GlyphArea.Of(areas[pageNumber].Select(a => a.Normalize()).ToList());
+            var onPage = GlyphArea.Of(areas[pageNumber].Select(a => a.Normalize())
+                .Select(a => _document.RedactionLedger.TextAreas.GetValueOrDefault((pageNumber, a), a)).ToList());
             Follow(
                 _document.GetPage(pageNumber),
                 _seen[pageNumber].Where(l => onPage.Any(area => strategy.Selects(l, area))).ToList());
