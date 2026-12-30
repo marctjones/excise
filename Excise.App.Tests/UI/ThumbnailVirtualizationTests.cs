@@ -93,14 +93,14 @@ public class ThumbnailVirtualizationTests
         {
             await vm.LoadDocumentAsync(path);
             await SettleAsync(window);
-            await vm.EnsureThumbnailLoadedAsync(0);
+            await vm.ThumbnailSession.EnsureLoadedAsync(0);
             vm.PageThumbnails[0].ThumbnailImage.Should().NotBeNull();
 
             var items = window.ThumbnailsPanel.ThumbnailsItemsControl;
             var scroll = items.GetVisualDescendants().OfType<ScrollViewer>().First();
             scroll.Offset = new Vector(0, scroll.Extent.Height);
             await SettleAsync(window);
-            if (vm.ThumbnailPrefetchTask is { } prefetch)
+            if (vm.ThumbnailSession.PrefetchTask is { } prefetch)
                 await prefetch.WaitAsync(TimeSpan.FromSeconds(30));
             await SettleAsync(window);
 

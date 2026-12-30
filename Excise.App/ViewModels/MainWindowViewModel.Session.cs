@@ -53,7 +53,7 @@ internal partial class MainWindowViewModel
         RecoveryActions.Release();
         _documentService.DocumentReleased -= OnDocumentReleased;
         RecentFiles.Dispose();
-        _thumbnailSession.Dispose();
+        ThumbnailSession.Dispose();
         SignatureNotice.Dispose();
         RepairNotice.Dispose();
         PerformancePrefs.Release();

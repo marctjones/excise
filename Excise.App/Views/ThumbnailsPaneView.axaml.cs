@@ -109,11 +109,11 @@ internal partial class ThumbnailsPaneView : UserControl
         // Both transitions feed the VM's viewport window: visible items anchor
         // the ±prefetch window (#688), items scrolled far out get their decoded
         // bitmap released (#687).
-        vm.NotifyThumbnailViewport(pageIndex, visible);
+        vm.ThumbnailSession.NotifyViewport(pageIndex, visible);
         if (!visible) return;
 
         // Fire-and-forget — VM handles its own dispatching to the UI thread.
-        _ = vm.EnsureThumbnailLoadedAsync(pageIndex);
+        _ = vm.ThumbnailSession.EnsureLoadedAsync(pageIndex);
     }
 
     /// <summary>

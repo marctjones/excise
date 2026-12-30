@@ -30,10 +30,10 @@ internal sealed class PerformancePreferenceActions
         settings = settings.Clamped();
         _settings = settings;
 
-        _vm._thumbnailSession.KeepMarginPages = settings.ThumbnailKeepMargin;
-        _vm._thumbnailSession.PrewarmIdleDelay = TimeSpan.FromSeconds(settings.IdleTrimSeconds);
+        _vm.ThumbnailSession.KeepMarginPages = settings.ThumbnailKeepMargin;
+        _vm.ThumbnailSession.PrewarmIdleDelay = TimeSpan.FromSeconds(settings.IdleTrimSeconds);
         if (!fromPersistedStartup || !settings.ThumbnailPrewarm)
-            _vm._thumbnailSession.PrewarmEnabled = settings.ThumbnailPrewarm;
+            _vm.ThumbnailSession.PrewarmEnabled = settings.ThumbnailPrewarm;
 
         SettingsApplied?.Invoke(_vm, settings);
     }

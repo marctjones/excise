@@ -161,13 +161,13 @@ public class ThumbnailPrewarmIdleGateTests
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: true);
         try
         {
-            vm.ThumbnailPrewarmIdleDelay = TimeSpan.FromSeconds(30);
+            vm.ThumbnailSession.PrewarmIdleDelay = TimeSpan.FromSeconds(30);
             await vm.LoadDocumentAsync(path);
 
-            vm.ThumbnailPrewarmTask.Should().NotBeNull(
+            vm.ThumbnailSession.PrewarmTask.Should().NotBeNull(
                 "the pre-warm is queued with the document, only not started");
-            vm.ThumbnailPrewarmTask!.IsCompleted.Should().BeFalse();
-            vm.ThumbnailRenderCountForTests.Should().Be(0,
+            vm.ThumbnailSession.PrewarmTask!.IsCompleted.Should().BeFalse();
+            vm.ThumbnailSession.ThumbnailRenderCountForTests.Should().Be(0,
                 "opening a document must cost no background thumbnail renders (#1565)");
         }
         finally
@@ -187,11 +187,11 @@ public class ThumbnailPrewarmIdleGateTests
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
 
         vm.PerformancePrefs.ApplyPerformanceSettings(Excise.App.Models.PerformanceSettings.Balanced);
-        vm.ThumbnailPrewarmIdleDelay.Should().Be(
+        vm.ThumbnailSession.PrewarmIdleDelay.Should().Be(
             TimeSpan.FromSeconds(Excise.App.Models.PerformanceSettings.Balanced.IdleTrimSeconds));
 
         vm.PerformancePrefs.ApplyPerformanceSettings(Excise.App.Models.PerformanceSettings.Lean);
-        vm.ThumbnailPrewarmIdleDelay.Should().Be(
+        vm.ThumbnailSession.PrewarmIdleDelay.Should().Be(
             TimeSpan.FromSeconds(Excise.App.Models.PerformanceSettings.Lean.IdleTrimSeconds),
             "lowering the idle delay makes thumbnails warm sooner, as Preferences says");
 
@@ -200,7 +200,7 @@ public class ThumbnailPrewarmIdleGateTests
             IdleTrimSeconds = 45,
             SoftCacheTrims = false,
         });
-        vm.ThumbnailPrewarmIdleDelay.Should().Be(TimeSpan.FromSeconds(45),
+        vm.ThumbnailSession.PrewarmIdleDelay.Should().Be(TimeSpan.FromSeconds(45),
             "it is a duration, not a trim trigger: a user who turned trimming off "
             + "did not ask for the pre-warm to run during their first page");
     }

@@ -262,18 +262,18 @@ public sealed class FindAfterEditTests : IAsyncLifetime
     public async Task ATypedValue_DrawsItsThumbnailAgain_AndKeepsNoPictureOfItOnDisk()
     {
         await _vm.LoadDocumentAsync(_path);
-        await _vm.EnsureThumbnailLoadedAsync(0);
-        await _vm.EnsureThumbnailLoadedAsync(1);
+        await _vm.ThumbnailSession.EnsureLoadedAsync(0);
+        await _vm.ThumbnailSession.EnsureLoadedAsync(1);
         var (first, second) = (_vm.PageThumbnails[0].ThumbnailImage, _vm.PageThumbnails[1].ThumbnailImage);
         first.Should().NotBeNull();
-        var file = Path.Combine(_vm._thumbnailSession.ThumbnailCacheDirForTests!, "p00000.webp");
+        var file = Path.Combine(_vm.ThumbnailSession.ThumbnailCacheDirForTests!, "p00000.webp");
         for (var i = 0; i < 200 && !File.Exists(file); i++)
             await Task.Delay(10);
         var onDisk = File.ReadAllBytes(file);
 
         TypeInField("zebra");
         _vm.PageThumbnails[0].ThumbnailImage.Should().BeSameAs(first, "the old picture stays until the new one is there");
-        await _vm._thumbnailSession.RedrawTask!;
+        await _vm.ThumbnailSession.RedrawTask!;
 
         _vm.PageThumbnails[0].ThumbnailImage.Should().NotBeNull().And.NotBeSameAs(first);
         _vm.PageThumbnails[1].ThumbnailImage.Should().BeSameAs(second);
@@ -285,11 +285,11 @@ public sealed class FindAfterEditTests : IAsyncLifetime
     public async Task AThumbnailAskedForBeforeAnEdit_ShowsTheEdit()
     {
         await _vm.LoadDocumentAsync(_path);
-        var renders = _vm.ThumbnailRenderCountForTests;
-        var loading = _vm.EnsureThumbnailLoadedAsync(0);
+        var renders = _vm.ThumbnailSession.ThumbnailRenderCountForTests;
+        var loading = _vm.ThumbnailSession.EnsureLoadedAsync(0);
         TypeInField("zebra");
         await loading;
         _vm.PageThumbnails[0].ThumbnailImage.Should().NotBeNull();
-        (_vm.ThumbnailRenderCountForTests - renders).Should().Be(2, "the picture that was under way had the old page");
+        (_vm.ThumbnailSession.ThumbnailRenderCountForTests - renders).Should().Be(2, "the picture that was under way had the old page");
     }
 }

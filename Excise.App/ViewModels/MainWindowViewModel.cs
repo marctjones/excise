@@ -72,7 +72,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private RedactionPreferences _redactionPreferences = new();
     private string _operationStatus = string.Empty;
     private readonly DocumentViewportSession _viewportSession = new();
-    internal ThumbnailSidebarSession _thumbnailSession;
+
+    /// <summary>The page thumbnails: their pictures, cache and background work.</summary>
+    internal ThumbnailSidebarSession ThumbnailSession { get; private set; }
+
     internal Services.DocumentTextIndex? TextIndex => _textIndexSession.Current;
 
     internal MainWindowViewModel(
@@ -200,7 +203,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     }
 
     [MemberNotNull(
-        nameof(_annotationWorkflow), nameof(_thumbnailSession), nameof(PageSelection), nameof(EditingState),
+        nameof(_annotationWorkflow), nameof(ThumbnailSession), nameof(PageSelection), nameof(EditingState),
         nameof(_memoryReclaimer), nameof(_filePicker), nameof(OutgoingCopies), nameof(Security),
         nameof(AttachmentsPane), nameof(FormFields), nameof(AnnotationTools),
         nameof(_saver), nameof(Placing))]
@@ -210,12 +213,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         IFilePicker filePicker)
     {
         _annotationWorkflow = annotationWorkflow;
-        _thumbnailSession = new ThumbnailSidebarSession(_logger, _uiThread);
-        PageSelection = new PageSelection(_thumbnailSession.Items);
+        ThumbnailSession = new ThumbnailSidebarSession(_logger, _uiThread);
+        PageSelection = new PageSelection(ThumbnailSession.Items);
         EditingState = new EditingStateIndicators(RedactionWorkflow, FileState, () => IsDocumentLoaded, _toastService);
         _memoryReclaimer = memoryReclaimer ?? throw new ArgumentNullException(nameof(memoryReclaimer));
         // #2384: background work on a document reports to the reclaimer.
-        _thumbnailSession.WorkTracker = _memoryReclaimer;
+        ThumbnailSession.WorkTracker = _memoryReclaimer;
         _textIndexSession.WorkTracker = _memoryReclaimer;
         _filePicker = filePicker ?? throw new ArgumentNullException(nameof(filePicker));
         OutgoingCopies = new OutgoingCopyActions(
@@ -333,7 +336,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         IInstalledCertificates installedCertificates,
         SignatureVerificationWorkflowService signatureWorkflowService)
     {
-        Thumbnails = new DocumentThumbnails(_thumbnailSession, PageSelection, Navigation);
+        Thumbnails = new DocumentThumbnails(ThumbnailSession, PageSelection, Navigation);
         DocumentReload = new DocumentReloadActions(
             Document, _documentService, Navigation, RedactionWorkflow, SignatureNotice, this);
         AnnotationEdits = new AnnotationEdits(
@@ -508,7 +511,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     }
 
     // Properties
-    public ObservableCollection<PageThumbnail> PageThumbnails => _thumbnailSession.Items;
+    public ObservableCollection<PageThumbnail> PageThumbnails => ThumbnailSession.Items;
 
     /// <summary>The thumbnails marked for a page command, and the one showing the current page.</summary>
     internal PageSelection PageSelection { get; private set; }
@@ -599,14 +602,14 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         BookmarksPane.RaiseCurrentPageChanged();
         // #1565: turning a page is the reader working; the thumbnail
         // pre-warm must not render 126 pages underneath them.
-        _thumbnailSession.NotifyActivity();
+        ThumbnailSession.NotifyActivity();
     }
 
     void IPageNavigationHost.OnZoomLevelChanged()
     {
         this.RaisePropertyChanged(nameof(ZoomLevel));
         // #1565: a zoom change re-renders the page; the pre-warm waits again.
-        _thumbnailSession.NotifyActivity();
+        ThumbnailSession.NotifyActivity();
     }
 
     /// <summary>

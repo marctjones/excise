@@ -144,19 +144,19 @@ public class PerformancePreferencesLiveApplyTests
         try
         {
             await vm.LoadDocumentAsync(path);
-            var prewarm = vm.ThumbnailPrewarmTask;
+            var prewarm = vm.ThumbnailSession.PrewarmTask;
             prewarm.Should().NotBeNull("fixture: pre-render starts with the document");
             prewarm!.IsCompleted.Should().BeFalse("fixture: 120 paced pages cannot be done yet");
 
             vm.PerformancePrefs.ApplyPerformanceSettings(PerformanceSettings.Lean);
 
-            vm.ThumbnailPrewarmEnabled.Should().BeFalse();
-            vm.ThumbnailPrewarmTask.Should().BeNull();
+            vm.ThumbnailSession.PrewarmEnabled.Should().BeFalse();
+            vm.ThumbnailSession.PrewarmTask.Should().BeNull();
             await prewarm.WaitAsync(TimeSpan.FromSeconds(5));   // cancelled, not left to run 120 pages
 
             // #1565: Balanced no longer turns it on, so use the preset that does.
             vm.PerformancePrefs.ApplyPerformanceSettings(PerformanceSettings.Responsive);
-            vm.ThumbnailPrewarmTask.Should().NotBeNull("turning it back on restarts it for the open document");
+            vm.ThumbnailSession.PrewarmTask.Should().NotBeNull("turning it back on restarts it for the open document");
             vm.PerformancePrefs.ApplyPerformanceSettings(PerformanceSettings.Lean);
         }
         finally
@@ -178,11 +178,11 @@ public class PerformancePreferencesLiveApplyTests
         {
             await vm.LoadDocumentAsync(path);
             for (int i = 0; i <= lastVisible; i++)
-                vm.NotifyThumbnailViewport(i, isVisible: true);
+                vm.ThumbnailSession.NotifyViewport(i, isVisible: true);
             for (int i = 0; i < pageCount; i++)
-                await vm.EnsureThumbnailLoadedAsync(i);
+                await vm.ThumbnailSession.EnsureLoadedAsync(i);
             await PumpForAsync(TimeSpan.FromMilliseconds(100));
-            if (vm.ThumbnailPrefetchTask is { } prefetch)
+            if (vm.ThumbnailSession.PrefetchTask is { } prefetch)
                 await prefetch.WaitAsync(TimeSpan.FromSeconds(60));
             await PumpForAsync(TimeSpan.FromMilliseconds(50));
             vm.PageThumbnails.Should().OnlyContain(t => t.ThumbnailImage != null, "fixture: the default keep margin (48) covers all 40");
@@ -248,7 +248,7 @@ public class PerformancePreferencesLiveApplyTests
         {
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.ContinuousTileCacheByteBudget.Should().Be(200 * MiB, "no window.json restores Balanced");
-            vm.ThumbnailPrewarmEnabled.Should().BeFalse("a restored Balanced never re-enables pre-render the host turned off");
+            vm.ThumbnailSession.PrewarmEnabled.Should().BeFalse("a restored Balanced never re-enables pre-render the host turned off");
 
             var (_, startPolicy) = window.CacheTrimTarget();
             using var coordinator = new ViewerCacheTrimCoordinator(_ => { }, startPolicy, () => (0, 0));

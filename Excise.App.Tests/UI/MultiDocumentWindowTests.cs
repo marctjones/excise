@@ -63,7 +63,7 @@ public sealed class MultiDocumentWindowTests : IDisposable
     {
         using var harness = new Harness();
         var session = harness.Workspace.CreateSession();
-        session.ViewModel.ThumbnailPrewarmEnabled = false;
+        session.ViewModel.ThumbnailSession.PrewarmEnabled = false;
         harness.Workspace.ShowInNewWindow(session);
         session.ViewModel.Session.DocumentOpenMode.Should().Be(DocumentOpenMode.Automatic,
             "the window applies window.json, whose default is Automatic");

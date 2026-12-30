@@ -98,7 +98,7 @@ public sealed class WindowCloseReleaseTests : IDisposable
     {
         using var harness = new Harness();
         var kept = harness.Workspace.CreateSession();
-        kept.ViewModel.ThumbnailPrewarmEnabled = false;
+        kept.ViewModel.ThumbnailSession.PrewarmEnabled = false;
         harness.Workspace.ShowInNewWindow(kept);
         await harness.Workspace.OpenDocumentsAsync([NewPdf("kept.pdf", 4)], kept);
 
@@ -129,7 +129,7 @@ public sealed class WindowCloseReleaseTests : IDisposable
         OpenAndCloseSecondWindowAsync(Harness harness)
     {
         var session = harness.Workspace.CreateSession();
-        session.ViewModel.ThumbnailPrewarmEnabled = false;
+        session.ViewModel.ThumbnailSession.PrewarmEnabled = false;
         var window = harness.Workspace.ShowInNewWindow(session);
         window.Width = 900;
         window.Height = 700;

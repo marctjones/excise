@@ -17,8 +17,8 @@ namespace Excise.App.Tests.Unit;
 /// Integration test for the "Reveal Hidden Text" audit feature:
 /// given a PDF with text occluded by a black rectangle (the classic
 /// bad-redaction pattern), verify the ViewModel surfaces it through
-/// <see cref="MainWindowViewModel.HiddenTextHighlights"/> when the
-/// <see cref="MainWindowViewModel.RevealHiddenText"/> toggle is on.
+/// <see cref="HiddenTextRevealViewModel.HiddenTextHighlights"/> when the
+/// <see cref="HiddenTextRevealViewModel.RevealHiddenText"/> toggle is on.
 /// </summary>
 [Collection("AvaloniaTests")]
 public class RevealHiddenTextTests : IDisposable

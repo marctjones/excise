@@ -106,9 +106,9 @@ public class GuiFullResponsivenessCoverageTests
 
             var thumbnailElapsedMs = await MeasureAsync(async () =>
             {
-                await vm.EnsureThumbnailLoadedAsync(0);
-                await vm.EnsureThumbnailLoadedAsync(LongDocumentPageCount / 2);
-                await vm.EnsureThumbnailLoadedAsync(LongDocumentPageCount - 1);
+                await vm.ThumbnailSession.EnsureLoadedAsync(0);
+                await vm.ThumbnailSession.EnsureLoadedAsync(LongDocumentPageCount / 2);
+                await vm.ThumbnailSession.EnsureLoadedAsync(LongDocumentPageCount - 1);
             });
             AddResult(
                 results,

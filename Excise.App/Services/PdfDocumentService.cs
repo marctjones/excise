@@ -657,7 +657,7 @@ internal class PdfDocumentService
     /// <summary>
     /// The /P page-assembly gate (bit 11) for every page operation: remove, insert, move, rotate,
     /// extract, merge and split. <paramref name="ignorePermissions"/> is
-    /// <c>MainWindowViewModel.IgnoreDocumentPermissions</c>; an override is logged.
+    /// <c>DocumentPermissionGate.IgnoreDocumentPermissions</c>; an override is logged.
     /// </summary>
     private Action<PdfDocument, string> AssembleGate(bool ignorePermissions) =>
         PermissionGate(DocumentAction.AssembleDocument, ignorePermissions);

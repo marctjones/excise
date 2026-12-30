@@ -198,8 +198,8 @@ internal partial class PagesSheet : UserControl
         _shownRows[e.Container] = row;
         foreach (var page in row.Pages)
         {
-            _viewModel.NotifyThumbnailViewport(page.PageIndex, isVisible: true);
-            _ = _viewModel.EnsureThumbnailLoadedAsync(page.PageIndex);
+            _viewModel.ThumbnailSession.NotifyViewport(page.PageIndex, isVisible: true);
+            _ = _viewModel.ThumbnailSession.EnsureLoadedAsync(page.PageIndex);
         }
     }
 
@@ -208,7 +208,7 @@ internal partial class PagesSheet : UserControl
         if (!_shownRows.Remove(container, out var row))
             return;
         foreach (var page in row.Pages)
-            _viewModel.NotifyThumbnailViewport(page.PageIndex, isVisible: false);
+            _viewModel.ThumbnailSession.NotifyViewport(page.PageIndex, isVisible: false);
     }
 
     private void OnThumbnailClicked(object? sender, RoutedEventArgs e)

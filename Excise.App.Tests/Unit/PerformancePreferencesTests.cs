@@ -229,7 +229,7 @@ public class PerformancePreferencesTests
         prefs.SaveToMainViewModel(main);
 
         main.PerformancePrefs.Settings.Should().Be(PerformanceSettings.Lean);
-        main.ThumbnailPrewarmEnabled.Should().BeFalse();
+        main.ThumbnailSession.PrewarmEnabled.Should().BeFalse();
     }
 
     [Fact]

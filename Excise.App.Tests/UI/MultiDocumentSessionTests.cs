@@ -98,7 +98,7 @@ public sealed class MultiDocumentSessionTests : IDisposable
         internal DocumentSession OpenWindow(DocumentOpenMode mode = DocumentOpenMode.NewWindow)
         {
             var session = Workspace.CreateSession();
-            session.ViewModel.ThumbnailPrewarmEnabled = false;
+            session.ViewModel.ThumbnailSession.PrewarmEnabled = false;
             var window = Workspace.ShowInNewWindow(session);
             window.Width = 1000;
             window.Height = 700;
