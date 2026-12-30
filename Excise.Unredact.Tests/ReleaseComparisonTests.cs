@@ -315,6 +315,28 @@ public class ReleaseComparisonTests
         comparison.NotCompared.Should().ContainSingle().Which.Reason.Should().Contain("could not be placed");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ALongPassageAtTheEdgeOfAPageWithOtherLineBreaks_IsNotCountedAsCompared(bool atTheTop)
+    {
+        var rest = Shown(Memo).SelectMany(Halves);
+        string[] there = atTheTop ? [.. Ledger, .. rest] : [.. rest, .. Ledger];
+        var comparison = Compare(Pdf(Page([.. Shown(Memo)], 1)), Pdf(Page(there, 2)));
+
+        comparison.PagesCompared.Should().Be(0);
+        comparison.NotCompared.Should().ContainSingle().Which.Reason.Should().Contain("could not be placed");
+    }
+
+    [Fact]
+    public void WithOtherLineBreaks_ALongPassageOnTheNextPage_IsNotMissing()
+    {
+        string[] there = [.. Shown(Memo).SelectMany(Halves), .. Ledger];
+        var comparison = Compare(Pdf(Page([.. Shown(Memo)], 1), Page([.. Ledger], 1)), Pdf(Page(there, 2)));
+
+        comparison.NotCompared.Should().NotContain(page => page.PageNumber == 1);
+    }
+
     private static IEnumerable<string> Halves(string line) => [line[..line.IndexOf(' ', line.Length / 2)], line[(line.IndexOf(' ', line.Length / 2) + 1)..]];
 
     [Fact]
