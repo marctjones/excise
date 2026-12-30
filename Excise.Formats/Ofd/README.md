@@ -40,6 +40,10 @@ A page that is damaged says so, and the others still show. So does a picture or 
 - The namespace, the case of file names and the folder a location is relative to vary, so all of these are read leniently.
 - The standard contradicts itself on a few defaults. An object without `Alpha` is opaque (the schema; a table says 0), and the miter limit is 4.234 (the schema; a table says 3.528).
 - A gradient or pattern is placed in the object's box, without the object's `CTM`. Real files need this.
+- The clip of a picture in Foxit's files is in the picture's own space, without the flag that says so. The transform of the clip's path undoes the picture's, which tells them apart.
+- Text ends at its box, but only where a letter starts more than a quarter of its size outside. Real files have boxes that cut a comma's tail.
+- Glyph numbers of an OpenType font that numbers its characters itself are those numbers. In a font cut down to what the document uses, they are not the glyphs' places in the file.
+- Some programs write ZIP records for very large files into small ones.
 - Text outlined to look bold, without a line width, gets a thin outline. The default width would fill it in.
 
 ## Sources
@@ -51,3 +55,4 @@ Written for Excise. No code of another OFD reader was copied or translated.
 - ISO 32000-2 for the PDF side
 
 `Excise.Formats.Tests/Ofd` writes its own OFD files, so no real document with somebody's data is in the repository.
+`scripts/corpus.sh fetch xps-ofd` downloads real ones, to try by hand.

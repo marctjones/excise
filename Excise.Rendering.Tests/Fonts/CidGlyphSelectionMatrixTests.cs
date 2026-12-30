@@ -2,6 +2,7 @@ using Excise.Core.Document;
 using Excise.Objects.Primitives;
 using Excise.Redaction;
 using Excise.TestSupport;
+using Excise.TestSupport.Fonts;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,6 +10,7 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Rendering;
+using Excise.Rendering.Fonts;
 using Excise.ReferenceTools;
 using SkiaSharp;
 using Xunit;
@@ -46,7 +48,7 @@ namespace Excise.Rendering.Tests.Fonts;
 ///  - CIDFontType2 over the DejaVuSans.ttf fixture (GID 36='A', 37='B',
 ///    GID 0 = a VISIBLE .notdef tofu box — same facts the
 ///    RegisteredCMapRenderingTests rely on).
-///  - CIDFontType0 over a synthetic CID-keyed CFF built in this file:
+///  - CIDFontType0 over a synthetic CID-keyed CFF from CidKeyedCff:
 ///    3 glyphs (.notdef = empty, glyph 1 = 600x600 square, glyph 2 =
 ///    300x900 tall rectangle), charset CID 7 → glyph 1, CID 9 → glyph 2.
 ///    The two shapes have very different ink bounding boxes, so WHICH
@@ -375,7 +377,7 @@ public class CidGlyphSelectionMatrixTests
     [Fact]
     public void CffCharset_NonIdentityCharset_SelectsGlyphViaCharset()
     {
-        var pdf = CidType0Pdf(BuildCidKeyedCff(),
+        var pdf = CidType0Pdf(CidKeyedCff.Build(),
             codesHex: Hex4(CffCidSquare), wEntry: $"{CffCidSquare} [700]");
         using var bmp = Render(pdf);
 
@@ -395,7 +397,7 @@ public class CidGlyphSelectionMatrixTests
     [Fact]
     public void CffCharset_SecondGlyph_HasDistinctShape()
     {
-        var pdf = CidType0Pdf(BuildCidKeyedCff(),
+        var pdf = CidType0Pdf(CidKeyedCff.Build(),
             codesHex: Hex4(CffCidTallRect), wEntry: $"{CffCidTallRect} [700]");
         using var bmp = Render(pdf);
 
@@ -408,6 +410,18 @@ public class CidGlyphSelectionMatrixTests
         height.Should().BeInRange(115, 155, "the tall rect is ≈135px tall");
     }
 
+    [Theory]
+    [InlineData(CffCidSquare, 70, 110)]
+    [InlineData(CffCidTallRect, 30, 60)]
+    public void CffCharset_InsideAnOpenTypeFont_SelectsGlyphsToo(int cid, int minWidth, int maxWidth)
+    {
+        var cff = CidKeyedCff.Build();
+        var font = CffToOpenType.Wrap(cff, 3, new CffToOpenType.PdfFontInfo { PsName = "TestCid" })!;
+        using var bmp = Render(CidType0Pdf(font, Hex4(cid), $"{cid} [700]", subtype: "OpenType"));
+
+        InkBounds(bmp).Width.Should().BeInRange(minWidth, maxWidth, "the character number is no glyph number here either");
+    }
+
     [Fact]
     public void CffCharset_MissingCid_DrawsNotdefNotIdentityGlyph()
     {
@@ -416,7 +430,7 @@ public class CidGlyphSelectionMatrixTests
         // order with the CID and drew the tall rect — an arbitrary WRONG
         // glyph from an unrelated numbering space. The defined behavior is
         // GID 0, this font's .notdef, which is EMPTY → no ink at all.
-        var pdf = CidType0Pdf(BuildCidKeyedCff(),
+        var pdf = CidType0Pdf(CidKeyedCff.Build(),
             codesHex: Hex4(CffCidMissing), wEntry: $"{CffCidMissing} [700]");
         using var bmp = Render(pdf);
 
@@ -432,7 +446,7 @@ public class CidGlyphSelectionMatrixTests
         // Missing CID 2 (.notdef, no ink) followed by CID 7 (square). The
         // square must start one full /W advance (700/1000 * 72pt = 50.4pt ≈
         // 105px) right of the text origin: left edge ≈ 57 + 105 = 162px.
-        var pdf = CidType0Pdf(BuildCidKeyedCff(),
+        var pdf = CidType0Pdf(CidKeyedCff.Build(),
             codesHex: Hex4(CffCidMissing) + Hex4(CffCidSquare),
             wEntry: $"{CffCidMissing} [700] {CffCidSquare} [700]");
         using var bmp = Render(pdf);
@@ -452,10 +466,10 @@ public class CidGlyphSelectionMatrixTests
         // honoring it would draw the wrong glyph. The embedded CFF charset
         // (CID 7 → glyph 1, the square) must govern.
         var bogusMap = MapStream(100, (CffCidSquare, 2));
-        var withMap = CidType0Pdf(BuildCidKeyedCff(),
+        var withMap = CidType0Pdf(CidKeyedCff.Build(),
             codesHex: Hex4(CffCidSquare), wEntry: $"{CffCidSquare} [700]",
             cidToGidMap: bogusMap);
-        var withoutMap = CidType0Pdf(BuildCidKeyedCff(),
+        var withoutMap = CidType0Pdf(CidKeyedCff.Build(),
             codesHex: Hex4(CffCidSquare), wEntry: $"{CffCidSquare} [700]");
 
         using var withMapBmp = Render(withMap);
@@ -750,7 +764,7 @@ public class CidGlyphSelectionMatrixTests
     /// CID → glyph index map for a name-keyed one (#2232).
     /// </summary>
     private static byte[] CidType0Pdf(
-        byte[] cff, string codesHex, string wEntry, byte[]? cidToGidMap = null)
+        byte[] cff, string codesHex, string wEntry, byte[]? cidToGidMap = null, string subtype = "CIDFontType0C")
     {
         var mapEntry = cidToGidMap != null ? "/CIDToGIDMap 9 0 R " : string.Empty;
 
@@ -768,7 +782,7 @@ public class CidGlyphSelectionMatrixTests
         pdf.Add("<< /Type /FontDescriptor /FontName /TestCid /Flags 4 "
               + "/FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 900 /Descent -250 "
               + "/CapHeight 700 /StemV 90 /FontFile3 8 0 R >>");                             // 7
-        pdf.Add("<< /Subtype /CIDFontType0C >>", cff);                                       // 8
+        pdf.Add($"<< /Subtype /{subtype} >>", cff);                                          // 8
         if (cidToGidMap != null)
             pdf.Add("<< >>", cidToGidMap);                                                   // 9
         return pdf.Build(1);
@@ -780,7 +794,7 @@ public class CidGlyphSelectionMatrixTests
     {
         static SKRectI Bounds(bool halfSize)
         {
-            using var bmp = Render(CidType0Pdf(BuildCidKeyedCff(halfSize: halfSize), codesHex: "0007", wEntry: "7 [700]"));
+            using var bmp = Render(CidType0Pdf(CidKeyedCff.Build(halfSize: halfSize), codesHex: "0007", wEntry: "7 [700]"));
             return InkBounds(bmp);
         }
 
@@ -789,142 +803,6 @@ public class CidGlyphSelectionMatrixTests
 
         ((double)half.Width / full.Width).Should().BeApproximately(0.5, 0.03);
         ((double)half.Height / full.Height).Should().BeApproximately(0.5, 0.03);
-    }
-
-    // ==== synthetic CID-keyed CFF =============================================
-
-    /// <summary>
-    /// A minimal, valid CID-keyed CFF (Adobe TN #5176): 3 glyphs —
-    /// glyph 0 = .notdef (empty charstring), glyph 1 = 600x600 square at
-    /// (100,100), glyph 2 = 300x900 tall rectangle at (100,50) — with a
-    /// format-0 charset mapping glyph 1 → CID 7 and glyph 2 → CID 9.
-    /// Top DICT carries /ROS (custom strings "Adobe"/"Identity"), FDArray
-    /// with one Font DICT and a shared Private DICT, and FDSelect format 3.
-    /// All DICT offsets use the 5-byte (0x1D) integer encoding so section
-    /// sizes are computable before offsets are known.
-    /// </summary>
-    internal static byte[] BuildCidKeyedCff(
-        int cidForGlyph1 = CffCidSquare, int cidForGlyph2 = CffCidTallRect, bool halfSize = false)
-    {
-        // FontMatrix (12 7) [.0005 0 0 .0005 0 0]: 2000 units to the em instead of 1000.
-        byte[] scale = { 0x1E, 0xA0, 0x00, 0x5F }, zero = { 0x8B };
-        byte[] fontMatrix = halfSize ? Concat(scale, zero, zero, scale, zero, zero, new byte[] { 0x0C, 0x07 }) : [];
-
-        // Charstrings (Type 2). Even-argument rmoveto → no leading width →
-        // width = defaultWidthX (700) from the Private DICT.
-        byte[] notdef = { 0x0E };                                     // endchar
-        byte[] square =
-        {
-            0xEF, 0xEF, 0x15,       // 100 100 rmoveto
-            0xF8, 0xEC, 0x06,       // 600 hlineto
-            0xF8, 0xEC, 0x07,       // 600 vlineto
-            0xFC, 0xEC, 0x06,       // -600 hlineto
-            0x0E,                   // endchar (auto-close)
-        };
-        byte[] tallRect =
-        {
-            0xEF, 0xBD, 0x15,       // 100 50 rmoveto
-            0xF7, 0xC0, 0x06,       // 300 hlineto
-            0xFA, 0x18, 0x07,       // 900 vlineto
-            0xFB, 0xC0, 0x06,       // -300 hlineto
-            0x0E,                   // endchar
-        };
-
-        byte[] header = { 0x01, 0x00, 0x04, 0x04 };
-        byte[] nameIndex = BuildIndex(Encoding.ASCII.GetBytes("TestCid"));
-        byte[] stringIndex = BuildIndex(
-            Encoding.ASCII.GetBytes("Adobe"),      // SID 391
-            Encoding.ASCII.GetBytes("Identity"));  // SID 392
-        byte[] gsubrIndex = { 0x00, 0x00 };        // empty INDEX
-
-        // charset format 0: glyphs 1..n-1 as big-endian uint16 CIDs.
-        byte[] charset =
-        {
-            0x00,
-            (byte)(cidForGlyph1 >> 8), (byte)cidForGlyph1,
-            (byte)(cidForGlyph2 >> 8), (byte)cidForGlyph2,
-        };
-
-        // FDSelect format 3: one range, all 3 glyphs → FD 0.
-        byte[] fdSelect = { 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x03 };
-
-        byte[] charStrings = BuildIndex(notdef, square, tallRect);
-
-        // Private DICT: defaultWidthX 700 (op 20), nominalWidthX 700 (op 21).
-        byte[] privateDict = Concat(Int5(700), new byte[] { 0x14 }, Int5(700), new byte[] { 0x15 });
-
-        // Font DICT (inside FDArray): Private [size offset] (op 18).
-        // 11 bytes with 5-byte ints; FDArray INDEX adds 5 bytes of framing.
-        byte[] FontDict(int privOffset) =>
-            Concat(fontMatrix, Int5(privateDict.Length), Int5(privOffset), new byte[] { 0x12 });
-        int fdArrayLen = BuildIndex(FontDict(0)).Length;
-
-        // Top DICT (fixed size — every operand is a 5-byte int):
-        //   ROS(12 30), FontBBox(5), CIDCount(12 34),
-        //   charset(15), CharStrings(17), FDArray(12 36), FDSelect(12 37)
-        byte[] TopDict(int charsetOff, int charStringsOff, int fdArrayOff, int fdSelectOff) =>
-            Concat(
-                Int5(391), Int5(392), Int5(0), new byte[] { 0x0C, 0x1E },   // ROS
-                Int5(0), Int5(0), Int5(1000), Int5(1000), new byte[] { 0x05 }, // FontBBox
-                Int5(65535), new byte[] { 0x0C, 0x22 },                     // CIDCount
-                Int5(charsetOff), new byte[] { 0x0F },                      // charset
-                Int5(charStringsOff), new byte[] { 0x11 },                  // CharStrings
-                Int5(fdArrayOff), new byte[] { 0x0C, 0x24 },                // FDArray
-                Int5(fdSelectOff), new byte[] { 0x0C, 0x25 });              // FDSelect
-        int topDictIndexLen = BuildIndex(TopDict(0, 0, 0, 0)).Length;
-
-        // Layout: header, Name INDEX, Top DICT INDEX, String INDEX, GSubr
-        // INDEX, charset, FDSelect, CharStrings INDEX, FDArray, Private DICT.
-        int charsetOffset = header.Length + nameIndex.Length + topDictIndexLen
-            + stringIndex.Length + gsubrIndex.Length;
-        int fdSelectOffset = charsetOffset + charset.Length;
-        int charStringsOffset = fdSelectOffset + fdSelect.Length;
-        int fdArrayOffset = charStringsOffset + charStrings.Length;
-        int privateOffset = fdArrayOffset + fdArrayLen;
-
-        var topDictIndex = BuildIndex(
-            TopDict(charsetOffset, charStringsOffset, fdArrayOffset, fdSelectOffset));
-        var fdArray = BuildIndex(FontDict(privateOffset));
-
-        return Concat(header, nameIndex, topDictIndex, stringIndex, gsubrIndex,
-            charset, fdSelect, charStrings, fdArray, privateDict);
-    }
-
-    /// <summary>CFF INDEX with offSize 1 (fine for these tiny payloads).</summary>
-    private static byte[] BuildIndex(params byte[][] items)
-    {
-        using var ms = new MemoryStream();
-        ms.WriteByte((byte)(items.Length >> 8));
-        ms.WriteByte((byte)items.Length);
-        ms.WriteByte(0x01); // offSize
-        int offset = 1;
-        ms.WriteByte((byte)offset);
-        foreach (var item in items)
-        {
-            offset += item.Length;
-            ms.WriteByte((byte)offset);
-        }
-        foreach (var item in items)
-            ms.Write(item, 0, item.Length);
-        return ms.ToArray();
-    }
-
-    /// <summary>5-byte CFF DICT integer (0x1D + int32 big-endian).</summary>
-    private static byte[] Int5(int v) => new byte[]
-    {
-        0x1D, (byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v,
-    };
-
-    private static byte[] Concat(params byte[][] parts)
-    {
-        var result = new byte[parts.Sum(p => p.Length)];
-        int pos = 0;
-        foreach (var part in parts)
-        {
-            Buffer.BlockCopy(part, 0, result, pos, part.Length);
-            pos += part.Length;
-        }
-        return result;
     }
 
     private static string WriteTemp(byte[] pdf)

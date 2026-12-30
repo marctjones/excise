@@ -87,7 +87,7 @@ internal sealed class OfdPackage : IDisposable
                 continue;
             long size = BinaryPrimitives.ReadUInt32LittleEndian(tail.AsSpan(at + 12)), offset = BinaryPrimitives.ReadUInt32LittleEndian(tail.AsSpan(at + 16));
             var shift = stream.Length - tail.Length + at - size - offset;
-            if (shift <= 0 || offset == uint.MaxValue || stream.Length - shift > MaxShifted)
+            if (shift <= 0 || offset == uint.MaxValue || stream.Length - shift > MaxShifted || HasDirectory(stream, offset))
                 return stream;
             var rest = new byte[stream.Length - shift];
             stream.Position = shift;
@@ -95,6 +95,19 @@ internal sealed class OfdPackage : IDisposable
             return new MemoryStream(rest, writable: false);
         }
         return stream;
+    }
+
+    /// <summary>
+    /// Whether the zip's directory is where the zip says. Then nothing stands before it, and what is left over is
+    /// between the directory and the end, where some programs write records for very large files.
+    /// </summary>
+    private static bool HasDirectory(Stream stream, long offset)
+    {
+        var start = new byte[4];
+        stream.Position = offset;
+        var read = stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
+        stream.Position = 0;
+        return read == start.Length && start.AsSpan().SequenceEqual("PK\x01\x02"u8);
     }
 
     public void Dispose() => _parts.Dispose();

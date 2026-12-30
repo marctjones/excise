@@ -23,8 +23,7 @@ internal sealed class PackageFont
     {
         (_document, _file, _descriptor) = (document, file, descriptor);
         Reference = document.AddIndirectObject(Dictionary);
-        if (file.Font.IsCff && SfntTables.Read(file.Font.Data).Copy("CFF ") is { } cff
-            && CffParser.Parse(cff) is { IsCidKeyed: true, CidToGlyph: { } cidToGlyph })
+        if (file.CidToGlyph is { } cidToGlyph)
         {
             // The codes of such a font are its own character numbers, not glyph numbers.
             _glyphToCid = [];
@@ -41,7 +40,7 @@ internal sealed class PackageFont
     internal sealed class Family(PdfDocument document, PackageFontFile file)
     {
         private readonly List<PackageFont> _fonts = [];
-        private readonly PdfReference _descriptor = AddDescriptor(document, file.Font);
+        private readonly PdfReference _descriptor = AddDescriptor(document, file);
 
         public PackageFontFile File { get; } = file;
 
@@ -89,13 +88,18 @@ internal sealed class PackageFont
     /// <summary>The width as the PDF states it, in thousandths of an em.</summary>
     public double Width(int glyph) => Math.Round(_file.AdvanceEm(glyph) * 1000, 2);
 
-    private static PdfReference AddDescriptor(PdfDocument document, TrueTypeFontFile font)
+    private static PdfReference AddDescriptor(PdfDocument document, PackageFontFile file)
     {
+        var font = file.Font;
         double Em(int units) => Math.Round(units * 1000.0 / font.UnitsPerEm, 2);
-        var program = PdfStream.CreateCompressed(font.Data);
-        program.SetInt("Length1", font.Data.Length);
+        // Outlines that number their characters themselves go in alone: some viewers take those numbers for
+        // glyph numbers when a whole OpenType font is around them.
+        var outlines = file.CidToGlyph == null ? null : SfntTables.Read(font.Data).Copy("CFF ");
+        var program = PdfStream.CreateCompressed(outlines ?? font.Data);
+        if (outlines == null)
+            program.SetInt("Length1", font.Data.Length);
         if (font.IsCff)
-            program.SetName("Subtype", "OpenType");
+            program.SetName("Subtype", outlines == null ? "OpenType" : "CIDFontType0C");
         var descriptor = new PdfDictionary();
         descriptor.SetName("Type", "FontDescriptor");
         descriptor.SetName("FontName", Name(font));

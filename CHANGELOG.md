@@ -16,9 +16,15 @@ semantic versioning.
 ### Fixed
 
 - **A damaged DjVu page with a picture more than 65,500 pixels long is refused with a clear message** (#2766), instead of an internal error. Found by 15 minutes of fuzzing.
+- **OFD: pictures in documents that Foxit's programs wrote show again.** They were cut away.
+- **OFD: letters in fonts that hold only the characters of the document are the right ones.** Some were missing, wrong or drawn with another font.
+- **OFD: text that stands outside its box is cut off,** as the standard says.
+- **OFD: a document with ZIP records for very large files opens,** instead of being called damaged.
+- **An OpenType font in a PDF that numbers its characters itself shows the right letters** (ISO 32000-2, 9.7.4.2). Some programs embed fonts this way.
 
 ### Tests
 
+- **`scripts/corpus.sh fetch xps-ofd` downloads real XPS and OFD files,** and the fuzzer has targets for both formats (#3020). Every page was compared with another reader where there is one.
 - **The benchmark of real failed redactions saves its verdicts** (#1602), with counts for each technique, so that two versions can be compared. A test with a made-up answer checks that nothing it prints or saves holds recovered text.
 - **The fuzzer starts again and has a target for DjVu files** (#2766). Since the libraries were split it stopped before the first file.
 

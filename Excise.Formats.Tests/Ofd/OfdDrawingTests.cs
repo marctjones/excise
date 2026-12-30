@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Rendering;
+using Excise.TestSupport.Fonts;
 using SkiaSharp;
 using Xunit;
 using Excise.Formats.Ofd;
@@ -118,6 +119,52 @@ public sealed class OfdDrawingTests
         ShouldBe(page, 84, 29, 255, 0, 0);
         ShouldBeBlank(page, 86, 15);
         ShouldBeBlank(page, 64, 15);
+    }
+
+    [Fact]
+    public void APicturesClip_IsInThePicturesSpace_WhenItsPathUndoesTheTransform()
+    {
+        static string Picture(string box, string path) =>
+            $"<ofd:ImageObject ID=\"20\" Boundary=\"{box}\" CTM=\"40 0 0 40 0 0\" ResourceID=\"5\"><ofd:Clips><ofd:Clip><ofd:Area><ofd:Path Boundary=\"0 0 40 40\" {path}><ofd:AbbreviatedData>M 0 0 L 20 0 L 20 40 L 0 40 C</ofd:AbbreviatedData></ofd:Path></ofd:Area></ofd:Clip></ofd:Clips></ofd:ImageObject>";
+        using var file = new OfdFile().Page(Picture("5 10 40 40", "CTM=\"0.025 0 0 0.025 0 0\"") + Picture("50 10 40 40", ""));
+        using var page = Draw(file);
+
+        ShouldBe(page, 15, 20, 255, 0, 0);
+        ShouldBe(page, 15, 45, 0, 0, 255, "this is how Foxit writes it");
+        ShouldBeBlank(page, 35, 20);
+        ShouldBe(page, 60, 20, 255, 0, 0);
+        ShouldBeBlank(page, 80, 20);
+    }
+
+    [Fact]
+    public void Text_EndsAtItsBox_ButKeepsWhatReachesOutALittle()
+    {
+        // A square of 0.6 by 0.6 em, 0.1 em right of and above where the letter stands, at a size of 20.
+        static string Letters(string box, string distances) =>
+            $"<ofd:TextObject ID=\"20\" Boundary=\"{box}\" Font=\"1\" Size=\"20\"><ofd:CGTransform CodePosition=\"0\" CodeCount=\"2\" GlyphCount=\"2\"><ofd:Glyphs>7 7</ofd:Glyphs></ofd:CGTransform><ofd:TextCode X=\"0\" Y=\"20\" {distances}>AA</ofd:TextCode></ofd:TextObject>";
+        using var file = new OfdFile().Page(Letters("10 10 20 20", "DeltaX=\"40\"") + Letters("10 50 20 17", "DeltaX=\"10\""))
+            .Part("Doc_0/Res/sans.ttf", CidKeyedCff.Build());
+        using var page = Draw(file);
+
+        ShouldBe(page, 18, 22, 0, 0, 0);
+        ShouldBeBlank(page, 58, 22);
+        ShouldBe(page, 33, 66, 0, 0, 0, "the letters stand less than a quarter of their size from the box");
+    }
+
+    [Fact]
+    public void AFontWithItsOwnCharacterNumbers_IsDrawnByThem()
+    {
+        // The font has three glyphs. Number 7 is its square and number 9 its tall, narrow box.
+        using var file = new OfdFile().Page(
+            "<ofd:TextObject ID=\"20\" Boundary=\"10 10 80 20\" Font=\"1\" Size=\"20\"><ofd:CGTransform CodePosition=\"0\" CodeCount=\"2\" GlyphCount=\"2\"><ofd:Glyphs>7 9</ofd:Glyphs></ofd:CGTransform><ofd:TextCode X=\"0\" Y=\"20\" DeltaX=\"30\">OK</ofd:TextCode></ofd:TextObject>")
+            .Part("Doc_0/Res/sans.ttf", CidKeyedCff.Build());
+        using var page = Draw(file);
+
+        ShouldBe(page, 13, 27, 0, 0, 0);
+        ShouldBe(page, 23, 17, 0, 0, 0, "the square is as wide as it is tall");
+        ShouldBeBlank(page, 18, 14);
+        ShouldBe(page, 45, 14, 0, 0, 0, "the narrow box is taller");
+        ShouldBeBlank(page, 50, 20);
     }
 
     [Fact]

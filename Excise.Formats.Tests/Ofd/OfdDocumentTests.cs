@@ -178,6 +178,17 @@ public sealed class OfdDocumentTests
         document.PageCount.Should().Be(1);
     }
 
+    [Fact]
+    public void AFileWithMoreRecordsAfterItsZipDirectory_IsRead()
+    {
+        using var file = new OfdFile().Page(Text(Code("Lease")));
+        var whole = File.ReadAllBytes(file.Save());
+        // The records for very large files, 76 bytes, which some programs always write.
+        File.WriteAllBytes(file.FilePath, [.. whole[..^22], .. new byte[76], .. whole[^22..]]);
+        using var document = OfdConverter.ToDocument(file.FilePath);
+        document.PageCount.Should().Be(1);
+    }
+
     // ── Bad files ───────────────────────────────────────────────────────────
 
     [Fact]

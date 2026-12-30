@@ -75,8 +75,21 @@ internal sealed record EmbeddedFont(
             GlyphNameMap.TryBuildFromOpenTypeCharset(program.Bytes, encoding.CodeToGlyphName)
                 ?? TrueTypeByteCmap.ResolveByteCodeCmap(document, typeface, fontDict, font.ToUnicodeMap, program.Bytes, program.Descriptor)
                 ?? GlyphNameMap.TryBuildFromNumericNames(encoding.CodeToGlyphName, typeface)
-                ?? TryBuildCmaplessTrueTypeMap(document, fontDict, program.Bytes, encoding));
+                ?? TryBuildCmaplessTrueTypeMap(document, fontDict, program.Bytes, encoding),
+            CharsetOfCidFont(document, program, font));
     }
+
+    /// <summary>
+    /// CID → glyph id for a CIDFontType0 whose OpenType program holds a CID-keyed CFF; null for any other
+    /// font. Its charset picks the glyph, as in a bare CFF program (ISO 32000-2, 9.7.4.2).
+    /// </summary>
+    private static Dictionary<int, int>? CharsetOfCidFont(PdfDocument document, EmbeddedFontProgram program, ResolvedPdfFont font)
+        => PdfFontResolver.ResolveDescendantFont(font, document)?.ResolveName(document, "Subtype") == "CIDFontType0"
+            && SfntTables.IsFont(program.Bytes)
+            && SfntTables.Read(program.Bytes).Copy("CFF ") is { } cff
+            && CffParser.Parse(cff) is { IsCidKeyed: true } info
+                ? info.CidToGlyph
+                : null;
 
     // For raw CFF (Type1C / CIDFontType0C), synthesize an OpenType container
     // so Skia can load it. The wrapper's cmap has been independently verified

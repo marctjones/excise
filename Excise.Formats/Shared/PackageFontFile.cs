@@ -26,9 +26,14 @@ internal sealed class PackageFontFile
         (_ascender, _descender) = tables.Copy("OS/2") is { Length: >= 78 } os2
             ? (I16(os2, 68), Math.Abs(I16(os2, 70)))
             : (_font.Ascent, Math.Abs(_font.Descent));
+        if (_font.IsCff && tables.Copy("CFF ") is { } cff && CffParser.Parse(cff) is { IsCidKeyed: true, CidToGlyph: { } cids })
+            CidToGlyph = cids;
     }
 
     public TrueTypeFontFile Font => _font;
+
+    /// <summary>The glyph for each character number of a font that numbers its characters itself; null for other fonts.</summary>
+    public IReadOnlyDictionary<int, int>? CidToGlyph { get; }
 
     /// <exception cref="InvalidDataException">The part is not a font Excise can read.</exception>
     public static PackageFontFile Read(byte[] data, string part, int faceIndex)

@@ -528,7 +528,7 @@ public class MigrationEdgeCaseTests
         // The synthetic CFF maps CID 7 to a square and CID 9 to a tall bar;
         // CID 2 is not in the charset, so it is .notdef (blank) but advances.
         var f = new MigrationFixture(300, 200);
-        var program = f.Add("<< /Subtype /CIDFontType0C >>", Fonts.CidGlyphSelectionMatrixTests.BuildCidKeyedCff());
+        var program = f.Add("<< /Subtype /CIDFontType0C >>", Excise.TestSupport.Fonts.CidKeyedCff.Build());
         var descriptor = f.Add("<< /Type /FontDescriptor /FontName /TestCid /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 " +
                                $"/Ascent 900 /Descent -250 /CapHeight 700 /StemV 90 /FontFile3 {program} 0 R >>");
         var cid = f.Add("<< /Type /Font /Subtype /CIDFontType0 /BaseFont /TestCid " +
