@@ -144,7 +144,7 @@ internal sealed class DocumentPropertiesDialogViewModel : ReactiveObject
         Add(Strings.Pages, document.PageCount.ToString("N0", CultureInfo.CurrentCulture));
         Add(Strings.PageSize, DescribePageSize(document));
         if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
-            Add(Strings.FileSize, MainWindowViewModel.FormatFileSize(new FileInfo(filePath).Length));
+            Add(Strings.FileSize, ReduceFileSizeActions.FormatFileSize(new FileInfo(filePath).Length));
         Add(Strings.Security, DescribeSecurity(document, hasOpenPassword));
         if (document.IsEncrypted)
         {

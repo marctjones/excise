@@ -29,7 +29,7 @@ internal static class MacApplicationMenu
         var menu = new NativeMenu();
 
         var about = new NativeMenuItem(Strings.AboutExcise);
-        about.Click += (_, _) => Invoke(currentViewModel, vm => vm.AboutCommand);
+        about.Click += (_, _) => Invoke(currentViewModel, vm => vm.Help.AboutCommand);
         menu.Add(about);
 
         menu.Add(new NativeMenuItemSeparator());
@@ -38,7 +38,7 @@ internal static class MacApplicationMenu
         {
             Gesture = new KeyGesture(Key.OemComma, KeyModifiers.Meta)
         };
-        preferences.Click += (_, _) => Invoke(currentViewModel, vm => vm.ShowPreferencesCommand);
+        preferences.Click += (_, _) => Invoke(currentViewModel, vm => vm.Preferences.ShowPreferencesCommand);
         menu.Add(preferences);
 
         // See issue #2514: Avalonia.Native appends the standard items (Services, Hide, Hide

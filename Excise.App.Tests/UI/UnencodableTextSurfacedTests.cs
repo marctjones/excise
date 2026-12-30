@@ -152,7 +152,7 @@ public class UnencodableTextSurfacedTests
             await vm.LoadDocumentAsync(path);
             var pagesEditedBefore = vm.FileState.PageEditsCount;
 
-            vm.ApplyBatesNumbering(new BatesOptions { Prefix = "ŁÓDŹ-", NumberOfDigits = 6 });
+            vm.Bates.ApplyBatesNumbering(new BatesOptions { Prefix = "ŁÓDŹ-", NumberOfDigits = 6 });
 
             var refusal = toasts.Should().ContainSingle(t => t.Severity == ToastService.ToastSeverity.Error).Subject;
             refusal.Message.Should().Contain("Could not apply Bates numbers");

@@ -151,7 +151,7 @@ public class MarkupAnnotationModeWorkflowTests
         vm.ToggleHighlightModeCommand.Execute().Subscribe();
         vm.IsMarkupAnnotationMode.Should().BeTrue("precondition");
 
-        vm.ToggleTextSelectionModeCommand.Execute().Subscribe();
+        vm.ClipboardEdit.ToggleTextSelectionModeCommand.Execute().Subscribe();
 
         vm.IsMarkupAnnotationMode.Should().BeFalse(
             "pressing Select Text Mode while a markup tool is armed must drop the tool");

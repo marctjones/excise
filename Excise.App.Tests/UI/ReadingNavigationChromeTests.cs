@@ -151,7 +151,7 @@ public sealed class ReadingNavigationChromeTests
             var file = menu.Items.OfType<MenuItem>().Single(m => (m.Header as string) == "_File");
             var export = file.Items.OfType<MenuItem>().Single(m => (m.Header as string) == "_Export");
             export.Items.OfType<MenuItem>().Select(m => m.Command).Should().Equal(
-                vm.PageImageExport.ExportCurrentPageCommand, vm.PageImageExport.ExportPagesCommand, vm.ExportCommentsCommand, vm.ExportFormDataCommand);
+                vm.PageImageExport.ExportCurrentPageCommand, vm.PageImageExport.ExportPagesCommand, vm.FormsData.ExportCommentsCommand, vm.FormsData.ExportFormDataCommand);
         }
         finally
         {

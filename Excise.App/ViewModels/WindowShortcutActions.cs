@@ -46,13 +46,13 @@ internal sealed class WindowShortcutActions
                 _vm.ExitCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ShowPreferences:
-                _vm.ShowPreferencesCommand?.Execute().Subscribe();
+                _vm.Preferences.ShowPreferencesCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ShowShortcuts:
-                _vm.ShowShortcutsCommand?.Execute().Subscribe();
+                _vm.Help.ShowShortcutsCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ShowDocumentation:
-                _vm.ShowDocumentationCommand?.Execute().Subscribe();
+                _vm.Help.ShowDocumentationCommand?.Execute().Subscribe();
                 return true;
             default:
                 return false;
@@ -178,7 +178,7 @@ internal sealed class WindowShortcutActions
                 _vm.ToggleRedactionModeCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.ToggleTextSelectionMode:
-                _vm.ToggleTextSelectionModeCommand?.Execute().Subscribe();
+                _vm.ClipboardEdit.ToggleTextSelectionModeCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.Undo:
                 _vm.UndoCommand?.Execute().Subscribe();
@@ -187,16 +187,16 @@ internal sealed class WindowShortcutActions
                 _vm.RedoCommand?.Execute().Subscribe();
                 return true;
             case WindowShortcut.SelectAllText:
-                _vm.SelectAllTextCommand.Execute().Subscribe();
+                _vm.ClipboardEdit.SelectAllTextCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.CopyText:
-                _vm.CopyTextCommand.Execute().Subscribe();
+                _vm.ClipboardEdit.CopyTextCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.Cut:
-                _vm.CutFocusedTextCommand.Execute().Subscribe();
+                _vm.ClipboardEdit.CutFocusedTextCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.Paste:
-                _vm.PasteFocusedTextCommand.Execute().Subscribe();
+                _vm.ClipboardEdit.PasteFocusedTextCommand.Execute().Subscribe();
                 return true;
             case WindowShortcut.DeleteAnnotation:
                 _ = _vm.AnnotationSelection.DeleteAsync();

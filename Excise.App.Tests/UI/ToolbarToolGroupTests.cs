@@ -39,7 +39,7 @@ public class ToolbarToolGroupTests
         {
             AssertSelected(window, "ToolbarSelectTextButton", "with no other tool active, Select is the resting tool: a press on text selects it");
 
-            await vm.ToggleTextSelectionModeCommand.Execute();
+            await vm.ClipboardEdit.ToggleTextSelectionModeCommand.Execute();
             AssertSelected(window, "ToolbarSelectTextButton", "choosing Select keeps Select selected");
 
             await vm.ToggleTypewriterModeCommand.Execute();

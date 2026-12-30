@@ -278,7 +278,7 @@ public sealed class SingleViewSessionTests : IDisposable
         var (before, first) = await StartAsync();
         _documents.Contents[address] = File.ReadAllBytes(Pdf("source", pages: 2));
         before.Open(address);
-        await UiWait.UntilAsync(() => before.Current.IsLoaded, first);
+        await UiWait.UntilAsync(() => before.Current is { IsLoaded: true, IsLoading: false }, first);
         var path = before.Current.Path!;
         Change(before.Current);
         await before.OpenAsync(Pdf("form", pages: 1));

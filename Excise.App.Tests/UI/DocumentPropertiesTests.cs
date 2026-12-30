@@ -49,7 +49,7 @@ public sealed class DocumentPropertiesTests : IDisposable
             await dialog.CancelCommand.Execute();
         });
 
-        await vm.DocumentPropertiesCommand.Execute();
+        await vm.DocumentProperties.DocumentPropertiesCommand.Execute();
 
         var rows = shown!.Details.ToDictionary(r => r.Label, r => r.Value);
         rows["Pages"].Should().Be("3");
@@ -75,7 +75,7 @@ public sealed class DocumentPropertiesTests : IDisposable
             await dialog.ConfirmCommand.Execute();
         });
 
-        await vm.DocumentPropertiesCommand.Execute();
+        await vm.DocumentProperties.DocumentPropertiesCommand.Execute();
 
         var document = _service.GetCurrentDocument()!;
         document.Title.Should().Be("Settlement agreement", "the fields are trimmed");
@@ -129,7 +129,7 @@ public sealed class DocumentPropertiesTests : IDisposable
             await dialog.ConfirmCommand.Execute();
         });
 
-        await vm.DocumentPropertiesCommand.Execute();
+        await vm.DocumentProperties.DocumentPropertiesCommand.Execute();
         var output = Path.Combine(_dir, "xmp-out.pdf");
         await vm.SaveFileAsAsync(output);
         window.Close();
@@ -153,7 +153,7 @@ public sealed class DocumentPropertiesTests : IDisposable
         var (vm, window) = await OpenAsync("noop.pdf", pages: 1);
         vm.AnswerDialog<DocumentPropertiesDialogViewModel>(async dialog => await dialog.ConfirmCommand.Execute());
 
-        await vm.DocumentPropertiesCommand.Execute();
+        await vm.DocumentProperties.DocumentPropertiesCommand.Execute();
 
         vm.CanUndo.Should().BeFalse();
         vm.FileState.HasUnsavedChanges.Should().BeFalse();

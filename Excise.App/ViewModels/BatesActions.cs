@@ -1,3 +1,4 @@
+using System.Reactive;
 using System.Globalization;
 using Excise.App.Services.Host;
 using Excise.Authoring.Editing;
@@ -60,7 +61,11 @@ internal sealed class BatesActions
         _dialogs = dialogs;
         _history = history;
         _toastService = toastService;
+        BatesNumberingCommand = ReactiveCommand.CreateFromTask(ApplyBatesNumberingAsync);
     }
+
+    /// <summary>#1306 — stamp sequential Bates numbers on every page.</summary>
+    public ReactiveCommand<Unit, Unit> BatesNumberingCommand { get; }
 
     /// <summary>
     /// Test seam: supply the options directly instead of showing the dialog.

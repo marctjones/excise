@@ -114,7 +114,7 @@ public class HostSeamTests
         var clipboard = new FakeTextClipboard();
         var vm = MainWindowViewModelTestFactory.Create(clipboard: clipboard);
 
-        await vm.CopyTextCommand.Execute();
+        await vm.ClipboardEdit.CopyTextCommand.Execute();
 
         clipboard.SetCount.Should().Be(0);
     }

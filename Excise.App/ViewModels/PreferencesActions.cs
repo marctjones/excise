@@ -1,15 +1,23 @@
+using System.Reactive;
+using ReactiveUI;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// File ▸ Preferences (#2000, #2814). The view-model keeps the command name.
+/// File ▸ Preferences (#2000, #2814).
 /// </summary>
 internal sealed class PreferencesActions
 {
     private readonly MainWindowViewModel _vm;
 
-    internal PreferencesActions(MainWindowViewModel vm) => _vm = vm;
+    internal PreferencesActions(MainWindowViewModel vm)
+    {
+        _vm = vm;
+        ShowPreferencesCommand = ReactiveCommand.Create(() => ShowPreferences());
+    }
+
+    public ReactiveCommand<Unit, Unit> ShowPreferencesCommand { get; }
 
     /// <param name="section">The heading to open at, or null for the top.</param>
     internal void ShowPreferences(string? section = null)

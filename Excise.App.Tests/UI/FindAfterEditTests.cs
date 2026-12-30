@@ -154,7 +154,7 @@ public sealed class FindAfterEditTests : IAsyncLifetime
         _vm.AnnotationEdits.MarkAnnotationEdited(2);
         (await FoundAsync("boxed")).Should().NotBeEmpty("the text box says it");
 
-        _vm.ApplyBatesNumbering(new BatesOptions { Prefix = "CASE-", NumberOfDigits = 6 });
+        _vm.Bates.ApplyBatesNumbering(new BatesOptions { Prefix = "CASE-", NumberOfDigits = 6 });
         await CountAsync("CASE-", 2, "both pages are numbered");
     }
 

@@ -149,7 +149,7 @@ public sealed class OpenedCopiesTests : IDisposable
     {
         var viewModel = MainWindowViewModelTestFactory.Create(
             dialogService: dialogs ?? new Answers(), filePicker: picker ?? new RecordingFilePicker());
-        viewModel.Copies = copies;
+        viewModel.WriteBack.Copies = copies;
         return viewModel;
     }
 

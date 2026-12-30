@@ -213,7 +213,7 @@ public class FileOpsCommandTests
         var path = Path.Combine(Path.GetTempPath(), "some folder", "report.pdf");
 
         MainWindowViewModel.SuggestFlattenedFormFilename(path).Should().Be("report_flattened.pdf");
-        MainWindowViewModel.SuggestReducedFilename(path).Should().Be("report_reduced.pdf");
+        ReduceFileSizeActions.SuggestReducedFilename(path).Should().Be("report_reduced.pdf");
         CertificateSigningActions.SuggestSignedFilename(path).Should().Be("report_signed.pdf");
         MainWindowViewModel.SuggestedStartDirectoryOf(path).Should().Be(Path.GetDirectoryName(path));
         MainWindowViewModel.SuggestedStartDirectoryOf("").Should().BeNull();

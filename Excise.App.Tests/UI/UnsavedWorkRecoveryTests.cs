@@ -162,7 +162,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
                 vm.SelectedText = "Selected";
                 await vm.AddHighlightAnnotationFromSelectionAsync();
                 break;
-            case "bates": vm.ApplyBatesNumbering(new BatesOptions { Prefix = "BATES-", NumberOfDigits = 6 }); break;
+            case "bates": vm.Bates.ApplyBatesNumbering(new BatesOptions { Prefix = "BATES-", NumberOfDigits = 6 }); break;
             case "several":
                 foreach (var one in new[] { "field", "note", "rotate", "remove page", "text box" })
                     await EditAsync(vm, one);

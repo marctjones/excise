@@ -12,7 +12,7 @@ internal partial class MainWindowViewModel
 {
     internal ContextMenuTarget ContextMenu { get; } = new();
 
-    internal ContextAnnotationActions ContextAnnotation { get; private set; } = null!;
+    public ContextAnnotationActions ContextAnnotation { get; private set; } = null!;
 
     /// <summary>
     /// 1-based page the document context menu was opened on, 0 when none. Bound one-way-to-source

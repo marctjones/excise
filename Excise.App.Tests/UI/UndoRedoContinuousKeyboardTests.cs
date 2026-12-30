@@ -142,7 +142,7 @@ public class UndoRedoContinuousKeyboardTests : IDisposable
         var (vm, window) = await OpenAsync(NewPdf("continuous-textmode.pdf"));
 
         if (!vm.IsTextSelectionMode)
-            await vm.ToggleTextSelectionModeCommand.Execute();
+            await vm.ClipboardEdit.ToggleTextSelectionModeCommand.Execute();
         vm.IsTextSelectionMode.Should().BeTrue("this test is about the copy-branch collision");
 
         var before = vm.PageLayout.IsContinuousView;

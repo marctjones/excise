@@ -1071,7 +1071,7 @@ public class MouseInputTests : IDisposable
             "#1645: selecting must not copy — only an explicit Copy does");
 
         // Step 6: an explicit Copy puts exactly that text on the clipboard.
-        await vm.CopyTextCommand.Execute().ToTask();
+        await vm.ClipboardEdit.CopyTextCommand.Execute().ToTask();
         for (int i = 0; i < 30 && _clipboard.SetCount == initialHistoryCount; i++)
             await Task.Delay(100);
 

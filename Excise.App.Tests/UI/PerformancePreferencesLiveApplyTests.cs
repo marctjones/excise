@@ -290,7 +290,7 @@ public class PerformancePreferencesLiveApplyTests
         Dispatcher.UIThread.UnhandledException += onError;
         try
         {
-            await vm.ShowPreferencesCommand.Execute();
+            await vm.Preferences.ShowPreferencesCommand.Execute();
             await KeyboardTestHelpers.FlushDispatcherAsync();
             await KeyboardTestHelpers.FlushDispatcherAsync();
 

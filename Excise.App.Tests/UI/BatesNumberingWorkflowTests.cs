@@ -154,8 +154,8 @@ public class BatesNumberingWorkflowTests : IDisposable
         window.Show();
         await vm.LoadDocumentAsync(NewPdf("cancelled.pdf"));
 
-        vm.BatesOptionsOverride = () => null;   // user pressed Cancel
-        await vm.BatesNumberingCommand.Execute();
+        vm.Bates.OptionsOverride = () => null;   // user pressed Cancel
+        await vm.Bates.BatesNumberingCommand.Execute();
 
         vm.HasUnsavedDocumentChanges.Should().BeFalse(
             "cancelling the dialog must not mark the document modified");
@@ -174,8 +174,8 @@ public class BatesNumberingWorkflowTests : IDisposable
         window.Show();
         await vm.LoadDocumentAsync(pdf);
 
-        vm.BatesOptionsOverride = () => new BatesOptions { Prefix = "DOE", StartNumber = 1 };
-        await vm.BatesNumberingCommand.Execute();
+        vm.Bates.OptionsOverride = () => new BatesOptions { Prefix = "DOE", StartNumber = 1 };
+        await vm.Bates.BatesNumberingCommand.Execute();
 
         vm.HasUnsavedDocumentChanges.Should().BeTrue(
             "the stamp is a pending edit, so the save routing and close guard apply (#1233)");
@@ -200,14 +200,14 @@ public class BatesNumberingWorkflowTests : IDisposable
         window.Show();
         await vm.LoadDocumentAsync(pdf);
 
-        vm.BatesOptionsOverride = () => new BatesOptions
+        vm.Bates.OptionsOverride = () => new BatesOptions
         {
             Prefix = "DOE",
             StartNumber = 1,
             NumberOfDigits = 6,
             Position = BatesPosition.BottomRight,
         };
-        await vm.BatesNumberingCommand.Execute();
+        await vm.Bates.BatesNumberingCommand.Execute();
 
         var output = Path.Combine(_tempDir, "stamped-out.pdf");
         await vm.SaveFileAsAsync(output);
@@ -234,7 +234,7 @@ public class BatesNumberingWorkflowTests : IDisposable
         window.Show();
         await vm.LoadDocumentAsync(NewPdf("affixes.pdf", pages: 2));
 
-        vm.BatesOptionsOverride = () => new BatesOptions
+        vm.Bates.OptionsOverride = () => new BatesOptions
         {
             Prefix = "ACME-",
             Suffix = "-CONF",
@@ -242,7 +242,7 @@ public class BatesNumberingWorkflowTests : IDisposable
             NumberOfDigits = 4,
             Position = BatesPosition.TopLeft,
         };
-        await vm.BatesNumberingCommand.Execute();
+        await vm.Bates.BatesNumberingCommand.Execute();
 
         var output = Path.Combine(_tempDir, "affixes-out.pdf");
         await vm.SaveFileAsAsync(output);
@@ -270,8 +270,8 @@ public class BatesNumberingWorkflowTests : IDisposable
         window.Show();
         await vm.LoadDocumentAsync(NewPdf("undo.pdf", pages: 3));
 
-        vm.BatesOptionsOverride = () => new BatesOptions { Prefix = "DOE", StartNumber = 1 };
-        await vm.BatesNumberingCommand.Execute();
+        vm.Bates.OptionsOverride = () => new BatesOptions { Prefix = "DOE", StartNumber = 1 };
+        await vm.Bates.BatesNumberingCommand.Execute();
 
         vm.CanUndo.Should().BeTrue("Bates numbering must join the undo stack");
         vm.UndoMenuHeader.Should().Be("_Undo Bates numbering",
@@ -298,8 +298,8 @@ public class BatesNumberingWorkflowTests : IDisposable
         window.Show();
         await vm.LoadDocumentAsync(NewPdf("redo.pdf", pages: 3));
 
-        vm.BatesOptionsOverride = () => new BatesOptions { Prefix = "DOE", StartNumber = 1 };
-        await vm.BatesNumberingCommand.Execute();
+        vm.Bates.OptionsOverride = () => new BatesOptions { Prefix = "DOE", StartNumber = 1 };
+        await vm.Bates.BatesNumberingCommand.Execute();
         await vm.UndoCommand.Execute();
         vm.CanRedo.Should().BeTrue();
         await vm.RedoCommand.Execute();

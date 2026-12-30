@@ -73,8 +73,8 @@
                                    FormFieldEditGate="{Binding FormFieldEditGate}"
                                    TextSelectedCommand="{Binding TextSelectedCommand}"
                                    LinkClickedCommand="{Binding Navigation.LinkClickedCommand}"
-                                   ExternalLinkClickedCommand="{Binding ExternalLinkClickedCommand}"
-                                   DangerousLinkClickedCommand="{Binding DangerousLinkClickedCommand}"
+                                   ExternalLinkClickedCommand="{Binding Links.ExternalLinkClickedCommand}"
+                                   DangerousLinkClickedCommand="{Binding Links.DangerousLinkClickedCommand}"
                                    FormFieldEditedCommand="{Binding FormFields.EditedCommand}"
                                    FormFieldEditRejectedCommand="{Binding FormFields.EditRejectedCommand}"
                                    TextInputOptions.ReturnKeyType="Go"
@@ -414,7 +414,7 @@
                             IsVisible="{Binding HasTextSelection}"/>
                     <Button Classes="toolbar-button bar-button" Focusable="False"
                             Foreground="{DynamicResource OverlayTextBrush}" Content="{x:Static l:Strings.SelectAll}"
-                            Command="{Binding SelectAllTextCommand}"/>
+                            Command="{Binding ClipboardEdit.SelectAllTextCommand}"/>
                 </StackPanel>
             </Border>
         </Canvas>

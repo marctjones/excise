@@ -526,6 +526,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     public DocumentOutline Outline { get; }
 
     private Models.OutlineNode? _selectedOutlineNode;
+
     /// <summary>
     /// Bound to the outline TreeView's <c>SelectedItem</c>. Setting
     /// this — i.e. the user clicking an outline row — navigates the viewer
@@ -930,14 +931,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Document.RequestRender();
     }
 
-    internal ClipboardEditActions ClipboardEdit { get; private set; } = null!;
+    public ClipboardEditActions ClipboardEdit { get; private set; } = null!;
 
-    internal PreferencesActions Preferences { get; private set; } = null!;
     internal OutlineJumpActions OutlineJump { get; private set; } = null!;
     internal PerformancePreferenceActions PerformancePrefs { get; private set; } = null!;
-    internal DocumentPropertyActions DocumentProperties { get; private set; } = null!;
-    internal WriteBackActions WriteBack { get; private set; } = null!;
-    internal ReduceFileSizeActions ReduceSize { get; private set; } = null!;
 
     /// <summary>The banner for scripts excise does not run (#2369); XAML binds to it directly.</summary>
     public FormScriptsNoticeViewModel FormScriptsNotice { get; private set; } = null!;
@@ -946,6 +943,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     public RepairNoticeViewModel RepairNotice { get; private set; } = null!;
 
     internal DocumentReloadActions DocumentReload { get; private set; } = null!;
+
     /// <summary>
     /// Clamp a viewer-originated zoom to the supported range. Both this method
     /// and direct <see cref="ZoomLevel"/> assignments explicitly end fit mode.
@@ -978,29 +976,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// </summary>
     public event EventHandler? DocumentStructureChanged;
 
-    /// <summary>
-    /// Whether the currently focused control is an editable text box that Cut can
-    /// act on. Set by MainWindow's window-level GotFocus handler (#1888).
-    /// </summary>
-    public bool CanCutFocusedText
-    {
-        get => ClipboardEdit.CanCutFocusedText;
-        set => ClipboardEdit.CanCutFocusedText = value;
-    }
-
-    /// <summary>Whether an editable text box or form field has focus, so Paste has somewhere to put text.</summary>
-    public bool CanPasteFocusedText
-    {
-        get => ClipboardEdit.CanPasteFocusedText;
-        set => ClipboardEdit.CanPasteFocusedText = value;
-    }
-
     private void OnClipboardEditPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        this.RaisePropertyChanged(e.PropertyName);
-        if (e.PropertyName == nameof(CanCutFocusedText))
+        if (e.PropertyName == nameof(ClipboardEditActions.CanCutFocusedText))
             RaiseAnnotationSelection();
-        else if (e.PropertyName == nameof(CanPasteFocusedText))
+        else if (e.PropertyName == nameof(ClipboardEditActions.CanPasteFocusedText))
             this.RaisePropertyChanged(nameof(CanPaste));
     }
 
@@ -1018,9 +998,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <summary>File ▸ Export of the current page or every page as images.</summary>
     public PageImageExportActions PageImageExport { get; private set; }
 
-    /// <summary>Comments and form data in FDF and XFDF files.</summary>
-    internal FormsDataActions FormsData { get; private set; } = null!;
-
     int IPageImageExportHost.CommandTargetPageIndex => CommandTargetPageIndex;
 
     /// <summary>Copy Page as Image and Copy Area as Image (#2327).</summary>
@@ -1032,12 +1009,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     /// <summary>Tools ▸ Invoice Data (#2762).</summary>
     public AttachedInvoiceActions AttachedInvoice { get; private set; }
-
-    /// <summary>External and dangerous link clicks, and the hovered link or annotation.</summary>
-    internal LinkActions Links { get; private set; }
-
-    /// <summary>The Help menu.</summary>
-    internal HelpActions Help { get; private set; }
 
     /// <summary>
     /// An internal link was clicked. <paramref name="pageNumber"/> is 1-based; a destination
@@ -1100,6 +1071,4 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     // Recent Files Management
 
     internal void AddToRecentFiles(string filePath) => _recentFilesList.Add(filePath);
-
-    private void ShowPreferences() => Preferences.ShowPreferences();
 }

@@ -240,15 +240,15 @@
                               access:CommandAccessibility.CommandId="document.exportCurrentPage"/>
                     <MenuItem Header="{x:Static l:Strings.AllPagesAsImages_Menu}" Command="{Binding PageImageExport.ExportPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                               access:CommandAccessibility.CommandId="document.exportAllPages"/>
-                    <MenuItem Header="{x:Static l:Strings.Comments_Menu}" Command="{Binding ExportCommentsCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                    <MenuItem Header="{x:Static l:Strings.Comments_Menu}" Command="{Binding FormsData.ExportCommentsCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                               access:CommandAccessibility.CommandId="document.exportComments"/>
-                    <MenuItem Header="{x:Static l:Strings.FormData_Menu}" Command="{Binding ExportFormDataCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                    <MenuItem Header="{x:Static l:Strings.FormData_Menu}" Command="{Binding FormsData.ExportFormDataCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                               access:CommandAccessibility.CommandId="document.exportFormData"/>
                 </MenuItem>
-                <MenuItem Header="{x:Static l:Strings.ImportCommentsOrFormData_Menu}" Command="{Binding ImportFormsDataCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                <MenuItem Header="{x:Static l:Strings.ImportCommentsOrFormData_Menu}" Command="{Binding FormsData.ImportFormsDataCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.importFormsData"/>
                 <Separator/>
-                <MenuItem Header="{x:Static l:Strings.DocumentProperties_Menu}" Command="{Binding DocumentPropertiesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                <MenuItem Header="{x:Static l:Strings.DocumentProperties_Menu}" Command="{Binding DocumentProperties.DocumentPropertiesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.properties"/>
                 <!-- #2410: Print sits in File, where every platform keeps it. -->
                 <MenuItem Header="{x:Static l:Strings.Print_Menu}" Command="{Binding Printing.PrintCommand}" InputGesture="Ctrl+P"
@@ -294,14 +294,14 @@
                           IsEnabled="{Binding CanRedo}"
                           AutomationProperties.Name="{x:Static l:Strings.Redo}"/>
                 <Separator/>
-                <MenuItem Header="{x:Static l:Strings.Cut_Menu}" Command="{Binding CutFocusedTextCommand}" InputGesture="Ctrl+X"
+                <MenuItem Header="{x:Static l:Strings.Cut_Menu}" Command="{Binding ClipboardEdit.CutFocusedTextCommand}" InputGesture="Ctrl+X"
                           IsEnabled="{Binding CanCut}"
                           access:CommandAccessibility.CommandId="edit.cut"/>
                 <!-- Paste goes into the focused text box or form field, else onto the page (#2643). -->
-                <MenuItem Header="{x:Static l:Strings.Paste_Menu}" Command="{Binding PasteFocusedTextCommand}" InputGesture="Ctrl+V"
+                <MenuItem Header="{x:Static l:Strings.Paste_Menu}" Command="{Binding ClipboardEdit.PasteFocusedTextCommand}" InputGesture="Ctrl+V"
                           IsEnabled="{Binding CanPaste}"
                           access:CommandAccessibility.CommandId="edit.paste"/>
-                <MenuItem Header="{x:Static l:Strings.Copy_Menu}" Command="{Binding CopyTextCommand}" InputGesture="Ctrl+C"
+                <MenuItem Header="{x:Static l:Strings.Copy_Menu}" Command="{Binding ClipboardEdit.CopyTextCommand}" InputGesture="Ctrl+C"
                           access:CommandAccessibility.CommandId="edit.copyText">
                     <MenuItem.IsEnabled>
                         <!-- #2048: as the macOS menu. #2320: a selection, whichever tool made it. -->
@@ -314,7 +314,7 @@
                 <MenuItem Header="{x:Static l:Strings.CopyAreaAsImage_Menu}" Command="{Binding AreaTools.ToggleCopyAreaModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox" IsChecked="{Binding IsCopyAreaMode, Mode=OneWay}"
                           access:CommandAccessibility.CommandId="edit.copyAreaImage"/>
-                <MenuItem Header="{x:Static l:Strings.SelectAll_Menu}" Command="{Binding SelectAllTextCommand}" InputGesture="Ctrl+A"
+                <MenuItem Header="{x:Static l:Strings.SelectAll_Menu}" Command="{Binding ClipboardEdit.SelectAllTextCommand}" InputGesture="Ctrl+A"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="edit.selectAll"/>
                 <Separator/>
@@ -331,7 +331,7 @@
                           access:CommandAccessibility.CommandId="search.useSelection" views:MacMenu.Submenu="{x:Static l:Strings.Find}"/>
                 <Separator/>
                 <!-- #2410: the typewriter colours live only in the Type tool's style strip. -->
-                <MenuItem Header="{x:Static l:Strings.SelectTextMode_Menu}" Command="{Binding ToggleTextSelectionModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                <MenuItem Header="{x:Static l:Strings.SelectTextMode_Menu}" Command="{Binding ClipboardEdit.ToggleTextSelectionModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox" IsChecked="{Binding IsTextSelectionMode, Mode=OneWay}"
                           access:CommandAccessibility.CommandId="edit.selectTextMode"/>
                 <MenuItem Header="{x:Static l:Strings.AddText_Menu}" Command="{Binding ToggleTypewriterModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
@@ -724,14 +724,14 @@
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.split"/>
                 <Separator/>
-                <MenuItem Header="{x:Static l:Strings.Security_Menu}" Command="{Binding SecurityCommand}"
+                <MenuItem Header="{x:Static l:Strings.Security_Menu}" Command="{Binding Security.SecurityCommand}"
                           ToolTip.Tip="{x:Static l:Strings.SetChangeOrRemovePasswordProtection}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.security">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconLock}"/></MenuItem.Icon>
                 </MenuItem>
                 <!-- #2086: enabled only when the open document's /P restricts something. -->
-                <MenuItem Header="{x:Static l:Strings.RemoveRestrictions}" Command="{Binding RemoveRestrictionsCommand}"
+                <MenuItem Header="{x:Static l:Strings.RemoveRestrictions}" Command="{Binding Security.RemoveRestrictionsCommand}"
                           ToolTip.Tip="{x:Static l:Strings.SaveACopyWithNoPassword}"
                           IsEnabled="{Binding Permissions.CanRemoveRestrictions}"
                           access:CommandAccessibility.CommandId="document.removeRestrictions"/>
@@ -745,11 +745,11 @@
                           ToolTip.Tip="{x:Static l:Strings.ShowTheAttachmentsPaneFilesEmbedded}"
                           IsEnabled="{Binding AttachmentsPane.HasAttachments}"
                           access:CommandAccessibility.CommandId="document.attachments"/>
-                <MenuItem Header="{x:Static l:Strings.BatesNumbering_Menu}" Command="{Binding BatesNumberingCommand}"
+                <MenuItem Header="{x:Static l:Strings.BatesNumbering_Menu}" Command="{Binding Bates.BatesNumberingCommand}"
                           ToolTip.Tip="{x:Static l:Strings.StampASequentialBatesNumberOn}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.batesNumbering"/>
-                <MenuItem Header="{x:Static l:Strings.ReduceFileSize_Menu}" Command="{Binding ReduceFileSizeCommand}"
+                <MenuItem Header="{x:Static l:Strings.ReduceFileSize_Menu}" Command="{Binding ReduceSize.ReduceFileSizeCommand}"
                           ToolTip.Tip="{x:Static l:Strings.SaveASmallerCopyOfThis}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.reduceFileSize"/>
@@ -837,7 +837,7 @@
                 </MenuItem>
                 <Separator/>
                 <!-- macOS: Settings… is in the application menu (MacApplicationMenu). -->
-                <MenuItem Header="{x:Static l:Strings.Preferences_Menu}" Command="{Binding ShowPreferencesCommand}" InputGesture="Ctrl+,"
+                <MenuItem Header="{x:Static l:Strings.Preferences_Menu}" Command="{Binding Preferences.ShowPreferencesCommand}" InputGesture="Ctrl+,"
                           views:MacMenu.Omit="True"
                           access:CommandAccessibility.CommandId="app.preferences">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconSettings}"/></MenuItem.Icon>
@@ -853,12 +853,12 @@
             <!-- HELP MENU -->
             <MenuItem Header="{x:Static l:Strings.Help_Menu}">
                 <!-- #2456: F1 is Help on Windows and GNOME. -->
-                <MenuItem Header="{x:Static l:Strings.ExciseHelp_Menu}" Command="{Binding ShowDocumentationCommand}" InputGesture="F1"
+                <MenuItem Header="{x:Static l:Strings.ExciseHelp_Menu}" Command="{Binding Help.ShowDocumentationCommand}" InputGesture="F1"
                           access:CommandAccessibility.CommandId="app.documentation"/>
-                <MenuItem Header="{x:Static l:Strings.KeyboardShortcuts_Menu}" Command="{Binding ShowShortcutsCommand}" InputGesture="Ctrl+OemQuestion"
+                <MenuItem Header="{x:Static l:Strings.KeyboardShortcuts_Menu}" Command="{Binding Help.ShowShortcutsCommand}" InputGesture="Ctrl+OemQuestion"
                           access:CommandAccessibility.CommandId="app.keyboardShortcuts"/>
                 <Separator/>
-                <MenuItem Header="{x:Static l:Strings.AboutExcise_Menu}" Command="{Binding AboutCommand}" views:MacMenu.Omit="True"
+                <MenuItem Header="{x:Static l:Strings.AboutExcise_Menu}" Command="{Binding Help.AboutCommand}" views:MacMenu.Omit="True"
                           access:CommandAccessibility.CommandId="app.about"/>
             </MenuItem>
         </Menu>
@@ -1003,7 +1003,7 @@
                          readers hear it as a toggle that is on (#2454) and as "selected". -->
                     <toolbar:ToolbarToggleButton x:Name="ToolbarSelectTextButton"
                             toolbar:PriorityToolbarPanel.Priority="80"
-                            Command="{Binding ToggleTextSelectionModeCommand}"
+                            Command="{Binding ClipboardEdit.ToggleTextSelectionModeCommand}"
                             Classes="toggle toolbar-button labelled tool"
                             IsChecked="{Binding IsSelectTextToolSelected, Mode=OneWay}"
                             access:CommandAccessibility.IsSelected="{Binding IsSelectTextToolSelected}"
@@ -2148,10 +2148,10 @@
                                                IsSelectionDragEnabled="{Binding !IsMarkupAnnotationMode}"
                                                SelectionDragRequested="OnSelectionDragRequested"
                                                LinkClickedCommand="{Binding Navigation.LinkClickedCommand}"
-                                               ExternalLinkClickedCommand="{Binding ExternalLinkClickedCommand}"
-                                               DangerousLinkClickedCommand="{Binding DangerousLinkClickedCommand}"
-                                               LinkHoveredCommand="{Binding LinkHoveredCommand}"
-                                               AnnotationHoveredCommand="{Binding AnnotationHoveredCommand}"
+                                               ExternalLinkClickedCommand="{Binding Links.ExternalLinkClickedCommand}"
+                                               DangerousLinkClickedCommand="{Binding Links.DangerousLinkClickedCommand}"
+                                               LinkHoveredCommand="{Binding Links.LinkHoveredCommand}"
+                                               AnnotationHoveredCommand="{Binding Links.AnnotationHoveredCommand}"
                                                StickyNoteClickedCommand="{Binding StickyNotes.ClickedCommand}"
                                                StickyNoteHoveredCommand="{Binding StickyNotes.HoveredCommand}"
                                                StickyNotePlacementRequestedCommand="{Binding StickyNotes.PlacementRequestedCommand}"
@@ -2190,7 +2190,7 @@
                                           IsVisible="{Binding FullScreen.IsOn}"/>
                                 <Separator IsVisible="{Binding FullScreen.IsOn}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.editNote"
-                                          Header="{x:Static l:Strings.EditStickyNote_Menu}" Command="{Binding EditContextStickyNoteCommand}"
+                                          Header="{x:Static l:Strings.EditStickyNote_Menu}" Command="{Binding ContextAnnotation.EditContextStickyNoteCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsStickyNote}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
@@ -2203,19 +2203,19 @@
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <!-- #2643: the Edit menu's commands; they act on what the right-click selected. -->
                                 <MenuItem access:CommandAccessibility.CommandId="edit.cut"
-                                          Header="{x:Static l:Strings.Cut_Menu}" Command="{Binding CutFocusedTextCommand}"
+                                          Header="{x:Static l:Strings.Cut_Menu}" Command="{Binding ClipboardEdit.CutFocusedTextCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsSelected}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.copyText"
-                                          Header="{x:Static l:Strings.Copy_Menu}" Command="{Binding CopyTextCommand}"
+                                          Header="{x:Static l:Strings.Copy_Menu}" Command="{Binding ClipboardEdit.CopyTextCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsSelected}"
                                           IsEnabled="{Binding Permissions.CanCopyContent}"
                                           ToolTip.Tip="{Binding Permissions.CopyDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.unlock"
-                                          Header="{x:Static l:Strings.UnlockAnnotation_Menu}" Command="{Binding ToggleContextAnnotationLockCommand}"
+                                          Header="{x:Static l:Strings.UnlockAnnotation_Menu}" Command="{Binding ContextAnnotation.ToggleContextAnnotationLockCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsLocked}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
@@ -2223,7 +2223,7 @@
                                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconLockOpen}"/></MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.lock"
-                                          Header="{x:Static l:Strings.LockAnnotation_Menu}" Command="{Binding ToggleContextAnnotationLockCommand}"
+                                          Header="{x:Static l:Strings.LockAnnotation_Menu}" Command="{Binding ContextAnnotation.ToggleContextAnnotationLockCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsUnlocked}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
@@ -2231,14 +2231,14 @@
                                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconLock}"/></MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.delete"
-                                          Header="{x:Static l:Strings.DeleteAnnotation_Menu}" Command="{Binding DeleteContextAnnotationCommand}"
+                                          Header="{x:Static l:Strings.DeleteAnnotation_Menu}" Command="{Binding ContextAnnotation.DeleteContextAnnotationCommand}"
                                           IsVisible="{Binding HasContextMenuAnnotation}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <Separator IsVisible="{Binding HasContextMenuAnnotation}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.copyText"
-                                          Header="{x:Static l:Strings.Copy_Menu}" Command="{Binding CopyTextCommand}"
+                                          Header="{x:Static l:Strings.Copy_Menu}" Command="{Binding ClipboardEdit.CopyTextCommand}"
                                           IsVisible="{Binding HasCopyableSelection}"
                                           IsEnabled="{Binding Permissions.CanCopyContent}"
                                           ToolTip.Tip="{Binding Permissions.CopyDisabledReason}"
@@ -2278,12 +2278,12 @@
                                           IsVisible="{Binding HasTextSelection}"/>
                                 <Separator IsVisible="{Binding HasCopyableSelection}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.paste"
-                                          Header="{x:Static l:Strings.Paste_Menu}" Command="{Binding PasteFocusedTextCommand}"
+                                          Header="{x:Static l:Strings.Paste_Menu}" Command="{Binding ClipboardEdit.PasteFocusedTextCommand}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
                                           ToolTip.Tip="{Binding Permissions.AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.selectAll"
-                                          Header="{x:Static l:Strings.SelectAllText_Menu}" Command="{Binding SelectAllTextCommand}"/>
+                                          Header="{x:Static l:Strings.SelectAllText_Menu}" Command="{Binding ClipboardEdit.SelectAllTextCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.placeSignature"
                                           Header="{x:Static l:Strings.PlaceMySignature2_Menu}" Command="{Binding Signatures.PlaceSignatureCommand}"
                                           IsEnabled="{Binding Permissions.CanAnnotateContent}"
@@ -3104,7 +3104,7 @@
                     <!-- #2086, #2409: names what the open document restricts and whether excise enforces
                          it. Its tooltip lists each restriction; a click opens Document Security. -->
                     <Button x:Name="DocumentRestrictionsIndicator"
-                            Command="{Binding SecurityCommand}"
+                            Command="{Binding Security.SecurityCommand}"
                             IsVisible="{Binding Permissions.HasDocumentRestrictions}"
                             Classes="compact"
                             ToolTip.Tip="{Binding Permissions.DocumentRestrictionsToolTip}"

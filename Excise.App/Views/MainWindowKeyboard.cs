@@ -58,8 +58,8 @@ internal sealed class MainWindowKeyboard
         if (_window.DataContext is MainWindowViewModel vm)
         {
             var editable = focused is TextBox { IsReadOnly: false, IsEffectivelyVisible: true };
-            vm.CanCutFocusedText = editable;
-            vm.CanPasteFocusedText = editable;
+            vm.ClipboardEdit.CanCutFocusedText = editable;
+            vm.ClipboardEdit.CanPasteFocusedText = editable;
         }
     }
 }

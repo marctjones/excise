@@ -60,7 +60,7 @@ public class ReduceFileSizeWorkflowTests : IDisposable
     [Fact]
     public void ResultMessage_ShowsBeforeAndAfterSizes()
     {
-        var message = MainWindowViewModel.DescribeReduceFileSizeResult(
+        var message = ReduceFileSizeActions.DescribeReduceFileSizeResult(
             "/tmp/out.pdf",
             4 * 1024 * 1024,
             new PdfOptimizationResult { OutputSizeBytes = 1024 * 1024, ImagesDownsampled = 3 });
@@ -82,8 +82,8 @@ public class ReduceFileSizeWorkflowTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create(filePicker: picker, dialogService: dialogs);
         await vm.LoadDocumentAsync(pdf);
 
-        vm.ReduceFileSizePresetOverride = () => PdfOptimizationPreset.Lossless;
-        await vm.ReduceFileSizeCommand.Execute();
+        vm.ReduceSize.PresetOverride = () => PdfOptimizationPreset.Lossless;
+        await vm.ReduceSize.ReduceFileSizeCommand.Execute();
 
         File.Exists(output).Should().BeTrue();
         picker.LastSaveRequest!.SuggestedFileName.Should().EndWith("source_reduced.pdf");
@@ -102,8 +102,8 @@ public class ReduceFileSizeWorkflowTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create(filePicker: picker);
         await vm.LoadDocumentAsync(NewPdf("cancel.pdf"));
 
-        vm.ReduceFileSizePresetOverride = () => null;
-        await vm.ReduceFileSizeCommand.Execute();
+        vm.ReduceSize.PresetOverride = () => null;
+        await vm.ReduceSize.ReduceFileSizeCommand.Execute();
 
         picker.SaveRequests.Should().BeEmpty("a cancelled dialog must not go on to ask for a location");
         Directory.GetFiles(_tempDir).Should().ContainSingle();
@@ -119,8 +119,8 @@ public class ReduceFileSizeWorkflowTests : IDisposable
             filePicker: new RecordingFilePicker().WillSave(pdf), dialogService: dialogs);
         await vm.LoadDocumentAsync(pdf);
 
-        vm.ReduceFileSizePresetOverride = () => PdfOptimizationPreset.Screen;
-        await vm.ReduceFileSizeCommand.Execute();
+        vm.ReduceSize.PresetOverride = () => PdfOptimizationPreset.Screen;
+        await vm.ReduceSize.ReduceFileSizeCommand.Execute();
 
         (await File.ReadAllBytesAsync(pdf, TestContext.Current.CancellationToken)).Should().Equal(original);
         dialogs.Messages.Should().ContainSingle().Which.Should().Contain("never replaces the original");
@@ -135,8 +135,8 @@ public class ReduceFileSizeWorkflowTests : IDisposable
         await vm.LoadDocumentAsync(NewPdf("dirty.pdf"));
         vm.FileState.PageEditsCount++;
 
-        vm.ReduceFileSizePresetOverride = () => PdfOptimizationPreset.Lossless;
-        await vm.ReduceFileSizeCommand.Execute();
+        vm.ReduceSize.PresetOverride = () => PdfOptimizationPreset.Lossless;
+        await vm.ReduceSize.ReduceFileSizeCommand.Execute();
 
         picker.SaveRequests.Should().BeEmpty();
         File.Exists(Path.Combine(_tempDir, "never.pdf")).Should().BeFalse();

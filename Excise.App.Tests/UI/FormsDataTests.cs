@@ -95,16 +95,16 @@ public sealed class FormsDataTests : IDisposable
         var source = await OpenAsync(Pdf("filled.pdf", filled: true));
         _picker.WillSave(Target("data." + extension)).WillSave(Target("comments." + extension));
         using var old = new OldFile(Target("data." + extension));
-        await source.ExportFormDataCommand.Execute();
-        await source.ExportCommentsCommand.Execute();
+        await source.FormsData.ExportFormDataCommand.Execute();
+        await source.FormsData.ExportCommentsCommand.Execute();
         old.ShouldBeReplacedNotWrittenOver();
 
         var path = Pdf("blank.pdf", filled: false);
         var before = File.ReadAllBytes(path);
         var vm = await OpenAsync(path);
         _picker.WillOpen(Target("data." + extension)).WillOpen(Target("comments." + extension));
-        await vm.ImportFormsDataCommand.Execute();
-        await vm.ImportFormsDataCommand.Execute();
+        await vm.FormsData.ImportFormsDataCommand.Execute();
+        await vm.FormsData.ImportFormsDataCommand.Execute();
 
         Name(vm).Should().Be("Ada");
         Comments(vm).Should().Be(1);
@@ -188,13 +188,13 @@ public sealed class FormsDataTests : IDisposable
         vm.FileState.PendingRedactionsCount = vm.RedactionWorkflow.PendingCount;
         var target = Target("comments." + extension);
 
-        await vm.ExportCommentsCommand.Execute();
+        await vm.FormsData.ExportCommentsCommand.Execute();
         _dialogs.Questions.Should().ContainSingle();
         _picker.SaveRequests.Should().BeEmpty("Cancel ends it");
 
         _dialogs.Marked = MarkedAreasDecision.Redact;
         _picker.WillSave(target);
-        await vm.ExportCommentsCommand.Execute();
+        await vm.FormsData.ExportCommentsCommand.Execute();
 
         var written = File.ReadAllText(target);
         written.Should().Contain("Harmless").And.NotContain(Secret);

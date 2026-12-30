@@ -209,7 +209,7 @@ public class CjkMouseSelectionClipboardTests : IDisposable
     private async Task CopyAsync(MainWindowViewModel vm)
     {
         var before = _clipboard.SetCount;
-        vm.CopyTextCommand.Execute().Subscribe();
+        vm.ClipboardEdit.CopyTextCommand.Execute().Subscribe();
         for (int i = 0; i < 50 && _clipboard.SetCount == before; i++)
             await Task.Delay(100);
         _clipboard.SetCount.Should().BeGreaterThan(before,

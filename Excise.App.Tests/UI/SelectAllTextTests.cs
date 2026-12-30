@@ -107,7 +107,7 @@ public class SelectAllTextTests : IDisposable
         window.UpdateLayout();
         box.Focus();
 
-        await vm.SelectAllTextCommand.Execute();
+        await vm.ClipboardEdit.SelectAllTextCommand.Execute();
         await Task.Delay(300);
 
         box.SelectedText.Should().Be("typed");

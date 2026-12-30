@@ -600,7 +600,7 @@ internal partial class SingleMainView : UserControl
     {
         if (_connected is not { } viewModel)
             return;
-        await viewModel.CopyTextCommand.Execute();
+        await viewModel.ClipboardEdit.CopyTextCommand.Execute();
             Viewer.ClearTextSelection();
     }
 
@@ -767,7 +767,7 @@ internal partial class SingleMainView : UserControl
         switch (choice)
         {
             case MoreChoice.Share:
-                _ = viewModel.ShareAsync();
+                _ = viewModel.ShareOut.ShareAsync();
                 break;
             case MoreChoice.GoToPage:
                 GoToPage();
@@ -789,7 +789,7 @@ internal partial class SingleMainView : UserControl
                     MoreChoice.Print => viewModel.Printing.PrintCommand,
                     MoreChoice.RotateView => viewModel.ViewTurn.RotateViewRightCommand,
                     MoreChoice.Bookmark => viewModel.BookmarksPane.ToggleCurrentPageCommand,
-                    MoreChoice.Properties => viewModel.DocumentPropertiesCommand,
+                    MoreChoice.Properties => viewModel.DocumentProperties.DocumentPropertiesCommand,
                     _ => throw new ArgumentOutOfRangeException(nameof(choice)),
                 };
                 command.Execute(null);
@@ -805,9 +805,9 @@ internal partial class SingleMainView : UserControl
             close();
             ICommand command = choice switch
             {
-                FormsDataChoice.Import => viewModel.ImportFormsDataCommand,
-                FormsDataChoice.ExportComments => viewModel.ExportCommentsCommand,
-                FormsDataChoice.ExportFormData => viewModel.ExportFormDataCommand,
+                FormsDataChoice.Import => viewModel.FormsData.ImportFormsDataCommand,
+                FormsDataChoice.ExportComments => viewModel.FormsData.ExportCommentsCommand,
+                FormsDataChoice.ExportFormData => viewModel.FormsData.ExportFormDataCommand,
                 _ => throw new ArgumentOutOfRangeException(nameof(choice)),
             };
             command.Execute(null);

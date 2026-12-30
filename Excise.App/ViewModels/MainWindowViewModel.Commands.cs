@@ -51,7 +51,6 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<PendingRedactionGroup, Unit> RemovePendingRedactionGroupCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ClearAllRedactionsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ApplyAllRedactionsCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ToggleTextSelectionModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleFormAuthoringModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleTypewriterModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> DiscardPendingTypewriterEditsCommand { get; private set; } = null!;
@@ -107,45 +106,24 @@ internal partial class MainWindowViewModel
 
     /// <summary>#1789 — View ▸ Annotation Toolbar (a second, optional toolbar row).</summary>
     public ReactiveCommand<Unit, Unit> ToggleAnnotationToolbarCommand { get; private set; } = null!;
+
     /// <summary>#2410 — View ▸ Toolbars ▸ Forms (Form Authoring and Auto-detect Fields).</summary>
     public ReactiveCommand<Unit, Unit> ToggleFormsToolbarCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleRevealHiddenTextCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> SecurityCommand { get; private set; } = null!;
-    /// <summary>#2086: Document &gt; Remove Restrictions… — save a copy with every permission allowed.</summary>
-    public ReactiveCommand<Unit, Unit> RemoveRestrictionsCommand { get; private set; } = null!;
-    /// <summary>#1306 — stamp sequential Bates numbers on every page.</summary>
-    public ReactiveCommand<Unit, Unit> BatesNumberingCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> DocumentPropertiesCommand { get; private set; } = null!;
-    /// <summary>#1550 — write a smaller copy of the document.</summary>
-    public ReactiveCommand<Unit, Unit> ReduceFileSizeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, int> AutoDetectFieldsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> SaveFlattenedFormCopyCommand { get; private set; } = null!;
+
     /// <summary>#2032: add a row to a repeating section of the dynamic XFA form (the Form rows panel).</summary>
     public ReactiveCommand<Excise.App.Models.XfaRowSection, Unit> AddXfaRowCommand { get; private set; } = null!;
+
     /// <summary>#2032: remove one row of a repeating section of the dynamic XFA form.</summary>
     public ReactiveCommand<Excise.App.Models.XfaRow, Unit> RemoveXfaRowCommand { get; private set; } = null!;
+
     /// <summary>#2553: go to one row of a repeating section of the dynamic XFA form.</summary>
     public ReactiveCommand<Excise.App.Models.XfaRow, Unit> ShowXfaRowCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> CopyTextCommand { get; private set; } = null!;
-
-    /// <summary>Select all text on the current or right-clicked page (#1814).</summary>
-    public ReactiveCommand<Unit, Unit> SelectAllTextCommand { get; private set; } = null!;
-
-    /// <summary>Cut the focused text box's selection (#1888).</summary>
-    public ReactiveCommand<Unit, Unit> CutFocusedTextCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> PasteFocusedTextCommand { get; private set; } = null!;
 
     /// <summary>Mark the selected text as a pending redaction (the right-click menu's Redact, #1659).</summary>
     public ReactiveCommand<Unit, Unit> RedactSelectionCommand { get; private set; } = null!;
-
-    /// <summary>Delete the annotation that was right-clicked (#1815). Undoable.</summary>
-    public ReactiveCommand<Unit, Unit> DeleteContextAnnotationCommand { get; private set; } = null!;
-
-    /// <summary>Reopen the right-clicked sticky note for editing (#1815).</summary>
-    public ReactiveCommand<Unit, Unit> EditContextStickyNoteCommand { get; private set; } = null!;
-
-    /// <summary>Lock or unlock the right-clicked annotation (#2508).</summary>
-    public ReactiveCommand<Unit, Unit> ToggleContextAnnotationLockCommand { get; private set; } = null!;
 
     /// <summary>Lock or unlock an annotation from its lock badge on the page (#2508).</summary>
     public ReactiveCommand<AnnotationLockToggleRequestedEventArgs, Unit> AnnotationLockToggleRequestedCommand { get; private set; } = null!;
@@ -163,17 +141,6 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> ExitCommand { get; private set; } = null!;
     public ReactiveCommand<string, Unit> LoadRecentFileCommand { get; private set; } = null!;
 
-    public ReactiveCommand<Unit, Unit> ExportCommentsCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ExportFormDataCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ImportFormsDataCommand { get; private set; } = null!;
-    public ReactiveCommand<string, Unit> OpenExternalLinkCommand { get; private set; } = null!;
-    public ReactiveCommand<string, Unit> ShowDangerousLinkRefusalCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ShowPreferencesCommand { get; private set; } = null!;
-
-    public ReactiveCommand<Unit, Unit> AboutCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ShowShortcutsCommand { get; private set; } = null!;
-    public ReactiveCommand<Unit, Unit> ShowDocumentationCommand { get; private set; } = null!;
-
     private void InitializeCommands()
     {
         _logger.LogDebug("Setting up ReactiveUI commands");
@@ -184,7 +151,6 @@ internal partial class MainWindowViewModel
         InitializeAnnotationCommands();
         InitializeViewAndNavigationCommands();
         InitializeDocumentUtilityCommands();
-        InitializeHelpCommands();
         InitializeViewerEventCommands();
     }
 
@@ -193,10 +159,6 @@ internal partial class MainWindowViewModel
     // commands of the feature that owns them (Typewriter, FormFields, StickyNotes, Navigation).
     public ReactiveCommand<RedactionDrawnEventArgs, Unit> RedactionDrawnCommand { get; private set; } = null!;
     public ReactiveCommand<TextSelectedEventArgs, Unit> TextSelectedCommand { get; private set; } = null!;
-    public ReactiveCommand<ExternalLinkClickedEventArgs, Unit> ExternalLinkClickedCommand { get; private set; } = null!;
-    public ReactiveCommand<DangerousLinkClickedEventArgs, Unit> DangerousLinkClickedCommand { get; private set; } = null!;
-    public ReactiveCommand<LinkHoveredEventArgs, Unit> LinkHoveredCommand { get; private set; } = null!;
-    public ReactiveCommand<AnnotationHoveredEventArgs, Unit> AnnotationHoveredCommand { get; private set; } = null!;
     public ReactiveCommand<AnnotationPathDrawnEventArgs, Unit> AnnotationPathDrawnCommand { get; private set; } = null!;
     public ReactiveCommand<ShapeAnnotationRectDrawnEventArgs, Unit> ShapeAnnotationRectDrawnCommand { get; private set; } = null!;
     public ReactiveCommand<CropRectDrawnEventArgs, Unit> CropRectDrawnCommand { get; private set; } = null!;
@@ -207,13 +169,6 @@ internal partial class MainWindowViewModel
         TextSelectedCommand = ViewerEventCommand.CreateFromTask<TextSelectedEventArgs>(
             _toastService, Strings.TextSelection, e => OnTextSelectedAsync(e.PageArea, e.LineRectangles, e.Text, e.Format));
         // Confirmation and navigation stay in OpenExternalLinkCommand (#625).
-        ExternalLinkClickedCommand = ViewerEventCommand.Create<ExternalLinkClickedEventArgs>(
-            e => OpenExternalLinkCommand.Execute(e.Uri).Subscribe());
-        DangerousLinkClickedCommand = ViewerEventCommand.Create<DangerousLinkClickedEventArgs>(
-            e => ShowDangerousLinkRefusalCommand.Execute(e.ActionType).Subscribe());
-        LinkHoveredCommand = ViewerEventCommand.Create<LinkHoveredEventArgs>(e => Links.SetHoveredLinkTarget(e.DisplayText));
-        AnnotationHoveredCommand = ViewerEventCommand.Create<AnnotationHoveredEventArgs>(
-            e => Links.SetHoveredAnnotationInfo(e.DisplayText));
         AnnotationPathDrawnCommand = ViewerEventCommand.CreateFromTask<AnnotationPathDrawnEventArgs>(
             _toastService, Strings.AddingTheAnnotation, e => OnAnnotationPathDrawnAsync(e.Strokes, e.PageNumber));
         CropRectDrawnCommand = ViewerEventCommand.CreateFromTask<CropRectDrawnEventArgs>(
@@ -243,7 +198,6 @@ internal partial class MainWindowViewModel
 
     private void InitializeEditingModeCommands()
     {
-        ToggleTextSelectionModeCommand = ReactiveCommand.Create(ClipboardEdit.ToggleTextSelectionMode);
         ToggleFormAuthoringModeCommand = ReactiveCommand.Create(() =>
         {
             // #642, #1829: creating or modifying form fields needs /P bits 4 and 6 (Table 22).
@@ -300,36 +254,13 @@ internal partial class MainWindowViewModel
         ToggleAnnotationToolbarCommand = ReactiveCommand.Create(ToggleAnnotationToolbar);
         ToggleFormsToolbarCommand = ReactiveCommand.Create(ToggleFormsToolbar);
         ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
-        CopyTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.CopyAsync);
-        SelectAllTextCommand = ReactiveCommand.Create(ClipboardEdit.SelectAllText);
-        CutFocusedTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.CutAsync);
-        PasteFocusedTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.PasteAsync);
         RedactSelectionCommand = ReactiveCommand.CreateFromTask(RedactSelectionAsync);
-        DeleteContextAnnotationCommand = ReactiveCommand.CreateFromTask(ContextAnnotation.DeleteAsync);
-        EditContextStickyNoteCommand = ReactiveCommand.Create(ContextAnnotation.EditStickyNote);
-        ToggleContextAnnotationLockCommand = ReactiveCommand.CreateFromTask(ContextAnnotation.ToggleLockAsync);
         AnnotationLockToggleRequestedCommand = ReactiveCommand.CreateFromTask<AnnotationLockToggleRequestedEventArgs>(
             e => Annotations.ToggleAnnotationLockAsync(e.PageNumber, e.Annotation));
     }
 
     private void InitializeDocumentUtilityCommands()
     {
-        SecurityCommand = ReactiveCommand.CreateFromTask(ShowSecurityDialogAsync);
-        BatesNumberingCommand = ReactiveCommand.CreateFromTask(ApplyBatesNumberingAsync);
-        DocumentPropertiesCommand = ReactiveCommand.CreateFromTask(ShowDocumentPropertiesAsync);
-        DocumentPropertiesCommand.ThrownExceptions.Subscribe(ex =>
-            _logger.LogError(ex, "DocumentPropertiesCommand threw exception"));
-        ReduceFileSizeCommand = ReactiveCommand.CreateFromTask(ReduceFileSizeAsync);
-        ReduceFileSizeCommand.ThrownExceptions.Subscribe(ex =>
-            _logger.LogError(ex, "ReduceFileSizeCommand threw exception"));
-        SecurityCommand.ThrownExceptions.Subscribe(ex =>
-            _logger.LogError(ex, "SecurityCommand threw exception"));
-        RemoveRestrictionsCommand = ReactiveCommand.CreateFromTask(RemoveRestrictionsAsync);
-        RemoveRestrictionsCommand.ThrownExceptions.Subscribe(ex =>
-        {
-            _logger.LogError(ex, "RemoveRestrictionsCommand threw exception");
-            _toastService.ShowError(Strings.CouldNotRemoveRestrictions, ex.Message);
-        });
         AutoDetectFieldsCommand = ReactiveCommand.CreateFromTask(AutoDetectAndApplyFormFieldsAsync);
         SaveFlattenedFormCopyCommand = ReactiveCommand.CreateFromTask(SaveFlattenedFormCopyAsync);
         AddXfaRowCommand = ReactiveCommand.CreateFromTask<Excise.App.Models.XfaRowSection>(section => FormFields.AddXfaRowAsync(section));
@@ -342,20 +273,6 @@ internal partial class MainWindowViewModel
         CloseDocumentCommand = ReactiveCommand.CreateFromTask(DocumentClose.CloseDocumentAsync);
         ExitCommand = ReactiveCommand.CreateFromTask(DocumentClose.ExitAsync);
         LoadRecentFileCommand = ReactiveCommand.CreateFromTask<string>(DocumentOpen.LoadRecentFileAsync);
-
-        ExportCommentsCommand = ReactiveCommand.CreateFromTask(() => FormsData.ExportCommentsAsync());
-        ExportFormDataCommand = ReactiveCommand.CreateFromTask(() => FormsData.ExportFormDataAsync());
-        ImportFormsDataCommand = ReactiveCommand.CreateFromTask(() => FormsData.ImportAsync());
-        OpenExternalLinkCommand = ReactiveCommand.CreateFromTask<string>(Links.OpenExternalLinkAsync);
-        ShowDangerousLinkRefusalCommand = ReactiveCommand.CreateFromTask<string>(Links.ShowDangerousLinkRefusalAsync);
-        ShowPreferencesCommand = ReactiveCommand.Create(ShowPreferences);
-    }
-
-    private void InitializeHelpCommands()
-    {
-        AboutCommand = ReactiveCommand.Create(Help.ShowAbout);
-        ShowShortcutsCommand = ReactiveCommand.Create(Help.ShowKeyboardShortcuts);
-        ShowDocumentationCommand = ReactiveCommand.Create(Help.ShowDocumentation);
     }
 
     /// <summary>

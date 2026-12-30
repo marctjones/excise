@@ -1,3 +1,6 @@
+using ReactiveUI;
+using System;
+using System.Reactive;
 using System.Threading.Tasks;
 using Excise.Core.Document;
 
@@ -15,7 +18,19 @@ internal sealed class ContextAnnotationActions
         _target = target;
         _annotations = annotations;
         _stickyNotes = stickyNotes;
+        DeleteContextAnnotationCommand = ReactiveCommand.CreateFromTask(DeleteAsync);
+        EditContextStickyNoteCommand = ReactiveCommand.Create(EditStickyNote);
+        ToggleContextAnnotationLockCommand = ReactiveCommand.CreateFromTask(ToggleLockAsync);
     }
+
+    /// <summary>Delete the annotation that was right-clicked (#1815). Undoable.</summary>
+    public ReactiveCommand<Unit, Unit> DeleteContextAnnotationCommand { get; }
+
+    /// <summary>Reopen the right-clicked sticky note for editing (#1815).</summary>
+    public ReactiveCommand<Unit, Unit> EditContextStickyNoteCommand { get; }
+
+    /// <summary>Lock or unlock the right-clicked annotation (#2508).</summary>
+    public ReactiveCommand<Unit, Unit> ToggleContextAnnotationLockCommand { get; }
 
     /// <summary>Reopen the right-clicked sticky note's card for editing.</summary>
     internal void EditStickyNote()

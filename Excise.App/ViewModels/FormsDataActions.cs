@@ -1,3 +1,5 @@
+using ReactiveUI;
+using System.Reactive;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -58,7 +60,16 @@ internal sealed class FormsDataActions
         _toastService = toastService;
         _host = host;
         _open = open;
+        ExportCommentsCommand = ReactiveCommand.CreateFromTask(() => ExportCommentsAsync());
+        ExportFormDataCommand = ReactiveCommand.CreateFromTask(() => ExportFormDataAsync());
+        ImportFormsDataCommand = ReactiveCommand.CreateFromTask(() => ImportAsync());
     }
+
+    public ReactiveCommand<Unit, Unit> ExportCommentsCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ExportFormDataCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ImportFormsDataCommand { get; }
 
     internal Task ExportCommentsAsync() => ExportAsync(
         Strings.ExportComments, Strings.ExportingComments, "_comments", FormsDataExport.Comments, file => file.Annotations.Count,

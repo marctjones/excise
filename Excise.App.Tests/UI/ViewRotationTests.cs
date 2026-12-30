@@ -88,14 +88,14 @@ public sealed class ViewRotationTests : IDisposable
     public async Task ASelectionOnATurnedView_IsReportedOnTheDocumentsOwnPage(bool continuous)
     {
         var (window, vm, viewer) = await ShowAsync(continuous);
-        await vm.SelectAllTextCommand.Execute();
+        await vm.ClipboardEdit.SelectAllTextCommand.Execute();
         var page = vm.PdfCoreDocument!.GetPage(1);
         var expected = PdfCoordinateMapper.ToContentPoints(page, vm.CurrentTextSelectionPageArea!.Value);
 
         await vm.ViewTurn.RotateViewLeftCommand.Execute();
         await SettledAsync(window, viewer);
         vm.HasTextSelection.Should().BeFalse("the highlight went with the page it was drawn on");
-        await vm.SelectAllTextCommand.Execute();
+        await vm.ClipboardEdit.SelectAllTextCommand.Execute();
 
         var area = PdfCoordinateMapper.ToContentPoints(page, vm.CurrentTextSelectionPageArea!.Value);
         area.X.Should().BeApproximately(expected.X, 0.5);

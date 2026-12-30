@@ -113,7 +113,7 @@ public class TextSelectionDragTests : IDisposable
         _clipboard.PrimaryText!().Should().Be(expected,
             "PRIMARY gets the same text Copy would put on the clipboard");
 
-        await vm.CopyTextCommand.Execute().ToTask();
+        await vm.ClipboardEdit.CopyTextCommand.Execute().ToTask();
         for (var i = 0; i < 30 && _clipboard.SetCount == historyBefore; i++)
             await Task.Delay(100);
 
@@ -220,7 +220,7 @@ public class TextSelectionDragTests : IDisposable
         // The explicit Copy step (#1645: selection alone does not reach the
         // clipboard). CopyTextAsync runs async — wait for the clipboard to
         // change or time out.
-        vm.CopyTextCommand.Execute().Subscribe();
+        vm.ClipboardEdit.CopyTextCommand.Execute().Subscribe();
         for (int i = 0; i < 30 && _clipboard.SetCount == initialHistoryCount; i++)
             await Task.Delay(100);
 
@@ -289,7 +289,7 @@ public class TextSelectionDragTests : IDisposable
         // UI-thread synchronisation context inside an [FixedAvaloniaFact]
         // and the await on ToTask() prevents the dispatcher from
         // pumping the InvokeAsync continuation.
-        vm.CopyTextCommand.Execute().Subscribe();
+        vm.ClipboardEdit.CopyTextCommand.Execute().Subscribe();
         for (int i = 0; i < 50 && _clipboard.SetCount == historyCountBeforeCopy; i++)
             await Task.Delay(100);
 

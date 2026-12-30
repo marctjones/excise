@@ -1,3 +1,5 @@
+using ReactiveUI;
+using System.Reactive;
 using System;
 using System.Globalization;
 using System.IO;
@@ -15,6 +17,18 @@ using Microsoft.Extensions.Logging;
 namespace Excise.App.ViewModels;
 
 /// <summary>Document ▸ Reduce File Size… (#1550).</summary>
+/// <remarks>
+/// <para>Always writes a NEW file the user picks; the open document and its
+/// source file are never changed, and the new file is not opened in their
+/// place. The lossy presets are not reversible, so the original has to stay
+/// where it is.</para>
+/// <para>Runs only on saved content: a document with unsaved edits is refused,
+/// so the copy is exactly "the file on disk, smaller" and the size comparison
+/// the user sees is against that file. The optimizer itself works on a copy
+/// reopened from an ordinary save (<see cref="PdfDocumentOptimizer.SaveOptimizedCopy"/>),
+/// so it cannot see anything a save would not write — including text a
+/// redaction removed.</para>
+/// </remarks>
 internal sealed class ReduceFileSizeActions
 {
     private readonly ILogger _logger;
@@ -41,7 +55,13 @@ internal sealed class ReduceFileSizeActions
         _dialogs = dialogs;
         _dialogService = dialogService;
         _showStatus = showStatus;
+        ReduceFileSizeCommand = ReactiveCommand.CreateFromTask(ReduceFileSizeAsync);
+        ReduceFileSizeCommand.ThrownExceptions.Subscribe(ex =>
+            _logger.LogError(ex, "ReduceFileSizeCommand threw exception"));
     }
+
+    /// <summary>#1550 — write a smaller copy of the document.</summary>
+    public ReactiveCommand<Unit, Unit> ReduceFileSizeCommand { get; }
 
     internal Func<PdfOptimizationPreset?>? PresetOverride { get; set; }
 

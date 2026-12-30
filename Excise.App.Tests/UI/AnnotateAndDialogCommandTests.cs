@@ -138,7 +138,7 @@ public class AnnotateAndDialogCommandTests
         var vm = CreateViewModelWithDialog(dialog);
 
         vm.IsDocumentLoaded.Should().BeFalse();
-        await vm.SecurityCommand.Execute();
+        await vm.Security.SecurityCommand.Execute();
 
         dialog.Messages.Should().BeEmpty(
             "the disabled menu item is the whole UX, so there is no message to show");
@@ -209,7 +209,7 @@ public class AnnotateAndDialogCommandTests
         // closes, so awaiting Execute() directly here would hang the test
         // until we've already closed the window we haven't found yet. Fire
         // it and pump the dispatcher instead.
-        vm.SecurityCommand.Execute().Subscribe();
+        vm.Security.SecurityCommand.Execute().Subscribe();
         await KeyboardTestHelpers.FlushDispatcherAsync();
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
@@ -237,7 +237,7 @@ public class AnnotateAndDialogCommandTests
 
         vm.WindowHost.MainWindowResolver = () => window;
 
-        await vm.ShowPreferencesCommand.Execute();
+        await vm.Preferences.ShowPreferencesCommand.Execute();
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         var preferencesWindow = window.OwnedWindows.OfType<PreferencesWindow>().SingleOrDefault();
@@ -260,7 +260,7 @@ public class AnnotateAndDialogCommandTests
 
         vm.WindowHost.MainWindowResolver = () => window;
 
-        await vm.AboutCommand.Execute();
+        await vm.Help.AboutCommand.Execute();
         await KeyboardTestHelpers.FlushDispatcherAsync();
 
         var aboutWindow = window.OwnedWindows.OfType<AboutWindow>().SingleOrDefault();
@@ -282,7 +282,7 @@ public class AnnotateAndDialogCommandTests
 
         vm.WindowHost.MainWindowResolver = () => window;
 
-        await vm.ShowShortcutsCommand.Execute();
+        await vm.Help.ShowShortcutsCommand.Execute();
 
         var dialog = window.OwnedWindows.OfType<KeyboardShortcutsDialog>().Should().ContainSingle(
             "executing ShowShortcutsCommand must actually open the real shortcuts dialog, not just be wired to something").Subject;

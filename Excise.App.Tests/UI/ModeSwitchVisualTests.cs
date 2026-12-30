@@ -319,7 +319,7 @@ public class ModeSwitchVisualTests
         MainWindowViewModel vm, string mode) => mode switch
         {
             "redact" => vm.ToggleRedactionModeCommand,
-            "select-text" => vm.ToggleTextSelectionModeCommand,
+            "select-text" => vm.ClipboardEdit.ToggleTextSelectionModeCommand,
             "typewriter" => vm.ToggleTypewriterModeCommand,
             "form-authoring" => vm.ToggleFormAuthoringModeCommand,
             _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),

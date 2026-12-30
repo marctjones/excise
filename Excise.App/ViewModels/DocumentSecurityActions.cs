@@ -1,3 +1,5 @@
+using ReactiveUI;
+using System.Reactive;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using Excise.App.Services.Host;
@@ -62,7 +64,21 @@ internal sealed class DocumentSecurityActions
         _toastService = toastService;
         _outgoing = outgoing;
         _host = host;
+        SecurityCommand = ReactiveCommand.CreateFromTask(ShowSecurityDialogAsync);
+        SecurityCommand.ThrownExceptions.Subscribe(ex =>
+            _logger.LogError(ex, "SecurityCommand threw exception"));
+        RemoveRestrictionsCommand = ReactiveCommand.CreateFromTask(RemoveRestrictionsFromMenuAsync);
+        RemoveRestrictionsCommand.ThrownExceptions.Subscribe(ex =>
+        {
+            _logger.LogError(ex, "RemoveRestrictionsCommand threw exception");
+            _toastService.ShowError(Strings.CouldNotRemoveRestrictions, ex.Message);
+        });
     }
+
+    public ReactiveCommand<Unit, Unit> SecurityCommand { get; }
+
+    /// <summary>#2086: Document &gt; Remove Restrictions… — save a copy with every permission allowed.</summary>
+    public ReactiveCommand<Unit, Unit> RemoveRestrictionsCommand { get; }
 
     internal async Task ShowSecurityDialogAsync()
     {

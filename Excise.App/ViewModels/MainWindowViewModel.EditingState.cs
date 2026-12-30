@@ -13,6 +13,7 @@ internal partial class MainWindowViewModel
 {
     /// <summary>The indicators and the last-output / save-failure record they read.</summary>
     public EditingStateIndicators EditingState { get; private set; }
+
     /// <summary>
     /// Every dirty-state change raises <see cref="SaveButtonText"/> or
     /// <see cref="StatusBarText"/> (the same hook the window title uses), and the mark

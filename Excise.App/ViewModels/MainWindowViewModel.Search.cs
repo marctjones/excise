@@ -35,8 +35,10 @@ internal partial class MainWindowViewModel : IDocumentSearchHost
 
     /// <summary>In redaction mode, and outside it while marks made from a search wait.</summary>
     public bool ShowPendingRedactionsPanel => !Search.IsSearchVisible && (IsRedactionMode || RedactionWorkflow.HasGroups);
+
     /// <summary>#2456: Find with the selected text.</summary>
     public SelectionFindActions SelectionFind { get; private set; } = null!;
+
     /// <summary>The right-sidebar selectors depend on whether the find bar is open.</summary>
     private void OnSearchPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {

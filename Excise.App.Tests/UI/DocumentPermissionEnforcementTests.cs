@@ -119,7 +119,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath);
         vm.SelectedText = "Copy-forbidden generated text";
 
-        await vm.CopyTextCommand.Execute();
+        await vm.ClipboardEdit.CopyTextCommand.Execute();
 
         _clipboard.SetCount.Should().Be(0,
             "a copy-forbidden document's text must not reach the clipboard");
@@ -207,7 +207,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         var (vm, toasts) = await CreateViewModelWithRestrictedFixtureAsync(fixturePath!);
         vm.SelectedText = "garçon";
 
-        await vm.CopyTextCommand.Execute();
+        await vm.ClipboardEdit.CopyTextCommand.Execute();
 
         _clipboard.SetCount.Should().Be(0,
             "a copy-forbidden document's text must not reach the clipboard");

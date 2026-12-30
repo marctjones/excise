@@ -300,10 +300,10 @@ internal partial class MainWindowViewModel : IAnnotationSelectionHost
     public AnnotationSelectionActions AnnotationSelection { get; private set; }
 
     /// <summary>Whether Edit > Cut has something to act on: a focused text box or a selected annotation.</summary>
-    public bool CanCut => CanCutFocusedText || AnnotationSelection.Selected != null;
+    public bool CanCut => ClipboardEdit.CanCutFocusedText || AnnotationSelection.Selected != null;
 
     /// <summary>Whether Edit > Paste has somewhere to put something: a focused text box or a page.</summary>
-    public bool CanPaste => CanPasteFocusedText || IsDocumentLoaded;
+    public bool CanPaste => ClipboardEdit.CanPasteFocusedText || IsDocumentLoaded;
 
     /// <summary>Whether the right-clicked annotation is the selected one, so the menu offers Cut and Copy for it.</summary>
     public bool ContextMenuAnnotationIsSelected =>
