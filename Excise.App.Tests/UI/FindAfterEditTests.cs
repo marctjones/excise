@@ -280,8 +280,8 @@ public sealed class FindAfterEditTests : IAsyncLifetime
     public async Task AThumbnailAskedForBeforeAnEdit_ShowsTheEdit()
     {
         await _vm.LoadDocumentAsync(_path);
-        var loading = _vm.EnsureThumbnailLoadedAsync(0);
         var renders = _vm.ThumbnailRenderCountForTests;
+        var loading = _vm.EnsureThumbnailLoadedAsync(0);
         TypeInField("zebra");
         await loading;
         _vm.PageThumbnails[0].ThumbnailImage.Should().NotBeNull();
