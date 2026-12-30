@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.57.0] - 2026-12-30
+
 ### Added
 
 - **Review Hidden Content lists pictures that are drawn fully transparent**, with their size, and Save Cleaned Copy removes them.
