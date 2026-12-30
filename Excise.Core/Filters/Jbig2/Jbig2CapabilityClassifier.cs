@@ -257,15 +257,9 @@ internal static class Jbig2CapabilityClassifier
             features.Add("symbol-dictionary.refinement-aggregation");
         }
         if (segment.IsCodingContextUsed)
-        {
             features.Add("symbol-dictionary.context-used");
-            unsupported.Add("symbol-dictionary.context-used");
-        }
         if (segment.IsCodingContextRetained)
-        {
             features.Add("symbol-dictionary.context-retained");
-            unsupported.Add("symbol-dictionary.context-retained");
-        }
         if (segment.AdaptiveTemplatePixels.Length > 0)
             features.Add("symbol-dictionary.adaptive-template-pixels");
         if (segment.RefinementAdaptiveTemplatePixels.Length > 0)

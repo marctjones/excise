@@ -19,9 +19,6 @@ namespace Excise.Core.Filters.Jbig2;
 /// - Standard and referenced user Huffman tables for supported symbol/text paths
 /// - Segment header parsing for embedded organization (Annex D.3)
 /// - Typed metadata parsing for page, region, symbol dictionary, and text region bodies
-///
-/// Not yet implemented:
-/// - Retained symbol-dictionary bitmap coding contexts
 /// </summary>
 [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 internal static class Jbig2Decoder
@@ -390,7 +387,10 @@ internal class Jbig2PageDecoder
             segment,
             data.AsSpan(segment.PayloadDataOffset, segment.PayloadDataLength),
             ResolveImportedSymbols(header),
-            ResolveUserHuffmanTables(header));
+            ResolveUserHuffmanTables(header),
+            header.ReferredSegments
+                .Select(number => _segments.GetValueOrDefault(number)?.DecodedSymbolDictionary)
+                .LastOrDefault(dictionary => dictionary != null)?.RetainedContexts);
 
         _segments[header.SegmentNumber] = new SegmentData
         {

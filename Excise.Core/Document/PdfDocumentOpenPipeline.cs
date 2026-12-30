@@ -192,6 +192,12 @@ internal static class PdfDocumentOpenPipeline
                 warnings.AddRange(objectStore.AdoptRecoveredObjectStreams(table.RecoveredObjectStreams));
             // Before the catalog and /Info are looked up: they may be among the changed objects.
             opening.Changes?.RestoreObjects(objectStore, trailer);
+            // It has to be an object of its own (§7.5.5), and everything after this reads and saves it as one.
+            if (trailer.GetOptional("Root") is PdfDictionary written and not PdfStream)
+            {
+                trailer["Root"] = objectStore.AddIndirectObject(written);
+                warnings.Add("The document catalog is written in the trailer instead of in an object of its own.");
+            }
             if (findsLostCatalog)
                 FindLostCatalog(objectStore, trailer, warnings);
             var result = CompleteResult(objectStore, trailer, opening.Version, permissions) with
@@ -552,7 +558,7 @@ internal static class PdfDocumentOpenPipeline
             try
             {
                 objectStore.SecurityHandler = PdfStandardSecurityHandler.Build(
-                    encryptDict, FirstId(trailer, encryptDict), userPassword);
+                    encryptDict, FirstId(trailer), userPassword);
             }
             catch (Exception ex) when (ex is PdfEncryptionNotSupportedException or PdfParseException
                                        && UsesIdentityCryptFiltersForDocumentContent(encryptDict))
@@ -570,30 +576,16 @@ internal static class PdfDocumentOpenPipeline
         return permissions;
     }
 
-    private static byte[] FirstId(PdfDictionary trailer, PdfDictionary encryptDict)
+    /// <summary>
+    /// The first half of the trailer's <c>/ID</c>, which the key depends on up to R 4. A file that lost it, or
+    /// never had one, was mostly made with an empty one; the password check tells whether that is right (#2248).
+    /// </summary>
+    private static byte[] FirstId(PdfDictionary trailer)
     {
         // /ID must be direct because it is needed before a handler
         // exists to decrypt indirect objects.
         var idArray = trailer.GetDirectArrayOrNull("ID");
-        if (idArray is { Count: > 0 } && idArray[0] is PdfString firstId)
-            return firstId.Bytes;
-        if (UsesDocumentIdInKeyDerivation(encryptDict))
-            throw new PdfParseException("/ID array missing or empty");
-        // R5/R6 (/V 5) derive the key from the password and /U /UE
-        // only (ISO 32000-2 §7.6.4.3.3, Algorithm 2.A); /ID is unused,
-        // so a file without one is still valid (#2248).
-        return [];
-    }
-
-    /// <summary>
-    /// True when the standard handler mixes the trailer <c>/ID</c> into key
-    /// derivation: R2-R4 (Algorithm 2). R5/R6 (<c>/V 5</c>, AES-256) do not.
-    /// Mirrors the <c>V == 5</c> dispatch in <c>PdfStandardSecurityHandler.Build</c>.
-    /// </summary>
-    private static bool UsesDocumentIdInKeyDerivation(PdfDictionary encryptDict)
-    {
-        // A /V or /R that is no number is refused by Build, with a reason.
-        return encryptDict.GetDirectInt("V", 0) != 5 && encryptDict.GetDirectInt("R", 0) < 5;
+        return idArray is { Count: > 0 } && idArray[0] is PdfString firstId ? firstId.Bytes : [];
     }
 
     private static PdfDocumentOpenResult CompleteResult(

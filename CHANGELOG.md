@@ -18,6 +18,17 @@ semantic versioning.
 
 - **A redaction says what it couldn't check.** When a damaged file holds data that Excise can't read, such as a comment, a tag, a script or another program's data, the report now names each place, with its page where it has one. `excise unredact` and the Hidden Content panel also say when they couldn't read something. Healthy files get no new messages.
 - **Excise opens and shows many more damaged files.** It now finds the pages of files whose table of contents points to the wrong places, whose first or last part is lost, or that have damaged bytes in the middle. A page with damaged content shows what comes before the damage. Find also says when it could not read a page to its end. Redaction is as strict as before: it reports content that it can't read.
+- **More pages of real files look right.** Each of these was found by comparing damaged and unusual PDFs with other PDF tools:
+  - Colors that a table of 24-bit or 32-bit numbers defines are no longer black. Some journal articles have tables like this.
+  - Text no longer closes up when a line has a code that its font has no letter for.
+  - Chinese, Japanese and Korean text whose embedded font is damaged is drawn with the right letters instead of empty boxes, when the system has a font for them.
+  - An image with damaged data shows the rows before the damage.
+  - Pictures with a mask that isn't marked as one are drawn, instead of their outside.
+  - Small capitals and old-style figures of older Adobe fonts, and the signs Ω, Δ and µ of the Symbol font, are drawn.
+  - Fax scans that start each row on a new byte and mark its end are no longer garbled.
+  - Some scans in the JBIG2 format that came out blank are drawn (#656).
+- **Excise opens files that lost the line ends between their parts,** and shows what is left of page content whose hex or base-85 digits are damaged. A damaged compressed object no longer takes the place of a readable one, which could leave a page empty. A document catalog written in the file's trailer is read, with everything in it.
+- **Excise opens protected files that lack a file identifier or a key length,** as other PDF tools do, and reads names with a lone number sign.
 - **Files built to hang a reader no longer do.** Drawings that repeat each other, very long pages and filters, and numbers beyond any limit now end quickly, in the app and on the command line.
 - **`excise text` keeps the pages it can read** when another page can't be read. It names that page as an error and exits with 1.
 - **Text whose embedded font is damaged is drawn with a similar font** and the right letters. Before, it could show wrong letters or none.

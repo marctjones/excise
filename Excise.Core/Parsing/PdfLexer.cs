@@ -682,13 +682,23 @@ internal class PdfLexer : IDisposable
 
             ReadByte();
 
-            // Handle #XX escape sequences
+            // Handle #XX escape sequences. A # without two digits is part of the name, as before PDF 1.2.
             if (c == '#')
             {
-                int h1 = ReadByte();
-                int h2 = ReadByte();
-                if (h1 == -1 || h2 == -1 || !IsHexDigit(h1) || !IsHexDigit(h2))
-                    throw new PdfParseException($"Invalid hex escape in name at {Position}");
+                int h1 = PeekByte();
+                if (h1 == -1 || !IsHexDigit(h1))
+                {
+                    sb.Append('#');
+                    continue;
+                }
+                ReadByte();
+                int h2 = PeekByte();
+                if (h2 == -1 || !IsHexDigit(h2))
+                {
+                    sb.Append('#').Append((char)h1);
+                    continue;
+                }
+                ReadByte();
 
                 int value = (HexValue(h1) << 4) | HexValue(h2);
                 sb.Append((char)value);

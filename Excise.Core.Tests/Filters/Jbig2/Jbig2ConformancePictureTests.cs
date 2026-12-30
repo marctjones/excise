@@ -18,9 +18,6 @@ public class Jbig2ConformancePictureTests
     /// <summary>SHA-256 of the picture as pdftocairo and mutool draw it, 0 is black, each row's last bit cleared.</summary>
     private const string PictureHash = "68729CD515C668992C596DF83A7437956A7F5A9DF0D603E26B43AA3FC4A88F28";
 
-    /// <summary>Uses coding contexts kept from another symbol dictionary, which Excise refuses (#656).</summary>
-    private const string Refused = "bitmap-symbol-context-reuse.pdf";
-
     [Fact]
     public void EveryFile_DecodesToTheSamePicture()
     {
@@ -30,7 +27,7 @@ public class Jbig2ConformancePictureTests
 
         var wrong = files.Order(StringComparer.Ordinal)
             .Select(file => (Name: Path.GetFileName(file), Hash: PictureOf(file)))
-            .Where(picture => picture.Name == Refused ? picture.Hash != null : picture.Hash != PictureHash)
+            .Where(picture => picture.Hash != PictureHash)
             .Select(picture => $"{picture.Name}: {(picture.Hash == null ? "not decoded" : "a different picture")}");
 
         files.Length.Should().BeGreaterThan(90);

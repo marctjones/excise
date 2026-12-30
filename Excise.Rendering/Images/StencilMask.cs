@@ -146,6 +146,9 @@ internal static class StencilMask
 
         var pixels = new byte[width * height * 4];
         var dst = 0;
+        // Without the required /ImageMask true it is a picture, whose white shows the image, as in a soft
+        // mask. MuPDF, PDFium, Poppler and pdf.js read it so.
+        var isStencil = stream.ResolveBool(document, "ImageMask");
 
         for (int y = 0; y < height; y++)
         {
@@ -156,7 +159,7 @@ internal static class StencilMask
                 // convention to decide which source-image pixels remain
                 // visible, but the result becomes alpha instead of current
                 // fill color.
-                var opaque = DecodeImageMaskBit(document, stream, bit);
+                var opaque = DecodeImageMaskBit(document, stream, bit) == isStencil;
                 var alpha = opaque ? (byte)255 : (byte)0;
 
                 pixels[dst++] = 255;

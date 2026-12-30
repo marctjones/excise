@@ -41,21 +41,6 @@ public class PdfDocumentCoverageTests
     }
 
     /// <summary>
-    /// Helper: Create a PDF with /Encrypt but missing or empty /ID array.
-    /// Line 211-213: /ID array missing or empty
-    /// </summary>
-    private static byte[] CreatePdfWithMissingIdArray()
-    {
-        return RawPdf.FromObjects([
-            "<< /Type /Catalog /Pages 2 0 R >>",
-            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
-            // Object 4: Minimal /Encrypt dict
-            "<< /Filter /Standard /V 1 /R 2 >>",
-        ], trailer: "/Encrypt 4 0 R /ID []", version: "1.4");
-    }
-
-    /// <summary>
     /// Helper: Create a PDF with /Encrypt pointing to unsupported encryption version.
     /// Line 220-230: PdfEncryptionNotSupportedException caught with allowEncrypted=true
     /// </summary>
@@ -149,21 +134,6 @@ public class PdfDocumentCoverageTests
 
         act.Should().Throw<PdfParseException>()
             .WithMessage("*is not a dictionary*");
-    }
-
-    /// <summary>
-    /// Test line 211-213: /ID array is empty.
-    /// Expect PdfParseException with message about /ID array.
-    /// </summary>
-    [Fact]
-    public void Open_IdArrayEmpty_ThrowsPdfParseException()
-    {
-        var pdfData = CreatePdfWithMissingIdArray();
-
-        var act = () => PdfDocument.Open(new MemoryStream(pdfData));
-
-        act.Should().Throw<PdfParseException>()
-            .WithMessage("*ID array*");
     }
 
     /// <summary>

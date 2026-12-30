@@ -119,7 +119,7 @@ public class Jbig2CapabilityClassifierTests
     }
 
     [Fact]
-    public void Analyze_ClassifiesRetainedArithmeticSymbolContextsAsUnsupported()
+    public void Analyze_ClassifiesRetainedArithmeticSymbolContextsAsSupported()
     {
         byte[] arithmeticSymbolDictionary =
         [
@@ -137,8 +137,7 @@ public class Jbig2CapabilityClassifierTests
 
         report.Features.Should().Contain("symbol-dictionary.context-used");
         report.Features.Should().Contain("symbol-dictionary.context-retained");
-        report.UnsupportedFeatures.Should().Contain("symbol-dictionary.context-used");
-        report.UnsupportedFeatures.Should().Contain("symbol-dictionary.context-retained");
+        report.UnsupportedFeatures.Should().BeEmpty();
     }
 
     [Fact]

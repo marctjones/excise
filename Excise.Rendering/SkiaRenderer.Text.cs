@@ -378,7 +378,13 @@ internal partial class RenderContext
             return null;
         // A character the typeface lacks maps to glyph 0, exactly as the whole-string draw would
         // have drawn it; only its position changes.
-        var gids = font.GetGlyphs(text);
+        return GlyphsOf(text, font);
+    }
+
+    /// <summary>One glyph per character. A code without a character ('\0') gets the blank of a space.</summary>
+    internal static ushort[]? GlyphsOf(string text, SKFont font)
+    {
+        var gids = font.GetGlyphs(text.Replace('\0', ' '));
         return gids.Length == text.Length ? gids : null;
     }
 
@@ -1174,16 +1180,12 @@ internal partial class RenderContext
         var codeToUnicode = CurrentFont?.CodeToUnicode;
         var encodingName = CurrentFont?.EncodingName ?? "WinAnsiEncoding";
 
-        // A /Differences map and ZapfDingbats leave codes unmapped ('\0'), and
-        // those are dropped; WinAnsi and MacRoman map every byte, 0 included.
-        var dropUnmapped = codeToUnicode != null || encodingName == "ZapfDingbatsEncoding";
-        var sb = new StringBuilder(bytes.Length);
-        foreach (var b in bytes)
+        // A code without a character stays, as '\0': it draws nothing, but it has a width.
+        return string.Create(bytes.Length, (bytes, codeToUnicode, encodingName), static (text, font) =>
         {
-            var c = FontEncodingMaps.GetUnicodeForCode(b, codeToUnicode, encodingName);
-            if (c != '\0' || !dropUnmapped) sb.Append(c);
-        }
-        return sb.ToString();
+            for (var i = 0; i < text.Length; i++)
+                text[i] = FontEncodingMaps.GetUnicodeForCode(font.bytes[i], font.codeToUnicode, font.encodingName);
+        });
     }
 
     #endregion

@@ -59,8 +59,7 @@ internal static class CffParser
         // embedded-CFF width rung is the same three lines as the TrueType one.
         // #2200 — the font's own Encoding (Top DICT operator 16): code → glyph
         // name, for a simple /FontFile3 font whose PDF dictionary leaves the
-        // encoding to the program. Null for CID-keyed fonts and the predefined
-        // Expert encoding.
+        // encoding to the program. Null for CID-keyed fonts.
         public string?[]? BuiltInEncodingNames;
 
         public int AdvanceWidth(int glyphIndex) =>
@@ -280,7 +279,7 @@ internal static class CffParser
     /// <summary>
     /// The CFF Encoding (Technical Note #5176 §12): offset 0 is the predefined
     /// Standard encoding (StandardEncoding's table), 1 the predefined Expert
-    /// encoding (not read), anything else a custom table that assigns codes to
+    /// encoding, anything else a custom table that assigns codes to
     /// glyphs 1, 2, ... in charset order, format 0 (a code list) or 1 (code
     /// ranges), plus supplements when the format byte's high bit is set.
     /// </summary>
@@ -290,7 +289,9 @@ internal static class CffParser
         var offset = topDict.TryGetValue(16, out var op) && op.Count > 0 ? (int)op[0] : 0;
         if (offset == 0)
             return StandardEncoding.Copy();
-        if (offset == 1 || offset >= cff.Length)
+        if (offset == 1)
+            return CffExpertEncoding.Copy();
+        if (offset >= cff.Length)
             return null;
 
         try

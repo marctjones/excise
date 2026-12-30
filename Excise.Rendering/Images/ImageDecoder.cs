@@ -262,7 +262,7 @@ internal sealed class ImageDecoder
                 return null;
             }
 
-            return CreateBitmapFromRawData(imageStream.DecodedData, image, target);
+            return CreateBitmapFromRawData(PaddedReadableData(image) ?? imageStream.DecodedData, image, target);
         }
         catch (OperationCanceledException)
         {
@@ -442,6 +442,34 @@ internal sealed class ImageDecoder
             GetImageDecodeArray(_document, stream), TryGetColorKeyMask(_document, stream, componentsPerPixel), _cancellationToken,
             targetWidth, targetHeight));
     }
+
+    /// <summary>
+    /// The samples before the damage in an image's data, with the rest left as empty paper rather than the black
+    /// that missing samples would give. Null when the data isn't damaged, or nothing of it can be read.
+    /// </summary>
+    private byte[]? PaddedReadableData(PdfImage image)
+    {
+        var (stream, width, height, bitsPerComponent, colorSpace) = image;
+        if (stream.ReadableData is not { } readable || stream.ResolveBool(_document, "ImageMask"))
+            return null;
+        var colors = _colorSpaces.ResolveForSamples(stream, colorSpace);
+        var rowBytes = ((long)width * Math.Max(1, colors.Components) * bitsPerComponent + 7) / 8;
+        var required = rowBytes * height;
+        if (readable.LongLength >= required || required > MaxPaddedImageBytes)
+            return readable;
+
+        var samples = new byte[required];
+        readable.CopyTo(samples, 0);
+        // The highest value is white in these; in inks the lowest is.
+        if (colors.Type is PdfColorSpaceType.DeviceGray or PdfColorSpaceType.DeviceRGB or PdfColorSpaceType.CalGray or PdfColorSpaceType.CalRGB
+            || (colors.Type == PdfColorSpaceType.ICCBased && colors.Components != 4))
+            samples.AsSpan(readable.Length).Fill(0xFF);
+        AddDiagnostic(
+            $"recovered malformation: the data of an image is damaged; {readable.LongLength / Math.Max(1, rowBytes)} of its {height} rows are drawn");
+        return samples;
+    }
+
+    private const long MaxPaddedImageBytes = 64L * 1024 * 1024;
 
     private SKBitmap? CreateBitmapFromRawData(byte[] data, PdfImage image, ImageDecodeTarget target)
     {

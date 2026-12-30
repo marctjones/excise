@@ -495,8 +495,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
                 // starts with seven zeros, look like an EOL.
                 if (encodedByteAlign && !hasEndOfLines)
                     reader.AlignToByte();
-                TrySkipFillAndEol(reader);
-                if (encodedByteAlign)
+                if (!TrySkipFillAndEol(reader) && encodedByteAlign)
                     reader.AlignToByte();
             }
 

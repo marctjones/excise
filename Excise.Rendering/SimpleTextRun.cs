@@ -22,7 +22,7 @@ internal static class SimpleTextRun
         var ids = GlyphIds(run, text, sourceBytes);
         if (ids == null)
         {
-            using var unplaced = new UnplacedString(run, text);
+            using var unplaced = new UnplacedString(run, text.Replace("\0", ""));
             run.Paint(unplaced);
         }
         else if (ids.Length > 0)
@@ -46,7 +46,7 @@ internal static class SimpleTextRun
         // A font with no /Widths drew the string at its own advances. When the walker laid
         // it out glyph for glyph, draw the glyphs at the walker's pens instead (#2386).
         return sourceBytes != null && run.Context.WalkedOffsets?.Length == text.Length && text.Length == sourceBytes.Length
-            ? run.Font.GetGlyphs(text)
+            ? RenderContext.GlyphsOf(text, run.Font)
             : null;
     }
 

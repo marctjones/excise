@@ -148,6 +148,18 @@ public class Type1BuiltInEncodingTests
     }
 
     [Fact]
+    public void Cff_ThePredefinedExpertEncoding_IsRead()
+    {
+        var cff = BuildCff(["Asmall"], encoding: [], expert: true);
+
+        var names = CffParser.Parse(Encoding.Latin1.GetBytes(cff))!.BuiltInEncodingNames!;
+
+        names[0x61].Should().Be("Asmall");
+        names[0x31].Should().Be("oneoldstyle");
+        names[0xFF].Should().Be("Ydieresissmall");
+    }
+
+    [Fact]
     public void Cff_ADeclaredBaseEncoding_StillWins()
     {
         var cff = BuildCff(["fi", "A"], encoding: [12, 65]);
@@ -195,10 +207,11 @@ public class Type1BuiltInEncodingTests
     /// A minimal CFF: .notdef plus <paramref name="glyphs"/> (custom strings,
     /// SID 391 on), each charstring a bare endchar; a format 0 custom Encoding
     /// giving glyph i + 1 the code <paramref name="encoding"/>[i], or no Encoding
-    /// operator at all (the predefined Standard encoding) when null. Latin-1
+    /// operator at all (the predefined Standard encoding) when null, or the number of the
+    /// predefined Expert encoding. Latin-1
     /// string for the PDF builder.
     /// </summary>
-    private static string BuildCff(string[] glyphs, byte[]? encoding, (byte Code, string Name)? supplement = null)
+    private static string BuildCff(string[] glyphs, byte[]? encoding, (byte Code, string Name)? supplement = null, bool expert = false)
     {
         var strings = glyphs.Concat(supplement is { } s ? [s.Name] : Array.Empty<string>()).ToList();
         var header = new byte[] { 1, 0, 4, 1 };
@@ -228,7 +241,7 @@ public class Type1BuiltInEncodingTests
         var charStringsAt = encodingAt + enc.Count;
         var dict = new List<byte>();
         dict.AddRange(Int(charsetAt)); dict.Add(15);
-        if (encoding != null) { dict.AddRange(Int(encodingAt)); dict.Add(16); }
+        if (encoding != null) { dict.AddRange(Int(expert ? 1 : encodingAt)); dict.Add(16); }
         dict.AddRange(Int(charStringsAt)); dict.Add(17);
         var all = header.Concat(name).Concat(Index([dict.ToArray()])).Concat(stringIndex).Concat(gsubrs)
             .Concat(charset).Concat(enc).Concat(charStrings).ToArray();

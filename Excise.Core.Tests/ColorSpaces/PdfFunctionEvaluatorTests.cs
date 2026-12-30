@@ -239,6 +239,23 @@ public class PdfFunctionEvaluatorTests
         result![0].Should().BeApproximately(32768.0 / 65535.0, 0.0001);
     }
 
+    [Theory]
+    [InlineData(24, new byte[] { 0, 0, 0, 0x80, 0, 0, 0xFF, 0xFF, 0xFF })]
+    [InlineData(32, new byte[] { 0, 0, 0, 0, 0x80, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF })]
+    public void Evaluate_SampledFunction_DecodesWideSamples(int bits, byte[] samples)
+    {
+        var function = new PdfStream(samples)
+        {
+            ["FunctionType"] = new PdfInteger(0),
+            ["Size"] = Numbers(3),
+            ["BitsPerSample"] = new PdfInteger(bits),
+            ["Range"] = Numbers(0, 1)
+        };
+
+        PdfFunctionEvaluator.Evaluate(function, 0.5)![0].Should().BeApproximately(0.5, 0.0001);
+        PdfFunctionEvaluator.Evaluate(function, 1)![0].Should().BeApproximately(1, 0.0001);
+    }
+
     [Fact]
     public void Evaluate_SampledFunction_DecodesPackedSamples()
     {

@@ -96,6 +96,9 @@ internal sealed class GlyphUnicodeDecoder
     /// </summary>
     public bool HasToUnicodeStreamMap => _toUnicodeMap != null;
 
+    /// <summary>The characters that the /ToUnicode stream names, one text for each code; none without one.</summary>
+    internal IReadOnlyCollection<string> ToUnicodeTexts => _toUnicodeMap?.Values ?? (IReadOnlyCollection<string>)[];
+
     /// <summary>
     /// True when /ToUnicode is the predefined CMap NAME /Identity-H or
     /// /Identity-V rather than a stream (#715).

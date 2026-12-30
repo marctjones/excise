@@ -39,8 +39,8 @@ internal class StreamDecompressor
     }
 
     /// <summary>
-    /// What a stream holds before the damage in its Flate data, or null when that isn't what is wrong with it
-    /// or nothing is left. For showing a damaged file and for finding its objects; the stream itself stays
+    /// What a stream holds before the damage in its Flate data, or of its hex or base-85 digits without the bytes
+    /// that are none. Null when that isn't what is wrong with it or nothing is left. For showing a damaged file and for finding its objects; the stream itself stays
     /// undecoded, so redaction goes on seeing content that it can't read.
     /// </summary>
     internal byte[]? DecodeUntilDamage(PdfStream stream)
@@ -53,10 +53,14 @@ internal class StreamDecompressor
             for (int i = 0; i < filters.Count; i++)
             {
                 var filterParms = i < parms.Count ? parms[i] : null;
+                var context = new PdfFilterDecodeContext(filterParms, stream, StreamDecodeLimits.MaxDecompressedBytes);
                 try
                 {
-                    data = _filters.Decode(filters[i], data, new PdfFilterDecodeContext(
-                        filterParms, stream, StreamDecodeLimits.MaxDecompressedBytes));
+                    data = _filters.Decode(filters[i], data, context);
+                }
+                catch (PdfParseException ex) when (!StreamDecodeLimits.IsResourceGuard(ex) && WithoutStrayBytes(filters[i], data) is { } digits)
+                {
+                    data = _filters.Decode(filters[i], digits, context);
                 }
                 catch (Exception ex) when (ex is PdfParseException or NotSupportedException && CanBeFlate(filters[i], data) && !StreamDecodeLimits.IsResourceGuard(ex))
                 {
@@ -74,6 +78,14 @@ internal class StreamDecompressor
     /// <summary>Whether data is Flate by its filter's name, or by its first bytes when no filter has that name.</summary>
     private bool CanBeFlate(string filter, byte[] data)
         => filter is "FlateDecode" or "Fl" || (!_filters.Knows(filter) && FlateFilterDecoder.LooksLikeZlibHeader(data));
+
+    /// <summary>The digits in ASCIIHex or ASCII85 data; null for other filters.</summary>
+    private static byte[]? WithoutStrayBytes(string filter, byte[] data) => filter switch
+    {
+        "ASCIIHexDecode" or "AHx" => Array.FindAll(data, b => char.IsAsciiHexDigit((char)b) || b == '>'),
+        "ASCII85Decode" or "A85" => Array.FindAll(data, b => b is >= 33 and <= 117 or (byte)'z' or (byte)'~'),
+        _ => null,
+    };
 
     /// <summary>The most that is read of a damaged stream, a byte at a time.</summary>
     private const int MaxReadableBytes = 64 * 1024 * 1024;
