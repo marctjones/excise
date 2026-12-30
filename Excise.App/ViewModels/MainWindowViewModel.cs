@@ -1,18 +1,10 @@
-using Excise.Core.Document;
 using Microsoft.Extensions.Logging;
-using Excise.Avalonia.Controls;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using ReactiveUI;
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
-using System.IO;
-using System.Reactive;
-using System.Threading;
-using System.Threading.Tasks;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
 namespace Excise.App.ViewModels;

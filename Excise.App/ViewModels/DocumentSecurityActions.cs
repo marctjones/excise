@@ -6,9 +6,6 @@ using Excise.App.Services.Host;
 using Excise.Core.Document;
 using Excise.Core.Writing;
 using Excise.Objects.Encryption;
-using System;
-using System.IO;
-using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 

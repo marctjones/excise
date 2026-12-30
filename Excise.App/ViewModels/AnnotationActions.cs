@@ -1,4 +1,3 @@
-using System;
 using System.Reactive;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services;

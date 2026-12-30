@@ -1,9 +1,5 @@
 using ReactiveUI;
 using System.Reactive;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Core.Document;

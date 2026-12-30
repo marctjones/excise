@@ -1,12 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Reactive;
-using Excise.App.Models;
-using Excise.App.Workspace;
 using Microsoft.Extensions.Logging;
-using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 

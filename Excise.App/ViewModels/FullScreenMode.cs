@@ -1,5 +1,4 @@
 using System.Reactive;
-using System;
 using Excise.App.Services;
 using Excise.App.Services.Input;
 using Excise.Commands;

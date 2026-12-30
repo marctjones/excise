@@ -1,15 +1,10 @@
 using ReactiveUI;
 using System.Reactive;
-using Excise.App.Models;
 using Excise.Core.Document;
 using Excise.Core.Document.Signing;
 using Excise.Core.Writing;
 using Excise.Objects.Primitives;
 using Excise.Signatures;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging;

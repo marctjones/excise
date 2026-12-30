@@ -1,8 +1,5 @@
 using Excise.Avalonia.Controls;
 using System.Reactive;
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.Objects.Primitives;
 using Microsoft.Extensions.Logging;

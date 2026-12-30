@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
-using System;
 using System.Reactive;
 using Excise.App.Models;
 using Excise.Objects.Encryption;

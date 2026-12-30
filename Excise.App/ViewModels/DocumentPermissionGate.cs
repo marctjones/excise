@@ -1,6 +1,4 @@
 using System.Reactive;
-using System;
-using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using Excise.App.Services;

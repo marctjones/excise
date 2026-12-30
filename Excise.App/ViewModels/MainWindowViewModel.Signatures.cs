@@ -1,10 +1,4 @@
-using Excise.App.Services;
 using Excise.Core.Document;
-using ReactiveUI;
-using System;
-using System.Collections.Generic;
-using System.Reactive;
-using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 

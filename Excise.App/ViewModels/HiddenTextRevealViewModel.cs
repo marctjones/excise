@@ -1,15 +1,10 @@
 using System.Reactive;
 using Excise.Core.Document;
-using Excise.HiddenContent;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services.Host;
 using Excise.Avalonia.Controls;
 using ReactiveUI;
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 

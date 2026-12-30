@@ -1,4 +1,3 @@
-using System.Threading.Tasks;
 using Excise.App.Services.Recovery;
 using ReactiveUI;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;

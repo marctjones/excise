@@ -1,4 +1,3 @@
-using System;
 using System.Reactive;
 using Excise.Avalonia.Controls;
 using ReactiveUI;

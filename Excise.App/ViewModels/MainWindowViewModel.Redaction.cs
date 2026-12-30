@@ -3,8 +3,6 @@ using Excise.Core.Document;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using ReactiveUI;
-using System;
-using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 

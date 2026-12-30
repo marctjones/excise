@@ -1,8 +1,3 @@
-using System.Collections.ObjectModel;
-using System.ComponentModel;
-using Excise.Avalonia.Controls;
-using ReactiveUI;
-
 namespace Excise.App.ViewModels;
 
 /// <summary>

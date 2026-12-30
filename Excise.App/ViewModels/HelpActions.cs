@@ -1,6 +1,5 @@
 using ReactiveUI;
 using System.Reactive;
-using System;
 using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging;
 

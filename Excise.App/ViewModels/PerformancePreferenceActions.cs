@@ -1,7 +1,5 @@
-using System;
 using Excise.App.Models;
 using Microsoft.Extensions.Logging;
-using Excise.Content.Text;
 
 namespace Excise.App.ViewModels;
 

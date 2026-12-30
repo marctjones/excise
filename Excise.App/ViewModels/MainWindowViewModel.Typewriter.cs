@@ -1,9 +1,4 @@
-using System;
-using System.Collections.ObjectModel;
-using System.ComponentModel;
-using Excise.Authoring.Editing;
 using Excise.Objects.Encryption;
-using Excise.Objects.Primitives;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

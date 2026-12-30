@@ -1,6 +1,4 @@
 using System.Reactive;
-using System;
-using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 

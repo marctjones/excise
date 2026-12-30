@@ -1,8 +1,5 @@
 using Excise.App.Services;
 using System.Reactive;
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Excise.Objects.Encryption;

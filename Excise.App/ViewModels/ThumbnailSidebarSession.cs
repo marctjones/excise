@@ -5,12 +5,7 @@ using Excise.Core.Document;
 using Microsoft.Extensions.Logging;
 using Excise.App.Services.Host;
 using Avalonia.Media;
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 

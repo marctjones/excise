@@ -1,8 +1,6 @@
 using Excise.App.Models;
 using ReactiveUI;
-using System;
 using System.Reactive;
-using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 

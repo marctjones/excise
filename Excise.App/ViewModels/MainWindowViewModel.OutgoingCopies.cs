@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Excise.Authoring.Editing;
 using Excise.Redaction;
 

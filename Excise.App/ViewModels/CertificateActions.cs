@@ -1,8 +1,6 @@
 using System.Reactive;
 using ReactiveUI;
-using System;
 using System.Security.Cryptography.X509Certificates;
-using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging;

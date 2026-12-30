@@ -1,5 +1,3 @@
-using System;
-
 namespace Excise.App.ViewModels;
 
 /// <summary>

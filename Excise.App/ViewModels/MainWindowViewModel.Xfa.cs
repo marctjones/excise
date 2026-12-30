@@ -1,9 +1,3 @@
-using System.Collections.Generic;
-using System.ComponentModel;
-using Excise.Core.Document;
-using Excise.App.Models;
-using ReactiveUI;
-
 namespace Excise.App.ViewModels;
 
 /// <summary>

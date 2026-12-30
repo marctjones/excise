@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 

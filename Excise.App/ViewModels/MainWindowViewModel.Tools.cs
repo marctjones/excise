@@ -1,8 +1,5 @@
-using System;
-using System.Threading.Tasks;
 using Excise.Avalonia.Controls;
 using Excise.Objects.Encryption;
-using Excise.Objects.Primitives;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;

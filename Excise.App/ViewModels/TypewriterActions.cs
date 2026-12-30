@@ -1,14 +1,10 @@
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
 using System.Reactive;
 using Excise.Avalonia.Controls;
 using ReactiveUI;
 using Excise.App.Services;
 using Excise.Authoring.Editing;
 using Excise.Core.Document;
-using Excise.Fonts;
 using Excise.Objects.Encryption;
 using Excise.Objects.Primitives;
 using Microsoft.Extensions.Logging;

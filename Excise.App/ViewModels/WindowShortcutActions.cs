@@ -1,4 +1,3 @@
-using System.Reactive;
 using Excise.App.Services.Input;
 
 namespace Excise.App.ViewModels;

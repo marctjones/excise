@@ -1,9 +1,7 @@
 using Excise.App.Services;
 using Excise.Avalonia.Controls;
 using ReactiveUI;
-using System;
 using System.Reactive;
-using System.Threading.Tasks;
 using Excise.Objects.Primitives;
 
 namespace Excise.App.ViewModels;

@@ -9,13 +9,8 @@ using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using ReactiveUI;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Reactive;
 using Excise.Avalonia.Controls;
-using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 

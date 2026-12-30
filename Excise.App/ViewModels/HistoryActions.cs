@@ -1,9 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using ReactiveUI;
-using System;
 using System.Reactive;
-using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
 

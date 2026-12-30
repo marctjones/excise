@@ -1,16 +1,10 @@
 using ReactiveUI;
 using System.Reactive;
-using System;
 using System.Globalization;
-using System.IO;
-using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 using Excise.App.Services.Host;
 using Excise.App.Services;
 using Excise.Assembly;
-using Excise.Core.Document;
-using Excise.Objects.Encryption;
 using Excise.Rendering;
 using Microsoft.Extensions.Logging;
 
