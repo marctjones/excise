@@ -16,7 +16,7 @@ public class WholeFileCheckTests
     private static IReadOnlyList<WholeFileFinding> Look(RawPdf pdf, string term = Term, bool isSavedFile = true, RedactionOptions? options = null)
     {
         using var document = PdfDocument.Open(pdf.Build());
-        return WholeFileCheck.Find(document, [TermQuery.From(term, options ?? RedactionOptions.Default)], kept: null, isSavedFile);
+        return WholeFileCheck.Find(document, [TermQuery.From(term, options ?? RedactionOptions.Default)], kept: null, isSavedFile).Found;
     }
 
     private static RawPdf WithCatalog(string entries, params string[] objects)
@@ -156,7 +156,7 @@ public class WholeFileCheckTests
     {
         var findings = Enumerable.Range(1, 11).Select(n => new WholeFileFinding(WholeFilePlace.Comment, n, n, "Contents")).ToList();
 
-        RedactedCopyWholeFileCheck.Describe(findings).Should().ContainSingle().Which
+        RedactedCopyWholeFileCheck.Describe(new WholeFileResult(findings, [])).Should().ContainSingle().Which
             .Should().Contain("in 11 places").And.Contain("a comment or link on page 8 (object 8, /Contents); and 3 more.")
             .And.NotContain("page 9");
     }
@@ -192,7 +192,7 @@ public class WholeFileCheckTests
         pdf.Set(11, $"<< /Type /Annot /Subtype /Text /Rect [0 0 9 9] /Contents ({Term}) >>");
         using var document = PdfDocument.Open(pdf.Build());
 
-        WholeFileCheck.Find(document, [TermQuery.From(Term, RedactionOptions.Default)], new KeptCarriers([10]), isSavedFile: true)
+        WholeFileCheck.Find(document, [TermQuery.From(Term, RedactionOptions.Default)], new KeptCarriers([10]), isSavedFile: true).Found
             .Should().ContainSingle().Which.ObjectNumber.Should().Be(11);
     }
 }

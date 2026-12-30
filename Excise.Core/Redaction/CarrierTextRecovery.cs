@@ -349,6 +349,13 @@ public static partial class CarrierTextRecovery
             _ => null,
         };
 
+    /// <summary>Whether the stream holds data that can't be unpacked, so that no text in it means nothing.</summary>
+    internal static bool CannotBeRead(PdfStream stream) => stream.EncodedData.Length > 0 && SafeDecoded(stream) == null;
+
+    /// <summary>
+    /// The stream's data, or null when it can't be unpacked. A caller that finds no text says so itself, or leaves it
+    /// to <see cref="RedactedCopyWholeFileCheck.UnreadRows"/>, which lists every such place for a redaction and for unredact.
+    /// </summary>
     internal static byte[]? SafeDecoded(PdfStream stream)
     {
         try { return stream.DecodedData; }

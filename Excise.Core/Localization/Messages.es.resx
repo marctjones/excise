@@ -600,6 +600,9 @@
   <data name="HiddenTextAuditCouldNotBe" xml:space="preserve">
     <value>No se pudo completar la auditoría de texto oculto.</value>
   </data>
+  <data name="HiddenTextFontUnread" xml:space="preserve">
+    <value>Excise no pudo leer la fuente {0} en la página {1}, así que no pudo buscar texto oculto en ella.</value>
+  </data>
   <data name="HighlightFormFields" xml:space="preserve">
     <value>Resaltar campos de formulario</value>
   </data>
@@ -2034,6 +2037,12 @@
   <data name="WholeFileCheckFailed" xml:space="preserve">
     <value>Excise no pudo terminar de buscar el texto censurado en todo el archivo.</value>
   </data>
+  <data name="WholeFileCouldNotCheck_One" xml:space="preserve">
+    <value>Excise no pudo buscar el texto censurado en {0} lugar, porque sus datos están dañados o en un formato que Excise no puede leer: {1}.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_Other" xml:space="preserve">
+    <value>Excise no pudo buscar el texto censurado en {0} lugares, porque sus datos están dañados o en un formato que Excise no puede leer: {1}.</value>
+  </data>
   <data name="WholeFileMore" xml:space="preserve">
     <value>y {0} más</value>
   </data>
@@ -2099,6 +2108,9 @@
   </data>
   <data name="WholeFilePlaceTag" xml:space="preserve">
     <value>una etiqueta para lectores de pantalla</value>
+  </data>
+  <data name="WholeFilePlaceUnread" xml:space="preserve">
+    <value>sus datos están dañados o en un formato que Excise no puede leer, así que no se pudieron revisar y aún pueden contener el texto censurado</value>
   </data>
   <data name="WholeFilePlaceXfaForm" xml:space="preserve">
     <value>el formulario XFA</value>

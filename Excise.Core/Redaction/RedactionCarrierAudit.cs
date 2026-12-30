@@ -52,7 +52,10 @@ internal sealed record RedactionCarrierAudit(
         OutlineTitleCount > 0 || AnnotationsWithTextCount > 0 ||
         UnexaminedXfaPacketCount > 0 || PageLabelPrefixCount > 0 || NameTreeKeyCount > 0 ||
         SignatureCount > 0 || OptionalContentStringCount > 0 || UnexecutedOperandStringCount > 0 ||
-        TermsBelowScrubFloor.Count > 0;
+        TermsBelowScrubFloor.Count > 0 || Unread.Count > 0;
+
+    /// <summary>What could not be read, by carrier: neither found nor known to be absent.</summary>
+    public IReadOnlyList<(string Carrier, string What)> Unread { get; private init; } = [];
 
     /// <summary>
     /// Shortest term <c>PdfDocumentSanitizer</c> will act on. Mirrored here
@@ -111,16 +114,17 @@ internal sealed record RedactionCarrierAudit(
         // a longer word, or in another case, is a finding too.
         var rules = scrubRules.InAnyCase().InsideWords().IgnoringSeparators();
 
+        var unread = new List<(string, string)>();
         return new RedactionCarrierAudit(
-            CountOutlineTitles(document, termsToFind, rules),
-            CountAnnotationsWithText(document, termsToFind, rules, kept),
-            CountUnexaminedXfaPackets(document, termsToFind, rules),
-            CountPageLabelPrefixes(document, termsToFind, rules),
-            CountNameTreeKeys(document, termsToFind, rules),
-            CountSignatures(document, termsToFind, rules),
-            CountOptionalContentStrings(document, termsToFind, rules),
-            CountUnexecutedOperandStrings(document, termsToFind, rules),
-            shortTerms);
+            CountOutlineTitles(document, termsToFind, rules, unread),
+            CountAnnotationsWithText(document, termsToFind, rules, kept, unread),
+            CountUnexaminedXfaPackets(document, termsToFind, rules, unread),
+            CountPageLabelPrefixes(document, termsToFind, rules, unread),
+            CountNameTreeKeys(document, termsToFind, rules, unread),
+            CountSignatures(document, termsToFind, rules, unread),
+            CountOptionalContentStrings(document, termsToFind, rules, unread),
+            CountUnexecutedOperandStrings(document, termsToFind, rules, unread),
+            shortTerms) { Unread = unread };
     }
 
     /// <summary>
@@ -196,6 +200,9 @@ internal sealed record RedactionCarrierAudit(
                 "no viewer shows them, but they are in the file, and they carry no position."));
         }
 
+        foreach (var (carrier, what) in Unread.Distinct())
+            lines.Add((carrier, $"{what} could not be read, so excise couldn't check whether the redacted content is there."));
+
         foreach (var term in TermsBelowScrubFloor)
         {
             lines.Add(("document metadata",
@@ -206,7 +213,7 @@ internal sealed record RedactionCarrierAudit(
         return lines;
     }
 
-    private static int CountOutlineTitles(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules)
+    private static int CountOutlineTitles(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules, List<(string, string)> unread)
     {
         try
         {
@@ -214,10 +221,9 @@ internal sealed record RedactionCarrierAudit(
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            // A parse failure is an unexamined carrier, never evidence that the
-            // document has no bookmark text. One synthetic count is enough to
-            // make the warning honest without guessing how many nodes exist.
-            return 1;
+            // A parse failure is an unexamined carrier, never evidence that the document has no bookmark text.
+            unread.Add(("bookmarks", "the bookmarks"));
+            return 0;
         }
     }
 
@@ -234,7 +240,7 @@ internal sealed record RedactionCarrierAudit(
     }
 
     private static int CountAnnotationsWithText(
-        PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules, KeptCarriers? kept)
+        PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules, KeptCarriers? kept, List<(string, string)> unread)
     {
         var n = 0;
         for (var p = 1; p <= document.PageCount; p++)
@@ -252,26 +258,31 @@ internal sealed record RedactionCarrierAudit(
                     if (document.Resolve(item) is not PdfDictionary annotation) continue;
                     if (kept?.Holds(annotation) == true) continue;
                     // #2661: the same entries the term scrub reads, indirect and rich text included.
+                    var damaged = false;
                     if (AnnotationText.Keys.Any(key =>
-                            MarkupText.StringOrStream(document, annotation.GetOptional(key), out var unreadable) is { } text
-                                ? !string.IsNullOrWhiteSpace(text) && MarkupText.Readings(text).Any(r => Matches(r, terms, rules))
-                                : unreadable))
+                        {
+                            var text = MarkupText.StringOrStream(document, annotation.GetOptional(key), out var unreadable);
+                            damaged |= unreadable;
+                            return !string.IsNullOrWhiteSpace(text) && MarkupText.Readings(text).Any(r => Matches(r, terms, rules));
+                        }))
                     {
                         n++;
+                    }
+                    else if (damaged)
+                    {
+                        unread.Add(("annotation text", $"the text of an annotation on page {p}"));
                     }
                 }
             }
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
-                // One synthetic finding per unreadable page prevents a parser
-                // failure from being reported as a clean carrier audit.
-                n++;
+                unread.Add(("annotation text", $"the annotations on page {p}"));
             }
         }
         return n;
     }
 
-    private static int CountPageLabelPrefixes(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules)
+    private static int CountPageLabelPrefixes(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules, List<(string, string)> unread)
     {
         try
         {
@@ -280,10 +291,10 @@ internal sealed record RedactionCarrierAudit(
                                && document.Resolve(label.GetOptional("P") ?? PdfNull.Instance) is PdfString prefix
                                && !string.IsNullOrWhiteSpace(prefix.Value) && Matches(prefix.Value, terms, rules));
         }
-        // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            return 1;
+            unread.Add(("page labels", "the page labels"));
+            return 0;
         }
     }
 
@@ -291,7 +302,7 @@ internal sealed record RedactionCarrierAudit(
     /// Keys are identifiers ("page.3", "section.2.1") more often than prose, so
     /// they are counted against a term only: with none there is nothing to find.
     /// </summary>
-    private static int CountNameTreeKeys(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules)
+    private static int CountNameTreeKeys(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules, List<(string, string)> unread)
     {
         if (terms == null) return 0;
         try
@@ -305,10 +316,10 @@ internal sealed record RedactionCarrierAudit(
                 keys.AddRange(legacy.Keys.Select(key => key.Value));
             return keys.Count(key => Matches(key, terms, rules));
         }
-        // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            return 1;
+            unread.Add(("name-tree keys", "the name-tree keys"));
+            return 0;
         }
     }
 
@@ -317,7 +328,7 @@ internal sealed record RedactionCarrierAudit(
     /// area redaction over a signature block is the common case); against a term,
     /// each signer string and certificate that still holds it.
     /// </summary>
-    private static int CountSignatures(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules)
+    private static int CountSignatures(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules, List<(string, string)> unread)
     {
         try
         {
@@ -330,10 +341,10 @@ internal sealed record RedactionCarrierAudit(
                        bytes => Matches(System.Text.Encoding.UTF8.GetString(bytes), terms, rules)
                                 || Matches(System.Text.Encoding.BigEndianUnicode.GetString(bytes), terms, rules));
         }
-        // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            return 1;
+            unread.Add(("signatures", "the signatures"));
+            return 0;
         }
     }
 
@@ -341,7 +352,7 @@ internal sealed record RedactionCarrierAudit(
     /// #1862: every layer name and label when there is no term, like outline
     /// titles; against a term, each optional-content string that still holds it.
     /// </summary>
-    private static int CountOptionalContentStrings(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules)
+    private static int CountOptionalContentStrings(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules, List<(string, string)> unread)
     {
         try
         {
@@ -350,10 +361,10 @@ internal sealed record RedactionCarrierAudit(
                 : PdfDocumentSanitizer.OptionalContentStrings(document);
             return strings.Count(s => !string.IsNullOrWhiteSpace(s.Text) && Matches(s.Text, terms, rules));
         }
-        // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            return 1;
+            unread.Add(("layer names", "the layer names"));
+            return 0;
         }
     }
 
@@ -362,7 +373,7 @@ internal sealed record RedactionCarrierAudit(
     /// when there is no term (an area cannot place one); against a term, each
     /// such string that still holds it.
     /// </summary>
-    private static int CountUnexecutedOperandStrings(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules)
+    private static int CountUnexecutedOperandStrings(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules, List<(string, string)> unread)
     {
         try
         {
@@ -375,28 +386,30 @@ internal sealed record RedactionCarrierAudit(
             }, out var unreadable);
             // A stream it cannot read was not examined either; an area redaction
             // has no term stage to report it.
-            return count + unreadable;
+            if (unreadable > 0)
+                unread.Add(("undrawn values in page content", $"{unreadable} content stream(s)"));
+            return count;
         }
-        // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            return 1;
+            unread.Add(("undrawn values in page content", "the undrawn values in page content"));
+            return 0;
         }
     }
 
     private static int CountUnexaminedXfaPackets(
         PdfDocument document,
         IReadOnlyList<string>? terms,
-        MatchRules rules)
+        MatchRules rules, List<(string, string)> unread)
     {
         try
         {
             return XfaXmlCarrier.CountUnexaminedPackets(document, terms, rules);
         }
-        // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            return 1;
+            unread.Add(("XFA form packets", "the XFA form packets"));
+            return 0;
         }
     }
 

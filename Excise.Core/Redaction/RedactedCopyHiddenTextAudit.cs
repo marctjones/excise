@@ -14,9 +14,10 @@ internal static class RedactedCopyHiddenTextAudit
 
         try
         {
-            work.HiddenTextFindingCount = HiddenTextDetector
-                .Scan(work.Document, includeVisibleFailedRedactions: true)
-                .Count;
+            var unreadFonts = new HashSet<(string Font, int Page)>();
+            work.HiddenTextFindingCount = HiddenTextDetector.ScanRedacted(work.Document, unreadFonts).Count;
+            foreach (var (font, page) in unreadFonts)
+                work.Warnings.Add(MessageText.Format(Messages.HiddenTextFontUnread, font, page));
             if (work.HiddenTextFindingCount > 0)
             {
                 work.Warnings.Add(
@@ -25,7 +26,8 @@ internal static class RedactedCopyHiddenTextAudit
                 return;
             }
 
-            work.HiddenTextStatus = RedactedContentVerificationStatus.Verified;
+            work.HiddenTextStatus = unreadFonts.Count > 0
+                ? RedactedContentVerificationStatus.Warning : RedactedContentVerificationStatus.Verified;
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {

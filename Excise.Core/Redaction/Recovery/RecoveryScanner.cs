@@ -122,13 +122,17 @@ public static class RecoveryScanner
 
         // Each step's share of the time, measured on long documents. A step that goes page by page moves within its share.
         var steps = new Steps(options.Progress, document.PageCount, cancellationToken);
-        var marks = RedactionMarkDetector.Detect(document, steps.Next(5));
+        var unreadMarks = new List<string>();
+        var marks = RedactionMarkDetector.Detect(document, steps.Next(5), unreadMarks.Add);
+        AddIncomplete(builder, "Redaction marks (partial)", unreadMarks);
         builder.AddMarks(marks);
 
         var hiddenText = AddHiddenText(document, builder, cancellationToken, steps.Next(25));
         AddMarkRegionText(document, marks, builder, cancellationToken, steps.Next(2));
         steps.Next(50);
         var carriers = CarrierTextRecovery.Scan(document, cancellationToken);
+        AddIncomplete(builder, "Text outside the pages (partial)",
+            [.. RedactedCopyWholeFileCheck.UnreadRows(document).Select(row => $"{row.Carrier} could not be read, so it was not searched")]);
         var visibleCarrierText = AddCarriers(carriers, builder, cancellationToken);
         AddMarkedContent(document, builder, cancellationToken, steps.Next(2));
         AddCoveredContent(document, builder, cancellationToken, options, steps.Next(1));
@@ -653,8 +657,10 @@ public static class RecoveryScanner
         }
 
         builder.ChannelRan(Channels.ImageLayer);
-        foreach (var leak in ImageLayerRecovery.Scan(
-                     document, reason => builder.ChannelSkipped(Channels.ImageLayer + " (partial)", reason)))
+        var incomplete = new List<string>();
+        var leaks = ImageLayerRecovery.Scan(document, incomplete.Add);
+        AddIncomplete(builder, Channels.ImageLayer + " (partial)", incomplete);
+        foreach (var leak in leaks)
         {
             cancellationToken.ThrowIfCancellationRequested();
             // No page location: an orphan is referenced by no page, and a
@@ -663,6 +669,15 @@ public static class RecoveryScanner
             builder.AddFinding(RecoveredFinding.PresentOnly(
                 Channels.ImageLayer, leak.Description, location: null));
         }
+    }
+
+    /// <summary>All <paramref name="reasons"/> as one: the builder keeps only the last reason of a channel.</summary>
+    private static void AddIncomplete(RecoveryReportBuilder builder, string channel, List<string> reasons)
+    {
+        const int most = 8;
+        var all = reasons.Distinct().ToList();
+        if (all.Count == 0) return;
+        builder.ChannelSkipped(channel, string.Join("; ", all.Take(most)) + (all.Count > most ? $"; and {all.Count - most} more" : ""));
     }
 
     private static void AddFormFields(

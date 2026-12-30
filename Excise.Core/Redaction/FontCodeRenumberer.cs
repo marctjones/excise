@@ -47,7 +47,8 @@ internal static class FontCodeRenumberer
                 }
                 catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
                 {
-                    // A damaged program: its glyphs keep their numbers.
+                    // Harmless: nothing is searched here, and the removed letters are already out of the font.
+                    // A damaged program keeps its numbers.
                 }
             }
         if (plans.Count == 0) return;
@@ -59,7 +60,8 @@ internal static class FontCodeRenumberer
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            return;   // some stream can't be read; nothing is written yet
+            // Harmless, as above. Nothing is written yet, and FontGlyphUsage reports a stream that can't be read.
+            return;
         }
         if (writes == null) return;
         foreach (var write in writes) write();

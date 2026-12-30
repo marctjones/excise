@@ -587,7 +587,9 @@ public static partial class PdfDocumentRedactionExtensions
             {
                 // A page that will not re-extract cannot be verified. Report it as
                 // survived rather than as success: assuming the term is still there
-                // is the safe direction.
+                // is the safe direction, and the row says that nobody looked.
+                _carrierResults.Add(new CarrierResult($"page {pageNum}", false,
+                    "its text could not be read again after the redaction, so excise couldn't check that the term is gone"));
                 return 1;
             }
         }
@@ -770,6 +772,7 @@ public static partial class PdfDocumentRedactionExtensions
             _carrierResults.AddRange(RetainedOriginals.Report(document, _xfaPackets.Concat(_imageCounts.TouchedOriginals ?? [])));
             _carrierResults.AddRange(UndecodableFormResults(_undecodableForms));
             _carrierResults.AddRange(UnreadTextAudit.Inspect(document, _unreadText));
+            _carrierResults.AddRange(RedactedCopyWholeFileCheck.UnreadRows(document));
             _carrierResults.AddRange(RestatedFieldValues.StillShown(document, document.RedactionLedger.RestatedXfaValues, text, options));
             // #1599: a NAMED marked-content property list (/Span /P1 BDC) this
             // redaction could not scrub because a span that SURVIVES it still

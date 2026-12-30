@@ -600,6 +600,9 @@
   <data name="HiddenTextAuditCouldNotBe" xml:space="preserve">
     <value>Não foi possível concluir a auditoria de texto oculto.</value>
   </data>
+  <data name="HiddenTextFontUnread" xml:space="preserve">
+    <value>O Excise não conseguiu ler a fonte {0} na página {1}, então não pôde procurar texto oculto nela.</value>
+  </data>
   <data name="HighlightFormFields" xml:space="preserve">
     <value>Realçar campos de formulário</value>
   </data>
@@ -2034,6 +2037,12 @@
   <data name="WholeFileCheckFailed" xml:space="preserve">
     <value>O Excise não conseguiu terminar de procurar o texto tarjado em todo o arquivo.</value>
   </data>
+  <data name="WholeFileCouldNotCheck_One" xml:space="preserve">
+    <value>O Excise não pôde procurar o texto tarjado em {0} lugar, porque os dados estão danificados ou em um formato que o Excise não consegue ler: {1}.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_Other" xml:space="preserve">
+    <value>O Excise não pôde procurar o texto tarjado em {0} lugares, porque os dados estão danificados ou em um formato que o Excise não consegue ler: {1}.</value>
+  </data>
   <data name="WholeFileMore" xml:space="preserve">
     <value>e mais {0}</value>
   </data>
@@ -2099,6 +2108,9 @@
   </data>
   <data name="WholeFilePlaceTag" xml:space="preserve">
     <value>uma marca para leitores de tela</value>
+  </data>
+  <data name="WholeFilePlaceUnread" xml:space="preserve">
+    <value>os dados estão danificados ou em um formato que o Excise não consegue ler, então não puderam ser verificados e ainda podem conter o texto tarjado</value>
   </data>
   <data name="WholeFilePlaceXfaForm" xml:space="preserve">
     <value>o formulário XFA</value>

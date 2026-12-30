@@ -68,6 +68,7 @@ public static class ImageTextCoverage
                     || AppearancesOf(document, page).Any(form => IsOrHoldsImage(document, form, known)))
                     pages.Add(i);
             }
+            // Harmless: a page that can't be read is reported as one that may hold a picture.
             catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { pages.Add(i); }
         }
         return pages;

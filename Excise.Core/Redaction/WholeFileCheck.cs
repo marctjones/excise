@@ -22,6 +22,10 @@ internal enum WholeFilePlace
 /// <param name="Entry">The dictionary entry that holds it, or null for a stream's own data.</param>
 internal sealed record WholeFileFinding(WholeFilePlace Place, int? Page, int ObjectNumber, string? Entry);
 
+/// <param name="Found">Every place that still holds a redacted word.</param>
+/// <param name="Unread">Every place that may hold text and couldn't be read, so nobody knows what it holds.</param>
+internal sealed record WholeFileResult(IReadOnlyList<WholeFileFinding> Found, IReadOnlyList<WholeFileFinding> Unread);
+
 /// <summary>
 /// One last look through everything a redacted file holds, for the redacted words, wherever they are.
 /// </summary>
@@ -33,6 +37,8 @@ internal sealed record WholeFileFinding(WholeFilePlace Place, int? Page, int Obj
 /// streams are left to the checks that can read them as text: the page text, the backstop over every content
 /// stream (#2257) and the list of originals still in use (#2656). Text drawn in a picture, in an unusual encoding,
 /// or packed inside another format is out of its reach, so no finding is no proof.</para>
+/// <para>A stream it would search but can't unpack is listed as unread, with its place. Pictures and fonts are not:
+/// nobody searches them for words.</para>
 /// </remarks>
 internal sealed class WholeFileCheck
 {
@@ -44,6 +50,7 @@ internal sealed class WholeFileCheck
     private readonly byte[][] _inBinary;
     private readonly KeptCarriers? _kept;
     private readonly List<WholeFileFinding> _findings = [];
+    private readonly List<WholeFileFinding> _unread = [];
     private readonly Queue<Node> _queue = new();
     private readonly HashSet<object> _seen = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<int> _seenNumbers = [];
@@ -61,18 +68,17 @@ internal sealed class WholeFileCheck
             .SelectMany(q => new[] { Encoding.UTF8, Encoding.BigEndianUnicode, Encoding.Unicode }.Select(e => e.GetBytes(q.Text)))];
     }
 
-    /// <summary>Every place in <paramref name="document"/> that still holds one of the terms.</summary>
+    /// <summary>Every place in <paramref name="document"/> that still holds one of the terms, or can't be read.</summary>
     /// <param name="document">The redacted document, or the file it was saved to, opened again.</param>
-    /// <param name="queries">The redacted words, each under the rules it was redacted with.</param>
+    /// <param name="queries">The redacted words, each under the rules it was redacted with. With none, only what can't be read is listed.</param>
     /// <param name="kept">Comments and fields the user chose to leave.</param>
     /// <param name="isSavedFile">Read objects that nothing refers to as well. A save leaves those of the open document out.</param>
-    internal static IReadOnlyList<WholeFileFinding> Find(
+    internal static WholeFileResult Find(
         PdfDocument document, IReadOnlyList<TermQuery> queries, KeptCarriers? kept, bool isSavedFile)
     {
-        if (queries.Count == 0) return [];
         var check = new WholeFileCheck(document, queries, kept);
         check.Walk(isSavedFile);
-        return check._findings.Distinct().ToList();
+        return new WholeFileResult([.. check._findings.Distinct()], [.. check._unread.Distinct()]);
     }
 
     private void Walk(bool isSavedFile)
@@ -87,7 +93,10 @@ internal sealed class WholeFileCheck
                 if (page.ObjectNumber is { } own) _seenNumbers.Add(own);
                 _queue.Enqueue(new Node(page, null, "Page", page.ObjectNumber ?? 0));
             }
-            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+            {
+                _unread.Add(new WholeFileFinding(WholeFilePlace.Other, number, 0, null));
+            }
         }
         Drain();
 
@@ -200,37 +209,46 @@ internal sealed class WholeFileCheck
         {
             case StreamKind.Skipped:
                 return;
+            case StreamKind.Content:
+                if (CarrierTextRecovery.CannotBeRead(stream)) AddUnread(node);
+                return;
             case StreamKind.Picture:
                 if (_inBinary.Length > 0 && HoldsInBinary(stream.EncodedData)) Add(node, isData: true);
                 return;
         }
         try
         {
-            if (stream.IsFiltered && !stream.TryEnsureDecoded()) return;   // UnreadTextAudit and the scrubs report these
+            if (CarrierTextRecovery.CannotBeRead(stream))
+            {
+                AddUnread(node);
+                return;
+            }
             var bytes = stream.DecodedData;
             if (bytes.Length == 0) return;
             if (LooksBinary(bytes) ? HoldsInBinary(bytes) : HoldsAsText(bytes)) Add(node, isData: true);
         }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { AddUnread(node); }
     }
 
-    private enum StreamKind { Text, Picture, Skipped }
+    private enum StreamKind { Text, Picture, Content, Skipped }
 
     private StreamKind KindOf(Node node, PdfStream stream)
     {
         if (stream.ResolveName(_document, "Subtype") == "Image" || node.Key == "Thumb")
             return stream.Filters is [.., "DCTDecode" or "DCT" or "JPXDecode"] ? StreamKind.Picture : StreamKind.Skipped;
-        // Content: see the remarks.
+        // The words of content are left to other checks: see the remarks. A page whose own content can't be read isn't redacted.
+        if (node.Key == "Contents" && IsPage(node.Parent)) return StreamKind.Skipped;
         if (stream.ResolveName(_document, "Subtype") == "Form" || stream.ContainsKey("PatternType") || stream.ContainsKey("BBox")
-            || node.Parent is { Key: "CharProcs" or "AP" } or { Parent.Key: "AP" }
-            || (node.Key == "Contents" && IsPage(node.Parent)))
-            return StreamKind.Skipped;
+            || node.Parent is { Key: "CharProcs" or "AP" } or { Parent.Key: "AP" })
+            return StreamKind.Content;
         if (stream.ContainsKey("FunctionType") || stream.ContainsKey("ShadingType") || stream.ContainsKey("HalftoneType")
             || stream.ContainsKey("N") // a colour profile
             || node.Key is "FontFile" or "FontFile2" or "FontFile3" or "ToUnicode" or "CIDToGIDMap" or "CIDSet"
                 or "Encoding" or "UseCMap" or "JBIG2Globals" or "Certs" or "CRLs" or "OCSPs" or "Cert" or "CRL" or "OCSP")
             return StreamKind.Skipped;
-        return StreamKind.Text;
+        // A picture stored outside a page, as some programs do in their private data.
+        return stream.Filters is [.., "DCTDecode" or "DCT" or "JPXDecode" or "CCITTFaxDecode" or "CCF" or "JBIG2Decode"]
+            ? StreamKind.Picture : StreamKind.Text;
     }
 
     // An array of content streams passes its key on, so its parent can be the array.
@@ -284,7 +302,11 @@ internal sealed class WholeFileCheck
         return false;
     }
 
-    private void Add(Node node, bool isData = false)
+    private void Add(Node node, bool isData = false) => _findings.Add(Located(node, isData));
+
+    private void AddUnread(Node node) => _unread.Add(Located(node, isData: true));
+
+    private WholeFileFinding Located(Node node, bool isData)
     {
         // The nearest known owner decides what the place is called; the furthest page or trailer entry fills in.
         var place = WholeFilePlace.Other;
@@ -294,7 +316,7 @@ internal sealed class WholeFileCheck
             if (place == WholeFilePlace.Other) place = PlaceOf(at, isData && ReferenceEquals(at, node));
             if (page == null && at.Value is PdfDictionary dictionary && _pages.TryGetValue(dictionary, out var number)) page = number;
         }
-        _findings.Add(new WholeFileFinding(place, page, node.Number, isData ? null : node.Key));
+        return new WholeFileFinding(place, page, node.Number, isData ? null : node.Key);
     }
 
     private WholeFilePlace PlaceOf(Node node, bool isData)

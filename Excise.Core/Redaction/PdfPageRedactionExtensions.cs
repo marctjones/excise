@@ -462,8 +462,11 @@ public static class PdfPageRedactionExtensions
 
         // #2661: an area has no term to search the rest of the file for, so what was not searched is listed.
         if (listUnexamined)
+        {
             carriers.AddRange(RedactionCarrierAudit.Inspect(document).Findings()
                 .Select(f => new CarrierResult(f.Carrier, false, f.Text)));
+            carriers.AddRange(RedactedCopyWholeFileCheck.UnreadRows(document));
+        }
 
         // #1599: same reporting as RedactText — a shared NAMED marked-content
         // property list this area redaction could not scrub, because a span

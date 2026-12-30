@@ -52,7 +52,7 @@ internal static class ImageLayerRecovery
         try
         {
             ScanOrphans(document, found);
-            ScanFullyMasked(document, found);
+            ScanFullyMasked(document, found, onIncomplete);
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
@@ -94,7 +94,7 @@ internal static class ImageLayerRecovery
         }
     }
 
-    private static void ScanFullyMasked(PdfDocument document, List<ImageLayerLeak> found)
+    private static void ScanFullyMasked(PdfDocument document, List<ImageLayerLeak> found, Action<string>? onIncomplete)
     {
         foreach (var (number, _, obj) in document.GetAllObjects())
         {
@@ -102,7 +102,12 @@ internal static class ImageLayerRecovery
 
             if (image.ResolveStream(document, "SMask") is not { } mask)
                 continue;
-            if (!IsFullyTransparent(document, mask)) continue;
+            if (IsFullyTransparent(document, mask) is not { } transparent)
+            {
+                onIncomplete?.Invoke($"the mask of image object {number} could not be read, so excise couldn't check whether it hides the picture");
+                continue;
+            }
+            if (!transparent) continue;
 
             var (width, height) = Dimensions(document, image);
             if (width < MinPixelDimension || height < MinPixelDimension) continue;
@@ -116,15 +121,13 @@ internal static class ImageLayerRecovery
 
     /// <summary>
     /// A soft mask whose every sample is zero makes its image completely
-    /// transparent (§11.6.5.3). Decoding is bounded: an undecodable mask is
-    /// treated as NOT fully transparent, so the channel stays quiet rather than
-    /// guessing — a false positive here would accuse an ordinary design idiom.
+    /// transparent (§11.6.5.3). Null when the mask can't be decoded: neither yes nor no.
     /// </summary>
-    private static bool IsFullyTransparent(PdfDocument document, PdfStream mask)
+    private static bool? IsFullyTransparent(PdfDocument document, PdfStream mask)
     {
         byte[] data;
         try { data = mask.DecodedData; }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return false; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
         if (data.Length == 0) return false;
 
         // Only the simple 8-bit grey case is judged; anything else is left

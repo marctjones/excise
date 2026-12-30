@@ -16,6 +16,7 @@ semantic versioning.
 
 ### Fixed
 
+- **A redaction says what it couldn't check.** When a damaged file holds data that Excise can't read, such as a comment, a tag, a script or another program's data, the report now names each place, with its page where it has one. `excise unredact` and the Hidden Content panel also say when they couldn't read something. Healthy files get no new messages.
 - **Saving a protected PDF keeps its owner's password.** When you opened the file with the password to open it, or without one, the password to change permissions stopped working in the saved copy. It now stays, in the app, on the command line and for programs that use the library. Files with 128-bit RC4 encryption become AES-128 for this, and AES-256 when both passwords are known or the same. Files with 40-bit RC4 keep it when they open without a password; when they ask for one, they get AES-256 and still lose the owner's password. Merging files works as before (#2967).
 
 ## [3.52.0] - 2026-12-29

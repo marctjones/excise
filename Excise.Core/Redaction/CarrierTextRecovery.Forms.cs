@@ -299,7 +299,11 @@ public static partial class CarrierTextRecovery
 
                 var kind = action.ResolveName(_doc, "S");
                 if (kind == "JavaScript" || action.ContainsKey("JS"))
+                {
+                    if (action.ResolveStream(_doc, "JS") is { } script && CannotBeRead(script))
+                        _c.Presence($"JavaScript ({source})", "a script whose data could not be read", page, objNum, location, area);
                     _c.Text($"JavaScript ({source})", ReadText(_doc, action, "JS"), page, objNum, location, area);
+                }
                 if (action.ContainsKey("URI"))
                     _c.Text($"action /URI ({source})", ReadText(_doc, action, "URI"), page, objNum, location, area);
                 if (kind is "Launch" or "GoToR" or "GoToE" or "SubmitForm" or "ImportData" or "Thread")

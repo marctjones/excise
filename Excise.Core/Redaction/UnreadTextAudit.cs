@@ -121,6 +121,7 @@ internal static class UnreadTextAudit
     private static CarrierResult? UnusedContent(PdfDocument document, PdfStream stream, Search search)
     {
         if (document.PageCount == 0 || OtherStreamKeys.Any(key => stream.ContainsKey(key))) return null;
+        // One that can't be unpacked is listed by RedactedCopyWholeFileCheck.UnreadRows.
         if (CarrierTextRecovery.SafeDecoded(stream) is not { Length: > 0 } bytes
             || !CarrierTextRecovery.LooksLikeContentStream(bytes)) return null;
 
@@ -131,7 +132,12 @@ internal static class UnreadTextAudit
             held = held || search.FoundIn(CarrierTextRecovery.StreamPaintedText(document, page, stream, page.Resources, default));
         }
         // It cannot be walked: what its strings spell is all there is to go by.
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        {
+            if (!held)
+                return new CarrierResult($"content stream {stream.ObjectNumber ?? 0} 0 R that no page uses", false,
+                    "it could not be read as page content, so excise couldn't check the text it draws");
+        }
         return held
             ? new CarrierResult($"content stream {stream.ObjectNumber ?? 0} 0 R that no page uses", false,
                 "its text holds the term; no page shows it, but the saved file keeps it")
@@ -249,6 +255,7 @@ internal static class UnreadTextAudit
             i = end;
             return value.Value;
         }
+        // Harmless: these bytes are no string, and the search goes on with the next one.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
     }
 }

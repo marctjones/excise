@@ -51,6 +51,33 @@ public class TermRedactionRunnerTests
         }
     }
 
+    /// <summary>Data that can't be unpacked is named once, and the redaction isn't called clean.</summary>
+    [Fact]
+    public void Execute_NamesOnceWhatItCouldNotRead()
+    {
+        var directory = Directory.CreateTempSubdirectory("excise-term-runner-");
+        try
+        {
+            var input = Path.Combine(directory.FullName, "in.pdf");
+            File.WriteAllBytes(input, RawPdf.FromObjects([
+                "<< /Type /Catalog /Pages 2 0 R /Mystery 4 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+                RawPdf.Stream("not compressed at all", "/Filter /FlateDecode")]));
+
+            var result = TermRedactionRunner.Execute(new TermRedactionRequest(
+                input, Path.Combine(directory.FullName, "out.pdf"), Term, RedactionOptions.Default),
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            result.CarrierNotes.Where(note => note.Contains("another part of the file", StringComparison.Ordinal))
+                .Should().ContainSingle().Which.Should().StartWith("Excise could not check 1 place");
+            result.CarrierNotes.Should().Contain(note => note.Contains("NOT clean", StringComparison.Ordinal));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     /// <summary>A place no scrub knows: the file is written, and the note says where the word still is.</summary>
     [Fact]
     public void Execute_NamesAPlaceThatStillHoldsTheTerm()
