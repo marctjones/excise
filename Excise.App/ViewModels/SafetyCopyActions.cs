@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using Excise.App.Models;
 using Excise.App.Services;
@@ -33,7 +32,8 @@ internal sealed class SafetyCopyActions(
 
     /// <param name="found">What the banner is about.</param>
     /// <param name="wasRepaired">The document could only be opened by repairing it.</param>
-    internal async Task SaveAsync(IReadOnlyList<SafetyFinding> found, bool wasRepaired)
+    /// <param name="hasXfa">It has an XFA form, whose scripts the scan doesn't count.</param>
+    internal async Task SaveAsync(IReadOnlyList<SafetyFinding> found, bool wasRepaired, bool hasXfa)
     {
         if (_isRunning || !documentService.IsDocumentLoaded
             || !host.EnsureDocumentPermission(DocumentAction.ModifyContents, Strings.RemovingHarmfulParts))
@@ -41,7 +41,8 @@ internal sealed class SafetyCopyActions(
         _isRunning = true;
         try
         {
-            if (!await dialogService.ShowConfirmAsync(Strings.SaveACleanedCopyQuestion, Question(found, documentService.HasSignatures)))
+            if (!await dialogService.ShowConfirmAsync(
+                    Strings.SaveCleanedCopy2, Question(found, wasRepaired, hasXfa, documentService.HasSignatures), Strings.SaveTheCopy))
                 return;
             var decision = await outgoing.AskAsync();
             if (decision == MarkedAreasDecision.Cancel)
@@ -89,48 +90,46 @@ internal sealed class SafetyCopyActions(
         }
     }
 
-    /// <summary>What the copy will lose that the user may want.</summary>
-    internal static string Question(IReadOnlyList<SafetyFinding> found, bool hasSignatures)
+    /// <summary>What the copy leaves out, and what goes with it that the user may want.</summary>
+    internal static string Question(IReadOnlyList<SafetyFinding> found, bool wasRepaired, bool hasXfa, bool hasSignatures)
     {
-        var lines = new List<string> { Strings.CleaningMakesACopy };
-        if (found.Any(f => f.Level == SafetyLevel.Suspicious))
-            lines.Add(Strings.CleaningRemovesScripts);
+        var suspicious = SafetyWords.Suspicious(found);
+        var losses = new List<string>();
+        if (suspicious.Count > 0 && (hasXfa || found.Any(f =>
+                f.Kind is SafetyFindingKind.Scripts or SafetyFindingKind.AttackScript or SafetyFindingKind.ScriptActsByItself)))
+            losses.Add(Strings.CleaningRemovesScripts);
         if (found.Any(f => f.Kind is SafetyFindingKind.AttachedProgram or SafetyFindingKind.MisleadingAttachmentName))
-            lines.Add(Strings.CleaningRemovesAttachments);
+            losses.Add(Strings.CleaningRemovesAttachments);
         if (hasSignatures)
-            lines.Add(Strings.CleaningRemovesSignatures);
-        lines.Add(Strings.TheCopyMayStillBeHarmful);
-        return string.Join(Environment.NewLine + Environment.NewLine, lines);
+            losses.Add(Strings.CleaningRemovesSignatures);
+
+        var text = new SafetyText();
+        text.Paragraph(Strings.CleaningMakesACopy);
+        text.Section(Strings.LeftOutOfTheCopy, [.. suspicious.Select(f => f.Text)]);
+        text.Section(Strings.TheCopyAlsoLoses, losses);
+        if (wasRepaired)
+            text.Paragraph(Strings.TheCopyHoldsWhatCouldBeRead);
+        text.Paragraph(Strings.TheCopyMayStillBeHarmful);
+        return text.ToString();
     }
 
     /// <summary>What was removed and what is still there. It never says that the copy is safe.</summary>
     internal static string ResultMessage(string path, SafetyCleanedCopy copy, bool wasRepaired)
     {
-        var text = new StringBuilder();
-        text.AppendLine(UiText.Format(Strings.SavedTo, path));
+        var text = new SafetyText();
+        text.Paragraph(UiText.Format(Strings.SavedTo, path));
         if (wasRepaired)
-            Paragraph(Strings.TheCopyHoldsWhatCouldBeRead);
+            text.Paragraph(Strings.TheCopyHoldsWhatCouldBeRead);
         var removed = copy.Removed.Select(f => f.Text).ToList();
         if (copy.ScriptsRemoved > 0)
             removed.Add($"{HiddenContentWords.FullTitle(HiddenContentChoice.Scripts)}: {copy.ScriptsRemoved}");
         if (copy.AttachmentsRemoved > 0)
             removed.Add($"{HiddenContentWords.FullTitle(HiddenContentChoice.Attachments)}: {copy.AttachmentsRemoved}");
-        Section(Strings.Removed3, removed);
-        Section(Strings.StillInTheCopy, [.. copy.Left.Select(f => f.Text), .. copy.NotRemoved.Select(n => n.RefusedReason ?? n.Carrier)]);
+        text.Section(Strings.Removed3, removed);
+        text.Section(Strings.StillInTheCopy, [.. copy.Left.Select(f => f.Text), .. copy.NotRemoved.Select(n => n.RefusedReason ?? n.Carrier)]);
         if (copy.SignaturesRemoved > 0)
-            Paragraph(SignatureText.RemovedFromCopy(copy.SignaturesRemoved));
-        Paragraph(Strings.TheCopyMayStillBeHarmful);
-        return text.ToString().TrimEnd();
-
-        void Section(string title, List<string> lines)
-        {
-            if (lines.Count == 0)
-                return;
-            Paragraph(title + ":");
-            foreach (var line in lines)
-                text.AppendLine("• " + line);
-        }
-
-        void Paragraph(string line) => text.AppendLine().AppendLine(line);
+            text.Paragraph(SignatureText.RemovedFromCopy(copy.SignaturesRemoved));
+        text.Paragraph(Strings.TheCopyMayStillBeHarmful);
+        return text.ToString();
     }
 }

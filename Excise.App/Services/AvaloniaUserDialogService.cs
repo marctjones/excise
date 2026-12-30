@@ -124,7 +124,14 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     /// reuse for any confirm dialog with that property. Cancel therefore carries
     /// the default-button emphasis, as a native destructive alert does.
     /// </summary>
-    public async Task<bool> ShowConfirmAsync(string title, string message)
+    public Task<bool> ShowConfirmAsync(string title, string message) =>
+        ConfirmAsync(title, message, Strings.Continue, enterConfirms: false);
+
+    /// <summary>The same for something that destroys nothing: Enter presses <paramref name="actionText"/>.</summary>
+    public Task<bool> ShowConfirmAsync(string title, string message, string actionText) =>
+        ConfirmAsync(title, message, actionText, enterConfirms: true);
+
+    private async Task<bool> ConfirmAsync(string title, string message, string actionText, bool enterConfirms)
     {
         var surface = GetSurface();
         if (surface == null)
@@ -137,8 +144,8 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         AutomationProperties.SetName(messageText, title);
         AutomationProperties.SetHelpText(messageText, message);
 
-        var continueButton = FooterButton(Strings.Continue, title, Strings.ProceedWithThisAction, DialogButtonRole.Primary, isDefault: false);
-        var cancelButton = FooterButton(Strings.Cancel, title, Strings.DoNotProceedWithThisAction, DialogButtonRole.Cancel, isDefault: true);
+        var continueButton = FooterButton(actionText, title, Strings.ProceedWithThisAction, DialogButtonRole.Primary, isDefault: enterConfirms);
+        var cancelButton = FooterButton(Strings.Cancel, title, Strings.DoNotProceedWithThisAction, DialogButtonRole.Cancel, isDefault: !enterConfirms);
         cancelButton.IsCancel = true;
 
         var dialog = CreateDialog(surface, title, messageText, null, continueButton, cancelButton);

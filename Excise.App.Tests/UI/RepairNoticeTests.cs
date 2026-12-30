@@ -4,9 +4,11 @@ using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
+using Excise.App.ViewModels;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
+using Excise.Core.Safety;
 using Excise.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -134,15 +136,17 @@ public sealed class RepairNoticeTests : IDisposable
         await vm.RepairNotice.Scan;
 
         vm.RepairNotice.IsOpen.Should().BeTrue();
-        vm.RepairNotice.Title.Should().Be("This file may be harmful");
+        vm.RepairNotice.Title.Should().Be("Excise blocked harmful content in this file");
+        vm.RepairNotice.DetailsLabel.Should().NotBeNull();
         vm.RepairNotice.Message.Should().Contain(UnsafeFeatureFixtures.MissingProgram)
-            .And.Contain("Excise does none of this by itself")
+            .And.Contain("another program may not block this").And.NotContain("Not blocked")
             .And.NotContain("A link in it", "the program is named once, though entering a field starts it too");
 
         await vm.LoadDocumentAsync(IntactPdf());
         await vm.RepairNotice.Scan;
 
         vm.RepairNotice.IsOpen.Should().BeFalse("nothing was found in this one");
+        vm.RepairNotice.DetailsLabel.Should().BeNull();
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
@@ -153,7 +157,7 @@ public sealed class RepairNoticeTests : IDisposable
         await vm.LoadDocumentAsync(SuspiciousPdf(isDamaged: true));
         await vm.RepairNotice.Scan;
 
-        vm.RepairNotice.Title.Should().Be("This file may be harmful");
+        vm.RepairNotice.Title.Should().Be("Excise blocked harmful content in this file");
         vm.RepairNotice.Message.Should().Contain(UnsafeFeatureFixtures.MissingProgram)
             .And.Contain(vm.PdfCoreDocument!.LoadWarnings[0]);
     }
@@ -182,8 +186,10 @@ public sealed class RepairNoticeTests : IDisposable
             return Task.CompletedTask;
         }
 
-        public Task<bool> ShowConfirmAsync(string title, string message)
+        public Task<bool> ShowConfirmAsync(string title, string message, string actionText)
         {
+            title.Should().Be("Save Cleaned Copy");
+            actionText.Should().Be("Save Copy…");
             Questions.Add(message);
             return Task.FromResult(agrees);
         }
@@ -204,8 +210,8 @@ public sealed class RepairNoticeTests : IDisposable
 
         await vm.RepairNotice.SaveCleanedCopyAsync();
 
-        dialogs.Questions.Should().ContainSingle().Which.Should().Contain("Any scripts are removed")
-            .And.Contain("may still be harmful").And.NotContain("signatures").And.NotContain("attachments");
+        dialogs.Questions.Should().ContainSingle().Which.Should().Contain("Left out of the copy:")
+            .And.Contain(UnsafeFeatureFixtures.MissingProgram).And.Contain("may still be harmful").And.NotContain("scripts", "it has none").And.NotContain("signatures").And.NotContain("attachments");
         dialogs.Messages.Should().ContainSingle().Which.Should().Contain("Removed:").And.Contain(UnsafeFeatureFixtures.MissingProgram)
             .And.Contain("could read of the damaged file").And.Contain("may still be harmful").And.NotContain("Still in the copy");
         picker.LastSaveRequest!.SuggestedFileName.Should().Be("suspicious_cleaned.pdf");
@@ -225,5 +231,59 @@ public sealed class RepairNoticeTests : IDisposable
         await vm.RepairNotice.SaveCleanedCopyAsync();
 
         picker.LastSaveRequest.Should().BeNull();
+    }
+
+    private static readonly SafetyFinding Program = new(SafetyFindingKind.ProgramStartsByItself, "setup.exe");
+    private static readonly SafetyFinding Attached = new(SafetyFindingKind.AttachedProgram, "tool.exe");
+    private static readonly SafetyFinding Script = new(SafetyFindingKind.AttackScript, "getIcon");
+
+    [Fact]
+    public void OnlyWhatExciseNeverDoes_IsCalledBlocked()
+    {
+        SafetyWords.IsBlocked(Program, hasXfa: false).Should().BeTrue();
+        SafetyWords.IsBlocked(Attached, hasXfa: false).Should().BeFalse("the user can save it");
+        SafetyWords.IsBlocked(Script, hasXfa: false).Should().BeTrue();
+        SafetyWords.IsBlocked(Script, hasXfa: true).Should().BeFalse("scripts of an XFA form run");
+
+        var details = SafetyWords.Details([Program, Attached, new(SafetyFindingKind.Scripts, Count: 2)], hasXfa: false);
+        details.IndexOf("Blocked:", StringComparison.Ordinal).Should().BeLessThan(details.IndexOf("setup.exe", StringComparison.Ordinal));
+        details.IndexOf("Not blocked:", StringComparison.Ordinal).Should().BeInRange(
+            details.IndexOf("setup.exe", StringComparison.Ordinal), details.IndexOf("tool.exe", StringComparison.Ordinal));
+        details.Should().Contain("Also in the file:").And.Contain("Be careful");
+    }
+
+    [Fact]
+    public void TheQuestion_NamesOnlyTheLossesOfThisFile()
+    {
+        SafetyCopyActions.Question([Program], wasRepaired: false, hasXfa: false, hasSignatures: false)
+            .Should().NotContain("The copy also loses").And.NotContain("could read");
+        SafetyCopyActions.Question([Script, Attached], wasRepaired: false, hasXfa: false, hasSignatures: true)
+            .Should().Contain("All scripts").And.Contain("All attachments").And.Contain("certificate signatures");
+        SafetyCopyActions.Question([Program], wasRepaired: false, hasXfa: true, hasSignatures: false).Should().Contain("All scripts");
+        SafetyCopyActions.Question([], wasRepaired: true, hasXfa: true, hasSignatures: false)
+            .Should().Contain("could read").And.NotContain("Left out").And.NotContain("All scripts", "they stay in a file that is only damaged");
+    }
+
+    [FixedAvaloniaFact(Timeout = 30000)]
+    public async Task AnAttachedProgram_IsNotCalledBlocked()
+    {
+        var pdf = new RawPdf();
+        pdf.Set(1, "<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(a) 10 0 R] >> >> >>");
+        pdf.Set(10, "<< /Type /Filespec /F (setup.exe) /EF << /F 12 0 R >> >>");
+        pdf.Set(12, RawPdf.Stream("the program", "/Type /EmbeddedFile"));
+        var path = Path.Combine(_tempDir, "attached.pdf");
+        await File.WriteAllBytesAsync(path, pdf.Build());
+        var dialogs = new RecordingDialogs(agrees: false);
+        var vm = MainWindowViewModelTestFactory.Create(dialogService: dialogs);
+
+        await vm.LoadDocumentAsync(path);
+        await vm.RepairNotice.Scan;
+
+        vm.RepairNotice.Title.Should().Be("This file may be harmful");
+        vm.RepairNotice.Message.Should().Contain("setup.exe").And.Contain("Be careful").And.NotContain("block");
+
+        await vm.RepairNotice.ShowDetailsAsync();
+
+        dialogs.Messages.Should().ContainSingle().Which.Should().Contain("Not blocked:").And.Contain("setup.exe");
     }
 }

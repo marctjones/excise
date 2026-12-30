@@ -170,7 +170,7 @@ Scripts, attachments and links to files are common in ordinary files, so they ar
 This is not a virus scan. It doesn't unpack pictures or look inside attachments, fonts and nested PDFs, and it doesn't run
 scripts to see what they do. A new kind of attack looks like an ordinary file.
 
-The app looks at every file it opens, after the first page is shown, and names suspicious findings in a banner. It leaves out
+The app looks at every file it opens, after the first page is shown, and names in a banner what it blocked and what it could not. It leaves out
 what needs the whole file unpacked: huge data, repeating drawings and content in other files.
 
 ### A copy without them (`excise clean`)

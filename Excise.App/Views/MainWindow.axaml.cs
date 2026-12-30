@@ -516,6 +516,9 @@ internal partial class MainWindow : Window
     private void OnSignatureDetailsRequested(object? sender, EventArgs e) =>
         _signatureDetails.OnSignatureDetailsRequested(sender, e);
 
+    private void OnSafetyDetailsRequested(object? sender, EventArgs e) =>
+        _ = (DataContext as MainWindowViewModel)?.RepairNotice.ShowDetailsAsync();
+
     private void OnSaveCleanedCopyRequested(object? sender, EventArgs e) =>
         _ = (DataContext as MainWindowViewModel)?.RepairNotice.SaveCleanedCopyAsync();
 
