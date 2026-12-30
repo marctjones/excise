@@ -721,7 +721,7 @@ internal partial class RenderContext
         // (transitively) would otherwise recurse until the .NET stack
         // overflows, which is uncatchable and aborts the whole process.
         if (!_resourceScope.ActiveContent.Add(formStream)) return;
-        if (_formXObjectDepth >= MaxFormXObjectDepth)
+        if (_formXObjectDepth >= MaxFormXObjectDepth || !MayDrawAgain(formStream))
         {
             _resourceScope.ActiveContent.Remove(formStream);
             return;

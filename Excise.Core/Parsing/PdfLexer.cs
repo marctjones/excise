@@ -138,6 +138,14 @@ internal class PdfLexer : IDisposable
         throw new PdfParseException($"Unexpected character '{(char)c}' (0x{c:X2}) at position {startPos}");
     }
 
+    /// <summary>Go past the first byte of the token after <paramref name="position"/>, which could not be read.</summary>
+    internal void SkipByteOfTokenAt(long position)
+    {
+        Seek(position);
+        SkipWhitespaceAndComments();
+        ReadByte();
+    }
+
     /// <summary>
     /// Peek at the next token without consuming it.
     /// </summary>

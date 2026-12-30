@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Text;
@@ -16,7 +17,7 @@ internal sealed class XRefParser : IDisposable
     private readonly PdfLexer _lexer;
     private const int XRefRepairTailSearchSize = 1024 * 1024;
     private const int XRefNearbyOffsetRepairWindow = 128;
-    private const long XRefReconstructionSizeLimit = 64L * 1024 * 1024;
+    private const long XRefReconstructionSizeLimit = 256L * 1024 * 1024;
     /// <summary>
     /// Matches an indirect object header at the start of a line.
     /// </summary>
@@ -157,6 +158,26 @@ internal sealed class XRefParser : IDisposable
     /// </summary>
     public long FindStartXRef() => FindStartXRef(out _);
 
+    private static readonly SearchValues<byte> Padding = SearchValues.Create("\0\t\n\f\r "u8);
+
+    /// <summary>The file's length without the blanks and zeros that a failed copy leaves after its end.</summary>
+    private long LengthWithoutPadding()
+    {
+        var buffer = new byte[64 * 1024];
+        for (var end = _stream.Length; end > 0;)
+        {
+            var start = Math.Max(0, end - buffer.Length);
+            var piece = buffer.AsSpan(0, (int)(end - start));
+            _stream.Position = start;
+            _stream.ReadExactly(piece);
+            var last = piece.LastIndexOfAnyExcept(Padding);
+            if (last >= 0)
+                return start + last + 1;
+            end = start;
+        }
+        return _stream.Length;
+    }
+
     /// <summary>
     /// Find the startxref position, also returning the absolute byte position
     /// of the <c>startxref</c> keyword itself.
@@ -168,7 +189,7 @@ internal sealed class XRefParser : IDisposable
         // bounded tail window so those files can still open without turning
         // this into an unbounded full-file scan.
         const int searchSize = 64 * 1024;
-        long searchStart = Math.Max(0, _stream.Length - searchSize);
+        long searchStart = Math.Max(0, LengthWithoutPadding() - searchSize);
 
         // Search for "startxref" backwards
         string content = Encoding.ASCII.GetString(ReadFrom(searchStart, searchSize));
@@ -517,18 +538,33 @@ internal sealed class XRefParser : IDisposable
     /// </summary>
     internal bool TryReconstructXRef(
         out PdfDictionary trailer,
-        out Dictionary<int, XRefEntry> xref)
+        out Dictionary<int, XRefEntry> xref,
+        out IReadOnlyList<int> objectStreams)
     {
         try
         {
-            (trailer, xref, _) = ReconstructXRefFromIndirectObjects();
+            (trailer, xref, objectStreams) = ReconstructXRefFromIndirectObjects();
             return true;
         }
         catch (Exception ex) when (IsRecoverableXRefParseException(ex))
         {
             trailer = new PdfDictionary();
             xref = new Dictionary<int, XRefEntry>();
+            objectStreams = [];
             return false;
+        }
+    }
+
+    /// <summary>Every object header in the file, the last of each number; empty when the file is too large to scan.</summary>
+    internal Dictionary<int, XRefEntry> FindObjects()
+    {
+        try
+        {
+            return ScanIndirectObjectHeaders(ReadRepairContent());
+        }
+        catch (PdfParseException)
+        {
+            return [];
         }
     }
 
@@ -551,8 +587,8 @@ internal sealed class XRefParser : IDisposable
             ({ } c, { } x) => c.Position >= x.Position ? c.Trailer : x.Trailer,
             ({ } c, null) => c.Trailer,
             (null, { } x) => x.Trailer,
-            _ => SynthesizeTrailerFromCatalog(content, xref)
-                 ?? throw new PdfParseException("No recoverable trailer dictionary found"),
+            // Without a catalog either, the open pipeline looks for the pages among the objects.
+            _ => MakeTrailer(content, xref),
         };
 
         var scannedSize = xref.Keys.Max() + 1;
@@ -587,14 +623,14 @@ internal sealed class XRefParser : IDisposable
         return candidates.ConvertAll(c => c.ObjectNumber);
     }
 
-    private void RepairUncompressedXRefOffsets(Dictionary<int, XRefEntry> xref)
+    private void RepairUncompressedXRefOffsets(Dictionary<int, XRefEntry> xref, HashSet<int>? only = null)
     {
         OffsetsRepaired = true;
         var repairedOffsets = ScanIndirectObjectHeaders(ReadRepairContent());
 
         foreach (var (objectNumber, repaired) in repairedOffsets)
         {
-            if (!xref.TryGetValue(objectNumber, out var existing) || existing.IsCompressed)
+            if (!xref.TryGetValue(objectNumber, out var existing) || existing.IsCompressed || only?.Contains(objectNumber) == false)
                 continue;
 
             xref[objectNumber] = new XRefEntry
@@ -608,17 +644,14 @@ internal sealed class XRefParser : IDisposable
 
     private void RepairInvalidUncompressedXRefOffsets(Dictionary<int, XRefEntry> xref)
     {
-        foreach (var (objectNumber, entry) in xref)
-        {
-            if (entry.IsCompressed || !entry.InUse)
-                continue;
-
-            if (!OffsetLooksLikeIndirectObjectHeader(objectNumber, entry.Offset))
-            {
-                RepairUncompressedXRefOffsets(xref);
-                return;
-            }
-        }
+        // Only the wrong ones: the last object with a number isn't always the one the table means, because
+        // damage can turn another object's number into it.
+        var wrong = xref
+            .Where(x => x.Value is { IsCompressed: false, InUse: true } && !OffsetLooksLikeIndirectObjectHeader(x.Key, x.Value.Offset))
+            .Select(x => x.Key)
+            .ToHashSet();
+        if (wrong.Count > 0)
+            RepairUncompressedXRefOffsets(xref, wrong);
     }
 
     private bool OffsetLooksLikeIndirectObjectHeader(int objectNumber, long offset)
@@ -722,9 +755,8 @@ internal sealed class XRefParser : IDisposable
         return xref;
     }
 
-    private string ReadRepairContent() => Encoding.Latin1.GetString(ReadAllBytesForRepair());
-
-    private byte[] ReadAllBytesForRepair()
+    /// <summary>The file, one character for each byte. Read in pieces, so that only one copy of a large file is held.</summary>
+    private string ReadRepairContent()
     {
         if (_stream.Length > XRefReconstructionSizeLimit)
         {
@@ -732,19 +764,19 @@ internal sealed class XRefParser : IDisposable
                 $"PDF is too large for xref reconstruction ({_stream.Length} bytes)");
         }
 
-        var data = new byte[checked((int)_stream.Length)];
         _stream.Position = 0;
-
-        var total = 0;
-        while (total < data.Length)
+        return string.Create(checked((int)_stream.Length), _stream, static (content, stream) =>
         {
-            var read = _stream.Read(data, total, data.Length - total);
-            if (read == 0)
-                throw new PdfParseException("Unexpected end of file while reconstructing xref");
-            total += read;
-        }
-
-        return data;
+            var buffer = new byte[81920];
+            while (content.Length > 0)
+            {
+                var read = stream.Read(buffer, 0, Math.Min(buffer.Length, content.Length));
+                if (read == 0)
+                    throw new PdfParseException("Unexpected end of file while reconstructing xref");
+                Encoding.Latin1.GetChars(buffer.AsSpan(0, read), content);
+                content = content[read..];
+            }
+        });
     }
 
     /// <summary>
@@ -950,6 +982,36 @@ internal sealed class XRefParser : IDisposable
 
     private static int EndOfObject(string content, List<ObjectHeader> headers, int index)
         => index + 1 < headers.Count ? headers[index + 1].NumberIndex : content.Length;
+
+    /// <summary>
+    /// A trailer that names the only catalog in the file, with what can still be read of the last trailer:
+    /// without its /Encrypt and /ID an encrypted file can't be read.
+    /// </summary>
+    private PdfDictionary MakeTrailer(string content, Dictionary<int, XRefEntry> xref)
+    {
+        var trailer = SynthesizeTrailerFromCatalog(content, xref) ?? new PdfDictionary();
+        var position = content.LastIndexOf("trailer", StringComparison.Ordinal);
+        if (position < 0 || !IsTrailerKeywordAt(content, position))
+            return trailer;
+        try
+        {
+            _lexer.Seek(position + "trailer".Length);
+            using var parser = new PdfParser(_lexer) { KeepsWhatIsReadable = true };
+            if (parser.ParseObject() is PdfDictionary damaged and not PdfStream)
+            {
+                foreach (var key in new[] { "Encrypt", "ID", "Info" })
+                {
+                    if (damaged.GetOptional(key) is { } value and not PdfNull)
+                        trailer[key] = value;
+                }
+            }
+        }
+        catch (Exception ex) when (IsRecoverableXRefParseException(ex))
+        {
+            // Nothing of it can be read.
+        }
+        return trailer;
+    }
 
     private static PdfDictionary? SynthesizeTrailerFromCatalog(
         string content,
@@ -1188,7 +1250,14 @@ internal sealed class XRefParser : IDisposable
 
         // Decode the stream
         var decompressor = new StreamDecompressor();
-        decompressor.Decompress(stream);
+        try
+        {
+            decompressor.Decompress(stream);
+        }
+        catch (NotSupportedException ex)
+        {
+            throw new PdfParseException("The XRef stream can't be decoded", ex);
+        }
 
         var data = stream.DecodedData;
 
@@ -1255,6 +1324,12 @@ internal sealed class XRefParser : IDisposable
                 throw new PdfParseException(
                     "XRef stream has neither /Index nor the required /Size entry");
 
+            // The data is made for the table alone: when it holds more whole entries, /Size is what is damaged.
+            if (data.Length % entrySize == 0 && data.Length / entrySize > size)
+            {
+                size = data.Length / entrySize;
+                stream["Size"] = new PdfInteger(size);
+            }
             subsections.Add((0, size));
         }
 

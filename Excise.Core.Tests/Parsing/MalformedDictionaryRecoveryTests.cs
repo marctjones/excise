@@ -161,12 +161,8 @@ public class MalformedDictionaryRecoveryTests
         var page = doc.GetPage(1);
         page.Width.Should().Be(400);
 
-        // The unparseable object degrades to null, exactly as §7.3.10 already
-        // requires of a reference with no xref entry. It does NOT come back as
-        // a half-parsed array that later code would have to second-guess.
-        doc.GetObject(4).Should().BeOfType<PdfNull>(
-            "an object the lexer cannot read is the null object, not a reason to " +
-            "condemn every other object in the file");
+        // What can be read of the object is kept, with a null in the place of a damaged item.
+        doc.GetObject(4).Should().BeOfType<PdfArray>().Which[0].Should().Be(new PdfName("Lab"));
 
         // Everything the malformed object is NOT is untouched.
         var colorSpaces = doc.Resolve(page.Resources!.GetOptional("ColorSpace")!) as PdfDictionary;

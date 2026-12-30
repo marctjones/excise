@@ -74,6 +74,8 @@ internal sealed class FontGlyphUsage
 
     private const int MaxFormDepth = 64;
 
+    private readonly FormRunBudget _formRuns = new();
+
     private readonly PdfDocument _document;
     private readonly CancellationToken _cancellationToken;
     private readonly HashSet<PdfStream> _formPath = new(ReferenceEqualityComparer.Instance);
@@ -398,6 +400,8 @@ internal sealed class FontGlyphUsage
                 foreach (var scope in walker.ActiveResources) MarkUncertain(scope);
                 return;
             }
+            if (!_formRuns.TryRun(stream, stream.DecodedData.Length))
+                return; // the earlier runs of the same form noted what it shows
             _walking = (stream, resources != null);
             var sink = new UsageSink(this, walker);
             walker.RunNested(stream.DecodedData, resources, null, fromIdentityCtm, ref sink);

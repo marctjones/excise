@@ -107,7 +107,7 @@ public class HostileStructureTests
     // ---------------------------------------------------------------
 
     [Fact]
-    public async Task PageTreeKidsCycle_ThrowsTypedParseException()
+    public async Task PageTreeKidsCycle_ShowsThePagesAroundIt()
     {
         var bytes = KidsCycle();
 
@@ -115,31 +115,23 @@ public class HostileStructureTests
         {
             using var doc = PdfDocument.Open(bytes);
 
-            // The cycle is reached through the SECOND kid; the first resolves
-            // normally, so the defense must be per-traversal, not per-open.
+            // The cycle is reached through the SECOND kid. MuPDF, PDFium, pdf.js and Poppler show the first too.
             doc.GetPage(1).Should().NotBeNull();
-
-            var ex = Record.Exception(() => doc.GetPage(2));
-            ex.Should().BeOfType<PdfParseException>(
-                "PageCollection's reference-equality visited set must convert the cycle " +
-                "into a typed failure, not an unbounded walk");
-            ex!.Message.Should().Contain("circular");
+            doc.PageCount.Should().Be(1, "a node on the path to itself is no page");
         });
     }
 
     [Fact]
-    public async Task PageTreeDeeperThanMaxDepth_ThrowsTypedParseException()
+    public async Task PageTreeOfManyLevels_LeadsToItsPage()
     {
-        // MaxPageTreeDepth is 32; 200 nested /Pages nodes clears it with room
-        // to spare without being expensive to build.
-        var bytes = DeepPageTree(depth: 200);
+        // The walk doesn't recurse, so depth costs no stack.
+        var bytes = DeepPageTree(depth: 5000);
 
-        await AdversarialInputContract.WithinBudget("200-deep page tree", Budget, () =>
+        await AdversarialInputContract.WithinBudget("5000-deep page tree", Budget, () =>
         {
             using var doc = PdfDocument.Open(bytes);
-            var ex = Record.Exception(() => doc.GetPage(1));
-            ex.Should().BeOfType<PdfParseException>();
-            ex!.Message.Should().Contain("depth");
+            doc.PageCount.Should().Be(1);
+            doc.GetPage(1).GetContentStreamBytes().Should().NotBeNull();
         });
     }
 
@@ -298,15 +290,17 @@ public class HostileStructureTests
     // ---------------------------------------------------------------
 
     [Fact]
-    public async Task DeeplyNestedArrayInObject_ThrowsTypedParseException()
+    public async Task DeeplyNestedArrayInObject_CostsThatEntryOnly()
     {
         var bytes = NestedArrayInCatalog(depth: 5000);   // PdfParser.MaxNestingDepth = 512
 
         await AdversarialInputContract.WithinBudget("5000-deep array in an object", Budget, () =>
         {
-            var ex = Record.Exception(() => PdfDocument.Open(bytes));
-            ex.Should().BeOfType<PdfParseException>();
-            ex!.Message.Should().Contain("nesting depth");
+            using var doc = PdfDocument.Open(bytes);
+            doc.PageCount.Should().Be(1);
+
+            var parse = () => new PdfParser(Encoding.ASCII.GetBytes(new string('[', 5000))).ParseObject();
+            parse.Should().Throw<PdfParseException>().WithMessage("*nesting depth*");
         });
     }
 

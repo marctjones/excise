@@ -1664,7 +1664,7 @@ public class RedactionProfileTests
                 new("<< >>"),
                 new("<< /Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> " +
                     $"/Length {form.Length} >>", System.Text.Encoding.ASCII.GetBytes(form)),
-                new("<< /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 10 0 R /Resources << /XObject << /Fx0 8 0 R >> >> >>"),
+                new("<< /Type /Pages /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 10 0 R /Resources << /XObject << /Fx0 8 0 R >> >> >>"),
                 new("<< /Length 11 >>", System.Text.Encoding.ASCII.GetBytes("q /Fx0 Do Q")),
             },
             resourcesExtra: "/XObject << /Fx0 8 0 R >>", extraPages: new[] { 9 }));

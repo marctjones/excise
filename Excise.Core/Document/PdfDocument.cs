@@ -78,6 +78,9 @@ public partial class PdfDocument : IDisposable
     /// <inheritdoc cref="PdfDocumentObjectStore.NextFreeObjectNumber"/>
     internal int NextFreeObjectNumber => _objectStore.NextFreeObjectNumber;
 
+    /// <inheritdoc cref="PdfDocumentObjectStore.OwnsStream"/>
+    internal bool OwnsSource { set => _objectStore.OwnsStream = value; }
+
     /// <inheritdoc cref="PdfDocumentObjectStore.XRefEntryCount"/>
     internal int XRefEntryCount => _objectStore.XRefEntryCount;
 
@@ -248,8 +251,8 @@ public partial class PdfDocument : IDisposable
     /// Finding that requires seeing objects the reachable set excludes, which
     /// is exactly what this exposes.
     /// </summary>
-    internal IEnumerable<(int ObjectNumber, int Generation, PdfObject Object)> GetAllObjects()
-        => _objectStore.GetAllObjects();
+    internal IEnumerable<(int ObjectNumber, int Generation, PdfObject Object)> GetAllObjects(bool decodeLater = false)
+        => _objectStore.GetAllObjects(decodeLater);
 
     /// <summary>
     /// Every XMP <c>/Metadata</c> stream reachable in the document, not just

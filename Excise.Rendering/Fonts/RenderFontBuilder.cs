@@ -35,6 +35,7 @@ internal static class RenderFontBuilder
     private static ResolvedRenderFont BuildSubstituted(
         PdfDocument document, ResolvedPdfFont font, FontEncodingMaps encoding, List<string> diagnostics)
     {
+        encoding = encoding.ForLostProgram(font);
         var bareBaseFont = SubstituteTypefaces.StripSubsetPrefix(font.BaseFont);
         var traits = SubstituteFontTraits.From(
             bareBaseFont, font.Dictionary, document.Resolve, font.Widths, font.FirstChar, encoding.CodeToGlyphName);

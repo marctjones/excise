@@ -97,6 +97,10 @@ internal partial class RenderContext
             targetWidth,
             targetHeight);
 
+        // A mask inside a mask; those of the page itself are as many as its content asks for.
+        if (_resourceScope.SoftMaskDepth > 0 && !MayDrawAgain(maskStream, targetWidth * targetHeight))
+            return null;
+
         var scaleX = targetWidth / maskBounds.Width;
         var scaleY = targetHeight / maskBounds.Height;
         var matrix = new SKMatrix(
@@ -190,12 +194,14 @@ internal partial class RenderContext
             // §11.6.5.2: the caller's compositing parameters are not part of producing the
             // mask (#1393); the walker's EnterSoftMaskGroup starts the group without them.
 
+            _resourceScope.SoftMaskDepth++;
             try
             {
                 child.RenderFormXObjectAsGroup(maskStream, WalkedFormEntry.SoftMaskGroup);
             }
             finally
             {
+                _resourceScope.SoftMaskDepth--;
                 child._resourcesStack.Clear();
                 child.DisposeOwnedResources();
             }

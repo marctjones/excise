@@ -99,7 +99,7 @@ public class PageLetterCacheBoundTests
 
         for (int p = 1; p <= indexed.PageCount; p++)
         {
-            var (text, find, _) = indexed.GetPage(p).ReadForFind();
+            var (text, find, _, _) = indexed.GetPage(p).ReadForFind();
 
             text.Should().Be(reference.GetPage(p).Text);
             find.Find(new TermQuery("alpha beta", MatchRules.Default)).Should().ContainSingle();

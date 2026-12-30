@@ -19,6 +19,8 @@ public class PageCollection : IReadOnlyList<PdfPage>
     private PdfArray _kidsArray;
     private int _declaredCount;
     private bool _malformedPageTree;
+    // The catalog leads to no page tree at all.
+    private readonly bool _pageTreeIsLost;
     // The walk met a stream where a page-tree node belongs (#2185).
     private bool _refusedStreamNode;
     private bool _recoveredByScan;
@@ -37,6 +39,7 @@ public class PageCollection : IReadOnlyList<PdfPage>
 
     private int _repeatedNodeVisits;
     private bool _walkStopped;
+    private bool _treeLoops;
 
     /// <summary>
     /// Creates a new page collection for the document.
@@ -50,11 +53,9 @@ public class PageCollection : IReadOnlyList<PdfPage>
         // may lack a valid /Pages — fail with a typed PdfParseException so
         // callers see graceful failure, not a raw InvalidOperationException. (#352)
         var pagesRef = document.Catalog.GetReferenceOrNull("Pages");
-        if (pagesRef == null)
-            throw new PdfParseException("Document has no Pages dictionary");
-
-        _pagesDict = document.GetObject(pagesRef) as PdfDictionary
-            ?? throw new PdfParseException("Pages is not a dictionary");
+        var root = pagesRef == null ? null : document.GetObject(pagesRef) as PdfDictionary;
+        _pagesDict = root ?? new PdfDictionary();
+        _pageTreeIsLost = root == null;
 
         // Get or create Kids array
         var kidsObj = _pagesDict.GetOptional("Kids");
@@ -64,6 +65,8 @@ public class PageCollection : IReadOnlyList<PdfPage>
 
         // Load all pages (flatten page tree if necessary)
         LoadPages();
+        if (_pageTreeIsLost && _pages.Count == 0)
+            throw new PdfParseException(pagesRef == null ? "Document has no Pages dictionary" : "Pages is not a dictionary");
     }
 
     /// <summary>How often the pages were read from the page tree: once, and again after each page added, removed or moved.</summary>
@@ -82,15 +85,19 @@ public class PageCollection : IReadOnlyList<PdfPage>
         _recoveredByScan = false;
         _repeatedNodeVisits = 0;
         _walkStopped = false;
+        _treeLoops = false;
         _declaredCount = GetDeclaredRootPageCount();
         var visited = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
         var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-        LoadPagesRecursive(_pagesDict, reference: null, visited, seen, depth: 0);
+        LoadPagesFromTree(visited, seen);
         // #2651: a /Count far beyond the pages found, and beyond every object in the file, is not a
         // page count; callers size their work by it.
         if ((long)_declaredCount - _pages.Count > Math.Max(MaxRecoverableMalformedPageCountOverage, _document.XRefEntryCount))
             _declaredCount = 0;
-        if (_pages.Count == 0 && _refusedStreamNode)
+        // The nodes of a loop count each other's pages.
+        if (_treeLoops && _pages.Count > 0)
+            _declaredCount = 0;
+        if (_pages.Count == 0 && (_refusedStreamNode || _pageTreeIsLost || _kidsArray.Count > 0))
             RecoverPagesByScan();
     }
 
@@ -101,12 +108,16 @@ public class PageCollection : IReadOnlyList<PdfPage>
     /// </summary>
     internal bool RecoveredByScan => _recoveredByScan;
 
+    /// <summary>The page list leads back to itself. The pages around the loop are read.</summary>
+    internal bool ListContainsItself => _treeLoops;
+
     /// <summary>
     /// A page is a dictionary (ISO 32000-2 §7.7.3), never a stream. A damaged
     /// file whose Catalog /Pages, or a /Kids entry, names the cross-reference
     /// or object stream showed that stream as a blank page while the real page
     /// stayed unreachable, so text search and redaction never saw its text
-    /// (#2185). When the tree yields no page at all because of that, take every
+    /// (#2185). When the tree yields no page at all because of that, or because the
+    /// tree or its nodes are lost, take every
     /// live, in-use <c>/Type /Page</c> dictionary in object-number order. Only
     /// the xref's in-use entries are read, so a page an update replaced or
     /// freed does not come back. mutool 1.28.5, poppler and Ghostscript open
@@ -117,7 +128,7 @@ public class PageCollection : IReadOnlyList<PdfPage>
         var found = new List<(int ObjectNumber, int Generation, PdfDictionary Page)>();
         try
         {
-            foreach (var (objectNumber, generation, obj) in _document.GetAllObjects())
+            foreach (var (objectNumber, generation, obj) in _document.GetAllObjects(decodeLater: true))
             {
                 if (obj is PdfDictionary dict && obj is not PdfStream && dict.ResolveName(_document, "Type") == "Page")
                     found.Add((objectNumber, generation, dict));
@@ -170,86 +181,62 @@ public class PageCollection : IReadOnlyList<PdfPage>
     }
 
     /// <summary>
-    /// Maximum legal /Pages tree depth. PDF 2.0 doesn't impose a hard
-    /// limit but real documents rarely exceed depth 4–6; anything above
-    /// 32 is almost certainly a malformed or malicious file. We bail
-    /// rather than let a pathologically-deep tree consume stack.
+    /// Walk the page tree and take its leaves. A node that is on the path already (a /Kids that leads back to
+    /// an ancestor) is passed over, so the pages around the loop are still shown, as MuPDF, PDFium, pdf.js and
+    /// Poppler show them. The walk keeps its own stack: a tree may be thousands of nodes deep.
     /// </summary>
-    private const int MaxPageTreeDepth = 32;
-
-    /// <summary>
-    /// Recursively load pages from a Pages node. Defended against
-    /// circular references (a Pages dict whose /Kids points back to
-    /// itself or an ancestor) and depth-exhaustion attacks via a
-    /// reference-equality visited-set + a hard depth limit.
-    ///
-    /// Pre-this-fix, a circular page tree caused a stack overflow that
-    /// crashed the test host — caught by the differential corpus run
-    /// against pdf.js's regression PDFs, which include exactly this
-    /// shape of malformed input.
-    /// </summary>
-    private void LoadPagesRecursive(
-        PdfDictionary node, PdfReference? reference,
-        HashSet<PdfDictionary> visited, HashSet<PdfDictionary> seen, int depth)
+    private void LoadPagesFromTree(HashSet<PdfDictionary> path, HashSet<PdfDictionary> seen)
     {
-        if (_walkStopped)
-            return;
-
-        if (depth > MaxPageTreeDepth)
+        var open = new Stack<(PdfDictionary Node, PdfArray Kids, int Next)>();
+        Enter(_pagesDict, null);
+        while (open.Count > 0 && !_walkStopped)
         {
-            _malformedPageTree = true;
-            return;
+            var (node, kids, next) = open.Pop();
+            if (next >= kids.Count)
+            {
+                path.Remove(node);
+                continue;
+            }
+            open.Push((node, kids, next + 1));
+            // Kids may be references (standard) or inline dictionaries.
+            if (ResolvePageTreeKid(kids[next]) is { } kid)
+                Enter(kid, kids[next] as PdfReference);
         }
 
-        if (node is PdfStream)
+        void Enter(PdfDictionary node, PdfReference? reference)
         {
-            _malformedPageTree = true;
-            _refusedStreamNode = true;
-            return; // never a page or a /Pages node (#2185)
-        }
+            if (node is PdfStream)
+            {
+                _malformedPageTree = true;
+                _refusedStreamNode = true;
+                return; // never a page or a /Pages node (#2185)
+            }
 
-        if (!visited.Add(node))
-        {
-            _malformedPageTree = true;
-            return; // cycle — already on this path
-        }
+            if (path.Contains(node))
+            {
+                _malformedPageTree = true;
+                _treeLoops = true;
+                return;
+            }
 
-        if (!seen.Add(node) && ++_repeatedNodeVisits > MaxRepeatedNodeVisits)
-        {
-            _malformedPageTree = true;
-            _walkStopped = true;
-            visited.Remove(node);
-            return;
-        }
+            if (!seen.Add(node) && ++_repeatedNodeVisits > MaxRepeatedNodeVisits)
+            {
+                _malformedPageTree = true;
+                _walkStopped = true;
+                return;
+            }
 
-        try
-        {
             if (IsLeaf(node, out var kids))
             {
                 if (node.ResolveName(_document, "Type") != "Page")
                     _malformedPageTree = true; // the wrong-/Type recovery
                 AddLeaf(node, reference);
-                return;
             }
-
-            if (kids == null)
-                return;
-
-            foreach (var kidObj in kids)
+            else if (kids != null)
             {
-                // Kids may be either indirect references (standard) or inline
-                // dictionaries (our mutation path — AddBlank/Insert — writes
-                // inline dicts because a full indirect-object registry isn't
-                // wired up yet). Handle both.
-                var kid = ResolvePageTreeKid(kidObj);
-                if (kid == null) continue;
-
-                LoadPagesRecursive(kid, kidObj as PdfReference, visited, seen, depth + 1);
+                path.Add(node);
+                open.Push((node, kids, 0));
             }
-        }
-        finally
-        {
-            visited.Remove(node);
         }
     }
 
@@ -277,7 +264,10 @@ public class PageCollection : IReadOnlyList<PdfPage>
             return true;
 
         kids = node.ResolveArray(_document, "Kids");
-        return kids == null && type != null && type != "Pages";
+        if (kids != null || type == "Pages")
+            return false;
+        // Damage can cost a page its /Type. Only a page has /Contents, and a node of the tree has a /Count.
+        return type != null || (node.ContainsKey("Contents") && !node.ContainsKey("Count"));
     }
 
     /// <summary>
@@ -357,65 +347,8 @@ public class PageCollection : IReadOnlyList<PdfPage>
         if (_walkStopped)
             throw new PdfParseException("The page tree repeats its nodes too often to read");
 
-        int currentIndex = 0;
-        var page = FindPageByIndexRecursive(
-            _pagesDict,
-            targetIndex,
-            ref currentIndex,
-            new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance),
-            depth: 0);
-
-        if (page != null)
-            return page;
-
         throw new PdfParseException(
-            $"Page {targetIndex + 1} is missing from this damaged file: it claims {_declaredCount} pages, but its page list has {currentIndex}");
-    }
-
-    private PdfPage? FindPageByIndexRecursive(
-        PdfDictionary node,
-        int targetIndex,
-        ref int currentIndex,
-        HashSet<PdfDictionary> path,
-        int depth)
-    {
-        if (depth > MaxPageTreeDepth)
-            throw new PdfParseException("Page tree exceeds maximum depth");
-        if (node is PdfStream)
-            return null; // see LoadPagesRecursive (#2185)
-        if (!path.Add(node))
-            throw new PdfParseException("Page tree contains a circular reference");
-
-        try
-        {
-            if (IsLeaf(node, out var kids))
-            {
-                if (currentIndex == targetIndex)
-                    return new PdfPage(_document, node, targetIndex + 1, reference: null);
-
-                currentIndex++;
-                return null;
-            }
-
-            if (kids == null)
-                return null;
-
-            foreach (var kidObj in kids)
-            {
-                var kid = ResolvePageTreeKid(kidObj);
-                if (kid == null) continue;
-
-                var page = FindPageByIndexRecursive(kid, targetIndex, ref currentIndex, path, depth + 1);
-                if (page != null)
-                    return page;
-            }
-
-            return null;
-        }
-        finally
-        {
-            path.Remove(node);
-        }
+            $"Page {targetIndex + 1} is missing from this damaged file: it claims {_declaredCount} pages, but its page list has {_pages.Count}");
     }
 
     private PdfDictionary? ResolvePageTreeKid(PdfObject kidObj)

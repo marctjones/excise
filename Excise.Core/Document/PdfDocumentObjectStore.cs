@@ -18,7 +18,7 @@ namespace Excise.Core.Document;
 internal sealed class PdfDocumentObjectStore : IDisposable
 {
     private readonly Stream _stream;
-    private readonly bool _ownsStream;
+    private bool _ownsStream;
     private readonly Dictionary<int, XRefEntry> _xref;
     private readonly Dictionary<int, PdfObject> _objectCache = new();
     /// <summary>Slots <see cref="ReplaceIndirectObject"/> wrote: never evictable (the file holds the predecessor).</summary>
@@ -29,6 +29,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     private readonly HashSet<int> _unparseableObjects = new();
     /// <summary>Those of <see cref="_unparseableObjects"/> that are in the file, where the table says, or in a broken object stream.</summary>
     private readonly HashSet<int> _unreadableObjects = new();
+    /// <summary>Objects of which only a part could be read, because their bytes are damaged.</summary>
+    private readonly HashSet<int> _partlyReadObjects = new();
     private readonly PdfParser _parser;
 
     // Resolution seeks and reads one shared parser/lexer stream and mutates
@@ -67,6 +69,9 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         // PdfParser preserves/restores its lexer position around this callback.
         _parser.IndirectObjectResolver = ResolveLengthReference;
     }
+
+    /// <summary>Whether the file is closed with the document. Not before it is open: the pipeline may start again on it.</summary>
+    internal bool OwnsStream { set => _ownsStream = value; }
 
     /// <summary>
     /// The objects of a file that is still being written: they are not in the cross-reference table, and asking
@@ -512,7 +517,97 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     {
         var reachable = ComputeReachableObjects(roots);
         lock (_parseLock)
-            return _unreadableObjects.Count(number => reachable.Contains(number) && GetObject(number) is PdfNull);
+            return _unreadableObjects.Count(number => reachable.Contains(number) && GetObject(number) is PdfNull)
+                + _partlyReadObjects.Count(number => reachable.Contains(number) && !_replacedObjects.Contains(number));
+    }
+
+    /// <summary>
+    /// Finds where an object starts when the table is wrong about it. Set by the open pipeline; null when the
+    /// table was made by scanning the file, which already says where each object is.
+    /// </summary>
+    internal Func<int, XRefEntry?>? FindObjectByScan { get; set; }
+
+    /// <summary>
+    /// The object as its bytes say. Where the table points at something else, the file is searched for the
+    /// object; where its bytes are damaged, what can still be read of it is kept (it counts as an object that
+    /// a save changes). Null when nothing can be read.
+    /// </summary>
+    private PdfIndirectObject? ReadPastDamage(ref XRefEntry entry, int objectNumber)
+    {
+        if (TryParseAt(entry.Offset) is { } read && read.ObjectNumber == objectNumber)
+            return read;
+
+        if (!HasHeaderAt(entry.Offset, objectNumber))
+        {
+            if (FindObjectByScan?.Invoke(objectNumber) is not { } found || found.Offset == entry.Offset)
+                return ReadUnderDamagedNumber(entry, objectNumber);
+            entry = found;
+            _xref[objectNumber] = found;
+            if (TryParseAt(entry.Offset) is { } moved && moved.ObjectNumber == objectNumber)
+                return moved;
+        }
+
+        _parser.KeepsWhatIsReadable = true;
+        try
+        {
+            // What is left of a number or a name is not known to be the whole of it.
+            if (TryParseAt(entry.Offset) is not { Value: PdfDictionary or PdfArray } partly)
+                return null;
+            _partlyReadObjects.Add(objectNumber);
+            return partly;
+        }
+        finally
+        {
+            _parser.KeepsWhatIsReadable = false;
+        }
+    }
+
+    /// <summary>
+    /// The object at the place the table gives, whose own number is damaged: the table has no object of the
+    /// number that is written there, or has it somewhere else. Otherwise the table points at a neighbour, and a
+    /// second copy of that would keep what a redaction removes from the first. So each place is used once.
+    /// </summary>
+    private PdfIndirectObject? ReadUnderDamagedNumber(XRefEntry entry, int objectNumber)
+    {
+        if (FindObjectByScan == null || TryParseAt(entry.Offset) is not { } read || HeaderPositionAt(entry.Offset) is not { } place)
+            return null;
+        if (_xref.TryGetValue(read.ObjectNumber, out var other) && other is { InUse: true, IsCompressed: false }
+            && HeaderPositionAt(other.Offset) == place)
+        {
+            return null;
+        }
+        if (!_placesOfDamagedNumbers.TryAdd(place, objectNumber) && _placesOfDamagedNumbers[place] != objectNumber)
+            return null;
+        return new PdfIndirectObject(objectNumber, entry.Generation, read.Value);
+    }
+
+    private readonly Dictionary<long, int> _placesOfDamagedNumbers = [];
+
+    /// <summary>Where the first token is: blanks and comments may stand before it.</summary>
+    private long? HeaderPositionAt(long offset)
+    {
+        try
+        {
+            _parser.Seek(offset);
+            return _parser.Lexer.NextToken().Position;
+        }
+        catch (PdfParseException)
+        {
+            return null;
+        }
+    }
+
+    private PdfIndirectObject? TryParseAt(long offset)
+    {
+        try
+        {
+            _parser.Seek(offset);
+            return _parser.ParseIndirectObject();
+        }
+        catch (PdfParseException)
+        {
+            return null;
+        }
     }
 
     private bool HasHeaderAt(long offset, int objectNumber)
@@ -592,13 +687,12 @@ internal sealed class PdfDocumentObjectStore : IDisposable
             }
             else
             {
-                _parser.Seek(entry.Offset);
                 PdfIndirectObject indirectObject;
-                try
+                if (ReadPastDamage(ref entry, objectNumber) is { } read)
                 {
-                    indirectObject = _parser.ParseIndirectObject();
+                    indirectObject = read;
                 }
-                catch (PdfParseException ex) when (!ex.IsResourceGuard)
+                else
                 {
                     _unparseableObjects.Add(objectNumber);
                     if (HasHeaderAt(entry.Offset, objectNumber))
@@ -912,10 +1006,10 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         return obj;
     }
 
-    internal IEnumerable<(int ObjectNumber, int Generation, PdfObject Object)> GetAllObjects()
+    internal IEnumerable<(int ObjectNumber, int Generation, PdfObject Object)> GetAllObjects(bool decodeLater = false)
     {
         foreach (var (objectNumber, entry) in EntriesInUse())
-            yield return (objectNumber, entry.Generation, GetObject(objectNumber));
+            yield return (objectNumber, entry.Generation, GetObject(objectNumber, decodeLater));
     }
 
     /// <summary>
@@ -1018,23 +1112,64 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         cached.Parser.Seek(cached.First + cached.Offsets[slot].Offset);
         var start = cached.Parser.Lexer.Position;
         try { obj = cached.Parser.ParseObject(); }
+        catch (PdfParseException ex) when (!cached.IsCutShort)
+        {
+            obj = ReadMemberPastDamage(cached, start)
+                ?? throw new PdfParseException($"Object {objectNumber} in object stream {streamNumber} is damaged", ex);
+            _partlyReadObjects.Add(objectNumber);
+        }
         finally { cached.ParsedBytes += Math.Max(0, cached.Parser.Lexer.Position - start); }
+        if (cached.IsCutShort && cached.Parser.Lexer.Position >= cached.Data.Length)
+            throw new PdfParseException($"Object {objectNumber} in object stream {streamNumber} is cut off");
         cached.Objects[slot] = obj;
         return obj;
     }
 
+    private static PdfObject? ReadMemberPastDamage(ObjectStreamCacheEntry members, long start)
+    {
+        members.Parser.KeepsWhatIsReadable = true;
+        try
+        {
+            members.Parser.Seek(start);
+            var read = members.Parser.ParseObject();
+            return read is PdfDictionary or PdfArray ? read : null;
+        }
+        catch (PdfParseException)
+        {
+            return null;
+        }
+        finally
+        {
+            members.Parser.KeepsWhatIsReadable = false;
+        }
+    }
+
     private ObjectStreamCacheEntry GetObjectStreamIndex(int streamNumber, PdfStream stream)
     {
+        byte[]? readable = null;
         if (!stream.IsDecoded)
-            _decompressor.Decompress(stream);
+        {
+            try
+            {
+                _decompressor.Decompress(stream);
+            }
+            catch (PdfParseException ex) when (!ex.IsResourceGuard)
+            {
+                // The objects before the damage are whole; the ones after it count as unreadable, one by one.
+                readable = stream.ReadableData;
+                if (readable == null)
+                    throw;
+            }
+        }
 
-        var data = stream.DecodedData;
+        var data = readable ?? stream.DecodedData;
         if (!_objectStreamCache.TryGetValue(streamNumber, out var cached)
             || !ReferenceEquals(cached.Source, stream)
             || !ReferenceEquals(cached.Data, data))
         {
             cached?.Parser.Dispose();
             cached = MaterializeObjectStream(stream, data);
+            cached.IsCutShort = readable != null;
             _objectStreamCache[streamNumber] = cached;
         }
 
@@ -1043,11 +1178,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
     private static ObjectStreamCacheEntry MaterializeObjectStream(PdfStream stream, byte[] data)
     {
-        if (!stream.ContainsKey("N") || !stream.ContainsKey("First"))
-        {
-            throw new PdfParseException(
-                "Object stream is missing the required /N or /First entry");
-        }
+        if (!stream.ContainsKey("N"))
+            throw new PdfParseException("Object stream is missing the required /N entry");
 
         // -1, which the check below refuses, for an /N that is no number.
         var count = stream.GetDirectInt("N", -1);
@@ -1086,7 +1218,12 @@ internal sealed class PdfDocumentObjectStore : IDisposable
             if (objectNumberToken.Type != PdfTokenType.Integer
                 || offsetToken.Type != PdfTokenType.Integer)
             {
-                throw new PdfParseException("Invalid object stream index");
+                if (index == 0)
+                    throw new PdfParseException("Invalid object stream index");
+                // The objects named before the damage are where the index says.
+                count = index;
+                Array.Resize(ref offsets, count);
+                break;
             }
 
             // #2134: a bare int.Parse here let an oversized index integer escape PdfDocument.Open as a
@@ -1096,6 +1233,10 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                 PdfParser.ParseInt32Token(objectNumberToken, "object number in object stream index"),
                 PdfParser.ParseInt32Token(offsetToken, "offset in object stream index"));
         }
+
+        // A lost /First: the first object follows its index.
+        if (count > 0 && !stream.ContainsKey("First"))
+            first = (int)parser.Lexer.PeekToken().Position - offsets[0].Offset;
 
         var slotByObjectNumber = new Dictionary<int, int>(count);
         for (var index = 0; index < count; index++)
@@ -1343,6 +1484,9 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         public required PdfObject?[] Objects { get; init; }
         public required Dictionary<int, int> SlotByObjectNumber { get; init; }
         public required PdfParser Parser { get; init; }
+
+        /// <summary>The data ends where the stream is damaged, so an object that reaches its end is not whole.</summary>
+        public bool IsCutShort { get; set; }
 
         /// <summary>Bytes read by all object parses so far (#2651).</summary>
         public long ParsedBytes { get; set; }

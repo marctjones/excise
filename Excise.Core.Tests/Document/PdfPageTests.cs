@@ -413,7 +413,7 @@ public class PdfPageTests
 
         var strictRead = () => page.GetContentStreamBytes();
         strictRead.Should().Throw<InvalidOperationException>()
-            .WithMessage("Stream has not been decoded*");
+            .WithMessage("Stream could not be decoded*");
 
         page.TryGetContentStreamBytes(out var bytes, out _).Should().BeFalse();
         bytes.Should().BeEmpty();

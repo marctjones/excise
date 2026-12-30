@@ -444,19 +444,13 @@ public class ObjectStreamResolutionTests
     }
 
     [Fact]
-    public void ObjStmCache_TruncatedIndex_ThrowsParseException_NoHang()
+    public void ObjStmCache_TruncatedIndex_KeepsTheObjectsThatItNames()
     {
-        // /N claims 3 pairs but the index region only contains 2 — the
-        // index parse itself fails. Must surface PdfParseException on any
-        // compressed fetch, same as the old per-fetch index parse.
-        var pdf = BuildObjStmPdf(objThreeOffset: 9999, truncateIndex: true);
-        var act = () =>
-        {
-            using var doc = PdfDocument.Open(new MemoryStream(pdf));
-            doc.GetObject(2);
-        };
-        act.Should().Throw<Exception>(
-            "a truncated /ObjStm index must fail cleanly, not crash or hang");
+        // /N claims 3 pairs, and the index has 2: the damage costs the third object only.
+        using var doc = PdfDocument.Open(new MemoryStream(BuildObjStmPdf(objThreeOffset: 9999, truncateIndex: true)));
+
+        doc.GetObject(2).Should().BeOfType<PdfDictionary>().Which.ContainsKey("Foo").Should().BeTrue();
+        doc.GetObject(3).Should().Be(PdfNull.Instance);
     }
 
     /// <summary>

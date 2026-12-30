@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Core.Filters;
 using Excise.Core.Primitives;
 
 namespace Excise.Rendering.Fonts;
@@ -56,11 +57,22 @@ internal sealed record EmbeddedFontProgram(
         return null;
     }
 
+    /// <summary>
+    /// Damage inside compressed data moves everything behind it, so a TrueType font's tables are not where it
+    /// says, and its letters come out empty. The substitute font is better then. Either sign alone, a wrong
+    /// checksum or another length than /Length1, is also seen in fonts that are as they should be.
+    /// </summary>
+    private static bool IsShifted(PdfStream stream, byte[] bytes, Format format)
+        => format == Format.Sfnt
+           && stream.GetDirectInt("Length1", bytes.Length) != bytes.Length
+           && stream.Filters is ["FlateDecode" or "Fl"]
+           && FlateFilterDecoder.FailsItsChecksum(stream.EncodedData);
+
     private static EmbeddedFontProgram? Decode(PdfStream stream, Format format, PdfDictionary descriptor)
     {
         try
         {
-            return stream.DecodedData is { Length: > 0 } bytes
+            return stream.DecodedData is { Length: > 0 } bytes && !IsShifted(stream, bytes, format)
                 ? new EmbeddedFontProgram(format, bytes, descriptor)
                 : null;
         }

@@ -58,7 +58,7 @@ internal static class TextCommand
                     WriteJson(result);
                 else
                     WriteHuman(result);
-                return 0;
+                return result.Pages.Any(page => page.IsUnreadable) ? 1 : 0;
             }
             catch (DocumentPageOutOfRangeException ex)
             {
@@ -82,7 +82,7 @@ internal static class TextCommand
         var report = new TextInspectionJsonReport(
             SchemaVersion: 1,
             Command: PdfCommandIds.ExtractText,
-            Status: "PASS",
+            Status: result.Pages.Any(page => page.IsUnreadable) ? "FAIL" : "PASS",
             File: result.FilePath,
             PageCount: result.PageCount,
             Pages: result.Pages);
@@ -97,6 +97,10 @@ internal static class TextCommand
             if (result.SelectedPageNumber.HasValue || result.PageCount > 1)
                 Console.WriteLine($"=== Page {page.PageNumber} ===");
             Console.WriteLine(page.Text);
+            if (page.IsUnreadable)
+                Console.Error.WriteLine($"Error: page {page.PageNumber} can't be read: {page.Missing}");
+            else if (page.Missing != null)
+                Console.Error.WriteLine($"Warning: page {page.PageNumber} is damaged, and some of its text is missing: {page.Missing}");
             if (index < result.Pages.Count - 1)
                 Console.WriteLine();
         }

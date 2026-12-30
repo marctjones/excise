@@ -96,7 +96,7 @@ internal static partial class FuzzTargets
                 // Graceful refusal of the root table; the reconstruction below still runs.
             }
 
-            _ = parser.TryReconstructXRef(out _, out _);
+            _ = parser.TryReconstructXRef(out _, out _, out _);
         }
 
         using var doc = PdfDocument.Open(data);

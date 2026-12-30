@@ -1,0 +1,61 @@
+# name	whose published fault	page 1 read by another tool	drawn by another tool	tools that hang, crash or use up memory	why Excise does less
+two-parents-share-kids	qpdf 11.10	yes	yes	-	
+name-tree-multiplies	qpdf 12.4 (nodes with several parents)	yes	yes	-	
+page-label-tree-multiplies	qpdf 12.4 (nodes with several parents)	yes	yes	-	
+page-tree-multiplies	qpdf 11.10 (shared /Kids)	yes	yes	-	
+bookmarks-hold-each-other	MuPDF CVE-2025-46206, qpdf, pypdf	yes	yes	-	
+bookmarks-20000-deep	MuPDF CVE-2025-46206 (stack)	yes	yes	-	
+widget-is-its-own-parent	MuPDF bug 5101	yes	yes	-	
+form-field-20000-deep	qpdf 12.4 (field depth), pypdf 2026	yes	yes	poppler time, pdfjs time	
+tags-hold-each-other	Poppler, pdf.js (structure tree loops)	yes	yes	-	
+page-of-60000-tags	MuPDF 1.27 (quadratic marked content)	yes	yes	mupdf time	
+article-bead-follows-itself	pypdf 2026 (article threads)	yes	yes	-	
+start-pointer-is-a-word	pypdf 2026 (startxref)	yes	yes	-	
+start-pointer-of-40-digits	pypdf 2026 (startxref)	yes	yes	-	
+no-root-and-a-size-of-2-billion	pypdf CVE (missing /Root with a large /Size)	yes	yes	-	
+table-ends-early	pypdf 2026 (end of file in the table)	yes	yes	-	
+table-claims-2-billion-entries	PDF.js, pypdf	yes	yes	-	
+only-a-header	qpdf 12.4	no	no	-	
+object-at-another-objects-place	qpdf 12.4	yes	yes	-	
+table-columns-of-no-width	pypdf 2026 (zero-width /W)	yes	yes	pdfium memory	
+table-columns-of-2-billion	qpdf, PDFium	yes	yes	-	
+object-stream-inside-itself	qpdf 11.10	yes	yes	-	
+predictor-row-of-2-billion	qpdf 12.4, pypdf 2026 (predictor)	yes	yes	-	
+fast-web-view-counts-of-2-billion	qpdf 12.4 (hint tables)	yes	yes	-	
+second-part-unpacks-to-120-MB	pypdf, MuPDF, pdf.js (unpacking)	yes	yes	poppler time, pdfjs time	
+run-lengths-in-run-lengths	pypdf 2026 (RunLength)	yes	yes	-	
+60-filters	qpdf 12.4 (more than 25 filters)	yes	yes	-	
+100000-filters	qpdf 12.4 (more than 25 filters)	yes	yes	-	a stream with that many filters is refused; PDFium notices that the data is not packed at all
+page-of-50000-parts	pypdf 2026 (array-based streams)	yes	yes	poppler time, pdfjs time	redacting a word that stands 50,000 times on one page takes minutes; text and drawing are fine
+100000-missing-parts	pypdf 2026 (repeated missing references)	yes	yes	-	
+inline-image-85-never-ends	pypdf CVE-2025-55197 and 2026	yes	yes	-	
+inline-image-hex-never-ends	pypdf CVE-2025-55197 and 2026	yes	yes	-	
+inline-image-starts-100000-times	pypdf 2026	yes	yes	-	
+image-row-overflows	pypdf 2026, Foxit, PDFium (predictor)	yes	yes	-	
+letter-table-of-4-billion	pypdf 2026 (large /ToUnicode)	yes	yes	-	
+letter-table-of-20000-full-ranges	pypdf 2026 (large /ToUnicode)	yes	yes	-	
+letter-stands-for-a-million	pypdf 2026 (large /ToUnicode)	yes	yes	-	
+width-range-of-2-billion	pypdf 2026 (/W ranges)	yes	yes	pdfjs memory	
+letter-codes-of-2-billion	PDFium, Poppler (/FirstChar)	yes	yes	-	
+font-matrix-holds-a-script	pdf.js CVE-2024-4367	yes	yes	-	
+drawn-letters-multiply	pdf.js, Poppler (nested Type 3)	yes	yes	poppler time	
+font-tables-outside-the-font	Poppler, FreeType, MuPDF (TrueType tables)	yes	yes	-	
+patterns-multiply	Poppler, pdf.js (nested patterns)	yes	no	mupdf time, pdfium time, poppler time, pdfjs memory	
+soft-masks-multiply	pdf.js, MuPDF (nested masks)	yes	yes	mupdf time, poppler time, pdfjs time	
+stamp-multiplies	MuPDF, pdf.js (nested forms)	yes	no	mupdf time, pdfium memory, poppler time, pdfjs time	
+dashes-of-a-millionth	MuPDF, Cairo, pdf.js (dashes)	yes	yes	poppler time	
+numbers-past-every-limit	PDFium, Skia, Cairo	yes	yes	-	
+letters-of-a-billion-points	PDFium, Poppler	yes	no	-	
+clips-50000-deep	Skia, Cairo	yes	yes	pdfjs time	
+sampled-function-of-2-to-the-128	Poppler (SampledFunction overflow)	yes	yes	-	
+shading-of-a-million-patches	PDFium, Poppler (meshes)	yes	yes	pdfium time	
+image-size-overflows	MuPDF CVE-2026-3308	yes	yes	-	
+page-of-20000-notes	Poppler (too many annotations)	yes	yes	-	
+page-number-in-roman-of-2-billion	pypdf 2026 (page labels)	yes	yes	-	
+page-number-in-letters-of-2-billion	pypdf 2026 (page labels)	yes	yes	-	
+metadata-of-a-billion-laughs	pypdf CVE (XMP entity declarations)	yes	yes	-	
+metadata-asks-for-a-file	Acrobat, iText (XML external entities)	yes	yes	-	
+password-key-of-no-length	qpdf 12.4 (empty RC4 key)	no	no	-	
+user-unit-of-10-to-the-30	PDFium, pdf.js	yes	yes	-	
+page-size-past-every-limit	PDFium, pdf.js	yes	yes	-	Excise says that the page is too large to draw; others draw a part of it
+page-of-no-size	PDFium, pdf.js	yes	yes	-	

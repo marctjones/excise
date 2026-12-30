@@ -103,7 +103,8 @@ and how to run it, including the two in-test benchmarks (`REDACTION_BENCH=1`,
 
 Corpus scans that hunt crashes and conformance gaps on real PDFs are also run on request:
 `scripts/run-exploratory-corpus.sh --corpus test-pdfs/pdfjs …`, `scripts/run-deep-fuzz-sweep.sh`
-and `scripts/run-image-conformance-suite.sh`.
+and `scripts/run-image-conformance-suite.sh`. So is the comparison with other tools on 440 damaged and
+hostile files (`EXCISE_DAMAGED_FILES=1`, three minutes): [`tests/damaged-files/README.md`](tests/damaged-files/README.md).
 
 GUI benchmarks and GUI smokes take the screen; ask before running them.
 

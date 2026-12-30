@@ -472,6 +472,7 @@ partial class ContentStreamWalker
             _pos = 0;
             _nestingDepth = 0;
             _walkingNested = true;
+            _pendingComments?.Clear(); // of content whose reading stopped at damage
             WalkOperators(ref sink);
         }
         finally

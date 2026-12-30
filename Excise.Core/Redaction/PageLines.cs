@@ -235,18 +235,22 @@ internal sealed class PageLines
                     && Math.Abs(runs[q].Head - runs[r].Head) <= size;
             });
         }
-        var lines = new List<Line>(runs.Count);
+        // Joined once, at the end: a page can have thousands of runs on one line.
+        var joined = new List<(int First, int Last)>(runs.Count);
         var gaps = new List<(int Line, int End)>();
         for (var r = 0; r < runs.Count; r++)
         {
-            if (jumped[r] && lines.Count > 0 && !HeadsAColumn(r))
+            if (jumped[r] && joined.Count > 0 && !HeadsAColumn(r))
             {
-                gaps.Add((lines.Count - 1, runs[r].Start - 1));
-                lines[^1] = LineOf(lines[^1].Start, runs[r].End, lines[^1].First, runs[r].Last);
+                gaps.Add((joined.Count - 1, runs[r].Start - 1));
+                joined[^1] = joined[^1] with { Last = r };
             }
             else
-                lines.Add(runs[r]);
+                joined.Add((r, r));
         }
+        var lines = joined.ConvertAll(line => line.First == line.Last
+            ? runs[line.First]
+            : LineOf(runs[line.First].Start, runs[line.Last].End, runs[line.First].First, runs[line.Last].Last));
 
         var heads = new Heads(this, lines);
         var wrapsOnto = new Dictionary<int, (int From, double Drop)>();
@@ -346,12 +350,14 @@ internal sealed class PageLines
         }
 
         /// <summary>Lines whose first glyph lies above (or below) view letter
-        /// <paramref name="glyph"/>, within the farthest a line can wrap.</summary>
+        /// <paramref name="glyph"/>, within the farthest a line can wrap. Those less than half its size away stand on
+        /// its own line and are left out: a page can hold thousands of lines on one place.</summary>
         public IEnumerable<int> Near(int glyph, bool above)
         {
             if (!_byDirection.TryGetValue(_page._dirAt[glyph], out var list)) yield break;
             var centre = _page.CentreAt(glyph);
-            var (lo, hi) = above ? (centre, centre + _reach) : (centre - _reach, centre);
+            var ownLine = 0.49 * _page.SizeAt(glyph); // callers ask for more than 0.5
+            var (lo, hi) = above ? (centre + ownLine, centre + _reach) : (centre - _reach, centre - ownLine);
             var i = list.BinarySearch((lo, int.MinValue));
             for (i = i < 0 ? ~i : i; i < list.Count && list[i].Centre <= hi; i++)
                 yield return list[i].Line;

@@ -167,7 +167,27 @@ internal sealed class FlateFilterDecoder : AliasedFilterDecoder
         return new DeflateStream(new MemoryStream(data), CompressionMode.Decompress);
     }
 
-    private static bool LooksLikeZlibHeader(byte[] data)
+    /// <summary>
+    /// Whether zlib data doesn't match its own checksum or can't be read to its end. <see cref="Decode"/> lets
+    /// that pass, because many files have a wrong checksum and right data.
+    /// </summary>
+    internal static bool FailsItsChecksum(byte[] data)
+    {
+        if (!LooksLikeZlibHeader(data))
+            return false;
+        try
+        {
+            using var zlib = new ZLibStream(new MemoryStream(data), CompressionMode.Decompress);
+            zlib.CopyTo(Stream.Null);
+            return false;
+        }
+        catch (InvalidDataException)
+        {
+            return true;
+        }
+    }
+
+    internal static bool LooksLikeZlibHeader(byte[] data)
     {
         if (data.Length < 2)
             return false;

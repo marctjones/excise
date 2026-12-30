@@ -84,7 +84,7 @@ internal sealed class ContinuousTextSelection
         try
         {
             var page = _view.Document!.GetPage(pageNumber);
-            var raw = page.Letters?.ToList() ?? new List<Letter>();
+            var raw = page.GetReadableLetters().ToList();
             var reading = DrawnTables.SortReadingOrder(page, raw, _view.ReadingOrderStrategy);
             var gap = TextSelectionEngine.EstimateColumnGap(reading);
             result = new ContinuousPageLetters(raw, reading, gap);

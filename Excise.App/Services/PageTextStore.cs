@@ -37,7 +37,8 @@ internal static class PageTextStore
     /// <param name="ShowsOnlyPictures">
     /// The page draws something but no text (#2376): a scan, or letters drawn as shapes.
     /// </param>
-    internal sealed record PageText(string Text, PageFind? Find, bool ShowsOnlyPictures)
+    /// <param name="IsDamaged">Only the part of the page before the damage could be read.</param>
+    internal sealed record PageText(string Text, PageFind? Find, bool ShowsOnlyPictures, bool IsDamaged = false)
     {
         public bool HasText => !string.IsNullOrWhiteSpace(Text);
     }
@@ -54,9 +55,10 @@ internal static class PageTextStore
         if (Entries.TryGetValue(page, out var entry) && entry.Generation == page.TextContentGeneration)
             return entry.Page;
 
-        var (text, find, generation) = page.ReadForFind(cancellationToken);
+        var (text, find, generation, isDamaged) = page.ReadForFind(cancellationToken);
         var fresh = new PageText(text, find,
-            ShowsOnlyPictures: string.IsNullOrWhiteSpace(text) && DrawsSomething(page));
+            ShowsOnlyPictures: !isDamaged && string.IsNullOrWhiteSpace(text) && DrawsSomething(page),
+            IsDamaged: isDamaged);
         Entries.AddOrUpdate(page, new Entry(generation, fresh));
         return fresh;
     }

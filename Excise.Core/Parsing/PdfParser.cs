@@ -54,6 +54,21 @@ internal class PdfParser : IDisposable
     public int MaxNestingDepth { get; set; } = 512;
 
     /// <summary>
+    /// Reads past damage inside an object: a token that has no place in an array or dictionary, a value that
+    /// can't be read and what is nested deeper than <see cref="MaxNestingDepth"/> are left out, and the rest
+    /// is kept. Only for an object that did not parse without it.
+    /// </summary>
+    internal bool KeepsWhatIsReadable { get; set; }
+
+    /// <summary>
+    /// What reading past damage may cost in all: each opening bracket of a string that never ends is read
+    /// to the end of the file.
+    /// </summary>
+    private const long MaxDamagedBytesRead = 64L * 1024 * 1024;
+
+    private long _damagedBytesRead;
+
+    /// <summary>
     /// Cooperative cancellation for runaway parses of hostile/huge input.
     /// Checked at object-parse entry and inside the array/dictionary element
     /// loops, so a caller's timeout can bound a single pathological object
@@ -173,7 +188,8 @@ internal class PdfParser : IDisposable
         if (token2.Type == PdfTokenType.Integer)
         {
             var token3 = _lexer.NextToken();
-            if (token3.IsKeyword("R"))
+            if (token3.IsKeyword("R")
+                || (KeepsWhatIsReadable && token3.Type == PdfTokenType.Keyword && token3.Value.StartsWith('R')))
             {
                 // It's a reference
                 int objNum = ParseInt32Token(intToken, "object number");
@@ -204,11 +220,13 @@ internal class PdfParser : IDisposable
     /// <summary>
     /// Parse a PDF array.
     /// </summary>
-    private PdfArray ParseArray()
+    private PdfObject ParseArray()
     {
         if (++_depth > MaxNestingDepth)
         {
             _depth--;
+            if (KeepsWhatIsReadable)
+                return SkipNested(PdfTokenType.ArrayStart);
             throw new PdfParseException($"Maximum nesting depth ({MaxNestingDepth}) exceeded while parsing array")
             {
                 IsResourceGuard = true,
@@ -221,15 +239,23 @@ internal class PdfParser : IDisposable
             while (true)
             {
                 CancellationToken.ThrowIfCancellationRequested();
-                var token = _lexer.NextToken();
+                var tokenStart = _lexer.Position;
+                var token = NextItemToken();
 
                 if (token.Type == PdfTokenType.ArrayEnd)
                     break;
 
+                if (KeepsWhatIsReadable && EndsDamagedArray(token))
+                {
+                    _lexer.Seek(tokenStart);
+                    break;
+                }
+
                 if (token.Type == PdfTokenType.Eof)
                     throw new PdfParseException("Unterminated array");
 
-                array.Add(ParseObjectFromToken(token));
+                // The place of an item counts, in /Widths for one, so a damaged one leaves a null behind.
+                array.Add(TryParseItem(token) ?? PdfNull.Instance);
             }
 
             array.MarkPristine();
@@ -243,11 +269,12 @@ internal class PdfParser : IDisposable
     /// </summary>
     private PdfObject ParseDictionaryOrStream()
     {
-        var dict = ParseDictionaryContents();
+        if (ParseDictionaryContents() is not { } dict)
+            return PdfNull.Instance;
 
         // Check for stream
         long savedPos = _lexer.Position;
-        var token = _lexer.NextToken();
+        var token = NextItemToken();
 
         if (token.IsKeyword("stream"))
         {
@@ -262,11 +289,17 @@ internal class PdfParser : IDisposable
     /// <summary>
     /// Parse dictionary contents (after &lt;&lt; and before &gt;&gt;).
     /// </summary>
-    private PdfDictionary ParseDictionaryContents()
+    /// <returns>Null only for what was too deeply nested and was passed over.</returns>
+    private PdfDictionary? ParseDictionaryContents()
     {
         if (++_depth > MaxNestingDepth)
         {
             _depth--;
+            if (KeepsWhatIsReadable)
+            {
+                SkipNested(PdfTokenType.DictionaryStart);
+                return null;
+            }
             throw new PdfParseException($"Maximum nesting depth ({MaxNestingDepth}) exceeded while parsing dictionary")
             {
                 IsResourceGuard = true,
@@ -280,13 +313,17 @@ internal class PdfParser : IDisposable
             {
                 CancellationToken.ThrowIfCancellationRequested();
                 long tokenStart = _lexer.Position;
-                var token = _lexer.NextToken();
+                var token = NextItemToken();
 
                 if (token.Type == PdfTokenType.DictionaryEnd)
                     break;
 
                 if (token.Type == PdfTokenType.Eof)
+                {
+                    if (KeepsWhatIsReadable)
+                        break;
                     throw new PdfParseException("Unterminated dictionary");
+                }
 
                 // RECOVERY (#884): the dictionary is never closed, and an
                 // object-boundary keyword shows up where `>>` or a key belongs.
@@ -310,7 +347,8 @@ internal class PdfParser : IDisposable
                 // attach to a dictionary that still has its /Length.
                 if (token.Type == PdfTokenType.DictionaryStart)
                 {
-                    var inner = ParseDictionaryContents();
+                    if (ParseDictionaryContents() is not { } inner)
+                        continue;
                     foreach (var kvp in inner)
                         if (!dict.ContainsKey(kvp.Key))
                             dict[kvp.Key] = kvp.Value;
@@ -348,6 +386,15 @@ internal class PdfParser : IDisposable
                         // way round swallows the following key as the debris's
                         // value and silently drops it — which is exactly what
                         // ParserHardeningTests caught when this landed reversed.
+                        if (KeepsWhatIsReadable)
+                        {
+                            if (RestoredResourceKey(token) is { } restored && TryParseValue() is { } resources)
+                                dict.TryAdd(new PdfName(restored), resources);
+                            else if (IsValueOfLostKey())
+                                _lexer.NextToken();
+                            continue;
+                        }
+
                         if (IsRecoverableStrayDictionaryKeyword(token))
                             continue;
 
@@ -359,15 +406,100 @@ internal class PdfParser : IDisposable
                 var key = new PdfName(token.Value);
                 // RECOVERY (#2726): `/CheckSum "72AF…"` in pdfium's embedded_attachments_with_desc.pdf. Failing here
                 // cost the whole object, an attached file. Kept as a string, which is how qpdf reads it.
-                dict[key] = _lexer.TryReadMisspelledValue() is { } misspelled
+                var value = _lexer.TryReadMisspelledValue() is { } misspelled
                     ? new PdfString(misspelled, isHex: false)
-                    : ParseObject();
+                    : KeepsWhatIsReadable ? TryParseValue() : ParseObject();
+                // The first of two is kept when reading past damage: after a lost '>>' the outer object's keys follow.
+                if (value != null && !(KeepsWhatIsReadable && dict.ContainsKey(key)))
+                    dict[key] = value;
             }
 
             dict.MarkPristine();
             return dict;
         }
         finally { _depth--; }
+    }
+
+    /// <summary>The next token. When reading past damage, bytes that begin no token are passed over.</summary>
+    private PdfToken NextItemToken()
+    {
+        while (true)
+        {
+            var start = _lexer.Position;
+            try
+            {
+                return _lexer.NextToken();
+            }
+            catch (PdfParseException) when (KeepsWhatIsReadable)
+            {
+                _damagedBytesRead += _lexer.Position - start;
+                if (_damagedBytesRead > MaxDamagedBytesRead)
+                    throw new PdfParseException("The file is too damaged to read past the damage") { IsResourceGuard = true };
+                // From just after where it began: a string that never ends would take the rest with it.
+                _lexer.SkipByteOfTokenAt(start);
+                CancellationToken.ThrowIfCancellationRequested();
+            }
+        }
+    }
+
+    /// <summary>An array's item. Null, when reading past damage, for one that is no object.</summary>
+    private PdfObject? TryParseItem(PdfToken token)
+    {
+        try
+        {
+            return ParseObjectFromToken(token);
+        }
+        catch (PdfParseException ex) when (KeepsWhatIsReadable && !ex.IsResourceGuard)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A dictionary's value, or null, with nothing read, where the next key or the end stands instead.</summary>
+    private PdfObject? TryParseValue()
+    {
+        var start = _lexer.Position;
+        var token = NextItemToken();
+        if (token.Type is PdfTokenType.DictionaryEnd or PdfTokenType.ArrayEnd or PdfTokenType.Eof
+            || (token.Type == PdfTokenType.Keyword && IsObjectBoundaryKeyword(token.Value)))
+        {
+            _lexer.Seek(start);
+            if (token.Type == PdfTokenType.ArrayEnd)
+                _lexer.NextToken();
+            return null;
+        }
+        return TryParseItem(token);
+    }
+
+    private static bool EndsDamagedArray(PdfToken token)
+        => token.Type is PdfTokenType.Eof or PdfTokenType.DictionaryEnd
+           || (token.Type == PdfTokenType.Keyword && IsObjectBoundaryKeyword(token.Value));
+
+    /// <summary>Passes over an array or dictionary whose start was read, without recursion.</summary>
+    private PdfNull SkipNested(PdfTokenType opened)
+    {
+        var open = new Stack<PdfTokenType>();
+        open.Push(opened);
+        while (open.Count > 0)
+        {
+            CancellationToken.ThrowIfCancellationRequested();
+            var start = _lexer.Position;
+            var token = NextItemToken();
+            switch (token.Type)
+            {
+                case PdfTokenType.ArrayStart or PdfTokenType.DictionaryStart:
+                    open.Push(token.Type);
+                    break;
+                case PdfTokenType.ArrayEnd or PdfTokenType.DictionaryEnd:
+                    open.Pop();
+                    break;
+                case PdfTokenType.Eof:
+                case PdfTokenType.Keyword when IsObjectBoundaryKeyword(token.Value):
+                    _lexer.Seek(start);
+                    return PdfNull.Instance;
+            }
+        }
+        return PdfNull.Instance;
     }
 
     /// <summary>
@@ -403,6 +535,59 @@ internal class PdfParser : IDisposable
         foreach (var c in value)
             if (char.IsLetter(c) || c == '_') return true;
         return false;
+    }
+
+    private static readonly string[] ResourceKeys =
+        ["Font", "XObject", "ExtGState", "ColorSpace", "Pattern", "Shading", "Properties", "Resources"];
+
+    /// <summary>
+    /// The key that <c>ont</c> in <c>ont &lt;&lt;/F1 7 0 R&gt;&gt;</c> is the end of. Without it no text of the page has a font.
+    /// </summary>
+    private string? RestoredResourceKey(PdfToken debris)
+        => debris.Type == PdfTokenType.Keyword && debris.Value.Length >= 3 && PeeksDictionary()
+            ? Array.Find(ResourceKeys, key => key.EndsWith(debris.Value, StringComparison.Ordinal))
+            : null;
+
+    private bool PeeksDictionary()
+    {
+        try
+        {
+            return _lexer.PeekToken().Type == PdfTokenType.DictionaryStart;
+        }
+        catch (PdfParseException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// After debris where a key belongs, whether the next name is a value: in `ubtype /TrueType /BaseFont /Arial
+    /// /FirstChar 32` the debris was the key. Told by counting the names up to the first other token, of which
+    /// the last is a key.
+    /// </summary>
+    private bool IsValueOfLostKey()
+    {
+        const int longestRun = 32;
+        var start = _lexer.Position;
+        try
+        {
+            var names = 0;
+            var next = _lexer.NextToken();
+            for (; next.Type == PdfTokenType.Name && names < longestRun; names++)
+                next = _lexer.NextToken();
+            if (names is 0 or longestRun)
+                return false;
+            // At the end of the dictionary the last name is a value instead.
+            return names % 2 == (next.Type == PdfTokenType.DictionaryEnd ? 1 : 0);
+        }
+        catch (PdfParseException)
+        {
+            return false;
+        }
+        finally
+        {
+            _lexer.Seek(start);
+        }
     }
 
     private bool IsRecoverableStrayDictionaryKeyword(PdfToken token)
@@ -558,7 +743,7 @@ internal class PdfParser : IDisposable
 
         var value = ParseObject();
 
-        var endObjToken = _lexer.NextToken();
+        var endObjToken = NextItemToken();
         if (!endObjToken.IsKeyword("endobj"))
         {
             if (value is PdfName firstBareKey)

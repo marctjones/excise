@@ -1,5 +1,7 @@
 using Excise.Core.Document;
 using Excise.Core.Encryption;
+using Excise.Core.Parsing;
+using System.Runtime.ExceptionServices;
 
 namespace Excise.Cli.Commands;
 
@@ -39,13 +41,24 @@ internal static class TextInspectionHandler
         var firstPage = request.PageNumber ?? 1;
         var lastPage = request.PageNumber ?? document.PageCount;
         var pages = new TextPageResult[lastPage - firstPage + 1];
+        Exception? failure = null;
         for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            pages[pageNumber - firstPage] = new TextPageResult(
-                pageNumber,
-                document.GetPage(pageNumber).Text);
+            try
+            {
+                var (text, missing) = document.GetPage(pageNumber).GetReadableText();
+                pages[pageNumber - firstPage] = new TextPageResult(pageNumber, text, missing);
+            }
+            catch (Exception ex) when (ex is PdfParseException or InvalidOperationException and not ObjectDisposedException or NotSupportedException or InvalidDataException)
+            {
+                // One lost page doesn't cost the others.
+                failure ??= ex;
+                pages[pageNumber - firstPage] = new TextPageResult(pageNumber, "", ex.Message, IsUnreadable: true);
+            }
         }
+        if (failure != null && pages.All(page => page.IsUnreadable))
+            ExceptionDispatchInfo.Throw(failure);
 
         return new TextInspectionResult(
             file.FullName,
@@ -70,7 +83,17 @@ internal sealed record TextInspectionResult(
     int? SelectedPageNumber,
     IReadOnlyList<TextPageResult> Pages);
 
-internal sealed record TextPageResult(int PageNumber, string Text);
+/// <param name="PageNumber">From 1.</param>
+/// <param name="Text">The page's text, or what can still be read of it.</param>
+/// <param name="Missing">Why not all of a damaged page's text is there; null for any other page.</param>
+/// <param name="IsUnreadable">Nothing of the page could be read.</param>
+internal sealed record TextPageResult(
+    int PageNumber,
+    string Text,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? Missing = null,
+    [property: System.Text.Json.Serialization.JsonIgnore]
+    bool IsUnreadable = false);
 
 internal sealed class DocumentPageOutOfRangeException(int pageNumber, int pageCount)
     : ArgumentOutOfRangeException(
