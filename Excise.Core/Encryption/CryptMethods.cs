@@ -44,6 +44,12 @@ internal sealed class CryptMethods
 
     public static CryptMethods Read(PdfDictionary encryptDict, int version) => new(encryptDict, version);
 
+    /// <summary>The length of the key when the dictionary doesn't give one: AES has only 128 bits in V 4.</summary>
+    public static int UsualKeyBits(PdfDictionary encryptDict, int version)
+        => version == 4 && Read(encryptDict, version) is { } methods && (methods.Strings == CryptMethod.Aes || methods.Streams == CryptMethod.Aes)
+            ? 128
+            : 40;
+
     /// <summary>
     /// The method for a stream: that of the filter it names itself, or else <see cref="Streams"/>.
     /// </summary>

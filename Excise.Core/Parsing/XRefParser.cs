@@ -80,7 +80,8 @@ internal sealed class XRefParser : IDisposable
                 i++;
             }
 
-            atLineStart = false;
+            // A file that lost its line ends on the way has "endobj74 0 obj".
+            atLineStart = c == 'j' && i >= 6 && string.CompareOrdinal(content, i - 6, "endobj", 0, 6) == 0;
         }
 
         return headers;
@@ -806,7 +807,7 @@ internal sealed class XRefParser : IDisposable
                 var trailerBodyPosition = trailerIndex + "trailer".Length;
                 _lexer.Seek(trailerBodyPosition);
                 if (ParseObjectAtLexer() is PdfDictionary trailer
-                    && trailer.GetReferenceOrNull("Root") != null)
+                    && IsUsableTrailer(trailer))
                 {
                     return (trailer, trailerIndex);
                 }
@@ -1088,7 +1089,7 @@ internal sealed class XRefParser : IDisposable
         @"/Pages\s+\d+\s+\d+\s+R\b", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static bool IsUsableTrailer(PdfDictionary dict)
-        => dict.GetReferenceOrNull("Root") != null;
+        => dict.GetOptional("Root") is PdfReference || dict.GetOptional("Root") is PdfDictionary root && root.ContainsKey("Pages");
 
     private static bool IsTrailerKeywordAt(string content, int index)
     {

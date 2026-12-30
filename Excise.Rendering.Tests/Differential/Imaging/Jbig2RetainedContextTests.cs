@@ -48,19 +48,11 @@ namespace Excise.Rendering.Tests.Differential.Imaging;
 /// an implementation of arithmetic context import for a file containing no
 /// symbol dictionary at all.
 ///
-/// WHY CONTEXT IMPORT IS STILL REFUSED
+/// CONTEXT IMPORT
 ///
-/// After the fix exactly ONE corpus file across all four corpora (116 JBIG2
-/// streams) genuinely sets these flags: <c>bitmap-symbol-context-reuse.pdf</c>.
-/// No oracle decodes it. mutool reports "cannot decode jbig2 image" and emits a
-/// 100%-black page; pdftocairo reports "Too many symbols in JBIG2 symbol
-/// dictionary" and emits a blank one. They do not agree even on how to fail.
-///
-/// With no oracle there is no way to distinguish a correct implementation from
-/// a plausible one, and for a SYMBOL DICTIONARY the plausible-but-wrong outcome
-/// is confidently-painted wrong glyph bitmaps — which in a redaction tool is
-/// the failure class that matters, since a wrong glyph looks exactly as
-/// convincing as a right one. Refusing precisely beats guessing.
+/// One corpus file really keeps contexts: <c>bitmap-symbol-context-reuse.pdf</c>. mutool and pdftocairo
+/// don't decode it, so Excise refused it too. It stores the same picture as the other conformance files,
+/// so <c>Jbig2ConformancePictureTests</c> can check it bit for bit, and Excise now decodes it.
 /// </summary>
 [Trait("Kind", "Oracle")]
 public class Jbig2RetainedContextTests
@@ -126,29 +118,6 @@ public class Jbig2RetainedContextTests
     }
 
     /// <summary>
-    /// The one real witness, and the reason the refusal stays. excise must not
-    /// paint a guess where every independent renderer fails outright.
-    /// </summary>
-    [Fact]
-    public void ContextImport_IsRefusedRatherThanGuessed()
-    {
-        var path = FindCorpusFile("bitmap-symbol-context-reuse.pdf");
-        Assert.SkipWhen(path == null, "gitignored pdf.js corpus fixture not present."); // [requires: corpus:pdfjs]
-
-        var diagnostics = new List<string>();
-        using var doc = PdfDocument.Open(path!);
-        using var excise = Render(doc, diagnostics);
-
-        diagnostics.Should().NotBeEmpty(
-            "refusing an image in silence is the failure mode #874 and #878 were both about");
-
-        InkFraction(excise).Should().BeLessThan(0.01,
-            "no oracle decodes this file — mutool emits a fully black page, pdftocairo a blank " +
-            "one. Substantial ink from excise would mean it had invented symbol bitmaps from a " +
-            "zeroed arithmetic context, which is worse than refusing");
-    }
-
-    /// <summary>
     /// Guards the scope of the classifier change: a healthy JBIG2 stream must
     /// still be walked to the end. Stopping the walk too eagerly would silently
     /// shrink every report and make the whole instrument under-report instead
@@ -167,8 +136,7 @@ public class Jbig2RetainedContextTests
             "this stream has ordinary segment lengths and must classify cleanly");
         report.Value.SegmentTypeCounts.Should().ContainKey("SymbolDictionary")
             .WhoseValue.Should().Be(4, "all four dictionaries must still be reached");
-        report.Value.Unsupported.Should().Contain("symbol-dictionary.context-used",
-            "this file is the one genuine witness for context import and must keep reporting it");
+        report.Value.Unsupported.Should().BeEmpty("kept contexts are decoded");
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

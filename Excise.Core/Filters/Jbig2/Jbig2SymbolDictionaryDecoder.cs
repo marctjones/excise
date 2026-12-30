@@ -14,6 +14,9 @@ internal sealed class Jbig2DecodedSymbolDictionary
 
     public IReadOnlyList<Jbig2Bitmap> ExportedSymbols { get; }
     public IReadOnlyList<Jbig2Bitmap> NewSymbols { get; }
+
+    /// <summary>What decoding its bitmaps taught the arithmetic decoder, for a later dictionary that goes on from there.</summary>
+    public Jbig2ArithmeticContextState? RetainedContexts { get; init; }
 }
 
 /// <summary>
@@ -23,7 +26,7 @@ internal sealed class Jbig2DecodedSymbolDictionary
 /// symbols with default template-0 AT pixels are handled here. Arithmetic and
 /// Huffman refinement aggregation both delegate multi-instance aggregates
 /// through the text-region decoder so the placement/refinement logic stays
-/// shared; retained arithmetic contexts remain explicitly gated.
+/// shared.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 internal static class Jbig2SymbolDictionaryDecoder
@@ -70,7 +73,8 @@ internal static class Jbig2SymbolDictionaryDecoder
         Jbig2SymbolDictionarySegment segment,
         ReadOnlySpan<byte> payload,
         IReadOnlyList<Jbig2Bitmap> importedSymbols,
-        IReadOnlyList<Jbig2HuffmanTable>? userTables = null)
+        IReadOnlyList<Jbig2HuffmanTable>? userTables = null,
+        Jbig2ArithmeticContextState? inheritedContexts = null)
     {
         if (segment.NewSymbolCount > MaxSymbolsPerDictionary || segment.ExportedSymbolCount > MaxSymbolsPerDictionary)
             throw new InvalidOperationException("JBIG2 symbol dictionary symbol counts exceed supported limits");
@@ -78,7 +82,7 @@ internal static class Jbig2SymbolDictionaryDecoder
         importedSymbols ??= Array.Empty<Jbig2Bitmap>();
         return segment.IsHuffmanEncoded
             ? DecodeHuffman(segment, payload, importedSymbols, userTables)
-            : DecodeArithmetic(segment, payload, importedSymbols);
+            : DecodeArithmetic(segment, payload, importedSymbols, inheritedContexts);
     }
 
     private static Jbig2DecodedSymbolDictionary DecodeHuffman(
@@ -209,13 +213,40 @@ internal static class Jbig2SymbolDictionaryDecoder
     private static Jbig2DecodedSymbolDictionary DecodeArithmetic(
         Jbig2SymbolDictionarySegment segment,
         ReadOnlySpan<byte> payload,
-        IReadOnlyList<Jbig2Bitmap> importedSymbols)
+        IReadOnlyList<Jbig2Bitmap> importedSymbols,
+        Jbig2ArithmeticContextState? inheritedContexts)
     {
         int contextCount = segment.UseRefinementAggregation
             ? AggregateContextCount
             : ArithmeticDirectContextCount;
-        var decoder = new Jbig2MqArithmeticDecoder(payload.ToArray(), contextCount, Jbig2MqArithmeticDecoder.SymbolSegmentFillBytes);
-        return DecodeArithmetic(segment, decoder, importedSymbols);
+        var contexts = new Jbig2ArithmeticContextState(contextCount);
+        if (segment.IsCodingContextUsed)
+        {
+            if (inheritedContexts == null)
+                throw new InvalidOperationException("JBIG2 symbol dictionary goes on from the contexts of one that kept none");
+            CopyBitmapContexts(inheritedContexts, contexts);
+        }
+
+        var decoder = new Jbig2MqArithmeticDecoder(payload.ToArray(), contexts, Jbig2MqArithmeticDecoder.SymbolSegmentFillBytes);
+        var decoded = DecodeArithmetic(segment, decoder, importedSymbols);
+        return segment.IsCodingContextRetained
+            ? new Jbig2DecodedSymbolDictionary(decoded.ExportedSymbols, decoded.NewSymbols) { RetainedContexts = contexts }
+            : decoded;
+    }
+
+    /// <summary>Only the contexts of the bitmaps go over, not those of the integers (T.88 7.4.2.2).</summary>
+    private static void CopyBitmapContexts(Jbig2ArithmeticContextState from, Jbig2ArithmeticContextState to)
+    {
+        Copy(GenericRegionContextBase, Jbig2ArithmeticGenericRegionDecoder.ContextCount);
+        Copy(GenericRefinementContextBase, Jbig2GenericRefinementRegionDecoder.ContextCount);
+
+        void Copy(int start, int count)
+        {
+            if (start + count > from.Count || start + count > to.Count)
+                return;
+            Array.Copy(from.QeIndexByContext, start, to.QeIndexByContext, start, count);
+            Array.Copy(from.MpsByContext, start, to.MpsByContext, start, count);
+        }
     }
 
     internal static Jbig2DecodedSymbolDictionary DecodeArithmetic(
@@ -223,9 +254,6 @@ internal static class Jbig2SymbolDictionaryDecoder
         IJbig2ArithmeticDecoder decoder,
         IReadOnlyList<Jbig2Bitmap> importedSymbols)
     {
-        if (segment.IsCodingContextUsed || segment.IsCodingContextRetained)
-            throw new NotSupportedException("JBIG2 symbol-dictionary arithmetic context retention is not yet supported");
-
         int newSymbolCount = checked((int)segment.NewSymbolCount);
         var newSymbols = new Jbig2Bitmap[newSymbolCount];
         var allSymbols = new List<Jbig2Bitmap>(importedSymbols.Count + newSymbolCount);

@@ -43,14 +43,9 @@ public class RefusedImageDiagnosticTests
     /// 103,680 bytes. #874 resolved the always-indirect /JBIG2Globals
     /// reference; that image now decodes (286 inked px, no diagnostic).
     ///
-    /// Second: pdf.js bitmap-symbol-context-reuse.pdf, which short-decoded
-    /// (454 of 20,000 bytes) because JBIG2 retained symbol-dictionary coding
-    /// contexts were unimplemented (#656). #1396 (2026-09-10) gave that
-    /// specific unimplemented-feature case its OWN diagnostic ("could not
-    /// decode this stream (unimplemented feature): ... (#1396)") instead of
-    /// the generic short-buffer message — see
-    /// <see cref="PdftocairoOutlierClassificationTests.BitmapSymbolContextReuse_IsAJbig2ShortDecode_NotADisagreement"/>
-    /// for that path now. This guard's witness moved again.
+    /// Second: pdf.js bitmap-symbol-context-reuse.pdf, until retained symbol-dictionary
+    /// contexts were implemented
+    /// (<see cref="PdftocairoOutlierClassificationTests.BitmapSymbolContextReuse_IsDecoded"/>).
     ///
     /// Now: pdf20/huge-image-dimensions.pdf (#1398/#1451) — a deliberately
     /// underspecified fixture (1 byte of data for a declared 10000x10000

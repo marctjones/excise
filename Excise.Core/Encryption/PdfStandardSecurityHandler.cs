@@ -131,7 +131,7 @@ internal sealed class PdfStandardSecurityHandler
                 "encryption (/Adobe.PubSec), which is not supported.");
         int v = RequiredInt(encryptDict, "V");
         int r = RequiredInt(encryptDict, "R");
-        int lengthBits = encryptDict.ContainsKey("Length") ? RequiredInt(encryptDict, "Length") : 40;
+        int lengthBits = encryptDict.ContainsKey("Length") ? RequiredInt(encryptDict, "Length") : CryptMethods.UsualKeyBits(encryptDict, v);
         // /Length is in bits per spec; some files (incorrectly) store bytes.
         // Bytes vs bits is unambiguous: encryption keys are 40-128 bits = 5-16 bytes.
         int keyBytes = lengthBits >= 40 ? lengthBits / 8 : lengthBits;

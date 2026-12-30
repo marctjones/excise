@@ -1067,6 +1067,14 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                     {
                         continue;
                     }
+                    if (current is { InUse: true, IsCompressed: false } && !CanReadMember(streamNumber, member))
+                    {
+                        // Often the damage is in the number, and the object of that number is another one.
+                        warnings.Add(
+                            $"Object {member} in object stream {streamNumber} is damaged; the object {member} " +
+                            "outside the stream is used.");
+                        continue;
+                    }
 
                     SetEntry(member, new XRefEntry
                     {
@@ -1081,6 +1089,19 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         }
 
         return warnings;
+    }
+
+    private bool CanReadMember(int streamNumber, int objectNumber)
+    {
+        try
+        {
+            GetObjectFromStream(streamNumber, objectNumber);
+            return true;
+        }
+        catch (PdfParseException ex) when (!ex.IsResourceGuard)
+        {
+            return false;
+        }
     }
 
     private PdfObject GetObjectFromStream(int streamNumber, int objectNumber)

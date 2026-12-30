@@ -573,18 +573,16 @@ partial class ContentStreamWalker
                 c == '(' || c == ')' || c == '{' || c == '}')
                 break;
 
-            if (c == '#' && _pos + 2 < _content.Length)
+            // As PdfLexer.ReadName: a # without two hex digits is part of the name.
+            if (c == '#' && _pos + 2 < _content.Length
+                && Uri.IsHexDigit((char)_content[_pos + 1]) && Uri.IsHexDigit((char)_content[_pos + 2]))
             {
-                var hex = Encoding.ASCII.GetString(_content, _pos + 1, 2);
-                if (int.TryParse(hex, System.Globalization.NumberStyles.HexNumber, null, out var code))
-                {
-                    sb ??= new StringBuilder();
-                    sb.Append(Latin1(segStart, _pos - segStart));
-                    sb.Append((char)code);
-                    _pos += 3;
-                    segStart = _pos;
-                    continue;
-                }
+                sb ??= new StringBuilder();
+                sb.Append(Latin1(segStart, _pos - segStart));
+                sb.Append((char)((Uri.FromHex((char)_content[_pos + 1]) << 4) | Uri.FromHex((char)_content[_pos + 2])));
+                _pos += 3;
+                segStart = _pos;
+                continue;
             }
 
             _pos++;

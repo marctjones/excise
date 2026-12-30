@@ -48,6 +48,7 @@ internal static class RenderFontBuilder
             requiredCodePoints: encoding.IsPlainStandardEncoding
                 ? SubstituteTypefaces.CodePointsReachableBy(null, "StandardEncoding", font.ToUnicodeMap)
                 : SubstituteTypefaces.CodePointsReachableBy(encoding.CodeToUnicode, font.EncodingName, font.ToUnicodeMap));
+        encoding = encoding with { CodeToUnicode = WithTwinsOf(encoding.CodeToUnicode, typeface) };
         return Assemble(font, encoding, null, typeface, diagnostics) with
         {
             FitGlyphsToWidths = !traits.Symbolic && !SubstituteTypefaces.IsSymbolFamilyName(bareBaseFont),
@@ -55,6 +56,22 @@ internal static class RenderFontBuilder
                 ? DingbatsAtTheirCodes(typeface, encoding.CodeToUnicode)
                 : null,
         };
+    }
+
+    /// <summary>
+    /// The names Omega, Delta and mu stand for the ohm, increment and micro signs. A symbol face can have only
+    /// the Greek letters, which look the same.
+    /// </summary>
+    private static char[]? WithTwinsOf(char[]? codeToUnicode, SKTypeface typeface)
+    {
+        if (codeToUnicode == null)
+            return null;
+        using var font = new SKFont(typeface, 12f);
+        return Array.ConvertAll(codeToUnicode, character =>
+        {
+            var twin = character switch { '\u2126' => '\u03A9', '\u2206' => '\u0394', '\u00B5' => '\u03BC', _ => '\0' };
+            return twin != '\0' && font.GetGlyph(character) == 0 && font.GetGlyph(twin) != 0 ? twin : character;
+        });
     }
 
     /// <summary>The glyph of each code in a face that keeps its dingbats at their ZapfDingbats codes.</summary>
@@ -170,8 +187,33 @@ internal static class RenderFontBuilder
         // right whenever the system has that font (Arial on macOS).
         // GlyphNumbersIn sees to the faces where it isn't.
         return hasToUnicode || orderingMap != null
-            ? new SubstituteDecoding(decoder, orderingMap, ordering != null ? CjkFace(ordering) : null)
+            ? new SubstituteDecoding(decoder, orderingMap,
+                (ordering ?? OrderingOf(decoder.ToUnicodeTexts)) is { } script ? CjkFace(script) : null)
             : null;
+    }
+
+    /// <summary>
+    /// The CJK ordering of a font that only its /ToUnicode tells about, or null when most of its characters
+    /// are others. Such a font gets here when its program is damaged; other faces would draw empty boxes.
+    /// </summary>
+    private static string? OrderingOf(IReadOnlyCollection<string> texts)
+    {
+        int kana = 0, hangul = 0, han = 0;
+        foreach (var text in texts)
+        {
+            if (text.Length == 0)
+                continue;
+            switch (text[0])
+            {
+                case >= '\u3040' and <= '\u30FF': kana++; break;
+                case >= '\uAC00' and <= '\uD7A3': hangul++; break;
+                case >= '\u3400' and <= '\u9FFF' or >= '\uF900' and <= '\uFAFF': han++; break;
+            }
+        }
+
+        if ((kana + hangul + han) * 2 < texts.Count || texts.Count == 0)
+            return null;
+        return hangul > han ? "Korea1" : kana > 0 ? "Japan1" : "GB1";
     }
 
     /// <summary>

@@ -41,10 +41,7 @@ internal sealed class CcittCapabilityReport
 /// decoder. A blank page told you a page was blank, not whether the format
 /// feature it needed was missing or merely mis-implemented — and those want
 /// completely different work. JBIG2 has had this since #402
-/// (Jbig2CapabilityClassifier) and it is why JBIG2's remaining gap can be named
-/// exactly ("retained symbol-dictionary coding contexts, gating one corpus
-/// file") while the other formats could only be described as "some pages are
-/// blank".
+/// (Jbig2CapabilityClassifier), so its gaps could be named exactly.
 ///
 /// Deliberately driven by /DecodeParms rather than by the bitstream. Unlike
 /// JBIG2 — whose capability is carried in segment headers — everything a CCITT

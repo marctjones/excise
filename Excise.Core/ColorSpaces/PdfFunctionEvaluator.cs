@@ -509,7 +509,7 @@ internal static partial class PdfFunctionEvaluator
         if (bitsPerSample <= 0)
             return samples;
 
-        double maxVal = (1 << Math.Min(bitsPerSample, 16)) - 1;
+        double maxVal = (1L << Math.Min(bitsPerSample, 32)) - 1; // 24 and 32 bits are allowed too
         if (bitsPerSample == 8)
         {
             for (int i = 0; i < Math.Min(totalSamples, streamData.Length); i++)

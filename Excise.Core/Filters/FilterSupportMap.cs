@@ -84,8 +84,7 @@ internal static class FilterSupportMap
             "CcittCapabilityClassifier."),
 
         new("JBIG2Decode", FilterDecoderOwner.Excise, null,
-            "Full excise implementation. Assessable — see Jbig2CapabilityClassifier. Known gap: " +
-            "retained symbol-dictionary coding contexts (#656)."),
+            "Full excise implementation. Assessable — see Jbig2CapabilityClassifier."),
 
         new("DCTDecode", FilterDecoderOwner.PassThrough, "SkiaSharp / libjpeg-turbo",
             "excise does NOT decode JPEG. The filter passes the encoded bytes through and the " +

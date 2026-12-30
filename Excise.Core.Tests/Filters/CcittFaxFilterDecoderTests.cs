@@ -92,6 +92,16 @@ public class CcittFaxFilterDecoderTests
         Decode(data, k: 0, columns: 16, rows: 2, byteAlign: true).Should().Equal(0xF0, 0x0F, 0xF0, 0x0F);
     }
 
+    /// <summary>With an EOL before each row, it is the EOL that starts on a byte, and the row follows it at once.</summary>
+    [Fact]
+    public void Group3OneDimensional_ByteAlignedWithEndOfLines_ReadsTheRowRightAfterIt()
+    {
+        const string Eol = "000000000001";
+        var data = Pack(Eol + "1011 000101 1011" + "000000" + Eol + "101010" + "000000" + Eol + "1011 000101 1011");
+
+        Decode(data, k: 0, columns: 16, rows: 3, byteAlign: true).Should().Equal(0xF0, 0x0F, 0xFF, 0xFF, 0xF0, 0x0F);
+    }
+
     /// <summary>
     /// A row whose width is not a multiple of 8 pads its last sample byte with white bits,
     /// whichever polarity the samples use.

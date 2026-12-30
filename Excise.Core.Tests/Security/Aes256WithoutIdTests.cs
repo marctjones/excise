@@ -15,7 +15,7 @@ namespace Excise.Core.Tests.Security;
 /// <summary>
 /// #2248: R5/R6 (AES-256, /V 5) derive the file key from the password and /U /UE
 /// only (ISO 32000-2 §7.6.4.3.3, Algorithm 2.A), so a document with no trailer
-/// /ID must open. R2-R4 mix /ID into the key and keep refusing such a file.
+/// /ID must open. R2-R4 mix /ID into the key; without one it counts as empty.
 /// </summary>
 public sealed class Aes256WithoutIdTests
 {
@@ -66,26 +66,38 @@ public sealed class Aes256WithoutIdTests
             "the writer gives a document that had none a fresh /ID, as it does for plain files");
     }
 
+    /// <summary>Such files exist, made with an empty /ID. MuPDF, PDFium, Poppler, pdf.js and pypdf open them.</summary>
     [Theory]
-    [InlineData("/V 1 /R 2")]
-    [InlineData("/V 4 /R 4")]
-    public void LegacyRevisionWithoutId_StillRefused(string revision)
+    [InlineData("")]
+    [InlineData("user")]
+    public void AnAes128FileWithoutId_Opens_AndSoDoesItsSavedCopy(string password)
     {
-        // Same-length edits keep the xref offsets valid.
-        var text = Encoding.Latin1.GetString(MissingIdDocument());
-        text = text.Replace("/V 1 /R 2", revision).Replace("/ID []", "      ");
-        var act = () => PdfDocument.Open(new MemoryStream(Encoding.Latin1.GetBytes(text)));
-        act.Should().Throw<PdfParseException>().WithMessage("*ID array*");
+        var options = new PdfEncryptionOptions { UserPassword = password, Algorithm = PdfEncryptionAlgorithm.Aes128 };
+        using var source = PdfDocument.Open(new RawPdf("Ordinary page text") { Trailer = "/ID [<> <>]", Version = "1.4" }.Build());
+        var text = Encoding.Latin1.GetString(source.SaveToBytes(options));
+        var at = text.LastIndexOf("/ID", StringComparison.Ordinal);
+        var end = text.IndexOf(']', at) + 1;
+        var withoutId = Encoding.Latin1.GetBytes(text[..at] + new string(' ', end - at) + text[end..]);
+
+        using var document = PdfDocument.Open(withoutId, new PdfOpenOptions { UserPassword = password });
+        document.GetPage(1).Text.Should().Contain("Ordinary page text");
+        var saved = document.SaveToBytes(document.GetReEncryptionOptions(password)!);
+
+        using var reopened = PdfDocument.Open(saved, new PdfOpenOptions { UserPassword = password });
+        reopened.GetPage(1).Text.Should().Contain("Ordinary page text");
     }
 
-    private static byte[] MissingIdDocument()
+    /// <summary>An AES-128 file that doesn't say how long its key is; it can only be 128 bits.</summary>
+    [Fact]
+    public void AnAes128FileWithoutAKeyLength_Opens()
     {
-        return RawPdf.FromObjects([
-            "<< /Type /Catalog /Pages 2 0 R >>",
-            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
-            "<< /Filter /Standard /V 1 /R 2 >>",
-        ], trailer: "/Encrypt 4 0 R /ID []", version: "1.4");
+        using var source = PdfDocument.Open(new RawPdf("Ordinary page text") { Version = "1.4" }.Build());
+        var text = Encoding.Latin1.GetString(source.SaveToBytes(new PdfEncryptionOptions { Algorithm = PdfEncryptionAlgorithm.Aes128 }));
+        text.Should().Contain("/Length 128");
+
+        using var document = PdfDocument.Open(Encoding.Latin1.GetBytes(text.Replace("/Length 128", "           ")));
+
+        document.GetPage(1).Text.Should().Contain("Ordinary page text");
     }
 
     private static class Qpdf

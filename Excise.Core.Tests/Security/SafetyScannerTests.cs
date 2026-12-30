@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Encryption;
@@ -264,6 +265,17 @@ public class SafetyScannerTests
         without.Result.Should().Be(SafetyResult.NotChecked);
         without.NeedsPassword.Should().BeTrue();
         Scan(locked, password: "open").Result.Should().Be(SafetyResult.Suspicious);
+    }
+
+    [Fact]
+    public void ACatalogInTheTrailer_IsReadAsOtherReadersReadIt()
+    {
+        var pdf = Encoding.Latin1.GetString(Pdf()).Replace("/Root 1 0 R",
+            "/Root << /Type /Catalog /Pages 2 0 R /OpenAction << /S /Launch /F (setup.exe) >> >>", StringComparison.Ordinal);
+
+        var report = Scan(Encoding.Latin1.GetBytes(pdf));
+
+        report.Findings.Select(f => f.Kind).Should().Contain(SafetyFindingKind.ProgramStartsByItself).And.Contain(SafetyFindingKind.Repaired);
     }
 
     [Fact]
