@@ -24,7 +24,7 @@ internal sealed class SafetyCopyActions(
     PdfDocumentService documentService,
     OutgoingCopyActions outgoing,
     IFilePicker filePicker,
-    IUserDialogService dialogService,
+    Func<object, Task<bool>> showDialog,
     ToastService toastService,
     IHiddenContentHost host)
 {
@@ -41,8 +41,8 @@ internal sealed class SafetyCopyActions(
         _isRunning = true;
         try
         {
-            if (!await dialogService.ShowConfirmAsync(
-                    Strings.SaveCleanedCopy2, Question(found, wasRepaired, hasXfa, documentService.HasSignatures), Strings.SaveTheCopy))
+            var question = Question(found, wasRepaired, hasXfa, documentService.HasSignatures);
+            if (!await showDialog(question) || !question.Confirmed)
                 return;
             var decision = await outgoing.AskAsync();
             if (decision == MarkedAreasDecision.Cancel)
@@ -73,7 +73,7 @@ internal sealed class SafetyCopyActions(
             logger.LogInformation("Saved a cleaned copy to {Path}", path);
 
             await outgoing.ReportAsync(copy, path);
-            await dialogService.ShowMessageAsync(Strings.CleanedCopySaved, ResultMessage(path, cleaned!, wasRepaired));
+            await showDialog(Result(path, cleaned!, wasRepaired));
             toastService.ShowSuccess(Strings.CleanedCopySaved2, Path.GetFileName(path),
                 ToastService.ToastAction.Open(path, host.OpenSavedFileAsync));
         }
@@ -91,7 +91,7 @@ internal sealed class SafetyCopyActions(
     }
 
     /// <summary>What the copy leaves out, and what goes with it that the user may want.</summary>
-    internal static string Question(IReadOnlyList<SafetyFinding> found, bool wasRepaired, bool hasXfa, bool hasSignatures)
+    internal static FindingsDialogViewModel Question(IReadOnlyList<SafetyFinding> found, bool wasRepaired, bool hasXfa, bool hasSignatures)
     {
         var suspicious = SafetyWords.Suspicious(found);
         var losses = new List<string>();
@@ -103,33 +103,37 @@ internal sealed class SafetyCopyActions(
         if (hasSignatures)
             losses.Add(Strings.CleaningRemovesSignatures);
 
-        var text = new SafetyText();
-        text.Paragraph(Strings.CleaningMakesACopy);
-        text.Section(Strings.LeftOutOfTheCopy, [.. suspicious.Select(f => f.Text)]);
-        text.Section(Strings.TheCopyAlsoLoses, losses);
-        if (wasRepaired)
-            text.Paragraph(Strings.TheCopyHoldsWhatCouldBeRead);
-        text.Paragraph(Strings.TheCopyMayStillBeHarmful);
-        return text.ToString();
+        var dialog = new FindingsDialogViewModel(Strings.SaveCleanedCopy2, Strings.SaveTheCopy)
+        {
+            Heading = suspicious.Count > 0 ? Strings.SaveACopyWithoutHarmfulContent : Strings.SaveARepairedCopy,
+            Introduction = Joined(Strings.TheOpenFileIsNotChanged, wasRepaired ? Strings.TheCopyHoldsWhatCouldBeRead : null),
+            Note = Strings.TheCopyMayStillBeHarmful,
+        };
+        dialog.Add(Strings.LeftOutOfTheCopy, [.. suspicious.Select(f => f.Text)]);
+        dialog.Add(Strings.TheCopyAlsoLoses, losses);
+        return dialog;
     }
 
     /// <summary>What was removed and what is still there. It never says that the copy is safe.</summary>
-    internal static string ResultMessage(string path, SafetyCleanedCopy copy, bool wasRepaired)
+    internal static FindingsDialogViewModel Result(string path, SafetyCleanedCopy copy, bool wasRepaired)
     {
-        var text = new SafetyText();
-        text.Paragraph(UiText.Format(Strings.SavedTo, path));
-        if (wasRepaired)
-            text.Paragraph(Strings.TheCopyHoldsWhatCouldBeRead);
         var removed = copy.Removed.Select(f => f.Text).ToList();
         if (copy.ScriptsRemoved > 0)
             removed.Add($"{HiddenContentWords.FullTitle(HiddenContentChoice.Scripts)}: {copy.ScriptsRemoved}");
         if (copy.AttachmentsRemoved > 0)
             removed.Add($"{HiddenContentWords.FullTitle(HiddenContentChoice.Attachments)}: {copy.AttachmentsRemoved}");
-        text.Section(Strings.Removed3, removed);
-        text.Section(Strings.StillInTheCopy, [.. copy.Left.Select(f => f.Text), .. copy.NotRemoved.Select(n => n.RefusedReason ?? n.Carrier)]);
         if (copy.SignaturesRemoved > 0)
-            text.Paragraph(SignatureText.RemovedFromCopy(copy.SignaturesRemoved));
-        text.Paragraph(Strings.TheCopyMayStillBeHarmful);
-        return text.ToString();
+            removed.Add(SignatureText.RemovedFromCopy(copy.SignaturesRemoved));
+
+        var dialog = new FindingsDialogViewModel(Strings.CleanedCopySaved)
+        {
+            Introduction = Joined(UiText.Format(Strings.SavedTo, path), wasRepaired ? Strings.TheCopyHoldsWhatCouldBeRead : null),
+            Note = Strings.TheCopyMayStillBeHarmful,
+        };
+        dialog.Add(Strings.Removed3, removed);
+        dialog.Add(Strings.StillInTheCopy, [.. copy.Left.Select(f => f.Text), .. copy.NotRemoved.Select(n => n.RefusedReason ?? n.Carrier)]);
+        return dialog;
     }
+
+    private static string Joined(string first, string? second) => second == null ? first : first + Environment.NewLine + second;
 }

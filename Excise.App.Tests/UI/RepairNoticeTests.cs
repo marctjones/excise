@@ -1,10 +1,14 @@
 using System.Reactive.Linq;
 using System.Text;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
+using Excise.App.Views;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
@@ -175,34 +179,30 @@ public sealed class RepairNoticeTests : IDisposable
         vm.RepairNotice.IsOpen.Should().BeFalse();
     }
 
-    private sealed class RecordingDialogs(bool agrees) : IUserDialogService
+    /// <summary>All words of a dialog, as the user reads them.</summary>
+    private static string TextOf(FindingsDialogViewModel dialog) => string.Join("\n",
+        [dialog.Heading, dialog.Introduction, .. dialog.Sections.SelectMany(s => s.Lines.Prepend(s.Heading)), dialog.Note]);
+
+    /// <summary>Agrees or not to every question, and keeps the dialogs that were shown.</summary>
+    private static List<FindingsDialogViewModel> AnswerDialogs(MainWindowViewModel vm, bool agrees)
     {
-        public List<string> Questions { get; } = [];
-        public List<string> Messages { get; } = [];
-
-        public Task ShowMessageAsync(string title, string message)
+        var shown = new List<FindingsDialogViewModel>();
+        vm.AnswerDialog<FindingsDialogViewModel>(async dialog =>
         {
-            Messages.Add(message);
-            return Task.CompletedTask;
-        }
-
-        public Task<bool> ShowConfirmAsync(string title, string message, string actionText)
-        {
-            title.Should().Be("Save Cleaned Copy");
-            actionText.Should().Be("Save Copy…");
-            Questions.Add(message);
-            return Task.FromResult(agrees);
-        }
+            shown.Add(dialog);
+            await (agrees ? dialog.ConfirmCommand : dialog.CancelCommand).Execute();
+        });
+        return shown;
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task SaveCleanedCopy_SaysWhatIsLost_AndWritesACopyWithoutTheHarmfulPart()
     {
         var picker = new RecordingFilePicker();
-        var dialogs = new RecordingDialogs(agrees: true);
         var output = Path.Combine(_tempDir, "out.pdf");
         picker.WillSave(output);
-        var vm = MainWindowViewModelTestFactory.Create(filePicker: picker, dialogService: dialogs);
+        var vm = MainWindowViewModelTestFactory.Create(filePicker: picker);
+        var dialogs = AnswerDialogs(vm, agrees: true);
         var path = SuspiciousPdf(isDamaged: true);
         var original = await File.ReadAllBytesAsync(path);
         await vm.LoadDocumentAsync(path);
@@ -210,9 +210,12 @@ public sealed class RepairNoticeTests : IDisposable
 
         await vm.RepairNotice.SaveCleanedCopyAsync();
 
-        dialogs.Questions.Should().ContainSingle().Which.Should().Contain("Left out of the copy:")
+        dialogs.Should().HaveCount(2);
+        dialogs[0].ActionText.Should().Be("Save Copy…");
+        TextOf(dialogs[0]).Should().Contain("Left out of the copy")
             .And.Contain(UnsafeFeatureFixtures.MissingProgram).And.Contain("may still be harmful").And.NotContain("scripts", "it has none").And.NotContain("signatures").And.NotContain("attachments");
-        dialogs.Messages.Should().ContainSingle().Which.Should().Contain("Removed:").And.Contain(UnsafeFeatureFixtures.MissingProgram)
+        dialogs[1].IsQuestion.Should().BeFalse();
+        TextOf(dialogs[1]).Should().Contain(output).And.Contain("Removed").And.Contain(UnsafeFeatureFixtures.MissingProgram)
             .And.Contain("could read of the damaged file").And.Contain("may still be harmful").And.NotContain("Still in the copy");
         picker.LastSaveRequest!.SuggestedFileName.Should().Be("suspicious_cleaned.pdf");
         Encoding.Latin1.GetString(await File.ReadAllBytesAsync(output)).Should().NotContain(UnsafeFeatureFixtures.MissingProgram);
@@ -224,7 +227,8 @@ public sealed class RepairNoticeTests : IDisposable
     public async Task SaveCleanedCopy_WritesNothing_WhenTheUserDeclines()
     {
         var picker = new RecordingFilePicker();
-        var vm = MainWindowViewModelTestFactory.Create(filePicker: picker, dialogService: new RecordingDialogs(agrees: false));
+        var vm = MainWindowViewModelTestFactory.Create(filePicker: picker);
+        AnswerDialogs(vm, agrees: false);
         await vm.LoadDocumentAsync(SuspiciousPdf());
         await vm.RepairNotice.Scan;
 
@@ -246,21 +250,21 @@ public sealed class RepairNoticeTests : IDisposable
         SafetyWords.IsBlocked(Script, hasXfa: true).Should().BeFalse("scripts of an XFA form run");
 
         var details = SafetyWords.Details([Program, Attached, new(SafetyFindingKind.Scripts, Count: 2)], hasXfa: false);
-        details.IndexOf("Blocked:", StringComparison.Ordinal).Should().BeLessThan(details.IndexOf("setup.exe", StringComparison.Ordinal));
-        details.IndexOf("Not blocked:", StringComparison.Ordinal).Should().BeInRange(
-            details.IndexOf("setup.exe", StringComparison.Ordinal), details.IndexOf("tool.exe", StringComparison.Ordinal));
-        details.Should().Contain("Also in the file:").And.Contain("Be careful");
+        details.Sections.Select(s => s.Heading).Should().Equal("Blocked", "Not blocked", "Also in the file");
+        details.Sections[0].Lines.Should().ContainSingle().Which.Should().Contain("setup.exe");
+        details.Sections[1].Lines.Should().ContainSingle().Which.Should().Contain("tool.exe");
+        details.Note.Should().Contain("Be careful");
     }
 
     [Fact]
     public void TheQuestion_NamesOnlyTheLossesOfThisFile()
     {
-        SafetyCopyActions.Question([Program], wasRepaired: false, hasXfa: false, hasSignatures: false)
+        TextOf(SafetyCopyActions.Question([Program], wasRepaired: false, hasXfa: false, hasSignatures: false))
             .Should().NotContain("The copy also loses").And.NotContain("could read");
-        SafetyCopyActions.Question([Script, Attached], wasRepaired: false, hasXfa: false, hasSignatures: true)
+        TextOf(SafetyCopyActions.Question([Script, Attached], wasRepaired: false, hasXfa: false, hasSignatures: true))
             .Should().Contain("All scripts").And.Contain("All attachments").And.Contain("certificate signatures");
-        SafetyCopyActions.Question([Program], wasRepaired: false, hasXfa: true, hasSignatures: false).Should().Contain("All scripts");
-        SafetyCopyActions.Question([], wasRepaired: true, hasXfa: true, hasSignatures: false)
+        TextOf(SafetyCopyActions.Question([Program], wasRepaired: false, hasXfa: true, hasSignatures: false)).Should().Contain("All scripts");
+        TextOf(SafetyCopyActions.Question([], wasRepaired: true, hasXfa: true, hasSignatures: false))
             .Should().Contain("could read").And.NotContain("Left out").And.NotContain("All scripts", "they stay in a file that is only damaged");
     }
 
@@ -273,8 +277,8 @@ public sealed class RepairNoticeTests : IDisposable
         pdf.Set(12, RawPdf.Stream("the program", "/Type /EmbeddedFile"));
         var path = Path.Combine(_tempDir, "attached.pdf");
         await File.WriteAllBytesAsync(path, pdf.Build());
-        var dialogs = new RecordingDialogs(agrees: false);
-        var vm = MainWindowViewModelTestFactory.Create(dialogService: dialogs);
+        var vm = MainWindowViewModelTestFactory.Create();
+        var dialogs = AnswerDialogs(vm, agrees: false);
 
         await vm.LoadDocumentAsync(path);
         await vm.RepairNotice.Scan;
@@ -284,6 +288,34 @@ public sealed class RepairNoticeTests : IDisposable
 
         await vm.RepairNotice.ShowDetailsAsync();
 
-        dialogs.Messages.Should().ContainSingle().Which.Should().Contain("Not blocked:").And.Contain("setup.exe");
+        dialogs.Should().ContainSingle().Which.Sections.Should().Contain(s => s.Heading == "Not blocked" && s.Lines[0].Contains("setup.exe"));
+    }
+
+    [FixedAvaloniaFact(Timeout = 30000)]
+    public void TheDialog_ListsEachFindingBesideItsBullet_AndKeepsItsButtonsWithALongList()
+    {
+        var question = SafetyCopyActions.Question(
+            [.. Enumerable.Range(1, 60).Select(i => new SafetyFinding(SafetyFindingKind.ProgramStartsByItself, $"a rather long name of a program {i}.exe"))],
+            wasRepaired: false, hasXfa: false, hasSignatures: false);
+        var window = new FindingsDialog { DataContext = question };
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            window.Bounds.Height.Should().BeLessThanOrEqualTo(600);
+            var button = window.FindControl<Button>("FindingsActionButton")!;
+            button.TranslatePoint(new Point(0, button.Bounds.Height), window)!.Value.Y.Should().BeLessThanOrEqualTo(window.Bounds.Height);
+            var line = window.GetVisualDescendants().OfType<SelectableTextBlock>().First(t => t.Text!.Contains("program 1.exe"));
+            line.Bounds.X.Should().BeGreaterThan(4, "a second line starts under the first word, not under the bullet");
+
+            question.ConfirmCommand.Execute().Subscribe();
+
+            window.IsVisible.Should().BeFalse();
+            question.Confirmed.Should().BeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 }

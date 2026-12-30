@@ -1324,9 +1324,6 @@ Die gespeicherte Datei würde noch enthalten, was darunter liegt.</value>
   <data name="CleanedCopySaved2" xml:space="preserve">
     <value>Bereinigte Kopie gespeichert</value>
   </data>
-  <data name="CleaningMakesACopy" xml:space="preserve">
-    <value>Excise speichert eine Kopie ohne das, was es gefunden hat. Diese Datei bleibt, wie sie ist.</value>
-  </data>
   <data name="CleaningRemovesAttachments" xml:space="preserve">
     <value>Alle Anhänge, weil einer davon schädlich sein kann.</value>
   </data>
@@ -5891,6 +5888,9 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="SaveACopyWithNoPassword" xml:space="preserve">
     <value>Eine Kopie ohne Passwort speichern, die Drucken, Kopieren und Bearbeiten erlaubt.</value>
   </data>
+  <data name="SaveACopyWithoutHarmfulContent" xml:space="preserve">
+    <value>Kopie ohne die schädlichen Inhalte speichern</value>
+  </data>
   <data name="SaveAll" xml:space="preserve">
     <value>Alle speichern…</value>
   </data>
@@ -5920,6 +5920,9 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="SaveAPIKey" xml:space="preserve">
     <value>API-Schlüssel speichern</value>
+  </data>
+  <data name="SaveARepairedCopy" xml:space="preserve">
+    <value>Reparierte Kopie speichern</value>
   </data>
   <data name="SaveAs" xml:space="preserve">
     <value>Speichern unter</value>
@@ -7198,6 +7201,9 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="TheModelServerWantsAPassword" xml:space="preserve">
     <value>Der Modellserver verlangt ein Passwort, das Excise ihm nicht geben kann.</value>
+  </data>
+  <data name="TheOpenFileIsNotChanged" xml:space="preserve">
+    <value>Die geöffnete Datei wird nicht geändert.</value>
   </data>
   <data name="ThePasswordToChangePermissionsMustDiffer" xml:space="preserve">
     <value>Dieses Passwort muss sich vom Passwort zum Öffnen unterscheiden. Sonst kann jeder, der die Kopie öffnen kann, die Einschränkungen aufheben.</value>

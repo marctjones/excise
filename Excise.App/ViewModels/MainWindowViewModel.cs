@@ -398,7 +398,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private void ConstructDocumentAndToolOwners()
     {
         RepairNotice = new RepairNoticeViewModel(_logger, Document, _documentService,
-            new SafetyCopyActions(_logger, _documentService, OutgoingCopies, _filePicker, _dialogService, _toastService, this), _dialogService);
+            new SafetyCopyActions(_logger, _documentService, OutgoingCopies, _filePicker, ShowAppDialogAsync, _toastService, this), ShowAppDialogAsync);
         FormScriptsNotice = new FormScriptsNoticeViewModel(_logger, Document, FormFields);
         FilePicker = new DocumentFilePicker(_filePicker);
         WriteBack = new WriteBackActions(_logger, Document, EditingState, _dialogService, _toastService);

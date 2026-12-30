@@ -34,7 +34,7 @@ internal sealed class RepairNoticeViewModel : ViewModelBase, IDisposable
     private readonly OpenDocument _document;
     private readonly PdfDocumentService _documentService;
     private readonly SafetyCopyActions _cleaning;
-    private readonly IUserDialogService _dialogService;
+    private readonly Func<object, Task<bool>> _showDialog;
     private IReadOnlyList<SafetyFinding> _findings = [];
     private bool _isOpen;
     private string _title = string.Empty;
@@ -43,13 +43,14 @@ internal sealed class RepairNoticeViewModel : ViewModelBase, IDisposable
     private CancellationTokenSource? _scanCancellation;
 
     public RepairNoticeViewModel(
-        ILogger logger, OpenDocument document, PdfDocumentService documentService, SafetyCopyActions cleaning, IUserDialogService dialogService)
+        ILogger logger, OpenDocument document, PdfDocumentService documentService, SafetyCopyActions cleaning,
+        Func<object, Task<bool>> showDialog)
     {
         _logger = logger;
         _document = document;
         _documentService = documentService;
         _cleaning = cleaning;
-        _dialogService = dialogService;
+        _showDialog = showDialog;
     }
 
     public string Title
@@ -141,7 +142,7 @@ internal sealed class RepairNoticeViewModel : ViewModelBase, IDisposable
 
     /// <summary>Everything the scan found, and what Excise blocks of it.</summary>
     internal Task ShowDetailsAsync() =>
-        _dialogService.ShowMessageAsync(Strings.WhatExciseFound, SafetyWords.Details(_findings, HasXfa));
+        _showDialog(SafetyWords.Details(_findings, HasXfa));
 
     private bool HasXfa => _document.Pdf is { } pdf && pdf.DetectXfaForm() != PdfXfaFormKind.None;
 

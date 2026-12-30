@@ -22,13 +22,6 @@ internal interface IUserDialogService
         Task.FromResult(false);
 
     /// <summary>
-    /// <see cref="ShowConfirmAsync(string, string)"/> for something the user just asked for and that destroys
-    /// nothing: the button says what it does, and Enter presses it.
-    /// </summary>
-    Task<bool> ShowConfirmAsync(string title, string message, string actionText) =>
-        ShowConfirmAsync(title, message);
-
-    /// <summary>
     /// Ask the user to pick one of <paramref name="options"/> (#2410: where Insert Pages puts
     /// the pages). Returns the chosen index, or null when the user cancels. The default
     /// implementation cancels, so a context that cannot ask changes nothing.
