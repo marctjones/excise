@@ -36,6 +36,35 @@ public partial class InterfaceLanguageTests
         resolved.Numbers.Name.Should().Be(numbers);
     }
 
+    /// <summary>A library that the app forgets shows its texts in English, in the middle of a translated window.</summary>
+    [Fact]
+    public void TheLanguage_ReachesEveryLibrary()
+    {
+        var (app, libraries) = (Strings.Culture, Messages.Culture);
+        var french = CultureInfo.GetCultureInfo("fr");
+        try
+        {
+            InterfaceLanguages.SetTexts(french);
+
+            // The classes the build makes from the .resx files, found by name so that a new library is not left out.
+            var classes = new[] { typeof(Strings).Assembly }
+                .Concat(typeof(Strings).Assembly.GetReferencedAssemblies().Where(name => name.Name!.StartsWith("Excise.", System.StringComparison.Ordinal)).Select(System.Reflection.Assembly.Load))
+                .SelectMany(assembly => assembly.GetTypes())
+                .Where(type => (type.Name == nameof(Strings) || type.Name.EndsWith("Messages", System.StringComparison.Ordinal)) && type.GetProperty("ResourceManager", All) != null)
+                .ToList();
+            classes.Should().HaveCount(AllTexts().Length);
+            classes.Where(type => !french.Equals(type.GetProperty("Culture", All)!.GetValue(null))).Should().BeEmpty();
+        }
+        finally
+        {
+            InterfaceLanguages.SetTexts(libraries!);
+            Strings.Culture = app;
+        }
+    }
+
+    private const System.Reflection.BindingFlags All =
+        System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+
     [Theory]
     [InlineData("fr")]
     [InlineData("de")]
@@ -45,12 +74,7 @@ public partial class InterfaceLanguageTests
     public void ATranslation_HasTheTextsAndPlacesOfTheEnglish(string language)
     {
         var wrong = new List<string>();
-        foreach (var manager in new[]
-                 {
-                     Strings.ResourceManager, Messages.ResourceManager, CommandsMessages.ResourceManager,
-                     HiddenContentMessages.ResourceManager, InterchangeMessages.ResourceManager, RedactionMessages.ResourceManager,
-                     SafetyMessages.ResourceManager, SignaturesMessages.ResourceManager, AssemblyMessages.ResourceManager,
-                 })
+        foreach (var manager in AllTexts())
         {
             var english = Texts(manager, CultureInfo.InvariantCulture);
             var translated = Texts(manager, CultureInfo.GetCultureInfo(language));
@@ -81,6 +105,13 @@ public partial class InterfaceLanguageTests
             Places((string)original!).Should().BeEquivalentTo(Places(text), key);
         }
     }
+
+    private static ResourceManager[] AllTexts() =>
+    [
+        Strings.ResourceManager, Messages.ResourceManager, CommandsMessages.ResourceManager,
+        HiddenContentMessages.ResourceManager, InterchangeMessages.ResourceManager, RedactionMessages.ResourceManager,
+        SafetyMessages.ResourceManager, SignaturesMessages.ResourceManager, AssemblyMessages.ResourceManager,
+    ];
 
     private static Dictionary<string, string> Texts(ResourceManager manager, CultureInfo culture) =>
         manager.GetResourceSet(culture, createIfNotExists: true, tryParents: false)!

@@ -4,7 +4,7 @@
     Localization/Messages.resx is the English, and Messages.fr.resx and the rest are the translations. The build
     makes a class from the English file: Messages in Excise.Core, RedactionMessages in Excise.Redaction and so on.
     The code of each library calls its own class Messages. A program that uses the library gets English; only the
-    app asks for a translation.
+    app asks for a translation, in InterfaceLanguages. A library that gets texts of its own is added there.
   -->
   <PropertyGroup>
     <MessagesClass>$(MSBuildProjectName.Substring(7))Messages</MessagesClass>
@@ -20,12 +20,7 @@
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Excise.Core'">
     <Using Include="Excise.Core.Localization.$(MessagesClass)" Alias="Messages" />
   </ItemGroup>
-  <!-- Excise.Core and Excise.Commands start in English by themselves; the rest take Core's language. -->
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Excise.Core'">
-    <Compile Remove="Localization/LanguageOfCore.cs" />
-    <None Include="Localization/LanguageOfCore.cs" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Excise.Core' And '$(MSBuildProjectName)' != 'Excise.Commands'">
-    <Compile Include="$(MSBuildThisFileDirectory)Excise.Core/Localization/LanguageOfCore.cs" Link="Localization/LanguageOfCore.cs" />
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Excise.Core'">
+    <Compile Include="$(MSBuildThisFileDirectory)Excise.Core/Localization/StartInEnglish.cs" Link="Localization/StartInEnglish.cs" />
   </ItemGroup>
 </Project>
