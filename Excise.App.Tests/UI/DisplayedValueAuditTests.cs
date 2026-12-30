@@ -98,9 +98,9 @@ public sealed class DisplayedValueAuditTests : IDisposable
             }
 
             // Attachments: names and count beside the pane title.
-            vm.Attachments.Select(a => a.FileName).Should().BeEquivalentTo(QaFixturePdf.AttachmentNames);
-            vm.AttachmentsCountText.Should().Be(QaFixturePdf.AttachmentNames.Length.ToString(CultureInfo.InvariantCulture));
-            vm.AttachmentsSummary.Should().Contain($"{QaFixturePdf.AttachmentNames.Length} attachments");
+            vm.AttachmentsPane.Attachments.Select(a => a.FileName).Should().BeEquivalentTo(QaFixturePdf.AttachmentNames);
+            vm.AttachmentsPane.AttachmentsCountText.Should().Be(QaFixturePdf.AttachmentNames.Length.ToString(CultureInfo.InvariantCulture));
+            vm.AttachmentsPane.AttachmentsSummary.Should().Contain($"{QaFixturePdf.AttachmentNames.Length} attachments");
 
             // Form fields: the values the viewer would show are the values qpdf reads.
             var qpdfFields = QpdfReferenceTool.AcroFormFieldValues(pdf)!;
@@ -560,7 +560,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
 
     private static void AssertPageBox(MainWindowViewModel vm, int page, string what)
     {
-        var label = vm.TotalPages == QaFixturePdf.PageCount && vm.Attachments.Count > 0
+        var label = vm.TotalPages == QaFixturePdf.PageCount && vm.AttachmentsPane.Attachments.Count > 0
             ? QaFixturePdf.PageLabels[page - 1]
             : page.ToString(CultureInfo.InvariantCulture);
         vm.Navigation.PageBoxText.Should().Be(label, $"{what}: the page box shows the page's label");

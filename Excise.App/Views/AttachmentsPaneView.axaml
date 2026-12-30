@@ -15,19 +15,19 @@
          bytes to a place the user picks. -->
     <Grid RowDefinitions="Auto,*,Auto">
         <Border Grid.Row="0" Classes="pane-header"
-                ToolTip.Tip="{Binding AttachmentsSummary}">
+                ToolTip.Tip="{Binding AttachmentsPane.AttachmentsSummary}">
             <DockPanel>
                 <TextBlock Classes="pane-title" Text="{x:Static l:Strings.Attachments}"/>
-                <TextBlock Classes="caption" Text="{Binding AttachmentsCountText}"
+                <TextBlock Classes="caption" Text="{Binding AttachmentsPane.AttachmentsCountText}"
                            HorizontalAlignment="Right"/>
             </DockPanel>
         </Border>
 
         <ListBox x:Name="AttachmentsList" Classes="pane-list"
                  Grid.Row="1"
-                 ItemsSource="{Binding Attachments}"
-                 SelectedItem="{Binding SelectedAttachment, Mode=TwoWay}"
-                 IsVisible="{Binding HasAttachments}"
+                 ItemsSource="{Binding AttachmentsPane.Attachments}"
+                 SelectedItem="{Binding AttachmentsPane.SelectedAttachment, Mode=TwoWay}"
+                 IsVisible="{Binding AttachmentsPane.HasAttachments}"
                  Background="Transparent"
                  BorderThickness="0"
                  AutomationProperties.Name="{x:Static l:Strings.Attachments}">
@@ -56,23 +56,23 @@
         </ListBox>
 
         <WrapPanel Grid.Row="2" Classes="pane-actions"
-                   IsVisible="{Binding HasAttachments}">
+                   IsVisible="{Binding AttachmentsPane.HasAttachments}">
             <Button x:Name="SaveAttachmentButton" Classes="compact"
                     Content="{x:Static l:Strings.Save2}"
-                    Command="{Binding SaveSelectedAttachmentCommand}"
-                    IsEnabled="{Binding SelectedAttachment, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Command="{Binding AttachmentsPane.SaveSelectedAttachmentCommand}"
+                    IsEnabled="{Binding AttachmentsPane.SelectedAttachment, Converter={x:Static ObjectConverters.IsNotNull}}"
                     access:CommandAccessibility.CommandId="document.saveAttachment"
                     ToolTip.Tip="{x:Static l:Strings.SaveTheSelectedAttachmentToA}"
                     AutomationProperties.Name="{x:Static l:Strings.SaveAttachment}"/>
             <Button x:Name="SaveAllAttachmentsButton" Classes="compact"
                     Content="{x:Static l:Strings.SaveAll}"
-                    Command="{Binding SaveAllAttachmentsCommand}"
+                    Command="{Binding AttachmentsPane.SaveAllAttachmentsCommand}"
                     access:CommandAccessibility.CommandId="document.saveAllAttachments"
                     ToolTip.Tip="{x:Static l:Strings.SaveEveryAttachmentIntoAFolder}"
                     AutomationProperties.Name="{x:Static l:Strings.SaveAllAttachments}"/>
             <Button x:Name="RemoveAllAttachmentsButton" Classes="compact"
                     Content="{x:Static l:Strings.RemoveAll}"
-                    Command="{Binding RemoveAllAttachmentsCommand}"
+                    Command="{Binding AttachmentsPane.RemoveAllAttachmentsCommand}"
                     access:CommandAccessibility.CommandId="document.removeAllAttachments"
                     ToolTip.Tip="{x:Static l:Strings.StripTheDocumentsEmbeddedFilesUndoable}"
                     AutomationProperties.Name="{x:Static l:Strings.RemoveAllAttachments}"/>

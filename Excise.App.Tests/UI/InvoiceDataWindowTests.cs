@@ -53,8 +53,8 @@ public sealed class InvoiceDataWindowTests : IDisposable
         var session = harness.OpenWindow(mode);
         await harness.Workspace.OpenDocumentsAsync([NewInvoice()], session);
         session.ViewModel.DocumentOpenMode = mode;
-        await UntilAsync(() => session.ViewModel.CanShowInvoiceData, "the file holds an invoice");
-        await session.ViewModel.ShowInvoiceDataCommand.Execute();
+        await UntilAsync(() => session.ViewModel.AttachedInvoice.CanShow, "the file holds an invoice");
+        await session.ViewModel.AttachedInvoice.ShowInvoiceDataCommand.Execute();
         InvoiceWindows(session.Window!).Length.Should().Be(1);
         return (session, session.Window!);
     }
@@ -68,7 +68,7 @@ public sealed class InvoiceDataWindowTests : IDisposable
         await session.ViewModel.CloseDocumentCommand.Execute();
 
         session.ViewModel.IsDocumentLoaded.Should().BeFalse();
-        session.ViewModel.CanShowInvoiceData.Should().BeFalse();
+        session.ViewModel.AttachedInvoice.CanShow.Should().BeFalse();
         InvoiceWindows(window).Length.Should().Be(0);
     }
 
@@ -94,7 +94,7 @@ public sealed class InvoiceDataWindowTests : IDisposable
         InvoiceWindows(window).Length.Should().Be(0);
 
         harness.Workspace.Activate(session);
-        await session.ViewModel.ShowInvoiceDataCommand.Execute();
+        await session.ViewModel.AttachedInvoice.ShowInvoiceDataCommand.Execute();
         InvoiceWindows(window).Length.Should().Be(1);
     }
 
@@ -106,7 +106,7 @@ public sealed class InvoiceDataWindowTests : IDisposable
         await harness.Workspace.OpenDocumentsAsync([NewLetter()], session);
         harness.Workspace.Activate(session);
         if (InvoiceWindows(window).Length == 0)
-            await session.ViewModel.ShowInvoiceDataCommand.Execute();
+            await session.ViewModel.AttachedInvoice.ShowInvoiceDataCommand.Execute();
 
         await session.ViewModel.CloseDocumentCommand.Execute();
 

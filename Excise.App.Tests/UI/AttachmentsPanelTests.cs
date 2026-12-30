@@ -214,15 +214,15 @@ public class AttachmentsPanelTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(PdfWithAttachment());
 
-        vm.HasAttachments.Should().BeTrue("the fixture embeds one file");
-        vm.Attachments.Should().ContainSingle();
-        vm.Attachments[0].FileName.Should().Be("invoice.xml");
-        vm.Attachments[0].Description.Should().Be("Factur-X invoice data");
-        vm.Attachments[0].MimeType.Should().Be("application/xml");
-        vm.Attachments[0].SizeInBytes.Should().Be(DocumentPayload.Length,
+        vm.AttachmentsPane.HasAttachments.Should().BeTrue("the fixture embeds one file");
+        vm.AttachmentsPane.Attachments.Should().ContainSingle();
+        vm.AttachmentsPane.Attachments[0].FileName.Should().Be("invoice.xml");
+        vm.AttachmentsPane.Attachments[0].Description.Should().Be("Factur-X invoice data");
+        vm.AttachmentsPane.Attachments[0].MimeType.Should().Be("application/xml");
+        vm.AttachmentsPane.Attachments[0].SizeInBytes.Should().Be(DocumentPayload.Length,
             "size comes from the DECODED bytes, so anything else means we never read the stream");
-        vm.Attachments[0].PageNumber.Should().BeNull("a /Names/EmbeddedFiles entry belongs to no page");
-        vm.AttachmentsSummary.Should().Contain("1 attachment");
+        vm.AttachmentsPane.Attachments[0].PageNumber.Should().BeNull("a /Names/EmbeddedFiles entry belongs to no page");
+        vm.AttachmentsPane.AttachmentsSummary.Should().Contain("1 attachment");
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
@@ -231,13 +231,13 @@ public class AttachmentsPanelTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(PdfWithBothCarriers());
 
-        vm.Attachments.Should().HaveCount(2, "a document-level entry and a page annotation are two attachments");
+        vm.AttachmentsPane.Attachments.Should().HaveCount(2, "a document-level entry and a page annotation are two attachments");
 
-        var documentLevel = vm.Attachments.Single(a => a.FileName == "invoice.xml");
+        var documentLevel = vm.AttachmentsPane.Attachments.Single(a => a.FileName == "invoice.xml");
         documentLevel.PageNumber.Should().BeNull();
         documentLevel.AutomationName.Should().Be($"invoice.xml, {DocumentPayload.Length} B");
 
-        var onPage = vm.Attachments.Single(a => a.FileName == AnnotationFileName);
+        var onPage = vm.AttachmentsPane.Attachments.Single(a => a.FileName == AnnotationFileName);
         onPage.PageNumber.Should().Be(2, "the /FileAttachment annotation sits on page 2");
         onPage.SizeInBytes.Should().Be(AnnotationPayload.Length);
         onPage.ModifiedDate.Should().Be(new DateTimeOffset(2024, 1, 2, 3, 4, 5, TimeSpan.Zero));
@@ -252,11 +252,11 @@ public class AttachmentsPanelTests : IDisposable
         await vm.LoadDocumentAsync(PdfWithBothCarriers());
         vm.CurrentPageIndex.Should().Be(0);
 
-        vm.SelectedAttachment = vm.Attachments.Single(a => a.PageNumber == 2);
+        vm.AttachmentsPane.SelectedAttachment = vm.AttachmentsPane.Attachments.Single(a => a.PageNumber == 2);
         vm.CurrentPageIndex.Should().Be(1, "selecting a page attachment navigates to that page");
 
         vm.CurrentPageIndex = 0;
-        vm.SelectedAttachment = vm.Attachments.Single(a => a.PageNumber == null);
+        vm.AttachmentsPane.SelectedAttachment = vm.AttachmentsPane.Attachments.Single(a => a.PageNumber == null);
         vm.CurrentPageIndex.Should().Be(0, "a document-level attachment has nowhere to jump to");
     }
 
@@ -277,9 +277,9 @@ public class AttachmentsPanelTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(PdfWithoutAttachment());
 
-        vm.HasAttachments.Should().BeFalse();
-        vm.Attachments.Should().BeEmpty();
-        vm.AttachmentsSummary.Should().Contain("no attachments");
+        vm.AttachmentsPane.HasAttachments.Should().BeFalse();
+        vm.AttachmentsPane.Attachments.Should().BeEmpty();
+        vm.AttachmentsPane.AttachmentsSummary.Should().Contain("no attachments");
     }
 
     // ── the pane ─────────────────────────────────────────────────────────
@@ -314,13 +314,13 @@ public class AttachmentsPanelTests : IDisposable
                 .ToList();
             containers.Should().HaveCount(2, "rows must be realized to be announced");
             containers.Select(AutomationProperties.GetName).Should().BeEquivalentTo(
-                vm.Attachments.Select(a => a.AutomationName),
+                vm.AttachmentsPane.Attachments.Select(a => a.AutomationName),
                 "a screen reader must hear each row's name and size (#1563)");
 
             window.AttachmentsPanel.SaveAllAttachmentsButton.IsEffectivelyVisible.Should().BeTrue();
             window.AttachmentsPanel.SaveAttachmentButton.IsEffectivelyEnabled.Should().BeFalse(
                 "Save needs a selected row");
-            vm.SelectedAttachment = vm.Attachments[0];
+            vm.AttachmentsPane.SelectedAttachment = vm.AttachmentsPane.Attachments[0];
             await PumpAsync(window);
             window.AttachmentsPanel.SaveAttachmentButton.IsEffectivelyEnabled.Should().BeTrue();
         }
@@ -349,14 +349,14 @@ public class AttachmentsPanelTests : IDisposable
             await PumpAsync(window);
 
             var list = window.AttachmentsPanel.AttachmentsList;
-            var pageRowIndex = vm.Attachments.IndexOf(vm.Attachments.Single(a => a.PageNumber == 2));
+            var pageRowIndex = vm.AttachmentsPane.Attachments.IndexOf(vm.AttachmentsPane.Attachments.Single(a => a.PageNumber == 2));
             var row = (Control)list.ContainerFromIndex(pageRowIndex)!;
             await ClickAsync(window, row);
-            vm.SelectedAttachment.Should().Be(vm.Attachments[pageRowIndex], "clicking a row selects it");
+            vm.AttachmentsPane.SelectedAttachment.Should().Be(vm.AttachmentsPane.Attachments[pageRowIndex], "clicking a row selects it");
             vm.CurrentPageIndex.Should().Be(1, "and a page attachment's row jumps to its page");
 
             var savedPath = Path.Combine(_tempDir, "clicked.bin");
-            vm.PickAttachmentSavePathOverride = _ => Task.FromResult<string?>(savedPath);
+            vm.AttachmentsPane.PickAttachmentSavePathOverride = _ => Task.FromResult<string?>(savedPath);
             await ClickAsync(window, window.AttachmentsPanel.SaveAttachmentButton);
             await WaitForAsync(() => File.Exists(savedPath));
             (await File.ReadAllBytesAsync(savedPath)).Should().Equal(AnnotationPayload);
@@ -368,7 +368,7 @@ public class AttachmentsPanelTests : IDisposable
 
             await ClickAsync(window, window.AttachmentsPanel.RemoveAllAttachmentsButton);
             // #1572: Remove All takes the page annotation's file too.
-            await WaitForAsync(() => vm.Attachments.Count == 0);
+            await WaitForAsync(() => vm.AttachmentsPane.Attachments.Count == 0);
             vm.HasUnsavedDocumentChanges.Should().BeTrue();
         }
         finally
@@ -526,19 +526,19 @@ public class AttachmentsPanelTests : IDisposable
         {
             await vm.LoadDocumentAsync(PdfWithAttachment());
             vm.IsAttachmentsSidebarVisible = false;
-            vm.Attachments.Clear();
+            vm.AttachmentsPane.Attachments.Clear();
 
             var focusRequests = 0;
-            vm.AttachmentsPaneFocusRequested += (_, _) => focusRequests++;
+            vm.AttachmentsPane.AttachmentsPaneFocusRequested += (_, _) => focusRequests++;
             var observed = 0;
-            vm.ShowAttachmentsPaneOverride = () => { observed++; return Task.CompletedTask; };
+            vm.AttachmentsPane.ShowAttachmentsPaneOverride = () => { observed++; return Task.CompletedTask; };
 
-            await vm.AttachmentsCommand.Execute();
+            await vm.AttachmentsPane.AttachmentsCommand.Execute();
             await PumpAsync(window);
 
             observed.Should().Be(1, "the menu command must actually run");
             vm.IsAttachmentsSidebarVisible.Should().BeTrue("Document ▸ Attachments shows the pane");
-            vm.Attachments.Should().ContainSingle("the command re-reads the document rather than trusting stale state");
+            vm.AttachmentsPane.Attachments.Should().ContainSingle("the command re-reads the document rather than trusting stale state");
             focusRequests.Should().Be(1);
             var focused = window.FocusManager?.GetFocusedElement();
             window.AttachmentsPanel.AttachmentsList.IsKeyboardFocusWithin.Should().BeTrue(
@@ -557,13 +557,13 @@ public class AttachmentsPanelTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(PdfWithBothCarriers());
-        vm.SelectedAttachment = vm.Attachments[0];
+        vm.AttachmentsPane.SelectedAttachment = vm.AttachmentsPane.Attachments[0];
 
         await vm.CloseDocumentCommand.Execute();
 
-        vm.Attachments.Should().BeEmpty("a closed document's attachments must not stay listed");
-        vm.HasAttachments.Should().BeFalse();
-        vm.SelectedAttachment.Should().BeNull();
+        vm.AttachmentsPane.Attachments.Should().BeEmpty("a closed document's attachments must not stay listed");
+        vm.AttachmentsPane.HasAttachments.Should().BeFalse();
+        vm.AttachmentsPane.SelectedAttachment.Should().BeNull();
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
@@ -571,7 +571,7 @@ public class AttachmentsPanelTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(PdfWithBothCarriers());
-        vm.Attachments.Should().HaveCount(2, "precondition");
+        vm.AttachmentsPane.Attachments.Should().HaveCount(2, "precondition");
 
         // A real file that is not a PDF: ValidateDocumentPath passes, the parse fails.
         var broken = Path.Combine(_tempDir, "broken.pdf");
@@ -579,8 +579,8 @@ public class AttachmentsPanelTests : IDisposable
         await vm.LoadDocumentAsync(broken);
 
         vm.IsDocumentLoaded.Should().BeFalse("precondition: the open failed");
-        vm.Attachments.Should().BeEmpty("a failed open must not leave the previous document's attachments listed");
-        vm.HasAttachments.Should().BeFalse();
+        vm.AttachmentsPane.Attachments.Should().BeEmpty("a failed open must not leave the previous document's attachments listed");
+        vm.AttachmentsPane.HasAttachments.Should().BeFalse();
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
@@ -588,13 +588,13 @@ public class AttachmentsPanelTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(PdfWithBothCarriers());
-        vm.Attachments.Should().HaveCount(2);
+        vm.AttachmentsPane.Attachments.Should().HaveCount(2);
 
         await vm.LoadDocumentAsync(PdfWithoutAttachment());
-        vm.Attachments.Should().BeEmpty();
+        vm.AttachmentsPane.Attachments.Should().BeEmpty();
 
         await vm.LoadDocumentAsync(PdfWithAttachment());
-        vm.Attachments.Should().ContainSingle(a => a.FileName == "invoice.xml");
+        vm.AttachmentsPane.Attachments.Should().ContainSingle(a => a.FileName == "invoice.xml");
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
@@ -603,9 +603,9 @@ public class AttachmentsPanelTests : IDisposable
         var (vm, toasts) = CreateWithToasts();
         await vm.LoadDocumentAsync(PdfWithBothCarriers());
 
-        vm.IsAttachmentsNoticeOpen.Should().BeTrue();
-        vm.AttachmentsNoticeTitle.Should().Be("Document has attachments");
-        vm.AttachmentsNoticeMessage.Should()
+        vm.AttachmentsPane.IsAttachmentsNoticeOpen.Should().BeTrue();
+        vm.AttachmentsPane.AttachmentsNoticeTitle.Should().Be("Document has attachments");
+        vm.AttachmentsPane.AttachmentsNoticeMessage.Should()
             .Be("2 embedded files travel with this PDF. Show them with View ▸ Attachments.",
                 "#2452: the sidebar opens on Thumbnails unless the file's /PageMode asks for attachments");
 
@@ -630,7 +630,7 @@ public class AttachmentsPanelTests : IDisposable
         await vm.LoadDocumentAsync(path);
 
         vm.IsAttachmentsSidebarVisible.Should().BeTrue();
-        vm.AttachmentsNoticeMessage.Should().EndWith("See the Attachments pane.");
+        vm.AttachmentsPane.AttachmentsNoticeMessage.Should().EndWith("See the Attachments pane.");
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
@@ -640,14 +640,14 @@ public class AttachmentsPanelTests : IDisposable
         await vm.LoadDocumentAsync(PdfWithAttachment());
         vm.IsAttachmentsSidebarVisible = true;
 
-        vm.AttachmentsNoticeMessage.Should()
+        vm.AttachmentsPane.AttachmentsNoticeMessage.Should()
             .Be("1 embedded file travels with this PDF. See the Attachments pane.");
 
         vm.ToggleAttachmentsSidebar();
 
         vm.IsAttachmentsSidebarVisible.Should().BeFalse("precondition");
-        vm.IsAttachmentsNoticeOpen.Should().BeTrue("the banner stays until the reader closes it");
-        vm.AttachmentsNoticeMessage.Should()
+        vm.AttachmentsPane.IsAttachmentsNoticeOpen.Should().BeTrue("the banner stays until the reader closes it");
+        vm.AttachmentsPane.AttachmentsNoticeMessage.Should()
             .Be("1 embedded file travels with this PDF. Show them with View ▸ Attachments.",
                 "the banner must not keep pointing at a pane that is no longer shown");
     }
@@ -657,17 +657,17 @@ public class AttachmentsPanelTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(PdfWithAttachment());
-        vm.IsAttachmentsNoticeOpen.Should().BeTrue("precondition");
+        vm.AttachmentsPane.IsAttachmentsNoticeOpen.Should().BeTrue("precondition");
 
         await vm.LoadDocumentAsync(PdfWithoutAttachment());
-        vm.IsAttachmentsNoticeOpen.Should()
+        vm.AttachmentsPane.IsAttachmentsNoticeOpen.Should()
             .BeFalse("a document with no attachments must not inherit the previous banner");
 
         await vm.LoadDocumentAsync(PdfWithAttachment("again.pdf"));
-        vm.IsAttachmentsNoticeOpen.Should().BeTrue();
+        vm.AttachmentsPane.IsAttachmentsNoticeOpen.Should().BeTrue();
 
         await vm.CloseDocumentCommand.Execute();
-        vm.IsAttachmentsNoticeOpen.Should().BeFalse("the document it described is gone");
+        vm.AttachmentsPane.IsAttachmentsNoticeOpen.Should().BeFalse("the document it described is gone");
     }
 
     // ── save ─────────────────────────────────────────────────────────────
@@ -679,11 +679,11 @@ public class AttachmentsPanelTests : IDisposable
         await vm.LoadDocumentAsync(PdfWithBothCarriers());
 
         var documentOut = Path.Combine(_tempDir, "extracted.xml");
-        (await vm.SaveAttachmentAsync(vm.Attachments.Single(a => a.PageNumber == null), documentOut)).Should().BeTrue();
+        (await vm.AttachmentsPane.SaveAttachmentAsync(vm.AttachmentsPane.Attachments.Single(a => a.PageNumber == null), documentOut)).Should().BeTrue();
         (await File.ReadAllBytesAsync(documentOut)).Should().Equal(DocumentPayload);
 
         var annotationOut = Path.Combine(_tempDir, "extracted.bin");
-        (await vm.SaveAttachmentAsync(vm.Attachments.Single(a => a.PageNumber == 2), annotationOut)).Should().BeTrue();
+        (await vm.AttachmentsPane.SaveAttachmentAsync(vm.AttachmentsPane.Attachments.Single(a => a.PageNumber == 2), annotationOut)).Should().BeTrue();
         (await File.ReadAllBytesAsync(annotationOut)).Should().Equal(AnnotationPayload,
             "saving must write the embedded file's decoded content byte for byte");
 
@@ -699,14 +699,14 @@ public class AttachmentsPanelTests : IDisposable
 
         var outPath = Path.Combine(_tempDir, "picked.xml");
         string? suggested = null;
-        vm.PickAttachmentSavePathOverride = name =>
+        vm.AttachmentsPane.PickAttachmentSavePathOverride = name =>
         {
             suggested = name;
             return Task.FromResult<string?>(outPath);
         };
-        vm.SelectedAttachment = vm.Attachments[0];
+        vm.AttachmentsPane.SelectedAttachment = vm.AttachmentsPane.Attachments[0];
 
-        await vm.SaveSelectedAttachmentCommand.Execute();
+        await vm.AttachmentsPane.SaveSelectedAttachmentCommand.Execute();
 
         suggested.Should().Be("invoice.xml", "the picker must suggest the attachment's own name");
         (await File.ReadAllBytesAsync(outPath)).Should().Equal(DocumentPayload);
@@ -718,10 +718,10 @@ public class AttachmentsPanelTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(PdfWithAttachment());
 
-        vm.PickAttachmentSavePathOverride = _ => Task.FromResult<string?>(null);
-        vm.SelectedAttachment = vm.Attachments[0];
+        vm.AttachmentsPane.PickAttachmentSavePathOverride = _ => Task.FromResult<string?>(null);
+        vm.AttachmentsPane.SelectedAttachment = vm.AttachmentsPane.Attachments[0];
 
-        await vm.SaveSelectedAttachmentAsync();
+        await vm.AttachmentsPane.SaveSelectedAttachmentAsync();
 
         Directory.GetFiles(_tempDir, "*.xml").Should().BeEmpty(
             "a cancelled picker must not write anything anywhere");
@@ -738,7 +738,7 @@ public class AttachmentsPanelTests : IDisposable
         await File.WriteAllTextAsync(existing, "already here");
         vm.PickFolderOverride = () => Task.FromResult<string?>(folder);
 
-        var saved = await vm.SaveAllAttachmentsCommand.Execute();
+        var saved = await vm.AttachmentsPane.SaveAllAttachmentsCommand.Execute();
 
         saved.Should().Be(2);
         (await File.ReadAllTextAsync(existing)).Should().Be("already here", "Save All never overwrites");
@@ -756,7 +756,7 @@ public class AttachmentsPanelTests : IDisposable
         await vm.LoadDocumentAsync(PdfWithBothCarriers());
         vm.PickFolderOverride = () => Task.FromResult<string?>(null);
 
-        (await vm.SaveAllAttachmentsAsync()).Should().Be(0);
+        (await vm.AttachmentsPane.SaveAllAttachmentsAsync()).Should().Be(0);
     }
 
     // ── /P permissions ───────────────────────────────────────────────────
@@ -770,21 +770,21 @@ public class AttachmentsPanelTests : IDisposable
         vm.EnforceDocumentRestrictions = true; // #2409: off by default
         await vm.LoadDocumentAsync(restricted);
         vm.IsDocumentLoaded.Should().BeTrue("an empty user password opens without a prompt");
-        vm.Attachments.Should().HaveCount(2, "listing is disclosure, not extraction, and stays allowed");
+        vm.AttachmentsPane.Attachments.Should().HaveCount(2, "listing is disclosure, not extraction, and stays allowed");
 
         var direct = Path.Combine(_tempDir, "direct.xml");
-        (await vm.SaveAttachmentAsync(vm.Attachments[0], direct)).Should().BeFalse();
+        (await vm.AttachmentsPane.SaveAttachmentAsync(vm.AttachmentsPane.Attachments[0], direct)).Should().BeFalse();
         File.Exists(direct).Should().BeFalse();
 
         var pickerCalls = 0;
-        vm.PickAttachmentSavePathOverride = _ => { pickerCalls++; return Task.FromResult<string?>(direct); };
-        vm.SelectedAttachment = vm.Attachments[0];
-        await vm.SaveSelectedAttachmentAsync();
+        vm.AttachmentsPane.PickAttachmentSavePathOverride = _ => { pickerCalls++; return Task.FromResult<string?>(direct); };
+        vm.AttachmentsPane.SelectedAttachment = vm.AttachmentsPane.Attachments[0];
+        await vm.AttachmentsPane.SaveSelectedAttachmentAsync();
         pickerCalls.Should().Be(0, "a refused save must not first ask where to put the file");
 
         var folderCalls = 0;
         vm.PickFolderOverride = () => { folderCalls++; return Task.FromResult<string?>(_tempDir); };
-        (await vm.SaveAllAttachmentsAsync()).Should().Be(0);
+        (await vm.AttachmentsPane.SaveAllAttachmentsAsync()).Should().Be(0);
         folderCalls.Should().Be(0);
 
         toasts.Count(t => t.Message == "Blocked by document permissions").Should().Be(3,
@@ -802,7 +802,7 @@ public class AttachmentsPanelTests : IDisposable
 
         var outPath = Path.Combine(_tempDir, "allowed.xml");
         using var old = new OldFile(outPath);
-        (await vm.SaveAttachmentAsync(vm.Attachments[0], outPath)).Should().BeTrue();
+        (await vm.AttachmentsPane.SaveAttachmentAsync(vm.AttachmentsPane.Attachments[0], outPath)).Should().BeTrue();
         old.ShouldBeReplacedNotWrittenOver();
         (await File.ReadAllBytesAsync(outPath)).Should().Equal(DocumentPayload,
             "an encrypted document's attachment is saved decrypted and exact");
@@ -819,9 +819,9 @@ public class AttachmentsPanelTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(pdf);
 
-        await vm.RemoveAllAttachmentsCommand.Execute();
+        await vm.AttachmentsPane.RemoveAllAttachmentsCommand.Execute();
 
-        vm.HasAttachments.Should().BeFalse("the in-memory document no longer carries them");
+        vm.AttachmentsPane.HasAttachments.Should().BeFalse("the in-memory document no longer carries them");
         vm.HasUnsavedDocumentChanges.Should().BeTrue(
             "stripping is a pending edit, so the save routing and the close guard apply (#1233)");
         (await File.ReadAllBytesAsync(pdf)).Should().Equal(originalBytes,
@@ -835,21 +835,21 @@ public class AttachmentsPanelTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(PdfWithAttachment());
 
-        vm.StripAllAttachments();
-        vm.Attachments.Should().BeEmpty();
+        vm.AttachmentsPane.StripAllAttachments();
+        vm.AttachmentsPane.Attachments.Should().BeEmpty();
         vm.CanUndo.Should().BeTrue();
 
         await vm.UndoCommand.Execute();
-        vm.Attachments.Should().ContainSingle(a => a.FileName == "invoice.xml", "undo puts the attachment back");
+        vm.AttachmentsPane.Attachments.Should().ContainSingle(a => a.FileName == "invoice.xml", "undo puts the attachment back");
         vm.HasUnsavedDocumentChanges.Should().BeFalse("undoing the only edit leaves the document clean");
 
         var restoredOut = Path.Combine(_tempDir, "after-undo.xml");
-        (await vm.SaveAttachmentAsync(vm.Attachments[0], restoredOut)).Should().BeTrue();
+        (await vm.AttachmentsPane.SaveAttachmentAsync(vm.AttachmentsPane.Attachments[0], restoredOut)).Should().BeTrue();
         (await File.ReadAllBytesAsync(restoredOut)).Should().Equal(DocumentPayload,
             "the restored attachment is the same file, not an empty shell");
 
         await vm.RedoCommand.Execute();
-        vm.Attachments.Should().BeEmpty("redo strips it again");
+        vm.AttachmentsPane.Attachments.Should().BeEmpty("redo strips it again");
         vm.HasUnsavedDocumentChanges.Should().BeTrue();
     }
 
@@ -863,17 +863,17 @@ public class AttachmentsPanelTests : IDisposable
     {
         var (vm, toasts) = CreateWithToasts();
         await vm.LoadDocumentAsync(PdfWithBothCarriers());
-        vm.Attachments.Should().HaveCount(2, "precondition");
+        vm.AttachmentsPane.Attachments.Should().HaveCount(2, "precondition");
         toasts.Clear();
 
-        vm.StripAllAttachments();
+        vm.AttachmentsPane.StripAllAttachments();
 
-        vm.Attachments.Should().BeEmpty("the page annotation's file is an attachment like any other (#1572)");
+        vm.AttachmentsPane.Attachments.Should().BeEmpty("the page annotation's file is an attachment like any other (#1572)");
         toasts.Should().ContainSingle().Which.Message.Should().StartWith("2 attachments removed");
 
         await vm.UndoCommand.Execute();
-        vm.Attachments.Should().HaveCount(2, "undo restores the annotation as well as the document-level entry");
-        vm.Attachments.Should().ContainSingle(a => a.PageNumber == 2);
+        vm.AttachmentsPane.Attachments.Should().HaveCount(2, "undo restores the annotation as well as the document-level entry");
+        vm.AttachmentsPane.Attachments.Should().ContainSingle(a => a.PageNumber == 2);
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
@@ -881,12 +881,12 @@ public class AttachmentsPanelTests : IDisposable
     {
         var (vm, toasts) = CreateWithToasts();
         await vm.LoadDocumentAsync(PdfWithBothCarriers("annotation-only.pdf", documentLevel: false));
-        vm.Attachments.Should().ContainSingle("precondition");
+        vm.AttachmentsPane.Attachments.Should().ContainSingle("precondition");
         toasts.Clear();
 
-        vm.StripAllAttachments();
+        vm.AttachmentsPane.StripAllAttachments();
 
-        vm.Attachments.Should().BeEmpty();
+        vm.AttachmentsPane.Attachments.Should().BeEmpty();
         vm.HasUnsavedDocumentChanges.Should().BeTrue();
         vm.CanUndo.Should().BeTrue();
         toasts.Should().ContainSingle(t => t.Message.StartsWith("1 attachment removed"));
@@ -912,7 +912,7 @@ public class AttachmentsPanelTests : IDisposable
 
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(pdf);
-        vm.StripAllAttachments();
+        vm.AttachmentsPane.StripAllAttachments();
         var strippedPath = Path.Combine(_tempDir, "stripped-both.pdf");
         await vm.SaveFileAsAsync(strippedPath);
 
@@ -969,7 +969,7 @@ public class AttachmentsPanelTests : IDisposable
             "the independent oracle must detect the attachment BEFORE the strip, " +
             "or its silence afterwards is meaningless");
 
-        vm.StripAllAttachments();
+        vm.AttachmentsPane.StripAllAttachments();
 
         var strippedPath = Path.Combine(_tempDir, "stripped.pdf");
         await vm.SaveFileAsAsync(strippedPath);

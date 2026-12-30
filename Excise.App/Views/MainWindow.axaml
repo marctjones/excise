@@ -475,7 +475,7 @@
                               ToggleType="CheckBox"
                               IsChecked="{Binding IsAttachmentsSidebarVisible, Mode=OneWay}"
                               Command="{Binding ToggleAttachmentsCommand}"
-                              IsEnabled="{Binding HasAttachments}"
+                              IsEnabled="{Binding AttachmentsPane.HasAttachments}"
                               access:CommandAccessibility.CommandId="view.toggleAttachments"/>
                     <!-- #2540: off until chosen here; then the sidebar's switcher offers it too. -->
                     <MenuItem x:Name="ViewCopyHistoryMenuItem"
@@ -741,9 +741,9 @@
                           IsChecked="{Binding EnforceDocumentRestrictions, Mode=OneWay}"
                           Command="{Binding ToggleEnforceDocumentRestrictionsCommand}"
                           access:CommandAccessibility.CommandId="document.enforceRestrictions"/>
-                <MenuItem Header="{x:Static l:Strings.Attachments2_Menu}" Command="{Binding AttachmentsCommand}"
+                <MenuItem Header="{x:Static l:Strings.Attachments2_Menu}" Command="{Binding AttachmentsPane.AttachmentsCommand}"
                           ToolTip.Tip="{x:Static l:Strings.ShowTheAttachmentsPaneFilesEmbedded}"
-                          IsEnabled="{Binding HasAttachments}"
+                          IsEnabled="{Binding AttachmentsPane.HasAttachments}"
                           access:CommandAccessibility.CommandId="document.attachments"/>
                 <MenuItem Header="{x:Static l:Strings.BatesNumbering_Menu}" Command="{Binding BatesNumberingCommand}"
                           ToolTip.Tip="{x:Static l:Strings.StampASequentialBatesNumberOn}"
@@ -787,8 +787,8 @@
                           ToolTip.Tip="{x:Static l:Strings.HeuristicallyAddFormFieldsWhereThe}"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="form.autoDetectFields"/>
-                <MenuItem Header="{x:Static l:Strings.InvoiceData_Menu}" Command="{Binding ShowInvoiceDataCommand}"
-                          IsEnabled="{Binding CanShowInvoiceData}"
+                <MenuItem Header="{x:Static l:Strings.InvoiceData_Menu}" Command="{Binding AttachedInvoice.ShowInvoiceDataCommand}"
+                          IsEnabled="{Binding AttachedInvoice.CanShow}"
                           ToolTip.Tip="{x:Static l:Strings.ShowTheInvoiceDataAttachedTo}"
                           access:CommandAccessibility.CommandId="tools.invoiceData"/>
                 <Separator/>
@@ -1911,7 +1911,7 @@
                         <toolbar:ToolbarToggleButton x:Name="SidebarAttachmentsButton"
                                 Command="{Binding SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Attachments}"
-                                IsVisible="{Binding HasAttachments}"
+                                IsVisible="{Binding AttachmentsPane.HasAttachments}"
                                 Classes="toggle toolbar-button"
                                 IsChecked="{Binding IsAttachmentsSidebarVisible, Mode=OneWay}"
                                 ToolTip.Tip="{x:Static l:Strings.Attachments}"
@@ -2542,10 +2542,10 @@
                      until closed or the document changes. Floating over the
                      document (#1646) removes the re-layout as well. -->
                 <toolbar:NoticeBar x:Name="AttachmentsInfoBar" Classes="fade-in"
-                                   IsOpen="{Binding IsAttachmentsNoticeOpen, Mode=TwoWay}"
+                                   IsOpen="{Binding AttachmentsPane.IsAttachmentsNoticeOpen, Mode=TwoWay}"
                                    Severity="Warning"
-                                   Title="{Binding AttachmentsNoticeTitle}"
-                                   Message="{Binding AttachmentsNoticeMessage}"/>
+                                   Title="{Binding AttachmentsPane.AttachmentsNoticeTitle}"
+                                   Message="{Binding AttachmentsPane.AttachmentsNoticeMessage}"/>
 
                 <!-- #2558: what the certificate signatures in the file come to, for as long as it is open. -->
                 <toolbar:NoticeBar x:Name="SignatureInfoBar" Classes="fade-in"

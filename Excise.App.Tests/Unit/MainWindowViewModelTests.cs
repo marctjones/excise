@@ -419,12 +419,9 @@ public class MainWindowViewModelTests
     [Fact]
     public void AllPublicCommandProperties_AreInitialized()
     {
-        var missingCommands = typeof(MainWindowViewModel)
-            .GetProperties()
-            .Where(property => property.Name.EndsWith("Command", StringComparison.Ordinal))
-            .Where(property => property.GetIndexParameters().Length == 0)
-            .Where(property => property.GetValue(_viewModel) is null)
-            .Select(property => property.Name)
+        var missingCommands = WindowCommands.Of(_viewModel)
+            .Where(command => command.Value is null)
+            .Select(command => command.Key)
             .ToArray();
 
         missingCommands.Should().BeEmpty(

@@ -264,8 +264,8 @@ internal partial class MainWindow : Window
         _sessionBinding.Remember(() => toasts.ToastDismissed -= OnToastDismissed);
 
         // #1563: Document ▸ Attachments moves keyboard focus into the pane.
-        viewModel.AttachmentsPaneFocusRequested += OnAttachmentsPaneFocusRequested;
-        _sessionBinding.Remember(() => viewModel.AttachmentsPaneFocusRequested -= OnAttachmentsPaneFocusRequested);
+        viewModel.AttachmentsPane.AttachmentsPaneFocusRequested += OnAttachmentsPaneFocusRequested;
+        _sessionBinding.Remember(() => viewModel.AttachmentsPane.AttachmentsPaneFocusRequested -= OnAttachmentsPaneFocusRequested);
 
         // #2447: Find (menu, native menu or shortcut) focuses the search field.
         EventHandler searchFocusRequested = (_, _) => FocusSearchField(viewModel);

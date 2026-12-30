@@ -320,7 +320,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             _logger, _documentService, OutgoingCopies, _toastService, this, Lifecycle, _uiThread);
         RedactionAudit.PropertyChanged += OnRedactionAuditPropertyChanged;
         AttachedInvoice = new AttachedInvoiceActions(_logger, _documentService, _dialogs, DocumentWork, Lifecycle);
-        AttachedInvoice.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(CanShowInvoiceData));
         AnnotationInventory = new AnnotationInventory(_documentService, CommentsPane);
         AnnotationInventory.PropertyChanged += (_, e) => this.RaisePropertyChanged(e.PropertyName switch
         {
@@ -876,9 +875,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <summary>The area being drawn for redaction, until it is marked.</summary>
     internal DrawnRedactionArea RedactionArea { get; private set; } = null!;
 
-    /// <summary>#2762: the open file holds Factur-X, ZUGFeRD or XRechnung invoice data.</summary>
-    public bool CanShowInvoiceData => AttachedInvoice.CanShow;
-
     /// <summary>
     /// Test seam for #917's invariant: the viewer document and the save
     /// document must be the SAME instance. Exposed because reference identity
@@ -1137,7 +1133,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     string IPageImageExportHost.CurrentFilePath => SuggestionPath;
 
     /// <summary>Tools ▸ Invoice Data (#2762).</summary>
-    internal AttachedInvoiceActions AttachedInvoice { get; private set; }
+    public AttachedInvoiceActions AttachedInvoice { get; private set; }
 
     /// <summary>External and dangerous link clicks, and the hovered link or annotation.</summary>
     internal LinkActions Links { get; private set; }

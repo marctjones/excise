@@ -548,17 +548,8 @@ public class GuiExpectedEffectTests
             vis[p] = c.IsEffectivelyVisible;
     }
 
-    private static Dictionary<string, ICommand> BuildCommandMap(MainWindowViewModel vm)
-    {
-        var map = new Dictionary<string, ICommand>(StringComparer.Ordinal);
-        foreach (var prop in vm.GetType().GetProperties())
-        {
-            if (!typeof(ICommand).IsAssignableFrom(prop.PropertyType)) continue;
-            try { if (prop.GetValue(vm) is ICommand c) map[prop.Name] = c; }
-            catch { /* skip */ }
-        }
-        return map;
-    }
+    private static Dictionary<string, ICommand> BuildCommandMap(MainWindowViewModel vm) =>
+        WindowCommands.Of(vm).Where(c => c.Value != null).ToDictionary(c => c.Key, c => c.Value!, StringComparer.Ordinal);
 
     // ── capture + ink (page surface) ────────────────────────────────────────────
 

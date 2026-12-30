@@ -156,7 +156,7 @@ internal partial class MainWindowViewModel
 
     private void RaiseSidebarWithDocumentState(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(HasOutline) or nameof(HasBookmarks) or nameof(HasComments) or nameof(HasAttachments))
+        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(HasOutline) or nameof(HasBookmarks) or nameof(HasComments))
             Sidebar.RaiseSidebarChanged();
         if (e.PropertyName is nameof(IsDocumentLoaded))
         {
@@ -176,7 +176,7 @@ internal partial class MainWindowViewModel
         else if (e.PropertyName == nameof(IsHiddenContentSidebarVisible))
         {
             this.RaisePropertyChanged(nameof(MarkedHiddenContentArea));
-            this.RaisePropertyChanged(nameof(AttachmentsNoticeMessage));
+            AttachmentsPane.RaiseNoticeMessage();
         }
     }
 

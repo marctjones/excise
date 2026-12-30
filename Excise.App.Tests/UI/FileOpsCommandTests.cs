@@ -365,7 +365,7 @@ public class FileOpsCommandTests
         // Preconditions: the open path populated every panel under test.
         vm.OutlineNodes.Should().HaveCount(2);
         vm.HasOutline.Should().BeTrue();
-        vm.HasAttachments.Should().BeTrue();
+        vm.AttachmentsPane.HasAttachments.Should().BeTrue();
 
         vm.SearchMatches = new System.Collections.ObjectModel.ObservableCollection<Excise.App.Models.SearchMatch>(
             [new Excise.App.Models.SearchMatch { PageIndex = 0, MatchedText = "x", Width = 5, Height = 5 }]);
@@ -375,6 +375,7 @@ public class FileOpsCommandTests
 
         var raised = new List<string?>();
         vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        vm.AttachmentsPane.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
         await vm.CloseDocumentCommand.Execute();
 
@@ -383,9 +384,9 @@ public class FileOpsCommandTests
         vm.HasOutline.Should().BeFalse();
         raised.Should().Contain(nameof(MainWindowViewModel.HasOutline),
             "the pane's visibility binds to HasOutline, which only updates when raised");
-        vm.Attachments.Should().BeEmpty("the attachments list must not describe a closed document");
-        vm.HasAttachments.Should().BeFalse();
-        raised.Should().Contain(nameof(MainWindowViewModel.HasAttachments));
+        vm.AttachmentsPane.Attachments.Should().BeEmpty("the attachments list must not describe a closed document");
+        vm.AttachmentsPane.HasAttachments.Should().BeFalse();
+        raised.Should().Contain(nameof(DocumentAttachmentsViewModel.HasAttachments));
         vm.SearchMatches.Should().BeEmpty();
         vm.MatchesByPageIndexForBenchmark.Should().BeEmpty(
             "a stale per-page index would re-highlight the old matches on the next document");

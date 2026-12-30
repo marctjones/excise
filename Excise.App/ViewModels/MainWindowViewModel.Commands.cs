@@ -145,8 +145,6 @@ internal partial class MainWindowViewModel
     /// <summary>#2962 — Tools ▸ Audit ▸ Review Redactions.</summary>
     public ReactiveCommand<Unit, Unit> ReviewRedactionsCommand { get; private set; } = null!;
 
-    /// <summary>#2762 — Tools ▸ Invoice Data.</summary>
-    public ReactiveCommand<Unit, Unit> ShowInvoiceDataCommand { get; private set; } = null!;
 
     /// <summary>#2540 — View ▸ Copy History.</summary>
     public ReactiveCommand<Unit, Unit> ToggleCopyHistoryCommand { get; private set; } = null!;
@@ -170,14 +168,6 @@ internal partial class MainWindowViewModel
     /// <summary>#2086: Document &gt; Remove Restrictions… — save a copy with every permission allowed.</summary>
     public ReactiveCommand<Unit, Unit> RemoveRestrictionsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleEnforceDocumentRestrictionsCommand { get; private set; } = null!;
-    /// <summary>#1414 — view, save, or strip embedded files.</summary>
-    public ReactiveCommand<Unit, Unit> AttachmentsCommand { get; private set; } = null!;
-    /// <summary>#1563 — Attachments pane: save the selected attachment.</summary>
-    public ReactiveCommand<Unit, Unit> SaveSelectedAttachmentCommand { get; private set; } = null!;
-    /// <summary>#1563 — Attachments pane: save every attachment into a folder.</summary>
-    public ReactiveCommand<Unit, int> SaveAllAttachmentsCommand { get; private set; } = null!;
-    /// <summary>#1563 — Attachments pane: strip the embedded files (undoable pending edit).</summary>
-    public ReactiveCommand<Unit, Unit> RemoveAllAttachmentsCommand { get; private set; } = null!;
     /// <summary>#1306 — stamp sequential Bates numbers on every page.</summary>
     public ReactiveCommand<Unit, Unit> BatesNumberingCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> DocumentPropertiesCommand { get; private set; } = null!;
@@ -409,7 +399,6 @@ internal partial class MainWindowViewModel
         ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
         ReviewHiddenContentCommand = ReactiveCommand.Create(ReviewHiddenContent);
         ReviewRedactionsCommand = ReactiveCommand.Create(ReviewRedactions);
-        ShowInvoiceDataCommand = ReactiveCommand.CreateFromTask(AttachedInvoice.ShowAsync);
         CopyTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.CopyAsync);
         SelectAllTextCommand = ReactiveCommand.Create(ClipboardEdit.SelectAllText);
         CutFocusedTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.CutAsync);
@@ -428,29 +417,6 @@ internal partial class MainWindowViewModel
     {
         SecurityCommand = ReactiveCommand.CreateFromTask(ShowSecurityDialogAsync);
         ToggleEnforceDocumentRestrictionsCommand = ReactiveCommand.Create(ToggleEnforceDocumentRestrictions);
-        AttachmentsCommand = ReactiveCommand.CreateFromTask(ShowAttachmentsPaneAsync);
-        // Always invocable, like Undo/Redo: each no-ops when there is nothing
-        // to act on, and the pane binds IsEnabled to the same state. A
-        // WhenAnyValue gate would force ReactiveUI's global initialization,
-        // which this VM deliberately does not depend on (see History.cs).
-        SaveSelectedAttachmentCommand = ReactiveCommand.CreateFromTask(SaveSelectedAttachmentAsync);
-        SaveAllAttachmentsCommand = ReactiveCommand.CreateFromTask(SaveAllAttachmentsAsync);
-        RemoveAllAttachmentsCommand = ReactiveCommand.Create(StripAllAttachments);
-        SaveSelectedAttachmentCommand.ThrownExceptions.Subscribe(ex =>
-        {
-            _logger.LogError(ex, "SaveSelectedAttachmentCommand threw exception");
-            _toastService.ShowError(Strings.CouldNotSaveAttachment, ex.Message);
-        });
-        SaveAllAttachmentsCommand.ThrownExceptions.Subscribe(ex =>
-        {
-            _logger.LogError(ex, "SaveAllAttachmentsCommand threw exception");
-            _toastService.ShowError(Strings.CouldNotSaveAttachments, ex.Message);
-        });
-        RemoveAllAttachmentsCommand.ThrownExceptions.Subscribe(ex =>
-        {
-            _logger.LogError(ex, "RemoveAllAttachmentsCommand threw exception");
-            _toastService.ShowError(Strings.CouldNotRemoveAttachments, ex.Message);
-        });
         BatesNumberingCommand = ReactiveCommand.CreateFromTask(ApplyBatesNumberingAsync);
         DocumentPropertiesCommand = ReactiveCommand.CreateFromTask(ShowDocumentPropertiesAsync);
         DocumentPropertiesCommand.ThrownExceptions.Subscribe(ex =>

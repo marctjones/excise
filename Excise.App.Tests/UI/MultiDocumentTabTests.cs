@@ -577,12 +577,6 @@ public sealed class MultiDocumentTabTests : IDisposable
             "a closed tab's view model must be collectable even after the window's menu showed it");
     }
 
-    private static readonly System.Reflection.PropertyInfo[] CommandProperties =
-        typeof(MainWindowViewModel).GetProperties()
-            .Where(p => typeof(System.Windows.Input.ICommand).IsAssignableFrom(p.PropertyType)
-                        && p.GetIndexParameters().Length == 0)
-            .ToArray();
-
     private static void ActsOnlyOn(NativeMenu menu, MainWindowViewModel shown, MainWindowViewModel? other)
     {
         var leaves = ToolbarOverflowMenuEntriesTests.NativeLeaves(menu).ToList();
@@ -590,7 +584,7 @@ public sealed class MultiDocumentTabTests : IDisposable
             "File > Save must save the shown tab");
         if (other == null)
             return;
-        var otherCommands = CommandProperties.Select(p => p.GetValue(other)).Where(c => c != null).ToList();
+        var otherCommands = WindowCommands.Of(other).Values.Where(c => c != null).ToList();
         leaves.Where(n => otherCommands.Any(c => ReferenceEquals(c, n.Command)))
             .Select(n => n.Header)
             .Should().BeEmpty("no menu item may act on a tab that is not shown");
