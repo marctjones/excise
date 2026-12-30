@@ -20,6 +20,7 @@ scripts/fuzz.sh minimize parser .fuzz/findings/parser/exception-1a2b3c4d5e6f
 `font`, `xfa` and the image decoders (`filters`, `ccitt`, `jbig2`, `dct`, `jpx`) take one payload and put
 it in a fixed document, because a mutated PDF seldom gets past its own compression and offsets. `tiff` takes a
 whole TIFF file; its seeds are in `Excise.Formats.Tests/Pictures/Tiff`.
+`djvu` takes a whole DjVu file; its seeds are in `Excise.Formats.Tests/DjVu/Samples`.
 `redact` needs `mutool` and `pdftotext`. Logs go to `logs/fuzz-*.log`. Run at most three
 targets at once: macOS allows about 4 MB of System V shared memory and each driver takes 1 MB.
 

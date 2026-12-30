@@ -5,6 +5,7 @@ using Excise.Core.Document;
 using Excise.Fonts;
 using Excise.Redaction;
 using Excise.Xfa;
+using Excise.Formats.DjVu;
 using Excise.Formats.Pictures;
 
 namespace Excise.Fuzz;
@@ -41,6 +42,30 @@ internal static partial class FuzzTargets
             _ = tiff.Density(page);
             _ = tiff.Orientation(page);
             _ = tiff.Image(page);
+        }
+    }
+
+    /// <summary>Input: a whole DjVu file. A page that names another file finds none.</summary>
+    private static void DjVuPages(byte[] data)
+    {
+        var file = Read(() => DjVuDocument.Open(data, _ => null));
+        foreach (var page in file?.Pages.Take(MaxPages) ?? [])
+        {
+            _ = Read(page.ReadLinks);
+            if (Read(() => DjVuPageLayers.Read(page)) != null)
+                continue;
+            _ = Read(page.DecodeMask);
+            _ = Read(page.DecodeBackground);
+            _ = Read(page.DecodeForeground);
+            _ = Read(page.ReadPalette);
+            _ = Read(page.ReadText);
+        }
+
+        // One damaged part must not keep the others from being read.
+        static T? Read<T>(Func<T?> read) where T : class
+        {
+            try { return read(); }
+            catch (DjVuFormatException) { return null; }
         }
     }
 

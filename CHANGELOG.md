@@ -13,9 +13,14 @@ semantic versioning.
 - **The Redactions pane draws the edges of white boxes on the page** (#3010), because such a box can't be seen there, and calls them white boxes in its list.
 - **`excise unredact --compare` names more pages it couldn't compare** (#2978): also a page with other line breaks where the other release has a long passage more at the top or bottom.
 
+### Fixed
+
+- **A damaged DjVu page with a picture more than 65,500 pixels long is refused with a clear message** (#2766), instead of an internal error. Found by 15 minutes of fuzzing.
+
 ### Tests
 
 - **The benchmark of real failed redactions saves its verdicts** (#1602), with counts for each technique, so that two versions can be compared. A test with a made-up answer checks that nothing it prints or saves holds recovered text.
+- **The fuzzer starts again and has a target for DjVu files** (#2766). Since the libraries were split it stopped before the first file.
 
 ## [3.56.0] - 2026-12-30
 
