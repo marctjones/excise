@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Objects;
 using Excise.Objects.Primitives;

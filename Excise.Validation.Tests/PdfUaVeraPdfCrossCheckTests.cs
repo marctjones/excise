@@ -4,7 +4,7 @@ using System.IO;
 using AwesomeAssertions;
 using Excise.Authoring;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Fonts;
 using Excise.TestSupport.Fixtures;
 using Xunit;
 

@@ -3,7 +3,6 @@ using Excise.Core.Document;
 using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Xunit;
-using PdfDateTests = Excise.Core.Tests.Primitives.PdfDateTests;
 
 namespace Excise.Core.Tests.Document;
 
@@ -608,7 +607,7 @@ public class PdfAnnotationParserTests
     }
 
     [Theory]
-    [MemberData(nameof(PdfDateTests.Cases), MemberType = typeof(PdfDateTests))]
+    [MemberData(nameof(PdfDateCases.Cases), MemberType = typeof(PdfDateCases))]
     public void Parse_Date_ReadsEveryFormAllowedBySection794(string raw, string expectedIso)
     {
         var pdf = MakePdfWithAnnots($"[<< /Type /Annot /Subtype /Text /Rect [0 0 100 100] /M ({raw}) /CreationDate ({raw}) >>]");
@@ -616,8 +615,8 @@ public class PdfAnnotationParserTests
 
         var result = PdfAnnotationParser.Parse(doc, doc.GetPage(1).Dictionary, null);
 
-        PdfDateTests.AssertSame(result[0].ModDate, expectedIso);
-        PdfDateTests.AssertSame(result[0].CreationDate, expectedIso);
+        PdfDateCases.AssertSame(result[0].ModDate, expectedIso);
+        PdfDateCases.AssertSame(result[0].CreationDate, expectedIso);
     }
 
     [Fact]

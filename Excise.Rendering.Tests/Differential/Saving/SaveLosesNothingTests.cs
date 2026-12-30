@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using Excise.Forms;
 using Excise.Objects.IO;
 using Excise.Objects.Primitives;
 using Excise.Redaction;

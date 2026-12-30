@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Excise.Assembly;
 using Excise.Core.Document;
 using Excise.Core.Document.Signing;
+using Excise.Forms;
 using Excise.Objects.Encryption;
 using Excise.Objects.Primitives;
 using Excise.Redaction;

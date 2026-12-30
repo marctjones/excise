@@ -12,44 +12,14 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="A5DigitZIPCode" xml:space="preserve">
-    <value>a 5-digit ZIP code</value>
-  </data>
-  <data name="A9DigitSocialSecurityNumber" xml:space="preserve">
-    <value>a 9-digit Social Security number</value>
-  </data>
-  <data name="A9DigitZIPCodeSuch" xml:space="preserve">
-    <value>a 9-digit ZIP code, such as 12345-6789</value>
-  </data>
-  <data name="ADateOrTimeAsSuch" xml:space="preserve">
-    <value>a date or time as {0}, such as {1}</value>
-  </data>
-  <data name="AFieldNamedAlreadyExistsChoose" xml:space="preserve">
-    <value>A field named '{0}' already exists. Choose another name.</value>
-  </data>
   <data name="AllowedNoNewSignatureFieldsSign" xml:space="preserve">
     <value>{0} allowed no new signature fields. Sign one of the empty ones.</value>
-  </data>
-  <data name="ANumberSuchAs" xml:space="preserve">
-    <value>a number, such as {0}</value>
-  </data>
-  <data name="APercentageSuchAs5" xml:space="preserve">
-    <value>a percentage, such as 5%</value>
-  </data>
-  <data name="APhoneNumberOf7Or" xml:space="preserve">
-    <value>a phone number of 7 or 10 digits</value>
-  </data>
-  <data name="AttachmentCouldNotBeRedactedExcise" xml:space="preserve">
-    <value>Attachment '{0}' could not be redacted: {1}. excise refused and saved nothing. Remove attachments (the default) or remove this file first.</value>
   </data>
   <data name="BlockedLink" xml:space="preserve">
     <value>Blocked link ({0})</value>
   </data>
   <data name="BlockedLink2" xml:space="preserve">
     <value>Blocked link</value>
-  </data>
-  <data name="Bytes" xml:space="preserve">
-    <value>, {0:N0} bytes</value>
   </data>
   <data name="CannotSavePageOfTheDamaged" xml:space="preserve">
     <value>Cannot save: page {0} of the damaged page tree is a cross-reference stream, not a page. Saving it would drop that page.</value>
@@ -84,9 +54,6 @@
   <data name="DeleteTypewriterText" xml:space="preserve">
     <value>Delete typewriter text</value>
   </data>
-  <data name="Enter" xml:space="preserve">
-    <value>Enter {0}.</value>
-  </data>
   <data name="ExternalLink" xml:space="preserve">
     <value>External link</value>
   </data>
@@ -95,21 +62,6 @@
   </data>
   <data name="FailedToUpdateTheView" xml:space="preserve">
     <value>Failed to update the view: {0}</value>
-  </data>
-  <data name="FieldNameContainsInvalidControlCharacters" xml:space="preserve">
-    <value>Field name contains invalid control characters.</value>
-  </data>
-  <data name="FieldNameMustNotBeEmpty" xml:space="preserve">
-    <value>Field name must not be empty.</value>
-  </data>
-  <data name="FieldsWontUpdate" xml:space="preserve">
-    <value>These fields won't update by themselves: {0}. Check them before you rely on the form.</value>
-  </data>
-  <data name="FieldsWontUpdateAndMore_One" xml:space="preserve">
-    <value>These fields won't update by themselves: {1} and {0} more. Check them before you rely on the form.</value>
-  </data>
-  <data name="FieldsWontUpdateAndMore_Other" xml:space="preserve">
-    <value>These fields won't update by themselves: {1} and {0} more. Check them before you rely on the form.</value>
   </data>
   <data name="FigureDescription" xml:space="preserve">
     <value>figure description</value>
@@ -128,18 +80,6 @@
   </data>
   <data name="IsTooLargeXPixels" xml:space="preserve">
     <value>{0} is too large: {1} x {2} pixels.</value>
-  </data>
-  <data name="KeptNOTCheckedMayContainThe" xml:space="preserve">
-    <value>kept; NOT checked — may contain the term</value>
-  </data>
-  <data name="KeptNOTClean" xml:space="preserve">
-    <value>kept; NOT clean</value>
-  </data>
-  <data name="KeptTermNotFound" xml:space="preserve">
-    <value>kept; term not found</value>
-  </data>
-  <data name="KeptTermRemoved" xml:space="preserve">
-    <value>kept; term removed</value>
   </data>
   <data name="Kind_Note" xml:space="preserve">
     <value>Note</value>
@@ -216,9 +156,6 @@
   <data name="SinglePageView" xml:space="preserve">
     <value>single-page view</value>
   </data>
-  <data name="SomeFieldsFormatOrCheckWhat" xml:space="preserve">
-    <value>Some fields format or check what you type with custom scripts. Your text is kept exactly as you type it.</value>
-  </data>
   <data name="Someone" xml:space="preserve">
     <value>Someone</value>
   </data>
@@ -233,9 +170,6 @@
   </data>
   <data name="TableRow" xml:space="preserve">
     <value>table row</value>
-  </data>
-  <data name="TextThatFits" xml:space="preserve">
-    <value>text that fits {0}</value>
   </data>
   <data name="TheFileHasNoFreeObject" xml:space="preserve">
     <value>The file has no free object numbers.</value>
@@ -255,20 +189,8 @@
   <data name="TheSigner" xml:space="preserve">
     <value>the signer</value>
   </data>
-  <data name="TheValueMustBeBetweenAnd" xml:space="preserve">
-    <value>The value must be between {0} and {1}.</value>
-  </data>
-  <data name="TheValueMustBeOrLess" xml:space="preserve">
-    <value>The value must be {0} or less.</value>
-  </data>
-  <data name="TheValueMustBeOrMore" xml:space="preserve">
-    <value>The value must be {0} or more.</value>
-  </data>
   <data name="ThisFileHasNoEmptySignature" xml:space="preserve">
     <value>This file has no empty signature field, and {0} allowed no new ones.</value>
-  </data>
-  <data name="ThisPDFIsAPortfolioIts" xml:space="preserve">
-    <value>This PDF is a portfolio: its visible pages are a cover sheet and the documents in it are embedded files. Redaction removes attachments by default, which would delete those documents, so excise refused and changed nothing. Keep attachments (--keep-attachments, or Preferences &gt; Redaction) to redact each member PDF instead, or extract the member documents and redact them separately.</value>
   </data>
   <data name="UnlockAnnotation2" xml:space="preserve">
     <value>Unlock annotation</value>

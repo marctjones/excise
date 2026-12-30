@@ -4,7 +4,7 @@
              xmlns:vm="using:Excise.App.ViewModels"
              xmlns:models="using:Excise.App.Models"
              xmlns:conv="using:Excise.App.Converters"
-             xmlns:pdf="using:Excise.Core.Document"
+             xmlns:pdf="using:Excise.Annotations"
              x:Class="Excise.App.Views.CommentsPaneView"
              x:DataType="vm:MainWindowViewModel"
              Focusable="False"

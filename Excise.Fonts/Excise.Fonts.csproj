@@ -55,6 +55,8 @@
     <InternalsVisibleTo Include="Excise.Core.Tests" />
     <InternalsVisibleTo Include="Excise.Content" />
     <InternalsVisibleTo Include="Excise.Content.Tests" />
+    <InternalsVisibleTo Include="Excise.Authoring.Tests" />
+    <InternalsVisibleTo Include="Excise.App.Shared" />
     <InternalsVisibleTo Include="Excise.Fonts.Tests" />
     <InternalsVisibleTo Include="Excise.Formats" />
     <InternalsVisibleTo Include="Excise.Formats.Tests" />
@@ -67,6 +69,10 @@
     <InternalsVisibleTo Include="Excise.Unredact" />
     <InternalsVisibleTo Include="Excise.Unredact.Tests" />
     <InternalsVisibleTo Include="Excise.Xfa" />
+    <InternalsVisibleTo Include="Excise.Xfa.Tests" />
+    <InternalsVisibleTo Include="Excise.Drawing" />
+    <InternalsVisibleTo Include="Excise.Drawing.Tests" />
+    <InternalsVisibleTo Include="Excise.Forms" />
   </ItemGroup>
 
 </Project>

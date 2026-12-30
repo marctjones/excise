@@ -13,6 +13,7 @@ using Excise.App.Views;
 using Excise.Avalonia.Controls;
 using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 using Xunit;
 

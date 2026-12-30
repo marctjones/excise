@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Excise.Cli.Commands;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
 using Excise.Redaction;
 using Xunit;
 
@@ -97,7 +97,7 @@ public sealed class RedactCommandHandlerTests : IDisposable
             using var doc = Excise.Core.Document.PdfDocument.Open(bytes);
             using (var g = doc.GetPage(1).GetGraphics())
             {
-                g.DrawImage(Excise.Core.Graphics.PdfImage.FromRgb(1, 1, [9, 9, 9]), 300, 300, 20, 20);
+                g.DrawImage(Excise.Drawing.PdfImage.FromRgb(1, 1, [9, 9, 9]), 300, 300, 20, 20);
                 g.Flush();
             }
             bytes = doc.SaveToBytes();

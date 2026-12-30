@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.Authoring\Excise.Authoring.csproj" />
+    <ProjectReference Include="..\Excise.Drawing\Excise.Drawing.csproj" />
     <ProjectReference Include="..\Excise.TestSupport\Excise.TestSupport.csproj" />
   </ItemGroup>
 

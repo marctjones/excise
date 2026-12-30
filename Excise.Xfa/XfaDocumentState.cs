@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Forms;
 
 namespace Excise.Xfa;
 
@@ -34,7 +35,7 @@ internal static class XfaDocumentProperties
 
         /// <summary>
         /// The parsed XFA datasets and merged form of a static XFA form, kept between calls of
-        /// <see cref="PdfField.SetValue"/> so that filling many fields parses the template once (#2013). Null
+        /// <see cref="PdfFieldFilling.SetValue"/> so that filling many fields parses the template once (#2013). Null
         /// until the first field value is set.
         /// </summary>
         internal XfaStaticDataSync? XfaStaticDataSync
@@ -45,7 +46,7 @@ internal static class XfaDocumentProperties
 
         /// <summary>
         /// The field map and layout options of a dynamic XFA form this document laid out, so that
-        /// <see cref="PdfField.SetValue"/> on a generated field can write the datasets and lay the form out
+        /// <see cref="PdfFieldFilling.SetValue"/> on a generated field can write the datasets and lay the form out
         /// again (#2029). Null otherwise.
         /// </summary>
         internal XfaFillSession? XfaFillSession

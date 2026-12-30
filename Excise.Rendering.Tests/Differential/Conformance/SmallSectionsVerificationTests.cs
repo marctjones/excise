@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using AwesomeAssertions;
+using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Redaction;
 using Excise.ReferenceTools;

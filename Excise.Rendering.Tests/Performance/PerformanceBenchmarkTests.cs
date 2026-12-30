@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.TestSupport;
 using System;
 using System.Diagnostics;

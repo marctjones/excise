@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.HiddenContent;
 using Excise.Objects.Primitives;

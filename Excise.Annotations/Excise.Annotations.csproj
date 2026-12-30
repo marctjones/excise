@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\Packaging.props" />
+
+  <PropertyGroup>
+    <!-- #2362: the trim, AOT and single-file analyzers run on this library's own code. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <PackageId>Excise.Annotations</PackageId>
+    <Authors>Marc Jones</Authors>
+    <Description>Adding, changing and removing comments, links, stamps and highlights in a PDF, and drawing what they look like. Part of Excise, a pure-managed PDF library for .NET.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/marctjones/excise</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/marctjones/excise</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Drawing\Excise.Drawing.csproj" />
+  </ItemGroup>
+
+  <!-- The projects that use this library's internals. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Excise.Annotations.Tests" />
+    <InternalsVisibleTo Include="Excise.App.Shared" />
+    <InternalsVisibleTo Include="Excise.App.Tests" />
+    <InternalsVisibleTo Include="Excise.Avalonia" />
+    <InternalsVisibleTo Include="Excise.Formats" />
+    <InternalsVisibleTo Include="Excise.Forms" />
+    <InternalsVisibleTo Include="Excise.Interchange" />
+    <InternalsVisibleTo Include="Excise.Interchange.Tests" />
+    <InternalsVisibleTo Include="Excise.Redaction" />
+    <InternalsVisibleTo Include="Excise.Redaction.Tests" />
+    <InternalsVisibleTo Include="Excise.Rendering" />
+    <InternalsVisibleTo Include="Excise.Rendering.Tests" />
+    <InternalsVisibleTo Include="Excise.Signatures" />
+    <InternalsVisibleTo Include="Excise.Xfa" />
+    <InternalsVisibleTo Include="excise-pages" />
+  </ItemGroup>
+
+</Project>

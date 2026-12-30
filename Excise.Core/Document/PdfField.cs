@@ -37,7 +37,7 @@ public sealed class PdfField
     /// a name like /Yes or /Off.
     ///
     /// This property re-reads the underlying dictionary, so it reflects
-    /// any mutation made via <see cref="SetValue(string?)"/>.
+    /// any mutation made via <c>SetValue</c>.
     /// </summary>
     public string? Value => ResolveString(RawDictionary.GetOptional("V"));
 
@@ -88,50 +88,6 @@ public sealed class PdfField
     /// </summary>
     internal string? XfaDisplayText => XfaSupport.Current.DisplayText(_document, this);
 
-    /// <summary>What the field's format, keystroke, validate and calculate scripts ask for (#2369).</summary>
-    internal Excise.Core.Forms.FormFieldScripts Scripts => Excise.Core.Forms.FormFieldScripts.Read(_document, this);
-
-    /// <summary>
-    /// What a text field shows when it is not being edited: "$1,234.50" for a stored "1234.5" in a field with a
-    /// currency format (#2369), or the text a dynamic XFA form draws (#2033). The stored value when the field
-    /// has no format or its value does not fit it.
-    /// </summary>
-    public string? DisplayText => XfaDisplayText ?? Formatted(Value).Text;
-
-    /// <summary>The field's format draws its present value in red: a negative number, which may carry no other sign.</summary>
-    internal bool IsDisplayedRed => Formatted(Value).IsRed;
-
-    /// <summary>What an input shows while the field is edited: the stored value, with the format's own decimal mark.</summary>
-    internal string? EditText => Value is { } value && FieldType == PdfFieldType.Text && Scripts.Input is { } input ? input.Edit(value) : Value;
-
-    /// <summary>
-    /// The text a page draws for this field, null when it draws none (#2537): <paramref name="shown"/> when
-    /// the widget's normal appearance shows text, or, with no appearance, the stored value the renderer draws
-    /// in its place.
-    /// </summary>
-    internal string? TextOnPage(string shown)
-    {
-        var widget = WidgetDictionaries.Count > 0 ? WidgetDictionaries[0] : RawDictionary;
-        if (IsHidden)
-            return null;
-        if (Entry(widget, "AP") is not PdfDictionary appearances || Entry(appearances, "N") is not { } normal)
-            return FieldType == PdfFieldType.Text && !string.IsNullOrEmpty(Value) ? Value : null;
-        var page = WidgetPageNumbers.Count > 0 ? WidgetPageNumbers[0] : PageNumber;
-        if (normal is not PdfStream appearance || page is not { } number || number < 1 || number > _document.PageCount)
-            return null;
-        try
-        {
-            return ShowsText(new Excise.Content.ContentStreamParser(appearance.DecodedData, _document.GetPage(number),
-                Entry(appearance, "Resources") as PdfDictionary).Parse().Operators)
-                ? shown
-                : null;
-        }
-        catch (System.Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-        {
-            return null;
-        }
-    }
-
     /// <summary>The field's widget is not shown on screen: its Hidden or NoView flag is set (ISO 32000-2 §12.5.3).</summary>
     internal bool IsHidden
     {
@@ -140,46 +96,6 @@ public sealed class PdfField
             var flags = (PdfAnnotationFlags)(WidgetDictionaries.Count > 0 ? WidgetDictionaries[0] : RawDictionary).ResolveInt(_document, "F", 0);
             return (flags & (PdfAnnotationFlags.Hidden | PdfAnnotationFlags.NoView)) != 0;
         }
-    }
-
-    private PdfObject? Entry(PdfDictionary dictionary, string key) =>
-        dictionary.GetOptional(key) is { } value ? _document.Resolve(value) : null;
-
-    private static bool ShowsText(IEnumerable<Excise.Content.ContentOperator> operators) => operators.Any(op => op.Name switch
-    {
-        "Do" => true,
-        "Tj" or "TJ" or "'" or "\"" => op.Operands.Any(o =>
-            o is PdfString { Bytes.Length: > 0 } || (o is PdfArray items && items.OfType<PdfString>().Any(i => i.Bytes.Length > 0))),
-        _ => false,
-    });
-
-    private (string? Text, bool IsRed) Formatted(string? value) =>
-        FieldType == PdfFieldType.Text && !string.IsNullOrEmpty(value) && Scripts.Format?.Display(value) is { } shown
-            ? (shown.Text, shown.IsRed)
-            : (value, false);
-
-    /// <summary>
-    /// #2030: the entry of <see cref="Options"/> that shows <paramref name="value"/>. A choice whose
-    /// <c>/Opt</c> holds [export, display] pairs (every field excise generates for an XFA choice list:
-    /// "081" shown as "Albania") stores the export value in <c>/V</c>, which is not in
-    /// <see cref="Options"/>. Returns <paramref name="value"/> itself when no pair exports it.
-    /// </summary>
-    internal string? OptionShowing(string? value)
-    {
-        if (value == null || Options == null || Options.Contains(value))
-            return value;
-        if (RawDictionary.ResolveArray(_document, "Opt") is not { } opt)
-            return value;
-        foreach (var item in opt)
-        {
-            if (_document.Resolve(item) is PdfArray { Count: >= 2 } pair
-                && ResolveString(pair[0]) == value
-                && ResolveString(pair[1]) is { } display)
-            {
-                return display;
-            }
-        }
-        return value;
     }
 
     /// <summary>
@@ -229,7 +145,7 @@ public sealed class PdfField
     internal bool TakesTypedChoice => IsComboBox && (Flags & 0x40000) != 0;
 
     /// <summary>The non-<c>Off</c> appearance states under a widget's <c>/AP /N</c>, by the names the file holds.</summary>
-    private IEnumerable<PdfName> GetWidgetOnStates(PdfDictionary widget)
+    internal IEnumerable<PdfName> GetWidgetOnStates(PdfDictionary widget)
     {
         if (widget.ResolveDictionary(_document, "AP") is not { } ap)
             yield break;
@@ -299,23 +215,9 @@ public sealed class PdfField
             if (da == null)
                 return (0, 0, 0);
             // A DA with no colour operator leaves colorOps at "0 g": black, the initial fill colour of the graphics state.
-            _ = FieldAppearanceRegenerator.TryParseDefaultAppearance(da, out _, out _, out var colorOps);
-            return TextColor(colorOps);
+            _ = DefaultAppearanceText.TryParse(da, out _, out _, out var colorOps);
+            return DefaultAppearanceText.TextColor(colorOps);
         }
-    }
-
-    /// <summary>The colour a <c>g</c>, <c>rg</c> or <c>k</c> with its operands sets, as red, green and blue in 0..1.</summary>
-    internal static (double R, double G, double B) TextColor(string colorOps)
-    {
-        var tokens = colorOps.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var v = tokens[..^1].Select(t => Math.Clamp(double.Parse(t, System.Globalization.CultureInfo.InvariantCulture), 0, 1)).ToArray();
-        return tokens[^1] switch
-        {
-            "rg" => (v[0], v[1], v[2]),
-            // The device conversion of ISO 32000-2 §10.4.2; a text colour, not a rendering.
-            "k" => (1 - Math.Min(1, v[0] + v[3]), 1 - Math.Min(1, v[1] + v[3]), 1 - Math.Min(1, v[2] + v[3])),
-            _ => (v[0], v[0], v[0]),
-        };
     }
 
     /// <summary>
@@ -419,388 +321,20 @@ public sealed class PdfField
             : widgetDictionaries.Select(_ => pageNumber).ToList();
     }
 
-    /// <summary>
-    /// Set the field's value (/V entry). For Text and Choice fields, the value
-    /// is stored as a PDF string. For Button (checkbox/radio) fields, the value
-    /// is stored as a PDF name (e.g. "Yes" / "Off") and each widget annotation's
-    /// /AS appearance state is updated to match.
-    ///
-    /// Redraws each text or choice widget's appearance for the new value, or,
-    /// where it cannot, removes the stale appearance and sets
-    /// /NeedAppearances=true so PDF readers regenerate it (#2017: the old
-    /// appearance never survives a change). Callers who want
-    /// to bake the value into static page content should call
-    /// <see cref="PdfDocument.FlattenAcroForm"/> after setting all values.
-    ///
-    /// Pass null to clear the value (removes /V).
-    ///
-    /// Throws InvalidOperationException if the field is read-only or is a
-    /// Signature field. Throws ArgumentException if the value isn't valid
-    /// for the field's type (e.g. a Choice field's options), or — for a widget
-    /// authored in this session with a non-embedded font — contains a character
-    /// that font cannot represent (#1671; the field is left unchanged).
-    ///
-    /// A field the XFA layout generated for a dynamic form (#2029) is set through
-    /// its datasets instead: the data node is written, FormCalc runs again and the
-    /// pages are laid out again in place, replacing this document's generated
-    /// fields (read them again from <see cref="PdfDocument.GetAcroForm"/>). The
-    /// value is the form's: a choice's save value or display text, a check's on
-    /// value or "Off", a date as its bind picture or YYYY-MM-DD. A refusal throws
-    /// InvalidOperationException (field not editable, the layout would move user
-    /// annotations, a stale handle) or ArgumentException (value outside the field's
-    /// rules) and leaves the document unchanged.
-    ///
-    /// The value is stored as given, and no other field is calculated; <see cref="Fill"/> is what a person
-    /// filling the form does.
-    /// </summary>
-    public void SetValue(string? value)
-    {
-        CalculationProblems = [];
-        // #2029: a field excise generated for a dynamic XFA form is filled through the form's data
-        // (datasets written, form laid out again); its /V is regenerated, never set alone.
-        if (XfaSupport.Current.TrySetValue(_document, this, value))
-            return;
-
-        RefuseIfReadOnly();
-        StoreValue(value);
-    }
+    /// <summary>Why a calculated field was not updated by the last <c>Fill</c>, one sentence each; empty when all were.</summary>
+    public IReadOnlyList<string> CalculationProblems { get; internal set; } = [];
 
     /// <summary>
-    /// Fill the field as a person does (#2369): <paramref name="typed"/> is checked against the field's standard
-    /// Acrobat format and range and stored plain ("$1,234.50" as 1234.50), the page shows it formatted, and the
-    /// form's calculated fields are calculated again. <see cref="LinkedChanges"/> then lists every other field
-    /// that changed, and <see cref="CalculationProblems"/> any total that could not be updated. Scripts that are
-    /// not a call to a standard function are never run.
-    /// </summary>
-    /// <exception cref="ArgumentException">The text does not fit the field; nothing changed. Also as <see cref="SetValue"/>.</exception>
-    /// <exception cref="InvalidOperationException">As <see cref="SetValue"/>.</exception>
-    public void Fill(string? typed)
-    {
-        SetValue(FieldType == PdfFieldType.Text && !IsReadOnly ? Scripts.Accept(typed) : typed);
-        var problems = new List<string>();
-        // A calculated field typed into is calculated over; it is this edit, not a change beside it.
-        var calculated = Excise.Core.Forms.FormCalculation.Recalculate(_document, problems)
-            .Where(c => !ReferenceEquals(c.Field.RawDictionary, RawDictionary)).ToList();
-        CalculationProblems = problems;
-        if (calculated.Count > 0)
-            LinkedChanges = [.. LinkedChanges, .. calculated];
-    }
-
-    /// <summary>Why a calculated field was not updated by the last <see cref="Fill"/>, one sentence each; empty when all were.</summary>
-    public IReadOnlyList<string> CalculationProblems { get; private set; } = [];
-
-    /// <summary>Set the value of a calculated field, which its form usually marks read-only (#2369).</summary>
-    internal void SetCalculatedValue(string value) => StoreValue(value);
-
-    /// <summary>
-    /// Undo and redo: put back a value the field held, calculated (and so usually read-only) or not. Nothing is
-    /// calculated again.
-    /// </summary>
-    internal void RestoreValue(string? value) => StoreValue(value, isHeld: true);
-
-    /// <summary>
-    /// Undo of an edit: <see cref="SetValue"/> with a value the field held before, which a dynamic XFA form
-    /// takes as it is and never reads as typed text (#2636).
-    /// </summary>
-    internal void SetHeldValue(string? value)
-    {
-        CalculationProblems = [];
-        if (XfaSupport.Current.TrySetValue(_document, this, value, held: true))
-            return;
-        if (FieldType != PdfFieldType.Choice)
-        {
-            SetValue(value);
-            return;
-        }
-        RefuseIfReadOnly();
-        StoreValue(value, isHeld: true);
-    }
-
-    private void RefuseIfReadOnly()
-    {
-        if (IsReadOnly)
-            throw new InvalidOperationException(
-                $"Field '{FullName}' is read-only (Ff bit 0 set) and cannot be modified.");
-    }
-
-    /// <summary>
-    /// What <c>/V</c> holds for the option a person chose (ISO 32000-2 Table 234): the export value of an
-    /// [export, display] pair, given its display text or the export value itself. Display text comes first,
-    /// because it is what <see cref="Options"/> offers. Null when no option has either.
-    /// </summary>
-    private string? StoredOption(string chosen)
-    {
-        var options = RawDictionary.ResolveArray(_document, "Opt")?.Select(_document.Resolve).ToList() ?? [];
-        foreach (var option in options)
-        {
-            if (option is not PdfArray { Count: >= 2 } pair)
-            {
-                if (ResolveString(option) == chosen)
-                    return chosen;
-            }
-            else if (ResolveString(pair[1]) == chosen)
-            {
-                return ResolveString(pair[0]) ?? chosen;
-            }
-        }
-        return options.Any(o => o is PdfArray { Count: >= 2 } pair && ResolveString(pair[0]) == chosen)
-            || Options?.Contains(chosen) == true ? chosen : null;
-    }
-
-    /// <param name="isHeld">The value is one the field held, and goes back as it was.</param>
-    private void StoreValue(string? value, bool isHeld = false)
-    {
-        if (FieldType == PdfFieldType.Signature)
-            throw new InvalidOperationException(
-                $"Field '{FullName}' is a Signature field. Use the signing API to populate signatures.");
-
-        // #2013: a static XFA form keeps a second copy of each value in its
-        // datasets packet. Refuse a value XML cannot carry before /V changes.
-        XfaSupport.Current.EnsureValueWritable(_document, value, FullName);
-
-        if (value == null)
-        {
-            RawDictionary.Remove("V");
-            // For buttons, also reset /AS on widgets to /Off.
-            if (FieldType == PdfFieldType.Button)
-                SetButtonAppearanceState("Off");
-            else if (FieldType == PdfFieldType.Choice)
-                RawDictionary.Remove("I");
-            RefreshAppearances(null);
-            LinkedChanges = XfaSupport.Current.TakeValue(_document, this, null);
-            return;
-        }
-
-        // #1671: an authored text widget redraws its appearance through its font,
-        // and a character that font cannot represent would be written as '?'.
-        // Refuse here, before /V changes, so a refusal leaves the field as it was.
-        if (FieldType != PdfFieldType.Button)
-        {
-            IReadOnlyList<PdfDictionary> targets = WidgetDictionaries.Count > 0
-                ? WidgetDictionaries
-                : new[] { RawDictionary };
-            var shown = Formatted(value).Text;
-            foreach (var widget in targets)
-                AcroFormAuthoring.EnsureValueDrawable(_document, widget, shown, FullName);
-        }
-
-        switch (FieldType)
-        {
-            case PdfFieldType.Button:
-                // Checkbox / radio: /V is a name, and each widget's /AS reflects state.
-                value = ButtonStateFor(value);
-                RawDictionary.Set("V", StateNamed(value));
-                SetButtonAppearanceState(value);
-                break;
-
-            case PdfFieldType.Choice:
-                if (!isHeld && Options is { Count: > 0 })
-                {
-                    value = StoredOption(value) ?? (TakesTypedChoice ? value : throw new ArgumentException(
-                        $"Value '{value}' is not one of the choice field options for '{FullName}'. " +
-                        $"Allowed: {string.Join(", ", Options)}",
-                        nameof(value)));
-                }
-                RawDictionary.Set("V", new PdfString(value));
-                // The rows chosen before; readers that go by them would still mark those.
-                RawDictionary.Remove("I");
-                break;
-
-            case PdfFieldType.Text:
-            default:
-                RawDictionary.Set("V", new PdfString(value));
-                break;
-        }
-
-        RefreshAppearances(value);
-
-        // ISO 32000-2 Annex K.2: the XFA field values shall be consistent with
-        // the AcroForm /V. Writes the same value into the datasets of a static
-        // XFA form; a no-op for any other document (#2013).
-        LinkedChanges = XfaSupport.Current.TakeValue(_document, this, value);
-    }
-
-    /// <summary>
-    /// The other fields the last <see cref="SetValue"/> on this object changed, each with the value
+    /// The other fields the last <c>SetValue</c> on this object changed, each with the value
     /// it held before; empty when it changed only this field. A static XFA form can bind several
     /// check boxes to one value (the W-9's tax-classification boxes, #2285): checking one unchecks
     /// the others, and an undo of the edit has to put them back too.
     /// </summary>
-    public IReadOnlyList<PdfFieldLinkedChange> LinkedChanges { get; private set; } = Array.Empty<PdfFieldLinkedChange>();
+    public IReadOnlyList<PdfFieldLinkedChange> LinkedChanges { get; internal set; } = Array.Empty<PdfFieldLinkedChange>();
 
     private static readonly char[] DaSeparators = { ' ', '\t', '\n', '\r' };
 
-    /// <summary>
-    /// #2285: set a check box to <paramref name="state"/> (an on-state or <c>Off</c>) because another
-    /// box bound to the same XFA value changed: <c>/V</c> and each widget's <c>/AS</c>, and nothing
-    /// written back to the datasets, which already hold the value. Returns whether it changed.
-    /// </summary>
-    internal bool SetLinkedButtonState(string state)
-    {
-        if (FieldType != PdfFieldType.Button || string.Equals(Value ?? "Off", state, StringComparison.Ordinal))
-            return false;
-        RawDictionary.Set("V", StateNamed(state));
-        SetButtonAppearanceState(state);
-        ForgetPageText();
-        return true;
-    }
-
-    /// <summary>
-    /// Bring every widget's appearance in line with the new value.
-    /// <list type="bullet">
-    /// <item>A widget excise authored in this session is redrawn with its
-    /// authored font (#1444).</item>
-    /// <item>Any other text or choice widget (every document opened from a file,
-    /// including one Acrobat filled) has its old <c>/AP</c> detached, because it
-    /// draws the OLD value (#2017), and is redrawn from its <c>/DA</c> and the
-    /// AcroForm <c>/DR</c> font by <see cref="FieldAppearanceRegenerator"/>.
-    /// When that cannot be done faithfully the widget keeps no <c>/AP</c> and
-    /// NeedAppearances is set, so the reader regenerates it from <c>/V</c>.</item>
-    /// <item>A button keeps its <c>/AP</c>; <c>/AS</c> selects the state. A
-    /// button value naming no authored state sets NeedAppearances.</item>
-    /// </list>
-    /// <para>⚠️ NeedAppearances costs PDF/A conformance (ISO 19005-2 6.4.1#3,
-    /// ISO 19005-1 6.9#1, #1508); it is now set only for the widgets the
-    /// regenerator refuses.</para>
-    /// </summary>
-    private void RefreshAppearances(string? value)
-    {
-        // #2017: a rich-text value (/RV, §12.7.4.3) is the OLD value in markup;
-        // a plain /V replaces it, so it must not survive the change.
-        if (FieldType == PdfFieldType.Text && RawDictionary.ContainsKey("RV"))
-            RawDictionary.Remove("RV");
-
-        IReadOnlyList<PdfDictionary> widgets = WidgetDictionaries.Count > 0
-            ? WidgetDictionaries
-            : new[] { RawDictionary };
-
-        // #2369: the page shows the value through the field's format; /V stays plain.
-        var (shown, isRed) = Formatted(value);
-        var allRedrawn = true;
-        foreach (var widget in widgets)
-        {
-            if (AcroFormAuthoring.TryRegenerateAppearance(_document, widget, FieldType == PdfFieldType.Button ? value : shown))
-                continue;
-
-            if (FieldType != PdfFieldType.Button)
-            {
-                // #2017: the existing appearance draws the OLD value. Detach it
-                // first, unconditionally, so it is neither drawn by a reader that
-                // ignores NeedAppearances nor saved: replacing the widget's own
-                // /AP entry never edits an /AP or stream another widget shares,
-                // and the writer saves only what is still reachable. Then redraw
-                // from /DA and /DR where that can be done faithfully; otherwise
-                // the widget is left with no /AP and the reader regenerates it.
-                var previousResources = PreviousAppearanceResources(widget);
-                widget.Remove("AP");
-                if (FieldAppearanceRegenerator.TryRegenerate(_document, this, widget, shown, previousResources, isRed ? "1 0 0 rg" : null))
-                    continue;
-            }
-
-            // Buttons keep their /AP: /AS selects among fixed on/off states that
-            // carry no value text.
-            allRedrawn = false;
-        }
-
-        if (!allRedrawn)
-            _document.SetAcroFormNeedAppearances();
-        ForgetPageText();
-    }
-
-    /// <summary>
-    /// Have every page that shows the field read its text again: a page's text includes the values its fields
-    /// show, and searching and redacting the same open document must see the new one.
-    /// </summary>
-    private void ForgetPageText()
-    {
-        IReadOnlyList<PdfDictionary> widgets = WidgetDictionaries.Count > 0 ? WidgetDictionaries : [RawDictionary];
-        for (var i = 0; i < widgets.Count; i++)
-        {
-            var number = (i < WidgetPageNumbers.Count ? WidgetPageNumbers[i] : null) ?? PageNumber;
-            if (number is { } known && known >= 1 && known <= _document.PageCount && Lists(_document.GetPage(known), widgets[i]))
-            {
-                _document.GetPage(known).InvalidateTextExtractionCache();
-                continue;
-            }
-            // The pages were moved since this field was read, or the file does not say which page it is.
-            for (var page = 1; page <= _document.PageCount; page++)
-            {
-                if (Lists(_document.GetPage(page), widgets[i]))
-                    _document.GetPage(page).InvalidateTextExtractionCache();
-            }
-        }
-    }
-
-    private bool Lists(PdfPage page, PdfDictionary widget) =>
-        page.Dictionary.ResolveArray(_document, "Annots") is { } annotations &&
-        annotations.Any(entry => ReferenceEquals(_document.Resolve(entry), widget));
-
-    /// <summary>The <c>/Resources</c> of the widget's current <c>/AP /N</c> stream, read before it is detached.</summary>
-    private PdfDictionary? PreviousAppearanceResources(PdfDictionary widget)
-    {
-        if (widget.ResolveDictionary(_document, "AP") is not { } ap) return null;
-        if (ap.ResolveStream(_document, "N") is not { } normal) return null;
-        return normal.ResolveDictionary(_document, "Resources");
-    }
-
-    /// <summary>
-    /// Update the /AS (appearance state) entry on each widget dictionary so
-    /// readers without /NeedAppearances support still display the correct
-    /// state.
-    /// </summary>
-    private void SetButtonAppearanceState(string state)
-    {
-        // §12.7.5.2.3: /AS names a key of the widget's /AP /N. A radio kid that
-        // has no appearance for the chosen state is off; a widget with no
-        // appearance states at all takes the name as given.
-        foreach (var widget in WidgetDictionaries)
-        {
-            var onStates = GetWidgetOnStates(widget).ToList();
-            widget.Set("AS", state == "Off" ? new PdfName("Off")
-                : onStates.Count == 0 ? StateNamed(state)
-                : onStates.Find(s => s.Text == state) ?? new PdfName("Off"));
-        }
-    }
-
-    /// <summary>The name the file gives an appearance state, or the UTF-8 one for a state it does not hold.</summary>
-    private PdfName StateNamed(string state)
-        => WidgetDictionaries.SelectMany(GetWidgetOnStates).FirstOrDefault(s => s.Text == state) ?? PdfName.FromText(state);
-
-    /// <summary>
-    /// The appearance state a checkbox or radio value selects (#2051): <c>Off</c>
-    /// or an on-state, also when written with the leading slash the field listing
-    /// prints. Any other name would be stored as /V while every widget draws
-    /// unchecked, so it is refused, as a choice field refuses a value that is not
-    /// an option. The on-states are <see cref="ButtonExportValues"/>. A button
-    /// with no appearance states has any non-Off name its producer already
-    /// stored in /V or /DV and, for a checkbox, the name the spec recommends for
-    /// the on state, <c>Yes</c> (ISO 32000-2 §12.7.5.2.3). A radio group with
-    /// neither has no knowable states and takes the name as given.
-    /// </summary>
-    private string ButtonStateFor(string value)
-    {
-        // The name as the file spells it is taken too: it is what earlier versions returned (#2632).
-        value = new PdfName(value).Text;
-        var states = ButtonExportValues.ToList();
-        if (states.Count == 0)
-        {
-            if (!IsRadioButton) states.Add("Yes");
-            foreach (var stored in new[] { Value, DefaultValue })
-                if (!string.IsNullOrEmpty(stored) && stored != "Off" && !states.Contains(stored))
-                    states.Add(stored);
-            if (states.Count == 0) return value;
-        }
-        if (value == "Off" || states.Contains(value))
-            return value;
-        if (value.Length > 1 && value[0] == '/' && (value[1..] == "Off" || states.Contains(value[1..])))
-            return value[1..];
-        throw new ArgumentException(
-            $"Value '{value}' is not an appearance state of the {(IsRadioButton ? "radio button" : "checkbox")} '{FullName}'. " +
-            $"Allowed: Off, {string.Join(", ", states)}",
-            nameof(value));
-    }
-
-    private string? ResolveString(PdfObject? obj)
+    internal string? ResolveString(PdfObject? obj)
     {
         if (obj == null) return null;
         obj = _document.Resolve(obj);

@@ -64,6 +64,13 @@
     <InternalsVisibleTo Include="Excise.Xfa.Tests" />
     <InternalsVisibleTo Include="excise" />
     <InternalsVisibleTo Include="excise-pages" />
+    <InternalsVisibleTo Include="Excise.Drawing" />
+    <InternalsVisibleTo Include="Excise.Drawing.Tests" />
+    <InternalsVisibleTo Include="Excise.Annotations" />
+    <InternalsVisibleTo Include="Excise.Annotations.Tests" />
+    <InternalsVisibleTo Include="Excise.Forms" />
+    <InternalsVisibleTo Include="Excise.Forms.Tests" />
+    <InternalsVisibleTo Include="Excise.Attachments" />
   </ItemGroup>
 
 </Project>

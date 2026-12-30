@@ -4,6 +4,7 @@ using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 
 namespace Excise.Avalonia.Controls;

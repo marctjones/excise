@@ -8,6 +8,7 @@ using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
+using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Objects.Encryption;
 using Microsoft.Extensions.Logging.Abstractions;

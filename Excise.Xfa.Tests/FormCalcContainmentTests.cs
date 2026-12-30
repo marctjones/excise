@@ -18,6 +18,7 @@ public class FormCalcContainmentTests
         "Excise.Commands", "Excise.Signatures", "Excise.Interchange", "Excise.Validation", "Excise.Authoring",
         "Excise.Assembly", "Excise.HiddenContent", "Excise.Unredact", "Excise.Safety",
         "Excise.Objects", "Excise.Fonts", "Excise.Content", "Excise.Xfa",
+        "Excise.Drawing", "Excise.Annotations", "Excise.Forms", "Excise.Attachments",
     ];
 
     private static IEnumerable<(string Path, string Text)> Sources(params string[] roots)

@@ -7,7 +7,8 @@ using Avalonia.Threading;
 using AwesomeAssertions;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
+using Excise.Fonts;
 
 namespace Excise.Avalonia.Tests;
 

@@ -153,9 +153,9 @@ public static partial class PdfDocumentRedactionExtensions
         private int _annotationRefusalsBefore;
         private int _uncertainScansBefore;
 
-        private List<(Excise.Core.Document.PdfAttachmentGraph.Found File, Excise.Core.Document.AttachmentRedactionResult Result)>? _keptAttachments;
-        private IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> _removedAttachments =
-            Array.Empty<Excise.Core.Document.AttachmentRedactionResult>();
+        private List<(Excise.Attachments.PdfAttachmentGraph.Found File, Excise.Attachments.AttachmentRedactionResult Result)>? _keptAttachments;
+        private IReadOnlyList<Excise.Attachments.AttachmentRedactionResult> _removedAttachments =
+            Array.Empty<Excise.Attachments.AttachmentRedactionResult>();
 
         /// <summary>
         /// What a redaction does, in order. The order matters: a step moved past another can
@@ -204,7 +204,7 @@ public static partial class PdfDocumentRedactionExtensions
             }
             else
             {
-                Excise.Core.Document.PdfAttachmentGraph.ThrowIfPortfolio(document);
+                Excise.Attachments.PdfAttachmentGraph.ThrowIfPortfolio(document);
             }
         }
 
@@ -228,7 +228,7 @@ public static partial class PdfDocumentRedactionExtensions
             if (!options.KeepAttachments)
             {
                 // #1572, decided 2026-09-17: redacted output carries no attachments.
-                _removedAttachments = Excise.Core.Document.PdfAttachmentGraph.RemoveAll(document);
+                _removedAttachments = Excise.Attachments.PdfAttachmentGraph.RemoveAll(document);
                 if (_removedAttachments.Count > 0)
                     document.RedactionLedger.RecordRemovedAttachments(_removedAttachments);
             }
@@ -838,7 +838,7 @@ public static partial class PdfDocumentRedactionExtensions
                 _carrierResults.AddRange(FontGlyphScrubber.Scrub(document, _fontUsageBefore, FontGlyphUsage.Collect(document)));
         }
 
-        private List<Excise.Core.Document.AttachmentRedactionResult> AttachmentResults()
+        private List<Excise.Attachments.AttachmentRedactionResult> AttachmentResults()
         {
             // #1572: a kept attachment the term-based carrier scrub removed after
             // all (its name or description held the term) is reported as removed.
@@ -847,7 +847,7 @@ public static partial class PdfDocumentRedactionExtensions
                 : _removedAttachments.ToList();
         }
 
-        private RedactionReport Report(IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> attachments)
+        private RedactionReport Report(IReadOnlyList<Excise.Attachments.AttachmentRedactionResult> attachments)
         {
             return new RedactionReport
             {

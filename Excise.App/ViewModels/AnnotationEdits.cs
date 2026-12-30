@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Excise.Annotations;
 using Excise.App.Services;
 using Excise.Core.Document;
 using Excise.Objects.Encryption;

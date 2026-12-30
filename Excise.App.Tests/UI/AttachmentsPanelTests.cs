@@ -12,6 +12,7 @@ using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.App.Views;
+using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Objects.Encryption;
 using Excise.Objects.Primitives;

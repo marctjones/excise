@@ -143,7 +143,7 @@ internal sealed class TypewriterStyleInspector : ViewModelBase
             fontName: basedOn.FontName,
             fontSize: _typewriterFontSize,
             color: ToPdfColor(_typewriterColor),
-            alignment: (Excise.Core.Graphics.TextAlignment)_typewriterAlignmentIndex,
+            alignment: (Excise.Drawing.TextAlignment)_typewriterAlignmentIndex,
             lineSpacing: basedOn.LineSpacing);
     }
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Excise.Attachments;
 using Excise.Content;
 using Excise.Core.Document;
 using Excise.Objects;

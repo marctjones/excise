@@ -11,6 +11,10 @@
        keep seeing them rather than every helper becoming public API. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Excise.Core.Tests" />
+    <InternalsVisibleTo Include="Excise.Drawing.Tests" />
+    <InternalsVisibleTo Include="Excise.Annotations.Tests" />
+    <InternalsVisibleTo Include="Excise.Forms.Tests" />
+    <InternalsVisibleTo Include="Excise.Attachments.Tests" />
     <InternalsVisibleTo Include="Excise.Content.Tests" />
     <InternalsVisibleTo Include="Excise.Objects.Tests" />
     <InternalsVisibleTo Include="Excise.Fonts.Tests" />
@@ -38,6 +42,7 @@
 
   <ItemGroup>
     <Compile Remove="XfaAtStart.cs" /> <!-- the test projects compile it -->
+    <Compile Remove="PdfDateCases.cs" /> <!-- the same: it needs all of xUnit -->
   </ItemGroup>
 
   <ItemGroup>
@@ -47,6 +52,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Attachments\Excise.Attachments.csproj" />
+    <ProjectReference Include="..\Excise.Drawing\Excise.Drawing.csproj" />
     <ProjectReference Include="..\Excise.Xfa\Excise.Xfa.csproj" />
     <ProjectReference Include="..\Excise.Unredact\Excise.Unredact.csproj" />
   </ItemGroup>

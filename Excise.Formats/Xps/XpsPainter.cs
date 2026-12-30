@@ -1,7 +1,7 @@
 using System.Xml.Linq;
 using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
 using Excise.Objects;
 using Excise.Objects.Primitives;
 using Excise.Formats.Pictures;

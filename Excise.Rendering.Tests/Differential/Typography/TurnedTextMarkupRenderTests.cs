@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using AwesomeAssertions;
+using Excise.Annotations;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
 using Excise.TestSupport;

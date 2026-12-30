@@ -320,11 +320,11 @@ internal sealed class TypewriterEditorBox
             Channel(color.B)));
     }
 
-    private static global::Avalonia.Media.TextAlignment ToAvaloniaTextAlignment(Excise.Core.Graphics.TextAlignment alignment) =>
+    private static global::Avalonia.Media.TextAlignment ToAvaloniaTextAlignment(Excise.Drawing.TextAlignment alignment) =>
         alignment switch
         {
-            Excise.Core.Graphics.TextAlignment.Center => global::Avalonia.Media.TextAlignment.Center,
-            Excise.Core.Graphics.TextAlignment.Right => global::Avalonia.Media.TextAlignment.Right,
+            Excise.Drawing.TextAlignment.Center => global::Avalonia.Media.TextAlignment.Center,
+            Excise.Drawing.TextAlignment.Right => global::Avalonia.Media.TextAlignment.Right,
             _ => global::Avalonia.Media.TextAlignment.Left,
         };
 }

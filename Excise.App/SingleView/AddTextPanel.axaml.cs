@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Excise.Core.Graphics;
+using Excise.Fonts;
 
 namespace Excise.App.SingleView;
 

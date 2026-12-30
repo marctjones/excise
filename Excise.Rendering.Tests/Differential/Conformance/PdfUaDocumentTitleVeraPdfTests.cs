@@ -6,7 +6,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Fonts;
 using Excise.Objects.Primitives;
 using Excise.TestSupport;
 using Excise.Validation;
@@ -78,7 +78,7 @@ public class PdfUaDocumentTitleVeraPdfTests
     /// </summary>
     private static byte[] Fixture(string fontPath, string xmp, bool keepInfoTitle = false)
     {
-        var font = Excise.Core.Graphics.PdfFont.FromTrueType(File.ReadAllBytes(fontPath), 11);
+        var font = Excise.Fonts.PdfFont.FromTrueType(File.ReadAllBytes(fontPath), 11);
         var built = Excise.Authoring.PdfDocumentBuilder.Create()
             .Tagged().DefaultFont(font).Language("en-US").Title(Title)
             .Heading("Overview", 1)

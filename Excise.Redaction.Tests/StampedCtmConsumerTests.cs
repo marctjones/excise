@@ -4,7 +4,7 @@ using AwesomeAssertions;
 using Excise.Content;
 using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Forms;
+using Excise.Forms;
 using Excise.HiddenContent;
 using Excise.Objects.Primitives;
 using Excise.TestSupport;

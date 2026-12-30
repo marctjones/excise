@@ -4,6 +4,7 @@
 #pragma warning disable CA1031
 using System.Runtime.InteropServices;
 using System.Text;
+using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Objects.Parsing;
 using Excise.Redaction;

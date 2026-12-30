@@ -1,5 +1,6 @@
 using Excise.Content.Text;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.TestSupport;
 using System.Text;
 using AwesomeAssertions;

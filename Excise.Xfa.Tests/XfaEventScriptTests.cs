@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Redaction;
 using Excise.TestSupport;
 

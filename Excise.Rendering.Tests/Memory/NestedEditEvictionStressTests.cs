@@ -4,6 +4,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using AwesomeAssertions;
+using Excise.Annotations;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
 using Excise.Redaction;

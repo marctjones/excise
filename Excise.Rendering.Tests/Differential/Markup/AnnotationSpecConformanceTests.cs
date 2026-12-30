@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using Excise.Annotations;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
 using Excise.TestSupport;

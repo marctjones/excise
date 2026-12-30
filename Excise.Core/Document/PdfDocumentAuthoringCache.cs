@@ -4,7 +4,7 @@ using Excise.Objects.Primitives;
 namespace Excise.Core.Document;
 
 /// <summary>
-/// Fonts, drawn images and authored widget appearances this session built
+/// Fonts and drawn images this session built
 /// into one document. Open, page access and lifetime stay on
 /// <see cref="PdfDocument"/>; these caches are authoring state, not the
 /// object graph.
@@ -22,14 +22,6 @@ internal sealed class PdfDocumentAuthoringCache(PdfDocument document)
     // #1918: image XObjects PdfGraphics.DrawImage built in this document, keyed by
     // PdfImage.Identity: a logo drawn on N pages is stored once, not N times.
     private readonly Dictionary<string, AuthoringResourceCacheEntry> _drawnImages = new();
-
-    // #1444: widgets AcroFormAuthoring wrote an /AP for in this session, with the
-    // font that encodes their value, so PdfField.SetValue can redraw the
-    // appearance instead of setting NeedAppearances. Keyed by the widget
-    // dictionary instance (reference equality); empty for a document opened from
-    // bytes, which therefore keeps the NeedAppearances fallback.
-    private readonly Dictionary<PdfDictionary, AuthoredWidgetAppearance> _authoredWidgetAppearances =
-        new(ReferenceEqualityComparer.Instance);
 
     internal bool TryGetEmbeddedFontObject(
         object fontProgramIdentity,
@@ -59,24 +51,24 @@ internal sealed class PdfDocumentAuthoringCache(PdfDocument document)
             RememberEmbeddedFontObject(fontProgramIdentity, reference!);
     }
 
-    internal PdfReference GetOrAddDrawnImage(Excise.Core.Graphics.PdfImage image)
+    internal PdfReference GetOrAddDrawnImage(string identity, Func<PdfReference> add)
     {
-        if (FindDrawnImage(image.Identity) is { } drawn)
+        if (FindDrawnImage(identity) is { } drawn)
             return drawn;
-        var reference = image.AddTo(_document);
-        _drawnImages[image.Identity] = new(_document, reference);
+        var reference = add();
+        _drawnImages[identity] = new(_document, reference);
         return reference;
     }
 
-    /// <summary>The image drawn before with this <see cref="Excise.Core.Graphics.PdfImage.Identity"/>; null when there is none, or it was edited since.</summary>
+    /// <summary>The image drawn before with this identity; null when there is none, or it was edited since.</summary>
     internal PdfReference? FindDrawnImage(string identity)
         => _sharedImages?.GetValueOrDefault(identity)
             ?? (_drawnImages.TryGetValue(identity, out var entry) && entry.IsValid(_document) ? entry.Reference : null);
 
-    /// <summary>The images drawn in the document this one is a part of, by <see cref="Excise.Core.Graphics.PdfImage.Identity"/>.</summary>
+    /// <summary>The images drawn in the document this one is a part of, by identity.</summary>
     private IReadOnlyDictionary<string, PdfReference>? _sharedImages;
 
-    /// <summary>The images drawn before that are as they were, by <see cref="Excise.Core.Graphics.PdfImage.Identity"/>.</summary>
+    /// <summary>The images drawn before that are as they were, by identity.</summary>
     internal Dictionary<string, PdfReference> DrawnImages() =>
         _drawnImages.Where(i => i.Value.IsValid(_document)).ToDictionary(i => i.Key, i => i.Value.Reference);
 
@@ -89,14 +81,6 @@ internal sealed class PdfDocumentAuthoringCache(PdfDocument document)
         foreach (var (identity, entry) in other._drawnImages)
             _drawnImages[identity] = new(_document, entry.Reference);
     }
-
-    internal void RememberAuthoredWidgetAppearance(PdfDictionary widget, AuthoredWidgetAppearance appearance)
-        => _authoredWidgetAppearances[widget] = appearance;
-
-    internal bool TryGetAuthoredWidgetAppearance(
-        PdfDictionary widget,
-        [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out AuthoredWidgetAppearance appearance)
-        => _authoredWidgetAppearances.TryGetValue(widget, out appearance);
 
     // Document-wide authoring caches hold indirect references. A mutation can
     // replace or free their target; retaining that reference would make the

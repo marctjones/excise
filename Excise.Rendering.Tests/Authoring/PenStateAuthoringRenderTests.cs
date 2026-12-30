@@ -4,7 +4,7 @@ using System.IO;
 using AwesomeAssertions;
 using Excise.Content;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
 using Excise.ReferenceTools;
 using SkiaSharp;
 using Xunit;

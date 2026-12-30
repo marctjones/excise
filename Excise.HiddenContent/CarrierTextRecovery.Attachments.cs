@@ -1,3 +1,4 @@
+using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Objects;
 using Excise.Objects.Primitives;
@@ -19,7 +20,7 @@ public static partial class CarrierTextRecovery
     /// name, <c>/F</c>, <c>/UF</c>, <c>/Desc</c>, and payload.
     /// </summary>
     /// <remarks>
-    /// <see cref="PdfDocument.GetEmbeddedFiles"/> is the starting set, and it
+    /// <see cref="PdfDocumentAttachmentExtensions.GetEmbeddedFiles"/> is the starting set, and it
     /// is not the whole set: it reads the catalog <c>/AF</c> only when the name
     /// tree is empty, and never reads a page's or an annotation's <c>/AF</c>.
     /// Those are walked here and de-duplicated by file-specification identity.

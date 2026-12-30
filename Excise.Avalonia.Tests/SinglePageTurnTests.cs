@@ -10,7 +10,8 @@ using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
+using Excise.Fonts;
 using Excise.Objects.Primitives;
 using Xunit;
 

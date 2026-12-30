@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Excise.Attachments;
 using Excise.Content.Text.Search;
-using Excise.Core.Document;
 
 namespace Excise.Redaction;
 
@@ -221,8 +221,8 @@ public sealed class RedactionReport
     /// name and size. A kept file excise could not check, or whose own
     /// redaction was not clean, makes <see cref="IsCleanSuccess"/> false.
     /// </summary>
-    public IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> Attachments { get; init; }
-        = Array.Empty<Excise.Core.Document.AttachmentRedactionResult>();
+    public IReadOnlyList<Excise.Attachments.AttachmentRedactionResult> Attachments { get; init; }
+        = Array.Empty<Excise.Attachments.AttachmentRedactionResult>();
 
     /// <summary>
     /// Occurrences excise located. NOT a success count — kept because the gap
@@ -274,7 +274,7 @@ public sealed class RedactionReport
             parts.Add($"{HyphenatedCandidates.Count} hyphen-wrapped occurrence(s) NOT removed");
         if (WordWrapCandidates.Count > 0)
             parts.Add($"{WordWrapCandidates.Count} line-wrapped occurrence(s) NOT removed");
-        var removedFiles = Attachments.Count(a => a.Disposition == Excise.Core.Document.AttachmentDisposition.Removed);
+        var removedFiles = Attachments.Count(a => a.Disposition == Excise.Attachments.AttachmentDisposition.Removed);
         if (removedFiles > 0)
             parts.Add($"{removedFiles} attachment(s) removed");
         foreach (var r in Removals) parts.Add(r.ToString());

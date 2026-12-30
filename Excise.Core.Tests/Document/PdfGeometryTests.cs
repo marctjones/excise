@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Excise.Core.Graphics;
+using Excise.Drawing;
 using Excise.Objects.Primitives;
 using Xunit;
 

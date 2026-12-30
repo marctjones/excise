@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Xml.Linq;
 using Excise.Content;
-using Excise.Core.Graphics;
+using Excise.Fonts;
 
 namespace Excise.Xfa;
 

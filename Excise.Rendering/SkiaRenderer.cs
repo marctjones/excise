@@ -1,6 +1,7 @@
 using System.Threading;
 using BitMiracle.LibJpeg.Classic;
 using Excise.Content;
+using Excise.Content.Layers;
 using Excise.Core.Document;
 using Excise.Objects.ColorSpaces;
 using Excise.Objects.Primitives;

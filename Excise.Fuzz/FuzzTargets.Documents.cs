@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Excise.Attachments;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects;
 using Excise.Objects.IO;
 using Excise.Objects.Parsing;

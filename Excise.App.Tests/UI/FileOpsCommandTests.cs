@@ -1,5 +1,7 @@
 using Excise.App.Tests.Utilities.Fakes;
+using Excise.Attachments;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Signatures;
 using Excise.TestSupport;
 using System;

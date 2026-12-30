@@ -10,6 +10,7 @@ using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
 using Excise.Core.Writing;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 using Excise.Signatures;
 using Xunit;

@@ -20,6 +20,9 @@ internal enum PdfDocumentDerivedStateScope
 
 public partial class PdfDocument
 {
+    /// <summary>Raised when what is attached to the file has changed.</summary>
+    internal event Action? AttachmentsChanged;
+
     /// <summary>
     /// Invalidates only projections derived from the named source scopes.
     /// Supported mutation paths call this after changing the authoritative PDF
@@ -46,7 +49,7 @@ public partial class PdfDocument
     /// <item>optional-content cache on <see cref="PdfDocumentOptionalContent"/>:
     /// <c>/OCProperties</c>;
     /// <see cref="PdfDocumentDerivedStateScope.OptionalContent"/>.</item>
-    /// <item>attachment listing on <see cref="PdfDocumentAttachments"/>:
+    /// <item>attachment listing, which hears of it through <see cref="AttachmentsChanged"/>:
     /// <c>/Names/EmbeddedFiles</c> and <c>/AF</c>;
     /// <see cref="PdfDocumentDerivedStateScope.Attachments"/>.</item>
     /// <item><c>_pageLabelCache</c>: <c>/PageLabels</c>;
@@ -82,7 +85,7 @@ public partial class PdfDocument
             _optionalContent.Invalidate();
 
         if ((scopes & PdfDocumentDerivedStateScope.Attachments) != 0)
-            _attachments.Invalidate();
+            AttachmentsChanged?.Invoke();
 
         if ((scopes & PdfDocumentDerivedStateScope.PageLabels) != 0)
             _navigation.InvalidatePageLabels();

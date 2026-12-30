@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="A5DigitZIPCode" xml:space="preserve">
+    <value>um código postal dos EUA (ZIP) de 5 dígitos</value>
+  </data>
+  <data name="A9DigitSocialSecurityNumber" xml:space="preserve">
+    <value>um número do Seguro Social dos EUA de 9 dígitos</value>
+  </data>
+  <data name="A9DigitZIPCodeSuch" xml:space="preserve">
+    <value>um código postal dos EUA (ZIP) de 9 dígitos, como 12345-6789</value>
+  </data>
+  <data name="ADateOrTimeAsSuch" xml:space="preserve">
+    <value>uma data ou hora no formato {0}, como {1}</value>
+  </data>
+  <data name="AFieldNamedAlreadyExistsChoose" xml:space="preserve">
+    <value>Já existe um campo chamado “{0}”. Escolha outro nome.</value>
+  </data>
+  <data name="ANumberSuchAs" xml:space="preserve">
+    <value>um número, como {0}</value>
+  </data>
+  <data name="APercentageSuchAs5" xml:space="preserve">
+    <value>uma porcentagem, como 5%</value>
+  </data>
+  <data name="APhoneNumberOf7Or" xml:space="preserve">
+    <value>um número de telefone de 7 ou 10 dígitos</value>
+  </data>
+  <data name="Enter" xml:space="preserve">
+    <value>Digite {0}.</value>
+  </data>
+  <data name="FieldNameContainsInvalidControlCharacters" xml:space="preserve">
+    <value>O nome do campo contém caracteres de controle inválidos.</value>
+  </data>
+  <data name="FieldNameMustNotBeEmpty" xml:space="preserve">
+    <value>O nome do campo não pode ficar vazio.</value>
+  </data>
+  <data name="FieldsWontUpdate" xml:space="preserve">
+    <value>Estes campos não se atualizarão sozinhos: {0}. Confira-os antes de confiar no formulário.</value>
+  </data>
+  <data name="FieldsWontUpdateAndMore_One" xml:space="preserve">
+    <value>Estes campos não se atualizarão sozinhos: {1} e mais {0}. Confira-os antes de confiar no formulário.</value>
+  </data>
+  <data name="FieldsWontUpdateAndMore_Other" xml:space="preserve">
+    <value>Estes campos não se atualizarão sozinhos: {1} e mais {0}. Confira-os antes de confiar no formulário.</value>
+  </data>
+  <data name="SomeFieldsFormatOrCheckWhat" xml:space="preserve">
+    <value>Alguns campos formatam ou conferem o que você digita com scripts próprios. Seu texto é mantido exatamente como você o digita.</value>
+  </data>
+  <data name="TextThatFits" xml:space="preserve">
+    <value>um texto que corresponda a {0}</value>
+  </data>
+  <data name="TheValueMustBeBetweenAnd" xml:space="preserve">
+    <value>O valor precisa estar entre {0} e {1}.</value>
+  </data>
+  <data name="TheValueMustBeOrLess" xml:space="preserve">
+    <value>O valor precisa ser {0} ou menos.</value>
+  </data>
+  <data name="TheValueMustBeOrMore" xml:space="preserve">
+    <value>O valor precisa ser {0} ou mais.</value>
+  </data>
+</root>

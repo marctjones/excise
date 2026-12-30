@@ -2,7 +2,8 @@ using System.IO;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
+using Excise.Fonts;
 using Xunit;
 
 namespace Excise.Core.Tests.Document;
@@ -10,7 +11,7 @@ namespace Excise.Core.Tests.Document;
 /// <summary>
 /// Tests for the from-scratch authoring API: <see cref="PdfDocument.CreateNew"/>
 /// plus <see cref="PageCollection.AddBlank"/> plus
-/// <see cref="PdfPage.GetGraphics"/>. End-to-end round-trip checks:
+/// <see cref="PdfPageDrawing.GetGraphics"/>. End-to-end round-trip checks:
 /// author pages in memory, draw text, save, reopen, verify.
 /// </summary>
 public class PdfDocumentAuthoringTests

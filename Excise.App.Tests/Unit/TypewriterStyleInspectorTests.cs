@@ -8,7 +8,7 @@ using Excise.Authoring.Editing;
 using Excise.Content;
 using Excise.Objects.Primitives;
 using Xunit;
-using TextAlignment = Excise.Core.Graphics.TextAlignment;
+using TextAlignment = Excise.Drawing.TextAlignment;
 
 namespace Excise.App.Tests.Unit;
 

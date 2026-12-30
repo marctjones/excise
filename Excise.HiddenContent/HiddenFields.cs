@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Localization;
 using Excise.Objects.Primitives;
 using Excise.Xfa;

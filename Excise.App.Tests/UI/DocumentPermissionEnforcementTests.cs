@@ -1,7 +1,8 @@
 using Excise.App.Tests.Utilities;
 using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 using Excise.Signatures;
 using Excise.TestSupport;
@@ -89,8 +90,8 @@ public class DocumentPermissionEnforcementTests : IDisposable
             var page = plain.Pages.AddBlank();
             using (var g = page.GetGraphics())
             {
-                g.DrawString(text, Excise.Core.Graphics.PdfFont.Helvetica(14),
-                    Excise.Core.Graphics.PdfBrush.Black, 72, page.Height - 100);
+                g.DrawString(text, Excise.Fonts.PdfFont.Helvetica(14),
+                    Excise.Drawing.PdfBrush.Black, 72, page.Height - 100);
                 g.Flush();
             }
             plain.Save(plainPath);

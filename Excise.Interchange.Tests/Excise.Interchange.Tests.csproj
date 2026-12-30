@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.Interchange\Excise.Interchange.csproj" />
+    <ProjectReference Include="..\Excise.Forms\Excise.Forms.csproj" />
     <ProjectReference Include="..\Excise.Xfa\Excise.Xfa.csproj" />
     <ProjectReference Include="..\Excise.TestSupport\Excise.TestSupport.csproj" />
   </ItemGroup>

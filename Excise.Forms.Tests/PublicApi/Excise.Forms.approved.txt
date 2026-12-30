@@ -1,0 +1,48 @@
+namespace Excise.Forms
+{
+    public static class AcroFormAuthoring
+    {
+        public static Excise.Core.Document.PdfField AddCheckBox(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string fieldName, bool defaultChecked = false, bool readOnly = false, string? tooltip = null) { }
+        public static Excise.Core.Document.PdfField AddChoiceField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string fieldName, System.Collections.Generic.IEnumerable<string> options, string? defaultValue = null, bool readOnly = false, string? tooltip = null, Excise.Fonts.PdfFont? appearanceFont = null) { }
+        public static Excise.Core.Document.PdfField AddDateField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string fieldName, string format = "yyyy-mm-dd", string? defaultValue = null, bool required = false, string? tooltip = null, Excise.Fonts.PdfFont? appearanceFont = null) { }
+        public static Excise.Core.Document.PdfField AddSignatureField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string fieldName, string? tooltip = null) { }
+        public static Excise.Core.Document.PdfField AddTextField(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Objects.Primitives.PdfRectangle rect, string fieldName, string? defaultValue = null, bool multiline = false, bool readOnly = false, bool required = false, string? tooltip = null, int? maxLength = default, bool comb = false, Excise.Fonts.PdfFont? appearanceFont = null) { }
+        public static bool DateFieldIsAutoFormatted(this Excise.Core.Document.PdfDocument document) { }
+        public static bool RemoveField(this Excise.Core.Document.PdfDocument document, string fieldName) { }
+        public static void SetTabOrder(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Forms.AcroFormAuthoring.TabOrder order) { }
+        public enum TabOrder
+        {
+            Row = 0,
+            Column = 1,
+            Structure = 2,
+        }
+    }
+    public static class PdfFieldFilling
+    {
+        public static void Fill(this Excise.Core.Document.PdfField field, string? typed) { }
+        public static void SetValue(this Excise.Core.Document.PdfField field, string? value) { }
+        extension(Excise.Core.Document.PdfField formField)
+        {
+            public string? DisplayText { get; }
+        }
+    }
+    public static class PdfFormAutoDetector
+    {
+        public static int Apply(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<Excise.Forms.SuggestedField> suggestions) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Forms.SuggestedField> Scan(Excise.Core.Document.PdfDocument doc) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Forms.SuggestedField> ScanPage(Excise.Core.Document.PdfPage page) { }
+    }
+    public static class PdfFormFlattening
+    {
+        public static int FlattenAcroForm(this Excise.Core.Document.PdfDocument document) { }
+    }
+    public sealed class SuggestedField : System.IEquatable<Excise.Forms.SuggestedField>
+    {
+        public SuggestedField(Excise.Core.Document.PdfFieldType FieldType, Excise.Objects.Primitives.PdfRectangle Rect, int PageNumber, string SuggestedName, string Reason) { }
+        public Excise.Core.Document.PdfFieldType FieldType { get; init; }
+        public int PageNumber { get; init; }
+        public string Reason { get; init; }
+        public Excise.Objects.Primitives.PdfRectangle Rect { get; init; }
+        public string SuggestedName { get; init; }
+    }
+}

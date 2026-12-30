@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Excise.Annotations;
 using Excise.Core.Document;
 using Excise.Objects.Encryption;
 using Excise.Objects.Primitives;

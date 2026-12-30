@@ -1,6 +1,5 @@
 using System.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
 using Excise.Fonts;
 using Excise.Objects;
 using Excise.Objects.Primitives;

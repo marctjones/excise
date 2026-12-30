@@ -14,7 +14,7 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
 using Excise.Objects.Encryption;
 using Excise.TestSupport;
 using Excise.ReferenceTools;
@@ -131,8 +131,8 @@ public sealed class RemoveRestrictionsTests : IDisposable
         var page = doc.Pages.AddBlank();
         using (var g = page.GetGraphics())
         {
-            g.DrawString("Restricted generated text", Excise.Core.Graphics.PdfFont.Helvetica(14),
-                Excise.Core.Graphics.PdfBrush.Black, 72, page.Height - 100);
+            g.DrawString("Restricted generated text", Excise.Fonts.PdfFont.Helvetica(14),
+                Excise.Drawing.PdfBrush.Black, 72, page.Height - 100);
             g.Flush();
         }
         doc.Save(path, new PdfEncryptionOptions { UserPassword = "", OwnerPassword = "owner-2086", Permissions = permissions });

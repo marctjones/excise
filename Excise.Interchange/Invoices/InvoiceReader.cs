@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
+using Excise.Attachments;
 using Excise.Core.Document;
 
 namespace Excise.Interchange.Invoices;

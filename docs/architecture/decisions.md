@@ -13,11 +13,17 @@ The document, its changes and its writing belong in `Excise.Core`. Below it are
 `Excise.Objects` (objects, parsing, filters, encryption, color spaces), which refers to no
 other library, `Excise.Fonts`, and `Excise.Content` (page content, text, search and
 copying), which reads a page through `IPdfPageContent`. Each other job has a library of its own on top of Core
-(Marc's decision, 2026-12-30): `Excise.Xfa`, `Excise.Authoring`, `Excise.Assembly`, `Excise.Signatures`,
+(Marc's decision, 2026-12-30): `Excise.Drawing`, `Excise.Annotations`, `Excise.Forms`,
+`Excise.Attachments`, `Excise.Xfa`, `Excise.Authoring`, `Excise.Assembly`, `Excise.Signatures`,
 `Excise.Interchange`, `Excise.Validation`, `Excise.HiddenContent`, `Excise.Unredact`,
 `Excise.Redaction`, `Excise.Safety` and `Excise.Commands`. A library is named after what
 it is for. `Excise.Redaction` and `Excise.Unredact` don't refer to each other, and
-`Excise.Redaction` doesn't refer to `Excise.Safety`. Delivery projects translate user or
+`Excise.Redaction` doesn't refer to `Excise.Safety`.
+
+Core reads form fields and comments, and does not change them. Their text is part of a page's
+text, and redaction can only remove text that Excise reads. If reading them were in a library
+that a program can leave out, that program would miss the text without a word.
+ Delivery projects translate user or
 automation intent and must not create substitute PDF engines.
 
 ## AD-002 — Content streams and glyph semantics are first-class

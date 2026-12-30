@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Text.Json;
 using AwesomeAssertions;
+using Excise.Attachments;
 using Excise.Cli.Commands;
-using Excise.Core.Document;
 using Excise.Redaction;
 using Excise.TestSupport;
 using Xunit;

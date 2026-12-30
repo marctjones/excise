@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 
 namespace Excise.Xfa;
@@ -67,7 +68,7 @@ internal sealed class XfaFormWork
 
     private XfaLibraries Libraries { get; }
 
-    /// <summary>Give the field named <paramref name="fieldName"/> a value, as <see cref="PdfField.SetValue(string?)"/> does.</summary>
+    /// <summary>Give the field named <paramref name="fieldName"/> a value, as <see cref="PdfFieldFilling.SetValue"/> does.</summary>
     public static XfaFormWork Fill(PdfDocument document, string fieldName, string? value, bool held = false) =>
         new(document, (copy, session, cancellation) =>
         {

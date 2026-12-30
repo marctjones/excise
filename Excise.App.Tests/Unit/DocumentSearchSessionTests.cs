@@ -1,6 +1,8 @@
+using Excise.Annotations;
 using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
+using Excise.Fonts;
 using Excise.TestSupport;
 using AwesomeAssertions;
 using Excise.App.Services;

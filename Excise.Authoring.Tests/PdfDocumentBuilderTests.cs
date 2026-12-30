@@ -3,7 +3,8 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
+using Excise.Fonts;
 using Xunit;
 
 namespace Excise.Authoring.Tests;

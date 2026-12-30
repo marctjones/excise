@@ -12,44 +12,14 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="A5DigitZIPCode" xml:space="preserve">
-    <value>un codice postale USA (ZIP) di 5 cifre</value>
-  </data>
-  <data name="A9DigitSocialSecurityNumber" xml:space="preserve">
-    <value>un numero di previdenza sociale USA di 9 cifre</value>
-  </data>
-  <data name="A9DigitZIPCodeSuch" xml:space="preserve">
-    <value>un codice postale USA (ZIP) di 9 cifre, come 12345-6789</value>
-  </data>
-  <data name="ADateOrTimeAsSuch" xml:space="preserve">
-    <value>una data o un'ora nel formato {0}, come {1}</value>
-  </data>
-  <data name="AFieldNamedAlreadyExistsChoose" xml:space="preserve">
-    <value>Esiste già un campo chiamato «{0}». Scegli un altro nome.</value>
-  </data>
   <data name="AllowedNoNewSignatureFieldsSign" xml:space="preserve">
     <value>{0} non consentiva nuovi campi firma. Firma uno di quelli vuoti.</value>
-  </data>
-  <data name="ANumberSuchAs" xml:space="preserve">
-    <value>un numero, come {0}</value>
-  </data>
-  <data name="APercentageSuchAs5" xml:space="preserve">
-    <value>una percentuale, come 5%</value>
-  </data>
-  <data name="APhoneNumberOf7Or" xml:space="preserve">
-    <value>un numero di telefono di 7 o 10 cifre</value>
-  </data>
-  <data name="AttachmentCouldNotBeRedactedExcise" xml:space="preserve">
-    <value>Impossibile oscurare l'allegato «{0}»: {1}. Excise si è fermato e non ha salvato nulla. Rimuovi gli allegati (impostazione predefinita) o rimuovi prima questo file.</value>
   </data>
   <data name="BlockedLink" xml:space="preserve">
     <value>Link bloccato ({0})</value>
   </data>
   <data name="BlockedLink2" xml:space="preserve">
     <value>Link bloccato</value>
-  </data>
-  <data name="Bytes" xml:space="preserve">
-    <value>, {0:N0} byte</value>
   </data>
   <data name="CannotSavePageOfTheDamaged" xml:space="preserve">
     <value>Impossibile salvare: la pagina {0} dell'albero delle pagine danneggiato è un flusso di riferimenti incrociati, non una pagina. Salvando, quella pagina andrebbe persa.</value>
@@ -84,9 +54,6 @@
   <data name="DeleteTypewriterText" xml:space="preserve">
     <value>Elimina testo digitato</value>
   </data>
-  <data name="Enter" xml:space="preserve">
-    <value>Inserisci {0}.</value>
-  </data>
   <data name="ExternalLink" xml:space="preserve">
     <value>Link esterno</value>
   </data>
@@ -95,21 +62,6 @@
   </data>
   <data name="FailedToUpdateTheView" xml:space="preserve">
     <value>Impossibile aggiornare la vista: {0}</value>
-  </data>
-  <data name="FieldNameContainsInvalidControlCharacters" xml:space="preserve">
-    <value>Il nome del campo contiene caratteri di controllo non validi.</value>
-  </data>
-  <data name="FieldNameMustNotBeEmpty" xml:space="preserve">
-    <value>Il nome del campo non può essere vuoto.</value>
-  </data>
-  <data name="FieldsWontUpdate" xml:space="preserve">
-    <value>Questi campi non si aggiorneranno da soli: {0}. Controllali prima di fare affidamento sul modulo.</value>
-  </data>
-  <data name="FieldsWontUpdateAndMore_One" xml:space="preserve">
-    <value>Questi campi non si aggiorneranno da soli: {1} e {0} altro. Controllali prima di fare affidamento sul modulo.</value>
-  </data>
-  <data name="FieldsWontUpdateAndMore_Other" xml:space="preserve">
-    <value>Questi campi non si aggiorneranno da soli: {1} e {0} altri. Controllali prima di fare affidamento sul modulo.</value>
   </data>
   <data name="FigureDescription" xml:space="preserve">
     <value>descrizione della figura</value>
@@ -128,18 +80,6 @@
   </data>
   <data name="IsTooLargeXPixels" xml:space="preserve">
     <value>{0} è troppo grande: {1} x {2} pixel.</value>
-  </data>
-  <data name="KeptNOTCheckedMayContainThe" xml:space="preserve">
-    <value>conservato; NON controllato: può contenere il termine</value>
-  </data>
-  <data name="KeptNOTClean" xml:space="preserve">
-    <value>conservato; NON pulito</value>
-  </data>
-  <data name="KeptTermNotFound" xml:space="preserve">
-    <value>conservato; termine non trovato</value>
-  </data>
-  <data name="KeptTermRemoved" xml:space="preserve">
-    <value>conservato; termine rimosso</value>
   </data>
   <data name="Kind_Note" xml:space="preserve">
     <value>Nota</value>
@@ -216,9 +156,6 @@
   <data name="SinglePageView" xml:space="preserve">
     <value>vista a pagina singola</value>
   </data>
-  <data name="SomeFieldsFormatOrCheckWhat" xml:space="preserve">
-    <value>Alcuni campi formattano o controllano ciò che digiti con script propri. Il tuo testo viene conservato esattamente come lo digiti.</value>
-  </data>
   <data name="Someone" xml:space="preserve">
     <value>Qualcuno</value>
   </data>
@@ -233,9 +170,6 @@
   </data>
   <data name="TableRow" xml:space="preserve">
     <value>riga di tabella</value>
-  </data>
-  <data name="TextThatFits" xml:space="preserve">
-    <value>un testo che corrisponda a {0}</value>
   </data>
   <data name="TheFileHasNoFreeObject" xml:space="preserve">
     <value>Il file non ha numeri di oggetto liberi.</value>
@@ -255,20 +189,8 @@
   <data name="TheSigner" xml:space="preserve">
     <value>il firmatario</value>
   </data>
-  <data name="TheValueMustBeBetweenAnd" xml:space="preserve">
-    <value>Il valore deve essere compreso tra {0} e {1}.</value>
-  </data>
-  <data name="TheValueMustBeOrLess" xml:space="preserve">
-    <value>Il valore deve essere al massimo {0}.</value>
-  </data>
-  <data name="TheValueMustBeOrMore" xml:space="preserve">
-    <value>Il valore deve essere almeno {0}.</value>
-  </data>
   <data name="ThisFileHasNoEmptySignature" xml:space="preserve">
     <value>Questo file non ha campi firma vuoti, e {0} non ne consentiva di nuovi.</value>
-  </data>
-  <data name="ThisPDFIsAPortfolioIts" xml:space="preserve">
-    <value>Questo PDF è un portfolio: le sue pagine visibili sono una copertina e i documenti che contiene sono file incorporati. L'oscuramento rimuove gli allegati per impostazione predefinita, e così eliminerebbe quei documenti, quindi Excise si è fermato e non ha modificato nulla. Conserva gli allegati (--keep-attachments, o Preferenze &gt; Oscuramento) per oscurare ogni PDF contenuto, oppure estrai i documenti e oscurali separatamente.</value>
   </data>
   <data name="UnlockAnnotation2" xml:space="preserve">
     <value>Sblocca annotazione</value>

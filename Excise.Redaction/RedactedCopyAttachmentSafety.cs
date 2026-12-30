@@ -1,4 +1,5 @@
 using System.Linq;
+using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Objects;
 using Excise.Objects.Localization;
@@ -25,7 +26,7 @@ internal static class RedactedCopyAttachmentSafety
         var redaction = work.Redaction;
         if (!redaction.KeepAttachments)
         {
-            Excise.Core.Document.PdfAttachmentGraph.ThrowIfPortfolio(document);
+            Excise.Attachments.PdfAttachmentGraph.ThrowIfPortfolio(document);
         }
         else if (work.Options.InspectKeptAttachments)
         {
@@ -55,7 +56,7 @@ internal static class RedactedCopyAttachmentSafety
 
         try
         {
-            work.RemovedAttachments.AddRange(Excise.Core.Document.PdfAttachmentGraph.RemoveAll(document));
+            work.RemovedAttachments.AddRange(Excise.Attachments.PdfAttachmentGraph.RemoveAll(document));
             work.AttachmentsScrubbed = true;
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))

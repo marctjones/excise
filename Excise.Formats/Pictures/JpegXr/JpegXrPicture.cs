@@ -1,7 +1,7 @@
 // Translated from Microsoft's jxrlib and changed for Excise. See LICENSE-jxrlib.md.
 
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
 using Excise.Objects.Primitives;
 
 namespace Excise.Formats.Pictures.JpegXr;

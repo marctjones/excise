@@ -12,44 +12,14 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="A5DigitZIPCode" xml:space="preserve">
-    <value>eine 5-stellige US-Postleitzahl</value>
-  </data>
-  <data name="A9DigitSocialSecurityNumber" xml:space="preserve">
-    <value>eine 9-stellige US-Sozialversicherungsnummer</value>
-  </data>
-  <data name="A9DigitZIPCodeSuch" xml:space="preserve">
-    <value>eine 9-stellige US-Postleitzahl, etwa 12345-6789</value>
-  </data>
-  <data name="ADateOrTimeAsSuch" xml:space="preserve">
-    <value>ein Datum oder eine Uhrzeit wie {0}, etwa {1}</value>
-  </data>
-  <data name="AFieldNamedAlreadyExistsChoose" xml:space="preserve">
-    <value>Ein Feld namens „{0}“ gibt es schon. Wählen Sie einen anderen Namen.</value>
-  </data>
   <data name="AllowedNoNewSignatureFieldsSign" xml:space="preserve">
     <value>{0} hat keine neuen Signaturfelder erlaubt. Signieren Sie eines der leeren.</value>
-  </data>
-  <data name="ANumberSuchAs" xml:space="preserve">
-    <value>eine Zahl, etwa {0}</value>
-  </data>
-  <data name="APercentageSuchAs5" xml:space="preserve">
-    <value>ein Prozentsatz, etwa 5 %</value>
-  </data>
-  <data name="APhoneNumberOf7Or" xml:space="preserve">
-    <value>eine Telefonnummer mit 7 oder 10 Ziffern</value>
-  </data>
-  <data name="AttachmentCouldNotBeRedactedExcise" xml:space="preserve">
-    <value>Anhang „{0}“ konnte nicht geschwärzt werden: {1}. Excise hat abgelehnt und nichts gespeichert. Entfernen Sie die Anhänge (Standard) oder zuerst diese Datei.</value>
   </data>
   <data name="BlockedLink" xml:space="preserve">
     <value>Blockierter Link ({0})</value>
   </data>
   <data name="BlockedLink2" xml:space="preserve">
     <value>Blockierter Link</value>
-  </data>
-  <data name="Bytes" xml:space="preserve">
-    <value>, {0:N0} Byte</value>
   </data>
   <data name="CannotSavePageOfTheDamaged" xml:space="preserve">
     <value>Speichern nicht möglich: Seite {0} des beschädigten Seitenbaums ist ein Querverweis-Stream, keine Seite. Beim Speichern ginge diese Seite verloren.</value>
@@ -84,9 +54,6 @@
   <data name="DeleteTypewriterText" xml:space="preserve">
     <value>Eingetippten Text löschen</value>
   </data>
-  <data name="Enter" xml:space="preserve">
-    <value>Geben Sie Folgendes ein: {0}.</value>
-  </data>
   <data name="ExternalLink" xml:space="preserve">
     <value>Externer Link</value>
   </data>
@@ -95,21 +62,6 @@
   </data>
   <data name="FailedToUpdateTheView" xml:space="preserve">
     <value>Ansicht konnte nicht aktualisiert werden: {0}</value>
-  </data>
-  <data name="FieldNameContainsInvalidControlCharacters" xml:space="preserve">
-    <value>Der Feldname enthält ungültige Steuerzeichen.</value>
-  </data>
-  <data name="FieldNameMustNotBeEmpty" xml:space="preserve">
-    <value>Der Feldname darf nicht leer sein.</value>
-  </data>
-  <data name="FieldsWontUpdate" xml:space="preserve">
-    <value>Diese Felder aktualisieren sich nicht von selbst: {0}. Prüfen Sie sie, bevor Sie sich auf das Formular verlassen.</value>
-  </data>
-  <data name="FieldsWontUpdateAndMore_One" xml:space="preserve">
-    <value>Diese Felder aktualisieren sich nicht von selbst: {1} und {0} weiteres. Prüfen Sie sie, bevor Sie sich auf das Formular verlassen.</value>
-  </data>
-  <data name="FieldsWontUpdateAndMore_Other" xml:space="preserve">
-    <value>Diese Felder aktualisieren sich nicht von selbst: {1} und {0} weitere. Prüfen Sie sie, bevor Sie sich auf das Formular verlassen.</value>
   </data>
   <data name="FigureDescription" xml:space="preserve">
     <value>Bildbeschreibung</value>
@@ -128,18 +80,6 @@
   </data>
   <data name="IsTooLargeXPixels" xml:space="preserve">
     <value>{0} ist zu groß: {1} x {2} Pixel.</value>
-  </data>
-  <data name="KeptNOTCheckedMayContainThe" xml:space="preserve">
-    <value>behalten; NICHT geprüft – kann den Begriff enthalten</value>
-  </data>
-  <data name="KeptNOTClean" xml:space="preserve">
-    <value>behalten; NICHT bereinigt</value>
-  </data>
-  <data name="KeptTermNotFound" xml:space="preserve">
-    <value>behalten; Begriff nicht gefunden</value>
-  </data>
-  <data name="KeptTermRemoved" xml:space="preserve">
-    <value>behalten; Begriff entfernt</value>
   </data>
   <data name="Kind_Note" xml:space="preserve">
     <value>Notiz</value>
@@ -216,9 +156,6 @@
   <data name="SinglePageView" xml:space="preserve">
     <value>Einzelseitenansicht</value>
   </data>
-  <data name="SomeFieldsFormatOrCheckWhat" xml:space="preserve">
-    <value>Einige Felder formatieren oder prüfen Ihre Eingabe mit eigenen Skripten. Ihr Text bleibt genau so, wie Sie ihn eingeben.</value>
-  </data>
   <data name="Someone" xml:space="preserve">
     <value>Jemand</value>
   </data>
@@ -233,9 +170,6 @@
   </data>
   <data name="TableRow" xml:space="preserve">
     <value>Tabellenzeile</value>
-  </data>
-  <data name="TextThatFits" xml:space="preserve">
-    <value>Text, der zu {0} passt</value>
   </data>
   <data name="TheFileHasNoFreeObject" xml:space="preserve">
     <value>Die Datei hat keine freien Objektnummern.</value>
@@ -255,20 +189,8 @@
   <data name="TheSigner" xml:space="preserve">
     <value>der Unterzeichner</value>
   </data>
-  <data name="TheValueMustBeBetweenAnd" xml:space="preserve">
-    <value>Der Wert muss zwischen {0} und {1} liegen.</value>
-  </data>
-  <data name="TheValueMustBeOrLess" xml:space="preserve">
-    <value>Der Wert darf höchstens {0} sein.</value>
-  </data>
-  <data name="TheValueMustBeOrMore" xml:space="preserve">
-    <value>Der Wert muss mindestens {0} sein.</value>
-  </data>
   <data name="ThisFileHasNoEmptySignature" xml:space="preserve">
     <value>Diese Datei hat kein leeres Signaturfeld, und {0} hat keine neuen erlaubt.</value>
-  </data>
-  <data name="ThisPDFIsAPortfolioIts" xml:space="preserve">
-    <value>Dieses PDF ist ein Portfolio: Seine sichtbaren Seiten sind ein Deckblatt, und die Dokumente darin sind eingebettete Dateien. Beim Schwärzen werden Anhänge standardmäßig entfernt, was diese Dokumente löschen würde; Excise hat daher abgelehnt und nichts geändert. Behalten Sie die Anhänge (--keep-attachments oder Einstellungen &gt; Schwärzung), um stattdessen jedes enthaltene PDF zu schwärzen, oder extrahieren Sie die Dokumente und schwärzen Sie sie einzeln.</value>
   </data>
   <data name="UnlockAnnotation2" xml:space="preserve">
     <value>Anmerkung entsperren</value>

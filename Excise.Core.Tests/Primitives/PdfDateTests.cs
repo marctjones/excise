@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Linq;
 using AwesomeAssertions;
+using Excise.Annotations;
+using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
 using Xunit;
@@ -14,31 +16,10 @@ namespace Excise.Core.Tests.Primitives;
 /// </summary>
 public class PdfDateTests
 {
-    public static TheoryData<string, string> Cases() => new()
-    {
-        { "D:2024", "2024-01-01T00:00:00+00:00" },
-        { "D:202403", "2024-03-01T00:00:00+00:00" },
-        { "D:20240102", "2024-01-02T00:00:00+00:00" },
-        { "D:2024010203", "2024-01-02T03:00:00+00:00" },
-        { "D:202401020304", "2024-01-02T03:04:00+00:00" },
-        { "D:20240102030405", "2024-01-02T03:04:05+00:00" },
-        { "D:20240102030405Z", "2024-01-02T03:04:05+00:00" },
-        { "D:20240102030405Z00'00'", "2024-01-02T03:04:05+00:00" },
-        { "D:20240102030405+05'00'", "2024-01-02T03:04:05+05:00" },
-        { "D:20240102030405+05'00", "2024-01-02T03:04:05+05:00" },
-        { "D:20240102030405+05'", "2024-01-02T03:04:05+05:00" },
-        { "D:20240102030405-08'30'", "2024-01-02T03:04:05-08:30" },
-        { "D:20240102030405-08'30", "2024-01-02T03:04:05-08:30" },
-        // §7.9.4 EXAMPLE: December 23, 1998, 7:52 PM, U.S. Pacific Standard Time.
-        { "D:199812231952-08'00", "1998-12-23T19:52:00-08:00" },
-        { "D:199812231952-08'00'", "1998-12-23T19:52:00-08:00" },
-        { "20240115120000", "2024-01-15T12:00:00+00:00" },
-    };
-
     [Theory]
-    [MemberData(nameof(Cases))]
+    [MemberData(nameof(PdfDateCases.Cases), MemberType = typeof(PdfDateCases))]
     public void Parse_ReadsEveryFormAllowedBySection794(string raw, string expectedIso) =>
-        AssertSame(PdfDate.Parse(raw), expectedIso);
+        PdfDateCases.AssertSame(PdfDate.Parse(raw), expectedIso);
 
     [Theory]
     [InlineData(null)]
@@ -68,7 +49,7 @@ public class PdfDateTests
         var time = DateTimeOffset.Parse(iso, CultureInfo.InvariantCulture);
 
         PdfDate.Format(time).Should().Be(expected);
-        AssertSame(PdfDate.Parse(PdfDate.Format(time)), iso);
+        PdfDateCases.AssertSame(PdfDate.Parse(PdfDate.Format(time)), iso);
     }
 
     [Fact]
@@ -108,12 +89,5 @@ public class PdfDateTests
         var annotation = doc.AddSquareAnnotation(1, new PdfRectangle(100, 500, 300, 600), "region");
 
         annotation.CreationDate.Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
-    }
-
-    internal static void AssertSame(DateTimeOffset? actual, string expectedIso)
-    {
-        var expected = DateTimeOffset.Parse(expectedIso, CultureInfo.InvariantCulture);
-        actual.Should().NotBeNull();
-        actual!.Value.EqualsExact(expected).Should().BeTrue($"{actual} should be {expected}");
     }
 }

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using Excise.Core.Document;
 using Excise.HiddenContent;
 
 namespace Excise.Unredact;

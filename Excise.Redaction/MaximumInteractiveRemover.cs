@@ -1,4 +1,6 @@
+using Excise.Annotations;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects;
 using Excise.Objects.Primitives;
 
@@ -77,7 +79,7 @@ internal static class MaximumInteractiveRemover
 
     /// <summary>
     /// Flatten the AcroForm into page content through
-    /// <see cref="PdfDocument.FlattenAcroForm"/>, which also removes
+    /// <see cref="PdfFormFlattening.FlattenAcroForm"/>, which also removes
     /// <c>/AcroForm</c>: while <c>/Fields</c> references the field
     /// dictionaries, the writer ships their <c>/V /DV /RV /MK</c> (#1857).
     /// Then remove every widget still on a page: a signature, which the

@@ -12,6 +12,7 @@ using Excise.App.ViewModels;
 using Excise.App.Workspace;
 using Excise.Authoring.Editing;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Encryption;
 using Excise.Objects.Primitives;
 using Excise.Redaction;

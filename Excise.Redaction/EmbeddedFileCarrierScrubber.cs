@@ -1,4 +1,5 @@
 using System.Text;
+using Excise.Attachments;
 using Excise.Core.Document;
 using Excise.Objects.Primitives;
 

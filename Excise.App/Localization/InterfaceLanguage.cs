@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Excise.Assembly.Localization;
+using Excise.Attachments.Localization;
 using Excise.Commands.Localization;
 using Excise.Core.Localization;
+using Excise.Forms.Localization;
 using Excise.HiddenContent.Localization;
 using Excise.Interchange.Localization;
 using Excise.Objects.Localization;
@@ -64,6 +66,7 @@ internal static class InterfaceLanguages
     {
         Strings.Culture = Messages.Culture = CommandsMessages.Culture = texts;
         ObjectsMessages.Culture = XfaMessages.Culture = texts;
+        FormsMessages.Culture = AttachmentsMessages.Culture = texts;
         AssemblyMessages.Culture = HiddenContentMessages.Culture = InterchangeMessages.Culture = texts;
         RedactionMessages.Culture = SafetyMessages.Culture = SignaturesMessages.Culture = texts;
     }

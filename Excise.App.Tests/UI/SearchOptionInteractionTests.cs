@@ -12,11 +12,12 @@ using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
 using Excise.App.Tests.UI.InteractionCoverage;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
+using Excise.Drawing;
+using Excise.Fonts;
 using Xunit;
 
 namespace Excise.App.Tests.UI;

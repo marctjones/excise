@@ -1,10 +1,11 @@
 using System.Text;
+using Excise.Attachments;
 using Excise.Content.Text;
 using Excise.Core.Document;
 using Excise.Objects;
 using Excise.Objects.Localization;
 using Excise.Objects.Primitives;
-using static Excise.Core.Document.PdfAttachmentGraph;
+using static Excise.Attachments.PdfAttachmentGraph;
 
 namespace Excise.Redaction;
 

@@ -1,4 +1,5 @@
 using Excise.Content;
+using Excise.Content.Layers;
 using Excise.Objects.Parsing;
 using Excise.Objects.Primitives;
 
@@ -12,11 +13,10 @@ namespace Excise.Core.Document;
 /// PDF/A and attachments have their own owners; this type keeps the public
 /// names callers already use.
 /// </summary>
-public partial class PdfDocument : IPdfObjectSource, IDisposable
+public partial class PdfDocument : IPdfObjectSource, IDisposable, Excise.Fonts.IPdfFontTarget
 {
     private readonly PdfDocumentObjectStore _objectStore;
     private readonly PdfDocumentMetadata _metadata;
-    private readonly PdfDocumentAttachments _attachments;
     private readonly PdfDocumentAuthoringCache _authoring;
     private readonly PdfDocumentNavigation _navigation;
     private readonly PdfDocumentCatalogActions _catalogActions;
@@ -101,6 +101,13 @@ public partial class PdfDocument : IPdfObjectSource, IDisposable
     internal void RememberEmbeddedFontObject(object fontProgramIdentity, PdfReference reference)
         => _authoring.RememberEmbeddedFontObject(fontProgramIdentity, reference);
 
+    PdfReference Excise.Fonts.IPdfFontTarget.AddIndirectObject(PdfObject obj) => AddIndirectObject(obj);
+
+    void Excise.Fonts.IPdfFontTarget.RegisterPreSaveAction(Action action) => RegisterPreSaveAction(action);
+
+    void Excise.Fonts.IPdfFontTarget.UpdateEmbeddedFontObject(object fontProgramIdentity, Action update) =>
+        UpdateEmbeddedFontObject(fontProgramIdentity, update);
+
     internal void UpdateEmbeddedFontObject(object fontProgramIdentity, Action update)
         => _authoring.UpdateEmbeddedFontObject(fontProgramIdentity, update);
 
@@ -112,10 +119,10 @@ public partial class PdfDocument : IPdfObjectSource, IDisposable
 
     internal int ObjectTableChanges => _objectStore.ObjectTableChanges;
 
-    internal PdfReference GetOrAddDrawnImage(Excise.Core.Graphics.PdfImage image)
-        => _authoring.GetOrAddDrawnImage(image);
+    internal PdfReference GetOrAddDrawnImage(string identity, Func<PdfReference> add)
+        => _authoring.GetOrAddDrawnImage(identity, add);
 
-    /// <summary>The image drawn before with this <see cref="Excise.Core.Graphics.PdfImage.Identity"/>; null when there is none, or it was edited since.</summary>
+    /// <summary>The image drawn before with this identity; null when there is none, or it was edited since.</summary>
     internal PdfReference? FindDrawnImage(string identity)
         => _authoring.FindDrawnImage(identity);
 
@@ -130,14 +137,6 @@ public partial class PdfDocument : IPdfObjectSource, IDisposable
     /// <inheritdoc cref="PdfDocumentAuthoringCache.TakeDrawnImages"/>
     internal void TakeDrawnImages(PdfDocument other)
         => _authoring.TakeDrawnImages(other._authoring);
-
-    internal void RememberAuthoredWidgetAppearance(PdfDictionary widget, AuthoredWidgetAppearance appearance)
-        => _authoring.RememberAuthoredWidgetAppearance(widget, appearance);
-
-    internal bool TryGetAuthoredWidgetAppearance(
-        PdfDictionary widget,
-        [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out AuthoredWidgetAppearance appearance)
-        => _authoring.TryGetAuthoredWidgetAppearance(widget, out appearance);
 
     // #2024: what the saves of this document removed of its certification, one
     // line each, for the life of the document. Null until a save path asked for
@@ -346,7 +345,6 @@ public partial class PdfDocument : IPdfObjectSource, IDisposable
         LoadWarnings = openResult.LoadWarnings ?? [];
         WasRepairedToOpen = LoadWarnings.Count > 0 || openResult.OffsetsRepaired;
         _metadata = new PdfDocumentMetadata(this);
-        _attachments = new PdfDocumentAttachments(this);
         _authoring = new PdfDocumentAuthoringCache(this);
         _navigation = new PdfDocumentNavigation(this);
         _catalogActions = new PdfDocumentCatalogActions(this);
@@ -538,7 +536,7 @@ public partial class PdfDocument : IPdfObjectSource, IDisposable
     /// <summary>
     /// Mark the AcroForm dictionary as requiring appearance stream regeneration
     /// (sets /NeedAppearances true). Called automatically by
-    /// <see cref="PdfField.SetValue(string?)"/>; expose for callers that mutate
+    /// <c>PdfField.SetValue</c>; expose for callers that mutate
     /// field dictionaries directly.
     /// No-op if the document has no AcroForm.
     /// </summary>
@@ -573,89 +571,6 @@ public partial class PdfDocument : IPdfObjectSource, IDisposable
     internal void DeclarePdfATarget() => _pdfA.Declare();
 
     /// <summary>
-    /// Bake all current AcroForm field values into static page content and
-    /// remove the interactive form. After flattening:
-    ///   • Each field is page content wherever it was seen, drawn as its
-    ///     appearance draws it. An answer too long for its box is drawn
-    ///     smaller, a password as asterisks, and a hidden field not at all;
-    ///   • Each widget annotation is removed from its host page's /Annots
-    ///     array;
-    ///   • The /AcroForm catalog entry is removed;
-    ///   • Any cached page state (letters, text) is invalidated so subsequent
-    ///     reads see the baked content.
-    ///
-    /// Call <see cref="Save(Stream)"/> afterwards to persist.
-    ///
-    /// Signature fields are skipped (their visual representation comes from
-    /// the signature appearance, not /V) and their widget annotations are
-    /// preserved.
-    /// </summary>
-    /// <returns>The number of fields flattened: 0 without a form, and signature fields are not counted.</returns>
-    public int FlattenAcroForm() => AcroFormFlattener.FlattenDocument(this);
-
-    /// <summary>
-    /// Check whether this document has embedded files (PDF 2.0 portfolios /
-    /// associated files, INCLUDING a /FileAttachment annotation's own /FS —
-    /// #1428: this used to check /Catalog/Names/EmbeddedFiles and /Catalog/AF
-    /// directly and disagreed with <see cref="GetEmbeddedFiles"/>, which is the
-    /// one place that also walks annotation-level attachments; a document with
-    /// ONLY an annotation-owned attachment read as having none). Delegates to
-    /// <see cref="GetEmbeddedFiles"/> (cached after first call) so there is one
-    /// source of truth instead of two detection paths that can drift apart.
-    /// </summary>
-    public bool HasEmbeddedFiles => _attachments.HasEmbeddedFiles;
-
-    /// <summary>
-    /// Get the list of embedded files in this document.
-    /// Returns an empty list if the document has no embedded files.
-    /// Walks /Catalog/Names/EmbeddedFiles (PDF 2.0 name tree) and falls back to
-    /// legacy /Catalog/Names/AF and /Catalog/AF arrays per PDF 2.0 §7.7.4.
-    /// Cached after first call.
-    /// </summary>
-    public IReadOnlyList<PdfEmbeddedFile> GetEmbeddedFiles() => _attachments.List();
-
-    /// <summary>
-    /// Remove every embedded file from this document (#467, #1572). Idempotent.
-    /// </summary>
-    /// <remarks>
-    /// <para>Covers every route an embedded file reaches a reader by: the
-    /// <c>/Catalog/Names/EmbeddedFiles</c> name tree, the catalog's and each
-    /// page's and annotation's <c>/AF</c> arrays, <c>/FileAttachment</c>,
-    /// RichMedia and Sound annotations (removed from the page), Screen and
-    /// Movie annotations whose media is embedded, and any other file
-    /// specification with an <c>/EF</c> entry (actions, form XObjects,
-    /// structure elements), whose embedded stream is detached in place.</para>
-    /// <para>Until #1572 this removed only the two catalog entries, so a file
-    /// attached through a page annotation survived a redacted copy that
-    /// reported "attachments scrubbed".</para>
-    /// <para>The change is applied to the in-memory document; call Save
-    /// afterwards to persist. The writer saves only objects reachable from the
-    /// catalog, so the detached streams are not written.</para>
-    /// </remarks>
-    public void ScrubEmbeddedFiles() => RemoveAllAttachments();
-
-    /// <summary>
-    /// <see cref="ScrubEmbeddedFiles"/>, returning each file it removed with
-    /// its name, size and where it was attached (#1572).
-    /// </summary>
-    public IReadOnlyList<AttachmentRedactionResult> RemoveAllAttachments()
-        => PdfAttachmentGraph.RemoveAll(this);
-
-    /// <summary>
-    /// <see cref="ScrubEmbeddedFiles"/>, returning what it removed and an
-    /// action that puts back exactly what it changed — the GUI's undo for
-    /// "Remove All Attachments" (#1563).
-    /// </summary>
-    /// <remarks>
-    /// The restore re-attaches the same in-memory objects the scrub detached,
-    /// so it is only valid on this document instance and before anything else
-    /// rewrites the dictionaries and arrays it touched; the GUI clears its undo
-    /// history on every save, open and close, which keeps it inside that window.
-    /// </remarks>
-    internal (IReadOnlyList<AttachmentRedactionResult> Removed, Action Restore) ScrubEmbeddedFilesReversibly()
-        => _attachments.ScrubReversibly();
-
-    /// <summary>
     /// Get the raw XMP metadata stream bytes, or null if the document has no
     /// /Metadata entry on the catalog. The bytes are the decoded XMP RDF/XML
     /// body. PDF spec §14.3.2 / XMP spec part 1 §7.6.
@@ -672,34 +587,10 @@ public partial class PdfDocument : IPdfObjectSource, IDisposable
         => _metadata.SyncXmpDescription(modified);
 
     /// <summary>
-    /// Remove all document-level metadata and optionally embedded files.
-    /// Clears the Info dictionary keys (/Title /Author /Subject /Keywords /Creator
-    /// /Producer /CreationDate /ModDate), removes the Catalog's /Metadata stream,
-    /// and optionally scrubs embedded files (portfolios, associated files).
-    ///
-    /// This is critical for redaction: even after content-level redaction
-    /// removes glyphs from the page body, the title, author, and attachments
-    /// of the document still surface the redacted data to anyone viewing the
-    /// file's properties, running pdfinfo, or extracting attachments.
-    ///
-    /// The change is applied to the in-memory document; call Save afterwards
-    /// to persist.
-    ///
-    /// <param name="scrubAttachments">If true (default), also calls ScrubEmbeddedFiles
-    /// to remove every embedded file (#1572). For backwards compatibility, defaults to true.</param>
-    /// </summary>
-    public void ScrubMetadata(bool scrubAttachments = true)
-    {
-        RemoveMetadata();
-        if (scrubAttachments)
-            ScrubEmbeddedFiles();
-    }
-
-    /// <summary>
     /// The metadata alone: every Info key, the catalog's XMP packet and the packets of single objects.
-    /// Attachments stay; <see cref="ScrubEmbeddedFiles"/> removes those.
+    /// Attachments stay.
     /// </summary>
-    internal void RemoveMetadata() => _metadata.RemoveMetadata();
+    public void RemoveMetadata() => _metadata.RemoveMetadata();
 
     /// <summary>
     /// Each reachable <c>/Metadata</c> entry that holds an XMP packet, with its owner. A resource may be

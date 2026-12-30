@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Forms\Excise.Forms.csproj" />
   </ItemGroup>
 
   <ItemGroup>

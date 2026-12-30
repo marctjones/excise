@@ -15,6 +15,7 @@ using Excise.App.Views;
 using Excise.App.Controls;
 using Excise.App.Services;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.Objects.Primitives;
 using Excise.Xfa;
 using Xunit;

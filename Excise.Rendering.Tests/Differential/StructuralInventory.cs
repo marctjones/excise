@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Text;
+using Excise.Attachments;
 using Excise.Core.Document;
 
 namespace Excise.Rendering.Tests.Differential;

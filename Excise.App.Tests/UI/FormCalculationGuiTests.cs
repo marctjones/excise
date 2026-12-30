@@ -16,6 +16,7 @@ using Excise.Avalonia.Controls;
 using Excise.App.Controls;
 using Excise.App.Tests.Utilities;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.TestSupport;
 using Excise.Rendering.Verification;
 using Xunit;

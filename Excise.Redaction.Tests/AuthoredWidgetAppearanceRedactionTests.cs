@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Excise.Authoring;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Fonts;
 using Excise.TestSupport;
 using Excise.TestSupport.Fixtures;
 using Xunit;

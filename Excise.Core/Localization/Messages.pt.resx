@@ -12,44 +12,14 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="A5DigitZIPCode" xml:space="preserve">
-    <value>um código postal dos EUA (ZIP) de 5 dígitos</value>
-  </data>
-  <data name="A9DigitSocialSecurityNumber" xml:space="preserve">
-    <value>um número do Seguro Social dos EUA de 9 dígitos</value>
-  </data>
-  <data name="A9DigitZIPCodeSuch" xml:space="preserve">
-    <value>um código postal dos EUA (ZIP) de 9 dígitos, como 12345-6789</value>
-  </data>
-  <data name="ADateOrTimeAsSuch" xml:space="preserve">
-    <value>uma data ou hora no formato {0}, como {1}</value>
-  </data>
-  <data name="AFieldNamedAlreadyExistsChoose" xml:space="preserve">
-    <value>Já existe um campo chamado “{0}”. Escolha outro nome.</value>
-  </data>
   <data name="AllowedNoNewSignatureFieldsSign" xml:space="preserve">
     <value>{0} não permitiu novos campos de assinatura. Assine um dos vazios.</value>
-  </data>
-  <data name="ANumberSuchAs" xml:space="preserve">
-    <value>um número, como {0}</value>
-  </data>
-  <data name="APercentageSuchAs5" xml:space="preserve">
-    <value>uma porcentagem, como 5%</value>
-  </data>
-  <data name="APhoneNumberOf7Or" xml:space="preserve">
-    <value>um número de telefone de 7 ou 10 dígitos</value>
-  </data>
-  <data name="AttachmentCouldNotBeRedactedExcise" xml:space="preserve">
-    <value>Não foi possível tarjar o anexo “{0}”: {1}. O Excise recusou e não salvou nada. Remova os anexos (o padrão) ou remova este arquivo primeiro.</value>
   </data>
   <data name="BlockedLink" xml:space="preserve">
     <value>Link bloqueado ({0})</value>
   </data>
   <data name="BlockedLink2" xml:space="preserve">
     <value>Link bloqueado</value>
-  </data>
-  <data name="Bytes" xml:space="preserve">
-    <value>, {0:N0} bytes</value>
   </data>
   <data name="CannotSavePageOfTheDamaged" xml:space="preserve">
     <value>Não é possível salvar: a página {0} da árvore de páginas danificada é um fluxo de referências cruzadas, não uma página. Salvar faria essa página se perder.</value>
@@ -84,9 +54,6 @@
   <data name="DeleteTypewriterText" xml:space="preserve">
     <value>Excluir texto datilografado</value>
   </data>
-  <data name="Enter" xml:space="preserve">
-    <value>Digite {0}.</value>
-  </data>
   <data name="ExternalLink" xml:space="preserve">
     <value>Link externo</value>
   </data>
@@ -95,21 +62,6 @@
   </data>
   <data name="FailedToUpdateTheView" xml:space="preserve">
     <value>Falha ao atualizar a visualização: {0}</value>
-  </data>
-  <data name="FieldNameContainsInvalidControlCharacters" xml:space="preserve">
-    <value>O nome do campo contém caracteres de controle inválidos.</value>
-  </data>
-  <data name="FieldNameMustNotBeEmpty" xml:space="preserve">
-    <value>O nome do campo não pode ficar vazio.</value>
-  </data>
-  <data name="FieldsWontUpdate" xml:space="preserve">
-    <value>Estes campos não se atualizarão sozinhos: {0}. Confira-os antes de confiar no formulário.</value>
-  </data>
-  <data name="FieldsWontUpdateAndMore_One" xml:space="preserve">
-    <value>Estes campos não se atualizarão sozinhos: {1} e mais {0}. Confira-os antes de confiar no formulário.</value>
-  </data>
-  <data name="FieldsWontUpdateAndMore_Other" xml:space="preserve">
-    <value>Estes campos não se atualizarão sozinhos: {1} e mais {0}. Confira-os antes de confiar no formulário.</value>
   </data>
   <data name="FigureDescription" xml:space="preserve">
     <value>descrição de figura</value>
@@ -128,18 +80,6 @@
   </data>
   <data name="IsTooLargeXPixels" xml:space="preserve">
     <value>{0} é grande demais: {1} x {2} pixels.</value>
-  </data>
-  <data name="KeptNOTCheckedMayContainThe" xml:space="preserve">
-    <value>mantido; NÃO verificado: pode conter o termo</value>
-  </data>
-  <data name="KeptNOTClean" xml:space="preserve">
-    <value>mantido; NÃO limpo</value>
-  </data>
-  <data name="KeptTermNotFound" xml:space="preserve">
-    <value>mantido; termo não encontrado</value>
-  </data>
-  <data name="KeptTermRemoved" xml:space="preserve">
-    <value>mantido; termo removido</value>
   </data>
   <data name="Kind_Note" xml:space="preserve">
     <value>Nota</value>
@@ -216,9 +156,6 @@
   <data name="SinglePageView" xml:space="preserve">
     <value>visualização de página única</value>
   </data>
-  <data name="SomeFieldsFormatOrCheckWhat" xml:space="preserve">
-    <value>Alguns campos formatam ou conferem o que você digita com scripts próprios. Seu texto é mantido exatamente como você o digita.</value>
-  </data>
   <data name="Someone" xml:space="preserve">
     <value>Alguém</value>
   </data>
@@ -233,9 +170,6 @@
   </data>
   <data name="TableRow" xml:space="preserve">
     <value>linha de tabela</value>
-  </data>
-  <data name="TextThatFits" xml:space="preserve">
-    <value>um texto que corresponda a {0}</value>
   </data>
   <data name="TheFileHasNoFreeObject" xml:space="preserve">
     <value>O arquivo não tem números de objeto livres.</value>
@@ -255,20 +189,8 @@
   <data name="TheSigner" xml:space="preserve">
     <value>o signatário</value>
   </data>
-  <data name="TheValueMustBeBetweenAnd" xml:space="preserve">
-    <value>O valor precisa estar entre {0} e {1}.</value>
-  </data>
-  <data name="TheValueMustBeOrLess" xml:space="preserve">
-    <value>O valor precisa ser {0} ou menos.</value>
-  </data>
-  <data name="TheValueMustBeOrMore" xml:space="preserve">
-    <value>O valor precisa ser {0} ou mais.</value>
-  </data>
   <data name="ThisFileHasNoEmptySignature" xml:space="preserve">
     <value>Este arquivo não tem nenhum campo de assinatura vazio, e {0} não permitiu novos.</value>
-  </data>
-  <data name="ThisPDFIsAPortfolioIts" xml:space="preserve">
-    <value>Este PDF é um portfólio: as páginas visíveis são uma folha de rosto, e os documentos nele são arquivos incorporados. A tarja remove os anexos por padrão, o que excluiria esses documentos, então o Excise recusou e não alterou nada. Mantenha os anexos (--keep-attachments, ou Preferências &gt; Tarja) para tarjar cada PDF contido, ou extraia os documentos e tarje-os separadamente.</value>
   </data>
   <data name="UnlockAnnotation2" xml:space="preserve">
     <value>Desbloquear anotação</value>

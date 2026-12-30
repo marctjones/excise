@@ -1,5 +1,9 @@
 namespace Excise.Signatures
 {
+    public static class SignatureAppearanceAuthoring
+    {
+        public static void ApplyVisibleAppearance(Excise.Core.Document.PdfDocument document, Excise.Objects.Primitives.PdfDictionary widget, System.Collections.Generic.IReadOnlyList<string> lines) { }
+    }
     public sealed class SignatureApplicationOptions
     {
         public SignatureApplicationOptions() { }

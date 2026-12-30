@@ -48,8 +48,8 @@ t core-oracles Excise.Core.Tests --filter-method '*_WhenAvailable*'
 t Excise.Cli.Tests Excise.Cli.Tests
 t Excise.Avalonia.Tests Excise.Avalonia.Tests
 t Excise.Redaction.Tests Excise.Redaction.Tests
-# The libraries that were folders of Excise.Core until 3.53.0, 3.54.0 and 3.55.0.
-for library in Commands Signatures Interchange Validation Authoring Assembly HiddenContent Unredact Safety Objects Fonts Content Xfa; do
+# The libraries that were folders of Excise.Core until 3.53.0 to 3.57.0.
+for library in Commands Signatures Interchange Validation Authoring Assembly HiddenContent Unredact Safety Objects Fonts Content Drawing Annotations Forms Attachments Xfa; do
     t "Excise.$library.Tests" "Excise.$library.Tests"
 done
 t Excise.Pages.Tests Excise.Pages.Tests
@@ -86,7 +86,7 @@ step redaction-suites-floor scripts/check-redaction-suite-floor.sh --label "reda
     $(trx Excise.Core.Tests) $(trx Excise.Cli.Tests) $(trx Excise.Avalonia.Tests) $(trx Excise.Redaction.Tests) \
     $(trx Excise.Commands.Tests) $(trx Excise.Signatures.Tests) $(trx Excise.Interchange.Tests) $(trx Excise.Validation.Tests) $(trx Excise.Authoring.Tests) \
     $(trx Excise.Assembly.Tests) $(trx Excise.HiddenContent.Tests) $(trx Excise.Unredact.Tests) $(trx Excise.Safety.Tests) \
-    $(trx Excise.Objects.Tests) $(trx Excise.Fonts.Tests) $(trx Excise.Content.Tests) $(trx Excise.Xfa.Tests) \
+    $(trx Excise.Objects.Tests) $(trx Excise.Fonts.Tests) $(trx Excise.Content.Tests) $(trx Excise.Drawing.Tests) $(trx Excise.Annotations.Tests) $(trx Excise.Forms.Tests) $(trx Excise.Attachments.Tests) $(trx Excise.Xfa.Tests) \
     $(trx rendering-deterministic) $(trx rendering-oracles) $(trx Excise.App.Tests) \
     --floor Excise.Core.Tests=8:8 --floor Excise.Unredact.Tests=100:100 --floor Excise.Rendering.Tests=1049:239 --floor Excise.App.Tests=130:130 \
     --floor Excise.Cli.Tests=6:6 --floor Excise.Redaction.Tests=350:350 --total-floor 1698:868 \

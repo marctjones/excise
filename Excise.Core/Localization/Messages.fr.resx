@@ -12,44 +12,14 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="A5DigitZIPCode" xml:space="preserve">
-    <value>un code ZIP américain à 5 chiffres</value>
-  </data>
-  <data name="A9DigitSocialSecurityNumber" xml:space="preserve">
-    <value>un numéro de sécurité sociale américain à 9 chiffres</value>
-  </data>
-  <data name="A9DigitZIPCodeSuch" xml:space="preserve">
-    <value>un code ZIP américain à 9 chiffres, par exemple 12345-6789</value>
-  </data>
-  <data name="ADateOrTimeAsSuch" xml:space="preserve">
-    <value>une date ou une heure au format {0}, par exemple {1}</value>
-  </data>
-  <data name="AFieldNamedAlreadyExistsChoose" xml:space="preserve">
-    <value>Un champ nommé « {0} » existe déjà. Choisissez un autre nom.</value>
-  </data>
   <data name="AllowedNoNewSignatureFieldsSign" xml:space="preserve">
     <value>{0} n'a autorisé aucun nouveau champ de signature. Signez l'un des champs vides.</value>
-  </data>
-  <data name="ANumberSuchAs" xml:space="preserve">
-    <value>un nombre, par exemple {0}</value>
-  </data>
-  <data name="APercentageSuchAs5" xml:space="preserve">
-    <value>un pourcentage, par exemple 5 %</value>
-  </data>
-  <data name="APhoneNumberOf7Or" xml:space="preserve">
-    <value>un numéro de téléphone de 7 ou 10 chiffres</value>
-  </data>
-  <data name="AttachmentCouldNotBeRedactedExcise" xml:space="preserve">
-    <value>La pièce jointe « {0} » n'a pas pu être caviardée : {1}. Excise a refusé et n'a rien enregistré. Supprimez les pièces jointes (par défaut) ou retirez d'abord ce fichier.</value>
   </data>
   <data name="BlockedLink" xml:space="preserve">
     <value>Lien bloqué ({0})</value>
   </data>
   <data name="BlockedLink2" xml:space="preserve">
     <value>Lien bloqué</value>
-  </data>
-  <data name="Bytes" xml:space="preserve">
-    <value>, {0:N0} octets</value>
   </data>
   <data name="CannotSavePageOfTheDamaged" xml:space="preserve">
     <value>Enregistrement impossible : la page {0} de l'arborescence de pages endommagée est un flux de références croisées, pas une page. L'enregistrement supprimerait cette page.</value>
@@ -84,9 +54,6 @@
   <data name="DeleteTypewriterText" xml:space="preserve">
     <value>Supprimer le texte saisi</value>
   </data>
-  <data name="Enter" xml:space="preserve">
-    <value>Saisissez {0}.</value>
-  </data>
   <data name="ExternalLink" xml:space="preserve">
     <value>Lien externe</value>
   </data>
@@ -95,21 +62,6 @@
   </data>
   <data name="FailedToUpdateTheView" xml:space="preserve">
     <value>Échec de la mise à jour de l'affichage : {0}</value>
-  </data>
-  <data name="FieldNameContainsInvalidControlCharacters" xml:space="preserve">
-    <value>Le nom du champ contient des caractères de contrôle non valides.</value>
-  </data>
-  <data name="FieldNameMustNotBeEmpty" xml:space="preserve">
-    <value>Le nom du champ ne doit pas être vide.</value>
-  </data>
-  <data name="FieldsWontUpdate" xml:space="preserve">
-    <value>Ces champs ne se mettront pas à jour d'eux-mêmes : {0}. Vérifiez-les avant de vous fier au formulaire.</value>
-  </data>
-  <data name="FieldsWontUpdateAndMore_One" xml:space="preserve">
-    <value>Ces champs ne se mettront pas à jour d'eux-mêmes : {1} et {0} de plus. Vérifiez-les avant de vous fier au formulaire.</value>
-  </data>
-  <data name="FieldsWontUpdateAndMore_Other" xml:space="preserve">
-    <value>Ces champs ne se mettront pas à jour d'eux-mêmes : {1} et {0} de plus. Vérifiez-les avant de vous fier au formulaire.</value>
   </data>
   <data name="FigureDescription" xml:space="preserve">
     <value>description de figure</value>
@@ -128,18 +80,6 @@
   </data>
   <data name="IsTooLargeXPixels" xml:space="preserve">
     <value>{0} est trop grand : {1} x {2} pixels.</value>
-  </data>
-  <data name="KeptNOTCheckedMayContainThe" xml:space="preserve">
-    <value>conservé ; NON vérifié, le terme peut s'y trouver</value>
-  </data>
-  <data name="KeptNOTClean" xml:space="preserve">
-    <value>conservé ; NON nettoyé</value>
-  </data>
-  <data name="KeptTermNotFound" xml:space="preserve">
-    <value>conservé ; terme introuvable</value>
-  </data>
-  <data name="KeptTermRemoved" xml:space="preserve">
-    <value>conservé ; terme supprimé</value>
   </data>
   <data name="Kind_Note" xml:space="preserve">
     <value>Note</value>
@@ -216,9 +156,6 @@
   <data name="SinglePageView" xml:space="preserve">
     <value>affichage d'une seule page</value>
   </data>
-  <data name="SomeFieldsFormatOrCheckWhat" xml:space="preserve">
-    <value>Certains champs mettent en forme ou contrôlent la saisie avec des scripts personnalisés. Votre texte est conservé exactement tel que vous le saisissez.</value>
-  </data>
   <data name="Someone" xml:space="preserve">
     <value>Une personne</value>
   </data>
@@ -233,9 +170,6 @@
   </data>
   <data name="TableRow" xml:space="preserve">
     <value>ligne de tableau</value>
-  </data>
-  <data name="TextThatFits" xml:space="preserve">
-    <value>un texte conforme à {0}</value>
   </data>
   <data name="TheFileHasNoFreeObject" xml:space="preserve">
     <value>Le fichier n'a plus de numéros d'objet libres.</value>
@@ -255,20 +189,8 @@
   <data name="TheSigner" xml:space="preserve">
     <value>le signataire</value>
   </data>
-  <data name="TheValueMustBeBetweenAnd" xml:space="preserve">
-    <value>La valeur doit être comprise entre {0} et {1}.</value>
-  </data>
-  <data name="TheValueMustBeOrLess" xml:space="preserve">
-    <value>La valeur doit être inférieure ou égale à {0}.</value>
-  </data>
-  <data name="TheValueMustBeOrMore" xml:space="preserve">
-    <value>La valeur doit être supérieure ou égale à {0}.</value>
-  </data>
   <data name="ThisFileHasNoEmptySignature" xml:space="preserve">
     <value>Ce fichier n'a pas de champ de signature vide, et {0} n'en a pas autorisé de nouveaux.</value>
-  </data>
-  <data name="ThisPDFIsAPortfolioIts" xml:space="preserve">
-    <value>Ce PDF est un porte-documents : ses pages visibles sont une page de garde et ses documents sont des fichiers incorporés. Le caviardage supprime les pièces jointes par défaut, ce qui effacerait ces documents ; Excise a donc refusé et n'a rien modifié. Conservez les pièces jointes (--keep-attachments, ou Préférences &gt; Caviardage) pour caviarder chaque PDF contenu, ou extrayez les documents et caviardez-les séparément.</value>
   </data>
   <data name="UnlockAnnotation2" xml:space="preserve">
     <value>Déverrouiller l'annotation</value>

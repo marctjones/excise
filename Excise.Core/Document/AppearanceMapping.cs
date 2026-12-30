@@ -8,7 +8,7 @@ namespace Excise.Core.Document;
 /// absent, Table 93) and the bounding box of the result is mapped onto the annotation's
 /// <c>/Rect</c> by a scale and a translation, the matrix A. The stream is then painted with
 /// <c>Matrix × A</c> as its form-to-page transform. One copy of this arithmetic serves both the
-/// flatten that stamps an appearance into the page (<see cref="AcroFormFlattener"/>) and the
+/// flatten that stamps an appearance into the page (<c>AcroFormFlattener</c>) and the
 /// extractor that reads its text where it is drawn (#2039).
 /// </summary>
 internal static class AppearanceMapping

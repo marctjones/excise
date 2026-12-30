@@ -1,0 +1,58 @@
+namespace Excise.Attachments
+{
+    public enum AttachmentDisposition
+    {
+        Removed = 0,
+        KeptTermNotFound = 1,
+        KeptTermRemoved = 2,
+        KeptNotClean = 3,
+        KeptNotChecked = 4,
+    }
+    public sealed class AttachmentRedactionRefusedException : System.InvalidOperationException
+    {
+        public AttachmentRedactionRefusedException(string attachmentName, string reason) { }
+        public string AttachmentName { get; }
+    }
+    public sealed class AttachmentRedactionResult : System.IEquatable<Excise.Attachments.AttachmentRedactionResult>
+    {
+        public AttachmentRedactionResult(string Name, long? SizeBytes, string Location, Excise.Attachments.AttachmentDisposition Disposition, string? Detail = null) { }
+        public string? Detail { get; init; }
+        public Excise.Attachments.AttachmentDisposition Disposition { get; init; }
+        public bool IsClean { get; }
+        public string Location { get; init; }
+        public string Name { get; init; }
+        public long? SizeBytes { get; init; }
+        public override string ToString() { }
+    }
+    public static class PdfDocumentAttachmentExtensions
+    {
+        public static System.Collections.Generic.IReadOnlyList<Excise.Attachments.PdfEmbeddedFile> GetEmbeddedFiles(this Excise.Core.Document.PdfDocument document) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Attachments.AttachmentRedactionResult> RemoveAllAttachments(this Excise.Core.Document.PdfDocument document) { }
+        public static void ScrubEmbeddedFiles(this Excise.Core.Document.PdfDocument document) { }
+        public static void ScrubMetadata(this Excise.Core.Document.PdfDocument document, bool scrubAttachments = true) { }
+        extension(Excise.Core.Document.PdfDocument document)
+        {
+            public bool HasEmbeddedFiles { get; }
+        }
+    }
+    public sealed class PdfEmbeddedFile : System.IEquatable<Excise.Attachments.PdfEmbeddedFile>
+    {
+        public byte[]? Bytes { get; init; }
+        public System.DateTimeOffset? CreationDate { get; init; }
+        public string? Description { get; init; }
+        public string? FileName { get; init; }
+        public string? MimeType { get; init; }
+        public System.DateTimeOffset? ModDate { get; init; }
+        public string Name { get; init; }
+        public int? PageNumber { get; init; }
+        public Excise.Objects.Primitives.PdfDictionary RawDictionary { get; init; }
+    }
+    public static class PdfEmbeddedFileAuthoring
+    {
+        public static Excise.Objects.Primitives.PdfReference AddEmbeddedFile(this Excise.Core.Document.PdfDocument document, string fileName, byte[] data, string? mimeType = null, string? description = null) { }
+    }
+    public sealed class PdfPortfolioRedactionException : System.InvalidOperationException
+    {
+        public PdfPortfolioRedactionException() { }
+    }
+}

@@ -7,7 +7,8 @@ using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Content.Text;
 using Excise.Core.Document;
-using Excise.Core.Graphics;
+using Excise.Drawing;
+using Excise.Fonts;
 using Excise.Objects.Primitives;
 using Xunit;
 

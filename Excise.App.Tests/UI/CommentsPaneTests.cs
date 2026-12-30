@@ -3,6 +3,7 @@ using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
+using Excise.Annotations;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;

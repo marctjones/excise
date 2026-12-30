@@ -44,7 +44,7 @@ internal static class PdfAnnotationParser
     }
 
     /// <summary>
-    /// The page's annotations a comment list reads (<see cref="PdfCommentInventory.IsReviewSubtype"/>),
+    /// The page's annotations a comment list reads (<see cref="IsReviewSubtype"/>),
     /// each with its position in <see cref="Parse"/>'s list. The rest are counted, not parsed: a book's
     /// links would each resolve a destination, for every page, on every edit (#2372).
     /// </summary>
@@ -59,7 +59,7 @@ internal static class PdfAnnotationParser
         foreach (var entry in annots)
         {
             if (doc.Resolve(entry) is not PdfDictionary annot || RectOf(doc, annot) == null) continue;
-            if (PdfCommentInventory.IsReviewSubtype(ParseSubtype(annot.ResolveName(doc, "Subtype")))
+            if (IsReviewSubtype(ParseSubtype(annot.ResolveName(doc, "Subtype")))
                 && ParseOne(doc, annot, null) is { } parsed)
             {
                 result.Add((index, parsed));
@@ -390,4 +390,14 @@ internal static class PdfAnnotationParser
 
         return dest is PdfArray arr && arr.Count > 0 && doc.TryGetPageNumber(arr[0], out var pageNum) ? pageNum : null;
     }
+
+    /// <summary>The subtypes a comment list reads; links, widgets and popups are never comments and never parsed.</summary>
+    internal static bool IsReviewSubtype(PdfAnnotationSubtype subtype) => subtype is
+        PdfAnnotationSubtype.Text or PdfAnnotationSubtype.FreeText or PdfAnnotationSubtype.Line
+        or PdfAnnotationSubtype.Square or PdfAnnotationSubtype.Circle
+        or PdfAnnotationSubtype.Polygon or PdfAnnotationSubtype.PolyLine
+        or PdfAnnotationSubtype.Highlight or PdfAnnotationSubtype.Underline
+        or PdfAnnotationSubtype.Squiggly or PdfAnnotationSubtype.StrikeOut
+        or PdfAnnotationSubtype.Stamp or PdfAnnotationSubtype.Caret or PdfAnnotationSubtype.Ink
+        or PdfAnnotationSubtype.FileAttachment or PdfAnnotationSubtype.Redact;
 }

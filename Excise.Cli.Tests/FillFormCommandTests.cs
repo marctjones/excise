@@ -4,6 +4,7 @@ using AwesomeAssertions;
 using Excise.Cli;
 using Excise.Cli.Commands;
 using Excise.Core.Document;
+using Excise.Forms;
 using Excise.TestSupport;
 using Xunit;
 

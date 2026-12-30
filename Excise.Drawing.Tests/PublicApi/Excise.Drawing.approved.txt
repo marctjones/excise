@@ -1,0 +1,116 @@
+namespace Excise.Drawing
+{
+    public class PdfBrush
+    {
+        public static readonly Excise.Drawing.PdfBrush Black;
+        public static readonly Excise.Drawing.PdfBrush Blue;
+        public static readonly Excise.Drawing.PdfBrush Green;
+        public static readonly Excise.Drawing.PdfBrush Red;
+        public static readonly Excise.Drawing.PdfBrush White;
+        public PdfBrush(Excise.Content.PdfColor color) { }
+        public Excise.Content.PdfColor Color { get; }
+        public double Opacity { get; init; }
+    }
+    public class PdfGraphics : System.IDisposable
+    {
+        public void BeginArtifact() { }
+        public void BeginMarkedContent(string tag, int mcid) { }
+        public void BeginPath() { }
+        public void Clip() { }
+        public void ClipEvenOdd() { }
+        public void ClipRectangle(double x, double y, double width, double height) { }
+        public void ClosePath() { }
+        public void CurveTo(double x1, double y1, double x2, double y2, double x3, double y3) { }
+        public void Dispose() { }
+        public void DrawArc(double x, double y, double width, double height, double startAngleDegrees, double sweepAngleDegrees, Excise.Drawing.PdfPen stroke) { }
+        public void DrawCircle(double cx, double cy, double radius, Excise.Drawing.PdfBrush? fill, Excise.Drawing.PdfPen? stroke) { }
+        public void DrawEllipse(double x, double y, double width, double height, Excise.Drawing.PdfBrush? fill, Excise.Drawing.PdfPen? stroke) { }
+        public void DrawImage(Excise.Drawing.PdfImage image, double x, double y, double width, double height) { }
+        public void DrawInvisibleText(string text, Excise.Fonts.PdfFont font, double x, double y, double targetWidth) { }
+        public void DrawLine(double x1, double y1, double x2, double y2, Excise.Drawing.PdfPen pen) { }
+        public void DrawRectangle(double x, double y, double width, double height, Excise.Drawing.PdfBrush fill) { }
+        public void DrawRectangle(double x, double y, double width, double height, Excise.Drawing.PdfBrush? fill, Excise.Drawing.PdfPen? stroke) { }
+        public void DrawString(string text, Excise.Fonts.PdfFont font, Excise.Drawing.PdfBrush brush, double x, double y) { }
+        public void DrawString(string text, Excise.Fonts.PdfFont font, Excise.Drawing.PdfBrush brush, double x, double y, Excise.Drawing.TextAlignment alignment) { }
+        public Excise.Drawing.TextLayoutResult DrawText(string text, Excise.Fonts.PdfFont font, Excise.Drawing.PdfBrush brush, Excise.Objects.Primitives.PdfRectangle bounds, Excise.Drawing.TextAlignment alignment = 0, double lineSpacing = 1.2) { }
+        public void EndMarkedContent() { }
+        public void Fill(Excise.Drawing.PdfBrush brush) { }
+        public void FillAndStroke(Excise.Drawing.PdfBrush brush, Excise.Drawing.PdfPen pen) { }
+        public void Flush() { }
+        public string GetOperators() { }
+        public void LineTo(double x, double y) { }
+        public void MoveTo(double x, double y) { }
+        public void RestoreState() { }
+        public void Rotate(double degrees) { }
+        public void SaveState() { }
+        public void Scale(double sx, double sy) { }
+        public void Stroke(Excise.Drawing.PdfPen pen) { }
+        public void Transform(double a, double b, double c, double d, double e, double f) { }
+        public void Translate(double tx, double ty) { }
+        public static Excise.Drawing.PdfSize MeasureString(string text, Excise.Fonts.PdfFont font) { }
+        public static Excise.Drawing.PdfSize MeasureText(string text, Excise.Fonts.PdfFont font, double maxWidth, double lineSpacing = 1.2) { }
+    }
+    public sealed class PdfImage
+    {
+        public int Height { get; }
+        public int Width { get; }
+        public static Excise.Drawing.PdfImage FromJpeg(byte[] jpeg) { }
+        public static Excise.Drawing.PdfImage FromRgb(int width, int height, byte[] rgb, byte[]? alpha = null) { }
+    }
+    public enum PdfLineCap
+    {
+        Butt = 0,
+        Round = 1,
+        Square = 2,
+    }
+    public enum PdfLineJoin
+    {
+        Miter = 0,
+        Round = 1,
+        Bevel = 2,
+    }
+    public static class PdfPageDrawing
+    {
+        public static Excise.Drawing.PdfGraphics GetGraphics(this Excise.Core.Document.PdfPage page) { }
+    }
+    public class PdfPen
+    {
+        public static readonly Excise.Drawing.PdfPen Black;
+        public static readonly Excise.Drawing.PdfPen Red;
+        public static readonly Excise.Drawing.PdfPen White;
+        public PdfPen(Excise.Content.PdfColor color, double width = 1) { }
+        public Excise.Content.PdfColor Color { get; }
+        public System.Collections.Generic.IReadOnlyList<double>? DashArray { get; init; }
+        public double DashPhase { get; init; }
+        public Excise.Drawing.PdfLineCap LineCap { get; init; }
+        public Excise.Drawing.PdfLineJoin LineJoin { get; init; }
+        public double MiterLimit { get; init; }
+        public double Opacity { get; init; }
+        public double Width { get; }
+    }
+    public static class PdfRasterPageAuthoring
+    {
+        public static Excise.Core.Document.PdfPage AddRgbRasterPage(this Excise.Core.Document.PdfDocument document, byte[] rgb, int pixelWidth, int pixelHeight, double widthPoints, double heightPoints) { }
+    }
+    public readonly struct PdfSize : System.IEquatable<Excise.Drawing.PdfSize>
+    {
+        public static readonly Excise.Drawing.PdfSize Empty;
+        public PdfSize(double Width, double Height) { }
+        public double Height { get; init; }
+        public double Width { get; init; }
+        public override string ToString() { }
+    }
+    public enum TextAlignment
+    {
+        Left = 0,
+        Center = 1,
+        Right = 2,
+    }
+    public readonly struct TextLayoutResult : System.IEquatable<Excise.Drawing.TextLayoutResult>
+    {
+        public TextLayoutResult(double UsedHeight, string? Overflow) { }
+        public bool HasOverflow { get; }
+        public string? Overflow { get; init; }
+        public double UsedHeight { get; init; }
+    }
+}

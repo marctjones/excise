@@ -555,7 +555,7 @@ public class TypewriterWorkflowTests
         op.Style.Color.R.Should().BeApproximately(1.0, 0.001);
         op.Style.Color.G.Should().BeApproximately(0.0, 0.001);
         op.Style.Color.B.Should().BeApproximately(0.0, 0.001);
-        op.Style.Alignment.Should().Be(Excise.Core.Graphics.TextAlignment.Center);
+        op.Style.Alignment.Should().Be(Excise.Drawing.TextAlignment.Center);
 
         window.Close();
         Cleanup(dir);

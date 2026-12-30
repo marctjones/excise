@@ -37,6 +37,7 @@
     <InternalsVisibleTo Include="Excise.Avalonia" />
     <InternalsVisibleTo Include="Excise.Avalonia.Tests" />
     <InternalsVisibleTo Include="Excise.Benchmarks" />
+    <InternalsVisibleTo Include="Excise.Assembly.Tests" />
     <InternalsVisibleTo Include="Excise.Content.Tests" />
     <InternalsVisibleTo Include="Excise.Copy.Tests" />
     <InternalsVisibleTo Include="Excise.Core" />
@@ -56,6 +57,8 @@
     <InternalsVisibleTo Include="Excise.Validation" />
     <InternalsVisibleTo Include="Excise.Xfa" />
     <InternalsVisibleTo Include="Excise.Xfa.Tests" />
+    <InternalsVisibleTo Include="Excise.Annotations.Tests" />
+    <InternalsVisibleTo Include="Excise.Forms" />
   </ItemGroup>
 
 </Project>
