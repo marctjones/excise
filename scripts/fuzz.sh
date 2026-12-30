@@ -44,8 +44,10 @@ build() {
   if [[ ! -x "$HOME_DIR/tools/sharpfuzz" ]]; then
     dotnet tool install SharpFuzz.CommandLine --version "$SHARPFUZZ_VERSION" --tool-path "$HOME_DIR/tools"
   fi
-  echo "== instrument Excise.Core.dll, Excise.Rendering.dll and the TIFF reader (the published copies only; never the build output)"
-  "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.Core.dll"
+  echo "== instrument Excise.Core.dll and the libraries on it, Excise.Rendering.dll and the TIFF reader (the published copies only; never the build output)"
+  for library in Core Redaction HiddenContent Signatures Safety Unredact; do
+    "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.$library.dll"
+  done
   "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.Rendering.dll"
   "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.Formats.dll" Excise.Formats.Pictures.TiffFile
   echo "== build the libFuzzer driver with $CLANG"

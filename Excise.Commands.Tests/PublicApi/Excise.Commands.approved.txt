@@ -1,0 +1,34 @@
+namespace Excise.Core.Automation
+{
+    public sealed class PdfCommandMetadata
+    {
+        public PdfCommandMetadata(string id, string label, string description, string category, string? shortcut = null, string? cliCommand = null, bool requiresDocument = false, bool isDestructive = false, bool isSecuritySensitive = false, string? disabledReason = null, System.Collections.Generic.IReadOnlyList<Excise.Core.Automation.PdfCommandParameterMetadata>? parameters = null, System.Collections.Generic.IReadOnlyList<string>? resultFields = null) { }
+        public string Category { get; }
+        public string? CliCommand { get; }
+        public string Description { get; }
+        public string DisabledReason { get; }
+        public string Id { get; }
+        public bool IsDestructive { get; }
+        public bool IsSecuritySensitive { get; }
+        public string Label { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Automation.PdfCommandParameterMetadata> Parameters { get; }
+        public bool RequiresDocument { get; }
+        public System.Collections.Generic.IReadOnlyList<string> ResultFields { get; }
+        public string? Shortcut { get; }
+    }
+    public sealed class PdfCommandParameterMetadata
+    {
+        public PdfCommandParameterMetadata(string name, string description, string type, bool required = false) { }
+        public string Description { get; }
+        public string Name { get; }
+        public bool Required { get; }
+        public string Type { get; }
+    }
+    public static class PdfCommandRegistry
+    {
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Automation.PdfCommandMetadata> All { get; }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Automation.PdfCommandMetadata> ForCliCommand(string cliCommand) { }
+        public static Excise.Core.Automation.PdfCommandMetadata Get(string id) { }
+        public static bool TryGet(string id, out Excise.Core.Automation.PdfCommandMetadata command) { }
+    }
+}

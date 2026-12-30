@@ -48,6 +48,10 @@ t core-oracles Excise.Core.Tests --filter-method '*_WhenAvailable*'
 t Excise.Cli.Tests Excise.Cli.Tests
 t Excise.Avalonia.Tests Excise.Avalonia.Tests
 t Excise.Redaction.Tests Excise.Redaction.Tests
+# The libraries that were folders of Excise.Core until 3.53.0.
+for library in Commands Signatures Interchange Validation Authoring Assembly HiddenContent Unredact Safety; do
+    t "Excise.$library.Tests" "Excise.$library.Tests"
+done
 t Excise.Pages.Tests Excise.Pages.Tests
 t Excise.XfaJavaScript.Tests Excise.XfaJavaScript.Tests
 t Excise.Formats.Tests Excise.Formats.Tests
@@ -80,9 +84,11 @@ step core-oracles-floor scripts/check-oracle-floor.sh "$out/core-oracles.trx" 14
 step redaction-suites-floor scripts/check-redaction-suite-floor.sh --label "redaction suites (trx union)" \
     --select --run-dir "$out" --sln excise.sln --discover \
     $(trx Excise.Core.Tests) $(trx Excise.Cli.Tests) $(trx Excise.Avalonia.Tests) $(trx Excise.Redaction.Tests) \
+    $(trx Excise.Commands.Tests) $(trx Excise.Signatures.Tests) $(trx Excise.Interchange.Tests) $(trx Excise.Validation.Tests) $(trx Excise.Authoring.Tests) \
+    $(trx Excise.Assembly.Tests) $(trx Excise.HiddenContent.Tests) $(trx Excise.Unredact.Tests) $(trx Excise.Safety.Tests) \
     $(trx rendering-deterministic) $(trx rendering-oracles) $(trx Excise.App.Tests) \
-    --floor Excise.Core.Tests=458:458 --floor Excise.Rendering.Tests=1049:239 --floor Excise.App.Tests=130:130 \
-    --floor Excise.Cli.Tests=6:6 --floor Excise.Redaction.Tests=2:2 --total-floor 1698:868 \
+    --floor Excise.Core.Tests=8:8 --floor Excise.Unredact.Tests=100:100 --floor Excise.Rendering.Tests=1049:239 --floor Excise.App.Tests=130:130 \
+    --floor Excise.Cli.Tests=6:6 --floor Excise.Redaction.Tests=350:350 --total-floor 1698:868 \
     --class-floor RedactionCollateralHarness=900:90 --class-floor RedactionRemoteCollateralTests=12:12 \
     --class-floor ReferenceRedactorComparisonTests=12:11
 # The redaction checks' own selftests: each plants a failure and expects it caught.

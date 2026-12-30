@@ -80,7 +80,7 @@ run_test() {
 
 overall="PASS"
 if ! run_test "Core semantic command registry" \
-    "Excise.Core.Tests/Excise.Core.Tests.csproj" \
+    "Excise.Commands.Tests/Excise.Commands.Tests.csproj" \
     "*PdfCommandRegistryTests"; then
     overall="FAIL"
 fi

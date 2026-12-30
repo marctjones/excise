@@ -1,0 +1,47 @@
+namespace Excise.Core.Redaction
+{
+    public static class CarrierTextRecovery
+    {
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.CarrierTextRecovery.CarrierText> Scan(Excise.Core.Document.PdfDocument doc) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.CarrierTextRecovery.CarrierText> Scan(Excise.Core.Document.PdfDocument doc, System.Threading.CancellationToken cancellationToken) { }
+        public enum CarrierFindingKind
+        {
+            Text = 0,
+            Presence = 1,
+        }
+        public enum CarrierRedactionProximity
+        {
+            None = 0,
+            SamePage = 1,
+            Overlapping = 2,
+        }
+        public readonly struct CarrierText : System.IEquatable<Excise.Core.Redaction.CarrierTextRecovery.CarrierText>
+        {
+            public CarrierText(string Carrier, string Text, int PageNumber, int ObjectNumber = 0) { }
+            public Excise.Core.Primitives.PdfRectangle? Area { get; init; }
+            public string Carrier { get; init; }
+            public Excise.Core.Redaction.CarrierTextRecovery.CarrierFindingKind Kind { get; init; }
+            public string? Location { get; init; }
+            public Excise.Core.Redaction.CarrierTextRecovery.CarrierRedactionProximity NearRedaction { get; init; }
+            public int ObjectNumber { get; init; }
+            public int PageNumber { get; init; }
+            public string Text { get; init; }
+            public bool VisibleElsewhere { get; init; }
+        }
+    }
+    public static class HiddenTextDetector
+    {
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.HiddenTextRecord> Scan(Excise.Core.Document.PdfDocument document, bool includeVisibleFailedRedactions = false) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.HiddenTextRecord> ScanPage(Excise.Core.Document.PdfPage page, bool includeVisibleFailedRedactions = false) { }
+    }
+    public sealed class HiddenTextRecord : System.IEquatable<Excise.Core.Redaction.HiddenTextRecord>
+    {
+        public HiddenTextRecord(int PageNumber, string Text, Excise.Core.Primitives.PdfRectangle BoundingBox, string HiddenBy, Excise.Core.Primitives.PdfRectangle? ObstructionBox = default) { }
+        public Excise.Core.Primitives.PdfRectangle BoundingBox { get; init; }
+        public string HiddenBy { get; init; }
+        public bool IsScanText { get; init; }
+        public Excise.Core.Primitives.PdfRectangle? ObstructionBox { get; init; }
+        public int PageNumber { get; init; }
+        public string Text { get; init; }
+    }
+}

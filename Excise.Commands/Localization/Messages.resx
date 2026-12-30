@@ -1,0 +1,924 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AboutExcise" xml:space="preserve">
+    <value>About excise</value>
+  </data>
+  <data name="ActualSize" xml:space="preserve">
+    <value>Actual Size</value>
+  </data>
+  <data name="AddAPDFFreeTextAnnotation" xml:space="preserve">
+    <value>Add a PDF free-text annotation containing typed text, sized to the region dragged on the page.</value>
+  </data>
+  <data name="AddCircle" xml:space="preserve">
+    <value>Add Circle</value>
+  </data>
+  <data name="AddHighlightFromSelection" xml:space="preserve">
+    <value>Add Highlight From Selection</value>
+  </data>
+  <data name="AddImageStamp" xml:space="preserve">
+    <value>Add Image Stamp</value>
+  </data>
+  <data name="AddLikelyFormFieldsFromVisible" xml:space="preserve">
+    <value>Add likely form fields from visible page placeholders.</value>
+  </data>
+  <data name="AddSquare" xml:space="preserve">
+    <value>Add Square</value>
+  </data>
+  <data name="AddSquigglyFromSelection" xml:space="preserve">
+    <value>Add Squiggly From Selection</value>
+  </data>
+  <data name="AddStamp" xml:space="preserve">
+    <value>Add Stamp</value>
+  </data>
+  <data name="AddStickyNote" xml:space="preserve">
+    <value>Add Sticky Note</value>
+  </data>
+  <data name="AddStrikethroughFromSelection" xml:space="preserve">
+    <value>Add Strikethrough From Selection</value>
+  </data>
+  <data name="AddText" xml:space="preserve">
+    <value>Add Text</value>
+  </data>
+  <data name="AddTextBox" xml:space="preserve">
+    <value>Add Text Box</value>
+  </data>
+  <data name="AddTheCommentsAndFillIn" xml:space="preserve">
+    <value>Add the comments and fill in the answers from an FDF or XFDF file. Undoable.</value>
+  </data>
+  <data name="AddUnderlineFromSelection" xml:space="preserve">
+    <value>Add Underline From Selection</value>
+  </data>
+  <data name="AlsoShowLayerContentThatSome" xml:space="preserve">
+    <value>Also show layer content that some PDF viewers display when a form leaves a layer open or closes one it did not open. Off by default; always on in Redaction Mode and while a redaction mark is pending.</value>
+  </data>
+  <data name="AnnotationToolbar" xml:space="preserve">
+    <value>Annotation Toolbar</value>
+  </data>
+  <data name="ApplyADigitalSignatureToThe" xml:space="preserve">
+    <value>Apply a digital signature to the saved file using a PKCS#12 certificate (#1308). Signs the file on disk and refuses while edits are unsaved, because a full rewrite invalidates a signature.</value>
+  </data>
+  <data name="ApplyRedaction" xml:space="preserve">
+    <value>Apply Redaction</value>
+  </data>
+  <data name="ApplyRedactions" xml:space="preserve">
+    <value>Apply Redactions</value>
+  </data>
+  <data name="ApplyTheCurrentRedactionSelection" xml:space="preserve">
+    <value>Apply the current redaction selection.</value>
+  </data>
+  <data name="Assistant" xml:space="preserve">
+    <value>Assistant</value>
+  </data>
+  <data name="Attachments" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="AutoDetectFormFields" xml:space="preserve">
+    <value>Auto-detect Form Fields</value>
+  </data>
+  <data name="BatesNumbering" xml:space="preserve">
+    <value>Bates Numbering</value>
+  </data>
+  <data name="Bookmarks" xml:space="preserve">
+    <value>Bookmarks</value>
+  </data>
+  <data name="BookmarkTheCurrentPageOrRemove" xml:space="preserve">
+    <value>Bookmark the current page, or remove its bookmark. Bookmarks are kept by Excise, not written into the PDF.</value>
+  </data>
+  <data name="BookmarkThisPage" xml:space="preserve">
+    <value>Bookmark This Page</value>
+  </data>
+  <data name="ClearAllRedactions" xml:space="preserve">
+    <value>Clear All Redactions</value>
+  </data>
+  <data name="ClearPendingRedactionsWithoutChangingThe" xml:space="preserve">
+    <value>Clear pending redactions without changing the PDF.</value>
+  </data>
+  <data name="CloseDocument" xml:space="preserve">
+    <value>Close Document</value>
+  </data>
+  <data name="CloseExcise" xml:space="preserve">
+    <value>Close excise.</value>
+  </data>
+  <data name="CloseSearch" xml:space="preserve">
+    <value>Close Search</value>
+  </data>
+  <data name="CloseTheCurrentDocument" xml:space="preserve">
+    <value>Close the current document.</value>
+  </data>
+  <data name="CloseTheSearchBar" xml:space="preserve">
+    <value>Close the search bar.</value>
+  </data>
+  <data name="Comments" xml:space="preserve">
+    <value>Comments</value>
+  </data>
+  <data name="ContinuousScrollView" xml:space="preserve">
+    <value>Continuous Scroll View</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CopyAreaAsImage" xml:space="preserve">
+    <value>Copy Area as Image</value>
+  </data>
+  <data name="CopyHistory" xml:space="preserve">
+    <value>Copy History</value>
+  </data>
+  <data name="CopyPageAsImage" xml:space="preserve">
+    <value>Copy Page as Image</value>
+  </data>
+  <data name="CopyThePageToTheClipboard" xml:space="preserve">
+    <value>Copy the page to the clipboard as a picture, with no text behind it.</value>
+  </data>
+  <data name="CopyTheSelectedTextNoteStamp" xml:space="preserve">
+    <value>Copy the selected text, note, stamp, signature or shape to the clipboard.</value>
+  </data>
+  <data name="CreateAPDFHighlightAnnotationFrom" xml:space="preserve">
+    <value>Create a PDF highlight annotation from the current text selection.</value>
+  </data>
+  <data name="CreateAPDFSquigglyUnderlineAnnotation" xml:space="preserve">
+    <value>Create a PDF squiggly-underline annotation from the current text selection.</value>
+  </data>
+  <data name="CreateAPDFUnderlineAnnotationFrom" xml:space="preserve">
+    <value>Create a PDF underline annotation from the current text selection.</value>
+  </data>
+  <data name="CreateAStickyNoteAnnotation" xml:space="preserve">
+    <value>Create a sticky-note annotation.</value>
+  </data>
+  <data name="CreateAStrikethroughPDFStrikeOutAnnotation" xml:space="preserve">
+    <value>Create a strikethrough (PDF StrikeOut) annotation from the current text selection.</value>
+  </data>
+  <data name="CropPages" xml:space="preserve">
+    <value>Crop Pages</value>
+  </data>
+  <data name="Cut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="CutTheFocusedTextFieldsSelection" xml:space="preserve">
+    <value>Cut the focused text field's selection, or the selected note, stamp, signature or shape, to the clipboard.</value>
+  </data>
+  <data name="DarkPages" xml:space="preserve">
+    <value>Dark Pages</value>
+  </data>
+  <data name="DecreaseTheZoomLevel" xml:space="preserve">
+    <value>Decrease the zoom level.</value>
+  </data>
+  <data name="DeleteAnnotation" xml:space="preserve">
+    <value>Delete Annotation</value>
+  </data>
+  <data name="DeleteTheAnnotationThatWasRight" xml:space="preserve">
+    <value>Delete the annotation that was right-clicked. Undoable.</value>
+  </data>
+  <data name="DiscardEveryUnappliedTypewriterEdit" xml:space="preserve">
+    <value>Discard every unapplied typewriter edit.</value>
+  </data>
+  <data name="DiscardPendingTypewriterEdits" xml:space="preserve">
+    <value>Discard Pending Typewriter Edits</value>
+  </data>
+  <data name="DocumentProperties" xml:space="preserve">
+    <value>Document Properties</value>
+  </data>
+  <data name="DocumentSecurity" xml:space="preserve">
+    <value>Document Security</value>
+  </data>
+  <data name="DragOverPartOfThePage" xml:space="preserve">
+    <value>Drag over part of the page to copy it to the clipboard as a picture, with no text behind it.</value>
+  </data>
+  <data name="DragOverThePartOfThe" xml:space="preserve">
+    <value>Drag over the part of the page to keep, then choose this page, the selected pages or all pages. Cropping hides the rest of the page; it stays in the file.</value>
+  </data>
+  <data name="DrawAnnotationsTheFileMarksHidden" xml:space="preserve">
+    <value>Draw annotations the file marks Hidden or NoView. Off by default: it shows what no conforming viewer shows, and never affects an export.</value>
+  </data>
+  <data name="DrawAPDFCircleEllipseAnnotation" xml:space="preserve">
+    <value>Draw a PDF circle (ellipse) annotation over the region dragged on the page.</value>
+  </data>
+  <data name="DrawAPDFSquareAnnotationOver" xml:space="preserve">
+    <value>Draw a PDF square annotation over the region dragged on the page.</value>
+  </data>
+  <data name="DrawArrow" xml:space="preserve">
+    <value>Draw Arrow</value>
+  </data>
+  <data name="DrawCircle" xml:space="preserve">
+    <value>Draw Circle</value>
+  </data>
+  <data name="DrawImageStamp" xml:space="preserve">
+    <value>Draw Image Stamp</value>
+  </data>
+  <data name="DrawInk" xml:space="preserve">
+    <value>Draw (Ink)</value>
+  </data>
+  <data name="DrawLine" xml:space="preserve">
+    <value>Draw Line</value>
+  </data>
+  <data name="DrawPolygon" xml:space="preserve">
+    <value>Draw Polygon</value>
+  </data>
+  <data name="DrawPolyline" xml:space="preserve">
+    <value>Draw Polyline</value>
+  </data>
+  <data name="DrawSquare" xml:space="preserve">
+    <value>Draw Square</value>
+  </data>
+  <data name="DrawStamp" xml:space="preserve">
+    <value>Draw Stamp</value>
+  </data>
+  <data name="DrawTextBox" xml:space="preserve">
+    <value>Draw Text Box</value>
+  </data>
+  <data name="EditStickyNote" xml:space="preserve">
+    <value>Edit Sticky Note</value>
+  </data>
+  <data name="EnforceDocumentRestrictions" xml:space="preserve">
+    <value>Enforce Document Restrictions</value>
+  </data>
+  <data name="ExciseHelp" xml:space="preserve">
+    <value>Excise Help</value>
+  </data>
+  <data name="Exit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="ExportAllPagesAsImages" xml:space="preserve">
+    <value>Export All Pages as Images</value>
+  </data>
+  <data name="ExportComments" xml:space="preserve">
+    <value>Export Comments</value>
+  </data>
+  <data name="ExportCurrentPage" xml:space="preserve">
+    <value>Export Current Page</value>
+  </data>
+  <data name="ExportEveryPageAsImages" xml:space="preserve">
+    <value>Export every page as images.</value>
+  </data>
+  <data name="ExportFormData" xml:space="preserve">
+    <value>Export Form Data</value>
+  </data>
+  <data name="ExportTheCurrentPageAsAn" xml:space="preserve">
+    <value>Export the current page as an image.</value>
+  </data>
+  <data name="ExtractPages" xml:space="preserve">
+    <value>Extract Pages</value>
+  </data>
+  <data name="Find" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="FindNext" xml:space="preserve">
+    <value>Find Next</value>
+  </data>
+  <data name="FindPrevious" xml:space="preserve">
+    <value>Find Previous</value>
+  </data>
+  <data name="FindText" xml:space="preserve">
+    <value>Find Text</value>
+  </data>
+  <data name="FitPage" xml:space="preserve">
+    <value>Fit Page</value>
+  </data>
+  <data name="FitThePageToTheWindow" xml:space="preserve">
+    <value>Fit the page to the window width.</value>
+  </data>
+  <data name="FitTheWholePageInThe" xml:space="preserve">
+    <value>Fit the whole page in the window.</value>
+  </data>
+  <data name="FitWidth" xml:space="preserve">
+    <value>Fit Width</value>
+  </data>
+  <data name="FormAuthoringMode" xml:space="preserve">
+    <value>Form Authoring Mode</value>
+  </data>
+  <data name="FormsToolbar" xml:space="preserve">
+    <value>Forms Toolbar</value>
+  </data>
+  <data name="FullScreen" xml:space="preserve">
+    <value>Full Screen</value>
+  </data>
+  <data name="GoBack" xml:space="preserve">
+    <value>Go Back</value>
+  </data>
+  <data name="GoForward" xml:space="preserve">
+    <value>Go Forward</value>
+  </data>
+  <data name="GoToNextPendingTypewriterEdit" xml:space="preserve">
+    <value>Go To Next Pending Typewriter Edit</value>
+  </data>
+  <data name="GoToPage" xml:space="preserve">
+    <value>Go To Page</value>
+  </data>
+  <data name="HighlightFormFields" xml:space="preserve">
+    <value>Highlight Form Fields</value>
+  </data>
+  <data name="HighlightTool" xml:space="preserve">
+    <value>Highlight Tool</value>
+  </data>
+  <data name="ImportCommentsOrFormData" xml:space="preserve">
+    <value>Import Comments or Form Data</value>
+  </data>
+  <data name="IncreaseTheZoomLevel" xml:space="preserve">
+    <value>Increase the zoom level.</value>
+  </data>
+  <data name="InsertABlankPageTheSize" xml:space="preserve">
+    <value>Insert a blank page, the size of the current page, before the current page or the first selected page.</value>
+  </data>
+  <data name="InsertABlankPageTheSizeOfThe" xml:space="preserve">
+    <value>Insert a blank page, the size of the current page, after the current page or the last selected page.</value>
+  </data>
+  <data name="InsertAllOrSomePagesOf" xml:space="preserve">
+    <value>Insert all or some pages of another PDF, or images as pages, before or after the current page, or at the end.</value>
+  </data>
+  <data name="InsertBlankPageAfter" xml:space="preserve">
+    <value>Insert Blank Page After</value>
+  </data>
+  <data name="InsertBlankPageBefore" xml:space="preserve">
+    <value>Insert Blank Page Before</value>
+  </data>
+  <data name="InsertPages" xml:space="preserve">
+    <value>Insert Pages</value>
+  </data>
+  <data name="InTheTwoPageViewShow" xml:space="preserve">
+    <value>In the two-page view, show the first page by itself, as a book's cover.</value>
+  </data>
+  <data name="JumpToSearchMatch" xml:space="preserve">
+    <value>Jump To Search Match</value>
+  </data>
+  <data name="KeyboardShortcuts" xml:space="preserve">
+    <value>Keyboard Shortcuts</value>
+  </data>
+  <data name="ListEveryMatchOfTheSearched" xml:space="preserve">
+    <value>List every match of the searched text and choose which to mark; nothing is removed until they are applied.</value>
+  </data>
+  <data name="LockAnnotation" xml:space="preserve">
+    <value>Lock Annotation</value>
+  </data>
+  <data name="LockTheRightClickedAnnotationSo" xml:space="preserve">
+    <value>Lock the right-clicked annotation so it cannot be moved, changed or deleted. Undoable.</value>
+  </data>
+  <data name="MarkAllForRedaction" xml:space="preserve">
+    <value>Mark All for Redaction</value>
+  </data>
+  <data name="MarkForRedaction" xml:space="preserve">
+    <value>Mark for Redaction</value>
+  </data>
+  <data name="MarkSelectionForRedaction" xml:space="preserve">
+    <value>Mark Selection for Redaction</value>
+  </data>
+  <data name="MarkTheSelectedTextAsA" xml:space="preserve">
+    <value>Mark the selected text as a pending redaction; nothing is removed until it is applied.</value>
+  </data>
+  <data name="MarkThisSearchResultAsA" xml:space="preserve">
+    <value>Mark this search result as a pending redaction; nothing is removed until it is applied.</value>
+  </data>
+  <data name="MoveOrResize" xml:space="preserve">
+    <value>Move or Resize</value>
+  </data>
+  <data name="MoveOrResizeTheSignaturePicture" xml:space="preserve">
+    <value>Move or resize the signature picture that was right-clicked. Undoable.</value>
+  </data>
+  <data name="MovePagesEarlier" xml:space="preserve">
+    <value>Move Pages Earlier</value>
+  </data>
+  <data name="MovePagesLater" xml:space="preserve">
+    <value>Move Pages Later</value>
+  </data>
+  <data name="MovePagesTo" xml:space="preserve">
+    <value>Move Pages To</value>
+  </data>
+  <data name="MoveTheSelectedPagesOrThe" xml:space="preserve">
+    <value>Move the selected pages, or the current page, one position earlier.</value>
+  </data>
+  <data name="MoveTheSelectedPagesOrTheCurrentPage" xml:space="preserve">
+    <value>Move the selected pages, or the current page, one position later.</value>
+  </data>
+  <data name="MoveTheSelectedPagesOrTheCurrentPageToTheStart" xml:space="preserve">
+    <value>Move the selected pages, or the current page, to the start, the end, or before or after a page you name.</value>
+  </data>
+  <data name="MoveToTheNextSearchResult" xml:space="preserve">
+    <value>Move to the next search result.</value>
+  </data>
+  <data name="MoveToTheNextUnappliedTypewriter" xml:space="preserve">
+    <value>Move to the next unapplied typewriter edit.</value>
+  </data>
+  <data name="MoveToThePreviousSearchResult" xml:space="preserve">
+    <value>Move to the previous search result.</value>
+  </data>
+  <data name="NavigateToASpecificPage" xml:space="preserve">
+    <value>Navigate to a specific page.</value>
+  </data>
+  <data name="NavigateToTheNextPage" xml:space="preserve">
+    <value>Navigate to the next page.</value>
+  </data>
+  <data name="NavigateToThePreviousPage" xml:space="preserve">
+    <value>Navigate to the previous page.</value>
+  </data>
+  <data name="NextPage" xml:space="preserve">
+    <value>Next Page</value>
+  </data>
+  <data name="NoAreasAreMarkedForRedaction" xml:space="preserve">
+    <value>No areas are marked for redaction.</value>
+  </data>
+  <data name="OpenAPDFDocument" xml:space="preserve">
+    <value>Open a PDF document.</value>
+  </data>
+  <data name="OpenAPDFDocumentAsA" xml:space="preserve">
+    <value>Open a PDF document as a new tab of this window.</value>
+  </data>
+  <data name="OpenAPDFFirst" xml:space="preserve">
+    <value>Open a PDF first.</value>
+  </data>
+  <data name="OpenApplicationPreferences" xml:space="preserve">
+    <value>Open application preferences.</value>
+  </data>
+  <data name="OpenInNewTab" xml:space="preserve">
+    <value>Open in New Tab</value>
+  </data>
+  <data name="OpenPDF" xml:space="preserve">
+    <value>Open PDF</value>
+  </data>
+  <data name="OpenTheSearchBarToFind" xml:space="preserve">
+    <value>Open the search bar to find text in the document.</value>
+  </data>
+  <data name="Outline" xml:space="preserve">
+    <value>Outline</value>
+  </data>
+  <data name="PageDown" xml:space="preserve">
+    <value>Page Down</value>
+  </data>
+  <data name="PageUp" xml:space="preserve">
+    <value>Page Up</value>
+  </data>
+  <data name="Paste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="PasteTextIntoTheFocusedText" xml:space="preserve">
+    <value>Paste text into the focused text field, or a copied note, stamp, signature or shape onto the page.</value>
+  </data>
+  <data name="PlaceACheckMarkACross" xml:space="preserve">
+    <value>Place a check mark, a cross, a dot or today's date with a click. The tool stays on for more until Escape.</value>
+  </data>
+  <data name="PlaceAChosenImageAScanned" xml:space="preserve">
+    <value>Place a chosen image — a scanned signature or logo — as a PDF stamp over the region dragged on the page.</value>
+  </data>
+  <data name="PlaceAStandardPDFRubberStamp" xml:space="preserve">
+    <value>Place a standard PDF rubber stamp (Confidential, Draft, Approved, ...) over the region dragged on the page.</value>
+  </data>
+  <data name="PlaceEditableTextThatSavesAs" xml:space="preserve">
+    <value>Place editable text that saves as page content.</value>
+  </data>
+  <data name="PlaceMyInitials" xml:space="preserve">
+    <value>Place My Initials</value>
+  </data>
+  <data name="PlaceMySignature" xml:space="preserve">
+    <value>Place My Signature</value>
+  </data>
+  <data name="PlaceQuickMark" xml:space="preserve">
+    <value>Place Quick Mark</value>
+  </data>
+  <data name="PlaceRenameDeleteOrAddSaved" xml:space="preserve">
+    <value>Place, rename, delete or add saved signature pictures, and choose the usual one.</value>
+  </data>
+  <data name="PlaceStickyNote" xml:space="preserve">
+    <value>Place Sticky Note</value>
+  </data>
+  <data name="PlaceThePictureOfYourInitials" xml:space="preserve">
+    <value>Place the picture of your initials with a click. The first time, draw, type or import it.</value>
+  </data>
+  <data name="PlaceYourSavedSignaturePictureWith" xml:space="preserve">
+    <value>Place your saved signature picture with a click. The first time, draw, type or import it. It is not a certificate signature.</value>
+  </data>
+  <data name="Preferences" xml:space="preserve">
+    <value>Preferences</value>
+  </data>
+  <data name="PreviousPage" xml:space="preserve">
+    <value>Previous Page</value>
+  </data>
+  <data name="Print" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="PrintTheCurrentDocument" xml:space="preserve">
+    <value>Print the current document.</value>
+  </data>
+  <data name="PrintToPDF" xml:space="preserve">
+    <value>Print to PDF</value>
+  </data>
+  <data name="RedactionMode" xml:space="preserve">
+    <value>Redaction Mode</value>
+  </data>
+  <data name="Redo" xml:space="preserve">
+    <value>Redo</value>
+  </data>
+  <data name="RedoTheLastUndoneEdit" xml:space="preserve">
+    <value>Redo the last undone edit.</value>
+  </data>
+  <data name="ReduceFileSize" xml:space="preserve">
+    <value>Reduce File Size</value>
+  </data>
+  <data name="RefusePrintingCopyingAndEditingThat" xml:space="preserve">
+    <value>Refuse printing, copying and editing that the document's author restricted, for this session. Off by default; Preferences sets the default.</value>
+  </data>
+  <data name="RemoveAllAttachments" xml:space="preserve">
+    <value>Remove All Attachments</value>
+  </data>
+  <data name="RemoveOnePendingRedactionFromThe" xml:space="preserve">
+    <value>Remove one pending redaction from the queue.</value>
+  </data>
+  <data name="RemovePages" xml:space="preserve">
+    <value>Remove Pages</value>
+  </data>
+  <data name="RemovePendingRedaction" xml:space="preserve">
+    <value>Remove Pending Redaction</value>
+  </data>
+  <data name="RemoveRestrictions" xml:space="preserve">
+    <value>Remove Restrictions</value>
+  </data>
+  <data name="RemoveTheContentUnderEveryMarked" xml:space="preserve">
+    <value>Remove the content under every marked area and save a redacted copy.</value>
+  </data>
+  <data name="RemoveTheSelectedPagesOrThe" xml:space="preserve">
+    <value>Remove the selected pages, or the current page, from the document.</value>
+  </data>
+  <data name="ReopenTheRightClickedStickyNote" xml:space="preserve">
+    <value>Reopen the right-clicked sticky note for editing.</value>
+  </data>
+  <data name="ResetViewRotation" xml:space="preserve">
+    <value>Reset View Rotation</value>
+  </data>
+  <data name="ResetZoomToActualSize" xml:space="preserve">
+    <value>Reset zoom to actual size.</value>
+  </data>
+  <data name="ReturnToThePageBeforeThe" xml:space="preserve">
+    <value>Return to the page before the last link, outline entry or typed page.</value>
+  </data>
+  <data name="ReturnToThePageGoBack" xml:space="preserve">
+    <value>Return to the page Go Back left.</value>
+  </data>
+  <data name="RevealHiddenAnnotationsAudit" xml:space="preserve">
+    <value>Reveal Hidden Annotations (Audit)</value>
+  </data>
+  <data name="RotatePage180Degrees" xml:space="preserve">
+    <value>Rotate Page 180 Degrees</value>
+  </data>
+  <data name="RotatePageLeft" xml:space="preserve">
+    <value>Rotate Page Left</value>
+  </data>
+  <data name="RotatePageRight" xml:space="preserve">
+    <value>Rotate Page Right</value>
+  </data>
+  <data name="RotateTheSelectedPagesOrThe" xml:space="preserve">
+    <value>Rotate the selected pages, or the current page, 90 degrees counter-clockwise. This changes the document; Rotate View does not.</value>
+  </data>
+  <data name="RotateTheSelectedPagesOrTheCurrentPage" xml:space="preserve">
+    <value>Rotate the selected pages, or the current page, 90 degrees clockwise. This changes the document; Rotate View does not.</value>
+  </data>
+  <data name="RotateTheSelectedPagesOrTheCurrentPage180DegreesThis" xml:space="preserve">
+    <value>Rotate the selected pages, or the current page, 180 degrees. This changes the document; Rotate View does not.</value>
+  </data>
+  <data name="RotateViewLeft" xml:space="preserve">
+    <value>Rotate View Left</value>
+  </data>
+  <data name="RotateViewRight" xml:space="preserve">
+    <value>Rotate View Right</value>
+  </data>
+  <data name="SaveACopyWhereFormValues" xml:space="preserve">
+    <value>Save a copy where form values and signature pictures are part of the page. The open document keeps them movable.</value>
+  </data>
+  <data name="SaveACopyWithNoPassword" xml:space="preserve">
+    <value>Save a copy with no password that allows printing, copying and editing.</value>
+  </data>
+  <data name="SaveAllAttachments" xml:space="preserve">
+    <value>Save All Attachments</value>
+  </data>
+  <data name="SaveANewPDFThatHolds" xml:space="preserve">
+    <value>Save a new PDF that holds only what would be on paper: no covered or invisible text, bookmarks, links or attachments.</value>
+  </data>
+  <data name="SaveAs" xml:space="preserve">
+    <value>Save As</value>
+  </data>
+  <data name="SaveAttachment" xml:space="preserve">
+    <value>Save Attachment</value>
+  </data>
+  <data name="SaveDocument" xml:space="preserve">
+    <value>Save Document</value>
+  </data>
+  <data name="SaveEveryEmbeddedFileIntoA" xml:space="preserve">
+    <value>Save every embedded file into a folder you choose.</value>
+  </data>
+  <data name="SaveFlattenedCopy" xml:space="preserve">
+    <value>Save Flattened Copy</value>
+  </data>
+  <data name="SaveTheAnswersInTheForm" xml:space="preserve">
+    <value>Save the answers in the form, without the PDF, as an FDF or XFDF file that other PDF programs can import.</value>
+  </data>
+  <data name="SaveTheCommentsWithoutThePDF" xml:space="preserve">
+    <value>Save the comments, without the PDF, as an FDF or XFDF file that other PDF programs can import.</value>
+  </data>
+  <data name="SaveTheCurrentDocumentToA" xml:space="preserve">
+    <value>Save the current document to a new PDF file.</value>
+  </data>
+  <data name="SaveTheCurrentPDFDocument" xml:space="preserve">
+    <value>Save the current PDF document.</value>
+  </data>
+  <data name="SaveTheSelectedEmbeddedFileTo" xml:space="preserve">
+    <value>Save the selected embedded file to a location you choose.</value>
+  </data>
+  <data name="SaveTheSelectedPagesOrThe" xml:space="preserve">
+    <value>Save the selected pages, or the current page, as a new PDF.</value>
+  </data>
+  <data name="ScrollToASearchResult" xml:space="preserve">
+    <value>Scroll to a search result.</value>
+  </data>
+  <data name="SearchForTheEnteredText" xml:space="preserve">
+    <value>Search for the entered text.</value>
+  </data>
+  <data name="SearchForTheSelectedText" xml:space="preserve">
+    <value>Search for the selected text.</value>
+  </data>
+  <data name="SearchForTheTextFirst" xml:space="preserve">
+    <value>Search for the text first.</value>
+  </data>
+  <data name="SelectAll" xml:space="preserve">
+    <value>Select All</value>
+  </data>
+  <data name="SelectAllTextOnTheCurrent" xml:space="preserve">
+    <value>Select all text on the current page.</value>
+  </data>
+  <data name="SelectTextMode" xml:space="preserve">
+    <value>Select Text Mode</value>
+  </data>
+  <data name="SetChangeOrRemovePasswordProtection" xml:space="preserve">
+    <value>Set, change, or remove password protection on the document (AES-256 or AES-128).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourTakes" xml:space="preserve">
+    <value>Set the typewriter text colour. Takes the colour as a hex value, e.g. #000000.</value>
+  </data>
+  <data name="SetTheTypewriterTextColourTo" xml:space="preserve">
+    <value>Set the typewriter text colour to black (#000000).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToBlue1565C0" xml:space="preserve">
+    <value>Set the typewriter text colour to blue (#1565C0).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToGray555555" xml:space="preserve">
+    <value>Set the typewriter text colour to gray (#555555).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToGreen2E7D32" xml:space="preserve">
+    <value>Set the typewriter text colour to green (#2E7D32).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToOrangeF5A623" xml:space="preserve">
+    <value>Set the typewriter text colour to orange (#F5A623).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToPurple6A1B9A" xml:space="preserve">
+    <value>Set the typewriter text colour to purple (#6A1B9A).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToRedD0021B" xml:space="preserve">
+    <value>Set the typewriter text colour to red (#D0021B).</value>
+  </data>
+  <data name="SetTheTypewriterTextColourToWhiteFFFFFF" xml:space="preserve">
+    <value>Set the typewriter text colour to white (#FFFFFF).</value>
+  </data>
+  <data name="SetTypewriterColor" xml:space="preserve">
+    <value>Set Typewriter Color</value>
+  </data>
+  <data name="ShowAnnotations" xml:space="preserve">
+    <value>Show Annotations</value>
+  </data>
+  <data name="ShowComments" xml:space="preserve">
+    <value>Show Comments</value>
+  </data>
+  <data name="ShowCoverPageAlone" xml:space="preserve">
+    <value>Show Cover Page Alone</value>
+  </data>
+  <data name="ShowEveryPageTurned90Degrees" xml:space="preserve">
+    <value>Show every page turned 90 degrees to the left. Only the view turns; the document is not changed.</value>
+  </data>
+  <data name="ShowEveryPageTurned90DegreesToThe" xml:space="preserve">
+    <value>Show every page turned 90 degrees to the right. Only the view turns; the document is not changed.</value>
+  </data>
+  <data name="ShowExciseVersionAndLicenseInformation" xml:space="preserve">
+    <value>Show excise version and license information.</value>
+  </data>
+  <data name="ShowExtendedLayerContent" xml:space="preserve">
+    <value>Show Extended Layer Content</value>
+  </data>
+  <data name="ShowFormFieldsAndLinks" xml:space="preserve">
+    <value>Show Form Fields and Links</value>
+  </data>
+  <data name="ShowKeyboardShortcuts" xml:space="preserve">
+    <value>Show keyboard shortcuts.</value>
+  </data>
+  <data name="ShowOnlyThePageFillingThe" xml:space="preserve">
+    <value>Show only the page, filling the screen. Esc leaves it.</value>
+  </data>
+  <data name="ShowOrHideASecondToolbar" xml:space="preserve">
+    <value>Show or hide a second toolbar row with every annotation tool, in addition to the main toolbar (#1789). Off by default.</value>
+  </data>
+  <data name="ShowOrHideAToolbarRow" xml:space="preserve">
+    <value>Show or hide a toolbar row with Form Authoring and Auto-detect Fields (#2410). Off by default.</value>
+  </data>
+  <data name="ShowOrHideCommentAnnotationsNotes" xml:space="preserve">
+    <value>Show or hide comment annotations — notes, highlights, shapes, ink and stamps.</value>
+  </data>
+  <data name="ShowOrHideFormFieldsAnd" xml:space="preserve">
+    <value>Show or hide form fields and links. Their values are page content, so this is separate from comments.</value>
+  </data>
+  <data name="ShowOrHideThePagesAnnotations" xml:space="preserve">
+    <value>Show or hide the page's annotations. Off renders the page content stream alone.</value>
+  </data>
+  <data name="ShowOrHideTheSidebar" xml:space="preserve">
+    <value>Show or hide the sidebar.</value>
+  </data>
+  <data name="ShowPagesAsLightTextOn" xml:space="preserve">
+    <value>Show pages as light text on dark. Photos keep their colours; printing and the file are not changed.</value>
+  </data>
+  <data name="ShowPageThumbnailsInTheSidebar" xml:space="preserve">
+    <value>Show page thumbnails in the sidebar, or hide the sidebar.</value>
+  </data>
+  <data name="ShowTheAssistantWhichAnswersQuestions" xml:space="preserve">
+    <value>Show the assistant, which answers questions about this document, in the sidebar, or hide the sidebar.</value>
+  </data>
+  <data name="ShowTheAttachmentsPaneFilesEmbedded" xml:space="preserve">
+    <value>Show the Attachments pane: files embedded in the document, which can be saved to disk or stripped.</value>
+  </data>
+  <data name="ShowTheDocumentsCommentsInThe" xml:space="preserve">
+    <value>Show the document's comments in the sidebar, or hide the sidebar.</value>
+  </data>
+  <data name="ShowTheDocumentsOutlineInThe" xml:space="preserve">
+    <value>Show the document's outline in the sidebar, or hide the sidebar.</value>
+  </data>
+  <data name="ShowTheFilesEmbeddedInThe" xml:space="preserve">
+    <value>Show the files embedded in the document in the sidebar, or hide the sidebar.</value>
+  </data>
+  <data name="ShowThePagesTheWayUp" xml:space="preserve">
+    <value>Show the pages the way up the document has them.</value>
+  </data>
+  <data name="ShowTheTextCopiedFromThis" xml:space="preserve">
+    <value>Show the text copied from this document in the sidebar, or hide the sidebar.</value>
+  </data>
+  <data name="ShowTheTitleAuthorPDFVersion" xml:space="preserve">
+    <value>Show the title, author, PDF version, page size, security and other properties; edit the title, author, subject and keywords.</value>
+  </data>
+  <data name="ShowTheUserGuideTaskBy" xml:space="preserve">
+    <value>Show the user guide, task by task. It is part of the app and needs no internet.</value>
+  </data>
+  <data name="ShowTwoPagesSideBySide" xml:space="preserve">
+    <value>Show two pages side by side; turns on continuous scrolling.</value>
+  </data>
+  <data name="ShowYourBookmarksInTheSidebar" xml:space="preserve">
+    <value>Show your bookmarks in the sidebar, or hide the sidebar.</value>
+  </data>
+  <data name="Sidebar" xml:space="preserve">
+    <value>Sidebar</value>
+  </data>
+  <data name="Signatures" xml:space="preserve">
+    <value>Signatures</value>
+  </data>
+  <data name="SignDocument" xml:space="preserve">
+    <value>Sign Document</value>
+  </data>
+  <data name="SquigglyTool" xml:space="preserve">
+    <value>Squiggly Tool</value>
+  </data>
+  <data name="StampASequentialBatesNumberOn" xml:space="preserve">
+    <value>Stamp a sequential Bates number on every page of the open document.</value>
+  </data>
+  <data name="StrikethroughTool" xml:space="preserve">
+    <value>Strikethrough Tool</value>
+  </data>
+  <data name="StripTheDocumentsEmbeddedFilesSave" xml:space="preserve">
+    <value>Strip the document's embedded files; save afterwards to keep the change.</value>
+  </data>
+  <data name="ThereAreNoAttachmentsToShow" xml:space="preserve">
+    <value>There are no attachments to show.</value>
+  </data>
+  <data name="ThisCommandIsNotAvailableIn" xml:space="preserve">
+    <value>This command is not available in the current document state.</value>
+  </data>
+  <data name="Thumbnails" xml:space="preserve">
+    <value>Thumbnails</value>
+  </data>
+  <data name="TintFillableFieldsSoTheyAre" xml:space="preserve">
+    <value>Tint fillable fields so they are easy to spot. Viewer chrome only — never included in an exported image.</value>
+  </data>
+  <data name="ToggleArrowDrawingDraggingOnThe" xml:space="preserve">
+    <value>Toggle arrow drawing; dragging on the page becomes a Line annotation with an arrowhead at the end.</value>
+  </data>
+  <data name="ToggleCircleDrawingDraggingOnThe" xml:space="preserve">
+    <value>Toggle circle drawing; dragging on the page becomes a Circle (ellipse) annotation.</value>
+  </data>
+  <data name="ToggleClickToPlaceStickyNote" xml:space="preserve">
+    <value>Toggle click-to-place sticky-note mode: click the page to plant a note there and start typing.</value>
+  </data>
+  <data name="ToggleContinuousScrolling" xml:space="preserve">
+    <value>Toggle continuous scrolling.</value>
+  </data>
+  <data name="ToggleFormAuthoringMode" xml:space="preserve">
+    <value>Toggle form authoring mode.</value>
+  </data>
+  <data name="ToggleFreeFormDrawingEachStroke" xml:space="preserve">
+    <value>Toggle free-form drawing; each stroke drawn on the page becomes an Ink annotation.</value>
+  </data>
+  <data name="ToggleHighlightMarkupModeSelectingText" xml:space="preserve">
+    <value>Toggle highlight-markup mode; selecting text becomes a Highlight the instant the selection finishes.</value>
+  </data>
+  <data name="ToggleImageStampDrawingDraggingOn" xml:space="preserve">
+    <value>Toggle image-stamp drawing; dragging on the page, then an image-file prompt, places the chosen image.</value>
+  </data>
+  <data name="ToggleLineDrawingDraggingOnThe" xml:space="preserve">
+    <value>Toggle line drawing; dragging on the page becomes a straight Line annotation.</value>
+  </data>
+  <data name="TogglePolygonDrawingEachClickPlants" xml:space="preserve">
+    <value>Toggle polygon drawing; each click plants a vertex and double-click or Enter closes the shape.</value>
+  </data>
+  <data name="TogglePolylineDrawingEachClickPlants" xml:space="preserve">
+    <value>Toggle polyline drawing; each click plants a vertex and double-click or Enter ends the open path.</value>
+  </data>
+  <data name="ToggleRedactionMode" xml:space="preserve">
+    <value>Toggle redaction mode.</value>
+  </data>
+  <data name="ToggleSelectTextMode" xml:space="preserve">
+    <value>Toggle select-text mode.</value>
+  </data>
+  <data name="ToggleSquareDrawingDraggingOnThe" xml:space="preserve">
+    <value>Toggle square drawing; dragging on the page becomes a Square annotation.</value>
+  </data>
+  <data name="ToggleSquigglyMarkupModeSelectingText" xml:space="preserve">
+    <value>Toggle squiggly-markup mode; selecting text becomes a Squiggly-underline the instant the selection finishes.</value>
+  </data>
+  <data name="ToggleStampDrawingDraggingOnThe" xml:space="preserve">
+    <value>Toggle stamp drawing; dragging on the page places the selected preset stamp.</value>
+  </data>
+  <data name="ToggleStrikethroughModeSelectingTextBecomes" xml:space="preserve">
+    <value>Toggle strikethrough mode; selecting text becomes a strikethrough the instant the selection finishes.</value>
+  </data>
+  <data name="ToggleTextBoxDrawingDraggingOn" xml:space="preserve">
+    <value>Toggle text-box drawing; dragging on the page, then a text prompt, becomes a FreeText annotation.</value>
+  </data>
+  <data name="ToggleUnderlineMarkupModeSelectingText" xml:space="preserve">
+    <value>Toggle underline-markup mode; selecting text becomes an Underline the instant the selection finishes.</value>
+  </data>
+  <data name="TwoPages" xml:space="preserve">
+    <value>Two Pages</value>
+  </data>
+  <data name="TypewriterTextColorBlack" xml:space="preserve">
+    <value>Typewriter Text Color: Black</value>
+  </data>
+  <data name="TypewriterTextColorBlue" xml:space="preserve">
+    <value>Typewriter Text Color: Blue</value>
+  </data>
+  <data name="TypewriterTextColorGray" xml:space="preserve">
+    <value>Typewriter Text Color: Gray</value>
+  </data>
+  <data name="TypewriterTextColorGreen" xml:space="preserve">
+    <value>Typewriter Text Color: Green</value>
+  </data>
+  <data name="TypewriterTextColorOrange" xml:space="preserve">
+    <value>Typewriter Text Color: Orange</value>
+  </data>
+  <data name="TypewriterTextColorPurple" xml:space="preserve">
+    <value>Typewriter Text Color: Purple</value>
+  </data>
+  <data name="TypewriterTextColorRed" xml:space="preserve">
+    <value>Typewriter Text Color: Red</value>
+  </data>
+  <data name="TypewriterTextColorWhite" xml:space="preserve">
+    <value>Typewriter Text Color: White</value>
+  </data>
+  <data name="UnderlineTool" xml:space="preserve">
+    <value>Underline Tool</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="UndoTheLastDocumentEdit" xml:space="preserve">
+    <value>Undo the last document edit.</value>
+  </data>
+  <data name="UnlockAnnotation" xml:space="preserve">
+    <value>Unlock Annotation</value>
+  </data>
+  <data name="UnlockTheRightClickedAnnotationSo" xml:space="preserve">
+    <value>Unlock the right-clicked annotation so it can be moved, changed and deleted. Undoable.</value>
+  </data>
+  <data name="UseSelectionForFind" xml:space="preserve">
+    <value>Use Selection for Find</value>
+  </data>
+  <data name="WriteASmallerCopyOfThe" xml:space="preserve">
+    <value>Write a smaller copy of the document: recompress, deduplicate, and optionally downsample images. The original is never overwritten.</value>
+  </data>
+  <data name="YouHaveNotBookmarkedAPage" xml:space="preserve">
+    <value>You have not bookmarked a page in this document.</value>
+  </data>
+  <data name="ZoomIn" xml:space="preserve">
+    <value>Zoom In</value>
+  </data>
+  <data name="ZoomOut" xml:space="preserve">
+    <value>Zoom Out</value>
+  </data>
+</root>

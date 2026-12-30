@@ -1,5 +1,5 @@
 {
-  "$schema": "internal \u2014 gated by Excise.Core.Tests/Redaction/Recovery/FailureModeRegistryTests.cs",
+  "$schema": "internal \u2014 gated by Excise.Unredact.Tests/FailureModeRegistryTests.cs",
   "title": "Redaction failure modes and the unredact channel that covers each (#1592)",
   "rationale": [
     "A redaction fails in a bounded number of ways. This registry is the list, and",

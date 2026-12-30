@@ -115,7 +115,7 @@ internal sealed class FormFieldScripts
                 .Select(f => UnicodeTextSafety.EscapeForDisplay(string.IsNullOrWhiteSpace(f.Tooltip) ? f.FullName : f.Tooltip.Trim()));
             var list = string.Join(", ", names);
             return calculated.Count > Named
-                ? MessageText.Plural(nameof(Messages.FieldsWontUpdateAndMore_Other), calculated.Count - Named, list)
+                ? MessageText.Plural(Messages.ResourceManager, nameof(Messages.FieldsWontUpdateAndMore_Other), calculated.Count - Named, list)
                 : MessageText.Format(Messages.FieldsWontUpdate, list);
         }
         return others > 0

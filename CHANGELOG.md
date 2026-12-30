@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **Library, breaking: Excise.Core is split by purpose.** Ten new packages hold what was in it: `Excise.Redaction`, `Excise.HiddenContent`, `Excise.Unredact`, `Excise.Safety`, `Excise.Signatures`, `Excise.Interchange` (FDF, XFDF and invoices), `Excise.Validation`, `Excise.Authoring` (making PDFs, Bates numbers), `Excise.Assembly` (merging, splitting, Reduce File Size) and `Excise.Commands`. The types keep their names and namespaces. A program that uses them needs a reference to the new package and has to be compiled again. The app and the command line work as before.
+
 ## [3.53.0] - 2026-12-30
 
 ### Added

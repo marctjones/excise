@@ -21,7 +21,7 @@ public class PageContentIsolationTests
     [InlineData("BT /F1 12 Tf 100 500 Td (SECRETS) Tj ET 0 0 50 50 re W n")]             // a clip
     public void BlackBoxAndDrawnText_AreInPageCoordinates(string content)
     {
-        using var document = PdfDocument.Open(MarksOnOneLineTests.PdfOf(content));
+        using var document = PdfDocument.Open(CourierPage.PdfOf(content));
         var page = document.GetPage(1);
         var area = new PdfRectangle(95, 495, 300, 515);
         page.RedactArea(area, RedactionOptions.Default);
@@ -45,7 +45,7 @@ public class PageContentIsolationTests
     [InlineData("3 Tr 50 Tz 0 Tr 100 Tz [2] 0 d [] 0 d")]
     public void ContentThatLeavesNothingOn_IsNotTouched(string content)
     {
-        using var document = PdfDocument.Open(MarksOnOneLineTests.PdfOf(content));
+        using var document = PdfDocument.Open(CourierPage.PdfOf(content));
         PageContentIsolation.Isolate(document.GetPage(1));
         Encoding.Latin1.GetString(document.GetPage(1).GetContentStreamBytes()).Trim().Should().Be(content);
     }
@@ -53,7 +53,7 @@ public class PageContentIsolationTests
     [Fact]
     public void DrawingFlushedHalfway_KeepsItsOwnState()
     {
-        using var document = PdfDocument.Open(MarksOnOneLineTests.PdfOf("0.5 0 0 0.5 0 0 cm"));
+        using var document = PdfDocument.Open(CourierPage.PdfOf("0.5 0 0 0.5 0 0 cm"));
         using (var graphics = document.GetPage(1).GetGraphics())
         {
             graphics.SaveState();

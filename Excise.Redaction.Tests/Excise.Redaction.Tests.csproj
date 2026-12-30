@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!-- As in Excise.Core.Tests: threading a CancellationToken is noise for these tests. -->
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="AwesomeAssertions" />
     <PackageReference Include="PublicApiGenerator" />
@@ -12,15 +17,18 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Excise.Redaction\Excise.Redaction.csproj" />
-    <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
-    <ProjectReference Include="..\Excise.TestSupport\Excise.TestSupport.csproj" />
-    <ProjectReference Include="..\Excise.ReferenceTools\Excise.ReferenceTools.csproj" />
+    <None Update="xunit.runner.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <ItemGroup>
-    <!-- #1527/#1706: the ONE fixture locator, linked the same way it is into
-         Excise.Core.Tests / Excise.Cli.Tests / Excise.App.Tests / Excise.Rendering.Tests. -->
+    <ProjectReference Include="..\Excise.Redaction\Excise.Redaction.csproj" />
+    <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Assembly\Excise.Assembly.csproj" />
+    <ProjectReference Include="..\Excise.Authoring\Excise.Authoring.csproj" />
+    <ProjectReference Include="..\Excise.TestSupport\Excise.TestSupport.csproj" />
+    <ProjectReference Include="..\Excise.ReferenceTools\Excise.ReferenceTools.csproj" />
   </ItemGroup>
 
 </Project>

@@ -61,7 +61,12 @@ All commands, options and exit codes: [docs/CLI.md](docs/CLI.md). Automation con
 
 | Package | What it is |
 |---|---|
-| `Excise.Core` | PDF parser, writer, encryption, fonts and the redaction engine. Managed code, no native dependency. |
+| `Excise.Core` | PDF parser, writer, text, encryption, fonts and forms. Managed code, no native dependency. |
+| `Excise.Redaction` | The redaction engine. |
+| `Excise.HiddenContent`, `Excise.Unredact`, `Excise.Safety` | Find hidden content, text under redactions, and signs of attack or damage. |
+| `Excise.Authoring`, `Excise.Assembly` | Make new PDFs; merge, split and shrink them. |
+| `Excise.Signatures`, `Excise.Interchange`, `Excise.Validation` | Signatures; FDF, XFDF and invoices; PDF/A and PDF/UA checks. |
+| `Excise.Commands` | The commands that the app and the command line share. |
 | `Excise.Rendering` | Page rasterization to `SKBitmap` or PNG with SkiaSharp and HarfBuzz. |
 | `Excise.Avalonia` | `PdfViewerControl`, a PDF viewer for Avalonia apps. |
 | `Excise.Native` | A C ABI over `Excise.Core` for other languages. See [docs/native-api.md](docs/native-api.md). |

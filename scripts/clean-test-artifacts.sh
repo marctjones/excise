@@ -84,7 +84,9 @@ echo
 
 # TestResults: trx files plus --blame hang dumps. The dumps are the bulk.
 for proj in Excise.App.Tests Excise.Rendering.Tests Excise.Core.Tests \
-            Excise.Cli.Tests Excise.Avalonia.Tests Excise.Redaction.Tests; do
+            Excise.Cli.Tests Excise.Avalonia.Tests Excise.Redaction.Tests \
+            Excise.Commands.Tests Excise.Signatures.Tests Excise.Interchange.Tests Excise.Validation.Tests Excise.Authoring.Tests \
+            Excise.Assembly.Tests Excise.HiddenContent.Tests Excise.Unredact.Tests Excise.Safety.Tests; do
     [ -d "$proj/TestResults" ] || continue
     echo "$proj/TestResults  ($(human "$proj/TestResults"))"
     prune_run_dirs "$proj/TestResults" '*' "TestResults"

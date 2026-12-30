@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Attachment" xml:space="preserve">
+    <value>Pièce jointe {0}.</value>
+  </data>
+  <data name="CarrierSetToAndItCONTAINS" xml:space="preserve">
+    <value>Emplacement {0} : réglé sur {1} et CONTIENT le texte caviardé ; laissé inchangé volontairement. Examinez-le avant de partager cette copie.</value>
+  </data>
+  <data name="CarrierStructureTreeAltAlternateText" xml:space="preserve">
+    <value>Emplacement structure-tree /Alt : {0} texte(s) de remplacement ne sont pas reliés au contenu qu'ils décrivent et n'ont donc PAS pu être vérifiés. Lisez-les avant de partager cette copie, ou utilisez le profil de sortie Maximal pour les supprimer.</value>
+  </data>
+  <data name="CarrierTheRedactedTextWasNOT" xml:space="preserve">
+    <value>Emplacement {0} : {1} ; le texte caviardé n'en a PAS été supprimé.</value>
+  </data>
+  <data name="DamagedPartsOfTheDocumentCould" xml:space="preserve">
+    <value>Des parties endommagées du document n'ont pas pu être vérifiées pour le texte caviardé.</value>
+  </data>
+  <data name="EmbeddedFileScrubCouldNotBe" xml:space="preserve">
+    <value>Le nettoyage des fichiers incorporés n'a pas pu être terminé.</value>
+  </data>
+  <data name="EntriesRemovedWhole" xml:space="preserve">
+    <value>{0} ; entrées supprimées en entier, car le reste révélerait le terme : {1}</value>
+  </data>
+  <data name="ExciseDoesNotInspectItMay" xml:space="preserve">
+    <value>Excise n'examine pas {0} ; le texte caviardé peut s'y trouver</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>fichiers {0}</value>
+  </data>
+  <data name="FilesOfThisType" xml:space="preserve">
+    <value>fichiers de ce type</value>
+  </data>
+  <data name="HiddenTextAuditCouldNotBe" xml:space="preserve">
+    <value>L'audit du texte masqué n'a pas pu être terminé.</value>
+  </data>
+  <data name="HiddenTextFontUnread" xml:space="preserve">
+    <value>Excise n'a pas pu lire la police {0} à la page {1} et n'a donc pas pu y rechercher du texte masqué.</value>
+  </data>
+  <data name="IncomingRedactAnnotationsCouldNotBe" xml:space="preserve">
+    <value>Les annotations /Redact d'origine n'ont pas pu être examinées ; on ignore donc si ce document contient des marques de caviardage non traitées.</value>
+  </data>
+  <data name="ItDescribesRemovedTextAndIs" xml:space="preserve">
+    <value>il décrit du texte supprimé et sert aussi à du contenu qui reste</value>
+  </data>
+  <data name="ItIsAPDFExciseCould" xml:space="preserve">
+    <value>c'est un PDF qu'Excise n'a pas pu ouvrir, ou un PDF protégé par un mot de passe ({0})</value>
+  </data>
+  <data name="ItIsAPDFNestedMore" xml:space="preserve">
+    <value>c'est un PDF imbriqué sur plus de {0} niveaux</value>
+  </data>
+  <data name="ItMayShowInAnotherPlace" xml:space="preserve">
+    <value>il s'affiche peut-être ailleurs ; son contenu masqué a donc été laissé en place</value>
+  </data>
+  <data name="ItsContentCouldNotBeRead" xml:space="preserve">
+    <value>son contenu n'a pas pu être lu ou réécrit ; rien n'en a donc été retiré</value>
+  </data>
+  <data name="ItsContentCouldNotBeWritten" xml:space="preserve">
+    <value>son contenu n'a pas pu être réécrit ; rien n'en a donc été retiré</value>
+  </data>
+  <data name="ItsContentWasNotReadThe" xml:space="preserve">
+    <value>son contenu n'a pas été lu deux fois de la même façon ; rien n'en a donc été retiré</value>
+  </data>
+  <data name="KeptAttachment" xml:space="preserve">
+    <value>Pièce jointe conservée : {0}.</value>
+  </data>
+  <data name="ScanTextBesideItsPicture" xml:space="preserve">
+    <value>À la page {0}, le texte interrogeable ne se trouve pas là où la numérisation le montre. Des parties d'un mot caviardé peuvent rester visibles ; vérifiez la page avant de la partager.</value>
+  </data>
+  <data name="MarkedCharactersStillOnPage_One" xml:space="preserve">
+    <value>{0} caractère marqué est toujours à la page {1}</value>
+  </data>
+  <data name="MarkedCharactersStillOnPage_Other" xml:space="preserve">
+    <value>{0} caractères marqués sont toujours à la page {1}</value>
+  </data>
+  <data name="MarkedContentValueSStillRead" xml:space="preserve">
+    <value>D'autres programmes lisent encore « {1} » dans {0} valeur(s) de contenu balisé.</value>
+  </data>
+  <data name="MarkedTextWasNotFullyRemoved" xml:space="preserve">
+    <value>Le texte marqué n'a pas été entièrement supprimé : {0}. Ne partagez pas cette copie.</value>
+  </data>
+  <data name="MaximumProfileThisCopyIsNO" xml:space="preserve">
+    <value>Profil Maximal : cette copie n'est PLUS accessible ni interactive. Les formulaires et les annotations sont aplatis, et les signets, liens, commentaires, noms de champs et textes de remplacement ont été supprimés. Elle ne sera pas conforme à PDF/UA et un lecteur d'écran ne la lira pas correctement.</value>
+  </data>
+  <data name="MetadataScrubCouldNotBeCompleted" xml:space="preserve">
+    <value>Le nettoyage des métadonnées n'a pas pu être terminé.</value>
+  </data>
+  <data name="NestedPDFRedactedButNotCleanly" xml:space="preserve">
+    <value>PDF imbriqué caviardé, mais pas proprement : {0}</value>
+  </data>
+  <data name="NestedPDFRedactedWithTheSame" xml:space="preserve">
+    <value>PDF imbriqué caviardé avec les mêmes options ({0} suppressions)</value>
+  </data>
+  <data name="NestedPDFRedactedWithTheSameOptionsNo" xml:space="preserve">
+    <value>PDF imbriqué caviardé avec les mêmes options ; aucune occurrence dans ses pages</value>
+  </data>
+  <data name="OnlyThisTextWasLookedFor" xml:space="preserve">
+    <value>seul ce texte a été recherché, ainsi que ses montants et ses dates sous d'autres formes courantes</value>
+  </data>
+  <data name="Page" xml:space="preserve">
+    <value>page {0}</value>
+  </data>
+  <data name="PartOfThePageCouldNot" xml:space="preserve">
+    <value>une partie de la page n'a pas pu être lue</value>
+  </data>
+  <data name="PropertyList" xml:space="preserve">
+    <value>{0}, liste de propriétés {1}</value>
+  </data>
+  <data name="RasterImageInvocationSStillOverlap" xml:space="preserve">
+    <value>{0} image(s) matricielle(s) recouvrent encore des zones de caviardage ; une vérification manuelle ou un caviardage des images est nécessaire.</value>
+  </data>
+  <data name="RasterRedactionAuditCouldNotBe" xml:space="preserve">
+    <value>L'audit du caviardage des images n'a pas pu être terminé.</value>
+  </data>
+  <data name="RedactionAreaSWereSkippedBecause" xml:space="preserve">
+    <value>{0} zone(s) de caviardage ignorée(s), car leur page n'existe plus.</value>
+  </data>
+  <data name="RemovedItsNameInTheDocuments" xml:space="preserve">
+    <value>supprimé : son nom dans la liste des pièces jointes du document contenait le terme</value>
+  </data>
+  <data name="RemovedTextVerificationCouldNotBe" xml:space="preserve">
+    <value>La vérification du texte supprimé n'a pas pu être terminée.</value>
+  </data>
+  <data name="RequestedRedactionTermSStillAppear" xml:space="preserve">
+    <value>{0} terme(s) à caviarder figurent encore dans le texte extrait des pages.</value>
+  </data>
+  <data name="RequestedTextCouldNotBeScrubbed" xml:space="preserve">
+    <value>Le texte demandé n'a pas pu être retiré de tous les emplacements du document.</value>
+  </data>
+  <data name="SomeOfItsHiddenTextCould" xml:space="preserve">
+    <value>une partie de son texte masqué n'a pas pu être retirée du texte qui l'entoure</value>
+  </data>
+  <data name="SomeOfItsHiddenTextShapes" xml:space="preserve">
+    <value>une partie de son texte masqué donne sa forme à ce qu'il affiche ou le recouvre ; ce texte a donc été laissé en place</value>
+  </data>
+  <data name="SomePageOfTheDocumentIs" xml:space="preserve">
+    <value>une page du document est endommagée ; des pièces jointes sont donc peut-être restées en place</value>
+  </data>
+  <data name="StructurallyHiddenTextFindingSRemain" xml:space="preserve">
+    <value>{0} élément(s) de texte masqué dans la structure restent à vérifier manuellement.</value>
+  </data>
+  <data name="TextWasCutOutOfIt" xml:space="preserve">
+    <value>du texte en a été retiré, mais {0}</value>
+  </data>
+  <data name="TheDocumentIsADynamicXFA" xml:space="preserve">
+    <value>le document est un formulaire XFA dynamique, dont font partie ses champs masqués et ses scripts ; ils ont donc été laissés en place</value>
+  </data>
+  <data name="TheDocumentIsAPortfolioWhose" xml:space="preserve">
+    <value>le document est un porte-documents, dont les pièces jointes sont le contenu ; elles ont donc été laissées en place</value>
+  </data>
+  <data name="TheFilesContentCouldNotBe" xml:space="preserve">
+    <value>le contenu du fichier n'a pas pu être décodé</value>
+  </data>
+  <data name="TheFilesContentIsNotEmbedded" xml:space="preserve">
+    <value>le contenu du fichier n'est pas incorporé</value>
+  </data>
+  <data name="ThePageCouldNotBeRead" xml:space="preserve">
+    <value>la page n'a pas pu être lue</value>
+  </data>
+  <data name="TheRedactionCoversOnlyWhatThe" xml:space="preserve">
+    <value>{0}{1} Le caviardage ne porte que sur ce que la réparation a récupéré.</value>
+  </data>
+  <data name="ThereWasNoTermToLook" xml:space="preserve">
+    <value>il n'y avait aucun terme à rechercher (caviardage par zone) ; le fichier peut contenir le texte caviardé</value>
+  </data>
+  <data name="TheTermCanBeReadIn" xml:space="preserve">
+    <value>le terme peut y être lu dans un autre encodage de texte que celui du fichier ; il n'a donc pas été retiré</value>
+  </data>
+  <data name="TheTermIsShorterThanCharacters" xml:space="preserve">
+    <value>le terme comporte moins de {0} caractères ; les pièces jointes n'ont donc pas été analysées</value>
+  </data>
+  <data name="TheTermWasCutOutBut" xml:space="preserve">
+    <value>le terme a été retiré mais peut encore être lu dans un autre encodage du fichier</value>
+  </data>
+  <data name="TheTermWasCutOutOf" xml:space="preserve">
+    <value>le terme a été retiré du texte, de même que les montants et les dates écrits autrement</value>
+  </data>
+  <data name="TheTermWasCutOutOfTheText" xml:space="preserve">
+    <value>le terme a été retiré du texte</value>
+  </data>
+  <data name="TheWholeContentWasRemoved" xml:space="preserve">
+    <value>tout le contenu a été supprimé, car ce qu'une coupe laisserait pourrait révéler le terme ou être illisible</value>
+  </data>
+  <data name="UnresolvedRedactionMarks_One" xml:space="preserve">
+    <value>Ce document contient {0} marque de caviardage non traitée (annotations /Redact). Excise n'en produira pas de copie caviardée sûre, car le contenu marqué n'a PAS été supprimé. Appliquez ou retirez d'abord délibérément les marques, ou enregistrez une copie ordinaire.</value>
+  </data>
+  <data name="UnresolvedRedactionMarks_Other" xml:space="preserve">
+    <value>Ce document contient {0} marques de caviardage non traitées (annotations /Redact). Excise n'en produira pas de copie caviardée sûre, car le contenu marqué n'a PAS été supprimé. Appliquez ou retirez d'abord délibérément les marques, ou enregistrez une copie ordinaire.</value>
+  </data>
+  <data name="WholeFileCheckFailed" xml:space="preserve">
+    <value>Excise n'a pas pu finir de chercher le texte caviardé dans tout le fichier.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_One" xml:space="preserve">
+    <value>Excise n'a pas pu rechercher le texte caviardé à {0} endroit, car ses données sont endommagées ou sous une forme qu'Excise ne peut pas lire : {1}.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_Other" xml:space="preserve">
+    <value>Excise n'a pas pu rechercher le texte caviardé à {0} endroits, car leurs données sont endommagées ou sous une forme qu'Excise ne peut pas lire : {1}.</value>
+  </data>
+  <data name="WholeFileMore" xml:space="preserve">
+    <value>et {0} de plus</value>
+  </data>
+  <data name="WholeFilePlaceUnread" xml:space="preserve">
+    <value>ses données sont endommagées ou sous une forme qu'Excise ne peut pas lire ; elles n'ont pas pu être vérifiées et peuvent encore contenir le texte caviardé</value>
+  </data>
+  <data name="WholeFileStillHolds_One" xml:space="preserve">
+    <value>Excise a parcouru tout le fichier et trouve encore le texte caviardé à {0} endroit : {1}. Il peut s'agir du même mot par hasard. Vérifiez-le avant de partager cette copie.</value>
+  </data>
+  <data name="WholeFileStillHolds_Other" xml:space="preserve">
+    <value>Excise a parcouru tout le fichier et trouve encore le texte caviardé à {0} endroits : {1}. Il peut parfois s'agir du même mot par hasard. Vérifiez-les avant de partager cette copie.</value>
+  </data>
+  <data name="XFAForm" xml:space="preserve">
+    <value>Formulaire XFA</value>
+  </data>
+  <data name="XMPMetadataCouldNotBeInspected" xml:space="preserve">
+    <value>Les métadonnées XMP n'ont pas pu être examinées avant le nettoyage.</value>
+  </data>
+</root>

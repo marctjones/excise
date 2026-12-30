@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ABlackShape" xml:space="preserve">
+    <value>uma forma preta</value>
+  </data>
+  <data name="AColoredShape" xml:space="preserve">
+    <value>uma forma colorida</value>
+  </data>
+  <data name="AFileAttachedToTheDocument" xml:space="preserve">
+    <value>Um arquivo anexado ao documento.</value>
+  </data>
+  <data name="AFileAttachedToThisPage" xml:space="preserve">
+    <value>Um arquivo anexado a esta página.</value>
+  </data>
+  <data name="APicture" xml:space="preserve">
+    <value>uma imagem</value>
+  </data>
+  <data name="AScriptOfTheDocument" xml:space="preserve">
+    <value>Um script do documento.</value>
+  </data>
+  <data name="AShape" xml:space="preserve">
+    <value>uma forma</value>
+  </data>
+  <data name="AWhiteShape" xml:space="preserve">
+    <value>uma forma branca</value>
+  </data>
+  <data name="CoveredBy" xml:space="preserve">
+    <value>Coberto por {0}.</value>
+  </data>
+  <data name="HiddenByTheForm" xml:space="preserve">
+    <value>Ocultado pelo formulário.</value>
+  </data>
+  <data name="HiddenOnScreenAndOnPaper" xml:space="preserve">
+    <value>Oculto, na tela e no papel.</value>
+  </data>
+  <data name="HoldsAValueAndHasNo" xml:space="preserve">
+    <value>Contém um valor e não tem uma caixa em nenhuma página para mostrá-lo.</value>
+  </data>
+  <data name="InALayerThatIsOff" xml:space="preserve">
+    <value>Em uma camada desativada: {0}.</value>
+  </data>
+  <data name="Kind_Annotation" xml:space="preserve">
+    <value>Anotação</value>
+  </data>
+  <data name="Kind_Ellipse" xml:space="preserve">
+    <value>Elipse</value>
+  </data>
+  <data name="Kind_FileAttachment" xml:space="preserve">
+    <value>Arquivo anexado</value>
+  </data>
+  <data name="Kind_FormField" xml:space="preserve">
+    <value>Campo de formulário</value>
+  </data>
+  <data name="Kind_FreehandDrawing" xml:space="preserve">
+    <value>Desenho à mão livre</value>
+  </data>
+  <data name="Kind_Highlight" xml:space="preserve">
+    <value>Realce</value>
+  </data>
+  <data name="Kind_Line" xml:space="preserve">
+    <value>Linha</value>
+  </data>
+  <data name="Kind_Link" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="Kind_Polygon" xml:space="preserve">
+    <value>Polígono</value>
+  </data>
+  <data name="Kind_Polyline" xml:space="preserve">
+    <value>Polilinha</value>
+  </data>
+  <data name="Kind_Rectangle" xml:space="preserve">
+    <value>Retângulo</value>
+  </data>
+  <data name="Kind_RedactionMark" xml:space="preserve">
+    <value>Marca de tarja</value>
+  </data>
+  <data name="Kind_Sound" xml:space="preserve">
+    <value>Som</value>
+  </data>
+  <data name="Kind_Stamp" xml:space="preserve">
+    <value>Carimbo</value>
+  </data>
+  <data name="Kind_Underline" xml:space="preserve">
+    <value>Sublinhado</value>
+  </data>
+  <data name="Kind_Video" xml:space="preserve">
+    <value>Vídeo</value>
+  </data>
+  <data name="Kind_Watermark" xml:space="preserve">
+    <value>Marca d'água</value>
+  </data>
+  <data name="Kind_WavyUnderline" xml:space="preserve">
+    <value>Sublinhado ondulado</value>
+  </data>
+  <data name="KindWithArticle_Annotation" xml:space="preserve">
+    <value>uma anotação</value>
+  </data>
+  <data name="KindWithArticle_Ellipse" xml:space="preserve">
+    <value>uma elipse</value>
+  </data>
+  <data name="KindWithArticle_FileAttachment" xml:space="preserve">
+    <value>um arquivo anexado</value>
+  </data>
+  <data name="KindWithArticle_FormField" xml:space="preserve">
+    <value>um campo de formulário</value>
+  </data>
+  <data name="KindWithArticle_FreehandDrawing" xml:space="preserve">
+    <value>um desenho à mão livre</value>
+  </data>
+  <data name="KindWithArticle_Highlight" xml:space="preserve">
+    <value>um realce</value>
+  </data>
+  <data name="KindWithArticle_Line" xml:space="preserve">
+    <value>uma linha</value>
+  </data>
+  <data name="KindWithArticle_Link" xml:space="preserve">
+    <value>um link</value>
+  </data>
+  <data name="KindWithArticle_Note" xml:space="preserve">
+    <value>uma nota</value>
+  </data>
+  <data name="KindWithArticle_Polygon" xml:space="preserve">
+    <value>um polígono</value>
+  </data>
+  <data name="KindWithArticle_Polyline" xml:space="preserve">
+    <value>uma polilinha</value>
+  </data>
+  <data name="KindWithArticle_Rectangle" xml:space="preserve">
+    <value>um retângulo</value>
+  </data>
+  <data name="KindWithArticle_RedactionMark" xml:space="preserve">
+    <value>uma marca de tarja</value>
+  </data>
+  <data name="KindWithArticle_Sound" xml:space="preserve">
+    <value>um som</value>
+  </data>
+  <data name="KindWithArticle_Stamp" xml:space="preserve">
+    <value>um carimbo</value>
+  </data>
+  <data name="KindWithArticle_Strikethrough" xml:space="preserve">
+    <value>um tachado</value>
+  </data>
+  <data name="KindWithArticle_TextBox" xml:space="preserve">
+    <value>uma caixa de texto</value>
+  </data>
+  <data name="KindWithArticle_Underline" xml:space="preserve">
+    <value>um sublinhado</value>
+  </data>
+  <data name="KindWithArticle_Video" xml:space="preserve">
+    <value>um vídeo</value>
+  </data>
+  <data name="KindWithArticle_Watermark" xml:space="preserve">
+    <value>uma marca d'água</value>
+  </data>
+  <data name="KindWithArticle_WavyUnderline" xml:space="preserve">
+    <value>um sublinhado ondulado</value>
+  </data>
+  <data name="LinesOrShapesOutsideTheVisible" xml:space="preserve">
+    <value>Linhas ou formas fora da página visível.</value>
+  </data>
+  <data name="NearlyTheSameColorAsWhat" xml:space="preserve">
+    <value>Quase da mesma cor do que está atrás.</value>
+  </data>
+  <data name="NotShownHereButSomeOther" xml:space="preserve">
+    <value>Não aparece aqui, mas outros visualizadores de PDF o mostram. Mostrar conteúdo estendido das camadas o revela.</value>
+  </data>
+  <data name="NotShownOnScreen" xml:space="preserve">
+    <value>Não aparece na tela.</value>
+  </data>
+  <data name="NotShownOnScreenOnlyOn" xml:space="preserve">
+    <value>Não aparece na tela, só no papel.</value>
+  </data>
+  <data name="OfItsBoxes" xml:space="preserve">
+    <value>({0} das suas {1} caixas.)</value>
+  </data>
+  <data name="OutsideTheAreaItsPartOf" xml:space="preserve">
+    <value>Fora da área em que sua parte da página desenha.</value>
+  </data>
+  <data name="OutsideTheVisiblePage" xml:space="preserve">
+    <value>Fora da página visível.</value>
+  </data>
+  <data name="PicturesOutsideThePage_One" xml:space="preserve">
+    <value>{0} imagem fora da página visível.</value>
+  </data>
+  <data name="PicturesOutsideThePage_Other" xml:space="preserve">
+    <value>{0} imagens fora da página visível.</value>
+  </data>
+  <data name="PrintersMarksOutsideTheVisiblePage" xml:space="preserve">
+    <value>Marcas de impressão fora da página visível.</value>
+  </data>
+  <data name="ScriptsInXfaForm_One" xml:space="preserve">
+    <value>{0} script no formulário XFA.</value>
+  </data>
+  <data name="ScriptsInXfaForm_Other" xml:space="preserve">
+    <value>{0} scripts no formulário XFA.</value>
+  </data>
+  <data name="ScriptsOnFieldsLinksPages_One" xml:space="preserve">
+    <value>{0} script em campos de formulário, links ou páginas.</value>
+  </data>
+  <data name="ScriptsOnFieldsLinksPages_Other" xml:space="preserve">
+    <value>{0} scripts em campos de formulário, links ou páginas.</value>
+  </data>
+  <data name="SetToBeInvisible" xml:space="preserve">
+    <value>Definido como invisível.</value>
+  </data>
+  <data name="SetToBeInvisibleByThe" xml:space="preserve">
+    <value>Definido como invisível pelo formulário, que deixa o espaço dele vazio.</value>
+  </data>
+  <data name="StoredInTheDocumentsDetails" xml:space="preserve">
+    <value>Armazenado nos detalhes do documento.</value>
+  </data>
+  <data name="TheFormPutsItOnNo" xml:space="preserve">
+    <value>O formulário não o coloca em nenhuma página.</value>
+  </data>
+  <data name="TheSearchableTextOfScannedPages" xml:space="preserve">
+    <value>O texto pesquisável de páginas digitalizadas, atrás ou por cima das imagens.</value>
+  </data>
+  <data name="ThisLayerIsOff" xml:space="preserve">
+    <value>Esta camada está desativada.</value>
+  </data>
+  <data name="ThisLayerIsOffOnScreen" xml:space="preserve">
+    <value>Esta camada está desativada na tela e é impressa.</value>
+  </data>
+  <data name="TurnedOffByTheForm" xml:space="preserve">
+    <value>Desativado pelo formulário.</value>
+  </data>
+  <data name="UnnamedLayer" xml:space="preserve">
+    <value>Camada sem nome</value>
+  </data>
+  <data name="WholeFileObject" xml:space="preserve">
+    <value>{0} (objeto {1})</value>
+  </data>
+  <data name="WholeFileObjectEntry" xml:space="preserve">
+    <value>{0} (objeto {1}, /{2})</value>
+  </data>
+  <data name="WholeFileOnPage" xml:space="preserve">
+    <value>{0} na página {1}</value>
+  </data>
+  <data name="WholeFilePlaceAttachment" xml:space="preserve">
+    <value>um anexo</value>
+  </data>
+  <data name="WholeFilePlaceBookmark" xml:space="preserve">
+    <value>um marcador</value>
+  </data>
+  <data name="WholeFilePlaceColor" xml:space="preserve">
+    <value>o nome de uma cor</value>
+  </data>
+  <data name="WholeFilePlaceComment" xml:space="preserve">
+    <value>um comentário ou link</value>
+  </data>
+  <data name="WholeFilePlaceDestination" xml:space="preserve">
+    <value>o nome de um destino de link</value>
+  </data>
+  <data name="WholeFilePlaceDocumentProperties" xml:space="preserve">
+    <value>as propriedades do documento</value>
+  </data>
+  <data name="WholeFilePlaceFont" xml:space="preserve">
+    <value>uma fonte</value>
+  </data>
+  <data name="WholeFilePlaceFormField" xml:space="preserve">
+    <value>um campo de formulário</value>
+  </data>
+  <data name="WholeFilePlaceLayer" xml:space="preserve">
+    <value>uma camada</value>
+  </data>
+  <data name="WholeFilePlaceMetadata" xml:space="preserve">
+    <value>os metadados XMP</value>
+  </data>
+  <data name="WholeFilePlaceOther" xml:space="preserve">
+    <value>outra parte do arquivo</value>
+  </data>
+  <data name="WholeFilePlacePageContent" xml:space="preserve">
+    <value>dados ocultos no conteúdo da página</value>
+  </data>
+  <data name="WholeFilePlacePageLabel" xml:space="preserve">
+    <value>um rótulo de página</value>
+  </data>
+  <data name="WholeFilePlacePicture" xml:space="preserve">
+    <value>dados dentro de uma imagem</value>
+  </data>
+  <data name="WholeFilePlaceProgramData" xml:space="preserve">
+    <value>dados privados de outro programa</value>
+  </data>
+  <data name="WholeFilePlaceScript" xml:space="preserve">
+    <value>um script</value>
+  </data>
+  <data name="WholeFilePlaceSignature" xml:space="preserve">
+    <value>uma assinatura</value>
+  </data>
+  <data name="WholeFilePlaceTag" xml:space="preserve">
+    <value>uma marca para leitores de tela</value>
+  </data>
+  <data name="WholeFilePlaceXfaForm" xml:space="preserve">
+    <value>o formulário XFA</value>
+  </data>
+</root>

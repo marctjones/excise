@@ -14,10 +14,19 @@ The PDF engine is our own; PdfPig, PDFsharp and PDFtoImage were removed on purpo
 
 | Project | Role |
 |---|---|
-| `Excise.Core` | Parsing, writing, text, fonts, encryption, forms and the redaction engine. Pure managed code |
+| `Excise.Core` | The document: parsing, saving, pages, text, fonts, encryption and forms. Pure managed code |
+| `Excise.Authoring` | Making new PDFs, typewriter text, Bates numbers, tags |
+| `Excise.Assembly` | Merging, splitting and Reduce File Size |
+| `Excise.Signatures` | Signing with a certificate and checking signatures |
+| `Excise.Interchange` | Comments and form data as FDF and XFDF, and invoices inside a PDF |
+| `Excise.Validation` | PDF/A and PDF/UA checks |
+| `Excise.HiddenContent` | Finds what a PDF holds and doesn't show |
+| `Excise.Unredact` | Recovers text from under redactions |
+| `Excise.Redaction` | The redaction engine, removing hidden content, and the redact-a-file workflow shared by the app and the CLI |
+| `Excise.Safety` | Finds signs of attack and damage, and removes them |
+| `Excise.Commands` | The list of commands that the app and the CLI share |
 | `Excise.Rendering` | Draws pages with SkiaSharp |
 | `Excise.LibJpeg` | Our copy of LibJpeg.NET, for bug and security fixes only. Read its `README.md` before changing it |
-| `Excise.Redaction` | The redact-a-file workflow shared by the app and the CLI |
 | `Excise.Avalonia` | The PDF viewer control |
 | `Excise.App` | The app: views, view models and services |
 | `Excise.Desktop` | Starts the app on Windows, Linux and macOS, and how it is published |
@@ -26,7 +35,7 @@ The PDF engine is our own; PdfPig, PDFsharp and PDFtoImage were removed on purpo
 | `Excise.Pages` | A program without a window that draws a PDF's pages for another program. Its messages are Rackmac's, so read its `README.md` before changing one |
 | `Excise.Native` | A C ABI over `Excise.Core` for other languages. See `docs/native-api.md` |
 | `Excise.Formats` | Turns XPS, OFD, DjVu and picture files into PDF pages when they are opened. Each format has its own folder; `Shared/` is what XPS and OFD have in common. Read its `README.md`, and the folder's, before changing it |
-| `Excise.XfaJavaScript` | A small JavaScript interpreter for XFA forms only. Only `Excise.Core/Xfa` uses it. See its `README.md` |
+| `Excise.XfaJavaScript` | A small JavaScript interpreter for XFA forms only. Only `Excise.Core/Xfa` and `Excise.Unredact` use it. See its `README.md` |
 | `Excise.ReferenceTools` | Other PDF tools to compare against, for development only |
 | `Excise.Benchmarks` | Performance benchmarks. Not in `excise.sln`; run it from `bench/README.md` |
 | `tools/Excise.ImageTools` | Image inspection for development. Not in `excise.sln` |
@@ -47,14 +56,14 @@ unless Marc asks for the full run. The tag is the one package build.
 
 ## Where things are
 
-- Redaction engine: `Excise.Core/Redaction/`. The app's `Services/RedactionService.cs` only calls it.
-- Text recovered from under redactions: `Excise.Core/Unredact/`. Finding hidden content: `Excise.Core/HiddenContent/`;
-  removing it: `Excise.Core/Redaction/HiddenContent/`.
+- Redaction engine: `Excise.Redaction/`. The app's `Services/RedactionService.cs` only calls it.
+- Text recovered from under redactions: `Excise.Unredact/`. Finding hidden content: `Excise.HiddenContent/`;
+  removing it: `Excise.Redaction/HiddenContent/`.
 - Content streams: `Excise.Core/Content/`. Text extraction: `Excise.Core/Text/`, and searching it: `Excise.Core/Text/Search/`.
-- Signs of attack and damage (`excise scan`), and removing them (`excise clean`), both also in the app's banner: `Excise.Core/Safety/`.
+- Signs of attack and damage (`excise scan`), and removing them (`excise clean`), both also in the app's banner: `Excise.Safety/`.
 - App: XAML in `Views/`, state and commands in `ViewModels/`, logic in `Services/`.
 - Texts a person reads: `Excise.App/Localization/Strings.resx`; what the engine and the viewer say is in
-  `Excise.Core/Localization/Messages.resx`. Code uses `Strings.Name`, `UiText.Format` and `UiText.Plural`, XAML
+  `Localization/Messages.resx` of their library (`Messages.props`). Code uses `Strings.Name`, `UiText.Format` and `UiText.Plural`, XAML
   `{x:Static l:Strings.Name}`. Text written into a PDF, logs and the command line stay English in the code.
 - Translations: `Strings.fr.resx` and `Messages.fr.resx` beside the English files, and the same for de, es, it and pt.
   A text without a translation shows in English. The language choice is `Excise.App/Localization/InterfaceLanguage.cs`.
@@ -64,6 +73,8 @@ unless Marc asks for the full run. The tag is the one package build.
 
 ## Design decisions
 
+- **Libraries are split by purpose.** `Excise.Redaction` and `Excise.Unredact` never refer to each other, and only
+  `Excise.Safety` refers to `Excise.Redaction`. Files keep the namespaces they had in `Excise.Core`.
 - **Redaction removes content.** Glyphs, graphics and images leave the file, and the black box is only
   drawn on top. Anything the engine cannot remove is reported.
 - **Redaction can only remove text that extraction can read,** so a change to extraction changes redaction.

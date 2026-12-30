@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AttachedFiles" xml:space="preserve">
+    <value>angehängte Dateien</value>
+  </data>
+  <data name="CommentsDamaged_One" xml:space="preserve">
+    <value>{0} Kommentar ist beschädigt und wurde nicht importiert.</value>
+  </data>
+  <data name="CommentsDamaged_Other" xml:space="preserve">
+    <value>{0} Kommentare sind beschädigt und wurden nicht importiert.</value>
+  </data>
+  <data name="CommentsDifferFromPdf_One" xml:space="preserve">
+    <value>{0} Kommentar in der Datei weicht vom selben Kommentar im PDF ab. Beide bleiben erhalten.</value>
+  </data>
+  <data name="CommentsDifferFromPdf_Other" xml:space="preserve">
+    <value>{0} Kommentare in der Datei weichen von denselben Kommentaren im PDF ab. Beide Fassungen bleiben erhalten.</value>
+  </data>
+  <data name="CommentsForMissingPages_One" xml:space="preserve">
+    <value>{0} Kommentar gehört zu einer Seite, die dieses PDF nicht hat.</value>
+  </data>
+  <data name="CommentsForMissingPages_Other" xml:space="preserve">
+    <value>{0} Kommentare gehören zu Seiten, die dieses PDF nicht hat.</value>
+  </data>
+  <data name="FilesAttachedToPagesLeftOut_One" xml:space="preserve">
+    <value>{0} an eine Seite angehängte Datei wurde weggelassen.</value>
+  </data>
+  <data name="FilesAttachedToPagesLeftOut_Other" xml:space="preserve">
+    <value>{0} an Seiten angehängte Dateien wurden weggelassen.</value>
+  </data>
+  <data name="FormFields" xml:space="preserve">
+    <value>Formularfelder</value>
+  </data>
+  <data name="HiddenCommentsLeftOut_One" xml:space="preserve">
+    <value>{0} ausgeblendeter Kommentar wurde weggelassen.</value>
+  </data>
+  <data name="HiddenCommentsLeftOut_Other" xml:space="preserve">
+    <value>{0} ausgeblendete Kommentare wurden weggelassen.</value>
+  </data>
+  <data name="ItemsNotImported_One" xml:space="preserve">
+    <value>{0} Element nicht importiert: {1}.</value>
+  </data>
+  <data name="ItemsNotImported_Other" xml:space="preserve">
+    <value>{0} Elemente nicht importiert: {1}.</value>
+  </data>
+  <data name="ItHasSeveralChoicesSelectedWhich" xml:space="preserve">
+    <value>darin sind mehrere Optionen ausgewählt; das kann Excise nicht setzen.</value>
+  </data>
+  <data name="ItIsReadOnly" xml:space="preserve">
+    <value>es ist schreibgeschützt.</value>
+  </data>
+  <data name="Links" xml:space="preserve">
+    <value>Links</value>
+  </data>
+  <data name="NoFieldsNamed_One" xml:space="preserve">
+    <value>Dieses PDF hat kein Feld namens {1}.</value>
+  </data>
+  <data name="NoFieldsNamed_Other" xml:space="preserve">
+    <value>Dieses PDF hat keine Felder namens {1}.</value>
+  </data>
+  <data name="NoRootElement" xml:space="preserve">
+    <value>Kein Wurzelelement.</value>
+  </data>
+  <data name="OtherAnnotations" xml:space="preserve">
+    <value>andere Anmerkungen</value>
+  </data>
+  <data name="PasswordFieldsLeftOut_One" xml:space="preserve">
+    <value>{0} Passwortfeld wurde weggelassen.</value>
+  </data>
+  <data name="PasswordFieldsLeftOut_Other" xml:space="preserve">
+    <value>{0} Passwortfelder wurden weggelassen.</value>
+  </data>
+  <data name="RedactionMarks" xml:space="preserve">
+    <value>Schwärzungsmarkierungen</value>
+  </data>
+  <data name="RepliesWithoutComment_One" xml:space="preserve">
+    <value>{0} Antwort gehört zu einem Kommentar, der fehlt; sie steht daher für sich.</value>
+  </data>
+  <data name="RepliesWithoutComment_Other" xml:space="preserve">
+    <value>{0} Antworten gehören zu Kommentaren, die fehlen; sie stehen daher für sich.</value>
+  </data>
+  <data name="ReviewStatesWithoutComment_One" xml:space="preserve">
+    <value>{0} Prüfstatus gehört zu einem Kommentar, der fehlt, und wurde nicht importiert.</value>
+  </data>
+  <data name="ReviewStatesWithoutComment_Other" xml:space="preserve">
+    <value>{0} Prüfstatus gehören zu Kommentaren, die fehlen, und wurden nicht importiert.</value>
+  </data>
+  <data name="SeveralChoicesAreSelectedInIt" xml:space="preserve">
+    <value>darin sind mehrere Optionen ausgewählt; das kann Excise nicht ändern.</value>
+  </data>
+  <data name="SignaturePicturesLeftOut_One" xml:space="preserve">
+    <value>{0} Unterschriftsbild wurde weggelassen.</value>
+  </data>
+  <data name="SignaturePicturesLeftOut_Other" xml:space="preserve">
+    <value>{0} Unterschriftsbilder wurden weggelassen.</value>
+  </data>
+  <data name="SignaturesAreNotImported" xml:space="preserve">
+    <value>Signaturen werden nicht importiert.</value>
+  </data>
+  <data name="SoundVideoAnd3D" xml:space="preserve">
+    <value>Ton, Video und 3D</value>
+  </data>
+  <data name="TheFileAsksForNewPages" xml:space="preserve">
+    <value>Die Datei verlangt, neue Seiten aus Vorlagen zu erstellen. Excise hat sie nicht hinzugefügt.</value>
+  </data>
+  <data name="TheFileContainsFurtherDataFiles" xml:space="preserve">
+    <value>Die Datei enthält weitere Datendateien, die Excise nicht gelesen hat.</value>
+  </data>
+  <data name="TheFileContainsOtherChangesTo" xml:space="preserve">
+    <value>Die Datei enthält weitere Änderungen am PDF, die Excise nicht angewendet hat.</value>
+  </data>
+  <data name="TheFileContainsScriptsExciseDid" xml:space="preserve">
+    <value>Die Datei enthält Skripte. Excise hat sie nicht ausgeführt.</value>
+  </data>
+  <data name="TheFileHasNoFormData" xml:space="preserve">
+    <value>Die Datei enthält weder Formulardaten noch Kommentare.</value>
+  </data>
+  <data name="TheFileHasTooManyComments" xml:space="preserve">
+    <value>Die Datei enthält zu viele Kommentare.</value>
+  </data>
+  <data name="TheFileHasTooManyForm" xml:space="preserve">
+    <value>Die Datei enthält zu viele Formularfelder.</value>
+  </data>
+  <data name="TheFileHasTooManyObjects" xml:space="preserve">
+    <value>Die Datei enthält zu viele Objekte.</value>
+  </data>
+  <data name="TheFileIsDamagedAndCannot" xml:space="preserve">
+    <value>Die Datei ist beschädigt und kann nicht gelesen werden.</value>
+  </data>
+  <data name="TheFileIsEncryptedExciseCannot" xml:space="preserve">
+    <value>Die Datei ist verschlüsselt. Excise kann verschlüsselte FDF-Dateien nicht lesen.</value>
+  </data>
+  <data name="TheFileIsLargerThanMB" xml:space="preserve">
+    <value>Die Datei ist größer als {0} MB.</value>
+  </data>
+  <data name="TheFileIsNestedTooDeeply" xml:space="preserve">
+    <value>Die Datei ist zu tief verschachtelt.</value>
+  </data>
+  <data name="TheFileIsNotAnFDF" xml:space="preserve">
+    <value>Die Datei ist keine FDF- oder XFDF-Datei, oder sie ist beschädigt.</value>
+  </data>
+  <data name="TheFileIsNotAnFDFOrXFDF" xml:space="preserve">
+    <value>Die Datei ist keine FDF- oder XFDF-Datei.</value>
+  </data>
+  <data name="TheFormCalculatesThisFieldAnd" xml:space="preserve">
+    <value>„{0}“: Das Formular berechnet dieses Feld, und sein Ergebnis ist nicht der Wert in der Datei.</value>
+  </data>
+  <data name="TheFormFieldsInTheFile" xml:space="preserve">
+    <value>Die Formularfelder in der Datei sind zu tief verschachtelt.</value>
+  </data>
+  <data name="TheValueIsLongerThanThe" xml:space="preserve">
+    <value>der Wert ist länger als die {0} Zeichen, die das Feld aufnimmt.</value>
+  </data>
+  <data name="ThisIsADynamicXFAForm" xml:space="preserve">
+    <value>Das ist ein dynamisches XFA-Formular. FDF- und XFDF-Dateien können es nicht ausfüllen.</value>
+  </data>
+  <data name="ThisPDFHasNoFormFields" xml:space="preserve">
+    <value>Dieses PDF hat keine Formularfelder.</value>
+  </data>
+  <data name="WasRefused" xml:space="preserve">
+    <value>{0} wurde abgelehnt. {1}</value>
+  </data>
+</root>

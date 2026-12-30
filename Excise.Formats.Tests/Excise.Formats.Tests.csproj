@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.Formats\Excise.Formats.csproj" />
+    <ProjectReference Include="..\Excise.Redaction\Excise.Redaction.csproj" />
     <ProjectReference Include="..\Excise.Rendering\Excise.Rendering.csproj" />
     <ProjectReference Include="..\Excise.ReferenceTools\Excise.ReferenceTools.csproj" />
     <ProjectReference Include="..\Excise.TestSupport\Excise.TestSupport.csproj" />

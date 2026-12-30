@@ -19,6 +19,8 @@ public class OutsideReachTests
     [
         "Excise.Android", "Excise.App", "Excise.Avalonia", "Excise.Cli", "Excise.Core", "Excise.Desktop",
         "Excise.XfaJavaScript", "Excise.LibJpeg", "Excise.Native", "Excise.Pages", "Excise.Redaction", "Excise.Rendering", "Excise.Formats",
+        "Excise.Commands", "Excise.Signatures", "Excise.Interchange", "Excise.Validation", "Excise.Authoring",
+        "Excise.Assembly", "Excise.HiddenContent", "Excise.Unredact", "Excise.Safety",
     ];
 
     /// <summary>Tests, samples and development tools, which users do not get.</summary>

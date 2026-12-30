@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Attachment" xml:space="preserve">
+    <value>Adjunto {0}.</value>
+  </data>
+  <data name="CarrierSetToAndItCONTAINS" xml:space="preserve">
+    <value>Elemento {0}: tiene el ajuste {1} y CONTIENE el texto censurado; se dejó sin cambios a propósito. Revíselo antes de compartir esta copia.</value>
+  </data>
+  <data name="CarrierStructureTreeAltAlternateText" xml:space="preserve">
+    <value>Elemento /Alt del árbol de estructura: {0} elemento(s) de texto alternativo no tienen vínculo con el contenido que describen, así que NO se pudieron comprobar. Léalos antes de compartir esta copia o use el perfil de salida Máximo para eliminarlos.</value>
+  </data>
+  <data name="CarrierTheRedactedTextWasNOT" xml:space="preserve">
+    <value>Elemento {0}: {1}. El texto censurado NO se eliminó de él.</value>
+  </data>
+  <data name="DamagedPartsOfTheDocumentCould" xml:space="preserve">
+    <value>No se pudo buscar el texto censurado en las partes dañadas del documento.</value>
+  </data>
+  <data name="EmbeddedFileScrubCouldNotBe" xml:space="preserve">
+    <value>No se pudo completar la limpieza de los archivos incrustados.</value>
+  </data>
+  <data name="EntriesRemovedWhole" xml:space="preserve">
+    <value>{0}; entradas eliminadas por completo, porque el resto revelaría el término: {1}</value>
+  </data>
+  <data name="ExciseDoesNotInspectItMay" xml:space="preserve">
+    <value>Excise no examina {0}; puede contener el texto censurado</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>{0} archivos</value>
+  </data>
+  <data name="FilesOfThisType" xml:space="preserve">
+    <value>archivos de este tipo</value>
+  </data>
+  <data name="HiddenTextAuditCouldNotBe" xml:space="preserve">
+    <value>No se pudo completar la auditoría de texto oculto.</value>
+  </data>
+  <data name="HiddenTextFontUnread" xml:space="preserve">
+    <value>Excise no pudo leer la fuente {0} en la página {1}, así que no pudo buscar texto oculto en ella.</value>
+  </data>
+  <data name="IncomingRedactAnnotationsCouldNotBe" xml:space="preserve">
+    <value>No se pudieron examinar las anotaciones /Redact recibidas, así que no se sabe si este documento lleva marcas de censura sin resolver.</value>
+  </data>
+  <data name="ItDescribesRemovedTextAndIs" xml:space="preserve">
+    <value>describe texto eliminado y también lo usa contenido que permanece</value>
+  </data>
+  <data name="ItIsAPDFExciseCould" xml:space="preserve">
+    <value>es un PDF que Excise no pudo abrir o que está protegido con contraseña ({0})</value>
+  </data>
+  <data name="ItIsAPDFNestedMore" xml:space="preserve">
+    <value>es un PDF anidado a más de {0} niveles</value>
+  </data>
+  <data name="ItMayShowInAnotherPlace" xml:space="preserve">
+    <value>puede aparecer en otro lugar, así que su contenido oculto se dejó como estaba</value>
+  </data>
+  <data name="ItsContentCouldNotBeRead" xml:space="preserve">
+    <value>su contenido no se pudo leer o volver a escribir, así que no se quitó nada de él</value>
+  </data>
+  <data name="ItsContentCouldNotBeWritten" xml:space="preserve">
+    <value>su contenido no se pudo volver a escribir, así que no se quitó nada de él</value>
+  </data>
+  <data name="ItsContentWasNotReadThe" xml:space="preserve">
+    <value>su contenido no se leyó igual las dos veces, así que no se quitó nada de él</value>
+  </data>
+  <data name="KeptAttachment" xml:space="preserve">
+    <value>Adjunto conservado: {0}.</value>
+  </data>
+  <data name="ScanTextBesideItsPicture" xml:space="preserve">
+    <value>En la página {0}, el texto que se puede buscar no está donde lo muestra el escaneo. Puede que aún se vean partes de una palabra censurada; revise la página antes de compartirla.</value>
+  </data>
+  <data name="MarkedCharactersStillOnPage_One" xml:space="preserve">
+    <value>{0} carácter marcado sigue en la página {1}</value>
+  </data>
+  <data name="MarkedCharactersStillOnPage_Other" xml:space="preserve">
+    <value>{0} caracteres marcados siguen en la página {1}</value>
+  </data>
+  <data name="MarkedContentValueSStillRead" xml:space="preserve">
+    <value>Otros programas todavía leen «{1}» en {0} valor(es) de contenido marcado.</value>
+  </data>
+  <data name="MarkedTextWasNotFullyRemoved" xml:space="preserve">
+    <value>El texto marcado no se eliminó por completo: {0}. No comparta esta copia.</value>
+  </data>
+  <data name="MaximumProfileThisCopyIsNO" xml:space="preserve">
+    <value>Perfil Máximo: esta copia YA NO es accesible ni interactiva. Los formularios y las anotaciones están aplanados, y se eliminaron los marcadores, los enlaces, los comentarios, los nombres de campos y el texto alternativo. No cumplirá PDF/UA y un lector de pantalla no la leerá correctamente.</value>
+  </data>
+  <data name="MetadataScrubCouldNotBeCompleted" xml:space="preserve">
+    <value>No se pudo completar la limpieza de los metadatos.</value>
+  </data>
+  <data name="NestedPDFRedactedButNotCleanly" xml:space="preserve">
+    <value>PDF anidado censurado, pero no limpio: {0}</value>
+  </data>
+  <data name="NestedPDFRedactedWithTheSame" xml:space="preserve">
+    <value>PDF anidado censurado con las mismas opciones ({0} eliminados)</value>
+  </data>
+  <data name="NestedPDFRedactedWithTheSameOptionsNo" xml:space="preserve">
+    <value>PDF anidado censurado con las mismas opciones; el término no aparece en sus páginas</value>
+  </data>
+  <data name="OnlyThisTextWasLookedFor" xml:space="preserve">
+    <value>solo se buscó este texto, y sus importes y fechas en otras formas habituales</value>
+  </data>
+  <data name="Page" xml:space="preserve">
+    <value>página {0}</value>
+  </data>
+  <data name="PartOfThePageCouldNot" xml:space="preserve">
+    <value>no se pudo leer parte de la página</value>
+  </data>
+  <data name="PropertyList" xml:space="preserve">
+    <value>{0}, lista de propiedades {1}</value>
+  </data>
+  <data name="RasterImageInvocationSStillOverlap" xml:space="preserve">
+    <value>{0} imagen(es) ráster siguen superpuestas a áreas de censura; se requiere una revisión manual o censurar las imágenes.</value>
+  </data>
+  <data name="RasterRedactionAuditCouldNotBe" xml:space="preserve">
+    <value>No se pudo completar la auditoría de la censura de imágenes ráster.</value>
+  </data>
+  <data name="RedactionAreaSWereSkippedBecause" xml:space="preserve">
+    <value>{0} área(s) de censura se omitieron porque su página ya no existe.</value>
+  </data>
+  <data name="RemovedItsNameInTheDocuments" xml:space="preserve">
+    <value>eliminado: su nombre en la lista de adjuntos del documento contenía el término</value>
+  </data>
+  <data name="RemovedTextVerificationCouldNotBe" xml:space="preserve">
+    <value>No se pudo completar la verificación del texto eliminado.</value>
+  </data>
+  <data name="RequestedRedactionTermSStillAppear" xml:space="preserve">
+    <value>{0} término(s) de censura solicitados siguen apareciendo en el texto extraído de las páginas.</value>
+  </data>
+  <data name="RequestedTextCouldNotBeScrubbed" xml:space="preserve">
+    <value>No se pudo eliminar el texto solicitado de todos los elementos del documento.</value>
+  </data>
+  <data name="SomeOfItsHiddenTextCould" xml:space="preserve">
+    <value>parte de su texto oculto no se pudo separar del texto que lo rodea</value>
+  </data>
+  <data name="SomeOfItsHiddenTextShapes" xml:space="preserve">
+    <value>parte de su texto oculto da forma o tapa otras cosas que muestra, así que ese texto se dejó como estaba</value>
+  </data>
+  <data name="SomePageOfTheDocumentIs" xml:space="preserve">
+    <value>alguna página del documento está dañada, así que pueden haber quedado adjuntos</value>
+  </data>
+  <data name="StructurallyHiddenTextFindingSRemain" xml:space="preserve">
+    <value>{0} hallazgo(s) de texto oculto en la estructura quedan para revisión manual.</value>
+  </data>
+  <data name="TextWasCutOutOfIt" xml:space="preserve">
+    <value>se quitó texto de él, pero {0}</value>
+  </data>
+  <data name="TheDocumentIsADynamicXFA" xml:space="preserve">
+    <value>el documento es un formulario XFA dinámico del que forman parte sus campos ocultos y sus scripts, así que se dejaron como estaban</value>
+  </data>
+  <data name="TheDocumentIsAPortfolioWhose" xml:space="preserve">
+    <value>el documento es una cartera cuyos adjuntos son su contenido, así que se dejaron como estaban</value>
+  </data>
+  <data name="TheFilesContentCouldNotBe" xml:space="preserve">
+    <value>no se pudo decodificar el contenido del archivo</value>
+  </data>
+  <data name="TheFilesContentIsNotEmbedded" xml:space="preserve">
+    <value>el contenido del archivo no está incrustado</value>
+  </data>
+  <data name="ThePageCouldNotBeRead" xml:space="preserve">
+    <value>no se pudo leer la página</value>
+  </data>
+  <data name="TheRedactionCoversOnlyWhatThe" xml:space="preserve">
+    <value>{0}{1} La censura solo abarca lo que recuperó la reparación.</value>
+  </data>
+  <data name="ThereWasNoTermToLook" xml:space="preserve">
+    <value>no había ningún término que buscar (censura de área); el archivo puede contener el texto censurado</value>
+  </data>
+  <data name="TheTermCanBeReadIn" xml:space="preserve">
+    <value>el término se puede leer en él con una codificación de texto distinta de la del propio archivo, así que no se quitó</value>
+  </data>
+  <data name="TheTermIsShorterThanCharacters" xml:space="preserve">
+    <value>el término tiene menos de {0} caracteres, así que no se buscó en los adjuntos</value>
+  </data>
+  <data name="TheTermWasCutOutBut" xml:space="preserve">
+    <value>el término se quitó, pero todavía se puede leer con otra codificación del archivo</value>
+  </data>
+  <data name="TheTermWasCutOutOf" xml:space="preserve">
+    <value>el término se quitó del texto, incluidos los importes y las fechas escritos de otra forma</value>
+  </data>
+  <data name="TheTermWasCutOutOfTheText" xml:space="preserve">
+    <value>el término se quitó del texto</value>
+  </data>
+  <data name="TheWholeContentWasRemoved" xml:space="preserve">
+    <value>se eliminó todo el contenido, porque lo que dejaría un corte podría revelar el término o ser ilegible</value>
+  </data>
+  <data name="UnresolvedRedactionMarks_One" xml:space="preserve">
+    <value>Este documento contiene {0} marca de censura sin resolver (anotaciones /Redact). Excise no creará a partir de él una copia censurada segura, porque el contenido marcado NO se ha eliminado. Aplique o quite antes la marca de forma expresa, o guarde una copia normal.</value>
+  </data>
+  <data name="UnresolvedRedactionMarks_Other" xml:space="preserve">
+    <value>Este documento contiene {0} marcas de censura sin resolver (anotaciones /Redact). Excise no creará a partir de él una copia censurada segura, porque el contenido marcado NO se ha eliminado. Aplique o quite antes las marcas de forma expresa, o guarde una copia normal.</value>
+  </data>
+  <data name="WholeFileCheckFailed" xml:space="preserve">
+    <value>Excise no pudo terminar de buscar el texto censurado en todo el archivo.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_One" xml:space="preserve">
+    <value>Excise no pudo buscar el texto censurado en {0} lugar, porque sus datos están dañados o en un formato que Excise no puede leer: {1}.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_Other" xml:space="preserve">
+    <value>Excise no pudo buscar el texto censurado en {0} lugares, porque sus datos están dañados o en un formato que Excise no puede leer: {1}.</value>
+  </data>
+  <data name="WholeFileMore" xml:space="preserve">
+    <value>y {0} más</value>
+  </data>
+  <data name="WholeFilePlaceUnread" xml:space="preserve">
+    <value>sus datos están dañados o en un formato que Excise no puede leer, así que no se pudieron revisar y aún pueden contener el texto censurado</value>
+  </data>
+  <data name="WholeFileStillHolds_One" xml:space="preserve">
+    <value>Excise revisó todo el archivo y todavía encuentra el texto censurado en {0} lugar: {1}. Puede ser la misma palabra por casualidad. Revíselo antes de compartir esta copia.</value>
+  </data>
+  <data name="WholeFileStillHolds_Other" xml:space="preserve">
+    <value>Excise revisó todo el archivo y todavía encuentra el texto censurado en {0} lugares: {1}. Alguno puede ser la misma palabra por casualidad. Revíselos antes de compartir esta copia.</value>
+  </data>
+  <data name="XFAForm" xml:space="preserve">
+    <value>Formulario XFA</value>
+  </data>
+  <data name="XMPMetadataCouldNotBeInspected" xml:space="preserve">
+    <value>No se pudieron examinar los metadatos XMP antes de la limpieza.</value>
+  </data>
+</root>

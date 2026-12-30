@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AttachedFiles" xml:space="preserve">
+    <value>archivos adjuntos</value>
+  </data>
+  <data name="CommentsDamaged_One" xml:space="preserve">
+    <value>Un comentario está dañado y no se importó.</value>
+  </data>
+  <data name="CommentsDamaged_Other" xml:space="preserve">
+    <value>{0} comentarios están dañados y no se importaron.</value>
+  </data>
+  <data name="CommentsDifferFromPdf_One" xml:space="preserve">
+    <value>Un comentario del archivo difiere del mismo comentario del PDF. Se conservan los dos.</value>
+  </data>
+  <data name="CommentsDifferFromPdf_Other" xml:space="preserve">
+    <value>{0} comentarios del archivo difieren de los mismos comentarios del PDF. Se conservan ambos.</value>
+  </data>
+  <data name="CommentsForMissingPages_One" xml:space="preserve">
+    <value>Un comentario es para una página que este PDF no tiene.</value>
+  </data>
+  <data name="CommentsForMissingPages_Other" xml:space="preserve">
+    <value>{0} comentarios son para páginas que este PDF no tiene.</value>
+  </data>
+  <data name="FilesAttachedToPagesLeftOut_One" xml:space="preserve">
+    <value>Se omitió un archivo adjunto a una página.</value>
+  </data>
+  <data name="FilesAttachedToPagesLeftOut_Other" xml:space="preserve">
+    <value>Se omitieron {0} archivos adjuntos a páginas.</value>
+  </data>
+  <data name="FormFields" xml:space="preserve">
+    <value>campos de formulario</value>
+  </data>
+  <data name="HiddenCommentsLeftOut_One" xml:space="preserve">
+    <value>Se omitió un comentario oculto.</value>
+  </data>
+  <data name="HiddenCommentsLeftOut_Other" xml:space="preserve">
+    <value>Se omitieron {0} comentarios ocultos.</value>
+  </data>
+  <data name="ItemsNotImported_One" xml:space="preserve">
+    <value>1 elemento sin importar: {1}.</value>
+  </data>
+  <data name="ItemsNotImported_Other" xml:space="preserve">
+    <value>{0} elementos sin importar: {1}.</value>
+  </data>
+  <data name="ItHasSeveralChoicesSelectedWhich" xml:space="preserve">
+    <value>tiene varias opciones seleccionadas, y Excise no puede establecerlas.</value>
+  </data>
+  <data name="ItIsReadOnly" xml:space="preserve">
+    <value>es de solo lectura.</value>
+  </data>
+  <data name="Links" xml:space="preserve">
+    <value>enlaces</value>
+  </data>
+  <data name="NoFieldsNamed_One" xml:space="preserve">
+    <value>Este PDF no tiene ningún campo llamado {1}.</value>
+  </data>
+  <data name="NoFieldsNamed_Other" xml:space="preserve">
+    <value>Este PDF no tiene campos llamados {1}.</value>
+  </data>
+  <data name="NoRootElement" xml:space="preserve">
+    <value>No hay elemento raíz.</value>
+  </data>
+  <data name="OtherAnnotations" xml:space="preserve">
+    <value>otras anotaciones</value>
+  </data>
+  <data name="PasswordFieldsLeftOut_One" xml:space="preserve">
+    <value>Se omitió un campo de contraseña.</value>
+  </data>
+  <data name="PasswordFieldsLeftOut_Other" xml:space="preserve">
+    <value>Se omitieron {0} campos de contraseña.</value>
+  </data>
+  <data name="RedactionMarks" xml:space="preserve">
+    <value>marcas de censura</value>
+  </data>
+  <data name="RepliesWithoutComment_One" xml:space="preserve">
+    <value>Una respuesta corresponde a un comentario que no está, así que queda suelta.</value>
+  </data>
+  <data name="RepliesWithoutComment_Other" xml:space="preserve">
+    <value>{0} respuestas corresponden a comentarios que no están, así que quedan sueltas.</value>
+  </data>
+  <data name="ReviewStatesWithoutComment_One" xml:space="preserve">
+    <value>Un estado de revisión corresponde a un comentario que no está y no se importó.</value>
+  </data>
+  <data name="ReviewStatesWithoutComment_Other" xml:space="preserve">
+    <value>{0} estados de revisión corresponden a comentarios que no están y no se importaron.</value>
+  </data>
+  <data name="SeveralChoicesAreSelectedInIt" xml:space="preserve">
+    <value>tiene varias opciones seleccionadas, y Excise no puede cambiarlas.</value>
+  </data>
+  <data name="SignaturePicturesLeftOut_One" xml:space="preserve">
+    <value>Se omitió una imagen de firma.</value>
+  </data>
+  <data name="SignaturePicturesLeftOut_Other" xml:space="preserve">
+    <value>Se omitieron {0} imágenes de firma.</value>
+  </data>
+  <data name="SignaturesAreNotImported" xml:space="preserve">
+    <value>las firmas no se importan.</value>
+  </data>
+  <data name="SoundVideoAnd3D" xml:space="preserve">
+    <value>sonido, vídeo y 3D</value>
+  </data>
+  <data name="TheFileAsksForNewPages" xml:space="preserve">
+    <value>El archivo pide crear páginas nuevas a partir de plantillas. Excise no las agregó.</value>
+  </data>
+  <data name="TheFileContainsFurtherDataFiles" xml:space="preserve">
+    <value>El archivo contiene otros archivos de datos, que Excise no leyó.</value>
+  </data>
+  <data name="TheFileContainsOtherChangesTo" xml:space="preserve">
+    <value>El archivo contiene otros cambios del PDF, que Excise no aplicó.</value>
+  </data>
+  <data name="TheFileContainsScriptsExciseDid" xml:space="preserve">
+    <value>El archivo contiene scripts. Excise no los ejecutó.</value>
+  </data>
+  <data name="TheFileHasNoFormData" xml:space="preserve">
+    <value>El archivo no tiene datos de formulario ni comentarios.</value>
+  </data>
+  <data name="TheFileHasTooManyComments" xml:space="preserve">
+    <value>El archivo tiene demasiados comentarios.</value>
+  </data>
+  <data name="TheFileHasTooManyForm" xml:space="preserve">
+    <value>El archivo tiene demasiados campos de formulario.</value>
+  </data>
+  <data name="TheFileHasTooManyObjects" xml:space="preserve">
+    <value>El archivo tiene demasiados objetos.</value>
+  </data>
+  <data name="TheFileIsDamagedAndCannot" xml:space="preserve">
+    <value>El archivo está dañado y no se puede leer.</value>
+  </data>
+  <data name="TheFileIsEncryptedExciseCannot" xml:space="preserve">
+    <value>El archivo está cifrado. Excise no puede leer archivos FDF cifrados.</value>
+  </data>
+  <data name="TheFileIsLargerThanMB" xml:space="preserve">
+    <value>El archivo ocupa más de {0} MB.</value>
+  </data>
+  <data name="TheFileIsNestedTooDeeply" xml:space="preserve">
+    <value>El archivo tiene demasiados niveles de anidamiento.</value>
+  </data>
+  <data name="TheFileIsNotAnFDF" xml:space="preserve">
+    <value>El archivo no es FDF ni XFDF, o está dañado.</value>
+  </data>
+  <data name="TheFileIsNotAnFDFOrXFDF" xml:space="preserve">
+    <value>El archivo no es FDF ni XFDF.</value>
+  </data>
+  <data name="TheFormCalculatesThisFieldAnd" xml:space="preserve">
+    <value>«{0}»: el formulario calcula este campo, y su resultado no es el valor del archivo.</value>
+  </data>
+  <data name="TheFormFieldsInTheFile" xml:space="preserve">
+    <value>Los campos de formulario del archivo tienen demasiados niveles de anidamiento.</value>
+  </data>
+  <data name="TheValueIsLongerThanThe" xml:space="preserve">
+    <value>el valor supera los {0} caracteres que admite el campo.</value>
+  </data>
+  <data name="ThisIsADynamicXFAForm" xml:space="preserve">
+    <value>Este es un formulario XFA dinámico. Los archivos FDF y XFDF no pueden rellenarlo.</value>
+  </data>
+  <data name="ThisPDFHasNoFormFields" xml:space="preserve">
+    <value>Este PDF no tiene campos de formulario.</value>
+  </data>
+  <data name="WasRefused" xml:space="preserve">
+    <value>{0} se rechazó. {1}</value>
+  </data>
+</root>

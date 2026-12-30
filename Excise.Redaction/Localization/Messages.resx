@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Attachment" xml:space="preserve">
+    <value>Attachment {0}.</value>
+  </data>
+  <data name="CarrierSetToAndItCONTAINS" xml:space="preserve">
+    <value>Carrier {0}: set to {1} and it CONTAINS the redacted text — left unchanged on purpose; review it before sharing this copy.</value>
+  </data>
+  <data name="CarrierStructureTreeAltAlternateText" xml:space="preserve">
+    <value>Carrier structure-tree /Alt: {0} alternate-text element(s) have no link to the content they describe, so they could NOT be checked — read them before sharing this copy, or use the maximum output profile to drop them.</value>
+  </data>
+  <data name="CarrierTheRedactedTextWasNOT" xml:space="preserve">
+    <value>Carrier {0}: {1} — the redacted text was NOT removed from it.</value>
+  </data>
+  <data name="DamagedPartsOfTheDocumentCould" xml:space="preserve">
+    <value>Damaged parts of the document could not be checked for the redacted text.</value>
+  </data>
+  <data name="EmbeddedFileScrubCouldNotBe" xml:space="preserve">
+    <value>Embedded-file scrub could not be completed.</value>
+  </data>
+  <data name="EntriesRemovedWhole" xml:space="preserve">
+    <value>{0}; whole entries removed, because the rest would show the term: {1}</value>
+  </data>
+  <data name="ExciseDoesNotInspectItMay" xml:space="preserve">
+    <value>excise does not inspect {0}; it may contain the redacted text</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>{0} files</value>
+  </data>
+  <data name="FilesOfThisType" xml:space="preserve">
+    <value>files of this type</value>
+  </data>
+  <data name="HiddenTextAuditCouldNotBe" xml:space="preserve">
+    <value>Hidden-text audit could not be completed.</value>
+  </data>
+  <data name="HiddenTextFontUnread" xml:space="preserve">
+    <value>Excise could not read the font {0} on page {1}, so it couldn't check that font for hidden text.</value>
+  </data>
+  <data name="IncomingRedactAnnotationsCouldNotBe" xml:space="preserve">
+    <value>Incoming /Redact annotations could not be inspected, so whether this document carries unresolved redaction marks is unknown.</value>
+  </data>
+  <data name="ItDescribesRemovedTextAndIs" xml:space="preserve">
+    <value>it describes removed text and is also used by content that stays</value>
+  </data>
+  <data name="ItIsAPDFExciseCould" xml:space="preserve">
+    <value>it is a PDF excise could not open, or one protected by a password ({0})</value>
+  </data>
+  <data name="ItIsAPDFNestedMore" xml:space="preserve">
+    <value>it is a PDF nested more than {0} levels deep</value>
+  </data>
+  <data name="ItMayShowInAnotherPlace" xml:space="preserve">
+    <value>it may show in another place, so its hidden content was left in place</value>
+  </data>
+  <data name="ItsContentCouldNotBeRead" xml:space="preserve">
+    <value>its content could not be read or written back, so nothing was taken out of it</value>
+  </data>
+  <data name="ItsContentCouldNotBeWritten" xml:space="preserve">
+    <value>its content could not be written back, so nothing was taken out of it</value>
+  </data>
+  <data name="ItsContentWasNotReadThe" xml:space="preserve">
+    <value>its content was not read the same way twice, so nothing was taken out of it</value>
+  </data>
+  <data name="KeptAttachment" xml:space="preserve">
+    <value>Kept attachment {0}.</value>
+  </data>
+  <data name="ScanTextBesideItsPicture" xml:space="preserve">
+    <value>On page {0}, the searchable text doesn't lie where the scan shows it. Parts of a redacted word may still be visible, so look at the page before you share it.</value>
+  </data>
+  <data name="MarkedCharactersStillOnPage_One" xml:space="preserve">
+    <value>{0} marked character is still on page {1}</value>
+  </data>
+  <data name="MarkedCharactersStillOnPage_Other" xml:space="preserve">
+    <value>{0} marked characters are still on page {1}</value>
+  </data>
+  <data name="MarkedContentValueSStillRead" xml:space="preserve">
+    <value>{0} marked-content value(s) still read '{1}' to other programs.</value>
+  </data>
+  <data name="MarkedTextWasNotFullyRemoved" xml:space="preserve">
+    <value>Marked text was not fully removed: {0}. Do not share this copy.</value>
+  </data>
+  <data name="MaximumProfileThisCopyIsNO" xml:space="preserve">
+    <value>Maximum profile: this copy is NO LONGER accessible or interactive. Forms and annotations are flattened, and bookmarks, links, comments, field names and alternate text have been removed. It will not pass PDF/UA and will not read correctly to a screen reader.</value>
+  </data>
+  <data name="MetadataScrubCouldNotBeCompleted" xml:space="preserve">
+    <value>Metadata scrub could not be completed.</value>
+  </data>
+  <data name="NestedPDFRedactedButNotCleanly" xml:space="preserve">
+    <value>nested PDF redacted, but not cleanly: {0}</value>
+  </data>
+  <data name="NestedPDFRedactedWithTheSame" xml:space="preserve">
+    <value>nested PDF redacted with the same options ({0} removed)</value>
+  </data>
+  <data name="NestedPDFRedactedWithTheSameOptionsNo" xml:space="preserve">
+    <value>nested PDF redacted with the same options; no occurrence on its pages</value>
+  </data>
+  <data name="OnlyThisTextWasLookedFor" xml:space="preserve">
+    <value>only this text was looked for, and its amounts and dates in other common forms</value>
+  </data>
+  <data name="Page" xml:space="preserve">
+    <value>page {0}</value>
+  </data>
+  <data name="PartOfThePageCouldNot" xml:space="preserve">
+    <value>part of the page could not be read</value>
+  </data>
+  <data name="PropertyList" xml:space="preserve">
+    <value>{0}, property list {1}</value>
+  </data>
+  <data name="RasterImageInvocationSStillOverlap" xml:space="preserve">
+    <value>{0} raster image invocation(s) still overlap redaction area(s); manual review or raster redaction is required.</value>
+  </data>
+  <data name="RasterRedactionAuditCouldNotBe" xml:space="preserve">
+    <value>Raster redaction audit could not be completed.</value>
+  </data>
+  <data name="RedactionAreaSWereSkippedBecause" xml:space="preserve">
+    <value>{0} redaction area(s) were skipped because their page no longer exists.</value>
+  </data>
+  <data name="RemovedItsNameInTheDocuments" xml:space="preserve">
+    <value>removed: its name in the document's attachment list held the term</value>
+  </data>
+  <data name="RemovedTextVerificationCouldNotBe" xml:space="preserve">
+    <value>Removed-text verification could not be completed.</value>
+  </data>
+  <data name="RequestedRedactionTermSStillAppear" xml:space="preserve">
+    <value>{0} requested redaction term(s) still appear in extracted page text.</value>
+  </data>
+  <data name="RequestedTextCouldNotBeScrubbed" xml:space="preserve">
+    <value>Requested text could not be scrubbed from every document carrier.</value>
+  </data>
+  <data name="SomeOfItsHiddenTextCould" xml:space="preserve">
+    <value>some of its hidden text could not be taken out of the text around it</value>
+  </data>
+  <data name="SomeOfItsHiddenTextShapes" xml:space="preserve">
+    <value>some of its hidden text shapes or covers what else it shows, so that text was left in place</value>
+  </data>
+  <data name="SomePageOfTheDocumentIs" xml:space="preserve">
+    <value>some page of the document is damaged, so attachments may have been left in place</value>
+  </data>
+  <data name="StructurallyHiddenTextFindingSRemain" xml:space="preserve">
+    <value>{0} structurally hidden text finding(s) remain for manual review.</value>
+  </data>
+  <data name="TextWasCutOutOfIt" xml:space="preserve">
+    <value>text was cut out of it, but {0}</value>
+  </data>
+  <data name="TheDocumentIsADynamicXFA" xml:space="preserve">
+    <value>the document is a dynamic XFA form, which its hidden fields and scripts are part of, so they were left in place</value>
+  </data>
+  <data name="TheDocumentIsAPortfolioWhose" xml:space="preserve">
+    <value>the document is a portfolio, whose attachments are its content, so they were left in place</value>
+  </data>
+  <data name="TheFilesContentCouldNotBe" xml:space="preserve">
+    <value>the file's content could not be decoded</value>
+  </data>
+  <data name="TheFilesContentIsNotEmbedded" xml:space="preserve">
+    <value>the file's content is not embedded</value>
+  </data>
+  <data name="ThePageCouldNotBeRead" xml:space="preserve">
+    <value>the page could not be read</value>
+  </data>
+  <data name="TheRedactionCoversOnlyWhatThe" xml:space="preserve">
+    <value>{0}{1} The redaction covers only what the repair recovered.</value>
+  </data>
+  <data name="ThereWasNoTermToLook" xml:space="preserve">
+    <value>there was no term to look for (area redaction); the file may contain the redacted text</value>
+  </data>
+  <data name="TheTermCanBeReadIn" xml:space="preserve">
+    <value>the term can be read in it in another text encoding than the file's own, so it was not cut out</value>
+  </data>
+  <data name="TheTermIsShorterThanCharacters" xml:space="preserve">
+    <value>the term is shorter than {0} characters, so attachments were not searched</value>
+  </data>
+  <data name="TheTermWasCutOutBut" xml:space="preserve">
+    <value>the term was cut out but can still be read in another encoding of the file</value>
+  </data>
+  <data name="TheTermWasCutOutOf" xml:space="preserve">
+    <value>the term was cut out of the text, amounts and dates also where they are written another way</value>
+  </data>
+  <data name="TheTermWasCutOutOfTheText" xml:space="preserve">
+    <value>the term was cut out of the text</value>
+  </data>
+  <data name="TheWholeContentWasRemoved" xml:space="preserve">
+    <value>all of its content was removed, because what a cut would leave could show the term or could not be read</value>
+  </data>
+  <data name="UnresolvedRedactionMarks_One" xml:space="preserve">
+    <value>This document contains {0} unresolved redaction mark (/Redact annotations). excise will not produce a safe-redacted copy from it, because the marked content has NOT been removed. Apply or remove the marks deliberately first, or save an ordinary copy instead.</value>
+  </data>
+  <data name="UnresolvedRedactionMarks_Other" xml:space="preserve">
+    <value>This document contains {0} unresolved redaction marks (/Redact annotations). excise will not produce a safe-redacted copy from it, because the marked content has NOT been removed. Apply or remove the marks deliberately first, or save an ordinary copy instead.</value>
+  </data>
+  <data name="WholeFileCheckFailed" xml:space="preserve">
+    <value>Excise could not finish looking through the whole file for the redacted text.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_One" xml:space="preserve">
+    <value>Excise could not check {0} place for the redacted text, because its data is damaged or in a form Excise can't read: {1}.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_Other" xml:space="preserve">
+    <value>Excise could not check {0} places for the redacted text, because their data is damaged or in a form Excise can't read: {1}.</value>
+  </data>
+  <data name="WholeFileMore" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="WholeFilePlaceUnread" xml:space="preserve">
+    <value>its data is damaged or in a form Excise can't read, so it couldn't be checked and may still hold the redacted text</value>
+  </data>
+  <data name="WholeFileStillHolds_One" xml:space="preserve">
+    <value>Excise looked through the whole file and still finds the redacted text in {0} place: {1}. It may be the same word by chance. Check it before you share this copy.</value>
+  </data>
+  <data name="WholeFileStillHolds_Other" xml:space="preserve">
+    <value>Excise looked through the whole file and still finds the redacted text in {0} places: {1}. Some may be the same word by chance. Check them before you share this copy.</value>
+  </data>
+  <data name="XFAForm" xml:space="preserve">
+    <value>XFA form</value>
+  </data>
+  <data name="XMPMetadataCouldNotBeInspected" xml:space="preserve">
+    <value>XMP metadata could not be inspected before scrub.</value>
+  </data>
+</root>

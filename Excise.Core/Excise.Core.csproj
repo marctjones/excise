@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <Import Project="..\Packaging.props" />
+  <Import Project="..\Messages.props" />
 
   <PropertyGroup>
     <!-- #2362: the trim, AOT and single-file analyzers run on this library's own code. -->
@@ -12,28 +13,17 @@
   <PropertyGroup>
     <PackageId>Excise.Core</PackageId>
     <Authors>Marc Jones</Authors>
-    <Description>Pure-managed PDF parser, document model, and writer for .NET. Open/edit/save PDFs, extract text/links/annotations/forms, and perform true glyph-level redaction. No native dependencies; cross-platform and trim/AOT-friendlier.</Description>
+    <Description>Pure-managed PDF parser, document model, and writer for .NET. Open/edit/save PDFs and extract text/links/annotations/forms. Redaction, signatures, authoring and more are packages of their own on top of it. No native dependencies; cross-platform and trim/AOT-friendlier.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/marctjones/excise</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/marctjones/excise</PackageProjectUrl>
-    <PackageTags>pdf;parser;redaction;text-extraction;cross-platform;managed</PackageTags>
+    <PackageTags>pdf;parser;text-extraction;cross-platform;managed</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
-  </ItemGroup>
-
-  <!-- What the engine says to a person (#2946): Localization/Messages.resx is the English, and Messages.fr.resx
-       and the rest are the translations. The build makes the Messages class from the English file. A program
-       that uses the library gets English; only the app asks for a translation. -->
-  <ItemGroup>
-    <EmbeddedResource Update="Localization\Messages.resx" StronglyTypedLanguage="CSharp"
-                      StronglyTypedNamespace="Excise.Core.Localization" StronglyTypedClassName="Messages"
-                      StronglyTypedFileName="$(IntermediateOutputPath)Messages.g.cs" LogicalName="Excise.Core.Localization.Messages.resources" />
-    <EmbeddedResource Update="Localization\Messages.*.resx" LogicalName="Excise.Core.Localization.%(Filename).resources" />
-    <Using Include="Excise.Core.Localization" />
   </ItemGroup>
 
   <!-- Predefined (registered) CJK CMaps — Adobe cmap-resources / mapping-resources-pdf,
@@ -131,6 +121,24 @@
          TrueTypeFontFile, CffParser, PdfDocument.AddIndirectObject, PdfStream.CreateCompressed. -->
     <InternalsVisibleTo Include="Excise.Formats" />
     <InternalsVisibleTo Include="Excise.Formats.Tests" />
+    <!-- The libraries that were folders of Excise.Core until 3.53.0, and their tests. -->
+    <InternalsVisibleTo Include="Excise.Signatures" />
+    <InternalsVisibleTo Include="Excise.Signatures.Tests" />
+    <InternalsVisibleTo Include="Excise.Interchange" />
+    <InternalsVisibleTo Include="Excise.Interchange.Tests" />
+    <InternalsVisibleTo Include="Excise.Validation" />
+    <InternalsVisibleTo Include="Excise.Validation.Tests" />
+    <InternalsVisibleTo Include="Excise.Authoring" />
+    <InternalsVisibleTo Include="Excise.Authoring.Tests" />
+    <InternalsVisibleTo Include="Excise.Assembly" />
+    <InternalsVisibleTo Include="Excise.Assembly.Tests" />
+    <InternalsVisibleTo Include="Excise.HiddenContent" />
+    <InternalsVisibleTo Include="Excise.HiddenContent.Tests" />
+    <InternalsVisibleTo Include="Excise.Unredact" />
+    <InternalsVisibleTo Include="Excise.Unredact.Tests" />
+    <InternalsVisibleTo Include="Excise.Redaction.Tests" />
+    <InternalsVisibleTo Include="Excise.Safety" />
+    <InternalsVisibleTo Include="Excise.Safety.Tests" />
   </ItemGroup>
 
 </Project>

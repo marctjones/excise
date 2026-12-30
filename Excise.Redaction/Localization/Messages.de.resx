@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Attachment" xml:space="preserve">
+    <value>Anhang {0}.</value>
+  </data>
+  <data name="CarrierSetToAndItCONTAINS" xml:space="preserve">
+    <value>Fundstelle {0}: auf {1} gesetzt und ENTHÄLT den geschwärzten Text – absichtlich unverändert gelassen; prüfen Sie sie, bevor Sie diese Kopie weitergeben.</value>
+  </data>
+  <data name="CarrierStructureTreeAltAlternateText" xml:space="preserve">
+    <value>Fundstelle structure-tree /Alt: {0} Alternativtext(e) sind nicht mit dem beschriebenen Inhalt verknüpft und konnten daher NICHT geprüft werden – lesen Sie sie, bevor Sie diese Kopie weitergeben, oder entfernen Sie sie mit dem Ausgabeprofil „Maximal“.</value>
+  </data>
+  <data name="CarrierTheRedactedTextWasNOT" xml:space="preserve">
+    <value>Fundstelle {0}: {1} – der geschwärzte Text wurde daraus NICHT entfernt.</value>
+  </data>
+  <data name="DamagedPartsOfTheDocumentCould" xml:space="preserve">
+    <value>Beschädigte Teile des Dokuments konnten nicht auf den geschwärzten Text geprüft werden.</value>
+  </data>
+  <data name="EmbeddedFileScrubCouldNotBe" xml:space="preserve">
+    <value>Die Bereinigung eingebetteter Dateien konnte nicht abgeschlossen werden.</value>
+  </data>
+  <data name="EntriesRemovedWhole" xml:space="preserve">
+    <value>{0}; ganz entfernte Einträge, weil der Rest den Begriff verraten würde: {1}</value>
+  </data>
+  <data name="ExciseDoesNotInspectItMay" xml:space="preserve">
+    <value>Excise untersucht Folgendes nicht: {0}; der geschwärzte Text kann darin stehen</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>{0}-Dateien</value>
+  </data>
+  <data name="FilesOfThisType" xml:space="preserve">
+    <value>Dateien dieses Typs</value>
+  </data>
+  <data name="HiddenTextAuditCouldNotBe" xml:space="preserve">
+    <value>Die Prüfung auf verborgenen Text konnte nicht abgeschlossen werden.</value>
+  </data>
+  <data name="HiddenTextFontUnread" xml:space="preserve">
+    <value>Excise konnte die Schrift {0} auf Seite {1} nicht lesen und sie deshalb nicht auf verborgenen Text prüfen.</value>
+  </data>
+  <data name="IncomingRedactAnnotationsCouldNotBe" xml:space="preserve">
+    <value>Vorhandene /Redact-Anmerkungen konnten nicht untersucht werden; daher ist unbekannt, ob dieses Dokument unerledigte Schwärzungsmarkierungen enthält.</value>
+  </data>
+  <data name="ItDescribesRemovedTextAndIs" xml:space="preserve">
+    <value>er beschreibt entfernten Text und wird auch von Inhalt verwendet, der bleibt</value>
+  </data>
+  <data name="ItIsAPDFExciseCould" xml:space="preserve">
+    <value>es ist ein PDF, das Excise nicht öffnen konnte oder das durch ein Passwort geschützt ist ({0})</value>
+  </data>
+  <data name="ItIsAPDFNestedMore" xml:space="preserve">
+    <value>es ist ein PDF, das mehr als {0} Ebenen tief verschachtelt ist</value>
+  </data>
+  <data name="ItMayShowInAnotherPlace" xml:space="preserve">
+    <value>er erscheint vielleicht an anderer Stelle; sein ausgeblendeter Inhalt blieb daher erhalten</value>
+  </data>
+  <data name="ItsContentCouldNotBeRead" xml:space="preserve">
+    <value>der Inhalt konnte nicht gelesen oder zurückgeschrieben werden; daher wurde nichts daraus entfernt</value>
+  </data>
+  <data name="ItsContentCouldNotBeWritten" xml:space="preserve">
+    <value>der Inhalt konnte nicht zurückgeschrieben werden; daher wurde nichts daraus entfernt</value>
+  </data>
+  <data name="ItsContentWasNotReadThe" xml:space="preserve">
+    <value>der Inhalt wurde nicht zweimal gleich gelesen; daher wurde nichts daraus entfernt</value>
+  </data>
+  <data name="KeptAttachment" xml:space="preserve">
+    <value>Behaltener Anhang: {0}.</value>
+  </data>
+  <data name="ScanTextBesideItsPicture" xml:space="preserve">
+    <value>Auf Seite {0} liegt der durchsuchbare Text nicht dort, wo der Scan ihn zeigt. Teile eines geschwärzten Worts können noch sichtbar sein. Sehen Sie sich die Seite an, bevor Sie sie weitergeben.</value>
+  </data>
+  <data name="MarkedCharactersStillOnPage_One" xml:space="preserve">
+    <value>{0} markiertes Zeichen steht noch auf Seite {1}</value>
+  </data>
+  <data name="MarkedCharactersStillOnPage_Other" xml:space="preserve">
+    <value>{0} markierte Zeichen stehen noch auf Seite {1}</value>
+  </data>
+  <data name="MarkedContentValueSStillRead" xml:space="preserve">
+    <value>{0} Wert(e) in ausgezeichnetem Inhalt lauten für andere Programme noch „{1}“.</value>
+  </data>
+  <data name="MarkedTextWasNotFullyRemoved" xml:space="preserve">
+    <value>Markierter Text wurde nicht vollständig entfernt: {0}. Geben Sie diese Kopie nicht weiter.</value>
+  </data>
+  <data name="MaximumProfileThisCopyIsNO" xml:space="preserve">
+    <value>Profil „Maximal“: Diese Kopie ist NICHT MEHR barrierefrei oder interaktiv. Formulare und Anmerkungen sind in festen Inhalt umgewandelt, und Lesezeichen, Links, Kommentare, Feldnamen und Alternativtexte wurden entfernt. Sie erfüllt PDF/UA nicht, und ein Screenreader liest sie nicht richtig vor.</value>
+  </data>
+  <data name="MetadataScrubCouldNotBeCompleted" xml:space="preserve">
+    <value>Die Bereinigung der Metadaten konnte nicht abgeschlossen werden.</value>
+  </data>
+  <data name="NestedPDFRedactedButNotCleanly" xml:space="preserve">
+    <value>eingebettetes PDF geschwärzt, aber nicht sauber: {0}</value>
+  </data>
+  <data name="NestedPDFRedactedWithTheSame" xml:space="preserve">
+    <value>eingebettetes PDF mit denselben Optionen geschwärzt ({0} entfernt)</value>
+  </data>
+  <data name="NestedPDFRedactedWithTheSameOptionsNo" xml:space="preserve">
+    <value>eingebettetes PDF mit denselben Optionen geschwärzt; kein Vorkommen auf seinen Seiten</value>
+  </data>
+  <data name="OnlyThisTextWasLookedFor" xml:space="preserve">
+    <value>nur nach diesem Text wurde gesucht, und nach seinen Beträgen und Daten in anderen üblichen Schreibweisen</value>
+  </data>
+  <data name="Page" xml:space="preserve">
+    <value>Seite {0}</value>
+  </data>
+  <data name="PartOfThePageCouldNot" xml:space="preserve">
+    <value>ein Teil der Seite konnte nicht gelesen werden</value>
+  </data>
+  <data name="PropertyList" xml:space="preserve">
+    <value>{0}, Eigenschaftenliste {1}</value>
+  </data>
+  <data name="RasterImageInvocationSStillOverlap" xml:space="preserve">
+    <value>{0} Rasterbild(er) überlappen noch Schwärzungsbereiche; eine Prüfung von Hand oder eine Schwärzung der Bilder ist nötig.</value>
+  </data>
+  <data name="RasterRedactionAuditCouldNotBe" xml:space="preserve">
+    <value>Die Prüfung der Bildschwärzung konnte nicht abgeschlossen werden.</value>
+  </data>
+  <data name="RedactionAreaSWereSkippedBecause" xml:space="preserve">
+    <value>{0} Schwärzungsbereich(e) wurden übersprungen, weil es ihre Seite nicht mehr gibt.</value>
+  </data>
+  <data name="RemovedItsNameInTheDocuments" xml:space="preserve">
+    <value>entfernt: sein Name in der Anhangsliste des Dokuments enthielt den Begriff</value>
+  </data>
+  <data name="RemovedTextVerificationCouldNotBe" xml:space="preserve">
+    <value>Die Prüfung des entfernten Texts konnte nicht abgeschlossen werden.</value>
+  </data>
+  <data name="RequestedRedactionTermSStillAppear" xml:space="preserve">
+    <value>{0} zu schwärzende(r) Begriff(e) stehen noch im extrahierten Seitentext.</value>
+  </data>
+  <data name="RequestedTextCouldNotBeScrubbed" xml:space="preserve">
+    <value>Der gewünschte Text konnte nicht aus allen Fundstellen im Dokument entfernt werden.</value>
+  </data>
+  <data name="SomeOfItsHiddenTextCould" xml:space="preserve">
+    <value>ein Teil seines verborgenen Texts ließ sich nicht aus dem umgebenden Text lösen</value>
+  </data>
+  <data name="SomeOfItsHiddenTextShapes" xml:space="preserve">
+    <value>ein Teil seines verborgenen Texts formt oder verdeckt, was er sonst zeigt; dieser Text blieb daher erhalten</value>
+  </data>
+  <data name="SomePageOfTheDocumentIs" xml:space="preserve">
+    <value>eine Seite des Dokuments ist beschädigt; daher sind vielleicht Anhänge erhalten geblieben</value>
+  </data>
+  <data name="StructurallyHiddenTextFindingSRemain" xml:space="preserve">
+    <value>{0} Fund(e) von in der Struktur verborgenem Text müssen noch von Hand geprüft werden.</value>
+  </data>
+  <data name="TextWasCutOutOfIt" xml:space="preserve">
+    <value>Text wurde daraus entfernt, aber {0}</value>
+  </data>
+  <data name="TheDocumentIsADynamicXFA" xml:space="preserve">
+    <value>das Dokument ist ein dynamisches XFA-Formular, zu dem seine ausgeblendeten Felder und Skripte gehören; sie blieben daher erhalten</value>
+  </data>
+  <data name="TheDocumentIsAPortfolioWhose" xml:space="preserve">
+    <value>das Dokument ist ein Portfolio, dessen Anhänge sein Inhalt sind; sie blieben daher erhalten</value>
+  </data>
+  <data name="TheFilesContentCouldNotBe" xml:space="preserve">
+    <value>der Inhalt der Datei konnte nicht dekodiert werden</value>
+  </data>
+  <data name="TheFilesContentIsNotEmbedded" xml:space="preserve">
+    <value>der Inhalt der Datei ist nicht eingebettet</value>
+  </data>
+  <data name="ThePageCouldNotBeRead" xml:space="preserve">
+    <value>die Seite konnte nicht gelesen werden</value>
+  </data>
+  <data name="TheRedactionCoversOnlyWhatThe" xml:space="preserve">
+    <value>{0}{1} Die Schwärzung erfasst nur, was die Reparatur wiederhergestellt hat.</value>
+  </data>
+  <data name="ThereWasNoTermToLook" xml:space="preserve">
+    <value>es gab keinen Begriff zum Suchen (Bereichsschwärzung); die Datei kann den geschwärzten Text enthalten</value>
+  </data>
+  <data name="TheTermCanBeReadIn" xml:space="preserve">
+    <value>der Begriff ist darin in einer anderen Textkodierung als der der Datei lesbar; er wurde daher nicht herausgeschnitten</value>
+  </data>
+  <data name="TheTermIsShorterThanCharacters" xml:space="preserve">
+    <value>der Begriff ist kürzer als {0} Zeichen; Anhänge wurden daher nicht durchsucht</value>
+  </data>
+  <data name="TheTermWasCutOutBut" xml:space="preserve">
+    <value>der Begriff wurde herausgeschnitten, ist aber in einer anderen Kodierung der Datei noch lesbar</value>
+  </data>
+  <data name="TheTermWasCutOutOf" xml:space="preserve">
+    <value>der Begriff wurde aus dem Text herausgeschnitten, Beträge und Daten auch in anderen Schreibweisen</value>
+  </data>
+  <data name="TheTermWasCutOutOfTheText" xml:space="preserve">
+    <value>der Begriff wurde aus dem Text herausgeschnitten</value>
+  </data>
+  <data name="TheWholeContentWasRemoved" xml:space="preserve">
+    <value>der gesamte Inhalt wurde entfernt, weil der Rest nach einem Schnitt den Begriff verraten könnte oder nicht lesbar wäre</value>
+  </data>
+  <data name="UnresolvedRedactionMarks_One" xml:space="preserve">
+    <value>Dieses Dokument enthält {0} unerledigte Schwärzungsmarkierung (/Redact-Anmerkungen). Excise erstellt daraus keine sicher geschwärzte Kopie, weil der markierte Inhalt NICHT entfernt ist. Wenden Sie die Markierungen zuerst bewusst an oder entfernen Sie sie, oder speichern Sie eine gewöhnliche Kopie.</value>
+  </data>
+  <data name="UnresolvedRedactionMarks_Other" xml:space="preserve">
+    <value>Dieses Dokument enthält {0} unerledigte Schwärzungsmarkierungen (/Redact-Anmerkungen). Excise erstellt daraus keine sicher geschwärzte Kopie, weil der markierte Inhalt NICHT entfernt ist. Wenden Sie die Markierungen zuerst bewusst an oder entfernen Sie sie, oder speichern Sie eine gewöhnliche Kopie.</value>
+  </data>
+  <data name="WholeFileCheckFailed" xml:space="preserve">
+    <value>Excise konnte die Suche nach dem geschwärzten Text in der ganzen Datei nicht abschließen.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_One" xml:space="preserve">
+    <value>Excise konnte {0} Stelle nicht auf den geschwärzten Text prüfen, weil die Daten dort beschädigt sind oder in einer Form vorliegen, die Excise nicht lesen kann: {1}.</value>
+  </data>
+  <data name="WholeFileCouldNotCheck_Other" xml:space="preserve">
+    <value>Excise konnte {0} Stellen nicht auf den geschwärzten Text prüfen, weil die Daten dort beschädigt sind oder in einer Form vorliegen, die Excise nicht lesen kann: {1}.</value>
+  </data>
+  <data name="WholeFileMore" xml:space="preserve">
+    <value>und {0} weitere</value>
+  </data>
+  <data name="WholeFilePlaceUnread" xml:space="preserve">
+    <value>die Daten sind beschädigt oder in einer Form, die Excise nicht lesen kann; sie konnten nicht geprüft werden und können den geschwärzten Text noch enthalten</value>
+  </data>
+  <data name="WholeFileStillHolds_One" xml:space="preserve">
+    <value>Excise hat die ganze Datei durchsucht und findet den geschwärzten Text noch an {0} Stelle: {1}. Es kann zufällig dasselbe Wort sein. Prüfen Sie sie, bevor Sie diese Kopie weitergeben.</value>
+  </data>
+  <data name="WholeFileStillHolds_Other" xml:space="preserve">
+    <value>Excise hat die ganze Datei durchsucht und findet den geschwärzten Text noch an {0} Stellen: {1}. Manches kann zufällig dasselbe Wort sein. Prüfen Sie sie, bevor Sie diese Kopie weitergeben.</value>
+  </data>
+  <data name="XFAForm" xml:space="preserve">
+    <value>XFA-Formular</value>
+  </data>
+  <data name="XMPMetadataCouldNotBeInspected" xml:space="preserve">
+    <value>Die XMP-Metadaten konnten vor der Bereinigung nicht untersucht werden.</value>
+  </data>
+</root>

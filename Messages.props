@@ -1,0 +1,31 @@
+<Project>
+  <!--
+    The texts that a library says to a person (#2946), imported by each library that has some.
+    Localization/Messages.resx is the English, and Messages.fr.resx and the rest are the translations. The build
+    makes a class from the English file: Messages in Excise.Core, RedactionMessages in Excise.Redaction and so on.
+    The code of each library calls its own class Messages. A program that uses the library gets English; only the
+    app asks for a translation.
+  -->
+  <PropertyGroup>
+    <MessagesClass>$(MSBuildProjectName.Substring(7))Messages</MessagesClass>
+    <MessagesClass Condition="'$(MSBuildProjectName)' == 'Excise.Core'">Messages</MessagesClass>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Localization\Messages.resx" StronglyTypedLanguage="CSharp"
+                      StronglyTypedNamespace="Excise.Core.Localization" StronglyTypedClassName="$(MessagesClass)"
+                      StronglyTypedFileName="$(IntermediateOutputPath)Messages.g.cs" LogicalName="Excise.Core.Localization.$(MessagesClass).resources" />
+    <EmbeddedResource Update="Localization\Messages.*.resx" LogicalName="Excise.Core.Localization.$(MessagesClass)$([System.String]::Copy('%(Filename)').Substring(8)).resources" />
+    <Using Include="Excise.Core.Localization" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Excise.Core'">
+    <Using Include="Excise.Core.Localization.$(MessagesClass)" Alias="Messages" />
+  </ItemGroup>
+  <!-- Excise.Core and Excise.Commands start in English by themselves; the rest take Core's language. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Excise.Core'">
+    <Compile Remove="Localization/LanguageOfCore.cs" />
+    <None Include="Localization/LanguageOfCore.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Excise.Core' And '$(MSBuildProjectName)' != 'Excise.Commands'">
+    <Compile Include="$(MSBuildThisFileDirectory)Excise.Core/Localization/LanguageOfCore.cs" Link="Localization/LanguageOfCore.cs" />
+  </ItemGroup>
+</Project>

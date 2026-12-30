@@ -11,6 +11,15 @@
        keep seeing them rather than every helper becoming public API. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Excise.Core.Tests" />
+    <InternalsVisibleTo Include="Excise.Commands.Tests" />
+    <InternalsVisibleTo Include="Excise.Signatures.Tests" />
+    <InternalsVisibleTo Include="Excise.Interchange.Tests" />
+    <InternalsVisibleTo Include="Excise.Validation.Tests" />
+    <InternalsVisibleTo Include="Excise.Authoring.Tests" />
+    <InternalsVisibleTo Include="Excise.Assembly.Tests" />
+    <InternalsVisibleTo Include="Excise.HiddenContent.Tests" />
+    <InternalsVisibleTo Include="Excise.Unredact.Tests" />
+    <InternalsVisibleTo Include="Excise.Safety.Tests" />
     <InternalsVisibleTo Include="Excise.Cli.Tests" />
     <InternalsVisibleTo Include="Excise.Avalonia.Tests" />
     <InternalsVisibleTo Include="Excise.Redaction.Tests" />
@@ -30,6 +39,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Unredact\Excise.Unredact.csproj" />
+  </ItemGroup>
+
+  <!-- The fonts of TestFontFixtures. See Excise.Core.Tests/Fixtures/Fonts/NOTICE.md. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\Excise.Core.Tests\Fixtures\Fonts\DejaVuSans.ttf" Link="Fixtures/Fonts/DejaVuSans.ttf" />
+    <EmbeddedResource Include="..\Excise.Core.Tests\Fixtures\Fonts\LibertinusSerif-Regular.otf" Link="Fixtures/Fonts/LibertinusSerif-Regular.otf" />
+    <EmbeddedResource Include="..\Excise.Core.Tests\Fixtures\Fonts\Inconsolata.cff" Link="Fixtures/Fonts/Inconsolata.cff" />
   </ItemGroup>
 
 </Project>

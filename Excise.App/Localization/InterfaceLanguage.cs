@@ -45,7 +45,7 @@ internal static class InterfaceLanguages
     {
         _ = Enum.TryParse<InterfaceLanguage>(saved, out var chosen);
         var (texts, numbers) = Resolve(chosen, CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture);
-        Strings.Culture = Messages.Culture = texts;
+        Strings.Culture = Messages.Culture = CommandsMessages.Culture = texts; // the other libraries take the language of Messages
         CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentUICulture = texts;
         CultureInfo.CurrentCulture = CultureInfo.DefaultThreadCurrentCulture = numbers;
     }

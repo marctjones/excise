@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ACertificateHasExpiredButA" xml:space="preserve">
+    <value>a certificate has expired, but a trusted timestamp shows that the signature is older</value>
+  </data>
+  <data name="ACertificateHasExpiredSinceThe" xml:space="preserve">
+    <value>a certificate has expired since; the service's own date is from before, and the evidence in the seal fits it</value>
+  </data>
+  <data name="EmptySignatureContent" xml:space="preserve">
+    <value>Empty signature content</value>
+  </data>
+  <data name="ExciseCantAddAnswersToAn" xml:space="preserve">
+    <value>Excise can't add answers to an XFA form without rewriting it.</value>
+  </data>
+  <data name="ExciseCantAddToThisFile" xml:space="preserve">
+    <value>Excise can't add to this file without rewriting it.</value>
+  </data>
+  <data name="InvalidByteRange" xml:space="preserve">
+    <value>Invalid ByteRange: {0}</value>
+  </data>
+  <data name="InvalidOrMissingByteRange" xml:space="preserve">
+    <value>Invalid or missing ByteRange</value>
+  </data>
+  <data name="InvalidSignatureContent" xml:space="preserve">
+    <value>Invalid signature content: {0}</value>
+  </data>
+  <data name="ItExpiredOn" xml:space="preserve">
+    <value>It expired on {0:d}.</value>
+  </data>
+  <data name="ItHasMoreThanSignedFiles" xml:space="preserve">
+    <value>It has more than {0} signed files inside each other.</value>
+  </data>
+  <data name="ItHasNoPrivateKey" xml:space="preserve">
+    <value>It has no private key.</value>
+  </data>
+  <data name="ItHasNoSignatureInIt" xml:space="preserve">
+    <value>it has no signature in it</value>
+  </data>
+  <data name="ItHoldsOnlyASignatureThe" xml:space="preserve">
+    <value>It holds only a signature. The document it belongs to is a separate file.</value>
+  </data>
+  <data name="ItIsAnEncryptedMessageOpen" xml:space="preserve">
+    <value>It is an encrypted message. Open it in the mail program that has your certificate, and save the document from there.</value>
+  </data>
+  <data name="ItIsNotMeantForSigning" xml:space="preserve">
+    <value>It is not meant for signing.</value>
+  </data>
+  <data name="ItIsNotValidBefore" xml:space="preserve">
+    <value>It is not valid before {0:d}.</value>
+  </data>
+  <data name="ItsKindOfKeyCannotSign" xml:space="preserve">
+    <value>Its kind of key cannot sign a PDF.</value>
+  </data>
+  <data name="NoMatchingSigningCertificateFoundIn" xml:space="preserve">
+    <value>No matching signing certificate found in CMS signature</value>
+  </data>
+  <data name="NoSignerInformationFoundInCMS" xml:space="preserve">
+    <value>No signer information found in CMS signature</value>
+  </data>
+  <data name="NotIssuedForSigning" xml:space="preserve">
+    <value>the certificate was not issued for signing documents</value>
+  </data>
+  <data name="NotIssuedForTimestamps" xml:space="preserve">
+    <value>the certificate was not issued for timestamps</value>
+  </data>
+  <data name="SignatureCouldNotBeVerified" xml:space="preserve">
+    <value>Signature could not be verified: {0}</value>
+  </data>
+  <data name="SignatureIsCryptographicallyValidAndByteRange" xml:space="preserve">
+    <value>Signature is cryptographically valid and ByteRange digest matches</value>
+  </data>
+  <data name="SignatureVerificationFailedOrByteRangeDigest" xml:space="preserve">
+    <value>Signature verification failed or ByteRange digest mismatch</value>
+  </data>
+  <data name="SignatureVerificationFailedOrByteRangeDigestMismatch" xml:space="preserve">
+    <value>Signature verification failed or ByteRange digest mismatch: {0}</value>
+  </data>
+  <data name="SignedFilesOverMBCantBe" xml:space="preserve">
+    <value>Signed files over {0} MB can't be opened.</value>
+  </data>
+  <data name="SignerChainsToTrustedRoot" xml:space="preserve">
+    <value>signer chains to trusted root: {0}</value>
+  </data>
+  <data name="SignerDoesNotChainToA" xml:space="preserve">
+    <value>signer does not chain to a trusted root</value>
+  </data>
+  <data name="SigningCertificateWasNotValidAt" xml:space="preserve">
+    <value>Signing certificate was not valid at the claimed signing time: {0}</value>
+  </data>
+  <data name="TheFileHoldsNoCertificate" xml:space="preserve">
+    <value>The file holds no certificate.</value>
+  </data>
+  <data name="TheFileIsDamagedOrIsnt" xml:space="preserve">
+    <value>The file is damaged or isn't a signed file.</value>
+  </data>
+  <data name="TheFormsFieldsAreNotThe" xml:space="preserve">
+    <value>The form's fields are not the ones that were signed.</value>
+  </data>
+  <data name="TheIssuerCancelledTheCertificateAccording" xml:space="preserve">
+    <value>the issuer cancelled the certificate, according to evidence in the file</value>
+  </data>
+  <data name="TheSignatureDataIsDamaged" xml:space="preserve">
+    <value>the signature data is damaged</value>
+  </data>
+  <data name="TheSignatureDoesNotMatchThe" xml:space="preserve">
+    <value>The signature does not match the file inside</value>
+  </data>
+  <data name="TheSignatureMatchesTheFileInside" xml:space="preserve">
+    <value>The signature matches the file inside</value>
+  </data>
+  <data name="TheSignersCertificateIsNotIn" xml:space="preserve">
+    <value>the signer's certificate is not in the file</value>
+  </data>
+  <data name="TrustEvaluationFailed" xml:space="preserve">
+    <value>trust evaluation failed: {0}</value>
+  </data>
+  <data name="VerificationFailed" xml:space="preserve">
+    <value>Verification failed: {0}</value>
+  </data>
+</root>
